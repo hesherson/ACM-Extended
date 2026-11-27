@@ -36,5 +36,13 @@ if !(_ordered isEqualTo _current) then {
     // Live reserved syringes include private plunger changes. Their final public
     // update belongs to the receipt settlement, never to an inventory poll.
     _owner setVariable ["ACME_narcStore",_ordered,_reserved isEqualTo []];
+    // B405: invalidate the per-frame store cache; a public projection also counts as a store commit.
+    uiNamespace setVariable ["ACME_SK_StoreCache", []];
+    if (_reserved isEqualTo []) then {
+        _owner setVariable ["ACME_SK_NextNativeImport", 0];
+        if (missionNamespace getVariable ["ACME_SK_DebugCounters", false]) then {
+            missionNamespace setVariable ["ACME_SK_DbgStorePublic", (missionNamespace getVariable ["ACME_SK_DbgStorePublic", 0]) + 1];
+        };
+    };
 };
 true

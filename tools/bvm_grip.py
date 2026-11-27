@@ -159,6 +159,28 @@ class Curl:
         return np.zeros(np.asarray(X).shape[:-1])
 
 
+class Arc:
+    """On a round stem: the points `r` from its axis (through `c` along `a`, for h0..h1 along it) that lie within
+    `half` radians round it of the way `d` (square to the axis). A fingertip's place on a tube or a connector:
+    anywhere on its side of it, not one point (B405)."""
+    def __init__(self, c, a, d, r, half, h0, h1):
+        self.c, self.a = np.asarray(c, float), L.unit(a)
+        d = np.asarray(d, float)
+        self.d = L.unit(d - (d @ self.a) * self.a)
+        self.e = np.cross(self.a, self.d)
+        self.r, self.half, self.h0, self.h1 = r, half, h0, h1
+
+    def nearest(self, X):
+        v = np.asarray(X, float) - self.c
+        h = np.clip(v @ self.a, self.h0, self.h1)
+        ang = np.clip(np.arctan2(v @ self.e, v @ self.d), -self.half, self.half)
+        return (self.c + h[..., None] * self.a
+                + self.r * (np.cos(ang)[..., None] * self.d + np.sin(ang)[..., None] * self.e))
+
+    def dist(self, X):
+        return np.linalg.norm(np.asarray(X, float) - self.nearest(X), axis=-1)
+
+
 class BagPatch:
     """Anywhere on a stretch of the bag's skin (`off` beyond it): between two places along it and two ways round it
     (theta 0 on the bag's +x, pi/2 on its +y, increasing toward +y; t0 < t1 within one turn)."""
@@ -248,8 +270,11 @@ class Grip:
     """targets: {finger: (target, weight)}; thumb: (point, weight); obstacles: things the hand stays out of;
     palm: (point, weight) where the palm's middle should lie, or None; web: likewise the thumb's web."""
     def __init__(self, side, targets, thumb, obstacles, shoulder, upper, lower, hint, palm=None, web=None,
-                 palm_up=None, finger_way=None, hug=None, palm_ball=None):
+                 palm_up=None, finger_way=None, hug=None, palm_ball=None, keep_out=1.0):
         self.h = Hand(side)
+        # keep_out: how much harder than usual the fingers are kept out of the obstacles (B405: reaching over the
+        # mask's dome from beside him, the solve traded fingers 1-2 cm inside the dome for fingertips on target)
+        self.keep_out = keep_out
         # hug: (bag, weight, off): the fingers' and the thumb's middle joints lie on the bag's skin (their bones `off`
         # from it), so the fingers are wrapped round it and not arched over it on their tips ("the fingers should be
         # wrapped around the balloon", 2026-11-25; "the fingers are still misplaced", 2026-11-26)
@@ -284,8 +309,8 @@ class Grip:
                     c = tgt.dist(tip) ** 2
                 # the finger's bones and joints stay out of everything (the tip's pad may touch)
                 samp = np.concatenate([Wp[:, 1:3], 0.5 * (Wp[:, :3] + Wp[:, 1:])], axis=1)
-                c = c + 4.0 * np.sum(depth_all(self.obs, samp, PAD) ** 2, axis=1)
-                c = c + 2.0 * depth_all(self.obs, tip, PAD * 0.6) ** 2
+                c = c + 4.0 * self.keep_out * np.sum(depth_all(self.obs, samp, PAD) ** 2, axis=1)
+                c = c + 2.0 * self.keep_out * depth_all(self.obs, tip, PAD * 0.6) ** 2
                 if self.hug is not None and not isinstance(tgt, Curl):
                     bag, wh, off = self.hug
                     c = c + wh * np.sum(np.clip(bag.gap(Wp[:, 1:3]) - off, 0, None) ** 2, axis=1)

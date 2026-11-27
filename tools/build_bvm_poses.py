@@ -148,10 +148,11 @@ def finger_bones(side, name):
 
 
 def tip(p, side, name):
-    """A finger's tip: past the last joint by the last bone's length."""
+    """A finger's (or the thumb's) tip: past the last joint along the last bone, as that bone is turned.
+    (B405: before, straight on from the middle bone, which is up to 2-3 cm off once the last joint is bent.)"""
     b1, b2, b3 = finger_bones(side, name)
-    j2, j3 = J(p, b2), J(p, b3)
-    return j3 + (j3 - j2) * 0.9
+    rest = L.PIV[b3] + (L.PIV[b3] - L.PIV[b2]) * 0.9
+    return (p[b3] @ np.append(rest, 1.0))[:3]
 
 
 def curl(p, side, name, angles, palm):
@@ -300,14 +301,6 @@ def jaw_targets(face, s):
     return {"middle": G.Line(pts[0:3]), "ring": G.Line(pts[1:4]), "pinky": G.Line(pts[2:5]), "all": pts}
 
 
-def jaw_targets_wide(face, s):
-    """From beside him: the E's fingertips anywhere along the jaw's edge, angle to angle round the chin (the hand
-    reaches over the face and the fingers take the chin and the far side's edge)."""
-    near, far = jaw_targets(face, s)["all"], jaw_targets(face, -s)["all"]
-    line = G.Line(far[::-1] + near[1:])
-    return {"middle": line, "ring": line, "pinky": line}
-
-
 def frame_to(h, f_to, n_to):
     f_to = L.unit(f_to)
     n_to = L.unit(n_to - (n_to @ f_to) * f_to)
@@ -333,17 +326,37 @@ def dome_z(x, y):
     return 0.054 * math.sqrt(max(0.0, 1 - (x / 0.046) ** 2 - (y / 0.060) ** 2))
 
 
-def solve_mask_hand(p, face, hand, s, hint, wide=False):
-    """The E-C clamp on the mask, the hand coming from the face's +x side (s = 1) or -x side (s = -1)."""
-    jaw = jaw_targets_wide(face, s) if wide else jaw_targets(face, s)
+DOME_R = (0.050, 0.064, 0.054)      # the mask's dome as the hands' obstacle has it (obstacles)
+
+
+def dome_pt(face, x, y, off):
+    """A point `off` outside the mask's dome over (x, y) of the face."""
+    z = DOME_R[2] * math.sqrt(max(1e-6, 1 - (x / DOME_R[0]) ** 2 - (y / DOME_R[1]) ** 2))
+    n = L.unit(np.array([x / DOME_R[0] ** 2, y / DOME_R[1] ** 2, z / DOME_R[2] ** 2]))
+    return face.at([x + n[0] * off, y + n[1] * off, z + n[2] * off])
+
+
+def solve_mask_hand(p, face, hand, s, hint, across=False):
+    """The mask held with one hand, the hand coming from the face's +x side (s = 1) or -x side (s = -1): the E-C
+    clamp from the head, or across the dome from beside him."""
+    jaw = jaw_targets(face, s)
     targets = dict((k, (jaw[k], 1.0)) for k in ("middle", "ring", "pinky"))
-    if wide:
-        targets["index"] = (G.Point(face.at([-0.018 * s, -0.030, dome_z(0.018, 0.030) + G.PAD])), 1.5)
-        thumb = (face.at([-0.012 * s, 0.028, dome_z(0.012, 0.028) + G.PAD]), 1.0)
-        extra = dict(web=(face.at([0.030 * s, 0.002, 0.050]), 0.3))
-        shapes = (([0.075, 0.06, 0.05], [-0.35, -0.8, -0.45], [-0.6, -0.15, -0.8]),
-                  ([0.085, 0.03, 0.03], [-0.25, -0.6, -0.75], [-0.85, -0.1, -0.5]),
-                  ([0.060, 0.08, 0.07], [-0.5, -0.8, -0.3], [-0.4, -0.2, -0.9]))
+    keep = 1.0
+    if across:
+        # From beside him the hand comes down over the chin half of the mask and holds it across, as a hand lies on
+        # a computer mouse: the palm over the dome's chin end, the thumb on its near wall, the four fingers down its
+        # far wall, pressing the mask onto the face. (B405. Before, the fingers were sent over the dome to the far
+        # jaw's edge; with the B404 dome, 13 mm taller, no hand reaches that: fingertips 2-5 cm off their places.)
+        P = lambda x, y: dome_pt(face, x, y, G.PAD)
+        targets = {"index": (G.Point(P(-0.040 * s, 0.004)), 1.5), "middle": (G.Point(P(-0.041 * s, -0.016)), 1.5),
+                   "ring": (G.Point(P(-0.036 * s, -0.034)), 1.5), "pinky": (G.Point(P(-0.024 * s, -0.050)), 1.0)}
+        thumb = (P(0.040 * s, -0.012), 1.5)
+        extra = {}
+        keep = 10.0
+        shapes = (([0.02, -0.12, 0.12], [-0.6, 0.5, -0.6], [0.0, 0.2, -1.0]),
+                  ([0.05, -0.10, 0.13], [-0.8, 0.3, -0.5], [0.1, 0.2, -1.0]),
+                  ([-0.01, -0.13, 0.11], [-0.4, 0.7, -0.6], [-0.1, 0.2, -1.0]),
+                  ([0.06, -0.08, 0.12], [-0.6, 0.6, -0.5], [0.1, 0.2, -1.0]))
     else:
         # From the head (the user's photos, 2026-11-24): the C lies on the mask's rim, not over it. The thumb along
         # the nose part of the rim, the index finger along the chin part, the web of the thumb at the mask's edge on
@@ -358,7 +371,8 @@ def solve_mask_hand(p, face, hand, s, hint, wide=False):
         shapes = (([0.100, 0.070, 0.040], [-0.60, -0.70, -0.40], [-0.30, 0.0, -1.0]),
                   ([0.110, 0.050, 0.020], [-0.45, -0.75, -0.50], [-0.45, 0.0, -0.9]),
                   ([0.090, 0.085, 0.050], [-0.70, -0.60, -0.35], [-0.20, 0.1, -1.0]))
-    grip = G.Grip(hand, targets, thumb, obstacles(face), J(p, hand + "arm"), *arm_lengths(hand), hint, **extra)
+    grip = G.Grip(hand, targets, thumb, obstacles(face), J(p, hand + "arm"), *arm_lengths(hand), hint, keep_out=keep,
+                  **extra)
     h = grip.h
     starts = []
     for dw, f_to, n_to in shapes:
@@ -368,27 +382,51 @@ def solve_mask_hand(p, face, hand, s, hint, wide=False):
     return grip.solve(starts[0][0], starts[0][1], restarts=starts[1:])
 
 
-def solve_conn_hand(p, face, hand, s, hint):
-    """With an airway in (no mask): the hand that held the mask steadies the bag's elbow on the airway's connector, as
-    a provider holds an i-gel or a tube so the bag's weight and the squeeze do not pull it out. From the face's +x side
-    (s = 1) or -x side (s = -1), the palm beside the elbow's upright part facing it, the thumb behind it and the index
-    finger round the front in a C, the middle finger lower on the connector, the ring and little fingers curled."""
+def solve_conn_hand(p, face, hand, s, hint, above=False):
+    """With an airway in (no mask): the hand that held the mask steadies the airway by its stem, just under the bag's
+    connector, as a provider holds an i-gel or a tube so the bag's weight and the squeeze do not pull it out.
+    From the face's +x side (s = 1) or -x side (s = -1): the palm beside the stem facing it, the thumb behind it and
+    the index finger round the front in a C, the middle finger below the index, the ring and little fingers curled.
+    above: the hand reaches down to it from beside him and pinches it from above, the thumb on the shoulder's side,
+    the index and middle fingertips side by side on the far side.
+    (B405: before, the hand was put on the elbow's upright part, 19 mm over the connector; the valve housing comes
+    down to 13 mm there, so the thumb had no room behind it and hung 15-17 mm off its place beside the housing.)"""
     u = face.u
+    cdir = L.unit(face.conn)
+    r = 0.014 + G.PAD                                   # the stem (radius 14 mm, obstacles) and a fingertip's pad
+    if above:
+        c = face.port - cdir * 0.024
+        away = c - J(p, hand + "arm")
+        away = L.unit(away - (away @ u) * u)            # level, from his shoulder to the stem
+        side = np.cross(u, away)
+        # each fingertip anywhere on its side of the stem: the two fingers round the far side, the thumb the near
+        far = G.Arc(c, cdir, away, r, 1.1, -0.014, 0.006)
+        targets = {"index": (far, 2.0), "middle": (far, 2.0),
+                   "ring": (G.Curl(1.1, 0.0, 1.2), 1.0), "pinky": (G.Curl(1.2, 0.0, 1.2), 1.0)}
+        thumb = (c - away * r, 2.0, G.Arc(c, cdir, -away, r, 0.9, -0.014, 0.006))
+        grip = G.Grip(hand, targets, thumb, obstacles(face), J(p, hand + "arm"), *arm_lengths(hand), hint,
+                      palm=(c + u * 0.060 - away * 0.025, 0.5), palm_up=(L.unit(-u + 0.3 * away), 0.02))
+        starts = []
+        for yaw in (0.0, 0.5, -0.5):
+            aw = L.spin(u, yaw) @ away
+            for up, back in ((0.09, 0.05), (0.07, 0.08)):
+                starts.append((c + u * up - aw * back, frame_to(grip.h, L.unit(aw - u * 0.9), L.unit(-u + 0.3 * aw))))
+        return grip.solve(starts[0][0], starts[0][1], restarts=starts[1:])
     hs = face.x * s
     hs = L.unit(hs - (hs @ u) * u)                      # level, toward the hand's side
-    fwd = L.unit(np.cross(hs, u))                       # level, across: the C's front
-    c = face.port + u * 0.019                           # on the valve housing's upright part (radius 14.5 mm)
-    r = 0.0145 + G.PAD
-    rc = 0.0090 + G.PAD                                 # the connector below it
+    fwd = L.unit(np.cross(hs, cdir))                    # across the stem: the C's front
+    c = face.port - cdir * 0.022
+    k, kh = CONN_C
+    front, back = fwd * k + hs * kh, -fwd * k + hs * kh
     targets = {
-        "index": (G.Point(c + fwd * r * 0.92 + hs * r * 0.25), 2.0),
-        "middle": (G.Point(face.port - face.conn * 0.006 + fwd * rc * 0.9 + hs * rc * 0.3), 1.0),
+        "index": (G.Arc(c, cdir, front, r, 0.5, -0.004, 0.006), 2.0),
+        "middle": (G.Arc(c, cdir, front, r, 0.6, -0.024, -0.012), 1.5),
         "ring": (G.Curl(1.1, 0.0, 1.2), 1.0),
         "pinky": (G.Curl(1.2, 0.0, 1.2), 1.0),
     }
-    thumb = (c - fwd * r * 0.92 + hs * r * 0.25, 1.5)
+    thumb = (c + back * r, 2.0, G.Arc(c, cdir, back, r, 0.7, -0.010, 0.006))
     grip = G.Grip(hand, targets, thumb, obstacles(face), J(p, hand + "arm"), *arm_lengths(hand), hint,
-                  palm=(c + hs * 0.034, 1.0), palm_up=(-hs, 0.02))
+                  palm=(c + hs * 0.040, 1.0), palm_up=(-hs, 0.02))
     h = grip.h
     starts = []
     for dw, f_to, n_to in (((0.085, 0.00, 0.01), (0.0, 1.0, -0.3), (-1.0, 0.0, 0.0)),
@@ -400,6 +438,7 @@ def solve_conn_hand(p, face, hand, s, hint):
     return grip.solve(starts[0][0], starts[0][1], restarts=starts[1:])
 
 
+CONN_C = (0.82, 0.57)          # the C on the stem: the index and thumb this far round it (front/back, hand's side)
 PINCH_EL =(math.radians(50), math.radians(80))   # the pinch's fingertips this high round the bag's sides
 # the thumb down the near side, where the squeeze goes in (across): thumb and fingers close on each other by a third of
 # the bag ("depress 1/3rd of the bag, basically pressing both fingers at the top of the bag together", 2026-11-26).
@@ -491,7 +530,7 @@ def _cache_path(key):
     return CACHE / (hashlib.sha1(src + repr(key).encode()).hexdigest()[:20] + ".pkl")
 
 
-def grips(key, p, face, mask_hand, s, bag_hand, mask_hint, bag_hint, wide=False):
+def grips(key, p, face, mask_hand, s, bag_hand, mask_hint, bag_hint, across=False):
     """Both hands' grips for a place, solved once (the bag hand at no, half and full squeeze); with an airway in, the
     mask hand on the bag's elbow instead."""
     import pickle
@@ -502,9 +541,9 @@ def grips(key, p, face, mask_hand, s, bag_hand, mask_hint, bag_hint, wide=False)
             _GRIPS[key] = pickle.loads(path.read_bytes())
             return _GRIPS[key]
         if face.airway:
-            m = solve_conn_hand(p, face, mask_hand, s, mask_hint)
+            m = solve_conn_hand(p, face, mask_hand, s, mask_hint, above=across)
         else:
-            m = solve_mask_hand(p, face, mask_hand, s, mask_hint, wide)
+            m = solve_mask_hand(p, face, mask_hand, s, mask_hint, across)
         b0, wrap = solve_bag_hand(p, face, bag_hand, 0.0, bag_hint)
         bags = [b0] + [solve_bag_hand(p, face, bag_hand, q, bag_hint, ways=(wrap,))[0] for q in (0.5, 1.0)]
         _GRIPS[key] = (m, bags)
@@ -553,7 +592,11 @@ def head_pose(base, q, raised, breath, airway=False):
 
 
 PRONE_LEAN = -8.0              # prone: the back bent up this much (degrees) from the game's prone idle
-PRONE_D = 1.00                 # prone place: the mask this far in front of the provider (the game's prone origin)
+PRONE_D = 1.00                 # prone place: the mask this far in front of the provider's body as it lies bagging
+# The game's prone idle has the hands folded in front of the face, fingertips 1.04 m ahead of the origin: at
+# PRONE_D that is inside the casualty's head. So he stops this much further back and shuffles forward onto his
+# elbows as the arms come up (the body moves this far forward in the model, in the way in and for the whole loop).
+PRONE_CRAWL = 0.22
 
 
 def prone_base():
@@ -587,6 +630,11 @@ def prone_pose(base, q, raised, breath, airway=False):
                np.array([-0.5, 0.2, -1.0]))
     put_grips(p, gs, q)
     look(p, face.at([0, -0.03, 0.02]))
+    # (the grips are solved with the body at the origin; then the whole of it goes forward with the face)
+    move_body(p, [0, -PRONE_CRAWL, 0])
+    face = Face([0, -(PRONE_D + PRONE_CRAWL), raised], [0, 1, 0])
+    face.airway = airway
+    face.set_bag(-face.x * math.cos(math.radians(20)) + np.array([0, 1.0, 0]) * math.sin(math.radians(20)))
     return p, face
 
 
@@ -622,7 +670,7 @@ def side_pose(base, q, raised, breath, step=0.30, airway=False, base_name="cpr")
     # 12 cm into his own chest and belly as he reached across to the face ("the arm clipping through the body when
     # 1 provider is doing both CPR/BVM", 2026-11-26)
     gs = grips(("side", raised, base_name), p, face, "right", -1, "left",
-               face.way([0.0, -1.0, 0.0]), face.way([-0.8, 0.3, -0.5]), wide=True)
+               face.way([0.0, -1.0, 0.0]), face.way([-0.8, 0.3, -0.5]), across=True)
     put_grips(p, gs, q)
     look(p, face.at([0, 0.0, 0.02]))
     return p, face
@@ -652,14 +700,18 @@ def mirror(p):
     return out
 
 
-def blend(a, b, s, lift=None, lift_bones=(), arc=0.0):
+def blend(a, b, s, lift=None, lift_bones=(), arc=0.0, skew=1.0, hand_lead=1.0):
     """A pose between two: each bone's turn by slerp, its joint kept on its parent's bone, down from the pelvis (whose
     place goes straight from one to the other); lift raises a leg's subtree on the way.
     (B404: before, each bone's turn and its matrix's offset were blended apart. A bone that turns far between the two
     poses, as the hand does from the sternum round onto the bag, then left its joint: the fingers flew off the hand
     halfway, "the left hand explodes when transitioning into the BVM", 2026-11-26.)
     arc: both wrists go this much higher at the middle of the way, the hands keeping their turn: they lift off what
-    they lay on and come down on the other thing, and do not slide through the chest or the face on a straight way."""
+    they lay on and come down on the other thing, and do not slide through the chest or the face on a straight way.
+    arc may be one height or one per hand ({"left": m, "right": m}). skew > 1 puts the top of the arc later, so the
+    hands come down on the mask and the bag from above at the end of the way, not into their sides; skew < 1 puts
+    it earlier: up first, then over. hand_lead > 1: the hands and fingers turn to their new way that much sooner
+    than the arms carry them there (a hand that hung, fingers down, is level before it is over the bag)."""
     out = {}
 
     def jp(pose, k):
@@ -668,7 +720,8 @@ def blend(a, b, s, lift=None, lift_bones=(), arc=0.0):
     for k, parent in L.H:
         if k not in a or k not in L.PIV:
             continue
-        R = L.slerp(a[k][:3, :3], b[k][:3, :3], s)
+        sk = min(1.0, s * hand_lead) if "hand" in k else s
+        R = L.slerp(a[k][:3, :3], b[k][:3, :3], sk)
         if parent in out and parent in L.PIV:
             # where the parent's bone carries this joint, plus what the two poses themselves have it off that
             on = (out[parent] @ np.append(L.PIV[k], 1.0))[:3]
@@ -687,30 +740,83 @@ def blend(a, b, s, lift=None, lift_bones=(), arc=0.0):
             m[:3, :3] = L.slerp(a[k][:3, :3], b[k][:3, :3], s)
             m[:3, 3] = (1 - s) * a[k][:3, 3] + s * b[k][:3, 3]
             out[k] = m
-    up = arc * math.sin(math.pi * s)
-    if up > 1e-4:
-        for side in ("left", "right"):
+    for side in ("left", "right"):
+        off = arc.get(side, 0.0) if isinstance(arc, dict) else arc
+        # (one height, or a whole offset at the top of the arc: up and, say, back toward him, in the pose's axes)
+        off = np.array([0.0, 0.0, off]) if np.isscalar(off) else np.asarray(off, float)
+        off = off * math.sin(math.pi * s ** skew)
+        if np.linalg.norm(off) > 1e-4:
             Rh = out[side + "hand"][:3, :3].copy()
             sh, el, wr = (L.joint(out, side + b_) for b_ in ("arm", "forearm", "hand"))
             hint = el - 0.5 * (sh + wr)
             if np.linalg.norm(hint) < 1e-3:
                 hint = np.array([0.0, 0.3, -1.0])
-            L.limb(out, side + "arm", side + "forearm", side + "hand", wr + np.array([0.0, 0.0, up]), hint)
+            L.limb(out, side + "arm", side + "forearm", side + "hand", wr + off, hint)
             L.swing(out, side + "hand", L.joint(out, side + "hand"), Rh @ out[side + "hand"][:3, :3].T)
     if lift:
         h = lift * math.sin(math.pi * s)
         for bone in lift_bones:
+            # the thigh swings up about the hip, so the knee comes off the ground by h and the leg stays on the body
+            # (B405: before, the whole leg was moved straight up, 7 cm out of the hip at the middle of the step)
             piv = L.joint(out, bone)
-            L.swing(out, bone, piv, np.eye(3))
-            mv = np.eye(4)
-            mv[2, 3] = h
-            for t in L.tree(bone):
-                out[t] = mv @ out[t]
+            knee = L.joint(out, bone.replace("upleg", "leg"))
+            L.swing(out, bone, piv, L.turn(knee - piv, knee + np.array([0.0, 0.0, h]) - piv))
     return out
 
 
 def ease(s):
     return 0.5 - 0.5 * math.cos(math.pi * s)
+
+
+def open_hand(p, side, amount):
+    """Straighten a hand's fingers and thumb by this much (0: as they are, 1: as the skeleton rests), each joint
+    kept on its bone."""
+    hand = side + "hand"
+    old = copy(p)
+    for k, parent in L.H:
+        if k == hand or not k.startswith(hand) or k not in p or parent not in p or k not in L.PIV:
+            continue
+        rel = old[parent][:3, :3].T @ old[k][:3, :3]
+        R = p[parent][:3, :3] @ L.slerp(rel, np.eye(3), amount)
+        at = (p[parent] @ np.append(L.PIV[k], 1.0))[:3]
+        m = np.eye(4)
+        m[:3, :3] = R
+        m[:3, 3] = at - R @ L.PIV[k]
+        p[k] = m
+
+
+def pregrasp(b, hands):
+    """b with the hands off what they hold, as a hand is just before it takes something: {side: (up, back, open)},
+    the wrist lifted `up` and drawn `back` level toward its own shoulder, the fingers opened by `open`, the hand's
+    turn kept. (B405: reaching straight for the bag from the kneel, the fingers, already bent round it, were
+    dragged through it from the provider's side: 6 cm deep on the way, whatever the height of the arc.)"""
+    m = copy(b)
+    for side, (up, back, opn) in hands.items():
+        open_hand(m, side, opn)
+        Rh = m[side + "hand"][:3, :3].copy()
+        sh, el, wr = (L.joint(m, side + x) for x in ("arm", "forearm", "hand"))
+        away = sh - wr
+        away[2] = 0.0
+        away = L.unit(away) if np.linalg.norm(away) > 1e-6 else np.zeros(3)
+        L.limb(m, side + "arm", side + "forearm", side + "hand", wr + np.array([0.0, 0.0, up]) + away * back,
+               el - 0.5 * (sh + wr))
+        L.swing(m, side + "hand", L.joint(m, side + "hand"), Rh @ m[side + "hand"][:3, :3].T)
+    return m
+
+
+BAG_PRE = (0.10, 0.03, 0.85)      # the bag hand before it takes the bag: this far up, back, and open
+MASK_PRE = (0.08, 0.04, 0.7)      # the mask hand at the head, before it takes the mask
+CONN_PRE = (0.04, 0.10, 0.7)      # and before it takes an airway's stem: drawn back from under the valve housing
+REACH_AT = 0.74          # the hands are over the mask and the bag, open, by this part of the way
+REACH_FROM = 0.46        # and start down onto them from this part: the two overlap, nothing stops between
+
+
+def reach(a, m, b, s, **kw):
+    """From a to b by way of m (b with the hands lifted and open, pregrasp): the body and arms go to m, then the
+    hands come down and close on what they hold. s: time 0..1 (eased inside)."""
+    x = blend(a, m, ease(min(1.0, s / REACH_AT)), **kw)
+    e2 = ease(max(0.0, (s - REACH_FROM) / (1 - REACH_FROM)))
+    return blend(x, b, e2) if e2 > 1e-6 else x
 
 
 def frames_loop(build):
@@ -769,11 +875,17 @@ def main():
             write("acme_bvm_side%s_loop.rtm" % t, names, side)
             write("acme_bvm_side%s_l_loop.rtm" % t, names, [mirror(x) for x in side])
             n_in = int(1.4 * FPS)
-            hin = [blend(kneel, head[0], ease(i / n_in), lift=0.0, arc=0.06) for i in range(n_in + 1)]
+            # reaching for the mask and the bag: the hands go up and over them, open, and come down on them
+            # (measured offline, B405: nothing of either hand in the casualty, the mask or the bag on the way)
+            hpre = pregrasp(head[0], {"right": BAG_PRE, "left": CONN_PRE if aw else MASK_PRE})
+            hin = [reach(kneel, hpre, head[0], i / n_in, arc={"right": (0.0, 0.16, 0.26)}, skew=0.7, hand_lead=2.4)
+                   for i in range(n_in + 1)]
             write("acme_bvm_head%s_in.rtm" % t, names, hin)
             write("acme_bvm_head%s_out.rtm" % t, names, hin[::-1])
             legs = ("leftupleg",)
-            sin_ = [blend(base_side, side[0], ease(i / n_in), lift=0.07, lift_bones=legs, arc=0.10) for i in range(n_in + 1)]
+            spre = pregrasp(side[0], {"left": BAG_PRE, "right": (0.05, 0.03, 0.5)})
+            sin_ = [reach(base_side, spre, side[0], i / n_in, lift=0.07, lift_bones=legs, arc=0.12, skew=0.6,
+                          hand_lead=1.7) for i in range(n_in + 1)]
             write("acme_bvm_side%s_in.rtm" % t, names, sin_)
             write("acme_bvm_side%s_out.rtm" % t, names, sin_[::-1])
             write("acme_bvm_side%s_l_in.rtm" % t, names, [mirror(x) for x in sin_])
@@ -781,7 +893,9 @@ def main():
             if tag != "_t":
                 prone = frames_loop(lambda q, b: prone_pose(pbase, q, raised, b, airway=aw))
                 write("acme_bvm_prone%s_loop.rtm" % t, names, prone)
-                pin = [blend(pbase, prone[0], ease(i / n_in), arc=0.03) for i in range(n_in + 1)]
+                ppre = pregrasp(prone[0], {"right": BAG_PRE, "left": MASK_PRE if aw else (0.05, 0.03, 0.5)})
+                pin = [reach(pbase, ppre, prone[0], i / n_in, arc={"right": (0.0, 0.10, 0.26), "left": 0.26},
+                             skew=0.45, hand_lead=1.7) for i in range(n_in + 1)]
                 write("acme_bvm_prone%s_in.rtm" % t, names, pin)
                 write("acme_bvm_prone%s_out.rtm" % t, names, pin[::-1])
             hp, hf = head_pose(cpr, 0, raised, 0, airway=aw)

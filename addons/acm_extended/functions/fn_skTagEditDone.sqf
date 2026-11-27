@@ -15,7 +15,8 @@ uiNamespace setVariable ["ACME_SK_CarouselExpanded", false];
 uiNamespace setVariable ["ACME_SK_CarouselHover", false];
 uiNamespace setVariable ["ACME_SK_CarouselZoneHover", false];
 uiNamespace setVariable ["ACME_SK_CarouselCollapseAt", 0];
-[0.12] call ACME_fnc_skDynamicLayout;
-[0.12] call ACME_fnc_skCarouselRender;
+// B405: leaving the tag editor is instant placement, like the editor itself (no glide from editor geometry).
+[0] call ACME_fnc_skDynamicLayout;
+[0] call ACME_fnc_skCarouselRender;
 call ACME_fnc_skBuildHotspots;
 true

@@ -21,7 +21,7 @@ private _clearTube = {
 private _clear = {
     params ["_entry"];
     [_entry] call _clearTube;
-    {deleteVehicle _x} forEach ([_entry select 1, _entry select 2, _entry select 3] select {!isNull _x});
+    {deleteVehicle _x} forEach ([_entry select 1, _entry select 2, _entry select 3, _entry param [11, objNull]] select {!isNull _x});
 };
 
 // ---- every half second: who has a bag on, what to make or take away
@@ -51,9 +51,18 @@ if (diag_tickTime >= (missionNamespace getVariable ["ACME_bvmVisScanAt", 0])) th
                 if (_entry isNotEqualTo [] && {(_entry select 7) isNotEqualTo _airway}) then {[_entry] call _clear; _entry = [];};
                 if (_entry isEqualTo []) then {
                     private _mask = objNull;
+                    private _frame = objNull;
                     // attach points in the head's axes from the eye point: [his right, out of the face, to the top of the head]
                     private _maskAt = missionNamespace getVariable ["ACME_pbvmMaskAt", [0.010, 0.032, -0.072]];
                     private _port = if (_airway) then {
+                        // (B405) with an airway there is no mask to read the head's axes from for the swivel: a mask
+                        // that is never shown stands in for it ([11]), so the bag on an i-gel or a tube turns to the
+                        // provider and tips down when let go as it does on the mask
+                        _frame = "ACME_PBVM_Mask_Visual" createVehicleLocal [0, 0, 0];
+                        _frame hideObject true;
+                        _frame attachTo [_unit, _maskAt, "pilot", true];
+                        _frame setVectorDirAndUp [[0, 1, 0], [0, 0, 1]];
+                        _frame enableSimulation false;
                         // the i-gel's and the ET tube's 15 mm connector top: one place for both (B401,
                         // tools/build_airway_adjuncts.py CONN_TOP), pointing the way the bag's elbow takes it
                         missionNamespace getVariable ["ACME_pbvmAirwayPort", [0.010, 0.0888, -0.1029]]
@@ -90,7 +99,7 @@ if (diag_tickTime >= (missionNamespace getVariable ["ACME_bvmVisScanAt", 0])) th
                     };
                     _bag setVectorDirAndUp [_bagDir, [0, 0.956, -0.292]];
                     {_x enableSimulation false} forEach ([_mask, _bag] select {!isNull _x});
-                    _entry = [_unit, _mask, _bag, objNull, [], false, [], _airway, [], diag_tickTime + 0.25];
+                    _entry = [_unit, _mask, _bag, objNull, [], false, [], _airway, [], diag_tickTime + 0.25, 1, _frame];
                     _store set [_key, _entry];
                 };
                 // oxygen: the cylinder beside the head and the tubing
@@ -136,7 +145,10 @@ if (diag_tickTime >= (missionNamespace getVariable ["ACME_bvmVisScanAt", 0])) th
                     };
                 };
             };
-        } forEach ((positionCameraToWorld [0, 0, 0]) nearEntities ["CAManBase", 40]);
+        // (B405: and the dead who are still being bagged. nearEntities leaves the dead out, so when a casualty died
+        // under the bag his mask and bag vanished while the provider, who is not told, went on squeezing nothing.)
+        } forEach (((positionCameraToWorld [0, 0, 0]) nearEntities ["CAManBase", 40])
+            + (allDeadMen select {(_x getVariable ["ACME_bvmVis", []]) isNotEqualTo [] && {(_x distance (positionCameraToWorld [0, 0, 0])) < 40}}));
     };
     {
         if !(_x in _seen) then {
@@ -174,6 +186,7 @@ private _now = serverTime;
         // game's model axes: at the head and prone to his right and a little back, from beside the casualty to his
         // left and back (to his right for the mirrored _L set). Between poses the last way is kept.
         private _mask = _y select 1;
+        if (isNull _mask) then {_mask = _y param [11, objNull];};      // (the airway's stand-in for the head's axes)
         private _medic = _vis param [0, objNull];
         if (!isNull _mask && {!isNull _medic}) then {
             private _parts = (toLowerANSI animationState _medic) splitString "_";

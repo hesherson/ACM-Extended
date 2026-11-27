@@ -42,11 +42,33 @@ if (_body) then {
         uiNamespace setVariable ["ACME_SK_CarouselHeldDir", 0];
         uiNamespace setVariable ["ACME_SK_CarouselRepeatAt", 0];
     };
+    // B405 S5: a hold ends when the game loses focus or the key stops repeating (its KeyUp went elsewhere).
+    // KeyDown refreshes ACME_SK_CarouselHeldSeen on every engine key-repeat; 1.2 s covers the longest OS delay.
+    if ((uiNamespace getVariable ["ACME_SK_CarouselHeldDir", 0]) != 0
+        && {!isGameFocused || {(_now - (uiNamespace getVariable ["ACME_SK_CarouselHeldSeen", _now])) > 1.2}}) then {
+        uiNamespace setVariable ["ACME_SK_CarouselHeldDir", 0];
+        uiNamespace setVariable ["ACME_SK_CarouselRepeatAt", 0];
+    };
     private _heldDir = uiNamespace getVariable ["ACME_SK_CarouselHeldDir", 0];
     private _repeatAt = uiNamespace getVariable ["ACME_SK_CarouselRepeatAt", 0];
     if (!_tagEditMode && {_heldDir != 0} && {_now >= _repeatAt} && {!(uiNamespace getVariable ["ACME_SK_CarouselBusy", false])}) then {
         uiNamespace setVariable ["ACME_SK_CarouselRepeatAt", _now + 0.09];
         [_heldDir] call ACME_fnc_skCarouselMove;
+    };
+    // B405 S7: mouse-wheel notches queue in ACME_SK_CarouselWheelQueue (MouseZChanged, fn_skInject) and drain one
+    // step per 0.08 s, so a fast spin stays one continuous glide rather than a burst of jumps.
+    private _wheel = uiNamespace getVariable ["ACME_SK_CarouselWheelQueue", 0];
+    if (_wheel != 0) then {
+        if (_tagEditMode || {_heldDir != 0} || {uiNamespace getVariable ["ACME_SK_InjectionBusy", false]}) then {
+            uiNamespace setVariable ["ACME_SK_CarouselWheelQueue", 0];
+        } else {
+            private _wheelDir = if (_wheel > 0) then {1} else {-1};
+            if (_now >= (uiNamespace getVariable ["ACME_SK_CarouselWheelAt", 0]) && {!(uiNamespace getVariable ["ACME_SK_CarouselBusy", false])}) then {
+                uiNamespace setVariable ["ACME_SK_CarouselWheelQueue", _wheel - _wheelDir];
+                uiNamespace setVariable ["ACME_SK_CarouselWheelAt", _now + 0.08];
+                [_wheelDir] call ACME_fnc_skCarouselMove;
+            };
+        };
     };
 
     if (_tagEditMode) then {
@@ -77,9 +99,19 @@ if (_body) then {
             private _focus = focusedCtrl _d;
             private _editingTag = !isNull _focus && {(ctrlIDC _focus) in [84460,84461,84462]};
             private _colorOpen = ctrlShown (_d displayCtrl 84471);
-            private _hover = uiNamespace getVariable ["ACME_SK_CarouselHover", false];
-            private _zoneHover = uiNamespace getVariable ["ACME_SK_CarouselZoneHover", false];
-            if (_hover || {_zoneHover} || {_editingTag} || {_colorOpen} || {_heldDir != 0}) then {
+            // B405 S4: retention follows the pointer's actual position over the carousel zone or any shown carousel
+            // hit box. MouseEnter/MouseExit bookkeeping on overlapping controls could report "outside" while inside.
+            private _mouse = getMousePosition;
+            _mouse params ["_mx", "_my"];
+            private _pointerIn = false;
+            {
+                private _zc = _d displayCtrl _x;
+                if (!isNull _zc && {ctrlShown _zc}) then {
+                    (ctrlPosition _zc) params ["_zx", "_zy", "_zw", "_zh"];
+                    if (_mx >= _zx && {_mx <= _zx + _zw} && {_my >= _zy} && {_my <= _zy + _zh}) exitWith {_pointerIn = true;};
+                };
+            } forEach [84481, 84480, 84408, 84418, 84438, 84448];
+            if (_pointerIn || {_editingTag} || {_colorOpen} || {_heldDir != 0} || {(uiNamespace getVariable ["ACME_SK_CarouselWheelQueue", 0]) != 0}) then {
                 uiNamespace setVariable ["ACME_SK_CarouselCollapseAt", _now + 0.90];
             } else {
                 private _collapseAt = uiNamespace getVariable ["ACME_SK_CarouselCollapseAt", 0];
@@ -175,8 +207,21 @@ if (!_durationEditOwnsFocus && {_now >= (_d getVariable ["ACME_SK_NextMedStock",
     _d setVariable ["ACME_SK_NextMedStock", _now + 0.10];
     [_d] call ACME_fnc_skMedicationStockRefresh;
 };
-if (_body && {_now >= (_d getVariable ["ACME_SK_NextBody", 0])}) then {
+// B405 L4: hotspots refresh at about 10 Hz in every Body Map state. skUpdateBody's own NextBody throttle is not set
+// while the body is hidden (tag editor), which used to run this full pass at the 25 Hz tick rate.
+if (_body && {_now >= (_d getVariable ["ACME_SK_NextHotspots", 0])}) then {
+    _d setVariable ["ACME_SK_NextHotspots", _now + 0.1];
     call ACME_fnc_skBuildHotspots;
+};
+// B405 S3: a syringe added, used up or removed while the box is open repaints the carousel. Selection stays on the
+// same stable id when it still exists (fn_skSelectedIndex), otherwise the nearest index.
+if (_body && {_now >= (_d getVariable ["ACME_SK_NextIdCheck", 0])} && {(uiNamespace getVariable ["ACME_SK_SelFlush", ""]) == ""}) then {
+    _d setVariable ["ACME_SK_NextIdCheck", _now + 0.1];
+    private _idsNow = ([ACE_player] call ACME_fnc_skStoreEnsureIds) apply {_x param [11, "", [""]]};
+    if !(_idsNow isEqualTo (_d getVariable ["ACME_SK_CarouselIds", _idsNow])) then {
+        [0] call ACME_fnc_skCarouselRender;
+        _d setVariable ["ACME_SK_NextHotspots", 0];
+    };
 };
 
 private _alpha = 0.35; // Selected stock stays visibly selected without flashing.

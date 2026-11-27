@@ -112,7 +112,9 @@ def test_middle_mouse_swaps_publish_provider_and_owner_handoff_before_cleanup():
 
     # BVM -> CPR may need one authored Semi-Fowler lower before compressions. Keep the shared chest lease alive
     # through that delay so the carrier cannot restore/re-remove in the gap.
-    assert 'private _handoffSec = if (_patient getVariable ["ACME_headElevated", false]) then {2.50} else {1.00};' in bvm
+    # (B403: the swap's own delay is added, so the lease does not run out while the provider is still changing over)
+    assert 'private _handoffSec = (missionNamespace getVariable ["ACME_bvmSwapDelay", 0.1])' in bvm
+    assert '+ ([1.00, 2.50] select (_patient getVariable ["ACME_headElevated", false]));' in bvm
     assert 'CBA_missionTime + _handoffSec' in bvm
     assert '"chestAccessManeuverHandoff", [_handoffSec]' in bvm
 

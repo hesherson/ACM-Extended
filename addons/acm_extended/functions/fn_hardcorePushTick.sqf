@@ -110,7 +110,9 @@ if (!isNull _open) then {
     private _stableUi = _job getOrDefault ["stableId",""];
     private _storeUi = +(_medic getVariable ["ACME_narcStore",[]]);
     private _idxUi = _storeUi findIf {(_x param [11,"",[""]]) == _stableUi};
-    if (_idxUi >= 0) then {
+    // B405 S6: the centre slot (84420/84422) may only receive this job's plunger while it shows this job's syringe.
+    if (_idxUi >= 0 && {(uiNamespace getVariable ["ACME_SK_SelectedSyringeId", ""]) == _stableUi}
+        && {(uiNamespace getVariable ["ACME_SK_SelFlush", ""]) == ""} && {ctrlShown (_open displayCtrl 84422)}) then {
         private _rowUi = _storeUi select _idxUi;
         private _sizeUi = _rowUi param [1,10,[0]];
         private _remainUi = ((_rowUi param [2,0,[0]]) + (_rowUi param [4,0,[0]])) max 0;

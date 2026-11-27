@@ -413,10 +413,40 @@ _display displayAddEventHandler ["KeyDown", {
     private _dir = switch (_key) do {case 30: {-1}; case 32: {1}; default {0};};
     if (_dir == 0) exitWith {false};
     // Engine key-repeat differs between clients. Own the hold cadence so carousel motion stays deterministic.
+    // Every engine repeat only proves the key is still down (B405 S5: the tick ends a hold whose repeats stop).
+    uiNamespace setVariable ["ACME_SK_CarouselHeldSeen", diag_tickTime];
     if ((uiNamespace getVariable ["ACME_SK_CarouselHeldDir", 0]) != _dir) then {
         uiNamespace setVariable ["ACME_SK_CarouselHeldDir", _dir];
         uiNamespace setVariable ["ACME_SK_CarouselRepeatAt", diag_tickTime + 0.22];
         [_dir] call ACME_fnc_skCarouselMove;
+    };
+    true
+}];
+// B405 S7: one wheel notch over the carousel is one step. Notches queue (bounded) and the UI tick drains them at a
+// fixed cadence; the first notch of a spin moves at once.
+_display displayAddEventHandler ["MouseZChanged", {
+    params ["_d", "_z"];
+    if (_z == 0) exitWith {false};
+    if ((uiNamespace getVariable ["ACME_SK_View", "syringe"]) != "body") exitWith {false};
+    if (uiNamespace getVariable ["ACME_SK_TagEditMode", false]) exitWith {false};
+    if (uiNamespace getVariable ["ACME_SK_InjectionBusy", false]) exitWith {false};
+    getMousePosition params ["_mx", "_my"];
+    private _over = false;
+    {
+        private _zc = _d displayCtrl _x;
+        if (!isNull _zc && {ctrlShown _zc}) then {
+            (ctrlPosition _zc) params ["_zx", "_zy", "_zw", "_zh"];
+            if (_mx >= _zx && {_mx <= _zx + _zw} && {_my >= _zy} && {_my <= _zy + _zh}) then {_over = true;};
+        };
+    } forEach [84481, 84480, 84408, 84418, 84438, 84448];
+    if (!_over) exitWith {false};
+    private _step = if (_z > 0) then {-1} else {1};
+    private _queue = uiNamespace getVariable ["ACME_SK_CarouselWheelQueue", 0];
+    if (_queue == 0 && {diag_tickTime >= (uiNamespace getVariable ["ACME_SK_CarouselWheelAt", 0])}) then {
+        uiNamespace setVariable ["ACME_SK_CarouselWheelAt", diag_tickTime + 0.08];
+        [_step] call ACME_fnc_skCarouselMove;
+    } else {
+        uiNamespace setVariable ["ACME_SK_CarouselWheelQueue", ((_queue + _step) max -6) min 6];
     };
     true
 }];
@@ -515,6 +545,15 @@ private _openStoredId = uiNamespace getVariable ["ACME_SK_OpenCarouselId", ""];
 // A closed display may never receive its final KeyUp. A new display owns a fresh hold.
 uiNamespace setVariable ["ACME_SK_CarouselHeldDir", 0];
 uiNamespace setVariable ["ACME_SK_CarouselRepeatAt", 0];
+// B405: a reopened display starts at rest: no inherited slide, wheel queue or store snapshot, and the native
+// inventory import runs on the first read of this display.
+uiNamespace setVariable ["ACME_SK_CarouselSlideSteps", 0];
+uiNamespace setVariable ["ACME_SK_CarouselAnim", [0, 0, 0]];
+uiNamespace setVariable ["ACME_SK_CarouselAnimUntil", diag_tickTime];
+uiNamespace setVariable ["ACME_SK_CarouselWheelQueue", 0];
+uiNamespace setVariable ["ACME_SK_CarouselWheelAt", 0];
+uiNamespace setVariable ["ACME_SK_StoreCache", []];
+_medic setVariable ["ACME_SK_NextNativeImport", 0];
 uiNamespace setVariable ["ACME_SK_CarouselExpanded", false];
 uiNamespace setVariable ["ACME_SK_CarouselHover", false];
 uiNamespace setVariable ["ACME_SK_CarouselHoverOffset", 99];

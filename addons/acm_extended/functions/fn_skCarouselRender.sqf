@@ -5,17 +5,28 @@
 disableSerialization;
 private _acmeCanvas = call ACME_fnc_uiCanvas;
 _acmeCanvas params ["_uiX", "_uiY", "_uiW", "_uiH"];
-// UI event handlers may pass a Control in _this. Rendering is intentionally immediate, so never parse _this as a numeric duration.
+// B405: engine-interpolated slide. UI event handlers may pass a Control in _this, so only a positive NUMBER first
+// argument requests an animated geometry change; its value is ignored and ACME_SK_CarouselAnimSecs (default 0.12,
+// 0 = instant) is used instead. No SQF runs per frame: each render sets start/home positions and one ctrlCommit.
+private _animArg = if (isNil "_this") then {0} else {if (_this isEqualType []) then {_this param [0, 0]} else {0}};
+private _animRequest = (_animArg isEqualType 0 && {_animArg > 0}) || {uiNamespace getVariable ["ACME_SK_CarouselAnimOnce", false]};
+uiNamespace setVariable ["ACME_SK_CarouselAnimOnce", false];
 private _duration = 0;
-// Client-performance rule: render state is immediate. Interpolating dozens of carousel controls caused frame hitches.
 private _d = findDisplay 84000;
 if (isNull _d) exitWith {};
+// L2: a control's texture/text/font/tooltip is only sent to the engine when it differs from what it already holds.
+private _fnc_setTex = {
+    params ["_c","_t"];
+    if ((_c getVariable ["ACME_SK_Tex", -1]) isNotEqualTo _t) then {_c setVariable ["ACME_SK_Tex", _t]; _c ctrlSetText _t;};
+};
+
 // Establish the duration row before any carousel hit area is measured.
 call ACME_fnc_skBodyActionRender;
 
 private _body = (uiNamespace getVariable ["ACME_SK_View","syringe"]) == "body";
 private _editMode = uiNamespace getVariable ["ACME_SK_TagEditMode",false];
 if (!_body) exitWith {
+    _d setVariable ["ACME_SK_CarouselSlots", []];
     for "_slot" from 0 to 4 do {{(_d displayCtrl (84400 + _slot*10 + _x)) ctrlShow false;} forEach [0,1,2,3,4,5,6,8];};
     {(_d displayCtrl _x) ctrlShow false;} forEach [84460,84461,84462,84470,84471,84472,84480,84481,84700,84701,84702,84703,84810,84819,84820];
 };
@@ -86,6 +97,9 @@ if (!isNull _zone) then {
 // Flushes use the same centered workspace but are not persistent store records and do not carry syringe tags.
 private _flush = uiNamespace getVariable ["ACME_SK_SelFlush",""];
 if (_flush != "") exitWith {
+    _d setVariable ["ACME_SK_CarouselSlots", []];
+    _d setVariable ["ACME_SK_CarouselGeomLast", []];
+    uiNamespace setVariable ["ACME_SK_CarouselAnimUntil", diag_tickTime];
     for "_slot" from 0 to 4 do {{(_d displayCtrl (84400 + _slot*10 + _x)) ctrlShow false;} forEach [0,1,2,3,4,5,6,8];};
     {(_d displayCtrl _x) ctrlShow false;} forEach [84460,84461,84462,84470,84471,84472,84480,84810,84819,84820];
     private _h = safeZoneH * (if (_expanded) then {0.435} else {0.150});
@@ -100,12 +114,15 @@ if (_flush != "") exitWith {
     _pl ctrlSetText "\x\ACM\addons\circulation\ui\syringe\syringe_10_plunger_ca.paa";
     private _py = _y + (_travel10 * (_h / ((_native select 3) max 0.001)));
     _bar ctrlSetPosition [_x,_y,_w,_h]; _back ctrlSetPosition [_x,_y,_w,_h]; _pl ctrlSetPosition [_x,_py,_w,_h]; _tag ctrlSetText "";
-    {_x ctrlSetTextColor [1,1,1,_alpha]; _x ctrlShow true; _x ctrlCommit _duration;} forEach [_bar,_back,_pl];
+    // B405 L2: these controls were written directly; forget their cached texture keys.
+    {_x setVariable ["ACME_SK_Tex", -1];} forEach [_bar,_back,_pl,_tag];
+    {_x ctrlSetTextColor [1,1,1,_alpha]; _x ctrlSetFade 0; _x ctrlShow true; _x ctrlCommit _duration;} forEach [_bar,_back,_pl];
     _tag ctrlShow false;
     for "_ln" from 0 to 2 do {(_d displayCtrl (_bid+4+_ln)) ctrlShow false;};
     private _hit = _d displayCtrl (_bid+8);
     _hit setVariable ["ACME_SK_CarouselOffset",0];
     _hit ctrlSetTooltip "10mL Saline Flush";
+    _hit setVariable ["ACME_SK_Tip", -1];
     private _actionC = _d displayCtrl 84820;
     private _boundRect = if (!isNull _actionC) then {ctrlPosition _actionC} else {ctrlPosition (_d displayCtrl 84150)};
     private _bottom = (_boundRect select 1) - safeZoneH*0.012;
@@ -123,6 +140,11 @@ if (_flush != "") exitWith {
 private _store = [ACE_player] call ACME_fnc_skStoreEnsureIds;
 private _n = count _store;
 if (_n < 1) exitWith {
+    _d setVariable ["ACME_SK_CarouselSlots", []];
+    _d setVariable ["ACME_SK_CarouselIds", []];
+    _d setVariable ["ACME_SK_CarouselGeomLast", []];
+    uiNamespace setVariable ["ACME_SK_CarouselSlideSteps", 0];
+    uiNamespace setVariable ["ACME_SK_CarouselAnimUntil", diag_tickTime];
     _d setVariable ["ACME_SK_TagEditSyringeId",""];
     _d setVariable ["ACME_SK_TagEditSignature",[]];
     _d setVariable ["ACME_SK_TagEditRetired",true];
@@ -198,15 +220,89 @@ if (_editMode) then {
 private _lineY = [0.443,0.480,0.517];
 private _lineH = 0.038;
 private _lineFontH = 0.031; // B78: original tag font size, with the taller B75 editor rectangles retained.
+
+// B405 S2: never show one syringe twice. Fewer than five syringes use only the offsets they can fill
+// (2: 0..+1, 3: -1..+1, 4: -1..+2), so an outer-slot click always names a different syringe.
+private _lo = -2; private _hi = 2;
+if (_n < 5) then {_lo = -(floor ((_n - 1) / 2)); _hi = ceil ((_n - 1) / 2);};
+
+// B405 L3: slide model. _slide is a float shift in slots: the card now in slot k starts at slot k+_slide and glides
+// home over ACME_SK_CarouselAnimSecs. The leftover shift of a running slide is computed analytically (ctrlCommit is
+// linear in time), so a held key or a fast wheel keeps one continuous glide instead of restarting from rest.
+private _now = diag_tickTime;
+private _animSecs = uiNamespace getVariable ["ACME_SK_CarouselAnimSecs", 0.12];
+if !(_animSecs isEqualType 0) then {_animSecs = 0.12;};
+_animSecs = (_animSecs max 0) min 1;
+private _hcJob = missionNamespace getVariable ["ACME_HCMedPushJob", createHashMap];
+private _hcActive = _hcJob isEqualType createHashMap && {count _hcJob > 0};
+private _instant = _editMode || {_hcActive} || {_injectBusy} || {_animSecs <= 0};
+private _steps = uiNamespace getVariable ["ACME_SK_CarouselSlideSteps", 0];
+uiNamespace setVariable ["ACME_SK_CarouselSlideSteps", 0];
+if !(_steps isEqualType 0) then {_steps = 0;};
+private _anim = uiNamespace getVariable ["ACME_SK_CarouselAnim", [0, 0, 0]];
+if !(_anim isEqualType [] && {count _anim == 3}) then {_anim = [0, 0, 0];};
+_anim params [["_shift0", 0, [0]], ["_dur0", 0, [0]], ["_until0", 0, [0]]];
+private _remaining = if (_dur0 > 0 && {_until0 > _now}) then {_shift0 * ((_until0 - _now) / _dur0)} else {0};
+private _geomNow = [_expanded, _editMode, _rx, _ry, _rw, _rh];
+private _geomLast = _d getVariable ["ACME_SK_CarouselGeomLast", []];
+private _geomChanged = !(_geomLast isEqualTo []) && {!(_geomLast isEqualTo _geomNow)};
+private _newAnim = !_instant && {_steps != 0 || {_geomChanged && {_animRequest}}};
+private _slide = 0;
+private _until = _until0;
+if (_instant) then {
+    _duration = 0; _until = _now;
+    uiNamespace setVariable ["ACME_SK_CarouselAnim", [0, 0, _now]];
+} else {
+    if (_newAnim) then {
+        _slide = ((_remaining + _steps) max -2) min 2;
+        _duration = _animSecs; _until = _now + _animSecs;
+        uiNamespace setVariable ["ACME_SK_CarouselAnim", [_slide, _animSecs, _until]];
+    } else {
+        // A repaint during a running slide (store change, layout pass) re-targets home in the time that is left.
+        _duration = (_until0 - _now) max 0;
+        _until = _now + _duration;
+    };
+};
+uiNamespace setVariable ["ACME_SK_CarouselAnimUntil", _until];
+
+// Interpolated slot layout. Offsets beyond +-2 continue the spacing and keep the edge scale (entering cards).
+private _fnc_lerp5 = {
+    params ["_arr","_p"];
+    _p = (_p max 0) min 4;
+    private _i = (floor _p) min 3;
+    private _f = _p - _i;
+    (_arr select _i) + ((_arr select (_i + 1)) - (_arr select _i)) * _f
+};
+private _fnc_geomFor = {
+    params ["_gExp","_gEdit","_grx","_gry","_grw","_grh"];
+    private _gH = safeZoneH * (if (_gExp || {_gEdit}) then {0.470} else {0.150});
+    [_grx + _grw/2, _gry + _grh/2, _gH * _ratio, _gH, _grw * (if (_gExp || {_gEdit}) then {0.185} else {0.155}),
+        if (_gExp || {_gEdit}) then {[0.34,0.66,1.0,0.66,0.34]} else {[0.28,0.55,1.0,0.55,0.28]}]
+};
+private _fnc_slotRect = {
+    params ["_g","_o"];
+    _g params ["_gcx","_gcy","_gfw","_gfh","_gdx","_gsc"];
+    private _s = [_gsc, _o + 2] call _fnc_lerp5;
+    private _sw = _gfw * _s; private _sh = _gfh * _s;
+    [_gcx + (_o * _gdx) - _sw/2, _gcy - _sh/2, _sw, _sh]
+};
+private _gNow = [_centerX, _centerY, _fullW, _fullH, _dx, _sc];
+private _gStart = if (_geomChanged && {!((_geomLast select 1) isEqualTo true)}) then {_geomLast call _fnc_geomFor} else {_gNow};
+private _slotRecords = [];
+
 for "_slot" from 0 to 4 do {
     private _off = _slot - 2;
     private _bid = 84400 + _slot*10;
-    if ((_editMode && {_slot != 2}) || {_n == 1 && {_slot != 2}}) then {
+    if ((_editMode && {_slot != 2}) || {_off < _lo} || {_off > _hi}) then {
         {(_d displayCtrl (_bid+_x)) ctrlShow false;} forEach [0,1,2,3,4,5,6,8];
     } else {
         private _j = ((((_idx + _off) mod _n) + _n) mod _n);
         private _e = _store select _j;
         _e params ["_med",["_size",10],["_amt",0],["_label",""],["_nsMl",0]];
+        // (B405: a row read between an inventory change and its commit can carry text in a number's place)
+        if !(_size isEqualType 0) then {_size = 10;};
+        if !(_amt isEqualType 0) then {_amt = 0;};
+        if !(_nsMl isEqualType 0) then {_nsMl = 0;};
         private _scale = if (_editMode) then {1} else {_sc select _slot};
         private _alpha = if (_editMode) then {1} else {_al select _slot};
         // B78: hover is presentation-only. It never changes carousel geometry; the syringe under the pointer simply
@@ -218,63 +314,100 @@ for "_slot" from 0 to 4 do {
         private _y = if (_editMode) then {_editY} else {_centerY - _h/2};
 
         private _bar = _d displayCtrl (_bid+0); private _back = _d displayCtrl (_bid+1); private _pl = _d displayCtrl (_bid+2); private _tag = _d displayCtrl (_bid+3);
+        private _wasShown = ctrlShown _bar;
         private _sz = str _size;
         private _isFlushBarrel = (_e param [12,"",[""]]) == "flush";
-        _bar ctrlSetText (if (_isFlushBarrel && {_size == 10}) then {"\acm_extended\ui\syringe\syringe_flush_10_barrel_ca.paa"} else {format ["\x\ACM\addons\circulation\ui\syringe\syringe_%1_barrel_ca.paa",_sz]});
-        _back ctrlSetText format ["\x\ACM\addons\circulation\ui\syringe\syringe_%1_backbit_ca.paa",_sz];
-        _pl ctrlSetText format ["\x\ACM\addons\circulation\ui\syringe\syringe_%1_plunger_ca.paa",_sz];
-        _bar ctrlSetPosition [_x,_y,_w,_h]; _back ctrlSetPosition [_x,_y,_w,_h];
+        [_bar, if (_isFlushBarrel && {_size == 10}) then {"\acm_extended\ui\syringe\syringe_flush_10_barrel_ca.paa"} else {format ["\x\ACM\addons\circulation\ui\syringe\syringe_%1_barrel_ca.paa",_sz]}] call _fnc_setTex;
+        [_back, format ["\x\ACM\addons\circulation\ui\syringe\syringe_%1_backbit_ca.paa",_sz]] call _fnc_setTex;
+        [_pl, format ["\x\ACM\addons\circulation\ui\syringe\syringe_%1_plunger_ca.paa",_sz]] call _fnc_setTex;
         _bar ctrlSetTextColor [1,1,1,_alpha]; _back ctrlSetTextColor [1,1,1,_alpha];
 
         private _frac = (((_amt + _nsMl) / (_size max 0.01)) max 0) min 1;
         private _sizeRatio = switch (_size) do {case 1:{10.2/10.5};case 3:{9.83/10.5};case 5:{10.3/10.5};default{1};};
-        private _py = _y + (_travel10 * _sizeRatio * _frac * (_h / ((_native select 3) max 0.001)));
         // During an ordinary display-bound push, fn_skConfirmInjection owns the center plunger frame by frame.
         // Hardcore pushes do not use that animator: they mutate the stored syringe volume continuously, so the
         // carousel must follow that live fraction instead of freezing the plunger in its starting position.
-        if !(_normalPushAnimActive && {_slot == 2}) then {_pl ctrlSetPosition [_x,_py,_w,_h];};
         _pl ctrlSetTextColor [1,1,1,_alpha];
 
         private _color = _e param [7,"none",[""]];
         private _hasTag = !(_color in ["","none"]);
         if (_hasTag) then {
-            _tag ctrlSetText format ["\acm_extended\ui\syringe_tags\%1mL\tag_overlay_%1mL_%2.paa",_sz,_color];
+            [_tag, format ["\acm_extended\ui\syringe_tags\%1mL\tag_overlay_%1mL_%2.paa",_sz,_color]] call _fnc_setTex;
             _tag ctrlSetTextColor [1,1,1,_alpha];
         } else {
-            _tag ctrlSetText "";
+            [_tag, ""] call _fnc_setTex;
         };
-        _tag ctrlSetPosition [_x,_y,_w,_h];
-
+        private _tagTexts = [];
         for "_ln" from 0 to 2 do {
             private _tc = _d displayCtrl (_bid+4+_ln);
-            _tc ctrlSetFont _tagFont;
-            _tc ctrlSetText (if (_hasTag) then {(_e param [8+_ln,"",[""]]) select [0,25]} else {""});
+            _tagTexts pushBack _tc;
+            if ((_tc getVariable ["ACME_SK_FontKey", []]) isNotEqualTo [_tagFont, _h*_lineFontH]) then {
+                _tc setVariable ["ACME_SK_FontKey", [_tagFont, _h*_lineFontH]];
+                _tc ctrlSetFont _tagFont;
+                _tc ctrlSetFontHeight(_h*_lineFontH);
+            };
+            private _tagLine = if (_hasTag) then {(_e param [8+_ln,"",[""]]) select [0,25]} else {""};
+            if ((_tc getVariable ["ACME_SK_Tex", -1]) isNotEqualTo _tagLine) then {_tc setVariable ["ACME_SK_Tex", _tagLine]; _tc ctrlSetText _tagLine;};
             _tc ctrlSetTextColor [0.08,0.08,0.08,_alpha];
-            _tc ctrlSetPosition [_x+_w*0.247,_y+_h*(_lineY select _ln),_w*0.245,_h*_lineH];
-            _tc ctrlSetFontHeight(_h*_lineFontH);
             _tc ctrlShow (_hasTag && {!(_editMode && {_slot == 2})});
-            _tc ctrlCommit _duration;
         };
 
-        {_x ctrlShow true; _x ctrlCommit _duration;} forEach [_bar,_back,_pl,_tag];
+        // Places the whole card (barrel, backbit, plunger, tag overlay, tag text) for one rectangle.
+        private _fnc_placeCard = {
+            params ["_r","_fade","_t"];
+            _r params ["_x","_y","_w","_h"];
+            _bar ctrlSetPosition [_x,_y,_w,_h]; _back ctrlSetPosition [_x,_y,_w,_h];
+            private _py = _y + (_travel10 * _sizeRatio * _frac * (_h / ((_native select 3) max 0.001)));
+            if !(_normalPushAnimActive && {_slot == 2}) then {_pl ctrlSetPosition [_x,_py,_w,_h];};
+            _tag ctrlSetPosition [_x,_y,_w,_h];
+            for "_ln" from 0 to 2 do {
+                private _tc = _tagTexts select _ln;
+                _tc ctrlSetPosition [_x+_w*0.247,_y+_h*(_lineY select _ln),_w*0.245,_h*_lineH];
+            };
+            private _card = [_bar,_back,_pl,_tag] + _tagTexts;
+            for "_k" from 0 to ((count _card) - 1) do {(_card select _k) ctrlSetFade _fade; (_card select _k) ctrlCommit _t;};
+        };
+        private _home = [_x,_y,_w,_h];
+        if (_newAnim || {!_wasShown && {_duration > 0}}) then {
+            // Start pose: where this card's content was a moment ago. A card arriving from beyond the visible range
+            // (or newly shown) starts invisible and fades in while it glides.
+            private _startOff = _off + _slide;
+            private _enter = !_wasShown || {_startOff < _lo - 0.001} || {_startOff > _hi + 0.001};
+            private _start = if (_newAnim) then {[_gStart, _startOff] call _fnc_slotRect} else {_home};
+            {_x ctrlShow true;} forEach [_bar,_back,_pl,_tag];
+            [_start, [0, 1] select _enter, 0] call _fnc_placeCard;
+        };
+        {_x ctrlShow true;} forEach [_bar,_back,_pl,_tag];
+        [_home, 0, _duration] call _fnc_placeCard;
         if (!_hasTag) then {_tag ctrlShow false;};
+        _slotRecords pushBack [_slot, _off, _e param [11,"",[""]], _home];
 
         private _hit = _d displayCtrl (_bid+8);
         _hit setVariable ["ACME_SK_CarouselOffset",_off];
         // Only the selected center syringe owns hover text. Neighbor hitboxes remain clickable but silent.
-        _hit ctrlSetTooltip "";
+        if ((_hit getVariable ["ACME_SK_Tip", -1]) isNotEqualTo "") then {_hit setVariable ["ACME_SK_Tip", ""]; _hit ctrlSetTooltip "";};
 
         private _padX = _w * 0.20; private _padY = _h * 0.11;
         private _hitY = (_y-_padY) max _hoverTop;
         private _hitBottom = (_y+_h+_padY) min _hoverBottom;
         private _hitH = (_hitBottom-_hitY) max 0;
-        _hit ctrlSetPosition [_x-_padX,_hitY,_w+2*_padX,_hitH];
+        // B405 S1: hit boxes never animate and never reach past the midpoint to a neighbouring card, so every visible
+        // card owns its own click target at every aspect ratio and UI size. Outermost cards may extend outward.
+        private _hcx = _x + _w/2;
+        private _reach = _w/2 + _padX;
+        private _hitL = if (_off <= _lo) then {_hcx - _reach} else {_hcx - (_reach min (_dx/2))};
+        private _hitR = if (_off >= _hi) then {_hcx + _reach} else {_hcx + (_reach min (_dx/2))};
+        _hit ctrlSetPosition [_hitL,_hitY,_hitR-_hitL,_hitH];
         // B73: slot 2 has a dedicated top-layer active hitbox. Keeping the generic center hitbox enabled underneath
         // it produced competing MouseEnter/Exit/tooltips as controls were repainted.
         private _hitUsable = (_slot != 2) && {!_editMode} && {!_injectBusy} && {!_carouselBusy} && {_hitH > 4*pixelH};
-        _hit ctrlShow _hitUsable; _hit ctrlEnable _hitUsable; _hit ctrlCommit _duration;
+        _hit ctrlShow _hitUsable; _hit ctrlEnable _hitUsable; _hit ctrlCommit 0;
     };
 };
+_d setVariable ["ACME_SK_CarouselSlots", _slotRecords];
+_d setVariable ["ACME_SK_CarouselIds", _store apply {_x param [11,"",[""]]}];
+_d setVariable ["ACME_SK_CarouselGeomLast", _geomNow];
+_d setVariable ["ACME_SK_CarouselVisibleRange", [_lo, _hi]];
 
 private _cur = +(_store select _idx);
 while {count _cur < 12} do {_cur pushBack "";};
@@ -319,14 +452,16 @@ private _activeTip = if (_curHasTag) then {
 } else {
     if (_remembered) then {[_cur] call _fnc_noTagTip} else {"???"}
 };
-_activeHit ctrlSetTooltip _activeTip;
+if ((_activeHit getVariable ["ACME_SK_Tip", -1]) isNotEqualTo _activeTip) then {_activeHit setVariable ["ACME_SK_Tip", _activeTip]; _activeHit ctrlSetTooltip _activeTip;};
 private _hitW = _fullW * 1.55; private _hitH = _fullH * 1.26;
+// B405 S1: the centre target never covers a neighbour card: at most the gap to the neighbours wide.
+if (_n > 1 && {!_editMode}) then {_hitW = _hitW min _dx;};
 private _activeHitY = (_centerY-_hitH/2) max _hoverTop;
 private _activeHitBottom = (_centerY+_hitH/2) min _hoverBottom;
 private _activeH = (_activeHitBottom-_activeHitY) max 0;
 _activeHit ctrlSetPosition [_centerX-_hitW/2,_activeHitY,_hitW,_activeH];
 private _activeUsable = !_editMode && {!_injectBusy} && {!_carouselBusy} && {_activeH > 4*pixelH};
-_activeHit ctrlShow _activeUsable; _activeHit ctrlEnable _activeUsable; _activeHit ctrlCommit _duration;
+_activeHit ctrlShow _activeUsable; _activeHit ctrlEnable _activeUsable; _activeHit ctrlCommit 0;
 
 // Stored tag line editors: clickable/typeable without visible frames. Use the runtime font fallback so typed letters
 // cannot disappear merely because the optional local QEDaveMergens bitmap assets are absent.

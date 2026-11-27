@@ -49,7 +49,8 @@ def test_wide_carousel_retention_zone_spans_route_to_draw_workspace():
     inj = txt('functions/fn_skInject.sqf')
     tick = txt('functions/fn_skUiTick.sqf')
     assert 'ctrlCreate ["ACME_SK_HotspotButton", 84481]' in inj
-    assert 'ACME_SK_CarouselZoneHover' in tick
+    # B405 S4: retention is the pointer's real position over the zone, not MouseEnter/Exit bookkeeping.
+    assert 'getMousePosition' in tick and '84481' in tick
 
 def test_compact_syringes_are_larger_and_carousel_is_tighter_on_ultrawide():
 

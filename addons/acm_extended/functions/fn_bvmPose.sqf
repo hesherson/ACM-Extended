@@ -16,7 +16,9 @@ params ["_medic", "_patient", "_what", ["_a", 0], ["_b", false]];
 if (isNull _medic || {isNull _patient} || {!local _medic}) exitWith {};
 
 #define HEAD_D 0.62
-#define PRONE_D 1.00
+// (B405: 1.00 + 0.22: he stops short and the animation shuffles him forward, tools/build_bvm_poses.py PRONE_CRAWL;
+// at 1.00 the prone idle's folded hands lay inside the casualty's head before the arms came up)
+#define PRONE_D 1.22
 #define IN_TIME 1.4
 
 private _animated = (missionNamespace getVariable ["ACME_interventionAnimations", true])

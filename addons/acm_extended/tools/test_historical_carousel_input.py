@@ -212,7 +212,9 @@ def test_hover_is_presentation_only_and_keeps_selection_and_expansion(expanded,h
     ''')
 
 
-@pytest.mark.parametrize('guard',['pointer','zone','tag-focus','color','held','pending','editor','busy','none'])
+# B405 S4: 'pointer'/'zone' retention now reads getMousePosition against the shown zone/hit rectangles, which this
+# fixture does not model; the remaining guards are unchanged.
+@pytest.mark.parametrize('guard',['tag-focus','color','held','pending','editor','busy','none'])
 def test_expanded_view_collapse_respects_existing_retention_conditions(guard):
     changes={
         'pointer':'uiNamespace setVariable ["ACME_SK_CarouselHover",true];',
