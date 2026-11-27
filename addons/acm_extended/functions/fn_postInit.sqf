@@ -224,6 +224,7 @@ call ACME_fnc_registerHpmkVisualRuntime;
 
 // What is seen on and under the casualties near the camera (airway adjuncts on faces, the HPMK under the prepped).
 call ACME_fnc_registerCasualtyVisualRuntime;
+call ACME_fnc_registerBvmVisualRuntime;
 
 // Phase 25: Chest-seal collaborative cursor/tool presence events.
 call ACME_fnc_registerChestSealPresenceRuntime;

@@ -237,7 +237,9 @@ private _worker = {
 
         [_medic, _patient, _bodyPart, _extraArgs, _notInVehicle] call _onCancel;
 
+        // (not while a pose that the cancel callback just ended plays its own way out: ACME_fnc_bvmPose "stop")
         if (_notInVehicle && {!_medicCondition} && {isNull objectParent _medic} && {!_suppressProviderAnim}
+            && {CBA_missionTime >= (_medic getVariable ["ACME_poseOwnsExitUntil", -1])}
             && {GVAR(ContinuousAction_Epoch) == _epoch} && {!GVAR(ContinuousAction_Active)}) then {
             private _rate = if (isNil "ACME_fnc_choreographyRate") then {1.5} else {call ACME_fnc_choreographyRate};
             _medic setAnimSpeedCoef _rate;

@@ -10,6 +10,7 @@
  * 3: Maximum wound severity to treat <NUMBER>
  * 4: Clots are unstable <BOOL>
  * 5: Continued clotting <BOOL>
+ * 6: An earlier call in this chain fully closed a wound <BOOL>
  *
  * Return Value:
  * None
@@ -20,7 +21,7 @@
  * Public: No
  */
 
-params ["_patient", "_bodyPart", ["_woundsToClot", 1], ["_maxWoundSeverity", 1], ["_unstable", true], ["_continued", false]];
+params ["_patient", "_bodyPart", ["_woundsToClot", 1], ["_maxWoundSeverity", 1], ["_unstable", true], ["_continued", false], ["_clearedEarlier", false]];
 
 private _fnc_getWoundsToTreat = {
     params ["_woundsList", "_maximumSeverity"];
@@ -100,8 +101,9 @@ private _openWoundsOnPart = _openWounds getOrDefault [_bodyPart, []];
 private _woundIndex = [_openWoundsOnPart, _maxWoundSeverity] call _fnc_getWoundsToTreat;
 
 if (_woundIndex isEqualTo -1) exitWith {
+    // B400: only clear nearby interaction caches if a wound was actually closed earlier in this chain.
     if (_continued) then {
-        [_patient, _bodyPart, true] call _fnc_finalUpdate;
+        [_patient, _bodyPart, _clearedEarlier] call _fnc_finalUpdate;
     };
 };
 
@@ -124,11 +126,22 @@ if (_woundsRemaining <= 0) then {
     _clearConditionCache = true;
 };
 
-private _bloodVolumeEffect = (GET_EFF_BLOOD_VOLUME(_patient) / 5.2) min 1;
-private _TXAEffect = (1 + ([_patient, "TXA_IV", false] call ACEFUNC(medical_status,getMedicationCount))) min 1.5;
+// B399: a spontaneous clot holds more easily the lower the pressure behind it; TXA stabilises it a little. Low
+// blood volume no longer counts against it directly (it lowers pressure, which helps; the harm of blood loss is
+// in clot strength and shock fibrinolysis). Mechanical control (packing, hemostatics: _unstable false) keeps
+// the original roll.
+private _clotChanceMult = 1;
+if (_unstable) then {
+    ([_patient] call ACME_fnc_hemostasis) params ["_pressureF", "", "", "_txaStab"];
+    _clotChanceMult = (0.5 + (0.5 * _pressureF)) * (1 + (0.25 * _txaStab));
+} else {
+    private _bloodVolumeEffect = (GET_EFF_BLOOD_VOLUME(_patient) / 5.2) min 1;
+    private _TXAEffect = (1 + ([_patient, "TXA_IV", false] call ACEFUNC(medical_status,getMedicationCount))) min 1.5;
+    _clotChanceMult = _TXAEffect * _bloodVolumeEffect;
+};
 
 if (_woundSeverity > 1) then {
-    _clotSuccess = (random 1) <= ((1 - 0.9 * (_woundSeverity / 3)) * _TXAEffect * _bloodVolumeEffect);
+    _clotSuccess = (random 1) <= ((1 - 0.9 * (_woundSeverity / 3)) * _clotChanceMult);
 } else {
     _clotSuccess = true;
 };
@@ -175,10 +188,24 @@ if (_clotSuccess) then {
     if (_unstable && {!_hasTXA}) then {
         [_patient, _bodyPart, _clottedID, true, _plateletCount] call _fnc_handleReopening;
     };
+
+    // B399: fresh clots are the weakest against a rise in pressure; the rebleed watcher reads this age.
+    _patient setVariable ["ACME_hemo_lastClotAt", CBA_missionTime, true];
+    [_patient] call ACME_fnc_rebleedWatch;
+};
+
+// B400: a failed roll ends a spontaneous attempt. Upstream recursed on failure with the same wound and a smaller
+// amount, so it kept rolling until something clotted and the severity chance never decided whether a clot
+// happened. Mechanical control (_unstable false: the junctional wrap) keeps the old retry, so a finished wrap
+// still always seals part of the wound it covers.
+if (!_clotSuccess && {_unstable}) exitWith {
+    if (_continued) then {
+        [_patient, _bodyPart, _clearedEarlier] call _fnc_finalUpdate;
+    };
 };
 
 if (_woundsToClot > 0) then { // Clot more wounds if able
-    [_patient, _bodyPart, _woundsToClot, _maxWoundSeverity, _unstable, true] call FUNC(clotWoundsOnBodyPart);
+    [_patient, _bodyPart, _woundsToClot, _maxWoundSeverity, _unstable, true, (_clearConditionCache || _clearedEarlier)] call FUNC(clotWoundsOnBodyPart);
 } else {
-    [_patient, _bodyPart, _clearConditionCache] call _fnc_finalUpdate;
+    [_patient, _bodyPart, (_clearConditionCache || _clearedEarlier)] call _fnc_finalUpdate;
 };

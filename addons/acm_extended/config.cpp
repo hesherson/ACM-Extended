@@ -62,6 +62,7 @@ class ACME_MainMenuHelperDumpDebug: RscDisplayEmpty {
 // Dedicated seizure gesture actions. These are separate aliases rather than global edits of BI's GestureSpasm
 // states, so ACME gets the faster convulsion cadence without changing hit reactions or gestures used by other mods.
 class CfgMovesBasic {
+    class Default;
     class ManActions {
         ACME_SeizureSpasm0[] = {"ACME_SeizureSpasm0", "Gesture"};
         ACME_SeizureSpasm4[] = {"ACME_SeizureSpasm4", "Gesture"};
@@ -80,6 +81,7 @@ class CfgMovesBasic {
 };
 class CfgMovesMaleSdr: CfgMovesBasic {
     class States {
+        #include "BvmMoves.hpp"
         // B47 provider-treatment theatre. Each wrapper inherits the exact requested BI motion but disables
         // weapon use and adds short interpolation links to the normal empty-handed crouch. The runtime pose
         // controller owns timing, so ACM never needs to raise/holster a weapon to reach these states.
@@ -1224,9 +1226,12 @@ class CfgWeapons {
     class ACE_ItemCore;
     class CBA_MiscItem_ItemInfo;
     class ACME_NCDKit;
+    class ACME_Spray_Naloxone;
     // rename paracetamol to acetaminophen, the same drug under its us name. we override the display name only.
     // the medication classname and effect stay "Paracetamol", so all ACM logic is untouched.
-    class ACME_Paracetamol_SinglePack { author = "mavis"; dlc = "ACM_Extended"; displayName = "Acetaminophen (Single Pack)"; };
+    // the parent must be named as in circulation: without it the engine drops the class's base and the item
+    // has no model or type, which pops a config warning whenever it is added.
+    class ACME_Paracetamol_SinglePack: ACME_Spray_Naloxone { author = "mavis"; dlc = "ACM_Extended"; displayName = "Acetaminophen (Single Pack)"; };
     class ACME_HTSBag: ACE_ItemCore {
         author = "mavis";
         dlc = "ACM_Extended";
@@ -2335,6 +2340,10 @@ class CfgFunctions {
             class ivStandStage {};
             class ivStandGive {};
             class ivStandStagedVisual {};
+            class bvmPose {};
+            class bvmVisualTick {};
+            class bvmTubeDraw {};
+            class registerBvmVisualRuntime {};
             class persistModuleInit {};
             class persistServer {};
             class persistClient {};
@@ -2939,6 +2948,9 @@ class CfgFunctions {
             class coolerBoxRegister {};
             class popClots {};
             class clotPopTick {};
+            class txaWindow {};
+            class hemostasis {};
+            class rebleedWatch {};
             class cancelInfusionDraw {};
             class restoreMedicationList {};
             class findBestSyringe {};
@@ -7762,6 +7774,7 @@ class CfgFactionClasses {
 class CfgVehicles {
     class Box_NATO_Ammo_F;
     #include "MedicalChestVehicles.hpp"
+    #include "CfgVehicles_pbvm.hpp"
     class ReammoBox_F;
     // A native ground container, paired with the exact removed vest mesh. There is no wearable duplicate
     // to take; its live supplies use vanilla Gear, including world access and multiplayer inventory.

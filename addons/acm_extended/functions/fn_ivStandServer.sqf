@@ -131,13 +131,18 @@ switch (_mode) do {
     // (public). The holder goes with the stand; when the stand is gone its sets lie on the ground there.
     case "stage": {
         _args params [["_stand", objNull, [objNull]], ["_medic", objNull, [objNull]], ["_class", ""], ["_token", -1],
-            ["_setId", ""], ["_label", ""], ["_fluid", "fluid"], ["_volume", 500]];
+            ["_setId", ""], ["_label", ""], ["_fluid", "fluid"], ["_volume", 500], ["_hook", -1]];
         if (isNull _medic || {_class == ""} || {_token < 0}) exitWith {};
         private _back = {["ACME_ivStandGive", [_class, _token, objNull, objNull, _setId, _this], _medic] call CBA_fnc_targetEvent;};
         if (isNull _stand) exitWith {"The IV stand is gone." call _back;};
         private _slots = _stand getVariable ["ACME_ivStand_slots", [objNull, objNull]];
         private _staged = +(_stand getVariable ["ACME_ivStand_staged", [[], []]]);
         private _slot = [0, 1] findIf {isNull (_slots select _x) && {(_staged select _x) isEqualTo []}};
+        // a hook chosen at the hook itself (B398): that hook or none (someone may have taken it meanwhile)
+        if (_hook in [0, 1]) then {
+            _slot = [-2, _hook] select (isNull (_slots select _hook) && {(_staged select _hook) isEqualTo []});
+        };
+        if (_slot == -2) exitWith {"That hook is in use." call _back;};
         if (_slot < 0) exitWith {"Both hooks on this stand are in use." call _back;};
         private _holder = _stand getVariable ["ACME_ivStand_holder", objNull];
         if (isNull _holder) then {

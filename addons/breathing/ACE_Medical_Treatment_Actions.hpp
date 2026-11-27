@@ -46,21 +46,21 @@ class ACEGVAR(medical_treatment,actions) {
         displayName = CSTRING(UseBVM);
         icon = "";
         allowedSelections[] = {"Head"};
-        items[] = {"ACME_BVM","ACME_PocketBVM"};
+        items[] = {"ACME_PocketBVM","ACME_PocketBVM_Stored","ACME_BVM"};
         condition = QUOTE([ARR_2(_medic,_patient)] call FUNC(canUseBVM));
         callbackSuccess = QUOTE([ARR_3(_medic,_patient,false)] call FUNC(useBVM));
         ACME_neverRollToBack = 0;
         ACME_suppressNativeTreatmentAnim = 0;
         ACM_cancelRecovery = 1;
-        ACM_menuIcon = "ACME_BVM";
+        ACM_menuIcon = "ACME_PocketBVM";
     };
     class UseBVM_Oxygen: UseBVM {
         displayName = CSTRING(UseBVM_Oxygen);
         treatmentLocations = TREATMENT_LOCATIONS_FACILITIES;
-        items[] = {"ACME_BVM"};
+        items[] = {"ACME_PocketBVM","ACME_PocketBVM_Stored","ACME_BVM"};
         condition = QUOTE([ARR_2(_medic,_patient)] call FUNC(canUseBVM) && {[ARR_3(_medic,_patient,'facility')] call ACME_fnc_bvmOxygenSourceAllowed});
         callbackSuccess = QUOTE([ARR_3(_medic,_patient,true)] call FUNC(useBVM));
-        ACM_menuIcon = "ACME_BVM";
+        ACM_menuIcon = "ACME_PocketBVM";
     };
     class UseBVM_VehicleOxygen: UseBVM_Oxygen {
         displayName = CSTRING(UseBVM_VehicleOxygen);
@@ -70,7 +70,7 @@ class ACEGVAR(medical_treatment,actions) {
     class UseBVM_PortableOxygen: UseBVM_Oxygen {
         displayName = CSTRING(UseBVM_PortableOxygen);
         treatmentLocations = TREATMENT_LOCATIONS_ALL;
-        items[] = {"ACME_BVM"};
+        items[] = {"ACME_PocketBVM","ACME_PocketBVM_Stored","ACME_BVM"};
         condition = QUOTE([ARR_2(_medic,_patient)] call FUNC(canUseBVM) && {[ARR_3(_medic,_patient,'portable')] call ACME_fnc_bvmOxygenSourceAllowed});
         callbackSuccess = QUOTE([ARR_4(_medic,_patient,true,true)] call FUNC(useBVM));
     };

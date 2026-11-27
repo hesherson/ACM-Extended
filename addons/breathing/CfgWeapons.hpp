@@ -69,6 +69,19 @@ class CfgWeapons {
         };
     };
 
+    // The Pocket BVM as it is carried: closed in its screw canister. It is opened and put together the first time
+    // breaths are given with it (fnc_useBVM), and is then an ACME_PocketBVM. ("make the Pocket BVM (Stored) a thing",
+    // 2026-11-23.)
+    class ACME_PocketBVM_Stored: ACME_PocketBVM {
+        picture = QPATHTOF(ui\pocketBVM_stored_ca.paa);
+        model = "\acm_extended\models\acme_pbvm_canister.p3d";
+        displayName = CSTRING(PocketBVM_Stored);
+        descriptionShort = CSTRING(PocketBVM_Stored_Desc);
+        class ItemInfo: CBA_MiscItem_ItemInfo {
+            mass = 9;
+        };
+    };
+
     /*class ACM_PocketBVM_Packed: ACME_PocketBVM {
         picture = QPATHTOF(ui\pocketbvm_p_ca.paa);
         displayName = "Pocket BVM (Packaged)";
@@ -79,7 +92,11 @@ class CfgWeapons {
         };
     };*/
 
+    // Left out for now: the Pocket BVM takes oxygen itself ("let's just delete omit the normal BVM for now",
+    // 2026-11-23). Kept hidden so loadouts that hold one still load; it works as a Pocket BVM.
     class ACME_BVM: ACME_PocketBVM {
+        scope = 1;
+        scopeArsenal = 0;
         picture = QPATHTOF(ui\bvm_ca.paa);
         displayName = CSTRING(BVM);
         descriptionShort = CSTRING(BVM_Desc);

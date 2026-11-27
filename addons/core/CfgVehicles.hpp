@@ -66,7 +66,7 @@ class CfgVehicles {
             ADDITEM(ACME_SuctionBag,5);
             // Breathing
             ADDITEM(ACME_ChestSeal,10);
-            ADDITEM(ACME_PocketBVM,2);
+            ADDITEM(ACME_PocketBVM_Stored,2);
             ADDITEM(ACME_NCDKit,5);
             // Disability
             ADDITEM(ACE_morphine,10);
@@ -100,7 +100,7 @@ class CfgVehicles {
             // Breathing
             ADDITEM(ACME_Stethoscope,4);
             ADDITEM(ACME_ChestSeal,20);
-            ADDITEM(ACME_BVM,4);
+            ADDITEM(ACME_PocketBVM_Stored,4);
             ADDITEM(ACME_NCDKit,10);
             ADDITEM(ACME_PulseOximeter,5);
             ADDITEM(ACME_ThoracostomyKit,5);

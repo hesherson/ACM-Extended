@@ -14,6 +14,7 @@ class CfgPatches {
             "ACME_ChestTubeKit",
             "ACME_ThoracostomyKit",
             "ACME_PocketBVM",
+            "ACME_PocketBVM_Stored",
             "ACME_BVM"
         };
         requiredVersion = REQUIRED_VERSION;

@@ -32,7 +32,8 @@ private _patients = if (_candidates isEqualTo []) then {+_active} else {+_candid
             private _dilutionLoad = (_saline + (_givenMl / 1000 * 0.35)) max 0;
             private _dilutionSeverity = linearConversion [0.5,2.5,_dilutionLoad,0,1,true];
             private _dilutionMult = 1 + (0.70 * _dilutionSeverity);
-            private _txa = ([_u,"TXA_IV",false] call ACME_fnc_medicationCountCompat) max 0 min 2;
+            // B399: TXA's small clot-strength benefit follows its timing window (late TXA does not help).
+            private _txa = ([_u] call ACME_fnc_txaWindow) select 0;
             private _txaBenefit = linearConversion [0,1.5,_txa,0,0.18,true];
             private _factorBenefit = linearConversion [0,1.5,_plasmaVol,0,0.22,true];
             private _combinedBurden = (_pathologyBase max 1) * _dilutionMult;

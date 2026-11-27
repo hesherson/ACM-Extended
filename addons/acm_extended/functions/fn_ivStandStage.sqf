@@ -3,8 +3,9 @@
  * bag"). The set is a magazine whose ammo is its ledger token (the bag's records travel with it): it goes from the
  * player's gear into the stand's hidden holder exactly as it would into a crate, and the player's own list of
  * prepared sets is reconciled from what they still hold (fn_inventoryLedgerReconcile.sqf).
- * [stand, set id] call ACME_fnc_ivStandStage; returns true when the set left the player. */
-params [["_stand", objNull, [objNull]], ["_setId", "", [""]]];
+ * [stand, set id, hook (0/1, or -1 for the first free one: B398 per-hook menu)] call ACME_fnc_ivStandStage;
+ * returns true when the set left the player. */
+params [["_stand", objNull, [objNull]], ["_setId", "", [""]], ["_hook", -1, [0]]];
 private _player = call ACME_fnc_controlledProvider;
 if (isNull _stand || {isNull _player} || {_setId == ""} || {!local _player}) exitWith {false};
 private _say = {[_this, 2] call ace_common_fnc_displayTextStructured;};
@@ -13,6 +14,7 @@ if ("prepared" in (_player getVariable ["ACME_inventoryIncomingKinds", []])) exi
 private _staged = _stand getVariable ["ACME_ivStand_staged", [[], []]];
 private _slots = _stand getVariable ["ACME_ivStand_slots", [objNull, objNull]];
 if (([0, 1] findIf {isNull (_slots select _x) && {(_staged select _x) isEqualTo []}}) < 0) exitWith {"Both hooks on this stand are in use." call _say; false};
+if (_hook in [0, 1] && {!isNull (_slots select _hook) || {(_staged select _hook) isNotEqualTo []}}) exitWith {"That hook is in use." call _say; false};
 private _set = (_player getVariable ["ACME_preparedIVSets", []]) param [(_player getVariable ["ACME_preparedIVSets", []]) findIf {(_x select 0) == _setId}, []];
 if (_set isEqualTo []) exitWith {false};
 // the magazine that carries this set: the held token whose ledger record is this set
@@ -41,5 +43,5 @@ if (_label == "") then {_label = "IV set";};
 
 if !([_player, _class, _token] call ace_common_fnc_removeSpecificMagazine) exitWith {"That set is not in your gear." call _say; false};
 [{[_this select 0] call ACME_fnc_inventoryLedgerReconcile;}, [_player]] call CBA_fnc_execNextFrame;
-["ACME_ivStandStaging", ["stage",[_stand, _player, _class, _token, _setId, _label, _fluid, _volume]]] call CBA_fnc_serverEvent;
+["ACME_ivStandStaging", ["stage",[_stand, _player, _class, _token, _setId, _label, _fluid, _volume, _hook]]] call CBA_fnc_serverEvent;
 true

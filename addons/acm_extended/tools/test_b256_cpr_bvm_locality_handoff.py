@@ -31,7 +31,7 @@ def test_cpr_matching_owner_continues_and_can_exit_normally():
 def _bvm_handoff_fixture():
     src=(BASE/"breathing"/"functions"/"fnc_useBVM.sqf").read_text(encoding="utf-8-sig")
     first='        private _localityEpoch = _medic getVariable ["ACME_providerLocalityEpoch", 0];'
-    last='        }, [_medic, _patient, _epoch, _localityEpoch], 0.1] call CBA_fnc_waitAndExecute;'
+    last='        }, [_medic, _patient, _epoch, _localityEpoch], missionNamespace getVariable ["ACME_bvmSwapDelay", 0.1]] call CBA_fnc_waitAndExecute;'
     block=src[src.index(first):src.index(last,src.index(first))+len(last)]
     # Arma supplies distance2D for objects; SQF-VM fixture uses namespaces.
     # Preserve the production range gate but supply the existing test distance.
@@ -79,7 +79,7 @@ def test_source_handoff_and_cpr_worker_check_locality_generation():
     bvm=(BASE/"breathing"/"functions"/"fnc_useBVM.sqf").read_text(encoding="utf-8-sig")
     cpr=(BASE/"circulation"/"functions"/"fnc_beginCPR.sqf").read_text(encoding="utf-8-sig")
     assert 'params ["_medic", "_patient", "_epoch", "_localityEpoch"];' in bvm
-    assert '[_medic, _patient, _epoch, _localityEpoch], 0.1]' in bvm
+    assert '[_medic, _patient, _epoch, _localityEpoch], missionNamespace getVariable ["ACME_bvmSwapDelay", 0.1]]' in bvm
     assert '(_medic getVariable ["ACME_providerLocalityEpoch", 0]) != _localityEpoch' in bvm
     assert '"_lowerOwner", "_localityEpoch", "_grant", "_admitUntil"];' in cpr
     assert '_lowerRetries, _lowerOwner, _localityEpoch, _grant, serverTime +' in cpr

@@ -1,0 +1,386 @@
+/* The provider's Pocket BVM pose and what everyone sees of the bag (B398). Called on the provider's machine by
+ * ACM_breathing_fnc_useBVM:
+ *   [medic, patient, "start", firstBreathServerTime, oxygen]   kneel at the head, or (coming from CPR) stay at the
+ *                                                              chest and reach over; the loop starts on the first breath
+ *   [medic, patient, "pause"] / [medic, patient, "resume", nextBreathServerTime]
+ *   [medic, patient, "oxygen", on]
+ *   [medic, patient, "stop", swapToCPR]
+ * ("the left hand should be making a C grip and the right hand should be inflating the bag every 6s, over 1s ... the
+ * CPR provider should just make the right knee stay in place and only move the left knee", 2026-11-23.)
+ *
+ * The poses are tools/build_bvm_poses.py. A loop is 6 s long and starts with the squeeze, so it is (re)started at every
+ * breath: hands, bag (ACME_fnc_bvmVisualTick, from the same first-breath time) and the breath stay together.
+ * The patient's "ACME_bvmVis" = [medic, place, firstBreathServerTime, oxygen, paused] tells every machine what to draw.
+ */
+params ["_medic", "_patient", "_what", ["_a", 0], ["_b", false]];
+if (isNull _medic || {isNull _patient} || {!local _medic}) exitWith {};
+
+#define HEAD_D 0.62
+#define PRONE_D 1.00
+#define IN_TIME 1.4
+
+private _animated = (missionNamespace getVariable ["ACME_interventionAnimations", true])
+    && {isNull objectParent _medic} && {isNull objectParent _patient};
+private _move = {
+    params ["_unit", "_state"];
+    ["ace_common_switchMove", [_unit, _state]] call CBA_fnc_globalEvent;
+};
+private _state = _medic getVariable ["ACME_bvmPose", []];
+
+switch (_what) do {
+    case "start": {
+        private _t0 = _a;
+        private _oxygen = _b;
+        if (_state isNotEqualTo []) then {[_state select 2] call CBA_fnc_removePerFrameHandler;};
+        _medic setVariable ["ACME_bvmPose", [], false];
+
+        private _from = _medic getVariable ["ACME_bvmFromCPR", []];
+        _medic setVariable ["ACME_bvmFromCPR", [], false];
+        private _side = ((_from param [0, objNull]) isEqualTo _patient) && {CBA_missionTime < (_from param [1, 0])};
+        _patient setVariable ["ACME_bvmVis", [_medic, ["head", "side"] select _side, _t0, _oxygen, false], true];
+        if (!_animated) exitWith {};
+
+        private _litter = _patient getVariable ["acme_sked_litter", objNull];
+        private _raised = !isNull _litter && {getNumber (configOf _litter >> "acmeLitterBedHeight") >= 0.1};
+        private _anchor = _patient;
+        while {!isNull attachedTo _anchor} do {_anchor = attachedTo _anchor;};
+        private _base = "";
+        // which set: the face's height over where he kneels (ACE's unconscious pose has it 6 cm lower than ACM's)
+        private _pilotH = ((_patient modelToWorldVisualWorld (_patient selectionPosition ["pilot", "Memory"])) select 2) - ((getPosASL _medic) select 2);
+        private _low = (_pilotH + 0.027) < 0.206;
+        // A provider straightens the head before bagging: a casualty still in ACE's unconscious pose (the head turned
+        // to one side, so the mask and bag would face sideways) is put face up, in ACM's lying state, through the
+        // casualty animation arbiter (another treatment's lease wins). The grips are made for that face (B398).
+        // Never over a pose of its own: on a litter or SKED, in the HPMK, in any ACM/ACME casualty state (the
+        // litter, wrapped and lying states), head elevated, recovery position, or while another lease holds him.
+        // Which set (ground or _LO) is picked again once the slide in ends, from where the face then is: a request
+        // to a casualty on another machine can still be refused there.
+        private _faceUp = missionNamespace getVariable ["ACME_uncon_faceUp", "ACM_LyingState"];
+        private _as = toLowerANSI animationState _patient;
+        if (!_side && {!_raised} && {_as != toLowerANSI _faceUp}
+            && {(_as select [0, 4]) != "acm_"} && {(_as select [0, 5]) != "acme_"}
+            && {isNull (_patient getVariable ["acme_sked_litter", objNull])}
+            && {(_patient getVariable ["ACME_hpmk_state", ""]) isEqualTo ""}
+            && {!(_patient getVariable ["ACME_headElevated", false])}
+            && {!(_patient getVariable ["ACM_airway_RecoveryPosition_State", false])}
+            && {!([_patient] call ACME_fnc_patientAnimHeld)}) then {
+            [_patient, _faceUp, 2, "bvm-faceup", _medic, 1.0, 1] call ACME_fnc_patientAnimRequest;
+        };
+        private _slide = [];
+        if (_side) then {
+            // Where the CPR left him: the right knee stays, the animation moves the left one (fnc_beginCPR keeps him
+            // fixed to the casualty through the swap).
+            private _loop = toUpper (_from param [2, "ACME_CPR"]);
+            _base = "ACME_BVM_SIDE" + (if ("_T" in _loop) then {"_T"} else {["", "_LO"] select _low}) + (["", "_L"] select ((_loop select [(count _loop) - 2]) == "_L"));
+            if (isNull attachedTo _medic) then {
+                private _dir = (getDir _medic) - (getDir _anchor);
+                // (twice: after one attachTo + setDir a unit shows facing along what it is attached to for some frames and then turns; done twice it faces right at once, measured in game B403)
+                private _at = _anchor worldToModel (ASLToAGL getPosASL _medic);
+                _medic attachTo [_anchor, _at];
+                _medic setDir _dir;
+                _medic attachTo [_anchor, _at];
+                _medic setDir _dir;
+            };
+        } else {
+            // Behind the head, facing the feet, the mask HEAD_D in front of him; lying on his front if he is prone
+            // ("ensure that there is the ability to provide rescue breaths while prone as well", 2026-11-23).
+            private _prone = (stance _medic == "PRONE") && {!_raised};
+            private _dist = [HEAD_D, PRONE_D] select _prone;
+            private _pilot = _patient modelToWorldVisualWorld (_patient selectionPosition ["pilot", "Memory"]);
+            private _head = _patient modelToWorldVisualWorld (_patient selectionPosition "head");
+            private _pelvis = _patient modelToWorldVisualWorld (_patient selectionPosition "pelvis");
+            private _axis = _head vectorDiff _pelvis;
+            _axis set [2, 0];
+            if ((vectorMagnitude _axis) < 0.2) exitWith {};
+            _axis = vectorNormalized _axis;
+            private _mask = (_pilot vectorAdd [0, 0, 0.03]) vectorDiff (_axis vectorMultiply 0.07);
+            private _pos = _mask vectorAdd (_axis vectorMultiply _dist);
+            _pos set [2, (getPosASL _medic) select 2];
+            if ((_pos distance2D (getPosASL _medic)) > 3) exitWith {};
+            private _hits = lineIntersectsSurfaces [(getPosASL _medic) vectorAdd [0, 0, 0.9], _pos vectorAdd [0, 0, 0.9], _medic, _patient, true, 1, "GEOM", "NONE"];
+            if (_hits isNotEqualTo []) exitWith {};
+            _base = if (_prone) then {"ACME_BVM_PRONE" + (["", "_LO"] select _low)} else {
+                "ACME_BVM_HEAD" + (if (_raised) then {"_T"} else {["", "_LO"] select _low})
+            };
+            private _fromM = _anchor worldToModel (ASLToAGL getPosASL _medic);
+            private _toM = _anchor worldToModel (ASLToAGL _pos);
+            _toM set [2, _fromM select 2];
+            private _fromDir = (getDir _medic) - (getDir _anchor);
+            private _toDir = (((_axis select 0) * -1) atan2 ((_axis select 1) * -1)) - (getDir _anchor);
+            _medic attachTo [_anchor, _fromM];
+            _medic setDir _fromDir;
+            _medic attachTo [_anchor, _fromM];
+            _medic setDir _fromDir;
+            private _axisM = (_anchor worldToModel (ASLToAGL ((getPosASL _anchor) vectorAdd _axis))) vectorDiff (_anchor worldToModel (ASLToAGL getPosASL _anchor));
+            _axisM set [2, 0];
+            _slide = [_fromM, _fromDir, _toM, _toDir, CBA_missionTime, CBA_missionTime + 0.5 + ((_fromM distance2D _toM) / 1.4), _patient, vectorNormalized _axisM, _dist];
+            if (currentWeapon _medic != "") then {[_medic] call ace_weaponselect_fnc_putWeaponAway;};
+            [_medic, ["AmovPknlMstpSnonWnonDnon", "AmovPpneMstpSnonWnonDnon"] select _prone, 1] call ace_common_fnc_doAnimation;
+        };
+        if (_base == "") exitWith {};
+        // B401: with an i-gel or ET tube in there is no mask; the bag sits on the airway's connector and the hand that
+        // held the mask steadies it there (the "_AW" states, tools/build_bvm_poses.py). The mirrored side set keeps
+        // its "_L" last: ACME_BVM_SIDE_LO_AW_L.
+        if (((_patient getVariable ["ACM_airway_AirwayItem_Oral", ""]) == "SGA") || {_patient getVariable ["ACME_ETT_Inserted", false]}) then {
+            _base = if ((_base select [(count _base) - 2]) == "_L") then {
+                (_base select [0, (count _base) - 2]) + "_AW_L"
+            } else {
+                _base + "_AW"
+            };
+        };
+        _medic setVariable ["ACME_bvmPoseLog", [_base, _side, _raised, _pilotH], false];
+
+        // [patient, base, pfh, args]; args: [medic, base, anchor, phase, until, firstBreathLocal, slide, side]
+        private _args = [_medic, _base, _anchor, ["in", "slide"] select (_slide isNotEqualTo []), 0,
+            CBA_missionTime + (_t0 - serverTime), _slide, _side, _patient, [], []];
+        if (_slide isEqualTo []) then {
+            [_medic, _base + "_IN"] call _move;
+            _args set [4, CBA_missionTime + IN_TIME];
+        };
+        private _pfh = [{
+            params ["_args", "_id"];
+            _args params ["_medic", "_base", "_anchor", "_phase", "_until", "_breath", "_slide", "_side", "_patient"];
+            if (isNull _medic || {!alive _medic} || {!local _medic}) exitWith {[_id] call CBA_fnc_removePerFrameHandler;};
+            private _now = CBA_missionTime;
+            private _switch = {["ace_common_switchMove", [_medic, _this]] call CBA_fnc_globalEvent;};
+            // From beside him the mask is not always where the pose has it: his head lies a little off his body's
+            // line, more on one side (measured: 4 cm across, 3 cm farther on his right than on his left). Once the mask
+            // is drawn, the provider slides the few cm that put his hands on it, over 0.6 s ("the hands still clip in
+            // this view", 2026-11-24); the way back is in "stop". args 9: the shift [from, to, start, dir] or [0].
+            if (_side && {(_args select 9) isEqualTo []} && {_phase != "paused"}) then {
+                private _e = (missionNamespace getVariable ["ACME_bvmVisuals", createHashMap]) getOrDefault [hashValue _patient, []];
+                private _mask = _e param [1, objNull];
+                // with an airway in there is no mask: the bag's foot on the airway's connector is the mark, 13 mm
+                // further from the provider's middle than the mask's place (tools/build_bvm_poses.py AIRWAY_PORT)
+                private _aw = isNull _mask;
+                if (_aw) then {_mask = _e param [2, objNull];};
+                if (!isNull _mask && {!isNull attachedTo _medic}) then {
+                    private _want = [[[-0.406, 0.7175, 0], [0.406, 0.7175, 0]], [[-0.393, 0.7175, 0], [0.393, 0.7175, 0]]] select _aw select ((_base select [(count _base) - 2]) == "_L");
+                    private _have = _medic worldToModelVisual (ASLToAGL getPosASLVisual _mask);
+                    private _d = [(_have select 0) - (_want select 0), (_have select 1) - (_want select 1), 0];
+                    private _sh = [0];
+                    if ((vectorMagnitude _d) > 0.005 && {(vectorMagnitude _d) < 0.25}) then {
+                        private _from = _anchor worldToModel (ASLToAGL getPosASL _medic);
+                        private _to = _anchor worldToModel ((ASLToAGL getPosASL _medic) vectorAdd (_medic vectorModelToWorld _d));
+                        _to set [2, _from select 2];
+                        _sh = [_from, _to, _now, (getDir _medic) - (getDir _anchor)];
+                        _args set [10, [_from, (getDir _medic) - (getDir _anchor)]];
+                    };
+                    _args set [9, _sh];
+                };
+            };
+            if ((count (_args select 9)) == 4) then {
+                (_args select 9) params ["_from", "_to", "_t1", "_dir"];
+                private _s = ((_now - _t1) / 0.6) min 1;
+                _medic attachTo [_anchor, vectorLinearConversion [0, 1, _s * _s * (3 - 2 * _s), _from, _to, true]];
+                _medic setDir _dir;
+                if (_s >= 1) then {_args set [9, [0]];};
+            };
+            switch (_phase) do {
+                case "slide": {
+                    _slide params ["_fromM", "_fromDir", "_toM", "_toDir", "_t1", "_t2", ["_patient", objNull], ["_axisM", []], ["_dist", HEAD_D]];
+                    // once the mask is drawn on this machine, aim at the mask itself (the eye point is off the face's
+                    // middle when the head lies turned: 6 cm in the first test)
+                    if (!isNull _patient && {_axisM isNotEqualTo []}) then {
+                        // his body's way as it is now (he may have been turned face up as the slide began): where to
+                        // stand and which way to face follow it
+                        private _hd = _patient modelToWorldVisualWorld (_patient selectionPosition "head");
+                        private _pv = _patient modelToWorldVisualWorld (_patient selectionPosition "pelvis");
+                        private _ax = _hd vectorDiff _pv;
+                        _ax set [2, 0];
+                        if ((vectorMagnitude _ax) >= 0.2) then {
+                            _ax = vectorNormalized _ax;
+                            private _o = _anchor worldToModel (ASLToAGL getPosASL _anchor);
+                            _axisM = (_anchor worldToModel (ASLToAGL ((getPosASL _anchor) vectorAdd _ax))) vectorDiff _o;
+                            _axisM set [2, 0];
+                            _axisM = vectorNormalized _axisM;
+                            _slide set [7, _axisM];
+                            _toDir = (((_ax select 0) * -1) atan2 ((_ax select 1) * -1)) - (getDir _anchor);
+                            _slide set [3, _toDir];
+                        };
+                        private _e = (missionNamespace getVariable ["ACME_bvmVisuals", createHashMap]) getOrDefault [hashValue _patient, []];
+                        private _mask = _e param [1, objNull];
+                        // (with an airway in: the bag's foot on its connector, 13 mm further toward his chin than
+                        // the mask's place would be; tools/build_bvm_poses.py AIRWAY_PORT)
+                        private _awOff = 0;
+                        if (isNull _mask) then {_mask = _e param [2, objNull]; _awOff = 0.013;};
+                        if (!isNull _mask) then {
+                            private _m = (_anchor worldToModel (ASLToAGL getPosASLVisual _mask)) vectorAdd (_axisM vectorMultiply _awOff);
+                            _m = _m vectorAdd (_axisM vectorMultiply _dist);
+                            _m set [2, _toM select 2];
+                            _slide set [2, _m];
+                            _toM = _m;
+                        };
+                    };
+                    private _s = ((_now - _t1) / ((_t2 - _t1) max 0.01)) min 1;
+                    private _e = _s * _s * (3 - 2 * _s);
+                    _medic attachTo [_anchor, vectorLinearConversion [0, 1, _e, _fromM, _toM, true]];
+                    _medic setDir (_fromDir + _e * ((((_toDir - _fromDir) mod 360) + 540) mod 360 - 180));
+                    if (_s >= 1) then {
+                        // the set for the face's height now (ACE's turned-head pose has it 6 cm lower than ACM's)
+                        if (!isNull _patient && {!("_T" in _base)}) then {
+                            private _h = ((_patient modelToWorldVisualWorld (_patient selectionPosition ["pilot", "Memory"])) select 2) - ((getPosASL _medic) select 2);
+                            // (the airway sets end in "_AW", after the height: ACME_BVM_HEAD_LO_AW)
+                            private _awS = ["", "_AW"] select ((_base select [(count _base) - 3]) == "_AW");
+                            private _stem = _base select [0, (count _base) - (count _awS)];
+                            if ((_stem select [(count _stem) - 3]) == "_LO") then {_stem = _stem select [0, (count _stem) - 3];};
+                            private _new = _stem + (["", "_LO"] select ((_h + 0.027) < 0.206)) + _awS;
+                            if (_new != _base) then {
+                                _base = _new;
+                                _args set [1, _base];
+                                private _st = _medic getVariable ["ACME_bvmPose", []];
+                                if (_st isNotEqualTo []) then {_st set [1, _base];};
+                                private _log = _medic getVariable ["ACME_bvmPoseLog", []];
+                                if (_log isNotEqualTo []) then {_log set [0, _base]; _log set [3, _h];};
+                            };
+                        };
+                        (_base + "_IN") call _switch;
+                        _args set [3, "in"];
+                        _args set [4, _now + IN_TIME];
+                    };
+                };
+                case "in": {
+                    if (_now >= _until) then {
+                        if (_now < _breath) then {(_base + "_HOLD") call _switch; _args set [3, "hold"];} else {
+                            _base call _switch;
+                            _args set [3, "loop"];
+                            _args set [4, _breath + 6 * (1 + floor ((_now - _breath) / 6))];
+                        };
+                    };
+                };
+                case "hold": {
+                    if (_now >= _breath) then {
+                        _base call _switch;
+                        _args set [3, "loop"];
+                        _args set [4, _breath + 6];
+                    };
+                };
+                case "loop": {
+                    // the next breath: start the loop again on it, so it never drifts from the breaths
+                    if (_now >= _until) then {
+                        _base call _switch;
+                        _args set [4, _until + 6 * (1 + floor ((_now - _until) / 6))];
+                    };
+                };
+                default {};
+            };
+        }, 0, _args] call CBA_fnc_addPerFrameHandler;
+        _medic setVariable ["ACME_bvmPose", [_patient, _base, _pfh, _args], false];
+    };
+
+    case "pause": {
+        private _vis = +(_patient getVariable ["ACME_bvmVis", []]);
+        if (_vis isNotEqualTo []) then {_vis set [4, true]; _patient setVariable ["ACME_bvmVis", _vis, true];};
+        if (_state isEqualTo []) exitWith {};
+        private _args = _state select 3;
+        if ((_args select 3) in ["loop", "hold", "in"]) then {
+            _args set [3, "paused"];
+            [_medic, (_state select 1) + "_HOLD"] call _move;
+        };
+    };
+
+    case "resume": {
+        private _vis = +(_patient getVariable ["ACME_bvmVis", []]);
+        if (_vis isNotEqualTo []) then {_vis set [2, _a]; _vis set [4, false]; _patient setVariable ["ACME_bvmVis", _vis, true];};
+        if (_state isEqualTo []) exitWith {};
+        private _args = _state select 3;
+        _args set [5, CBA_missionTime + (_a - serverTime)];
+        if ((_args select 3) in ["paused", "loop"]) then {_args set [3, "hold"];};
+    };
+
+    case "oxygen": {
+        private _vis = +(_patient getVariable ["ACME_bvmVis", []]);
+        if (_vis isNotEqualTo []) then {_vis set [3, _a]; _patient setVariable ["ACME_bvmVis", _vis, true];};
+    };
+
+    case "stop": {
+        private _swap = _a isEqualTo true;
+        missionNamespace setVariable ["ACME_bvmSwapDelay", 0.1];
+        if ((_patient getVariable ["ACME_bvmVis", []]) param [0, objNull] isEqualTo _medic) then {
+            // One provider swapping to compressions lets go of the bag and leaves it where it is, on the face (or on
+            // the airway); it is there again when he comes back for the next breaths. It is taken away when his
+            // compressions end (ACME_fnc_bvmVisualTick). Before (B403) the mask and bag vanished out of his hands on
+            // every swap and came back on the next ("the BVM still freaks out a little bit when swapping back and
+            // forth between CPR and breaths", 2026-11-26). [.., paused, resting, kept without him until (server time)]
+            if (_swap && {_state isNotEqualTo []} && {(_state select 3) select 7}) then {
+                private _vis = +(_patient getVariable ["ACME_bvmVis", []]);
+                _vis set [4, true];
+                _vis set [5, true];
+                _vis set [6, serverTime + 4];
+                _patient setVariable ["ACME_bvmVis", _vis, true];
+            } else {
+                _patient setVariable ["ACME_bvmVis", nil, true];
+            };
+        };
+        if (_state isEqualTo []) exitWith {};
+        _medic setVariable ["ACME_bvmPose", [], false];
+        _state params ["", "_base", "_pfh", "_args"];
+        [_pfh] call CBA_fnc_removePerFrameHandler;
+        private _anchor = _args select 2;
+        private _side = _args select 7;
+        if ((_args select 3) == "slide") exitWith {
+            if ((attachedTo _medic) isEqualTo _anchor) then {detach _medic;};
+            [_medic, ["AmovPknlMstpSnonWnonDnon", "AmovPpneMstpSnonWnonDnon"] select ("PRONE" in _base), 1] call ace_common_fnc_doAnimation;
+        };
+        [_medic, _base + "_OUT"] call _move;
+        // This pose plays its own way out (and, on a swap, hands him to the compressions where he is): the continuous
+        // action's generic "kneel up" must not play over it. It did (B403): from the side it walked the move graph
+        // OUT -> CPR loop -> CPR out -> kneel, so he let go, knelt up and went back in on every swap to CPR.
+        _medic setVariable ["ACME_poseOwnsExitUntil", CBA_missionTime + 2, false];
+        // back from the fit to the mask (above) to where CPR had him, so his hands come down on the sternum again
+        private _back = _args param [10, []];
+        if (_side && {_back isNotEqualTo []} && {(attachedTo _medic) isEqualTo _anchor}) then {
+            private _from = _anchor worldToModel (ASLToAGL getPosASL _medic);
+            private _t1 = CBA_missionTime;
+            [{
+                params ["_args", "_id"];
+                _args params ["_medic", "_anchor", "_from", "_to", "_dir", "_t1"];
+                if (isNull _medic || {!((attachedTo _medic) isEqualTo _anchor)}) exitWith {[_id] call CBA_fnc_removePerFrameHandler;};
+                private _s = ((CBA_missionTime - _t1) / 0.6) min 1;
+                _medic attachTo [_anchor, vectorLinearConversion [0, 1, _s * _s * (3 - 2 * _s), _from, _to, true]];
+                _medic setDir _dir;
+                if (_s >= 1) then {[_id] call CBA_fnc_removePerFrameHandler;};
+            }, 0, [_medic, _anchor, _from, _back select 0, _back select 1, _t1]] call CBA_fnc_addPerFrameHandler;
+        };
+        if (_side && _swap) then {
+            // back to compressions where he is: fnc_beginCPR takes over the attachment and skips its entry
+            private _t = (["", "_T"] select ("_T" in _base));
+            private _l = (["", "_L"] select ((_base select [(count _base) - 2]) == "_L"));
+            private _handoff = [_patient, CBA_missionTime + 4,
+                ["ACME_CPR" + _t + "_In" + _l, "ACME_CPR" + _t + _l, "ACME_CPR" + _t + "_Hold", "ACME_CPR" + _t + "_Out"]];
+            _medic setVariable ["ACME_cprFromBVM", _handoff, false];
+            missionNamespace setVariable ["ACME_bvmSwapDelay", IN_TIME + 0.05];
+            // If compressions never take him over (fnc_beginCPR reads and clears this hand-over when it starts), he
+            // must not stay fixed to the casualty: let go and kneel up, as a stop without a swap does.
+            [{
+                params ["_medic", "_handoff", "_anchor", "_base"];
+                if (isNull _medic || {!local _medic}) exitWith {};
+                if !((_medic getVariable ["ACME_cprFromBVM", []]) isEqualTo _handoff) exitWith {};
+                if ((_medic getVariable ["ACME_bvmPose", []]) isNotEqualTo []) exitWith {};
+                _medic setVariable ["ACME_cprFromBVM", [], false];
+                if ((attachedTo _medic) isEqualTo _anchor) then {detach _medic;};
+                if (isNull objectParent _medic && {alive _medic}) then {
+                    [_medic, "ACME_CPR" + (["", "_T"] select ("_T" in _base)) + "_Out", 2] call ace_common_fnc_doAnimation;
+                    [{
+                        params ["_medic"];
+                        if (isNull _medic || {(_medic getVariable ["ACME_bvmPose", []]) isNotEqualTo []}) exitWith {};
+                        [_medic, "AmovPknlMstpSnonWnonDnon", 0] call ace_common_fnc_doAnimation;
+                    }, [_medic], 1.3] call CBA_fnc_waitAndExecute;
+                };
+            }, [_medic, _handoff, _anchor, _base], 4.3] call CBA_fnc_waitAndExecute;
+        } else {
+            if (_swap) then {missionNamespace setVariable ["ACME_bvmSwapDelay", IN_TIME + 0.05];};
+            [{
+                params ["_medic", "_anchor", "_side", "_base"];
+                if (isNull _medic || {!local _medic} || {(_medic getVariable ["ACME_bvmPose", []]) isNotEqualTo []}) exitWith {};
+                if (_side) then {
+                    [_medic, "ACME_CPR" + (["", "_T"] select ("_T" in _base)) + "_Out", 2] call ace_common_fnc_doAnimation;
+                };
+                [_medic, ["AmovPknlMstpSnonWnonDnon", "AmovPpneMstpSnonWnonDnon"] select ("PRONE" in _base), 0] call ace_common_fnc_doAnimation;
+                if ((attachedTo _medic) isEqualTo _anchor && {(_medic getVariable ["ACM_circulation_CPR_Anchor", objNull]) isNotEqualTo _anchor}) then {
+                    detach _medic;
+                };
+            }, [_medic, _anchor, _side, _base], IN_TIME - 0.05] call CBA_fnc_waitAndExecute;
+        };
+    };
+};

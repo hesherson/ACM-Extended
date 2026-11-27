@@ -189,6 +189,65 @@ private _unstage = ["ACME_IVStandUnstage", "Take down staged set", "", {}, {
     } forEach (_target getVariable ["ACME_ivStand_staged", [[], []]]);
     _out
 }] call ace_interact_menu_fnc_createAction;
+// B398: each of the two top hooks has its own point in the interaction menu, on the hook itself ("the IV poles should
+// have options on top hangers to hang a bag on it via ace interaction", 2026-11-23): an empty hook takes one of the
+// player's Prepared IV Sets; a hook with a staged set connects it to a casualty in reach or takes it down; a hook with
+// a running bag takes that bag down.
+private _hookActions = [0, 1] apply {
+    private _slot = _x;
+    [format ["ACME_IVStandHook%1", _slot + 1], format ["Hook %1", _slot + 1], "", {}, {
+        params ["_target", "_player", "_args"];
+        private _slot = _args select 0;
+        (missionNamespace getVariable ["ACME_sys_hang", true]) && {
+            private _patient = (_target getVariable ["ACME_ivStand_slots", [objNull, objNull]]) select _slot;
+            private _staged = (_target getVariable ["ACME_ivStand_staged", [[], []]]) select _slot;
+            !isNull _patient || {_staged isNotEqualTo []} || {(_player getVariable ["ACME_preparedIVSets", []]) isNotEqualTo []}
+        }
+    }, {
+        params ["_target", "_player", "_args"];
+        private _slot = _args select 0;
+        private _stand = _target;
+        private _patient = (_stand getVariable ["ACME_ivStand_slots", [objNull, objNull]]) select _slot;
+        private _staged = (_stand getVariable ["ACME_ivStand_staged", [[], []]]) select _slot;
+        private _out = [];
+        switch (true) do {
+            case (!isNull _patient): {
+                private _part = (_stand getVariable ["ACME_ivStand_parts", ["", ""]]) select _slot;
+                _out pushBack [[format ["ACME_IVStandHookDown_%1", _slot], format ["Take down bag (%1)", [_patient, false, true] call ace_common_fnc_getName], "", {
+                    params ["_target", "_player", "_args"];
+                    ["ACME_ivStandRequest", [_target, _args select 0, false, _player, _args select 1]] call CBA_fnc_serverEvent;
+                }, {true}, {}, [_patient, _part]] call ace_interact_menu_fnc_createAction, [], _stand];
+            };
+            case (_staged isNotEqualTo []): {
+                private _leash = missionNamespace getVariable ["ACME_hang_leash", 3];
+                {
+                    _out pushBack [[format ["ACME_IVStandHookConnect_%1_%2", _slot, netId _x], "Connect to " + ([_x, false, true] call ace_common_fnc_getName), "", {
+                        params ["_target", "_player", "_args"];
+                        ["ACME_ivStandStaging", ["unstage", [_target, _args select 0, _player, _args select 1]]] call CBA_fnc_serverEvent;
+                    }, {true}, {}, [_slot, _x]] call ace_interact_menu_fnc_createAction, [], _stand];
+                } forEach ((_stand nearEntities ["CAManBase", _leash]) select {
+                    _x isNotEqualTo _player && {alive _x} && {isNull objectParent _x}
+                        && {([_x, "", 0, -1] call ACM_circulation_fnc_hasIV) || {[_x, "", 0] call ACM_circulation_fnc_hasIO}}
+                });
+                _out pushBack [[format ["ACME_IVStandHookUnstage_%1", _slot], "Take down " + (_staged select 3), "", {
+                    params ["_target", "_player", "_args"];
+                    ["ACME_ivStandStaging", ["unstage", [_target, _args select 0, _player, objNull]]] call CBA_fnc_serverEvent;
+                }, {true}, {}, [_slot]] call ace_interact_menu_fnc_createAction, [], _stand];
+            };
+            default {
+                {
+                    private _id = _x select 0;
+                    _out pushBack [[format ["ACME_IVStandHookHang_%1_%2", _slot, _id], "Hang " + ([_x] call ACME_ivStand_setLabelCode), "", {
+                        params ["_target", "_player", "_args"];
+                        [_target, _args select 0, _args select 1] call ACME_fnc_ivStandStage;
+                    }, {true}, {}, [_id, _slot]] call ace_interact_menu_fnc_createAction, [], _stand];
+                } forEach (_player getVariable ["ACME_preparedIVSets", []]);
+            };
+        };
+        _out
+    }, [_slot], compile format ["(ACME_ivStand_hooks select %1) vectorAdd [0, 0, 0.06]", _slot], 2.5] call ace_interact_menu_fnc_createAction
+};
+ACME_ivStand_hookActions = _hookActions;
 private _classes = ("configName _x isKindOf ['Land_IntravenStand_01_base_F', configFile >> 'CfgVehicles']" configClasses (configFile >> "CfgVehicles")) apply {configName _x};
 {
     [_x, 0] call ace_interact_menu_fnc_addMainAction;
@@ -197,4 +256,6 @@ private _classes = ("configName _x isKindOf ['Land_IntravenStand_01_base_F', con
     [_x, 0, ["ACE_MainActions"], _stage] call ace_interact_menu_fnc_addActionToClass;
     [_x, 0, ["ACE_MainActions"], _connect] call ace_interact_menu_fnc_addActionToClass;
     [_x, 0, ["ACE_MainActions"], _unstage] call ace_interact_menu_fnc_addActionToClass;
+    private _class = _x;
+    {[_class, 0, [], _x] call ace_interact_menu_fnc_addActionToClass;} forEach _hookActions;
 } forEach _classes;

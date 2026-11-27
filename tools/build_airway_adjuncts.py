@@ -240,6 +240,15 @@ IGEL_STEM = ((-0.022, 0.0105, 0.0062), (-0.004, 0.0124, 0.0070), (0.012, 0.0123,
 IGEL_RIM = 0.0325                       # the top of the green hook ring (its collar stands from the stem's end, 0.027)
 IGEL_FLANGE = 0.0345                    # the top of the clear flange
 IGEL_CONNECTOR = 0.0510                 # the top of the 15 mm connector
+# One 15 mm connector for every airway the bag goes on without its mask ("standardize where the ET tube and i-gel
+# connection port sit so that when we put the BVM on the connection without the mask, they will fit and look fine
+# regardless", 2026-11-26): the i-gel's and the ET tube's both end with their tops here, pointing this way: 17 degrees
+# from straight out of the face toward the chin, which is straight up as he lies face up, the way the Pocket BVM's
+# elbow takes it (tools/build_pocket_bvm.py MASK_AXIS). Both models are fixed to the middle of his lips at the same
+# place (ACME_fnc_casualtyVisualTick), so the bag's place on an airway (ACME_pbvmAirwayPort in ACME_fnc_bvmVisualTick)
+# is that place plus CONN_TOP: [0.010, 0.040, -0.088] + [0, 0.0488, -0.0149] = [0.010, 0.0888, -0.1029].
+CONN_AXIS = np.array([0.0, math.cos(math.radians(17)), -math.sin(math.radians(17))])
+CONN_TOP = CONN_AXIS * IGEL_CONNECTOR
 IGEL_PORT_X = 0.0112                    # the oxygen port's stalk, to one side of the connector
 IGEL_GASTRIC_X = -0.0105                # the gastric channel's opening, to the other
 BITE = colour(0.26, 0.27, 0.26)         # the bite block, opaque grey: darker than the clear stem round it
@@ -267,8 +276,7 @@ def facing(m, ids, tex, want, smooth=False):
 
 def igel(sides):
     m = Model()
-    a = np.array([0.0, 1.0, -0.10])
-    a /= np.linalg.norm(a)
+    a = CONN_AXIS.copy()                        # the device's axis is the shared connector's
     x = np.array([1.0, 0.0, 0.0])
     down = np.cross(a, x)
     down /= np.linalg.norm(down)
@@ -365,19 +373,19 @@ def ett(sides):
     # in the arc it is made in (radius 14 cm), which outside the mouth turns toward his chin. ("the et tube is not
     # even in the mouth ... sit centered, with an allowance for the et tube to sit on the side of the mouth a
     # little bit", 2026-11-21: it left at the corner of the closed mouth, above the gap of the open one.)
-    start = np.array([-0.004, -0.025, 0.0])
-    R = 0.14
+    # Since B401 it ends as the i-gel does, its connector's top on the shared CONN_TOP and pointing CONN_AXIS, so the
+    # bag fits either the same way: 2.5 cm of it inside, out between the lips 6 mm to his left of their middle, easing
+    # back to the middle by the connector, straight along the axis there.
+    x = np.array([1.0, 0.0, 0.0])
+    s0, s1 = -0.025, IGEL_CONNECTOR - 0.018          # the tube's end is the connector's foot (the fitting is 18 mm)
     line = []
     for k in range(9):
-        s = 0.105 * k / 8                    # along the tube, 2.5 cm of it inside
-        t = max(s - 0.025, 0.0) / R          # the arc begins at the lips
-        p = start + np.array([-0.006 * min(s / 0.05, 1.0), min(s, 0.025), 0.0])
-        if t > 0:
-            p = p + np.array([0.0, R * math.sin(t), -R * (1 - math.cos(t))])
-        line.append(p)
+        f = k / 8
+        s = s0 + (s1 - s0) * f
+        side = -0.006 * (1.0 - f * f * (3 - 2 * f))     # to his left, none at the connector (and level into it)
+        line.append(CONN_AXIS * s + x * side)
     m.tube(line, 0.0050, sides, WHITE, ends=(True, False))
-    end, ahead = line[-1], line[-1] - line[-2]
-    ahead /= np.linalg.norm(ahead)
+    end, ahead = line[-1], CONN_AXIS.copy()
     # the connector: a collar on the tube's end, the 15 mm fitting, open
     stations = [(-0.004, 0.0052), (-0.003, 0.0105), (0.0, 0.0105), (0.0005, 0.0075), (0.018, 0.0075)]
     rings = [m.ring(end + ahead * s, ahead, (1, 0, 0), r, r, sides) for s, r in stations]
@@ -389,8 +397,9 @@ def ett(sides):
     m.band(bore, deep, DARK)
     m.cap(deep, DARK, outward=True)
     # the pilot line: off the tube 3 cm outside the lips, over the left cheek, down beside the jaw; its balloon
-    off = line[5]
-    pilot = [off + np.array(d) for d in ((0, 0, 0), (-0.012, -0.004, -0.004), (-0.030, -0.020, -0.012), (-0.046, -0.044, -0.026), (-0.056, -0.070, -0.040))]
+    # (B401: from near the connector now that the tube is shorter outside, to where the balloon lay before)
+    off = line[7]
+    pilot = [off] + [np.array(d) for d in ((-0.018, 0.024, -0.010), (-0.036, 0.012, -0.018), (-0.054, -0.006, -0.031), (-0.066, -0.030, -0.0458))]
     m.tube(pilot, 0.0011, max(sides // 2, 4), WHITE)
     tip, way = pilot[-1], pilot[-1] - pilot[-2]
     way /= np.linalg.norm(way)

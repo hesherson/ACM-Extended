@@ -337,8 +337,9 @@ def test_testing_mission_loadout_matches_supplied_array_and_retains_partial_stoc
     file=ROOT/'addons/mission/ACM_TestZone.VR/defaultLoadout.sqf'
     text=file.read_text();loadout=json.loads(text[text.index('[[['):].strip().rstrip(';'))
     normalized=json.dumps(loadout,separators=(',',':'),ensure_ascii=False).encode()
-    # Re-pinned after B366-B385 renamed the supplied kit's items to the single ACME_ set (no other change).
-    assert hashlib.sha256(normalized).hexdigest()=='8a68a5a9901f1f0abd2a38e5c58b91108abfcf3acc88b9ad636319a79317dcfe'
+    # Re-pinned after B366-B385 renamed the supplied kit's items to the single ACME_ set (no other change), and
+    # after B398 put the stored Pocket BVM in place of the BVM and the Pocket BVM (the BVM is left out for now).
+    assert hashlib.sha256(normalized).hexdigest()=='8e41b57e8f3afab364ba5c4856aa19a6f4be7ca33b9571022d6d63cd0912dbe7'
     backpack=loadout[0][5][1]
     assert ['ACME_OxygenTank_425',1,283] in backpack
     assert ['ACME_AmmoniaInhalant',4,8] in backpack

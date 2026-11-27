@@ -18,7 +18,7 @@ if (isNil "_catalog") then {
 };
 
 private _equipment = [
-    "ACME_AED", "ACME_ACCUVAC", "ACME_BVM", "ACME_PocketBVM", "ACME_EMMA", "ACME_HPMK",
+    "ACME_AED", "ACME_ACCUVAC", "ACME_PocketBVM_Stored", "ACME_EMMA", "ACME_HPMK",
     "ACME_TempusPro_Item", "ACME_TempusLS_Item", "ACME_Ventilator", "ACME_OxygenTank_425",
     "ACME_BloodWarmer", "ACME_PressureInfuser", "ACME_BloodCooler_CSWB1U",
     "ACME_BloodCooler_CSWB2U", "ACME_BloodCooler_CSWB4U", "ACE_surgicalKit", "ACE_personalAidKit",

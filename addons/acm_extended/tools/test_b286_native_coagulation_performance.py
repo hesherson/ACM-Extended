@@ -18,8 +18,9 @@ from test_menu_death_lifecycle import ROOT, adapt
 
 
 CASES = [
-    pytest.param("handleCoagulationPFH", "Coagulation", 9, 3, id="external"),
-    pytest.param("handleIBCoagulationPFH", "IBCoagulation", 6, 1.5, id="internal"),
+    # B399: TXA no longer speeds attempts threefold (12-(2+3)=7, 9-(2+3)=4); it blocks clot breakdown instead.
+    pytest.param("handleCoagulationPFH", "Coagulation", 9, 7, id="external"),
+    pytest.param("handleIBCoagulationPFH", "IBCoagulation", 6, 4, id="internal"),
 ]
 
 
@@ -69,6 +70,8 @@ def setup(name, prefix):
             _medCalls=_medCalls+1;_medResult
         };
         ace_medical_treatment_fnc_hasTourniquetAppliedTo={false};
+        // B399 boundary: wound pressure and fibrinolysis are neutral here; TXA is still read once per attempt.
+        ACME_fnc_hemostasis={[1,3,0,0,80,(([_this select 0,"TXA_IV",false] call ace_medical_status_fnc_getMedicationCount) min 2)]};
         ACM_damage_fnc_clotWoundsOnBodyPart={_clots=_clots+1};
         ace_medical_status_fnc_updateWoundBloodLoss={_clots=_clots+1};
         _patient setVariable ["ACM_damage_InternalWounds",createHashMapFromArray [["body",[[1,5,1]]]]];

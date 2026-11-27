@@ -17,6 +17,15 @@
  */
 
 params ["_medic", "_patient", ["_grant", []]];
+// The carrier always comes off before compressions. The treatment path (menu, BVM swap) removes it first and then
+// calls here with the chest bare; any other caller with a vested casualty is sent through that same preparation.
+// The 10 s guard stops a carrier that cannot be removed from bouncing between the two.
+if (_grant isEqualTo [] && {!isNull _patient} && {local _medic} && {vest _patient != ""} && {isNull objectParent _patient}
+    && {!(_medic getVariable ["ACME_chestAccessPreflightActive", false])}
+    && {CBA_missionTime > (_medic getVariable ["ACME_cprVestRouteAt", -100]) + 10}) exitWith {
+    _medic setVariable ["ACME_cprVestRouteAt", CBA_missionTime, false];
+    [_medic, _patient, "Body", "CPR"] call ACEFUNC(medical_treatment,treatment);
+};
 if (isMultiplayer && {_grant isEqualTo []}) exitWith {["cpr",_medic,_patient] call ACME_fnc_resusRequest;};
 
 if (isNull _medic || {isNull _patient} || {!local _medic} || {!alive _medic}
@@ -113,13 +122,9 @@ if ((_chestHandoff param [0, objNull, [objNull]]) isEqualTo _patient) then {
 };
 
 private _uniqueItems = [_medic, 0] call ACME_fnc_itemList;
-private _itemIndex = _uniqueItems findIf {_x == "ACME_BVM"};
-if (_itemIndex < 0) then {
-    _itemIndex = _uniqueItems findIf {_x == "ACME_PocketBVM"};
-    GVAR(MedicHasBVMType) = "ACME_PocketBVM";
-} else {
-    GVAR(MedicHasBVMType) = "ACME_BVM";
-};
+// The Pocket BVM, put together or still in its canister (ACME_PocketBVM_Stored), or a left-over full BVM.
+private _itemIndex = _uniqueItems findIf {_x in ["ACME_PocketBVM", "ACME_PocketBVM_Stored", "ACME_BVM"]};
+GVAR(MedicHasBVMType) = _uniqueItems param [_itemIndex max 0, ""];
 GVAR(MedicHasBVM) = _itemIndex >= 0;
 if !(GVAR(MedicHasBVM)) then {GVAR(MedicHasBVMType) = "";};
 
@@ -166,7 +171,21 @@ private _cprMoves = ["ACME_CPR_In", "ACME_CPR"];
 private _alignUntil = 0;
 _medic setVariable [QGVAR(CPR_Align), [], false];
 _medic setVariable [QGVAR(CPR_Entry), [], false];
-if (_notInVehicle) then {
+// B398: back from the BVM's reach-over at the chest: the provider is still fixed to the casualty at his compression
+// place; keep that and go straight into compressions (ACME_fnc_bvmPose "stop").
+private _fromBVM = _medic getVariable ["ACME_cprFromBVM", []];
+_medic setVariable ["ACME_cprFromBVM", [], false];
+_fromBVM = if (((_fromBVM param [0, objNull]) isEqualTo _patient) && {CBA_missionTime < (_fromBVM param [1, 0])}
+    && {!isNull attachedTo _medic} && {_notInVehicle}) then {_fromBVM param [2, []]} else {[]};
+if (_fromBVM isNotEqualTo []) then {
+    _cprMoves = _fromBVM;
+    _medic setVariable [QGVAR(CPR_Attached), _patient, false];
+    _medic setVariable [QGVAR(CPR_Anchor), attachedTo _medic, false];
+    _medic setVariable ["ACME_cprEnterLoop", _epoch, false];
+    GVAR(loopCPR) = true;
+    _medic setVariable [QGVAR(CPR_Loop), true, false];
+};
+if (_notInVehicle && {_fromBVM isEqualTo []}) then {
     if (missionNamespace getVariable ["ACME_interventionAnimations", true]) then {
         private _spot = if (isNil QFUNC(cprSpot) || {!isNull attachedTo _medic}) then {[]} else {[_medic, _patient] call FUNC(cprSpot)};
         if (_spot isNotEqualTo []) then {
@@ -182,6 +201,9 @@ if (_notInVehicle) then {
             _to set [2, _from select 2];
             private _fromDir = (getDir _medic) - (getDir _anchor);
             _alignUntil = CBA_missionTime + 0.9 + ((_from distance2D _to) / 1.4);
+            // (twice: after one attachTo + setDir a unit shows facing along what it is attached to for some frames and then turns; done twice it faces right at once, measured in game B403)
+            _medic attachTo [_anchor, _from];
+            _medic setDir _fromDir;
             _medic attachTo [_anchor, _from];
             _medic setDir _fromDir;
             _medic setVariable [QGVAR(CPR_Attached), _patient, false];
@@ -200,6 +222,7 @@ if (_notInVehicle) then {
 if (_initialAnimation in ["amovpercmstpsnonwnondnon", "amovpknlmstpsnonwnondnon_gear", "amovpknlmstpsnonwnondnon"]) then {
     _startDelay = 1.8;
 };
+if (_fromBVM isNotEqualTo []) then {_startDelay = 0.2;};
 
 private _readyAt = (CBA_missionTime + _startDelay) max _alignUntil;
 _medic setVariable [QGVAR(CPR_Moves), _cprMoves, false];
@@ -253,9 +276,58 @@ private _controller = [{
             _medic setVariable ["ACME_chestAccessManeuverHandoff", [_patient, CBA_missionTime + 1.00], false];
             [_patient, "chestAccessManeuverHandoff", [1.00]] call ACME_fnc_ownerDispatch;
         };
+        // B398: on a swap to the BVM the provider stays where he is, in the compression pose, fixed to the casualty
+        // (a free unit inside the casualty's shape is thrown off), and the BVM's reach-over starts from there.
+        private _keepForBVM = _canSwap && {_notInVehicle} && {((_medic getVariable [QGVAR(CPR_Entry), []]) param [0, -1]) == _epoch}
+            && {missionNamespace getVariable ["ACME_interventionAnimations", true]} && {!isNull attachedTo _medic};
+        private _keepAnchor = attachedTo _medic;
+        private _keepAt = if (_keepForBVM) then {_keepAnchor worldToModel (ASLToAGL getPosASL _medic)} else {[0, 0, 0]};
+        private _keepDir = if (_keepForBVM) then {(getDir _medic) - (getDir _keepAnchor)} else {0};
+        private _keepLoop = (_medic getVariable [QGVAR(CPR_Moves), []]) param [1, "ACME_CPR"];
+        private _keepOut = (_medic getVariable [QGVAR(CPR_Moves), []]) param [3, "ACME_CPR_Out"];
+        // B403: he stays attached through the hand-over. Letting cprCleanupLocal detach him and attaching him again
+        // here turned him to face along the casualty for the next frames (a direction set in the frame of the attach
+        // does not hold), which showed as a jump toward the head on every swap to the BVM ("get rid of the jitter
+        // when swapping animations as the single provider", 2026-11-26). The BVM pose's stop, or the timer below,
+        // lets him go.
+        if (_keepForBVM) then {
+            _medic setVariable [QGVAR(CPR_Attached), objNull, false];
+            _medic setVariable [QGVAR(CPR_Anchor), objNull, false];
+            _medic setVariable [QGVAR(CPR_Align), [], false];
+        };
         if !([_medic, _patient, _epoch, _grant] call FUNC(cprCleanupLocal)) exitWith {};
+        if (_keepForBVM) then {
+            if (isNull attachedTo _medic) then {
+                _medic attachTo [_keepAnchor, _keepAt];
+                _medic setDir _keepDir;
+                _medic attachTo [_keepAnchor, _keepAt];
+                _medic setDir _keepDir;
+                [{params ["_m", "_a", "_d"]; if ((attachedTo _m) isEqualTo _a) then {_m setDir _d;};}, [_medic, _keepAnchor, _keepDir]] call CBA_fnc_execNextFrame;
+            };
+            private _handoff = [_patient, CBA_missionTime + 3, _keepLoop];
+            _medic setVariable ["ACME_bvmFromCPR", _handoff, false];
+            // If the breaths never take him over (refused, no bag), he must not stay fixed to the casualty in the
+            // compression pose: once the hand-over has run out unclaimed (ACME_fnc_bvmPose "start" takes it), let go
+            // and kneel up as a plain CPR stop does.
+            [{
+                params ["_medic", "_handoff", "_anchor", "_out"];
+                if (isNull _medic || {!local _medic}) exitWith {};
+                if !((_medic getVariable ["ACME_bvmFromCPR", []]) isEqualTo _handoff) exitWith {};
+                if ((_medic getVariable ["ACME_bvmPose", []]) isNotEqualTo []) exitWith {};
+                _medic setVariable ["ACME_bvmFromCPR", [], false];
+                if ((attachedTo _medic) isEqualTo _anchor) then {detach _medic;};
+                if (isNull objectParent _medic && {alive _medic}) then {
+                    [_medic, _out, 2] call ACEFUNC(common,doAnimation);
+                    [{
+                        params ["_medic"];
+                        if (isNull _medic || {(_medic getVariable ["ACME_bvmPose", []]) isNotEqualTo []}) exitWith {};
+                        [_medic, "AmovPknlMstpSnonWnonDnon", 0] call ACEFUNC(common,doAnimation);
+                    }, [_medic], 1.3] call CBA_fnc_waitAndExecute;
+                };
+            }, [_medic, _handoff, _keepAnchor, _keepOut], 3.3] call CBA_fnc_waitAndExecute;
+        };
 
-        if (_notInVehicle && {!_medicCondition} && {_medic isEqualTo (call ACME_fnc_controlledProvider)} && {isNull objectParent _medic}) then {
+        if (!_keepForBVM && {_notInVehicle} && {!_medicCondition} && {_medic isEqualTo (call ACME_fnc_controlledProvider)} && {isNull objectParent _medic}) then {
             [QACEGVAR(common,setAnimSpeedCoef), [_medic, 1]] call CBA_fnc_globalEvent;
             _medic setUnitPos "AUTO";
             // Play the release, then queue a controllable native idle. The exit alone can stop at its last frame.
@@ -340,6 +412,10 @@ private _controller = [{
         private _entry = _medic getVariable [QGVAR(CPR_Entry), []];
         if (_animated && {(_entry param [0, -1]) != _epoch}) exitWith {
             if (currentWeapon _medic != "") then {[_medic] call ACEFUNC(weaponselect,putWeaponAway);};
+            if ((_medic getVariable ["ACME_cprEnterLoop", -1]) == _epoch) exitWith {
+                _medic setVariable [QGVAR(CPR_Entry), [_epoch, CBA_missionTime + 0.05], false];
+                [QACEGVAR(common,switchMove), [_medic, (_medic getVariable [QGVAR(CPR_Moves), ["ACME_CPR_In", "ACME_CPR"]]) select 1]] call CBA_fnc_globalEvent;
+            };
             _medic setVariable [QGVAR(CPR_Entry), [_epoch, CBA_missionTime + 1.22], false];
             [QACEGVAR(common,switchMove), [_medic, (_medic getVariable [QGVAR(CPR_Moves), ["ACME_CPR_In", "ACME_CPR"]]) select 0]] call CBA_fnc_globalEvent;
         };
@@ -412,13 +488,8 @@ private _controller = [{
 
     if (_cprChanged || _bvmChanged) then {
         private _uniqueItems = [_medic, 0] call ACME_fnc_itemList;
-        private _itemIndex = _uniqueItems findIf {_x == "ACME_BVM"};
-        if (_itemIndex < 0) then {
-            _itemIndex = _uniqueItems findIf {_x == "ACME_PocketBVM"};
-            GVAR(MedicHasBVMType) = "ACME_PocketBVM";
-        } else {
-            GVAR(MedicHasBVMType) = "ACME_BVM";
-        };
+        private _itemIndex = _uniqueItems findIf {_x in ["ACME_PocketBVM", "ACME_PocketBVM_Stored", "ACME_BVM"]};
+        GVAR(MedicHasBVMType) = _uniqueItems param [_itemIndex max 0, ""];
         GVAR(MedicHasBVM) = _itemIndex >= 0;
         if !(GVAR(MedicHasBVM)) then {GVAR(MedicHasBVMType) = "";};
 
