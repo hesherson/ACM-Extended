@@ -22,7 +22,13 @@ private _candidate = {
         || {abs (_u getVariable ["ACME_aspiration_lastRRAdj",0]) > 0.001};
     _fresh || {_load > 0.0005} || {_edema > 0.0005} || {_residue}
 };
-private _patients = (missionNamespace getVariable ["ACME_aspiration_activePatients", []]) select {[_x] call _candidate};
+// B407: ticks only the patients that are due in this frame (ACME_fnc_sliceDue); the step is each patient's own
+// elapsed time (capped at 3 s, so the cold period stays below that).
+private _patients = ["aspiration", 0.5, missionNamespace getVariable ["ACME_perf_coldPeriodAspiration", 2], {
+    ACME_aspiration_activePatients = (missionNamespace getVariable ["ACME_aspiration_activePatients", []]) select {[_x] call _candidate};
+    ACME_aspiration_activePatients
+}, 0.0001] call ACME_fnc_sliceDue;
+if (_patients isEqualTo []) exitWith {};
 {
     private _u = _x;
     if (isNull _u || {!local _u} || {!alive _u} || {_u getVariable ["ACME_clinicalRestoring",false]}) then {continue};
@@ -127,4 +133,4 @@ private _patients = (missionNamespace getVariable ["ACME_aspiration_activePatien
     [_u,"ACME_aspiration_RRDrive",_adj,([0.02,0] select (_adj == 0)),0] call ACME_fnc_setVarNetApprox;
     [_u,"ACME_aspiration_shunt",0.30 * _injury,([0.0005,0] select (_injury == 0)),0] call ACME_fnc_setVarNetApprox;
 } forEach _patients;
-ACME_aspiration_activePatients = _patients select {[_x] call _candidate};
+

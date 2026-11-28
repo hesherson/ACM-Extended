@@ -29,6 +29,15 @@ private _now = diag_tickTime;
 private _interval = missionNamespace getVariable ["ACME_circ_stateNetInterval", 2.0];
 if !(_interval isEqualType 0 && {finite _interval}) then {_interval = 2.0;};
 _interval = _interval max 0.25;
+// B407: the periodic refresh of the whole map only matters to someone who can look at this patient. For an AI
+// casualty with no player near (see ACME_fnc_sliceHotSweep) it is stretched to ACME_net_coldStateInterval
+// (default 20 s): with 100 casualties the two-second refresh alone was 50 full maps a second to every client.
+// Coarse transitions below still publish at once, and the first commit after a player comes near refreshes it.
+if (missionNamespace getVariable ["ACME_perf_aiLod", true]) then {
+    if (!isPlayer _patient && {(_patient getVariable ["ACME_perf_hotUntil", 0]) <= CBA_missionTime}) then {
+        _interval = _interval max (missionNamespace getVariable ["ACME_net_coldStateInterval", 20]);
+    };
+};
 
 // Coarse signature: publish important state-band transitions immediately without turning continuous physiology
 // into a packet-per-tick stream. Fine-grained values still refresh on the bounded interval below.

@@ -9,7 +9,12 @@
 // all clinical numbers are placeholder tunables, in postinit and CBA, marked todo[ref]. drop in real ACM
 // cardiology and pharmacology reference values.
 if !(missionNamespace getVariable ["ACME_sys_tbi", true]) exitWith {};
-ACME_tbi_activePatients = ACME_tbi_activePatients select {!isNull _x && {local _x} && {alive _x} && {(_x getVariable ["ACME_tbi_HasTBI", false])}};
+// B407: ticks only the patients that are due in this frame (ACME_fnc_sliceDue); the step is each patient's own elapsed time.
+private _tbiDue = ["tbi", 0.25, missionNamespace getVariable ["ACME_perf_coldPeriodTbi", 1], {
+    ACME_tbi_activePatients = ACME_tbi_activePatients select {!isNull _x && {local _x} && {alive _x} && {(_x getVariable ["ACME_tbi_HasTBI", false])}};
+    ACME_tbi_activePatients
+}, 0.0004] call ACME_fnc_sliceDue;
+if (_tbiDue isEqualTo []) exitWith {};
 
 {
     private _patient = _x;
@@ -670,4 +675,4 @@ ACME_tbi_activePatients = ACME_tbi_activePatients select {!isNull _x && {local _
     _state set ["icp", _icp];
     _state set ["severity", _severity];
     [_patient, _state] call ACME_fnc_tbiStateCommit;
-} forEach ACME_tbi_activePatients;
+} forEach _tbiDue;

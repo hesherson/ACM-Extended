@@ -6,6 +6,21 @@ class CfgMovesMaleSdr: CfgMovesBasic {
     class States {
         //class AinvPknlMstpSnonWnonDr_medic0;
         class AmovPknlMstpSnonWnonDnon;
+        class AmovPercMwlkSnonWnonDf;
+        class AmovPpneMrunSnonWnonDf;
+        // The walk (and the crawl) to the casualty, 2026-11-27: the game's own unarmed loops, without actions. In the
+        // game's own states a provider who is held in place has no walking input, so the engine took him out of the
+        // loop after a frame and he slid there standing (measured in game: the state read "stand" the whole way).
+        class ACME_WalkIn: AmovPercMwlkSnonWnonDf {
+            actions = "NoActions";
+            ConnectTo[] = {};
+            InterpolateTo[] = {"AmovPercMstpSnonWnonDnon", 0.02, "AmovPknlMstpSnonWnonDnon", 0.02, "Unconscious", 0.02};
+        };
+        class ACME_CrawlIn: AmovPpneMrunSnonWnonDf {
+            actions = "NoActions";
+            ConnectTo[] = {};
+            InterpolateTo[] = {"AmovPpneMstpSnonWnonDnon", 0.02, "Unconscious", 0.02};
+        };
         class ACM_CPR: Default {
             file = "a3\anims_f\data\anim\sdr\inj\healing\ainvpknlmstpsnonwnondr_medic0.rtm";
             speed = 0.11;
@@ -52,7 +67,11 @@ class CfgMovesMaleSdr: CfgMovesBasic {
             limitGunMovement = 0;
             aiming = "empty";
             aimingBody = "empty";
-            forceAim = 1;
+            // (2026-11-27, measured with a real mouse.) 0: while he is held unattached (ACME_fnc_poseFreeWatch) the mouse
+            // looks up and down, and Arma's free look (Alt) turns the head and the view sideways, hands staying on
+            // the chest. Sideways without Alt cannot be had: unattached, the mouse turns the whole body in every
+            // setting tried (enableDirectControl 0, head-mask aiming, onLadder), which the hold has to undo.
+            forceAim = 0;
         };
         // Entry: unarmed kneel to both knees, hands to the sternum. 37 frames, 1.2 s.
         class ACME_CPR_In: ACME_CPR_Base {

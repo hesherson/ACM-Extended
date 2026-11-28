@@ -3,8 +3,17 @@
  * single bounded missed-transition fallback. Healthy owner registries are never scanned here.
  */
 params [["_candidates", [], [[]]]];
-private _active = (missionNamespace getVariable ["ACME_coag_activePatients", []]) select {!isNull _x && {local _x} && {alive _x}};
-private _patients = if (_candidates isEqualTo []) then {+_active} else {+_candidates};
+// B407: the registry pass ticks only the patients that are due in this frame (ACME_fnc_sliceDue). The values are
+// derived from the current state, with no time step. An explicit candidate list is still done at once.
+private _patients = if (_candidates isEqualTo []) then {
+    ["coag", 0.2, missionNamespace getVariable ["ACME_perf_coldPeriodCoag", 1], {
+        private _kept = (missionNamespace getVariable ["ACME_coag_activePatients", []]) select {!isNull _x && {local _x} && {alive _x}};
+        missionNamespace setVariable ["ACME_coag_activePatients", _kept];
+        _kept
+    }, 0.0001] call ACME_fnc_sliceDue
+} else {+_candidates};
+if (_patients isEqualTo []) exitWith {};
+private _active = missionNamespace getVariable ["ACME_coag_activePatients", []];
 {
     private _u = _x;
     if (!isNull _u && {local _u} && {alive _u}) then {

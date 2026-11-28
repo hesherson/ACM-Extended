@@ -17,6 +17,11 @@
 // the system toggle, read live, so unticking hypothermia in addon options stops this system immediately and
 // completely with no mission restart.
 if !(missionNamespace getVariable ["ACME_sys_hypothermia", true]) exitWith {};
+// B407: this pass used to step every cooling casualty in one frame every ACME_hypo_coolTickSec (7 ms with 100
+// casualties). The handler now fires ten times per tick and steps a tenth of them each time. A unit keeps the
+// slice it was first given, so each one is still stepped exactly once per tick and the step sizes below hold.
+private _hypoSlice = ((missionNamespace getVariable ["ACME_hypo_slicePhase", 0]) + 1) % 10;
+ACME_hypo_slicePhase = _hypoSlice;
 private _coolStep = (missionNamespace getVariable ["ACME_hypo_coolRatePerMin", 0.5]) * ((missionNamespace getVariable ["ACME_hypo_coolTickSec", 5]) / 60);
 private _floor = missionNamespace getVariable ["ACME_hypo_floorC", 28];
 private _bloodNormal = missionNamespace getVariable ["ACME_hypo_bloodNormal", 6];
@@ -198,6 +203,10 @@ private _afibChance = missionNamespace getVariable ["ACME_rhythm_afibHypoChance"
     };
 } forEach ((missionNamespace getVariable ["ACME_clinical_ownedUnits", []]) select {
     !isNull _x && {local _x} && {alive _x} && {
+        private _mine = _x getVariable "ACME_hypo_slice";
+        if (isNil "_mine") then {_mine = floor random 10; _x setVariable ["ACME_hypo_slice", _mine];};
+        _mine == _hypoSlice
+    } && {
         ((_x getVariable ["ACM_circulation_Blood_Volume", _bloodNormal]) < (_bloodNormal - 0.2))  // bled.
         || {(_x getVariable ["ACM_circulation_TransfusedBlood_Volume", 0]) > 0}  // transfused.
         || {(_x getVariable ["ACME_hypo_temp", 37]) < 36.9}  // already cooling.

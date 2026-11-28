@@ -3,8 +3,15 @@
  * scans all units or enrolls healthy flight occupants into clinical maintenance.
  * Native oxygenation reads live exposure independently, so first exposure does
  * not depend on a previous injury or on discovery having published a sample. */
-private _patients = (missionNamespace getVariable ["ACME_flight_activePatients", []]) arrayIntersect
-    (missionNamespace getVariable ["ACME_flight_activePatients", []]);
+// B407: ticks only the patients that are due in this frame (ACME_fnc_sliceDue); the altitude step is each
+// patient's own elapsed time.
+private _patients = ["flight", 0.25, missionNamespace getVariable ["ACME_perf_coldPeriodFlight", 1], {
+    private _all = (missionNamespace getVariable ["ACME_flight_activePatients", []]) arrayIntersect
+        (missionNamespace getVariable ["ACME_flight_activePatients", []]);
+    ACME_flight_activePatients = _all;
+    _all
+}, 0.0004] call ACME_fnc_sliceDue;
+if (_patients isEqualTo []) exitWith {};
 private _kept = [];
 {
     private _patient = _x;
@@ -49,4 +56,5 @@ private _kept = [];
             "ACME_clock_altitude", "ACME_clock_altitude_owner"];
     };
 } forEach _patients;
-ACME_flight_activePatients = _kept;
+// a patient not due in this frame stays enrolled; one that was ticked stays only if it still needs it
+ACME_flight_activePatients = ((missionNamespace getVariable ["ACME_flight_activePatients", []]) - _patients) + _kept;

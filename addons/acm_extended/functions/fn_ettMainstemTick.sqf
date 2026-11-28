@@ -16,7 +16,11 @@ if (isNull _patient || {!local _patient} || {!alive _patient}) exitWith {};
 // This worker runs at clinical cadence, not once per rendered/server frame.
 // Sample before inactive exits so correcting/reinserting the tube cannot
 // charge elapsed time during which there was no mainstem obstruction.
-private _dt = [_patient, "ettMainstem", 0.25, 5] call ACME_fnc_clinicalTickDelta;
+private _dt = [_patient, "ettMainstem", 0.25, 5] call ACME_fnc_clinicalTickDelta;
+// Idle: no mainstem and both outputs already at the values the inactive exit would publish.
+if (!(_patient getVariable ["ACME_ETT_Mainstem", false])
+    && {(_patient getVariable ["ACME_o2Drain_mainstem", -1]) isEqualTo 0}
+    && {(_patient getVariable ["ACME_vent_complianceMult", -1]) isEqualTo 1}) exitWith {};
 if (!(_patient getVariable ["ACME_ETT_Mainstem", false])) exitWith {
     [_patient, "ACME_o2Drain_mainstem", 0] call ACME_fnc_setVarNet;
     [_patient, "ACME_vent_complianceMult", 1] call ACME_fnc_setVarNet;

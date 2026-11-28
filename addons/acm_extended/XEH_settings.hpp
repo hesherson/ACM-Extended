@@ -701,3 +701,42 @@
     ["ACME_bloodSpikedHours","Spiked whole blood use window (hours)",24,4],
     ["ACME_bloodFridgeDays","Refrigerated CPD whole blood stock (days)",42,21]
 ];
+
+// B407 server load. The clinical workers tick a few casualties per frame (ACME_fnc_sliceDue). These three knobs
+// trade how often a far AI casualty is updated against script time on the machine that owns it.
+[
+    "ACME_perf_aiLod",
+    "CHECKBOX",
+    ["Slower updates for far AI casualties", "When ON, an AI casualty with no player nearby is updated about once a second instead of four times a second. The physiology integrates over the real elapsed time, so outcomes do not change. Players, casualties near a player and ventilated patients always keep the full rate."],
+    ["ACME: Systems", "Performance"],
+    true,
+    1,
+    {}
+] call CBA_fnc_addSetting;
+[
+    "ACME_perf_hotRadius",
+    "SLIDER",
+    ["Full-rate radius around players (m)", "AI casualties within this distance of any player are updated at the full rate."],
+    ["ACME: Systems", "Performance"],
+    [10, 300, 50, 0],
+    1,
+    {}
+] call CBA_fnc_addSetting;
+[
+    "ACME_perf_sliceBudgetMs",
+    "SLIDER",
+    ["Clinical script budget per frame (ms)", "Upper bound on the clinical worker time spent in one frame on each machine. When more casualties are due than fit, the rest wait for the next frames."],
+    ["ACME: Systems", "Performance"],
+    [0.5, 5, 1.5, 1],
+    1,
+    {}
+] call CBA_fnc_addSetting;
+[
+    "ACME_pose_freeLook",
+    "CHECKBOX",
+    ["Look around during CPR and bagging", "The provider is held at the casualty without being attached, so the head follows the mouse while the hands stay on the chest or the mask. Off: attached as before (the view is locked)."],
+    ["ACME: Systems", "Animations"],
+    true,
+    1,
+    {}
+] call CBA_fnc_addSetting;

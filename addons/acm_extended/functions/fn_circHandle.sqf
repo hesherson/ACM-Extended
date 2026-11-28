@@ -13,7 +13,19 @@
 // TBI patient raises ICP and severity. push-dose epi, titrated and small, stays under the threshold. a 1 mg
 // push or a wide-open dirty-epi drip overshoots and bleeds.
 
-ACME_circ_activePatients = ACME_circ_activePatients select {!isNull _x && {local _x} && {alive _x}};
+// B407: this worker runs every frame and ticks only the patients ACME_fnc_sliceDue says are due (see there).
+// The registry is rebuilt by the scheduler at most every 0.25 s, not here every frame.
+private _patients = ["circ", 0.25, missionNamespace getVariable ["ACME_perf_coldPeriodCirc", 1], {
+    ACME_circ_activePatients = ACME_circ_activePatients select {!isNull _x && {local _x} && {alive _x}};
+    private _all = ACME_circ_activePatients + ACME_tbi_activePatients + (missionNamespace getVariable ["ACME_clinical_activePatients", []]);
+    {
+        if (!isNull _x && {alive _x} && {local _x}) then {_all pushBackUnique _x};
+    } forEach (ACME_infusion_activePatients select {!isNull _x});
+    _all = _all arrayIntersect _all;
+    ACME_circ_sliceSet = _all;
+    _all
+}, 0.0015] call ACME_fnc_sliceDue;
+if (_patients isEqualTo []) exitWith {};
 
 // patients who need a circ tick: anyone with shock, push-dose, a pressor infusion or TBI.
 private _circEnabled = missionNamespace getVariable ["ACME_sys_circ", true];
@@ -36,15 +48,10 @@ private _circStateNeedsTick = {
         || {(_s getOrDefault ["hyperSpike", 0]) > 0.001};
 };
 
-private _patients = ACME_circ_activePatients + ACME_tbi_activePatients + (missionNamespace getVariable ["ACME_clinical_activePatients", []]);
-{
-    if (!isNull _x && {alive _x} && {local _x}) then {_patients pushBackUnique _x};
-} forEach (ACME_infusion_activePatients select {!isNull _x});
 
 // B246: missed-transition discovery is centralized in ACME_fnc_idlePhysDiscovery.
  // This 4 Hz clinical worker never scans the complete owner registry.
 
-_patients = _patients arrayIntersect _patients;
 
 private _pressorMeds = missionNamespace getVariable ["ACME_infusion_pressorMedications", []];
 private _coeff = missionNamespace getVariable ["ACME_tbi_pressorMAPperMcgMin", 0.9];  // mmhg per mcg/min, before the cap.
@@ -74,6 +81,16 @@ private _getMedEffect = {
     if (_v isEqualType []) exitWith {_v param [1, 0]};
     _v
 };
+
+// Loop-invariant reads, hoisted out of the patient loop: they are mission settings / read-only kinetics tables and
+// cannot change between patients within one pass. The ACME_serum_<med> keys are built once instead of per patient.
+private _hoistTimingScale = (missionNamespace getVariable ["ACME_clinicalTiming",[]]) param [0,1];
+private _hoistLidoHalfLife = ["Lidocaine"] call ACME_fnc_medicationHalfLife;
+private _hoistEsmololHalfLife = ["Esmolol"] call ACME_fnc_medicationHalfLife;
+private _hoistPkRows = [];
+{
+    _hoistPkRows pushBack [_x, _y, format ["ACME_serum_%1", _x]];
+} forEach (missionNamespace getVariable ["ACME_infusion_pk", createHashMap]);
 
 // Observe actual worker membership rather than relying on every treatment
 // producer to call ownerRegister. A stopped infusion can retire between passes.
@@ -423,7 +440,7 @@ private _completed = [];
     private _amioSerum = _patient getVariable ["ACME_amio_serumLevel", 0];
     private _amioClear = (missionNamespace getVariable ["ACME_amio_serumClearance", 6]) max 0.001;
     private _amioSteady = (_deliveredRates getOrDefault ["Amiodarone",0]) * _pkRateScale / _amioClear;
-    private _scale = (missionNamespace getVariable ["ACME_clinicalTiming",[]]) param [0,1];
+    private _scale = _hoistTimingScale;
     if (_amioRateMgMin > 0 || {_amioSerum > 0}) then {
         (["Amiodarone"] call ACME_fnc_medicationHalfLife) params ["_amioHalf","","_amioInitial","_amioFraction"];
         private _oldTissue = _patient getVariable ["ACME_amio_slowSerumLevel",0];
@@ -481,12 +498,10 @@ private _completed = [];
     // effect wired, and the debug panel reads the level and the band. the levels are stored per med in
     // ACME_serum_<med> and cleaned up when they decay.
     private _pkScale = _scale;
-    private _pkTable = missionNamespace getVariable ["ACME_infusion_pk", createHashMap];
     {
-        private _pkMed = _x;
-        _y params ["_pkClear","_pkHalf"];
+        _x params ["_pkMed", "_pkRow", "_lvlKey"];
+        _pkRow params ["_pkClear","_pkHalf"];
         private _pkDrive = _driveByMed getOrDefault [_pkMed, 0];
-        private _lvlKey = format ["ACME_serum_%1", _pkMed];
         private _lvl = _patient getVariable [_lvlKey, 0];
         if (_pkDrive > 0 || {_lvl > 0}) then {
             private _pkSteady = _pkDrive * _pkRateScale / (_pkClear max 0.001);
@@ -494,7 +509,7 @@ private _completed = [];
             if (_lvl < 0.00005 && {_pkDrive <= 0}) then { _lvl = 0; };
             [_patient, _lvlKey, _lvl, 0.005, 2] call ACME_fnc_setVarNetApprox;
         };
-    } forEach _pkTable;
+    } forEach _hoistPkRows;
 
     // B14 one-compartment concentration proxy. Independent volume and clearance are required:
     // deriving a tiny distribution volume from a compressed half-life made ordinary boluses enormous.
@@ -508,7 +523,7 @@ private _completed = [];
     _lidoClearFrac = _lidoClearFrac max 0.05;
     private _weightPK = (_patient getVariable ["ACM_core_BodyWeight",80]) max 30;
     private _lidoVd = _weightPK * 0.7; // L; simple game distribution calibration, not a patient assay.
-    private _lidoKSec = (ln 2) * _lidoClearFrac / (((["Lidocaine"] call ACME_fnc_medicationHalfLife) select 0) * _pkScale);
+    private _lidoKSec = (ln 2) * _lidoClearFrac / ((_hoistLidoHalfLife select 0) * _pkScale);
     private _lidoDecay = exp (-_lidoKSec * _pkDt);
     private _lidoInput = (_lidoDrive / 60) / _lidoVd * _pkRateScale;
     _lidoLevel = (_lidoLevel * _lidoDecay + _lidoInput * (1 - _lidoDecay) / _lidoKSec) max 0;
@@ -532,7 +547,7 @@ private _completed = [];
     [_patient, "ACME_esmolol_driveMgMin", _esmololInfusionDrive, 0.005, 2] call ACME_fnc_setVarNetApprox;
     private _esmOld = _patient getVariable ["ACME_esmolol_serumLevel",0];
     private _esmVd = ((_patient getVariable ["ACM_core_BodyWeight",80]) max 30) * 0.5;
-    private _esmK = (ln 2) / (((["Esmolol"] call ACME_fnc_medicationHalfLife) select 0) * _pkScale);
+    private _esmK = (ln 2) / ((_hoistEsmololHalfLife select 0) * _pkScale);
     private _esmDecay = exp (-_esmK * _pkDt);
     private _esmInput = (_deliveredRates getOrDefault ["Esmolol",0]) * _pkRateScale;
     private _esmSerum = (_esmOld * _esmDecay + (_esmInput / 60 / _esmVd) * (1 - _esmDecay) / _esmK) max 0;
@@ -575,7 +590,8 @@ private _completed = [];
             [_patient, "ACME_rhythm_amioCum", (_patient getVariable ["ACME_rhythm_amioCum", 0]) min (_ceil * 0.75)] call ACME_fnc_setVarNet;
         };
     };
-    if (_magEffect < 0.10) then {[_patient, "ACME_rhythm_magTerminatedLogged", false] call ACME_fnc_setVarNet;};
+    // Skip the reset publish when the stored flag is already false (setVarNet would suppress it anyway).
+    if (_magEffect < 0.10 && {!((_patient getVariable ["ACME_rhythm_magTerminatedLogged", 0]) isEqualTo false)}) then {[_patient, "ACME_rhythm_magTerminatedLogged", false] call ACME_fnc_setVarNet;};
 
     // esmolol. it rate-controls the tachyarrhythmias once ACM's native esmolol effect has developed, not the
     // moment the bag is hung. a medic can stop or remove the bag and the effect still persists until ACM's washout
@@ -692,7 +708,7 @@ private _completed = [];
     private _pushDose = _state getOrDefault ["pushDoseSupport", 0];
     if (_pushDose > 0.01) then {
         // a roughly exponential decay. push-dose epi lasts a few minutes per bolus.
-        private _halfLife = ((["Epinephrine"] call ACME_fnc_medicationHalfLife) select 0) * ((missionNamespace getVariable ["ACME_clinicalTiming",[]]) param [0,1]);
+        private _halfLife = ((["Epinephrine"] call ACME_fnc_medicationHalfLife) select 0) * _hoistTimingScale;
         _pushDose = _pushDose * (0.5 ^ (_pkDt / (_halfLife max 1)));
         if (_pushDose < 0.05) then {_pushDose = 0};
     };
@@ -1506,4 +1522,7 @@ private _completed = [];
     };
 
 } forEach _patients;
+// B407: a patient waiting for its next due tick is still a member; only one that left the registry drops out.
+_completed = (_previous arrayIntersect (missionNamespace getVariable ["ACME_circ_sliceSet", []])) + _completed;
+_completed = _completed arrayIntersect _completed;
 missionNamespace setVariable ["ACME_clinicalMaintenancePatients", _completed select {!isNull _x && {local _x} && {alive _x}}];

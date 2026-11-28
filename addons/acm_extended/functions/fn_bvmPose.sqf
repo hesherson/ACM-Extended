@@ -21,6 +21,35 @@ if (isNull _medic || {isNull _patient} || {!local _medic}) exitWith {};
 #define PRONE_D 1.22
 #define IN_TIME 1.4
 
+// Walking to the head or prone place instead of gliding there ("not make the person glide into place to do CPR or
+// BVM, and instead opt to show an animation of them walking", 2026-11-27). He stays attached (the place is inside
+// the casualty's collision shape); the attach point moves at WALK_PACE while the walk loop plays, so tune the pace
+// to where his feet stop sliding. A provider who is prone crawls there instead (CRAWL_*).
+#define WALK_PACE 1.4
+#define CRAWL_PACE 0.7
+#define WALK_ANIM "ACME_WalkIn"
+#define CRAWL_ANIM "ACME_CrawlIn"
+// closer than this: no walk, a short eased shuffle of at most SHUFFLE_MAX s
+#define WALK_MIN 0.5
+#define SHUFFLE_MAX 0.4
+// on arrival: turn to the place's direction, then down to the kneel (or still prone) before the entry state
+#define TURN_TIME 0.3
+#define KNEEL_TIME 1.0
+#define PRONE_STOP_TIME 0.4
+// the weapon goes away before the unarmed walk; give up waiting after this long
+#define STOW_MAX 2.0
+
+// The provider's height at the head and prone places (complaint: "my arms could be misplaced on the BVM"
+// "sometimes depending on the terrain"). The poses are authored for a mask seat this high over his feet:
+// 0.235 (ACM's flat pose), 0.177 (_LO, ACE's unconscious pose), 0.383 (_T, Talon II), tools/build_bvm_poses.py
+// HEIGHTS. The seat is FACE_PILOT over the casualty's "pilot" eye point; FACE_SPLIT (between 0.177 and 0.235) picks
+// the set from the face's height over the ground under the face. His feet go to the face minus the set's seat height,
+// at most LIFT_MAX from the ground at the place; within LIFT_DEADBAND of it (flat ground) exactly on the ground.
+#define FACE_PILOT 0.027
+#define FACE_SPLIT 0.206
+#define LIFT_MAX 0.25
+#define LIFT_DEADBAND 0.02
+
 private _animated = (missionNamespace getVariable ["ACME_interventionAnimations", true])
     && {isNull objectParent _medic} && {isNull objectParent _patient};
 private _move = {
@@ -28,12 +57,44 @@ private _move = {
     ["ace_common_switchMove", [_unit, _state]] call CBA_fnc_globalEvent;
 };
 private _state = _medic getVariable ["ACME_bvmPose", []];
+// The walkable surface's height (ASL) under the point _p, looked for from _top down to _bottom, skipping the people
+// and the litter in _skip (none of them objNull: the terrain's hits have objNull as their object). [] if none.
+private _groundAt = {
+    params ["_p", "_top", "_bottom", "_skip"];
+    private _z = [];
+    {
+        if (!((_x select 2) in _skip) && {!((_x select 3) in _skip)}) exitWith {_z = [(_x select 0) select 2];};
+    } forEach (lineIntersectsSurfaces [[_p select 0, _p select 1, _top], [_p select 0, _p select 1, _bottom], objNull, objNull, true, 6, "ROADWAY", "GEOM"]);
+    _z
+};
+// Where his feet go (ASL height) at the head or prone place: the casualty's face as it is now minus the seat height
+// of the set it calls for, kept within LIFT_MAX of the ground at the place (see FACE_PILOT above).
+private _placeH = {
+    params ["_patient", "_gFace", "_gPlace", "_raised"];
+    private _face = ((_patient modelToWorldVisualWorld (_patient selectionPosition ["pilot", "Memory"])) select 2) + FACE_PILOT;
+    private _seat = if (_raised) then {0.383} else {[0.235, 0.177] select ((_face - _gFace) < FACE_SPLIT)};
+    private _off = _face - _seat - _gPlace;
+    if ((abs _off) <= LIFT_DEADBAND) then {_off = 0;};
+    _gPlace + ((_off max (-LIFT_MAX)) min LIFT_MAX)
+};
 
+// Held in place without the attachment so that he can look around (ACME_fnc_poseFreeWatch): attached again first,
+// everything below works with the attachment.
+if (!isNull _medic && {local _medic}) then {[_medic] call ACME_fnc_poseReattach;};
 switch (_what) do {
     case "start": {
         private _t0 = _a;
         private _oxygen = _b;
-        if (_state isNotEqualTo []) then {[_state select 2] call CBA_fnc_removePerFrameHandler;};
+        if (_state isNotEqualTo []) then {
+            [_state select 2] call CBA_fnc_removePerFrameHandler;
+            // started again while still walking there: let go and kneel (or lie) first, so that whatever this start
+            // does (or does not) he is never left fixed to the casualty in a walk or crawl loop
+            private _old = _state select 3;
+            if ((_old select 3) == "slide") then {
+                if ((attachedTo _medic) isEqualTo (_old select 2)) then {detach _medic;};
+                [_medic, ["AmovPknlMstpSnonWnonDnon", "AmovPpneMstpSnonWnonDnon"] select ("PRONE" in (_old select 1)), 2] call ace_common_fnc_doAnimation;
+            };
+        };
         _medic setVariable ["ACME_bvmPose", [], false];
 
         private _from = _medic getVariable ["ACME_bvmFromCPR", []];
@@ -101,23 +162,52 @@ switch (_what) do {
             if ((_pos distance2D (getPosASL _medic)) > 3) exitWith {};
             private _hits = lineIntersectsSurfaces [(getPosASL _medic) vectorAdd [0, 0, 0.9], _pos vectorAdd [0, 0, 0.9], _medic, _patient, true, 1, "GEOM", "NONE"];
             if (_hits isNotEqualTo []) exitWith {};
+            // Heights (before: his feet stayed at the height, in the casualty's frame, he had where he stood, and the
+            // set came from the face over those feet, so on a slope both were off by the ground's rise). Now: the set
+            // from the face over the ground under the face, his feet from the face (_placeH), each ground found
+            // below the point itself, past the casualty, the litter and him; with none found, where his feet are.
+            private _feet = (getPosASL _medic) select 2;
+            private _skip = [_medic, _patient, _litter, _anchor] select {!isNull _x};
+            private _gFace = ([_pilot, _pilot select 2, (_pilot select 2) - 1.0, _skip] call _groundAt) param [0, _feet];
+            private _gPlace = ([_pos, (_pilot select 2) + 0.6, (_pilot select 2) - 1.5, _skip] call _groundAt) param [0, _feet];
+            _low = ((_pilot select 2) + FACE_PILOT - _gFace) < FACE_SPLIT;
             _base = if (_prone) then {"ACME_BVM_PRONE" + (["", "_LO"] select _low)} else {
                 "ACME_BVM_HEAD" + (if (_raised) then {"_T"} else {["", "_LO"] select _low})
             };
+            _pos set [2, [_patient, _gFace, _gPlace, _raised] call _placeH];
             private _fromM = _anchor worldToModel (ASLToAGL getPosASL _medic);
             private _toM = _anchor worldToModel (ASLToAGL _pos);
-            _toM set [2, _fromM select 2];
             private _fromDir = (getDir _medic) - (getDir _anchor);
             private _toDir = (((_axis select 0) * -1) atan2 ((_axis select 1) * -1)) - (getDir _anchor);
             _medic attachTo [_anchor, _fromM];
             _medic setDir _fromDir;
             _medic attachTo [_anchor, _fromM];
             _medic setDir _fromDir;
-            private _axisM = (_anchor worldToModel (ASLToAGL ((getPosASL _anchor) vectorAdd _axis))) vectorDiff (_anchor worldToModel (ASLToAGL getPosASL _anchor));
-            _axisM set [2, 0];
-            _slide = [_fromM, _fromDir, _toM, _toDir, CBA_missionTime, CBA_missionTime + 0.5 + ((_fromM distance2D _toM) / 1.4), _patient, vectorNormalized _axisM, _dist];
+            // Getting there. Farther than WALK_MIN: weapon away ("stow"), turn to the way and walk (or crawl, prone)
+            // at a steady pace, the height on a straight line ("walk"), turn to the place's way ("turn"), kneel or lie
+            // still ("settle"), and only then the entry state. Closer: a short eased shuffle while he kneels
+            // ("shuffle"), as the old glide did. args 6 (slide): [fromM, fromDir, toM, toDir, t1, t2, patient,
+            // axis (world, level), dist, walk, move time, stage, gFace, gPlace, raised, prone, next walk re-issue,
+            // travel dir, placeH]; t1 is when the move began (for "stow": when the stowing began), t2 when the
+            // entry state begins.
+            private _d = (getPosASL _medic) distance2D _pos;
+            private _walk = _d > WALK_MIN;
+            private _now = CBA_missionTime;
             if (currentWeapon _medic != "") then {[_medic] call ace_weaponselect_fnc_putWeaponAway;};
-            [_medic, ["AmovPknlMstpSnonWnonDnon", "AmovPpneMstpSnonWnonDnon"] select _prone, 1] call ace_common_fnc_doAnimation;
+            private _moveT = 0;
+            private _t2 = 0;
+            if (_walk) then {
+                _moveT = _d / ([WALK_PACE, CRAWL_PACE] select _prone);
+                _t2 = _now + _moveT + TURN_TIME + ([KNEEL_TIME, PRONE_STOP_TIME] select _prone);
+            } else {
+                _moveT = ((_d / WALK_PACE) + 0.1) min SHUFFLE_MAX;
+                // standing up he needs the kneel's time before the entry state (as the old glide's 0.5 s gave him)
+                _t2 = _now + (_moveT max ([0, KNEEL_TIME] select (stance _medic == "STAND")));
+                [_medic, ["AmovPknlMstpSnonWnonDnon", "AmovPpneMstpSnonWnonDnon"] select _prone, 1] call ace_common_fnc_doAnimation;
+            };
+            private _travel = ((_toM select 0) - (_fromM select 0)) atan2 ((_toM select 1) - (_fromM select 1));
+            _slide = [_fromM, _fromDir, _toM, _toDir, _now, _t2, _patient, _axis, _dist, _walk, _moveT,
+                ["shuffle", "stow"] select _walk, _gFace, _gPlace, _raised, _prone, 0, _travel, _placeH];
         };
         if (_base == "") exitWith {};
         // B401: with an i-gel or ET tube in there is no mask; the bag sits on the airway's connector and the hand that
@@ -156,6 +246,8 @@ switch (_what) do {
                 // further from the provider's middle than the mask's place (tools/build_bvm_poses.py AIRWAY_PORT)
                 private _aw = isNull _mask;
                 if (_aw) then {_mask = _e param [2, objNull];};
+                // (he may have been let go for the look meanwhile, ACME_fnc_poseFreeWatch: the shift needs him attached)
+                if (!isNull _mask) then {[_medic] call ACME_fnc_poseReattach;};
                 if (!isNull _mask && {!isNull attachedTo _medic}) then {
                     private _want = [[[-0.406, 0.7175, 0], [0.406, 0.7175, 0]], [[-0.393, 0.7175, 0], [0.393, 0.7175, 0]]] select _aw select ((_base select [(count _base) - 2]) == "_L");
                     private _have = _medic worldToModelVisual (ASLToAGL getPosASLVisual _mask);
@@ -180,24 +272,29 @@ switch (_what) do {
             };
             switch (_phase) do {
                 case "slide": {
-                    _slide params ["_fromM", "_fromDir", "_toM", "_toDir", "_t1", "_t2", ["_patient", objNull], ["_axisM", []], ["_dist", HEAD_D]];
+                    _slide params ["_fromM", "_fromDir", "_toM", "_toDir", "_t1", "_t2", "_patient", "_axis", "_dist",
+                        "_walk", "_moveT", "_stage", "_gFace", "_gPlace", "_raised", "_prone", "_reissue", "_travel", "_placeH"];
+                    // Knocked out on the way: let go where he is and leave him to ACE's unconscious pose (nothing here
+                    // may play the walk over it again); "stop" then finds no pose left to undo.
+                    if !([_medic] call ace_common_fnc_isAwake) exitWith {
+                        [_id] call CBA_fnc_removePerFrameHandler;
+                        _medic setVariable ["ACME_bvmPose", [], false];
+                        if ((attachedTo _medic) isEqualTo _anchor) then {detach _medic;};
+                    };
                     // once the mask is drawn on this machine, aim at the mask itself (the eye point is off the face's
                     // middle when the head lies turned: 6 cm in the first test)
-                    if (!isNull _patient && {_axisM isNotEqualTo []}) then {
+                    if (!isNull _patient) then {
                         // his body's way as it is now (he may have been turned face up as the slide began): where to
-                        // stand and which way to face follow it
+                        // stand and which way to face follow it. Level (z dropped): on a slope the engine tilts a
+                        // lying unit to the ground, and the head-pelvis line then climbs or falls.
                         private _hd = _patient modelToWorldVisualWorld (_patient selectionPosition "head");
                         private _pv = _patient modelToWorldVisualWorld (_patient selectionPosition "pelvis");
                         private _ax = _hd vectorDiff _pv;
                         _ax set [2, 0];
                         if ((vectorMagnitude _ax) >= 0.2) then {
-                            _ax = vectorNormalized _ax;
-                            private _o = _anchor worldToModel (ASLToAGL getPosASL _anchor);
-                            _axisM = (_anchor worldToModel (ASLToAGL ((getPosASL _anchor) vectorAdd _ax))) vectorDiff _o;
-                            _axisM set [2, 0];
-                            _axisM = vectorNormalized _axisM;
-                            _slide set [7, _axisM];
-                            _toDir = (((_ax select 0) * -1) atan2 ((_ax select 1) * -1)) - (getDir _anchor);
+                            _axis = vectorNormalized _ax;
+                            _slide set [7, _axis];
+                            _toDir = (((_axis select 0) * -1) atan2 ((_axis select 1) * -1)) - (getDir _anchor);
                             _slide set [3, _toDir];
                         };
                         private _e = (missionNamespace getVariable ["ACME_bvmVisuals", createHashMap]) getOrDefault [hashValue _patient, []];
@@ -206,27 +303,85 @@ switch (_what) do {
                         // the mask's place would be; tools/build_bvm_poses.py AIRWAY_PORT)
                         private _awOff = 0;
                         if (isNull _mask) then {_mask = _e param [2, objNull]; _awOff = 0.013;};
-                        if (!isNull _mask) then {
-                            private _m = (_anchor worldToModel (ASLToAGL getPosASLVisual _mask)) vectorAdd (_axisM vectorMultiply _awOff);
-                            _m = _m vectorAdd (_axisM vectorMultiply _dist);
-                            _m set [2, _toM select 2];
-                            _slide set [2, _m];
-                            _toM = _m;
+                        // the place in the world (from the mask once it is drawn, else where it was), and his feet at
+                        // the height the face calls for now (it changes when he is turned face up on the way)
+                        private _w = if (!isNull _mask) then {
+                            (getPosASLVisual _mask) vectorAdd (_axis vectorMultiply (_awOff + _dist))
+                        } else {
+                            AGLToASL (_anchor modelToWorld _toM)
+                        };
+                        _w set [2, [_patient, _gFace, _gPlace, _raised] call _placeH];
+                        _toM = _anchor worldToModel (ASLToAGL _w);
+                        _slide set [2, _toM];
+                    };
+                    // [from, to, part] -> the direction that part of the way round (the short way)
+                    private _turn = {
+                        params ["_a", "_b", "_e"];
+                        _a + _e * ((((_b - _a) mod 360) + 540) mod 360 - 180)
+                    };
+                    private _ease = {private _s = (_this max 0) min 1; _s * _s * (3 - 2 * _s)};
+                    private _loopAnim = [WALK_ANIM, CRAWL_ANIM] select _prone;
+                    private _at = _fromM;
+                    private _dir = _fromDir;
+                    // weapon away (or waited long enough): the walk starts now, and every later time with it
+                    if (_stage == "stow" && {(currentWeapon _medic == "") || {_now >= _t1 + STOW_MAX}}) then {
+                        _t1 = _now;
+                        _t2 = _now + _moveT + TURN_TIME + ([KNEEL_TIME, PRONE_STOP_TIME] select _prone);
+                        _slide set [4, _t1];
+                        _slide set [5, _t2];
+                        _stage = "walk";
+                        _slide set [11, _stage];
+                        _loopAnim call _switch;
+                        _slide set [16, _now + 0.5];
+                    };
+                    if (_stage == "walk") then {
+                        private _s = (_now - _t1) / (_moveT max 0.01);
+                        if (_s >= 1) then {
+                            _stage = "turn";
+                            _slide set [11, _stage];
+                        } else {
+                            // a steady pace along the line, the height with it; facing the way he goes
+                            _at = vectorLinearConversion [0, 1, _s, _fromM, _toM, true];
+                            _dir = [_fromDir, _travel, ((_now - _t1) / TURN_TIME) call _ease] call _turn;
+                            // the walk is a moving state the engine may leave (a player's own controls asking to stop):
+                            // play it again then, at most twice a second
+                            if ((toLowerANSI animationState _medic) != (toLowerANSI _loopAnim) && {_now >= _reissue}) then {
+                                _loopAnim call _switch;
+                                _slide set [16, _now + 0.5];
+                            };
                         };
                     };
-                    private _s = ((_now - _t1) / ((_t2 - _t1) max 0.01)) min 1;
-                    private _e = _s * _s * (3 - 2 * _s);
-                    _medic attachTo [_anchor, vectorLinearConversion [0, 1, _e, _fromM, _toM, true]];
-                    _medic setDir (_fromDir + _e * ((((_toDir - _fromDir) mod 360) + 540) mod 360 - 180));
-                    if (_s >= 1) then {
-                        // the set for the face's height now (ACE's turned-head pose has it 6 cm lower than ACM's)
+                    if (_stage == "turn") then {
+                        private _tt = _t1 + _moveT;
+                        _at = _toM;
+                        _dir = [_travel, _toDir, ((_now - _tt) / TURN_TIME) call _ease] call _turn;
+                        if (_now >= _tt + TURN_TIME) then {
+                            _stage = "settle";
+                            _slide set [11, _stage];
+                            [_medic, ["AmovPknlMstpSnonWnonDnon", "AmovPpneMstpSnonWnonDnon"] select _prone, 1] call ace_common_fnc_doAnimation;
+                        };
+                    };
+                    if (_stage == "settle") then {
+                        _at = _toM;
+                        _dir = _toDir;
+                    };
+                    if (_stage == "shuffle") then {
+                        private _e = ((_now - _t1) / (_moveT max 0.01)) call _ease;
+                        _at = vectorLinearConversion [0, 1, _e, _fromM, _toM, true];
+                        _dir = [_fromDir, _toDir, _e] call _turn;
+                    };
+                    _medic attachTo [_anchor, _at];
+                    _medic setDir _dir;
+                    if (_now >= _t2 && {_stage in ["settle", "shuffle"]}) then {
+                        // the set for the face's height now (ACE's turned-head pose has it 6 cm lower than ACM's),
+                        // over the ground under the face (it was over his feet, which a slope moved)
                         if (!isNull _patient && {!("_T" in _base)}) then {
-                            private _h = ((_patient modelToWorldVisualWorld (_patient selectionPosition ["pilot", "Memory"])) select 2) - ((getPosASL _medic) select 2);
+                            private _h = ((_patient modelToWorldVisualWorld (_patient selectionPosition ["pilot", "Memory"])) select 2) - _gFace;
                             // (the airway sets end in "_AW", after the height: ACME_BVM_HEAD_LO_AW)
                             private _awS = ["", "_AW"] select ((_base select [(count _base) - 3]) == "_AW");
                             private _stem = _base select [0, (count _base) - (count _awS)];
                             if ((_stem select [(count _stem) - 3]) == "_LO") then {_stem = _stem select [0, (count _stem) - 3];};
-                            private _new = _stem + (["", "_LO"] select ((_h + 0.027) < 0.206)) + _awS;
+                            private _new = _stem + (["", "_LO"] select ((_h + FACE_PILOT) < FACE_SPLIT)) + _awS;
                             if (_new != _base) then {
                                 _base = _new;
                                 _args set [1, _base];
@@ -322,7 +477,10 @@ switch (_what) do {
         private _side = _args select 7;
         if ((_args select 3) == "slide") exitWith {
             if ((attachedTo _medic) isEqualTo _anchor) then {detach _medic;};
-            [_medic, ["AmovPknlMstpSnonWnonDnon", "AmovPpneMstpSnonWnonDnon"] select ("PRONE" in _base), 1] call ace_common_fnc_doAnimation;
+            // stopped while walking or crawling there: straight into the kneel (or still prone), since a walk loop
+            // let go of would carry him off; otherwise the kneel is played as before
+            private _moving = (((_args select 6) param [11, ""]) in ["walk", "turn"]);
+            [_medic, ["AmovPknlMstpSnonWnonDnon", "AmovPpneMstpSnonWnonDnon"] select ("PRONE" in _base), [1, 2] select _moving] call ace_common_fnc_doAnimation;
         };
         [_medic, _base + "_OUT"] call _move;
         // This pose plays its own way out (and, on a swap, hands him to the compressions where he is): the continuous

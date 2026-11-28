@@ -2388,10 +2388,10 @@ class Mission {
                 position[] = {1479.779, 5, 3602.541};
             };
             id = 261;
-            type = "ACM_evacuation_EvacuationPoint";
+            type = "ACME_ModuleEvacuationPoint";
             class CustomAttributes {
                 class Attribute0 {
-                    property = "ACM_evacuation_Eden_EvacuationPoint_InteractionPosition";
+                    property = "ACME_ModuleEvacuationPoint_InteractionPosition";
                     expression = "_this setVariable ['InteractionPosition',_value,true];";
                     class Value {
                         class data {
@@ -2401,7 +2401,7 @@ class Mission {
                     };
                 };
                 class Attribute1 {
-                    property = "ACM_evacuation_Eden_EvacuationPoint_Side";
+                    property = "ACME_ModuleEvacuationPoint_Side";
                     expression = "_this setVariable ['Side',_value,true];";
                     class Value {
                         class data {
@@ -2411,7 +2411,7 @@ class Mission {
                     };
                 };
                 class Attribute2 {
-                    property = "ACM_evacuation_Eden_EvacuationPoint_InteractionDistance";
+                    property = "ACME_ModuleEvacuationPoint_InteractionDistance";
                     expression = "_this setVariable ['InteractionDistance',_value,true];";
                     class Value {
                         class data {
@@ -2429,10 +2429,10 @@ class Mission {
                 position[] = {1475.331, 5, 3600.105};
             };
             id = 262;
-            type = "ACM_evacuation_ReinforcePoint";
+            type = "ACME_ModuleReinforcePoint";
             class CustomAttributes {
                 class Attribute0 {
-                    property = "ACM_evacuation_Eden_ReinforcePoint_Side";
+                    property = "ACME_ModuleReinforcePoint_Side";
                     expression = "_this setVariable ['Side',_value,true];";
                     class Value {
                         class data {

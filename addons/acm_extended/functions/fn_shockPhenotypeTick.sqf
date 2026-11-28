@@ -25,7 +25,13 @@ private _candidate = {
         || {(_u getVariable ["ACM_infection_Sepsis_Severity",0]) > 0.01}
         || {(_u getVariable ["ACM_circulation_Blood_Volume",6]) < 5.1}
 };
-private _patients = (missionNamespace getVariable ["ACME_shock_activePatients", []]) select {[_x] call _candidate};
+// B407: ticks only the patients that are due in this frame (ACME_fnc_sliceDue). The phenotype is derived from the
+// current state, with no time step, so a longer period for far AI casualties only delays the label.
+private _patients = ["shock", 0.5, missionNamespace getVariable ["ACME_perf_coldPeriodShock", 2], {
+    ACME_shock_activePatients = (missionNamespace getVariable ["ACME_shock_activePatients", []]) select {[_x] call _candidate};
+    ACME_shock_activePatients
+}, 0.0001] call ACME_fnc_sliceDue;
+if (_patients isEqualTo []) exitWith {};
 {
     private _u = _x;
     if (isNull _u || {!local _u} || {!alive _u}) then {continue};
@@ -159,4 +165,4 @@ private _patients = (missionNamespace getVariable ["ACME_shock_activePatients", 
     [_u,"ACME_shock_severity",_sev,([0.002,0] select (_sev == 0)),0] call ACME_fnc_setVarNetApprox;
     [_u,"ACME_shock_warm",(_type == "distributive" || {_type == "neurogenic"})] call ACME_fnc_setVarNet;
 } forEach _patients;
-ACME_shock_activePatients = _patients select {[_x] call _candidate};
+

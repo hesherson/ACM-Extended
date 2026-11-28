@@ -5,6 +5,26 @@
 params ["_patient"];
 if (isNull _patient || {!local _patient} || {!alive _patient}) exitWith {};
 if !(missionNamespace getVariable ["ACME_sys_paralytic", true]) exitWith {};
+// Idle: no medication records (no roc/sug) and every ledger and published reversal value already neutral.
+if (
+    (_patient getVariable ["ace_medical_medications", []]) isEqualTo []
+    && {(_patient getVariable ["ACME_sug_bindings", 0]) isEqualTo []}
+    && {(_patient getVariable ["ACME_sug_spent", 0]) isEqualTo []}
+    && {(_patient getVariable ["ACME_sug_netSig", 0]) isEqualTo [[], []]}
+    && {(_patient getVariable ["ACME_sug_mgPerKg", -1]) isEqualTo 0}
+    && {(_patient getVariable ["ACME_sug_reversalEffective", -1]) isEqualTo 0}
+    && {(_patient getVariable ["ACME_sug_fullReversal", true]) isEqualTo false}
+    && {(_patient getVariable ["ACME_sug_boundCapacity", -1]) isEqualTo 0}
+    && {(_patient getVariable ["ACME_sug_ramp", -1]) isEqualTo 1}
+    && {
+        // the neutral value was also the last one published (row [value, time] in the shared net cache), so no
+        // sub-epsilon remainder is still waiting for its max-age republish.
+        private _netCache = _patient getVariable "ACME_net_approxCache";
+        !isNil "_netCache" && {typeName _netCache == "HASHMAP"}
+            && {((_netCache getOrDefault ["acme_sug_mgperkg", []]) param [0, -1]) isEqualTo 0}
+            && {((_netCache getOrDefault ["acme_sug_reversaleffective", []]) param [0, -1]) isEqualTo 0}
+    }
+) exitWith {};
 [_patient] call ACME_fnc_medicationRecordIDs;
 private _records = _patient getVariable ["ace_medical_medications", []];
 private _now = ([true] call ACME_fnc_clinicalClock);

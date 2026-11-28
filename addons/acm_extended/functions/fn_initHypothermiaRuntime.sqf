@@ -48,4 +48,4 @@ ACME_ambient_rainDrop       = 4;
 ACME_ambient_fogDrop        = 2;
 ACME_ambient_nightDrop      = 8;
 ACME_ambient_lapsePer1000m  = 6.5;
-[{call ACME_fnc_hypothermiaTick}, ACME_hypo_coolTickSec, []] call CBA_fnc_addPerFrameHandler;
+[{call ACME_fnc_hypothermiaTick}, ACME_hypo_coolTickSec / 10, []] call CBA_fnc_addPerFrameHandler;  // B407: a tenth of the casualties per call, see the function

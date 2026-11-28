@@ -2571,6 +2571,12 @@ class CfgFunctions {
             class shockLocal {};
             class shockROSC {};
             class clinicalTickDelta {};
+            class sliceDue {};
+            class sliceRun {};
+            class sliceHotSweep {};
+            class poseFreeWatch {};
+            class poseReattach {};
+            class registerPoseFreeRuntime {};
             class clinicalNeedsTick {};
             class bpCompute {};
             class clinicalBindings {};

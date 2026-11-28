@@ -37,10 +37,15 @@ def test_one_owner_scan_feeds_all_idle_and_maintenance_registries():
     discovery = next(i for i, token in enumerate(tokens) if token.value == 'ACME_fnc_idlePhysDiscovery')
     enclosing = [(start, end) for start, end in pairs.items()
                  if tokens[start].value == '{' and start < discovery < end]
-    start, end = min(enclosing, key=lambda pair: pair[1] - pair[0])
+    # B407: the audit is sliced (a few owned units per frame, ACME_fnc_sliceDue), so the handler itself fires
+    # every frame. Each unit is still audited once a second while a player is near, preoxygenation keeps its
+    # own once-a-second pass, and discovery still comes first in the shared invocation.
+    start, end = max(enclosing, key=lambda pair: pair[1] - pair[0])
     body = [token.value for token in tokens[start:end]]
     assert body.index('ACME_fnc_idlePhysDiscovery') < body.index('ACME_fnc_preoxygenationTick')
-    assert [token.value for token in tokens[end:end + 5]] == ['}', ',', '1', ',', '[']
+    assert '["idle", 1, missionNamespace getVariable ["ACME_perf_coldPeriodIdle", 2]' in runtime
+    assert 'missionNamespace setVariable ["ACME_preox_nextTickAt", CBA_missionTime + 1];' in runtime
+    assert [token.value for token in tokens[end:end + 5]] == ['}', ',', '0', ',', '[']
 
 
 def test_hot_circulation_coagulation_and_infusion_workers_never_scan_owner_registry():

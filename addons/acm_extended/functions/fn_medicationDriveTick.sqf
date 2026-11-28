@@ -8,6 +8,31 @@ if (!alive _patient) exitWith {
     _rates
 };
 if (_dt <= 0) exitWith {_rates};
+// Idle: empty queue, no pending flush, every rapid-load decay already at 0. Keep the 1 s publish stamp moving as before.
+if (
+    (_patient getVariable ["ACME_medicationDriveQueue", 0]) isEqualTo []
+    && {(_patient getVariable ["ACME_medicationDriveFlushToken", 0]) isEqualTo []}
+    && {(_patient getVariable ["ACME_ketRapidLoad", -1]) isEqualTo 0}
+    && {(_patient getVariable ["ACME_hcMed_rapidPropofol", -1]) isEqualTo 0}
+    && {(_patient getVariable ["ACME_hcMed_rapidMidazolam", -1]) isEqualTo 0}
+    && {(_patient getVariable ["ACME_hcMed_rapidOpioid", -1]) isEqualTo 0}
+    && {(_patient getVariable ["ACME_hcMed_rapidRocuronium", -1]) isEqualTo 0}
+    && {
+        // the neutral value was also the last one published (row [value, time] in the shared net cache), so no
+        // sub-epsilon remainder is still waiting for its max-age republish.
+        private _netCache = _patient getVariable "ACME_net_approxCache";
+        !isNil "_netCache" && {typeName _netCache == "HASHMAP"}
+            && {((_netCache getOrDefault ["acme_ketrapidload", []]) param [0, -1]) isEqualTo 0}
+            && {((_netCache getOrDefault ["acme_hcmed_rapidpropofol", []]) param [0, -1]) isEqualTo 0}
+            && {((_netCache getOrDefault ["acme_hcmed_rapidmidazolam", []]) param [0, -1]) isEqualTo 0}
+            && {((_netCache getOrDefault ["acme_hcmed_rapidopioid", []]) param [0, -1]) isEqualTo 0}
+            && {((_netCache getOrDefault ["acme_hcmed_rapidrocuronium", []]) param [0, -1]) isEqualTo 0}
+    }
+) exitWith {
+    private _idleLast = _patient getVariable ["ACME_medicationDriveNetAt", -1];
+    if (_idleLast < 0 || {(diag_tickTime - _idleLast) >= 1}) then {_patient setVariable ["ACME_medicationDriveNetAt", diag_tickTime, false];};
+    _rates
+};
 private _queue = _patient getVariable ["ACME_medicationDriveQueue",[]];
 private _keep = [];
 private _bolusCompleted = false;

@@ -22,6 +22,28 @@ if (_patient getVariable ["ACME_vent_recovering", false]) exitWith {
     };
 };
 
+// Idle: no vent on the patient (mask stays false, no O2 session), cannot drive (not configured+connected), was not
+// driving, no self-held BVM, no manual-breath ledgers or fight residue, and every not-driving output already neutral.
+// The channel clock still advances so a later connection integrates from a fresh _dt.
+if ((missionNamespace getVariable ["ACME_sys_vent", true])
+    && {!(_patient getVariable ["ACME_vent_onPatient", false])}
+    && {!(_patient getVariable ["ACME_vent_nivMask", false])}
+    && {(_patient getVariable ["ACME_vent_o2Session", ""]) isEqualTo ""}
+    && {((_patient getVariable ["ACME_vent_simpleEpisode", [0]]) param [0, 0]) isEqualTo (missionNamespace getVariable ["ACME_vent_simpleMode", false])}
+    && {!(_patient getVariable ["ACME_vent_configured", false]) || {!(_patient getVariable ["ACME_vent_connected", false])}}
+    && {!(_patient getVariable ["ACME_vent_driving", false])}
+    && {!((_patient getVariable ["ACM_breathing_BVM_provider", objNull]) isEqualTo _patient)}
+    && {(_patient getVariable ["ACME_vent_manualBreathTimes", []]) isEqualTo []}
+    && {(_patient getVariable ["ACME_vent_simpleManualVolumes", []]) isEqualTo []}
+    && {(_patient getVariable ["ACME_vent_effectiveFiO2", 0]) isEqualTo 21}
+    && {(_patient getVariable ["ACME_vent_dyssync", 0]) <= 0}
+    && {(_patient getVariable ["ACME_vent_fightHRAdjust", 0]) <= 0}
+    && {(_patient getVariable ["ACME_vent_fightResistAdjust", 0]) <= 0}
+) exitWith {
+    [_patient, "ventDrive", 0.25, 5] call ACME_fnc_clinicalTickDelta;
+    nil
+};
+
 [_patient] call ACME_fnc_ventSyncMask;
 [_patient] call ACME_fnc_ventOxygenTick;
 

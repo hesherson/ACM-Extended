@@ -196,12 +196,12 @@ def test_direct_cpr_waits_for_owner_acknowledged_semifowler_lower_and_never_resu
     stop = acme("functions/fn_headElevateStop.sqf")
     assert 'private _needsLower = true;' in cpr
     assert 'private _lowerOwner = clientOwner;' in cpr
-    assert 'private _lowerRetries = 3;' in cpr
+    assert 'private _lowerRetries = 4;' in cpr
     assert '"headElevStop", [_medic, _patient, false, false, true, true, _epoch, _lowerOwner]' in cpr
     assert 'ACME_cprLowerReady' in cpr
     assert 'serverTime < (_lowerReady param [2, -1])' in cpr
     assert '_patient getVariable ["ACME_headElevated", false]' in cpr
-    assert '2 ^ (3 - _lowerRetries)' in cpr
+    assert '0.25 * (2 ^ (5 - _lowerRetries))' in cpr
     assert '[_m,_p,true] call ACM_circulation_fnc_beginCPR;' not in cpr
 
     assert '["_preserveSupportForChest", false, [false]]' in stop

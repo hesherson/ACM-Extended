@@ -7,7 +7,8 @@ params [
     ["_preserveSupportForChest", false, [false]],
     ["_providerReady", false, [false]],
     ["_cprEpoch", -1, [0]],
-    ["_cprOwner", -1, [0]]
+    ["_cprOwner", -1, [0]],
+    ["_cprWaited", false, [false]]
 ];
 if (isNull _patient) exitWith {};
 if (!local _patient) exitWith {
@@ -26,14 +27,46 @@ private _validCPROwner = {
 // A queued automatic lower belongs only to the CPR episode that requested it. Cancellation, replacement and
 // provider ownership transfer retire that request before it can move the patient or steal chest custody.
 if (_cprEpoch >= 0 && {isNull _medic || {!alive _medic}
-    || {!([_medic] call ace_common_fnc_isAwake)} || {!([_medic, _cprOwner] call _validCPROwner)}
-    || {(_medic getVariable ["ACM_circulation_CPR_Epoch", -1]) != _cprEpoch}
-    || {!((_patient getVariable ["ACM_circulation_CPR_session", []]) isEqualTo [_medic, _cprEpoch])}}) exitWith {};
+    || {!([_medic] call ace_common_fnc_isAwake)} || {!([_medic, _cprOwner] call _validCPROwner)}}) exitWith {};
 // A cancelled CPR entry may have already cleared the logical elevation while its accepted release is still
 // running. A replacement episode must wait for that exact motion to retire before an "already flat" ACK.
 private _pendingLowerLock = _patient getVariable ["ACME_patientAnimLock", []];
-if (_cprEpoch >= 0 && {!(_patient getVariable ["ACME_headElevated", false])}
-    && {(_pendingLowerLock param [1, ""]) == "head-elev-lower"}) exitWith {};
+private _cprLowerBusy = _cprEpoch >= 0 && {!(_patient getVariable ["ACME_headElevated", false])}
+    && {(_pendingLowerLock param [1, ""]) == "head-elev-lower"};
+private _cprEpisodeHere = _cprEpoch < 0 || {(_medic getVariable ["ACM_circulation_CPR_Epoch", -1]) == _cprEpoch
+    && {(_patient getVariable ["ACM_circulation_CPR_session", []]) isEqualTo [_medic, _cprEpoch]}};
+// ("starting CPR ... doesn't always immediately start", 2026-11-27.) The provider publishes his episode
+// (ACM_circulation_CPR_Epoch) and sends this request in the same frame, but the two travel separately: the request
+// could arrive first and used to be dropped here, so compressions waited for the provider's next retry (or, after
+// three misses, for his 10 s deadline). Now a request that is otherwise valid waits up to 3 s, once per patient and
+// episode, for that state (and for an old lower's motion to retire), then runs again. A replaced episode (the
+// provider's epoch already past this one), a dead, unconscious or migrated provider still give up at once.
+if (_cprEpoch >= 0 && {!_cprEpisodeHere || _cprLowerBusy}) exitWith {
+    if (_cprWaited || {(_medic getVariable ["ACM_circulation_CPR_Epoch", -1]) > _cprEpoch}) exitWith {};
+    private _waitKey = [_medic, _cprEpoch];
+    if ((_patient getVariable ["ACME_cprLowerWait", []]) isEqualTo _waitKey) exitWith {};
+    _patient setVariable ["ACME_cprLowerWait", _waitKey, false];
+    private _waitArgs = [_medic, _patient, _quiet, _frontNormalized, _preserveSupportForChest, _providerReady, _cprEpoch, _cprOwner];
+    [{
+        params ["_medic", "_patient", "", "", "", "", "_cprEpoch"];
+        isNull _patient || {!local _patient} || {isNull _medic} || {!alive _medic}
+            || {(_medic getVariable ["ACM_circulation_CPR_Epoch", -1]) > _cprEpoch}
+            || {(_medic getVariable ["ACM_circulation_CPR_Epoch", -1]) == _cprEpoch
+                && {(_patient getVariable ["ACM_circulation_CPR_session", []]) isEqualTo [_medic, _cprEpoch]}
+                && {(_patient getVariable ["ACME_headElevated", false])
+                    || {((_patient getVariable ["ACME_patientAnimLock", []]) param [1, ""]) != "head-elev-lower"}}}
+    }, {
+        params ["_medic", "_patient", "", "", "", "", "_cprEpoch"];
+        if (isNull _patient) exitWith {};
+        if ((_patient getVariable ["ACME_cprLowerWait", []]) isEqualTo [_medic, _cprEpoch]) then {_patient setVariable ["ACME_cprLowerWait", [], false];};
+        // Every check above runs again; "waited" stops a second wait for the same request.
+        (_this + [true]) call ACME_fnc_headElevateStop;
+    }, _waitArgs, 3, {
+        params ["_medic", "_patient", "", "", "", "", "_cprEpoch"];
+        // Not arrived in 3 s: the provider's own retries and deadline take it from here.
+        if (!isNull _patient && {(_patient getVariable ["ACME_cprLowerWait", []]) isEqualTo [_medic, _cprEpoch]}) then {_patient setVariable ["ACME_cprLowerWait", [], false];};
+    }] call CBA_fnc_waitUntilAndExecute;
+};
 private _cprLowerAck = _patient getVariable ["ACME_cprLowerReady", []];
 if (_cprEpoch >= 0 && {(_cprLowerAck param [0, objNull]) isEqualTo _medic}
     && {(_cprLowerAck param [1, -1]) == _cprEpoch}) exitWith {};

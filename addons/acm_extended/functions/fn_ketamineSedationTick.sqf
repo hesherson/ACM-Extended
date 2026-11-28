@@ -3,6 +3,8 @@
    Release only a state this worker induced. Explicit native stability/forced-state gates protect other clinical causes before WakeUp. */
 params ["_patient"];
 if (isNull _patient || {!local _patient} || {!alive _patient} || {!(_patient isKindOf "CAManBase")}) exitWith {};
+// Idle: no sedation owned by this worker and no medication records (sedation load 0, nothing to induce or release).
+if (!(_patient getVariable ["ACME_ket_sedated", false]) && {(_patient getVariable ["ace_medical_medications", []]) isEqualTo []}) exitWith {};
 private _owned = _patient getVariable ["ACME_ket_sedated", false];
 private _uncon = _patient getVariable ["ACE_isUnconscious", false];
 private _active = [_patient] call ACME_fnc_sedationActive;

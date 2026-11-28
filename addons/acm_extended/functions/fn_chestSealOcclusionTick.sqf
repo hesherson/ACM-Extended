@@ -2,6 +2,15 @@
 Dry treated wounds have no mandatory clog timer. */
 params [["_patient",objNull,[objNull]]];
 if (isNull _patient || {!local _patient} || {!alive _patient}) exitWith {};
+// Idle: no chest holes and no tracked penetrating wounds (ptxContext has no seal outlet) and both outputs already
+// neutral. The channel clock still advances so a later seal integrates from a fresh _dt.
+if ((_patient getVariable ["ACME_CS_holeData",[]]) isEqualTo []
+    && {(_patient getVariable ["ACME_CS_penetratingWounds",[]]) isEqualTo []}
+    && {(_patient getVariable ["ACME_CS_sealOcclusion",-1]) isEqualTo 0}
+    && {(_patient getVariable ["ACME_CS_sealVenting",-1]) isEqualTo 1}) exitWith {
+    [_patient,"sealOcclusion",0.25,5] call ACME_fnc_clinicalTickDelta;
+    nil
+};
 private _context=[_patient] call ACME_fnc_ptxContext;
 private _dt=[_patient,"sealOcclusion",0.25,5] call ACME_fnc_clinicalTickDelta;
 if !(_context select 6) exitWith {

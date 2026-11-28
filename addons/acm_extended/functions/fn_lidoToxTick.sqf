@@ -15,6 +15,25 @@
 // call it as [_patient, _lidoLevel, _dt] call ACME_fnc_lidoToxTick.
 params ["_patient", ["_lidoLevel", 0], ["_dt", 1]];
 if (isNull _patient) exitWith {};
+// Idle: no seizure state or cause, level below every band, no drugs (seizure control = 0), all published values neutral.
+if (
+    (_patient getVariable ["ACME_lido_seizureState", ""]) isEqualTo ""
+    && {_lidoLevel < (((missionNamespace getVariable ["ACME_lido_seizureClearThreshold", 10]) min (missionNamespace getVariable ["ACME_lido_seizureThreshold", 12])) min (missionNamespace getVariable ["ACME_lido_cardiacThreshold", 15]))}
+    && {(_patient getVariable ["ace_medical_medications", []]) isEqualTo []}
+    && {(_patient getVariable ["ACME_debugSeizureUntil", 0]) <= 0}
+    && {!(_patient getVariable ["ACME_sarinSeizureCause", false])}
+    && {(_patient getVariable ["ACME_seizure_rrDrive", -1]) < 0}
+    && {(_patient getVariable ["ACME_seizure_drive", -1]) isEqualTo 0}
+    && {(_patient getVariable ["ACME_seizure_suppression", -1]) isEqualTo 0}
+    && {(_patient getVariable ["ACME_seizure_suppressed", true]) isEqualTo false}
+    && {(_patient getVariable ["ACME_lidoTox_hrTarget", -1]) < 0}
+    && {(_patient getVariable ["ACME_lidoTox_resistDelta", 0]) == 0}
+    && {!(_patient getVariable ["ACME_lidoTox_arrestFired", false])}
+    && {
+        private _tbiIdle = _patient getVariable "ACME_tbi_State";
+        isNil "_tbiIdle" || {!((_tbiIdle getOrDefault ["cushing", false]) && {!(_tbiIdle getOrDefault ["herniating", false])})}
+    }
+) exitWith {};
 
 private _now = CBA_missionTime;
 private _state = _patient getVariable ["ACME_lido_seizureState", ""];

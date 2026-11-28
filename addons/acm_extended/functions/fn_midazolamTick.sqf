@@ -2,7 +2,11 @@
    Times are configured in ACM_Medication; this is a simulation effect load, not clinical dosing. */
 params ["_patient"];
 if (isNull _patient || {!alive _patient} || {!(_patient isKindOf "CAManBase")}) exitWith {};
-if (isNil "ace_medical_status_fnc_getMedicationCount") exitWith {};
+if (isNil "ace_medical_status_fnc_getMedicationCount") exitWith {};
+// Idle: no medication records (raw dose 0, washed-out branch) and both washout values already published.
+if ((_patient getVariable ["ace_medical_medications", []]) isEqualTo []
+    && {(_patient getVariable ["ACME_midaz_onsetT0", 0]) isEqualTo -1}
+    && {(_patient getVariable ["ACME_midaz_sedEffective", -1]) isEqualTo 0}) exitWith {};
 
 // the raw midazolam dose on board, im plus iv, route-weighted like the ketamine model, where iv is the stronger
 // route.

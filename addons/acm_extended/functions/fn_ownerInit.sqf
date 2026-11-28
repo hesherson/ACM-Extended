@@ -339,11 +339,7 @@ ACME_NA2_ownerInstalled = true;
     // Public clinical state may arrive after Local/init registration. Inspect
     // the existing owner list at 1 Hz and enroll only a missing live worker or
     // registry; healthy owners never receive another registration/publication.
-    {
-        if ([_x] call ACME_fnc_ownerRegisterNeedsRecovery) then {
-            [_x] call ACME_fnc_ownerRegister;
-        };
-    } forEach (missionNamespace getVariable ["ACME_clinical_ownedUnits", []]);
+    // B407: this audit moved to its own sliced handler below (it walked every owned unit in one frame).
     if ((hasInterface && {!isNil "ACE_player"} && {!isNull ACE_player})
         || {!((missionNamespace getVariable ["ACM_core_ContinuousAction_Controller", []]) isEqualTo [])}) then {
         [] call ACME_fnc_providerStateReconcile;
@@ -353,6 +349,21 @@ ACME_NA2_ownerInstalled = true;
     } forEach ["ACME_flight_activePatients", "ACME_nrb_activePatients", "ACME_hpmk_activePatients", "ACME_tbi_activePatients", "ACME_cs_activePatients", "ACME_autoBP_patients", "ACME_clinical_activePatients", "ACME_infusion_activePatients", "ACME_circ_activePatients", "ACME_coag_activePatients", "ACME_preox_activePatients", "ACME_aspiration_activePatients", "ACME_shock_activePatients", "ACME_rhythmThreshold_activePatients", "ACME_rhythm_activePatients"];
     if (_acmePerf) then {["ownerLifecycle", (diag_tickTime - _acmePerfStart) * 1000, -1, _acmePerfGeneration] call ACME_fnc_performanceRecord;};
 }, 1, []] call CBA_fnc_addPerFrameHandler;
+// B407: the late-state audit, a few owned units per frame (ACME_fnc_sliceDue): once a second for a unit a player
+// is near, every three seconds for the rest.
+[{
+    private _due = ["ownerRecover", 1, missionNamespace getVariable ["ACME_perf_coldPeriodOwner", 3], {
+        missionNamespace getVariable ["ACME_clinical_ownedUnits", []]
+    }, 0.00008] call ACME_fnc_sliceDue;
+    if (_due isEqualTo []) exitWith {};
+    ["ownerRecover", {
+        {
+            if ([_x] call ACME_fnc_ownerRegisterNeedsRecovery) then {
+                [_x] call ACME_fnc_ownerRegister;
+            };
+        } forEach _due;
+    }] call ACME_fnc_sliceRun;
+}, 0, []] call CBA_fnc_addPerFrameHandler;
 if (isServer) then {
     ACME_nrb_soundRegistry = createHashMap;
     [{

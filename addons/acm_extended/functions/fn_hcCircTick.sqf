@@ -14,6 +14,17 @@ if (isNull _patient || {!local _patient} || {!alive _patient}) exitWith {};
 // Use the same bounded owner-local elapsed clock as other clinical effects;
 // the 4 Hz maintenance worker is independent of rendering/server frame rate.
 private _dt = [_patient, "hcCirc", 0.25, 5] call ACME_fnc_clinicalTickDelta;
+// Idle: no pressor debt stored and either hardcore circ is off or the patient is off pressors (debt would stay 0).
+if ((_patient getVariable ["ACME_hc_pressorDebt", -1]) isEqualTo 0
+    && {!(missionNamespace getVariable ["ACME_hcEff_circ", false]) || {((_patient getVariable ["ACME_pressorResistAdd", 0]) max 0) <= 0.5}}
+    && {
+        // the neutral value was also the last one published (row [value, time] in the shared net cache), so no
+        // sub-epsilon remainder is still waiting for its max-age republish.
+        private _netCache = _patient getVariable "ACME_net_approxCache";
+        !isNil "_netCache" && {typeName _netCache == "HASHMAP"}
+            && {((_netCache getOrDefault ["acme_hc_pressordebt", []]) param [0, -1]) isEqualTo 0}
+    }
+) exitWith {};
 if (!(missionNamespace getVariable ["ACME_hcEff_circ", false])) exitWith {
     [_patient, "ACME_hc_pressorDebt", 0] call ACME_fnc_setVarNet;
 };

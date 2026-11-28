@@ -3,7 +3,7 @@
         // Sets: plain for a face 0.235 m up, _LO 0.177 m (ACE's unconscious pose), _T on the Talon II.
         class ACME_BVM_Base: Default {
             disableWeapons = 1; disableWeaponsLong = 1; showWeaponAim = 0; canPullTrigger = 0; duty = 0.2;
-            limitGunMovement = 0; aiming = "empty"; aimingBody = "empty"; forceAim = 1;
+            limitGunMovement = 0; aiming = "empty"; aimingBody = "empty"; forceAim = 0;   // (0: free look works; with 1 the view stayed fixed, measured 2026-11-27)
             interpolateTo[] = {"Unconscious", 0.02, "AmovPknlMstpSnonWnonDnon", 0.1};
         };
         class ACME_BVM_Head_In: ACME_BVM_Base { file = "\acm_extended\animations\acme_bvm_head_in.rtm"; speed = 0.714286; looped = 0;

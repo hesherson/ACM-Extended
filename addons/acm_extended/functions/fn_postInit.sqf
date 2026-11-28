@@ -226,6 +226,10 @@ call ACME_fnc_registerHpmkVisualRuntime;
 call ACME_fnc_registerCasualtyVisualRuntime;
 call ACME_fnc_registerBvmVisualRuntime;
 
+// Head look during CPR and the BVM (2026-11-27): a posed provider is held in place without attachTo, which is what
+// takes a player's look away (ACME_fnc_poseFreeWatch).
+call ACME_fnc_registerPoseFreeRuntime;
+
 // Phase 25: Chest-seal collaborative cursor/tool presence events.
 call ACME_fnc_registerChestSealPresenceRuntime;
 

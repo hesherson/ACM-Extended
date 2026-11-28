@@ -30,6 +30,19 @@ if !(missionNamespace getVariable ["ACME_sys_paralytic", true]) exitWith {
     };
 };
 if (isNull _patient || {!alive _patient} || {!(_patient isKindOf "CAManBase")}) exitWith {};
+// Idle: no medication records (dose 0, below the block), not paralyzed, every published roc value already neutral.
+// The clock above still advances, so a later dose integrates from a fresh _dt exactly as before.
+if (
+    (_patient getVariable ["ace_medical_medications", []]) isEqualTo []
+    && {(missionNamespace getVariable ["ACME_roc_blockThreshold", 0.5]) > 0}
+    && {!(_patient getVariable ["ACME_roc_paralyzed", false])}
+    && {(_patient getVariable ["ACME_roc_onsetT0", 0]) isEqualTo -1}
+    && {(_patient getVariable ["ACME_roc_awakeParalysis", true]) isEqualTo false}
+    && {(_patient getVariable ["ACME_roc_awakeDwell", -1]) isEqualTo 0}
+    && {(_patient getVariable ["ACME_roc_awakeResistAdd", -1]) isEqualTo 0}
+    && {(_patient getVariable ["ACME_hrDrive_roc", 0]) isEqualTo -1}
+    && {(missionNamespace getVariable ["ACME_roc_awakeResistClearRate", 1.2]) >= 0}
+) exitWith {};
 
 private _dose = [_patient] call ACME_fnc_rocuroniumOnBoard;
 // the paralyzing dose. this defaulted to 3, which was unreachable, because the recorded dose scale is the

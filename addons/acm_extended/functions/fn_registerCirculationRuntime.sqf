@@ -11,17 +11,19 @@ private _registrations = [
         private _acmePerf = missionNamespace getVariable ["ACME_performance_enabled", false];
         private _acmePerfGeneration = if (_acmePerf) then {(missionNamespace getVariable ["ACME_performance_state", createHashMap]) get "generation"} else {-1};
         private _acmePerfStart = if (_acmePerf) then {diag_tickTime} else {0};
-        call ACME_fnc_flightTick;
+        ["flight", {call ACME_fnc_flightTick}] call ACME_fnc_sliceRun;
         if (_acmePerf) then {["flightTick", (diag_tickTime - _acmePerfStart) * 1000, -1, _acmePerfGeneration] call ACME_fnc_performanceRecord;};
-    }, 0.25],
+    }, 0],
     ["ACME_PFH_circHandle", {
         private _acmePerf = missionNamespace getVariable ["ACME_performance_enabled", false];
         private _acmePerfGeneration = if (_acmePerf) then {(missionNamespace getVariable ["ACME_performance_state", createHashMap]) get "generation"} else {-1};
         private _acmePerfStart = if (_acmePerf) then {diag_tickTime} else {0};
-        call ACME_fnc_circHandle;
+        ["circ", {call ACME_fnc_circHandle}] call ACME_fnc_sliceRun;
         if (_acmePerf) then {["circHandle", (diag_tickTime - _acmePerfStart) * 1000, -1, _acmePerfGeneration] call ACME_fnc_performanceRecord;};
-    }, 0.25],
-    ["ACME_PFH_autoBPTick", {call ACME_fnc_autoBPTick}, 1]
+    }, 0],
+    ["ACME_PFH_autoBPTick", {call ACME_fnc_autoBPTick}, 1],
+    // B407: marks the owned units a player is near (full cadence); see ACME_fnc_sliceDue.
+    ["ACME_PFH_sliceHotSweep", {call ACME_fnc_sliceHotSweep}, 0.25]
 ];
 
 {

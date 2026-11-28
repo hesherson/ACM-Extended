@@ -3,29 +3,43 @@ if (missionNamespace getVariable ["ACME_expansion_batch3_registered", false]) ex
 missionNamespace setVariable ["ACME_expansion_batch3_registered", true];
 
 [{
+    // B407: the discovery audit used to walk every owned unit in one frame once a second (37 ms with 100 units).
+    // It now runs every frame over the few units that are due (ACME_fnc_sliceDue): once a second for a unit a
+    // player is near, every two seconds for the rest. Preoxygenation keeps its own once-a-second pass.
+    private _idleDue = ["idle", 1, missionNamespace getVariable ["ACME_perf_coldPeriodIdle", 2], {
+        missionNamespace getVariable ["ACME_clinical_ownedUnits", []]
+    }, 0.0003] call ACME_fnc_sliceDue;
+    private _preoxNow = CBA_missionTime >= (missionNamespace getVariable ["ACME_preox_nextTickAt", -1])
+        || {CBA_missionTime < (missionNamespace getVariable ["ACME_preox_nextTickAt", -1]) - 2};
+    if (_idleDue isEqualTo [] && {!_preoxNow}) exitWith {};
     // Invocation-scoped raw support rays only. Discovery and preoxygenation must stay adjacent;
     // do not insert geometry-changing gameplay work between these reads.
     private _acmeFlightSupportSamples = createHashMap;
     private _acmePerf = missionNamespace getVariable ["ACME_performance_enabled", false];
     private _acmePerfGeneration = if (_acmePerf) then {(missionNamespace getVariable ["ACME_performance_state", createHashMap]) get "generation"} else {-1};
     private _acmePerfStart = if (_acmePerf) then {diag_tickTime} else {0};
-    call ACME_fnc_idlePhysDiscovery;
+    if !(_idleDue isEqualTo []) then {
+        ["idle", {[_idleDue] call ACME_fnc_idlePhysDiscovery}] call ACME_fnc_sliceRun;
+    };
     if (_acmePerf) then {
         ["idlePhysDiscovery", (diag_tickTime - _acmePerfStart) * 1000, -1, _acmePerfGeneration] call ACME_fnc_performanceRecord;
         _acmePerfStart = diag_tickTime;
     };
-    call ACME_fnc_preoxygenationTick;
-    if (_acmePerf) then {["preoxygenationTick", (diag_tickTime - _acmePerfStart) * 1000, -1, _acmePerfGeneration] call ACME_fnc_performanceRecord;};
-}, 1, []] call CBA_fnc_addPerFrameHandler;
-[{ call ACME_fnc_shockPhenotypeTick; }, 0.5, []] call CBA_fnc_addPerFrameHandler;
+    if (_preoxNow) then {
+        missionNamespace setVariable ["ACME_preox_nextTickAt", CBA_missionTime + 1];
+        call ACME_fnc_preoxygenationTick;
+        if (_acmePerf) then {["preoxygenationTick", (diag_tickTime - _acmePerfStart) * 1000, -1, _acmePerfGeneration] call ACME_fnc_performanceRecord;};
+    };
+}, 0, []] call CBA_fnc_addPerFrameHandler;
+[{ ["shock", {call ACME_fnc_shockPhenotypeTick}] call ACME_fnc_sliceRun; }, 0, []] call CBA_fnc_addPerFrameHandler;  // B407: sliced, see ACME_fnc_sliceDue
 [{
     private _acmePerf = missionNamespace getVariable ["ACME_performance_enabled", false];
     private _acmePerfGeneration = if (_acmePerf) then {(missionNamespace getVariable ["ACME_performance_state", createHashMap]) get "generation"} else {-1};
     private _acmePerfStart = if (_acmePerf) then {diag_tickTime} else {0};
-    call ACME_fnc_coagulationTick;
+    ["coag", {call ACME_fnc_coagulationTick}] call ACME_fnc_sliceRun;  // B407: sliced, see ACME_fnc_sliceDue
     if (_acmePerf) then {["coagulationTick", (diag_tickTime - _acmePerfStart) * 1000, -1, _acmePerfGeneration] call ACME_fnc_performanceRecord;};
-}, 0.20, []] call CBA_fnc_addPerFrameHandler;
-[{ call ACME_fnc_aspirationTick; }, 0.5, []] call CBA_fnc_addPerFrameHandler;
+}, 0, []] call CBA_fnc_addPerFrameHandler;
+[{ ["aspiration", {call ACME_fnc_aspirationTick}] call ACME_fnc_sliceRun; }, 0, []] call CBA_fnc_addPerFrameHandler;  // B407: sliced, see ACME_fnc_sliceDue
 [{ call ACME_fnc_megacodeAARTick; }, 1, []] call CBA_fnc_addPerFrameHandler;
 
 ["ACME_megacodeAARReset", {

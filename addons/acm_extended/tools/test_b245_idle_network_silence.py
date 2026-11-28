@@ -73,10 +73,15 @@ def test_idle_physiology_uses_one_shared_slow_discovery():
     discovery = next(i for i, token in enumerate(tokens) if token.value == 'ACME_fnc_idlePhysDiscovery')
     enclosing = [(start, end) for start, end in pairs.items()
                  if tokens[start].value == '{' and start < discovery < end]
-    start, end = min(enclosing, key=lambda pair: pair[1] - pair[0])
+    # B407: the audit is sliced (a few owned units per frame, ACME_fnc_sliceDue), so the handler itself fires
+    # every frame. Each unit is still audited once a second while a player is near, preoxygenation keeps its
+    # own once-a-second pass, and discovery still comes first in the shared invocation.
+    start, end = max(enclosing, key=lambda pair: pair[1] - pair[0])
     body = [token.value for token in tokens[start:end]]
     assert body.index('ACME_fnc_idlePhysDiscovery') < body.index('ACME_fnc_preoxygenationTick')
-    assert [token.value for token in tokens[end:end + 5]] == ['}', ',', '1', ',', '[']
+    assert '["idle", 1, missionNamespace getVariable ["ACME_perf_coldPeriodIdle", 2]' in runtime
+    assert 'missionNamespace setVariable ["ACME_preox_nextTickAt", CBA_missionTime + 1];' in runtime
+    assert [token.value for token in tokens[end:end + 5]] == ['}', ',', '0', ',', '[']
 
     for name, registry in {
         "preoxygenationTick": "ACME_preox_activePatients",
@@ -88,7 +93,9 @@ def test_idle_physiology_uses_one_shared_slow_discovery():
         assert registry in s
         assert 'ACME_clinical_ownedUnits' not in s
         assert '} forEach _patients;' in s
-        assert f'{registry} = _patients select' in s
+        # B407: a sliced worker ticks only the due patients, so it prunes its registry where it builds the set.
+        assert (f'{registry} = _patients select' in s
+                or f'{registry} = (missionNamespace getVariable ["{registry}", []]) select {{[_x] call _candidate}};' in s)
         # Any network-capable mutation in the hot worker must be downstream of
         # the discovered-patient loop, never in unconditional top-level code.
         mutation = min(
