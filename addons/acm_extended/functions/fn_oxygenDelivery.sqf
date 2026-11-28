@@ -81,7 +81,7 @@ private _svFrac = _volFrac ^ (missionNamespace getVariable ["ACME_do2_preloadExp
 // ACM core/fnc_bvmActive.sqf reads the active provider. BVM_Medic includes paused bagging.
 private _ventDriving = (_unit getVariable ["ACME_vent_connected", false])
     && {_unit getVariable ["ACME_vent_driving", false]};
-private _ppvOn = _ventDriving || {[_unit] call ACM_core_fnc_bvmActive};
+private _ppvOn = _ventDriving || {[_unit] call ACME_fnc_bvmVentilating};      // (manual breaths: positive pressure only while the bag is squeezed)
 if (_ppvOn) then {
     // 1 when full, rising toward 0 as the tank empties.
     private _emptiness = 1 - ((_volFrac / (missionNamespace getVariable ["ACME_do2_preloadCeiling", 1.1])) min 1);

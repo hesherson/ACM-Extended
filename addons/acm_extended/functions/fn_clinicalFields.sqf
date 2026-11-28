@@ -106,6 +106,8 @@
   ["ACME_vent_o2Status","",true,false],
   ["ACME_vent_o2VerifiedUntil","",true,false],
   ["ACME_vent_o2ReserveUnits","",true,false],
+  ["ACME_vent_o2ReserveL","",true,false],
+  ["ACME_vent_o2Tank","",true,false],
   ["ACME_vent_o2NextProbe","",true,false],
   ["ACME_vent_o2Retry","",true,false],
   ["ACME_vent_o2Serial","",false,false],

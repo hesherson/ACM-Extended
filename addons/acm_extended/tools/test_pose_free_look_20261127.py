@@ -95,12 +95,33 @@ def test_walk_and_crawl_are_states_without_actions():
     assert '#define CRAWL_ANIM "ACME_CrawlIn"' in BVM
 
 
-def test_poses_leave_the_look_to_the_player():
-    # measured with a real mouse 2026-11-27: held unattached, up/down by the mouse and Arma's free look (Alt) work
-    BVM_MOVES = (ROOT / "addons/acm_extended/BvmMoves.hpp").read_text(encoding="utf-8")
-    base = MOVES[MOVES.index("class ACME_CPR_Base: Default {"):MOVES.index("class ACME_CPR_In: ACME_CPR_Base {")]
-    assert "forceAim = 0;" in base and "forceAim = 1;" not in base
-    bvm = BVM_MOVES[BVM_MOVES.index("class ACME_BVM_Base: Default {"):BVM_MOVES.index("class ACME_BVM_Head_In")]
-    assert "forceAim = 0;" in bvm and "forceAim = 1;" not in bvm
+def test_hold_keeps_his_direction_tightly():
+    # (the poses' own look settings are pinned in test_b408_look_gait_rifle_oxygen.py: the view is a camera now)
     assert "ACME_Look" not in MOVES
     assert "#define POSE_FREE_DIR_TOL 0.05" in WATCH
+
+
+def test_review_of_abnormal_ends_20261127():
+    cleanup = (ROOT / "addons/circulation/functions/fnc_cprCleanupLocal.sqf").read_text(encoding="utf-8")
+    retire = (ROOT / "addons/circulation/functions/fnc_cprRetireAnimLocal.sqf").read_text(encoding="utf-8")
+    runtime = (ROOT / "addons/circulation/functions/fnc_registerCPRRuntime.sqf").read_text(encoding="utf-8")
+    # a casualty deleted on a litter: the provider is let go of the litter
+    assert "private _onAnchor = !isNull _anchor && {(attachedTo _medic) isEqualTo _anchor};" in cleanup
+    # a provider who arrives on another machine still attached and in the pose
+    assert "if (isNull _held && {local _unit} && {!isNull attachedTo _unit}) then {" in retire
+    # the player leaves the unit: attached again, cleaned up, out of the loop
+    assert runtime.index("[_old] call ACME_fnc_poseReattach;") < runtime.index("_session call FUNC(cprCleanupLocal);")
+    # the watcher: the unit the player left, a hold switched off, a long outside move, collision only back when clear
+    assert 'if (!isNull _prev && {(_prev getVariable ["ACME_poseFree", []]) isNotEqualTo []}) then {[_prev] call ACME_fnc_poseReattach;};' in WATCH
+    assert 'if !(missionNamespace getVariable ["ACME_pose_freeLook", true]) exitWith {[_medic] call ACME_fnc_poseReattach;};' in WATCH
+    assert "if (((getPosWorld _medic) distance _pos) > POSE_FREE_GONE) exitWith {" in WATCH
+    assert "{_now > _endedAt + POSE_FREE_COLLISION_MAX && {(_medic distance2D _other) > POSE_FREE_COLLISION_FAR}}" in WATCH
+    # two providers: nothing is decided before the compressions have started
+    assert "if ((_cprChanged || _bvmChanged) && {(_medic getVariable [QGVAR(CPR_StartedEpoch), -1]) == _epoch}) then {" in CPR
+    # the casualty moved away, a carried litter, a lost start in multiplayer
+    assert "private _patientMoved = _notInVehicle" in CPR
+    assert "CPR not started: the patient is being carried. Put the litter down first." in CPR
+    assert 'missionNamespace setVariable ["ACME_cprStartNext", CBA_missionTime + 0.5];' in CPR
+    for name in ("fnc_canDrag.sqf", "fnc_canCarry.sqf"):
+        text = (ROOT / "addons/core/overrides" / name).read_text(encoding="utf-8")
+        assert "call EFUNC(circulation,cprSessionValid)" in text and "call EFUNC(breathing,bvmSessionValid)" in text

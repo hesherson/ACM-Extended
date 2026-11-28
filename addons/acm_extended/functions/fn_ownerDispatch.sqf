@@ -48,6 +48,7 @@ switch (_operation) do {
         [_patient, _changes, true] call ACM_breathing_fnc_setRuntimeState;
         // Presentation/observer freshness uses a clock shared by every client.
         _patient setVariable ["ACME_bvm_lastBreathServer", serverTime, true];
+        [_patient] call ACME_fnc_bvmBreathNote;
     };
     case "bvmTelemetry": {
         _args params [["_rate", 0, [0]], ["_medic",objNull,[objNull]], ["_state",[],[[]]], ["_sentAt",-1,[0]]];
@@ -56,7 +57,6 @@ switch (_operation) do {
         };
         if (finite _rate && {_rate >= 0} && {_rate <= 80}) then {
             [_patient, "ACME_bvm_rate", _rate] call ACME_fnc_setVarNet;
-            _patient setVariable ["ACME_bvm_lastBreathServer", serverTime, true];
         };
     };
     case "breathingState": {

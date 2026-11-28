@@ -32,7 +32,11 @@ private _supply = uiNamespace getVariable ["ACME_vent_o2SupplyCtrl", controlNull
 if (!isNull _supply) then {
     private _text = if (!_attached) then {"NO OXYGEN SUPPLY"} else {
         if (!_usable) then {_status} else {
-            if (_litres < 0) then {"OXYGEN CONNECTED"} else {format ["OXYGEN: %1 L REMAINING", round (_litres max 0)]}
+            // Name the tank in use (M9 or D) from its class, through the shared tank table.
+            private _types = call ACME_fnc_oxygenTankTypes;
+            private _row = _types findIf {(_x select 0) == _item};
+            private _label = if (_row < 0) then {"OXYGEN"} else {format ["OXYGEN (%1)", (_types select _row) select 4]};
+            if (_litres < 0) then {format ["%1 CONNECTED", _label]} else {format ["%1: %2 L REMAINING", _label, round (_litres max 0)]}
         }
     };
     if (ctrlText _supply != _text) then { _supply ctrlSetText _text; };

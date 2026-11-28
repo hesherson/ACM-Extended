@@ -376,6 +376,9 @@
                 <Korean>구조 호흡 재개됨</Korean>
                 <Ukrainian>Продовження штучного дихання</Ukrainian>
             </Key>
+            <Key ID="STR_ACM_Breathing_BVM_GiveBreath">
+                <English>Give Breath</English>
+            </Key>
             <Key ID="STR_ACM_Breathing_BVM_OxygenTankDepleted">
                 <English>Portable Oxygen Tank Depleted</English>
                 <French>Bouteille d'oxygène portable épuisée</French>
@@ -408,6 +411,9 @@
                 <German>Beatmung pausiert</German>
                 <Korean>구조 호흡 일시 중지됨</Korean>
                 <Ukrainian>Штучне дихання припинено</Ukrainian>
+            </Key>
+            <Key ID="STR_ACM_Breathing_BVM_ProneHint">
+                <English>Prone key: lie down and keep bagging</English>
             </Key>
             <Key ID="STR_ACM_Breathing_BVM_Started">
                 <English>Started Rescue Breaths</English>
@@ -1204,8 +1210,17 @@
                 <Korean>긴장성 기흉 (Tension Pneumothorax) 감압용 1회용 바늘</Korean>
                 <Ukrainian>Одноразова голка для декомпресії напруженого пневмотораксу</Ukrainian>
             </Key>
+            <Key ID="STR_ACM_Breathing_OxygenTank_255">
+                <English>Oxygen Tank (M9)</English>
+            </Key>
+            <Key ID="STR_ACM_Breathing_OxygenTank_255_Desc">
+                <English>M9 cylinder (C) of medical oxygen with regulator. 255 L.</English>
+            </Key>
+            <Key ID="STR_ACM_Breathing_OxygenTank_255_Empty">
+                <English>Oxygen Tank (M9, Empty)</English>
+            </Key>
             <Key ID="STR_ACM_Breathing_OxygenTank_425">
-                <English>Portable Oxygen Tank (425L)</English>
+                <English>Oxygen Tank (D)</English>
                 <French>Réservoir d'oxygène portable (425L)</French>
                 <Spanish>Tanque de Oxígeno Portátil (425L)</Spanish>
                 <Polish>Przenośna butla z tlenem (425L)</Polish>
@@ -1216,7 +1231,7 @@
                 <Ukrainian>Портативний кисневий балон (425 л)</Ukrainian>
             </Key>
             <Key ID="STR_ACM_Breathing_OxygenTank_425_Desc">
-                <English>Used with BVM to provide supplementary oxygen to patients</English>
+                <English>D cylinder (M15) of medical oxygen with regulator. 425 L.</English>
                 <French>Utilisé avec le BVM pour fournir de l'oxygène supplémentaire aux patients</French>
                 <Spanish>Usado junto al ambú para oxigenoterapia suplementaria</Spanish>
                 <Polish>Używana razem z workiem samorozprężalnym aby dostarczyć pacjętowi tlen</Polish>
@@ -1227,7 +1242,7 @@
                 <Ukrainian>Використовується з мішком Амбу для подачі додаткового кисню пацієнту</Ukrainian>
             </Key>
             <Key ID="STR_ACM_Breathing_OxygenTank_425_Empty">
-                <English>Empty Portable Oxygen Tank (425L)</English>
+                <English>Oxygen Tank (D, Empty)</English>
                 <French>Réservoir d'oxygène portable vide (425L)</French>
                 <Spanish>Tanque de Oxígeno Portátil Vacío (425L)</Spanish>
                 <Polish>Pusta przenośna butla z tlenem (425L)</Polish>

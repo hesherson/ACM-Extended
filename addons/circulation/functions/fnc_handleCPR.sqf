@@ -28,6 +28,10 @@ private _existing = _patient getVariable [QGVAR(CPR_PFH),-1];
 private _worker = _patient getVariable ["ACME_cprClinicalWorker",[]];
 private _sameWorker = _existing >= 0 && {count _worker == 3}
     && {(_worker select 0) == _existing} && {(_worker select 1) isEqualTo _identity} && {(_worker select 2) == _ownerEpoch};
+// (Review 2026-11-27: the worker that is kept, here, belongs to the episode before when CPR is started again
+// inside its 5 s tick, CPR -> bag -> CPR. It reads the start time from the casualty, so the new episode counts
+// from its own start.)
+_patient setVariable ["ACME_cprWorkerStart", _CPRStartTime, false];
 if (_sameWorker || {_grant isEqualTo [] && {_existing >= 0}}) exitWith {};
 // A new accepted grant/ownership period cannot wait behind an obsolete clinical PFH.
 if (_existing >= 0) then {[_existing] call CBA_fnc_removePerFrameHandler;};
@@ -85,7 +89,7 @@ private _PFH = [{
 
     private _lastConsistencyEffect = 1.5 min ((linearConversion [65, 120, _lastCPRTime, 0.1, 1, false]) * ((30 / (_noFlowTime max 0.1)))) max 0.5;
 
-    private _CPRTime = CBA_missionTime - _CPRStartTime;
+    private _CPRTime = CBA_missionTime - (_patient getVariable ["ACME_cprWorkerStart", _CPRStartTime]);
     private _consistencyEffect = 1.2 min _lastConsistencyEffect * (linearConversion [65, 120, _CPRTime, 0.1, 1, false]);
     private _bloodlossEffect = linearConversion [BLOOD_VOLUME_CLASS_4_HEMORRHAGE, BLOOD_VOLUME_CLASS_2_HEMORRHAGE, _bloodVolume, 0, 1, true];
 

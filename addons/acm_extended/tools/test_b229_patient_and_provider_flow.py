@@ -338,10 +338,12 @@ def test_testing_mission_loadout_matches_supplied_array_and_retains_partial_stoc
     text=file.read_text();loadout=json.loads(text[text.index('[[['):].strip().rstrip(';'))
     normalized=json.dumps(loadout,separators=(',',':'),ensure_ascii=False).encode()
     # Re-pinned after B366-B385 renamed the supplied kit's items to the single ACME_ set (no other change), and
-    # after B398 put the stored Pocket BVM in place of the BVM and the Pocket BVM (the BVM is left out for now).
-    assert hashlib.sha256(normalized).hexdigest()=='8e41b57e8f3afab364ba5c4856aa19a6f4be7ca33b9571022d6d63cd0912dbe7'
+    # after B398 put the stored Pocket BVM in place of the BVM and the Pocket BVM (the BVM is left out for now),
+    # and after B408 added one full M9 oxygen tank beside the D (no other change).
+    assert hashlib.sha256(normalized).hexdigest()=='06816dc3dee669f07adff70c0f0ce565e2315de9412a4788a2d99cefeb4ec7bb'
     backpack=loadout[0][5][1]
     assert ['ACME_OxygenTank_425',1,283] in backpack
+    assert ['ACME_OxygenTank_255',1,170] in backpack
     assert ['ACME_AmmoniaInhalant',4,8] in backpack
     assert ['ACME_Paracetamol',4,10] in backpack
     assert loadout[0][2][4]==['11Rnd_45ACP_Mag',15]

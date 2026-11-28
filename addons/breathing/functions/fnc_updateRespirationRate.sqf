@@ -58,7 +58,9 @@ if (missionNamespace getVariable ["ACME_sys_vent", true] && {_unit getVariable [
     _rr = _unit getVariable ["ACME_vent_effectiveRR", 0];
 } else {
     if (_manual) then {_rr = count _manualTimes;} else {
-        if ([_unit] call ACM_core_fnc_bvmActive) then {_rr = 10;} else {
+        // (manual breaths, 2026-11-27: the rate is the provider's own, from his breaths of the last 20 s; a casualty
+        // who still breathes by himself keeps his own rate when he is bagged more slowly than that)
+        if ([_unit] call ACME_fnc_bvmVentilating) then {_rr = _effort max ([_unit, true] call ACME_fnc_bvmBreathNote);} else {
             if ([_unit] call ACM_core_fnc_cprActive) then {_rr = random [20,25,30];};
         };
     };

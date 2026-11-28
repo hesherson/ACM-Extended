@@ -64,6 +64,15 @@ if (_phase == "cancel" || {!_state}) exitWith {
     };
 };
 if (!alive _patient || {!(IS_UNCONSCIOUS(_patient))} || {!isNull objectParent _patient}) exitWith {};
+// B409 ("recovery position and semi fowler's cannot be done if the patient is in an HPMK", 2026-11-28): wrapped, or
+// with the chest opened, he is not rolled onto his side by any path. The click is already refused with this notice
+// where it is made (core fnc_treatment.sqf); this is the owner's own gate, said once per attempt.
+if ((_patient getVariable ["ACME_hpmk_state", ""]) in ["wrapped", "exposed"]) exitWith {
+    if (_token != "" && {_pendingToken == _token}) then {
+        [_medic, _patient, false, true, "cancel", _token] call FUNC(setRecoveryPosition);
+    };
+    if (_phase in ["", "begin"]) then {["In an HPMK. Unwrap it first.", 2, _medic] call ACME_fnc_netNotice;};
+};
 // B216: fitted adjuncts do not prevent side positioning. Active respiratory support
 // does; recheck on the casualty owner as well as the provider's menu/progress path.
 if (_patient getVariable ["ACME_vent_driving", false]

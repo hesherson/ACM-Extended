@@ -53,6 +53,12 @@ def test_filled_oxygen_tank_cannot_weigh_less_than_empty_tank():
     assert mass(full, "ACME_OxygenTank_425") > mass(empty, "ACME_OxygenTank_425_Empty")
     assert number(full, "ACME_OxygenTank_425", "count") == 283
     assert number(full, "ACME_OxygenTank_425", "ACE_isMedicalItem") == 1
+    # B408: the M9 (C) cylinder, 255 L, is lighter than the D both empty and full.
+    assert mass(full, "ACME_OxygenTank_255") > mass(empty, "ACME_OxygenTank_255_Empty")
+    assert mass(full, "ACME_OxygenTank_255") < mass(full, "ACME_OxygenTank_425")
+    assert mass(empty, "ACME_OxygenTank_255_Empty") < mass(empty, "ACME_OxygenTank_425_Empty")
+    assert number(full, "ACME_OxygenTank_255", "count") == 170
+    assert number(full, "ACME_OxygenTank_255", "ACE_isMedicalItem") == 1
 
 
 @pytest.mark.parametrize("size", [1, 3, 5, 10])

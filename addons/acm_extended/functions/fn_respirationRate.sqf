@@ -23,7 +23,7 @@ if ((_patient getVariable ["ace_medical_heartRate", 80]) < 20
 // still deliver visible breaths; its native rate is distinct from spontaneous respiratory effort.
 if ((_patient getVariable ["ACME_roc_paralyzed", false]
         || {_patient getVariable ["ace_medical_inCardiacArrest", false]})
-    && {!([_patient] call ACM_core_fnc_bvmActive)}) exitWith {0};
+    && {!([_patient] call ACME_fnc_bvmVentilating)}) exitWith {0};
 private _rate = _patient getVariable ["ACM_breathing_RespirationRate", 0];
 if !(_rate isEqualType 0 && {finite _rate}) exitWith {0};
 (_rate max 0) min 80

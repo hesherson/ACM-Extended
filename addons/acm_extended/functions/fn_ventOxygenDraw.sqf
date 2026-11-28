@@ -1,5 +1,7 @@
 /* Real source-owner charge transaction. Public high-water receipts follow source locality.
-   Probe reads reserve only; draw debits exactly one 425/283 L unit once. */
+   Probe reads reserve only; draw debits exactly one unit (about 1.5 L) once, from the tank
+   ACME_fnc_oxygenTankCarried names (M9 or D). The receipt also carries that tank's short name and the
+   litres left, so the patient's display shows the tank in use and its real amount. */
 params [["_patient",objNull,[objNull]],["_source",objNull,[objNull]],["_session","",[""]],
     ["_sequence",0,[0]],["_kind","",[""]],["_hops",0,[0]]];
 if (isNull _patient || {isNull _source} || {_session==""} || {_sequence<1}
@@ -27,11 +29,16 @@ private _reserve=[_source] call ACME_fnc_ventOxygenReserve;
 private _sourceNear=(_source isEqualTo _patient) || {[_source,_patient] call ACME_fnc_ventRecoveryNear};
 private _available=(_reserve select 0) && {_sourceNear};
 private _remaining=_reserve select 1;
+private _remainingL=_reserve param [2,-1];
+private _types=call ACME_fnc_oxygenTankTypes;
+// The tank the next unit comes from; for a probe that is the tank shown, for a draw the tank debited.
+private _tank=[_source,true] call ACME_fnc_oxygenTankCarried;
+private _tankName=_tank param [0,_patient getVariable ["ACME_vent_o2Tank",""]];
 private _ok=_available;
 if (_kind=="probe") then {
-    // A last paid charge remains usable even after the full cylinder becomes an empty item.
+    // A last paid charge remains usable even after the full cylinder becomes its own empty item.
     if (!_ok && {_sourceNear} && {(_patient getVariable ["ACME_vent_o2Credit",0])>0}
-        && {([_source,"ACME_OxygenTank_425_Empty"] call ACME_fnc_itemCount)>0}) then {_ok=true;};
+        && {(_types findIf {([_source,_x select 1] call ACME_fnc_itemCount)>0})>=0}) then {_ok=true;};
 } else {
     _ok=false;
     if (_available) then {
@@ -40,12 +47,24 @@ if (_kind=="probe") then {
             // Its owner-local, unscheduled cargo mutation therefore uses the positive pre-draw reserve.
             [_source] call ACM_breathing_fnc_useOxygenTankReserve;
             _remaining=(_remaining-1) max 0;
+            if (count _tank>0) then {_remainingL=(_remainingL-((_tank select 5)/(_tank select 6))) max 0;};
             _ok=true;
         } else {
-            private _left=[_source,"ACME_OxygenTank_425"] call efak_medical_fnc_drawCharge;
-            _ok=_left>=0;
-            _remaining=_left max 0;
-            if (_left==0) then {[_source,"ACME_OxygenTank_425_Empty"] call ace_common_fnc_addToInventory;};
+            // Packed in an EFAK kit: drawCharge answers -1 when no kit holds that tank, so try each in turn.
+            // No kit tank at all reads as an empty supply, as before.
+            _remaining=0;
+            _remainingL=0;
+            {
+                _x params ["_packedClass","_packedEmpty","_full","_size","_short"];
+                private _left=[_source,_packedClass] call efak_medical_fnc_drawCharge;
+                if (_left>=0) exitWith {
+                    _ok=true;
+                    _remaining=_left;
+                    _remainingL=_left*_size/_full;
+                    _tankName=_short;
+                    if (_left==0) then {[_source,_packedEmpty] call ace_common_fnc_addToInventory;};
+                };
+            } forEach _types;
         };
     };
 };
@@ -56,6 +75,6 @@ if (_kind=="probe") then {
     private _p=_row select 4;
     if (_x!=_session && {isNull _p || {(_p getVariable ["ACME_vent_o2Session",""])!=_x}}) then {_ledger deleteAt _x;};
 } forEach keys _ledger;
-_ledger set [_session,[_sequence,_kind,_ok,_remaining,_patient]];
+_ledger set [_session,[_sequence,_kind,_ok,_remaining,_patient,_tankName,_remainingL]];
 _source setVariable ["ACME_vent_o2DrawLedger",_ledger,true];
 ["ACME_ownerCommand",[_patient,"ventOxygenAck",[_patient,_source,_session,_sequence,_kind,_ok,_remaining]],_patient] call CBA_fnc_targetEvent;

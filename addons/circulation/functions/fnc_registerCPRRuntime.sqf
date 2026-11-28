@@ -49,7 +49,11 @@ if (isServer) then {
         params ["_unit"];
         {
             _x params ["_medic", "_patient", "_epoch", "", "", "", "", ["_grant",[]]];
-            if (_medic isEqualTo _unit) then {[_medic, _patient, _epoch,_grant] call FUNC(cprRelease);};
+            if (_medic isEqualTo _unit) then {
+                [_medic, _patient, _epoch,_grant] call FUNC(cprRelease);
+                // (the unit may stay in the world as AI: nothing on its own machine is left to say it stopped)
+                _medic setVariable [QGVAR(isPerformingCPR), false, true];
+            };
         } forEach GVAR(CPR_Sessions);
         false
     }];
@@ -60,7 +64,20 @@ if (hasInterface) then {
         params ["_unit"];
         private _session = missionNamespace getVariable [QGVAR(CPR_LocalSession), []];
         if (_session isEqualTo [] || {(_session select 0) isEqualTo _unit}) exitWith {};
+        // (Review 2026-11-27.) The cleanup removes the controller, so its release never plays: a unit left in the
+        // compression loop cannot move when the player comes back to it, and one that was held without the
+        // attachment (ACME_fnc_poseFreeWatch) would be pinned there. Attach him again first so the cleanup lets him
+        // go as usual, then take him out of the loop.
+        private _old = _session select 0;
+        if (!isNull _old) then {[_old] call ACME_fnc_poseReattach;};
         _session call FUNC(cprCleanupLocal);
+        if (!isNull _old) then {
+            _old setVariable [QGVAR(isPerformingCPR), false, true];
+            if (local _old && {alive _old} && {isNull objectParent _old} && {[_old] call ACEFUNC(common,isAwake)}
+                && {((toLowerANSI animationState _old) select [0, 8]) == "acme_cpr"}) then {
+                [QACEGVAR(common,switchMove), [_old, "AmovPknlMstpSnonWnonDnon"]] call CBA_fnc_globalEvent;
+            };
+        };
         if (!isNull _unit) then {_unit setVariable [QGVAR(isPerformingCPR), false, true];};
     }] call CBA_fnc_addPlayerEventHandler;
 };

@@ -11,7 +11,7 @@ class CfgPatches {
         author = "mavis";
         requiredVersion = 2.0;
         requiredAddons[] = {"A3_Data_F_AoW_Loadorder"};
-        units[] = {"ACME_VentwaySparrow_Item_Ground", "ACME_VentwaySparrow_Bare", "ACME_VentwaySparrow_Mixer", "ACME_VentwaySparrow_O2", "ACME_VentwaySparrow_Circuit", "ACME_VentwaySparrow_MixerCircuit", "ACME_VentwaySparrow_O2Circuit"};
+        units[] = {"ACME_VentwaySparrow_Item_Ground", "ACME_VentwaySparrow_Bare", "ACME_VentwaySparrow_Mixer", "ACME_VentwaySparrow_O2", "ACME_VentwaySparrow_Circuit", "ACME_VentwaySparrow_MixerCircuit", "ACME_VentwaySparrow_O2Circuit", "ACME_VentwaySparrow_O2_M9", "ACME_VentwaySparrow_O2Circuit_M9"};
         weapons[] = {"ACME_VentwaySparrow_Item"};
     };
 };
@@ -96,11 +96,16 @@ class CfgVehicles {
         mapSize = 0.25;
     };
 
-    // Physics prop. FiO2 mixer fed by a green DISS hose from a D cylinder on a 50 psi regulator.
+    // Physics prop. FiO2 mixer fed by a green hose from the Oxygen Tank (D) on its regulator. The tank is the
+    // one of tools/build_o2_tanks.py, put beside the ventilator by tools/build_ventway_o2.py (B409).
     class ACME_VentwaySparrow_O2: ACME_VentwaySparrow_Bare {
-        displayName = "Ventway Sparrow Robust, O2 Cylinder";
+        displayName = "Ventway Sparrow Robust, Oxygen Tank (D)";
         model = "\acme_ventway\ventway_o2.p3d";
         mapSize = 0.6;
+    };
+    class ACME_VentwaySparrow_O2_M9: ACME_VentwaySparrow_O2 {
+        displayName = "Ventway Sparrow Robust, Oxygen Tank (M9)";
+        model = "\acme_ventway\ventway_o2_m9.p3d";
     };
 
     // Physics prop. Adult single limb patient circuit connected.
@@ -117,10 +122,15 @@ class CfgVehicles {
         mapSize = 0.8;
     };
 
-    // Physics prop. D cylinder, hose, FiO2 mixer and patient circuit, all connected.
+    // Physics prop. Oxygen tank, hose, FiO2 mixer and patient circuit, all connected: with the D, and with the M9
+    // (ACME_fnc_equipmentVent shows the one the oxygen is drawn from).
     class ACME_VentwaySparrow_O2Circuit: ACME_VentwaySparrow_Bare {
-        displayName = "Ventway Sparrow Robust, O2 Cylinder, Patient Circuit";
+        displayName = "Ventway Sparrow Robust, Oxygen Tank (D), Patient Circuit";
         model = "\acme_ventway\ventway_o2_circuit.p3d";
         mapSize = 0.9;
+    };
+    class ACME_VentwaySparrow_O2Circuit_M9: ACME_VentwaySparrow_O2Circuit {
+        displayName = "Ventway Sparrow Robust, Oxygen Tank (M9), Patient Circuit";
+        model = "\acme_ventway\ventway_o2_m9_circuit.p3d";
     };
 };

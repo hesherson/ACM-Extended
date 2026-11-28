@@ -1,5 +1,8 @@
 #include "..\script_component.hpp"
 #include "..\UseBVM_defines.hpp"
+// one breath per click, and the next one no sooner than 2 s after (2026-11-28: "the cooldown for giving breaths is
+// once every 2 seconds"; the squeeze takes 1 s and the bag fills again over 0.9 s, sound\bvm_squeeze_1s.wav is 1.9 s)
+#define BVM_BREATH_COOLDOWN 2
 /*
  * Author: Blue
  * Use BVM on patient.
@@ -63,6 +66,17 @@ if (_dpSamePatient) then {
     private _epoch = missionNamespace getVariable ["ACM_core_ContinuousAction_Epoch", -1];
     _extraArgs set [2, _epoch];
     _extraArgs set [4,serverTime+5];
+    _extraArgs set [5, getPosWorld _patient];
+    // A window that opens while he walks to the head and kneels (ACE's medical menu coming back after the treatment)
+    // is closed instead of ending the bagging ("it says CPR cancelled a window was opened", 2026-11-27: the same
+    // happened here, silently, after the controller's own 0.75 s).
+    missionNamespace setVariable ["ACME_continuousDialogGraceUntil", diag_tickTime + 5];
+    GVAR(BVM_BreathCheck) = [];
+    GVAR(BVM_StanceRequest) = "";
+    GVAR(BVM_StanceKeys) = [true, true, true];
+    GVAR(BVM_StanceNext) = CBA_missionTime + 1;
+    GVAR(BVM_BreathMisses) = 0;
+    GVAR(BVM_NoAirSaidAt) = -100;
     GVAR(BVM_LocalSession) = [_medic, _patient, _epoch];
     GVAR(BVM_LocalGrant) = +(_extraArgs param [3,[]]);
 
@@ -109,20 +123,25 @@ if (_dpSamePatient) then {
         "ACM_breathing_BVMSwap_MouseID"
     ];
 
+    // Manual breaths (2026-11-27: "convert the automatic breathing into manual BVM breaths with left click with a
+    // brief cooldown so you cannot just spam click. the cooldown should be the same as the sfx"). Left click asks for
+    // one breath (the per-frame part below gives it once BVM_BREATH_COOLDOWN, 2 s, has passed since the last one),
+    // right click stops, middle click swaps to compressions. There is no pause any more: not clicking is the pause.
+    GVAR(BVM_BreathRequest) = false;
+    private _breathCode = compile format [
+        "if ((missionNamespace getVariable ['ACM_core_ContinuousAction_Epoch', -2]) != %1) exitWith {false}; missionNamespace setVariable ['ACM_breathing_BVM_BreathRequest', true]; false",
+        _epoch
+    ];
+    GVAR(BVMToggle_MouseID) = [0xF0, [false, false, false], _breathCode, "keydown", "", false, 0] call CBA_fnc_addKeyHandler;
+
     private _cancelCode = compile format [
         "if ((missionNamespace getVariable ['ACM_core_ContinuousAction_Epoch', -2]) != %1) exitWith {false}; missionNamespace setVariable ['ACM_core_ContinuousAction_Active', false]; false",
         _epoch
     ];
-    GVAR(BVMCancel_MouseID) = [0xF0, [false, false, false], _cancelCode, "keydown", "", false, 0] call CBA_fnc_addKeyHandler;
-
-    private _toggleCode = compile format [
-        "if ((missionNamespace getVariable ['ACM_core_ContinuousAction_Epoch', -2]) != %1) exitWith {false}; private _t = missionNamespace getVariable ['ACM_breathing_BVMTarget', objNull]; if (isNull _t) exitWith {false}; if (isMultiplayer) exitWith {private _m=(call ACME_fnc_controlledProvider); private _s=_m getVariable ['ACME_resusToken_bvm',[]]; if (count _s==6) then {[_t,'resus',['toggle','bvm',_m,_s select 1,_s select 2,_s select 3,_s select 4,_s select 5,serverTime,[]]] call ACME_fnc_ownerDispatch;}; false}; if ((_t getVariable ['ACM_breathing_BVM_provider', objNull]) isEqualTo objNull) then {_t setVariable ['ACM_breathing_BVM_provider', (call ACME_fnc_controlledProvider), true];} else {_t setVariable ['ACM_breathing_BVM_provider', objNull, true];}; false",
-        _epoch
-    ];
-    GVAR(BVMToggle_MouseID) = [0xF1, [false, false, false], _toggleCode, "keydown", "", false, 0] call CBA_fnc_addKeyHandler;
+    GVAR(BVMCancel_MouseID) = [0xF1, [false, false, false], _cancelCode, "keydown", "", false, 0] call CBA_fnc_addKeyHandler;
 
     private _swapCode = compile format [
-        "if ((missionNamespace getVariable ['ACM_core_ContinuousAction_Epoch', -2]) != %1) exitWith {false}; private _t = missionNamespace getVariable ['ACM_breathing_BVMTarget', objNull]; if (isNull _t) exitWith {false}; if (isNull (_t getVariable ['ACM_breathing_BVM_provider', objNull]) && {isNull (_t getVariable ['ACM_circulation_CPR_Medic', objNull])}) then {missionNamespace setVariable ['ACM_breathing_SwapToCPR', true]; missionNamespace setVariable ['ACM_core_ContinuousAction_Active', false];}; false",
+        "if ((missionNamespace getVariable ['ACM_core_ContinuousAction_Epoch', -2]) != %1) exitWith {false}; private _t = missionNamespace getVariable ['ACM_breathing_BVMTarget', objNull]; if (isNull _t) exitWith {false}; if (isNull (_t getVariable ['ACM_circulation_CPR_Medic', objNull])) then {missionNamespace setVariable ['ACM_breathing_SwapToCPR', true]; missionNamespace setVariable ['ACM_core_ContinuousAction_Active', false];}; false",
         _epoch
     ];
     GVAR(BVMSwap_MouseID) = [0xF2, [false, false, false], _swapCode, "keydown", "", false, 0] call CBA_fnc_addKeyHandler;
@@ -143,7 +162,7 @@ if (_dpSamePatient) then {
         ACME_bvmActivateNext = CBA_missionTime + 0.5;
     };
     GVAR(BVMActive) = true;
-    [LLSTRING(BVM_Stop), LLSTRING(BVM_Pause), ""] call ACEFUNC(interaction,showMouseHint);
+    [LLSTRING(BVM_GiveBreath), LLSTRING(BVM_Stop), (["", LLSTRING(BVM_SwapToCPR)] select (isNull (_patient getVariable [QEGVAR(circulation,CPR_Medic), objNull])))] call ACEFUNC(interaction,showMouseHint);
 
     if (_assisting) then {
         if !(GVAR(BVM_OxygenActive)) then {
@@ -163,7 +182,8 @@ if (_dpSamePatient) then {
 
     _ctrlText ctrlSetText ([_patient, false, true] call ACEFUNC(common,getName));
 
-    GVAR(BVM_NextBreath) = (CBA_missionTime + 2);
+    // (the earliest moment for the next breath: now the start, then the end of each breath's cooldown)
+    GVAR(BVM_NextBreath) = CBA_missionTime;
     GVAR(BVM_BreathCount) = 0;
 
     // A Pocket BVM still in its canister is opened and put together now, right before the first breaths: the
@@ -184,7 +204,8 @@ if (_dpSamePatient) then {
         };
     };
     // The provider's breathing pose and what everyone sees of the bag, mask and oxygen (B398).
-    [_medic, _patient, "start", serverTime + (GVAR(BVM_NextBreath) - CBA_missionTime), _useOxygen] call ACME_fnc_bvmPose;
+    // (no breath is scheduled: each one comes from a click, "breath" below)
+    [_medic, _patient, "start", serverTime + 1e6, _useOxygen] call ACME_fnc_bvmPose;
 
     if (GVAR(BVMActive)) then {
         [_patient, "activity", LSTRING(BVM_ActionLog_Start), [[_medic, false, true] call ACEFUNC(common,getName)]] call ACEFUNC(medical_treatment,addToLog);
@@ -193,7 +214,13 @@ if (_dpSamePatient) then {
     if (EGVAR(circulation,SwapToBVM)) then {
         EGVAR(circulation,SwapToBVM) = false;
     } else {
-        [LLSTRING(BVM_Started), 1.5, _medic] call ACEFUNC(common,displayTextStructured);
+        // (once a mission: that he can lie down, and get up again, without stopping)
+        if (missionNamespace getVariable ["ACME_bvmProneHintShown", false]) then {
+            [LLSTRING(BVM_Started), 1.5, _medic] call ACEFUNC(common,displayTextStructured);
+        } else {
+            ACME_bvmProneHintShown = true;
+            [format ["%1<br/>%2", LLSTRING(BVM_Started), LLSTRING(BVM_ProneHint)], 2.5, _medic] call ACEFUNC(common,displayTextStructured);
+        };
     };
 }, { // On cancel
     params ["_medic", "_patient", "_bodyPart", "_extraArgs"];
@@ -201,6 +228,14 @@ if (_dpSamePatient) then {
 
     private _epoch = _extraArgs param [2, -1];
     private _swapToCPR = missionNamespace getVariable [QGVAR(SwapToCPR), false];
+    // The oxygen he was bagging with is remembered over a swap to compressions ("fix the O2 line for the BVM as well
+    // it's not connected", 2026-11-27: the swap back started the bag without oxygen, whatever it had before).
+    // [patient, oxygen on, from his own tank, when]
+    if (!isNull _medic) then {
+        _medic setVariable ["ACME_bvmSwapOxygen", if (_swapToCPR && {!isNull _patient}) then {
+            [_patient, missionNamespace getVariable [QGVAR(BVM_OxygenActive), false], missionNamespace getVariable [QGVAR(BVM_PortableOxygen), false], CBA_missionTime]
+        } else {[]}, false];
+    };
     [_medic, _patient, "stop", _swapToCPR] call ACME_fnc_bvmPose;
 
     // Preserve the open-chest lease across the deliberate 0.1 s BVM -> CPR handoff. The bounded token lets the
@@ -266,7 +301,27 @@ if (_dpSamePatient) then {
 
     if ((_patient getVariable [QGVAR(BVM_provider),objNull]) isEqualTo _patient
         && {serverTime >= (_extraArgs param [4,-1])}) exitWith {EGVAR(core,ContinuousAction_Active)=false;};
+    // The casualty is dragged, carried or driven away on his litter (review 2026-11-27): the provider is held at
+    // him and went along in the pose, the bagging still running. More than 1.5 m from where it began ends it.
+    if (isNull objectParent _patient && {(_extraArgs param [5, []]) isNotEqualTo []} && {((getPosWorld _patient) distance (_extraArgs select 5)) > 1.5}) exitWith {
+        ["BVM stopped: the patient was moved.", 2, _medic] call ACEFUNC(common,displayTextStructured);
+        EGVAR(core,ContinuousAction_Active) = false;
+    };
     private _grant = _extraArgs param [3,[]];
+    // Multiplayer (review 2026-11-27): the casualty's owner can drop a breath (too close to the last, late, the
+    // provider not where the owner has him). The provider heard the squeeze and counted it. One second after each
+    // breath its arrival is checked against the owner's own stamp; two in a row that did not arrive are said.
+    private _check = missionNamespace getVariable [QGVAR(BVM_BreathCheck), []];
+    if (_check isNotEqualTo [] && {CBA_missionTime >= (_check select 1)}) then {
+        GVAR(BVM_BreathCheck) = [];
+        if ((_patient getVariable ["ACME_bvm_lastBreathServer", -1e9]) < (_check select 0) - 0.5) then {
+            GVAR(BVM_BreathMisses) = GVAR(BVM_BreathMisses) + 1;
+            if (GVAR(BVM_BreathMisses) >= 2) then {
+                GVAR(BVM_BreathMisses) = 0;
+                ["Your breaths are not reaching the patient. Stop and start again.", 2.5, _medic] call ACEFUNC(common,displayTextStructured);
+            };
+        } else {GVAR(BVM_BreathMisses) = 0;};
+    };
     if (!(_grant isEqualTo []) && {
         (_grant select 2) != ([_patient] call ACME_fnc_clinicalEpoch)
         || {serverTime >= (_extraArgs param [4,-1]) && {
@@ -282,6 +337,29 @@ if (_dpSamePatient) then {
         && {CBA_missionTime >= (missionNamespace getVariable ["ACME_bvmActivateNext", 0])}) then {
         missionNamespace setVariable ["ACME_bvmActivateNext", CBA_missionTime + 0.5];
         [_patient,"resus",["activate","bvm",_medic,_grant select 1,_grant select 2,_grant select 3,_grant select 4,_extraArgs param [2,-1],serverTime,[_useOxygen]]] call ACME_fnc_ownerDispatch;
+    };
+
+    // Going prone, and back up, without stopping ("in the event we start taking fire, we can go prone without having
+    // to cancel a bunch of menus", 2026-11-28). His own stance keys: prone toggles, crouch/stand/stance-up brings him
+    // up to the kneel, stance-down takes him down. The pose does the rest (ACME_fnc_bvmPose "stance"); a breath is
+    // possible again as soon as his hands are back on the bag. A test may set BVM_StanceRequest itself.
+    private _stanceKeys = [(inputAction "Prone") > 0, ((inputAction "Crouch") > 0) || {(inputAction "Stand") > 0} || {(inputAction "MoveUp") > 0}, (inputAction "MoveDown") > 0];
+    private _stanceWas = missionNamespace getVariable [QGVAR(BVM_StanceKeys), [true, true, true]];
+    GVAR(BVM_StanceKeys) = _stanceKeys;
+    private _stanceAsk = missionNamespace getVariable [QGVAR(BVM_StanceRequest), ""];
+    GVAR(BVM_StanceRequest) = "";
+    if (_stanceAsk == "" && {!dialog}) then {
+        if ((_stanceKeys select 0) && {!(_stanceWas select 0)}) then {_stanceAsk = "TOGGLE";};
+        if ((_stanceKeys select 1) && {!(_stanceWas select 1)}) then {_stanceAsk = "KNEEL";};
+        if ((_stanceKeys select 2) && {!(_stanceWas select 2)}) then {_stanceAsk = "PRONE";};
+    };
+    if (_stanceAsk != "" && {CBA_missionTime >= (missionNamespace getVariable [QGVAR(BVM_StanceNext), 0])}) then {
+        if (_stanceAsk == "TOGGLE") then {
+            _stanceAsk = ["PRONE", "KNEEL"] select ("PRONE" in (toUpper ((_medic getVariable ["ACME_bvmPose", []]) param [1, ""])));
+        };
+        if ([_medic, _patient, "stance", _stanceAsk] call ACME_fnc_bvmPose) then {
+            GVAR(BVM_StanceNext) = CBA_missionTime + 3.5;
+        };
     };
 
     private _updateMouseHint = false;
@@ -303,18 +381,9 @@ if (_dpSamePatient) then {
         // Re-evaluate the two independent roles. CPR never suppresses a valid BVM provider and BVM never suppresses
         // a valid compressor; the hint only controls this provider's BVM pause/resume state.
         GVAR(CPRActive) = [_patient] call EFUNC(core,cprActive);
-        if ([_patient] call EFUNC(core,bvmActive)) then { // Active BVM
-            [LLSTRING(BVM_Continued), 1.5, _medic] call ACEFUNC(common,displayTextStructured);
-            [LLSTRING(BVM_Stop), LLSTRING(BVM_Pause), ""] call ACEFUNC(interaction,showMouseHint);
-            GVAR(BVMActive) = true;
-            GVAR(BVM_NextBreath) = CBA_missionTime + 1;
-            [_medic, _patient, "resume", serverTime + 1] call ACME_fnc_bvmPose;
-        } else { // Paused BVM
-            [LLSTRING(BVM_Paused), 1.5, _medic] call ACEFUNC(common,displayTextStructured);
-            [LLSTRING(BVM_Stop), LLSTRING(BVM_Continue), (["", LLSTRING(BVM_SwapToCPR)] select (isNull (_patient getVariable [QEGVAR(circulation,CPR_Medic), objNull])))] call ACEFUNC(interaction,showMouseHint);
-            GVAR(BVMActive) = false;
-            [_medic, _patient, "pause"] call ACME_fnc_bvmPose;
-        };
+        GVAR(BVMActive) = [_patient] call EFUNC(core,bvmActive);
+        // left: a breath, right: stop, middle: swap to compressions while nobody else compresses
+        [LLSTRING(BVM_GiveBreath), LLSTRING(BVM_Stop), (["", LLSTRING(BVM_SwapToCPR)] select (isNull (_patient getVariable [QEGVAR(circulation,CPR_Medic), objNull])))] call ACEFUNC(interaction,showMouseHint);
         _medic setVariable [QGVAR(isUsingBVM), ([_patient] call EFUNC(core,bvmActive)), true];
     };
 
@@ -342,11 +411,25 @@ if (_dpSamePatient) then {
             EGVAR(core,ContinuousAction_Active) = false;
         };
 
-        if (GVAR(BVM_NextBreath) < CBA_missionTime) then {
-            GVAR(BVM_NextBreath) = (GVAR(BVM_NextBreath) + 6) max (CBA_missionTime + 3);
-            playSound3D [QPATHTO_R(sound\bvm_squeeze.wav), _patient, false, getPosASL _patient, 12, 1, 12]; // 1.227s
+        // One breath per left click, and none before 2 s have passed since the last (BVM_BREATH_COOLDOWN: the 1 s
+        // squeeze and the bag filling again) or before the hands are on the bag (the pose says so; without a pose, at once).
+        // A click in between is dropped, not queued: holding or hammering the button gives no more breaths.
+        private _asked = missionNamespace getVariable [QGVAR(BVM_BreathRequest), false];
+        GVAR(BVM_BreathRequest) = false;
+        if (_asked && {CBA_missionTime >= GVAR(BVM_NextBreath)} && {[_medic, _patient, "ready"] call ACME_fnc_bvmPose}) then {
+            GVAR(BVM_NextBreath) = CBA_missionTime + BVM_BREATH_COOLDOWN;
+            playSound3D [QPATHTO_R(sound\bvm_squeeze_1s.wav), _patient, false, getPosASL _patient, 12, 1, 12]; // 1.9 s
             GVAR(BVM_BreathCount) = GVAR(BVM_BreathCount) + 1;
-            if (GVAR(BVM_BreathCount) > 1 && (GET_AIRWAYSTATE(_patient) > 0)) then {
+            // hands, bag and reservoir squeeze once, on every machine
+            [_medic, _patient, "breath", serverTime] call ACME_fnc_bvmPose;
+            // (Every squeeze through an open airway counts. The automatic rhythm threw the first one away.)
+            if (GET_AIRWAYSTATE(_patient) <= 0 && {CBA_missionTime > GVAR(BVM_NoAirSaidAt) + 8}) then {
+                // a deliberate squeeze that meets a closed airway: he feels it (said at most every 8 s)
+                GVAR(BVM_NoAirSaidAt) = CBA_missionTime;
+                ["The bag is hard to squeeze: no air is going in.", 2.5, _medic] call ACEFUNC(common,displayTextStructured);
+            };
+            if (GET_AIRWAYSTATE(_patient) > 0) then {
+                if ((_extraArgs param [3,[]]) isNotEqualTo []) then {GVAR(BVM_BreathCheck) = [serverTime, CBA_missionTime + 1];};
                 // Oxygen physiology consumes these timestamps on the casualty owner. Never stamp them with the
                 // provider client's mission clock; one owner-routed event per delivered breath is sufficient.
                 private _state = _extraArgs param [3,[]];

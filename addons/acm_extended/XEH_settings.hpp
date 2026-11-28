@@ -147,13 +147,13 @@
     {}
 ] call CBA_fnc_addSetting;
 
-// the inflate window. the default matches the length of ACM bvm_squeeze.wav.
+// the inflate window. the default is the squeeze's 1 s (fnc_useBVM.sqf, tools/build_bvm_poses.py SQUEEZE).
 [
     "ACME_a11y_bvmVentInflateSec",
     "SLIDER",
     ["BVM cue: inflate time (s)", "How long the circle takes to inflate from default size to peak."],
     ["ACME: Accessibility", "Options"],
-    [0.3, 3, 1.23, 2],
+    [0.3, 3, 1, 2],
     2,
     {}
 ] call CBA_fnc_addSetting;
@@ -729,6 +729,15 @@
     ["ACME: Systems", "Performance"],
     [0.5, 5, 1.5, 1],
     1,
+    {}
+] call CBA_fnc_addSetting;
+[
+    "ACME_pose_lookCam",
+    "CHECKBOX",
+    ["Mouse look during CPR and bagging", "While you compress or bag, the mouse turns your view like a head, up, down and to the sides, without Alt. The view key switches between first and third person. Off: the game's own view (up and down by the mouse, sideways only in free look)."],
+    ["ACME: Systems", "Animations"],
+    true,
+    2,
     {}
 ] call CBA_fnc_addSetting;
 [

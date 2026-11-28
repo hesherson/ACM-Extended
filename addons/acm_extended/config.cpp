@@ -2576,6 +2576,11 @@ class CfgFunctions {
             class sliceHotSweep {};
             class poseFreeWatch {};
             class poseReattach {};
+            class poseLookCam {};
+            class bvmVentilating {};
+            class bvmBreathNote {};
+            class oxygenTankTypes {};
+            class oxygenTankCarried {};
             class registerPoseFreeRuntime {};
             class clinicalNeedsTick {};
             class bpCompute {};
@@ -3442,6 +3447,7 @@ class CfgFunctions {
             class hpmkDress {};
             class hpmkPose {};
             class casualtyVisualTick {};
+            class nrbVisualTick {};
             class hpmkBlanketTick {};
             class hpmkSpawnBlanket {};
             class nrbTick {};

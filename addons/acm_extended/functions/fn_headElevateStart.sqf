@@ -18,6 +18,13 @@ if (_patient getVariable ["ACME_headElevated", false]) exitWith {
     if (!isNull _medic) then { ["Head is already elevated.", 2, _medic] call ace_common_fnc_displayTextStructured; };
 };
 
+// B409 ("recovery position and semi fowler's cannot be done if the patient is in an HPMK", 2026-11-28): no path
+// raises the head of a casualty who is wrapped or has the chest opened, the automatic one after transport included.
+// The click is already refused with this notice where it is made (fnc_treatment.sqf); this is the owner's own gate.
+if ((_patient getVariable ["ACME_hpmk_state", ""]) in ["wrapped", "exposed"]) exitWith {
+    if (!_auto) then {["In an HPMK. Unwrap it first.", 2, _medic] call ACME_fnc_netNotice;};
+};
+
 // Revalidate on the patient owner after the treatment timer/network hop, before moving gear or posing.
 // This also protects automatic transport restoration if the patient got up in the meantime.
 if !([_patient, _medic] call ACME_fnc_headElevateCanStart) exitWith {};

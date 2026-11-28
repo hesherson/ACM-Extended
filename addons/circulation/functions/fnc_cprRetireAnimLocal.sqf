@@ -6,6 +6,19 @@ params [["_unit", objNull, [objNull]]];
 if (isNull _unit) exitWith {false};
 // B373: a provider that changes owner must not stay attached to the casualty by an episode that ended here.
 private _held = _unit getVariable [QGVAR(CPR_Attached), objNull];
+// The unit arrived here from another machine (review 2026-11-27): the episode's variables stayed behind there, so
+// nothing on this one knows he is fixed to a casualty in a compression or bagging pose. The attachment and the pose
+// came along. Let him go and put him in a kneel he can move out of.
+if (isNull _held && {local _unit} && {!isNull attachedTo _unit}) then {
+    private _pose = toLowerANSI animationState _unit;
+    if ((_pose select [0, 8]) in ["acme_cpr", "acme_bvm"] || {_pose in ["acme_walkin", "acme_crawlin"]}) then {
+        detach _unit;
+        _unit setVariable ["ACME_poseFree", [], false];
+        if (alive _unit && {isNull objectParent _unit} && {[_unit] call ACEFUNC(common,isAwake)}) then {
+            [QACEGVAR(common,switchMove), [_unit, "AmovPknlMstpSnonWnonDnon"]] call CBA_fnc_globalEvent;
+        };
+    };
+};
 if (!isNull _held) then {
     if (local _unit && {(attachedTo _unit) in [_held, _unit getVariable [QGVAR(CPR_Anchor), _held]]}) then {detach _unit;};
     _unit setVariable [QGVAR(CPR_Attached), objNull, false];

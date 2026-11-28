@@ -8,15 +8,20 @@ private _ownsMedic = _sameGrant && {!isNull _medic} && {(_medic getVariable [QGV
 // B373: the provider was attached to the casualty for the compressions.
 if (!isNull _medic && {local _medic}) then {
     private _held = _medic getVariable [QGVAR(CPR_Attached), objNull];
-    if (!isNull _held && {_held isEqualTo _patient || {isNull _patient}}) then {
-        if ((attachedTo _medic) in [_held, _medic getVariable [QGVAR(CPR_Anchor), _held]]) then {detach _medic;};
+    private _anchor = _medic getVariable [QGVAR(CPR_Anchor), objNull];
+    // (Review 2026-11-27: a casualty deleted while he lay on a litter reads as null here, and the provider was left
+    // fixed to the litter for good. So what he is fixed to counts as well as whom he treated.)
+    private _onAnchor = !isNull _anchor && {(attachedTo _medic) isEqualTo _anchor};
+    if ((!isNull _held && {_held isEqualTo _patient || {isNull _patient}}) || {isNull _held && {_onAnchor}}) then {
+        if (_onAnchor || {!isNull _held && {(attachedTo _medic) isEqualTo _held}}) then {detach _medic;};
         // Stopped on his walk to the place (fnc_beginCPR, 2026-11-27): out of the walk loop into a plain unarmed
         // stand, so he does not walk on in place; the caller then kneels him as after any stop. (Before the walk
         // started, and once he was asked to kneel, his own animation is already a normal one.)
         private _walk = _medic getVariable [QGVAR(CPR_Align), []];
         if ((_walk param [7, ""]) isEqualTo "walk" && {(_walk param [5, -1]) >= 0} && {!(_walk param [11, false])}
             && {alive _medic} && {[_medic] call ACEFUNC(common,isAwake)} && {isNull objectParent _medic}) then {
-            [QACEGVAR(common,switchMove), [_medic, "AmovPercMstpSnonWnonDnon"]] call CBA_fnc_globalEvent;
+            // (he went there crouched: into the kneel, not up to a stand)
+            [QACEGVAR(common,switchMove), [_medic, ["AmovPercMstpSnonWnonDnon", "AmovPknlMstpSnonWnonDnon"] select (_walk param [12, false])]] call CBA_fnc_globalEvent;
         };
         _medic setVariable [QGVAR(CPR_Attached), objNull, false];
         _medic setVariable [QGVAR(CPR_Anchor), objNull, false];

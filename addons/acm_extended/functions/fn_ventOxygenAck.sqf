@@ -9,13 +9,20 @@ if (count _pending!=4 || {(_pending select 0)!=_session} || {(_pending select 1)
     || {(_patient getVariable ["ACME_vent_o2Epoch",-1])!=([_patient] call ACME_fnc_clinicalEpoch)}
     || {(_patient getVariable ["ACME_vent_o2Custody",""])!=(_patient getVariable ["ACME_vent_custodyId",""])}) exitWith {};
 private _receipt=(_source getVariable ["ACME_vent_o2DrawLedger",createHashMap]) getOrDefault [_session,[]];
-if !(count _receipt==5 && {(_receipt select 0)==_sequence} && {(_receipt select 1)==_kind}
+if !(count _receipt==7 && {(_receipt select 0)==_sequence} && {(_receipt select 1)==_kind}
     && {(_receipt select 2) isEqualTo _ok} && {(_receipt select 3)==_remaining}
     && {(_receipt select 4) isEqualTo _patient}) exitWith {};
+// The receipt names the tank (M9 or D) and the litres left; one drawn unit credits that tank's own
+// litres per unit from ACME_fnc_oxygenTankTypes.
+private _tankName=_receipt select 5;
+private _types=call ACME_fnc_oxygenTankTypes;
+(_types select ((_types findIf {(_x select 4)==_tankName}) max 0)) params ["","","_fullUnits","_fullLitres"];
 if (_ok && {_kind=="draw"}) then {
-    _patient setVariable ["ACME_vent_o2Credit",(_patient getVariable ["ACME_vent_o2Credit",0])+(425/283),true];
+    _patient setVariable ["ACME_vent_o2Credit",(_patient getVariable ["ACME_vent_o2Credit",0])+(_fullLitres/_fullUnits),true];
 };
 _patient setVariable ["ACME_vent_o2ReserveUnits",_remaining,true];
+_patient setVariable ["ACME_vent_o2ReserveL",_receipt select 6,true];
+_patient setVariable ["ACME_vent_o2Tank",_tankName,true];
 _patient setVariable ["ACME_vent_o2Pending",[],true];
 _patient setVariable ["ACME_vent_o2VerifiedUntil",if (_ok) then {serverTime+3} else {-1},true];
 _patient setVariable ["ACME_vent_o2NextProbe",serverTime+1,false];

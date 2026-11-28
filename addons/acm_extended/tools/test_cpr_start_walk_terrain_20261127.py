@@ -26,7 +26,7 @@ def test_provider_retries_sooner_and_says_why_a_start_failed():
     assert 'ACEGVAR(medical_gui,pendingReopen) = false;' in CPR.split('ACME_fnc_resusRequest')[1][:200]
     assert 'CPR not started: too far from the patient.' in CPR
     assert 'CPR could not start: the patient could not be laid flat. Try again.' in CPR
-    assert 'closeDialog 0;' in CPR and '_begunAt + 1.5' in CPR
+    assert 'closeDialog 0;' in CPR and 'private _dialogOpen = dialog && {!_dialogGrace};' in CPR and '|| _lowerTimedOut || _dialogOpen' in CPR
 
 
 def test_place_ignores_terrain_and_takes_its_height_from_the_casualty():
@@ -38,11 +38,12 @@ def test_place_ignores_terrain_and_takes_its_height_from_the_casualty():
 
 
 def test_walk_to_the_place_then_turn_and_kneel():
-    for macro in ('#define CPR_WALK_MIN 0.5', '#define CPR_WALK_SPEED 1.4', '#define CPR_WALK_MOVE "ACME_WalkIn"',
+    for macro in ('#define CPR_WALK_MIN 0.5', '#define CPR_WALK_SPEED 1.95', '#define CPR_WALK_MOVE "ACME_WalkIn"',
                   '#define CPR_SHUFFLE_TIME 0.4', '#define CPR_TURN_TIME 0.3'):
         assert macro in CPR
     assert 'if (_alignMode == "walk") exitWith {' in CPR
-    assert '[QACEGVAR(common,switchMove), [_medic, CPR_WALK_MOVE]] call CBA_fnc_globalEvent;' in CPR
+    # (2026-11-28: blended in, and crouched when he was crouched)
+    assert '["ACME_poseMove", [_medic, [CPR_WALK_MOVE, CPR_CROUCH_MOVE] select _crouched]] call CBA_fnc_globalEvent;' in CPR
     assert 'if ((_medic getVariable [QGVAR(CPR_Align), []]) isNotEqualTo []) exitWith {};' in CPR
     # the attachment is still made twice, and the hand-overs keep their paths
     assert CPR.count('_medic attachTo [_anchor, _from];') == 2
@@ -51,4 +52,4 @@ def test_walk_to_the_place_then_turn_and_kneel():
 
 def test_cleanup_takes_a_walking_provider_out_of_the_walk():
     assert '(_walk param [7, ""]) isEqualTo "walk"' in CLEAN
-    assert '[QACEGVAR(common,switchMove), [_medic, "AmovPercMstpSnonWnonDnon"]] call CBA_fnc_globalEvent;' in CLEAN
+    assert '[QACEGVAR(common,switchMove), [_medic, ["AmovPercMstpSnonWnonDnon", "AmovPknlMstpSnonWnonDnon"] select (_walk param [12, false])]] call CBA_fnc_globalEvent;' in CLEAN

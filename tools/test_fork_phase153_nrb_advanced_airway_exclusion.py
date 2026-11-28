@@ -47,7 +47,8 @@ def test_current_phase153_nrb_advanced_airway_exclusion():
 
     # Out-of-band/Zeus/race changes cannot leave an impossible NRB+advanced-airway combination alive.
     assert 'if !([_u] call ACME_fnc_nrbAirwayCompatible) then {' in tick
-    assert 'NRB removed: another airway device now occupies the mask interface.' in tick
+    # B409: the notice names what is in the way ("NRB removed: i-gel in place.")
+    assert 'format ["NRB removed: %1 in place.", [_u, true] call ACME_fnc_nrbAirwayCompatible]' in tick
 
     _assert_current_build()
     # Current runtime identity is checked by the independent build contract above.

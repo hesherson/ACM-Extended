@@ -7,7 +7,10 @@ if (!_replace && {!isNull _old}) exitWith {};
 private _pose=[_patient,"vent"] call ACME_fnc_equipmentPose;
 if (_pose isEqualTo []) exitWith {};
 private _oxygen=(_patient getVariable ["ACME_vent_o2Session",""])!="";
-private _class=["ACME_VentwaySparrow_Circuit","ACME_VentwaySparrow_O2Circuit"] select _oxygen;
+// The tank beside it is the one the oxygen is drawn from (ACME_vent_o2Tank: "M9" or "D"; "" until the first
+// draw is answered, shown as the D). B409.
+private _m9=_oxygen && {(_patient getVariable ["ACME_vent_o2Tank",""])=="M9"};
+private _class=["ACME_VentwaySparrow_Circuit",["ACME_VentwaySparrow_O2Circuit","ACME_VentwaySparrow_O2Circuit_M9"] select _m9] select _oxygen;
 private _o=createVehicle [_class,ASLToAGL (_pose select 0),[],0,"CAN_COLLIDE"];
 if (isNull _o) exitWith {};
 // Retain the existing representation if allocation/surface lookup fails.
@@ -38,6 +41,7 @@ if (isNull _old) then {
     deleteVehicle _old;
 };
 _o setVariable ["ACME_eq_oxygen",_oxygen,true];
+_o setVariable ["ACME_eq_tankM9",_m9,true];
 _o setVariable ["ACME_eq_kind","vent",true];_o setVariable ["ACME_eq_patient",_patient,true];
 _patient setVariable ["ACME_eq_vent",_o,true];
 _o hideObjectGlobal (!isNull objectParent _patient);

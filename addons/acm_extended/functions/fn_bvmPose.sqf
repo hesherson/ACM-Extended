@@ -13,7 +13,15 @@
  * The patient's "ACME_bvmVis" = [medic, place, firstBreathServerTime, oxygen, paused] tells every machine what to draw.
  */
 params ["_medic", "_patient", "_what", ["_a", 0], ["_b", false]];
-if (isNull _medic || {isNull _patient} || {!local _medic}) exitWith {};
+// [medic, patient, "ready"] -> may a breath be given now: the hands are on the bag (or there is no pose at all)
+if (_what isEqualTo "ready") exitWith {
+    if (isNull _medic) exitWith {false};
+    private _st = _medic getVariable ["ACME_bvmPose", []];
+    _st isEqualTo [] || {((_st select 3) select 3) in ["hold", "loop"]}
+};
+// (A deleted casualty - a body bag, a disconnect, a clean-up - still needs the "stop": before, it returned here, the
+// per-frame handler below lived on and kept the provider in the bagging loop until his next BVM. Review 2026-11-27.)
+if (isNull _medic || {!local _medic} || {isNull _patient && {_what isNotEqualTo "stop"}}) exitWith {};
 
 #define HEAD_D 0.62
 // (B405: 1.00 + 0.22: he stops short and the animation shuffles him forward, tools/build_bvm_poses.py PRONE_CRAWL;
@@ -25,10 +33,14 @@ if (isNull _medic || {isNull _patient} || {!local _medic}) exitWith {};
 // BVM, and instead opt to show an animation of them walking", 2026-11-27). He stays attached (the place is inside
 // the casualty's collision shape); the attach point moves at WALK_PACE while the walk loop plays, so tune the pace
 // to where his feet stop sliding. A provider who is prone crawls there instead (CRAWL_*).
-#define WALK_PACE 1.4
+#define WALK_PACE 1.95
 #define CRAWL_PACE 0.7
 #define WALK_ANIM "ACME_WalkIn"
 #define CRAWL_ANIM "ACME_CrawlIn"
+// crouched (kneeling) when he starts: he goes there crouched instead of standing up into a walk
+#define CROUCH_ANIM "ACME_CrouchWalkIn"
+#define CROUCH_PACE 1.27
+#define CROUCH_STOP_TIME 0.35
 // closer than this: no walk, a short eased shuffle of at most SHUFFLE_MAX s
 #define WALK_MIN 0.5
 #define SHUFFLE_MAX 0.4
@@ -38,6 +50,14 @@ if (isNull _medic || {isNull _patient} || {!local _medic}) exitWith {};
 #define PRONE_STOP_TIME 0.4
 // the weapon goes away before the unarmed walk; give up waiting after this long
 #define STOW_MAX 2.0
+// with a weapon in his hands he puts it away first, where he is: this long before the first step (the game counts
+// it as put away at once, and he set off with the rifle jumping onto his back)
+#define STOW_MIN 0.9
+// A change of stance while bagging ("stance" below): he lets go, goes down (or comes up) with the game's own
+// transition while he slides to the other stance's place (the prone place is 0.6 m further from the head), and
+// takes the bag again. STANCE_SLIDE for the slide, STANCE_TIME before the hands go back.
+#define STANCE_SLIDE 1.0
+#define STANCE_TIME 1.5
 
 // The provider's height at the head and prone places (complaint: "my arms could be misplaced on the BVM"
 // "sometimes depending on the terrain"). The poses are authored for a mask seat this high over his feet:
@@ -78,9 +98,11 @@ private _placeH = {
     _gPlace + ((_off max (-LIFT_MAX)) min LIFT_MAX)
 };
 
-// Held in place without the attachment so that he can look around (ACME_fnc_poseFreeWatch): attached again first,
-// everything below works with the attachment.
-if (!isNull _medic && {local _medic}) then {[_medic] call ACME_fnc_poseReattach;};
+// Held in place without the attachment so that he can look around (ACME_fnc_poseFreeWatch): attached again before
+// he is moved (start, stop); a breath, the oxygen and the old pause leave him where he is, free.
+if (_what in ["start", "stop", "stance"]) then {[_medic] call ACME_fnc_poseReattach;};
+// how long one breath takes in the loop states (the squeeze 1 s and the refill 0.9 s, BvmMoves.hpp): the cooldown's 2 s
+#define BREATH_TIME 2
 switch (_what) do {
     case "start": {
         private _t0 = _a;
@@ -147,7 +169,12 @@ switch (_what) do {
         } else {
             // Behind the head, facing the feet, the mask HEAD_D in front of him; lying on his front if he is prone
             // ("ensure that there is the ability to provide rescue breaths while prone as well", 2026-11-23).
-            private _prone = (stance _medic == "PRONE") && {!_raised};
+            // (a stance asked for while bagging, "stance" below, decides instead of the one he is in)
+            private _wantStance = _medic getVariable ["ACME_bvmStanceWant", ""];
+            _medic setVariable ["ACME_bvmStanceWant", "", false];
+            private _prone = ([stance _medic == "PRONE", _wantStance == "PRONE"] select (_wantStance != "")) && {!_raised};
+            // how he gets there: 0 walking upright, 1 crouched, 2 crawling
+            private _gait = if (_prone) then {2} else {[0, 1] select (stance _medic == "CROUCH")};
             private _dist = [HEAD_D, PRONE_D] select _prone;
             private _pilot = _patient modelToWorldVisualWorld (_patient selectionPosition ["pilot", "Memory"]);
             private _head = _patient modelToWorldVisualWorld (_patient selectionPosition "head");
@@ -191,23 +218,26 @@ switch (_what) do {
             // travel dir, placeH]; t1 is when the move began (for "stow": when the stowing began), t2 when the
             // entry state begins.
             private _d = (getPosASL _medic) distance2D _pos;
-            private _walk = _d > WALK_MIN;
+            private _walk = _d > WALK_MIN && {_wantStance == ""};
             private _now = CBA_missionTime;
-            if (currentWeapon _medic != "") then {[_medic] call ace_weaponselect_fnc_putWeaponAway;};
+            private _hadWeapon = currentWeapon _medic != "";
+            if (_hadWeapon) then {[_medic] call ace_weaponselect_fnc_putWeaponAway;};
             private _moveT = 0;
             private _t2 = 0;
             if (_walk) then {
-                _moveT = _d / ([WALK_PACE, CRAWL_PACE] select _prone);
-                _t2 = _now + _moveT + TURN_TIME + ([KNEEL_TIME, PRONE_STOP_TIME] select _prone);
+                _moveT = _d / ([WALK_PACE, CROUCH_PACE, CRAWL_PACE] select _gait);
+                _t2 = _now + _moveT + TURN_TIME + ([KNEEL_TIME, CROUCH_STOP_TIME, PRONE_STOP_TIME] select _gait);
             } else {
                 _moveT = ((_d / WALK_PACE) + 0.1) min SHUFFLE_MAX;
                 // standing up he needs the kneel's time before the entry state (as the old glide's 0.5 s gave him)
                 _t2 = _now + (_moveT max ([0, KNEEL_TIME] select (stance _medic == "STAND")));
+                // a change of stance while bagging: the slide lasts as long as going down or coming up does
+                if (_wantStance != "") then {_moveT = STANCE_SLIDE; _t2 = _now + STANCE_TIME;};
                 [_medic, ["AmovPknlMstpSnonWnonDnon", "AmovPpneMstpSnonWnonDnon"] select _prone, 1] call ace_common_fnc_doAnimation;
             };
             private _travel = ((_toM select 0) - (_fromM select 0)) atan2 ((_toM select 1) - (_fromM select 1));
             _slide = [_fromM, _fromDir, _toM, _toDir, _now, _t2, _patient, _axis, _dist, _walk, _moveT,
-                ["shuffle", "stow"] select _walk, _gFace, _gPlace, _raised, _prone, 0, _travel, _placeH];
+                ["shuffle", "stow"] select _walk, _gFace, _gPlace, _raised, _prone, 0, _travel, _placeH, _gait, _hadWeapon];
         };
         if (_base == "") exitWith {};
         // B401: with an i-gel or ET tube in there is no mask; the bag sits on the airway's connector and the hand that
@@ -233,6 +263,16 @@ switch (_what) do {
             params ["_args", "_id"];
             _args params ["_medic", "_base", "_anchor", "_phase", "_until", "_breath", "_slide", "_side", "_patient"];
             if (isNull _medic || {!alive _medic} || {!local _medic}) exitWith {[_id] call CBA_fnc_removePerFrameHandler;};
+            // the casualty, or what the provider is fixed to, was deleted: out of the pose here and now
+            if (isNull _anchor || {isNull _patient}) exitWith {
+                [_id] call CBA_fnc_removePerFrameHandler;
+                _medic setVariable ["ACME_bvmPose", [], false];
+                _medic setVariable ["ACME_poseFree", [], false];
+                if (!isNull attachedTo _medic && {(attachedTo _medic) isEqualTo _anchor}) then {detach _medic;};
+                if (isNull objectParent _medic && {[_medic] call ace_common_fnc_isAwake}) then {
+                    ["ace_common_switchMove", [_medic, ["AmovPknlMstpSnonWnonDnon", "AmovPpneMstpSnonWnonDnon"] select ("PRONE" in _base)]] call CBA_fnc_globalEvent;
+                };
+            };
             private _now = CBA_missionTime;
             private _switch = {["ace_common_switchMove", [_medic, _this]] call CBA_fnc_globalEvent;};
             // From beside him the mask is not always where the pose has it: his head lies a little off his body's
@@ -273,7 +313,7 @@ switch (_what) do {
             switch (_phase) do {
                 case "slide": {
                     _slide params ["_fromM", "_fromDir", "_toM", "_toDir", "_t1", "_t2", "_patient", "_axis", "_dist",
-                        "_walk", "_moveT", "_stage", "_gFace", "_gPlace", "_raised", "_prone", "_reissue", "_travel", "_placeH"];
+                        "_walk", "_moveT", "_stage", "_gFace", "_gPlace", "_raised", "_prone", "_reissue", "_travel", "_placeH", ["_gait", 0], ["_hadWeapon", false]];
                     // Knocked out on the way: let go where he is and leave him to ACE's unconscious pose (nothing here
                     // may play the walk over it again); "stop" then finds no pose left to undo.
                     if !([_medic] call ace_common_fnc_isAwake) exitWith {
@@ -320,18 +360,20 @@ switch (_what) do {
                         _a + _e * ((((_b - _a) mod 360) + 540) mod 360 - 180)
                     };
                     private _ease = {private _s = (_this max 0) min 1; _s * _s * (3 - 2 * _s)};
-                    private _loopAnim = [WALK_ANIM, CRAWL_ANIM] select _prone;
+                    private _loopAnim = [WALK_ANIM, CROUCH_ANIM, CRAWL_ANIM] select _gait;
+                    // (into the walk from the pose he is in, blended: he does not appear in it)
+                    private _blendTo = {["ACME_poseMove", [_medic, _this]] call CBA_fnc_globalEvent;};
                     private _at = _fromM;
                     private _dir = _fromDir;
                     // weapon away (or waited long enough): the walk starts now, and every later time with it
-                    if (_stage == "stow" && {(currentWeapon _medic == "") || {_now >= _t1 + STOW_MAX}}) then {
+                    if (_stage == "stow" && {(currentWeapon _medic == "") || {_now >= _t1 + STOW_MAX}} && {!_hadWeapon || {_now >= _t1 + STOW_MIN}}) then {
                         _t1 = _now;
-                        _t2 = _now + _moveT + TURN_TIME + ([KNEEL_TIME, PRONE_STOP_TIME] select _prone);
+                        _t2 = _now + _moveT + TURN_TIME + ([KNEEL_TIME, CROUCH_STOP_TIME, PRONE_STOP_TIME] select _gait);
                         _slide set [4, _t1];
                         _slide set [5, _t2];
                         _stage = "walk";
                         _slide set [11, _stage];
-                        _loopAnim call _switch;
+                        _loopAnim call _blendTo;
                         _slide set [16, _now + 0.5];
                     };
                     if (_stage == "walk") then {
@@ -346,7 +388,7 @@ switch (_what) do {
                             // the walk is a moving state the engine may leave (a player's own controls asking to stop):
                             // play it again then, at most twice a second
                             if ((toLowerANSI animationState _medic) != (toLowerANSI _loopAnim) && {_now >= _reissue}) then {
-                                _loopAnim call _switch;
+                                _loopAnim call _blendTo;
                                 _slide set [16, _now + 0.5];
                             };
                         };
@@ -413,10 +455,11 @@ switch (_what) do {
                     };
                 };
                 case "loop": {
-                    // the next breath: start the loop again on it, so it never drifts from the breaths
+                    // Manual breaths (2026-11-27): the loop state starts with the squeeze and is played once for each
+                    // breath ("breath" below); after it the hands rest on the bag until the next click.
                     if (_now >= _until) then {
-                        _base call _switch;
-                        _args set [4, _until + 6 * (1 + floor ((_now - _until) / 6))];
+                        (_base + "_HOLD") call _switch;
+                        _args set [3, "hold"];
                     };
                 };
                 default {};
@@ -443,6 +486,64 @@ switch (_what) do {
         private _args = _state select 3;
         _args set [5, CBA_missionTime + (_a - serverTime)];
         if ((_args select 3) in ["paused", "loop"]) then {_args set [3, "hold"];};
+    };
+
+    // [medic, patient, "stance", "PRONE" | "KNEEL"] -> true when the change was begun.
+    // Only from a settled pose (hands on the bag). The bag and mask stay on the face; the oxygen stays as it is;
+    // the session goes on, and breaths are possible again once the hands are back ("ready").
+    case "stance": {
+        if (_state isEqualTo [] || {!_animated} || {!(_a isEqualType "")} || {!(_a in ["PRONE", "KNEEL"])}) exitWith {false};
+        private _args = _state select 3;
+        if !((_args select 3) in ["hold", "loop"]) exitWith {false};
+        private _isProne = "PRONE" in (toUpper (_state select 1));
+        if ((_a == "PRONE") isEqualTo _isProne) exitWith {false};
+        // (no lying down at a raised litter: the face is out of reach from the ground)
+        private _litter = _patient getVariable ["acme_sked_litter", objNull];
+        if (_a == "PRONE" && {!isNull _litter} && {getNumber (configOf _litter >> "acmeLitterBedHeight") >= 0.1}) exitWith {false};
+        private _oxygen = (_patient getVariable ["ACME_bvmVis", []]) param [3, false];
+        [_state select 2] call CBA_fnc_removePerFrameHandler;
+        _medic setVariable ["ACME_bvmPose", [], false];
+        // hands off the bag into the plain kneel (or lying) he is in, blended; the start below then takes him down
+        // or up with the game's own transition, slides him to the place and puts the hands back
+        ["ACME_poseMove", [_medic, ["AmovPknlMstpSnonWnonDnon", "AmovPpneMstpSnonWnonDnon"] select _isProne]] call CBA_fnc_globalEvent;
+        _medic setVariable ["ACME_bvmStanceWant", _a, false];
+        [_medic, _patient, "start", serverTime + 1e6, _oxygen] call ACME_fnc_bvmPose;
+        // no way to the other stance's place (something stands there): back into the one he had
+        if ((_medic getVariable ["ACME_bvmPose", []]) isEqualTo []) then {
+            _medic setVariable ["ACME_bvmStanceWant", ["KNEEL", "PRONE"] select _isProne, false];
+            [_medic, _patient, "start", serverTime + 1e6, _oxygen] call ACME_fnc_bvmPose;
+        };
+        _medic setVariable ["ACME_bvmStanceWant", "", false];
+        private _nowBase = toUpper ((_medic getVariable ["ACME_bvmPose", []]) param [1, ""]);
+        _nowBase != "" && {("PRONE" in _nowBase) isEqualTo (_a == "PRONE")}
+    };
+
+    // [medic, patient, "breath", serverTime of the squeeze]: hands, bag and reservoir squeeze once
+    case "breath": {
+        private _vis = +(_patient getVariable ["ACME_bvmVis", []]);
+        if (_vis isNotEqualTo []) then {_vis set [2, _a]; _vis set [4, false]; _patient setVariable ["ACME_bvmVis", _vis, true];};
+        if (_state isEqualTo []) exitWith {};
+        private _args = _state select 3;
+        if ((_args select 3) in ["hold", "loop", "paused"]) then {
+            // An i-gel or ET tube put in or taken out since the start: the mask is drawn or gone at once
+            // (ACME_fnc_bvmVisualTick), and the hands take the matching grip from this breath on (the "_AW" sets).
+            private _base = _state select 1;
+            private _l = (_base select [(count _base) - 2]) == "_L";
+            private _core = if (_l) then {_base select [0, (count _base) - 2]} else {_base};
+            private _hasAw = (_core select [(count _core) - 3]) == "_AW";
+            private _wantAw = ((_patient getVariable ["ACM_airway_AirwayItem_Oral", ""]) == "SGA") || {_patient getVariable ["ACME_ETT_Inserted", false]};
+            if (_hasAw isNotEqualTo _wantAw) then {
+                if (_hasAw) then {_core = _core select [0, (count _core) - 3];};
+                _base = _core + (["", "_AW"] select _wantAw) + (["", "_L"] select _l);
+                _state set [1, _base];
+                _args set [1, _base];
+                private _log = _medic getVariable ["ACME_bvmPoseLog", []];
+                if (_log isNotEqualTo []) then {_log set [0, _base];};
+            };
+            [_medic, _state select 1] call _move;
+            _args set [3, "loop"];
+            _args set [4, CBA_missionTime + BREATH_TIME];
+        };
     };
 
     case "oxygen": {
@@ -475,6 +576,16 @@ switch (_what) do {
         [_pfh] call CBA_fnc_removePerFrameHandler;
         private _anchor = _args select 2;
         private _side = _args select 7;
+        // Dead, unconscious or in a vehicle (review 2026-11-27): he is let go and nothing is played on him; the way
+        // out and the kneel went over ACE's unconscious pose, or onto a corpse. The same when what he was fixed to
+        // is gone.
+        if (!alive _medic || {!isNull objectParent _medic} || {!([_medic] call ace_common_fnc_isAwake)} || {isNull _anchor}) exitWith {
+            if (!isNull _anchor && {(attachedTo _medic) isEqualTo _anchor}) then {detach _medic;};
+            _medic setVariable ["ACME_poseFree", [], false];
+            if (isNull _anchor && {alive _medic} && {isNull objectParent _medic} && {[_medic] call ace_common_fnc_isAwake}) then {
+                [_medic, ["AmovPknlMstpSnonWnonDnon", "AmovPpneMstpSnonWnonDnon"] select ("PRONE" in _base)] call _move;
+            };
+        };
         if ((_args select 3) == "slide") exitWith {
             if ((attachedTo _medic) isEqualTo _anchor) then {detach _medic;};
             // stopped while walking or crawling there: straight into the kneel (or still prone), since a walk loop
@@ -519,7 +630,7 @@ switch (_what) do {
                 if ((_medic getVariable ["ACME_bvmPose", []]) isNotEqualTo []) exitWith {};
                 _medic setVariable ["ACME_cprFromBVM", [], false];
                 if ((attachedTo _medic) isEqualTo _anchor) then {detach _medic;};
-                if (isNull objectParent _medic && {alive _medic}) then {
+                if (isNull objectParent _medic && {alive _medic} && {[_medic] call ace_common_fnc_isAwake}) then {
                     [_medic, "ACME_CPR" + (["", "_T"] select ("_T" in _base)) + "_Out", 2] call ace_common_fnc_doAnimation;
                     [{
                         params ["_medic"];
@@ -533,10 +644,13 @@ switch (_what) do {
             [{
                 params ["_medic", "_anchor", "_side", "_base"];
                 if (isNull _medic || {!local _medic} || {(_medic getVariable ["ACME_bvmPose", []]) isNotEqualTo []}) exitWith {};
-                if (_side) then {
-                    [_medic, "ACME_CPR" + (["", "_T"] select ("_T" in _base)) + "_Out", 2] call ace_common_fnc_doAnimation;
+                // (knocked out, killed or seated in the 1.35 s since the stop: let go, nothing played on him)
+                if (alive _medic && {isNull objectParent _medic} && {[_medic] call ace_common_fnc_isAwake}) then {
+                    if (_side) then {
+                        [_medic, "ACME_CPR" + (["", "_T"] select ("_T" in _base)) + "_Out", 2] call ace_common_fnc_doAnimation;
+                    };
+                    [_medic, ["AmovPknlMstpSnonWnonDnon", "AmovPpneMstpSnonWnonDnon"] select ("PRONE" in _base), 0] call ace_common_fnc_doAnimation;
                 };
-                [_medic, ["AmovPknlMstpSnonWnonDnon", "AmovPpneMstpSnonWnonDnon"] select ("PRONE" in _base), 0] call ace_common_fnc_doAnimation;
                 if ((attachedTo _medic) isEqualTo _anchor && {(_medic getVariable ["ACM_circulation_CPR_Anchor", objNull]) isNotEqualTo _anchor}) then {
                     detach _medic;
                 };

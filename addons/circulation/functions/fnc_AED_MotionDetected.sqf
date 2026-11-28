@@ -54,7 +54,9 @@ _patient setVariable [QGVAR(AED_MotionDetected_LastMotion), CBA_missionTime];
     };
 
     private _bvmProvider = _patient getVariable [QEGVAR(breathing,BVM_provider), objNull];
-    private _realBvmMotion = !isNull _bvmProvider && {_bvmProvider isNotEqualTo _patient} && {alive _bvmProvider};
+    // (manual breaths, 2026-11-27: motion for 2 s after a squeeze, not for as long as the bag is on the face)
+    private _realBvmMotion = !isNull _bvmProvider && {_bvmProvider isNotEqualTo _patient} && {alive _bvmProvider}
+        && {(serverTime - (_patient getVariable ["ACME_bvm_lastBreathServer", -1e9])) < 2};
     if ((alive (_patient getVariable [QACEGVAR(medical,CPR_provider), objNull])) || {_realBvmMotion}) then {
         _patient setVariable [QGVAR(AED_MotionDetected_LastMotion), CBA_missionTime];
     };

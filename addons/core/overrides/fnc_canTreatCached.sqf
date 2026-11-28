@@ -43,11 +43,15 @@ if (!isNull _target && {_state == "exposed"} && {(toLowerANSI _className) == "cp
 };
 
 // fully wrapped: only head-part care, plus the HPMK actions, stays available.
+// B409 ("recovery position and semi fowler's cannot be done if the patient is in an HPMK ... a small short and
+// concise dialog of why", 2026-11-28): the recovery position row stays in the list as well. Choosing it starts
+// nothing and says why (fnc_treatment.sqf), as Elevate Head, a head row, does.
 if (
     !isNull _target
     && {_state == "wrapped"}
     && {_part != "head"}
     && {!(_className in _hpmkActions)}
+    && {(toLowerANSI _className) != "recoveryposition"}
 ) exitWith { false };
 
 // partially exposed: the head, the chest, meaning body, and the left arm are open, plus the HPMK actions. the right

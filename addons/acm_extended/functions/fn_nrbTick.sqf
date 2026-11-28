@@ -28,10 +28,11 @@ private _minRR = missionNamespace getVariable ["ACME_nrb_minRR", 1];
 private _fullRR = missionNamespace getVariable ["ACME_nrb_fullEffectRR", 12];
 private _minAirway = missionNamespace getVariable ["ACME_nrb_minAirway", 0.05];
 private _minBreathing = missionNamespace getVariable ["ACME_nrb_minBreathing", 0.05];
-// ACME_OxygenTank_425 is a 425 l cylinder modeled as 283 reserve units, at count=283, so each
-// useoxygentankreserve unit is about 1.5 l. spend a unit each time that many liters have flowed, so at the
-// default 15 l/min that is 1 unit every 6 s, or 10 units a minute, exactly matching ACM's own BVM
-// consumption.
+// each portable tank is modeled as reserve units at its CfgMagazines count (ACME_fnc_oxygenTankTypes: the M9
+// is 255 l over 170, the D 425 l over 283), so each useoxygentankreserve unit is about 1.5 l. spend a unit each
+// time that many liters have flowed, so at the default 15 l/min that is 1 unit every 6 s, or 10 units a minute,
+// exactly matching ACM's own BVM consumption. the unit size of the tank actually drawn is taken per request
+// below; this default is only used when the source's tank cannot be read.
 private _litersPerUnit = (missionNamespace getVariable ["ACME_nrb_tankCapacityL", 425]) / (missionNamespace getVariable ["ACME_nrb_tankUnits", 283]);
 
 private _fnc_stopSfx = {
@@ -66,7 +67,7 @@ private _fnc_stopSfx = {
         _u setVariable ["ACME_nrb_session", "", true];
         _u setVariable ["ACME_nrb_drawPending", [], true];
         _u setVariable ["ACME_nrb_o2Pending", 0, true];
-        ["NRB removed: another airway device now occupies the mask interface.", 2.5, _maskMedic] call ACME_fnc_netNotice;
+        [format ["NRB removed: %1 in place.", [_u, true] call ACME_fnc_nrbAirwayCompatible], 2.5, _maskMedic] call ACME_fnc_netNotice;
         continue;
     };
 
@@ -91,18 +92,25 @@ private _fnc_stopSfx = {
     if !(_u getVariable ["ACME_nrb_hasO2", false]) then {[_u, -1, -1, false, true, true] call ACME_fnc_nrbStateCommit;};
     // the oxygen draw from the tank of the medic, metered at _flowLPM.
     if (_u getVariable ["ACME_nrb_hasO2", false]) then {
-        // ACME_OxygenTank_425 is 425 l over 283 reserve units, so spend a unit each _litersPerUnit, about 1.5 l, that
-        // flows. the fractional liters accumulate each 0.5 s tick.
+        // spend a unit each time one unit of the source's tank, about 1.5 l, has flowed. the fractional liters
+        // accumulate each 0.5 s tick.
         private _request = _u getVariable ["ACME_nrb_drawPending", []];
+        // the unit size of the tank the source will draw (M9 or D, by ACME_fnc_oxygenTankCarried's rule). it rides
+        // in the request so the acknowledgement credits the same litres. only read while no request is open.
+        private _unitL = _litersPerUnit;
+        if (count _request == 0) then {
+            private _tank = [_u getVariable ["ACME_nrb_oxygenSource", _medic], true] call ACME_fnc_oxygenTankCarried;
+            if (count _tank > 0) then {_unitL = (_tank select 5) / ((_tank select 6) max 1);};
+        };
         // A lost acknowledgement cannot grant unlimited unaccounted oxygen. Keep retrying
         // the same transaction; after 2 s pause flow/uptake until the owner confirms it.
         private _awaitingTooLong = count _request >= 3 && {_now - (_request select 2) > 2};
         private _pending = (_u getVariable ["ACME_nrb_o2Pending", 0]) + (if (_awaitingTooLong) then {0} else {_flowLPM / 60 * _dt});
         [_u, "ACME_nrb_o2Pending", _pending, 0.20, 1] call ACME_fnc_setVarNetApprox;
-        if (count _request == 0 && {_pending >= _litersPerUnit}) then {
+        if (count _request == 0 && {_pending >= _unitL}) then {
             private _sequence = (_u getVariable ["ACME_nrb_drawSeq", 0]) + 1;
             _u setVariable ["ACME_nrb_drawSeq", _sequence, true];
-            _request = [_u getVariable ["ACME_nrb_session", ""], _sequence, _now];
+            _request = [_u getVariable ["ACME_nrb_session", ""], _sequence, _now, _unitL];
             _u setVariable ["ACME_nrb_drawPending", _request, true];
             _u setVariable ["ACME_nrb_lastDrawSend", -1, false];
         };

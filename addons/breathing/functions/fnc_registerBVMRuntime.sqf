@@ -53,7 +53,20 @@ if (isServer) then {
         params ["_unit"];
         {
             _x params ["_medic", "_patient", "_epoch", "", "", ["_grant",[]]];
-            if (_medic isEqualTo _unit) then {[_medic, _patient, _epoch,_grant] call FUNC(bvmRelease);};
+            if (_medic isEqualTo _unit) then {
+                [_medic, _patient, _epoch,_grant] call FUNC(bvmRelease);
+                // The unit may stay in the world as AI (review 2026-11-27). Its own machine is gone, so nothing
+                // there clears what says "he is bagging": the mask and bag stayed drawn on every machine for good.
+                // (The attachment and the pose are undone where the unit becomes local, cprRetireAnimLocal.)
+                if ((_medic getVariable [QGVAR(BVM_patient), objNull]) isEqualTo _patient) then {
+                    _medic setVariable [QGVAR(isUsingBVM), false, true];
+                    _medic setVariable [QGVAR(BVM_patient), objNull, true];
+                    _medic setVariable [QGVAR(BVM_epoch), -1, true];
+                };
+                if (!isNull _patient && {((_patient getVariable ["ACME_bvmVis", []]) param [0, objNull]) isEqualTo _medic}) then {
+                    _patient setVariable ["ACME_bvmVis", nil, true];
+                };
+            };
         } forEach GVAR(BVM_Sessions);
         GVAR(BVM_Sessions) = GVAR(BVM_Sessions) select {!((_x select 0) isEqualTo _unit)};
         false
@@ -65,6 +78,10 @@ if (hasInterface) then {
         params ["_unit"];
         private _session = missionNamespace getVariable [QGVAR(BVM_LocalSession), []];
         if (_session isEqualTo [] || {(_session select 0) isEqualTo _unit}) exitWith {};
+        // (Review 2026-11-27.) The cleanup removes the controller, and with it the "stop" of the pose: the unit he
+        // left stayed in the bagging loop, fixed to the casualty, with mask and bag drawn. Stop the pose first.
+        private _old = _session select 0;
+        if (!isNull _old && {local _old}) then {[_old, _session select 1, "stop", false] call ACME_fnc_bvmPose;};
         _session call FUNC(bvmCleanupLocal);
         if (!isNull _unit) then {_unit setVariable [QGVAR(isUsingBVM), false, true];};
     }] call CBA_fnc_addPlayerEventHandler;

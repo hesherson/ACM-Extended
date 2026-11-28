@@ -29,7 +29,9 @@ private _devices=missionNamespace getVariable ["ACME_eqDevices",[]];
     if ((_o getVariable ["ACME_eq_kind",""])=="vent") then {
         if (isNull _patient || {!(_patient getVariable ["ACME_vent_onPatient",false])}) then {deleteVehicle _o;} else {
             private _oxygen=(_patient getVariable ["ACME_vent_o2Session",""])!="";
-            if (_oxygen isNotEqualTo (_o getVariable ["ACME_eq_oxygen",false])) then {[_patient,true] call ACME_fnc_equipmentVent;};
+            // (the other model when the oxygen comes on or goes off, or is now drawn from the other kind of tank)
+            if (_oxygen isNotEqualTo (_o getVariable ["ACME_eq_oxygen",false])
+                || {_oxygen && {((_patient getVariable ["ACME_vent_o2Tank",""])=="M9") isNotEqualTo (_o getVariable ["ACME_eq_tankM9",false])}}) then {[_patient,true] call ACME_fnc_equipmentVent;};
             if ((_patient getVariable ["ACME_eq_vent",objNull]) isNotEqualTo _o) then {continue;};
             private _mounted=!isNull objectParent _patient;
             _o hideObjectGlobal _mounted;

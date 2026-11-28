@@ -167,13 +167,14 @@ switch (_op) do {
         _payload params [["_oxygen",false,[false]],["_sequence",-1,[0]]];
         if (_kind == "bvm" && {_row select 7} && {(_patient getVariable [_providerKey,objNull]) isEqualTo _medic}
             && {finite _sequence} && {_sequence > (_row select 9)} && {_sequence == floor _sequence}
-            && {(_row select 10) < 0 || {serverTime - (_row select 10) >= 4}}) then {
+            && {(_row select 10) < 0 || {serverTime - (_row select 10) >= 1}}) then {      // (manual breaths: the cooldown is 2 s on the provider's machine; 1 s here leaves room for the network)
             _row set [9,_sequence]; _row set [10,serverTime];
             _patient setVariable [_key,_row,true];
             private _changes = [["bvmLastBreath",CBA_missionTime]];
             if (_oxygen && {_patient getVariable ["ACM_breathing_BVM_ConnectedOxygen",false]}) then {_changes pushBack ["bvmLastBreathOxygen",CBA_missionTime];};
             [_patient,_changes,true] call ACM_breathing_fnc_setRuntimeState;
             _patient setVariable ["ACME_bvm_lastBreathServer",serverTime,true];
+            [_patient] call ACME_fnc_bvmBreathNote;
         };
     };
     case "telemetry": {

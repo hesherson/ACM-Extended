@@ -30,6 +30,13 @@ if !(
 
 if !([_unit, _target, ["isNotSwimming"]] call ACEFUNC(common,canInteractWith)) exitWith {false};
 
+// Not while somebody compresses his chest or bags him (review 2026-11-27): the provider is held at the casualty and
+// went along in his pose, kneeling in the air on a carry, with the compressions still counting.
+if (_isPerson && {
+    [_target getVariable [QEGVAR(circulation,CPR_Medic), objNull], _target] call EFUNC(circulation,cprSessionValid)
+    || {[_target getVariable [QEGVAR(breathing,BVM_Medic), objNull], _target] call EFUNC(breathing,bvmSessionValid)}
+}) exitWith {false};
+
 // Units need to be unconscious or limping; Units also need to not be in ragdoll if alive, as that causes desync issues
 if (_isPerson) exitWith {
     ((!_alive) && {missionNamespace getVariable [QACEGVAR(dragging,canMoveDead), true]}) ||

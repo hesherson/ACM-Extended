@@ -77,7 +77,8 @@ private _patients = (missionNamespace getVariable ["ACME_preox_activePatients", 
     private _spontaneous = _hasPulse && {_rr > 1} && {_airway > 0.05} && {_breathing > 0.05};
     private _provider = _u getVariable ["ACM_breathing_BVM_provider", objNull];
     private _bvm = _provider isEqualType objNull && {!isNull _provider} && {!(_provider isEqualTo _u)} && {alive _provider}
-        && {[_provider, _u] call ACM_breathing_fnc_bvmSessionValid};
+        && {[_provider, _u] call ACM_breathing_fnc_bvmSessionValid}
+        && {(serverTime - (_u getVariable ["ACME_bvm_lastBreathServer", -1e9])) < (missionNamespace getVariable ["ACME_bvm_manualFreshSec", 10])};      // (manual breaths: only while he squeezes)
     private _vent = (_u getVariable ["ACME_vent_onPatient", false]) && {_u getVariable ["ACME_vent_driving", false]};
     private _exposure = [_u] call ACME_fnc_flightExposure;
     private _fio2Frac = ([_u, _exposure] call ACME_fnc_flightDeliveredFiO2) / 100;

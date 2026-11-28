@@ -7,6 +7,7 @@ class CfgMovesMaleSdr: CfgMovesBasic {
         //class AinvPknlMstpSnonWnonDr_medic0;
         class AmovPknlMstpSnonWnonDnon;
         class AmovPercMwlkSnonWnonDf;
+        class AmovPknlMwlkSnonWnonDf;
         class AmovPpneMrunSnonWnonDf;
         // The walk (and the crawl) to the casualty, 2026-11-27: the game's own unarmed loops, without actions. In the
         // game's own states a provider who is held in place has no walking input, so the engine took him out of the
@@ -15,6 +16,13 @@ class CfgMovesMaleSdr: CfgMovesBasic {
             actions = "NoActions";
             ConnectTo[] = {};
             InterpolateTo[] = {"AmovPercMstpSnonWnonDnon", 0.02, "AmovPknlMstpSnonWnonDnon", 0.02, "Unconscious", 0.02};
+        };
+        // (a crouched provider stays crouched on the way: "make sure that we can crouch walk into place if we are
+        // currently crouched", 2026-11-27)
+        class ACME_CrouchWalkIn: AmovPknlMwlkSnonWnonDf {
+            actions = "NoActions";
+            ConnectTo[] = {};
+            InterpolateTo[] = {"AmovPknlMstpSnonWnonDnon", 0.02, "Unconscious", 0.02};
         };
         class ACME_CrawlIn: AmovPpneMrunSnonWnonDf {
             actions = "NoActions";
@@ -67,11 +75,12 @@ class CfgMovesMaleSdr: CfgMovesBasic {
             limitGunMovement = 0;
             aiming = "empty";
             aimingBody = "empty";
-            // (2026-11-27, measured with a real mouse.) 0: while he is held unattached (ACME_fnc_poseFreeWatch) the mouse
-            // looks up and down, and Arma's free look (Alt) turns the head and the view sideways, hands staying on
-            // the chest. Sideways without Alt cannot be had: unattached, the mouse turns the whole body in every
-            // setting tried (enableDirectControl 0, head-mask aiming, onLadder), which the hold has to undo.
-            forceAim = 0;
+            // (2026-11-27/28.) 1 again. With 0 the game's own free look (Alt) worked while he is held unattached,
+            // but a local player shown through a script camera then has his arms raised off the chest (measured:
+            // hands 0.83 m from the sternum), and the view during these poses IS a script camera now
+            // (ACME_fnc_poseLookCam: the mouse looks up, down and sideways without Alt, which no state setting
+            // gives: unattached, the mouse turns the whole body in every setting tried).
+            forceAim = 1;
         };
         // Entry: unarmed kneel to both knees, hands to the sternum. 37 frames, 1.2 s.
         class ACME_CPR_In: ACME_CPR_Base {

@@ -119,11 +119,26 @@ if (diag_tickTime >= (missionNamespace getVariable ["ACME_bvmVisScanAt", 0])) th
                     private _at = (_head vectorAdd (_right vectorMultiply (0.42 * _sideSign))) vectorDiff (_h vectorMultiply 0.12);
                     private _hits = lineIntersectsSurfaces [_at vectorAdd [0, 0, 1.2], _at vectorAdd [0, 0, -3], _unit, _medic, true, 1, "GEOM", "NONE"];
                     if (_hits isNotEqualTo []) then {_at = (_hits select 0) select 0;} else {_at set [2, getTerrainHeightASL _at];};
-                    private _cyl = "ACME_O2_DCyl_Visual" createVehicleLocal [0, 0, 0];
+                    // the cylinder he is drawing from: the M9 or the D (ACME_fnc_oxygenTankCarried; a D when the
+                    // oxygen is not from a tank he carries)
+                    private _cyl = (["ACME_O2_DCyl_Visual", "ACME_O2_M9_Visual"] select (([_medic] call ACME_fnc_oxygenTankCarried) == "M9")) createVehicleLocal [0, 0, 0];
+                    _cyl setVariable ["ACME_o2CheckAt", diag_tickTime + 2];
                     _cyl setPosASL _at;
                     _cyl setVectorDirAndUp [_h, surfaceNormal _at];
                     _cyl enableSimulation false;
                     _entry set [3, _cyl];
+                };
+                // he has gone on to his other tank (the M9 ran empty, a D is next, or the other way): the other
+                    // cylinder lies there instead. Looked at every two seconds.
+                if (_oxygen && {!isNull (_entry select 3)} && {diag_tickTime >= ((_entry select 3) getVariable ["ACME_o2CheckAt", 0])}) then {
+                    private _cylNow = _entry select 3;
+                    _cylNow setVariable ["ACME_o2CheckAt", diag_tickTime + 2];
+                    private _tank = [_medic] call ACME_fnc_oxygenTankCarried;
+                    if (_tank != "" && {(typeOf _cylNow) != (["ACME_O2_DCyl_Visual", "ACME_O2_M9_Visual"] select (_tank == "M9"))}) then {
+                        [_entry] call _clearTube;
+                        deleteVehicle _cylNow;
+                        _entry set [3, objNull];
+                    };
                 };
                 if (!_oxygen && {!isNull (_entry select 3)}) then {
                     [_entry] call _clearTube;
@@ -173,7 +188,10 @@ private _now = serverTime;
         private _q = 0;
         private _dip = 0;
         if (!_paused && {_now >= _t0}) then {
-            private _t = (_now - _t0) mod 6;
+            // Manual breaths (2026-11-27): _t0 is the time of the last squeeze (ACME_fnc_bvmPose "breath"), and the
+            // bag is pressed once from it: in over 1 s, out over 0.9 s, as the hands in the loop states (BvmMoves.hpp:
+            // the poses' own 1 s and 0.9 s; 2026-11-28 "provide the squeeze of the bag over 1 second").
+            private _t = _now - _t0;
             _q = if (_t < 1) then {0.5 - 0.5 * cos (180 * _t)} else {
                 if (_t < 1.9) then {0.5 + 0.5 * cos (180 * (_t - 1) / 0.9)} else {0}
             };

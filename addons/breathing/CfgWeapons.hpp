@@ -108,10 +108,24 @@ class CfgWeapons {
     class ACME_OxygenTank_425_Empty: ACME_ChestSeal {
         scope = 1;
         picture = QPATHTOF(ui\oxygentank_ca.paa);
+        // the tank itself where it is put down, turned for an item of this kind, which lies with its model's z up
+        // (tools/build_o2_tanks.py model_item; B409)
+        model = "\acm_extended\models\acme_o2_dcyl_item.p3d";
         displayName = CSTRING(OxygenTank_425_Empty);
         descriptionShort = CSTRING(OxygenTank_425_Desc);
         class ItemInfo: CBA_MiscItem_ItemInfo {
             mass = 85;
+        };
+    };
+
+    class ACME_OxygenTank_255_Empty: ACME_ChestSeal {
+        scope = 1;
+        picture = QPATHTOF(ui\oxygentank_m9_ca.paa);
+        model = "\acm_extended\models\acme_o2_m9_item.p3d";
+        displayName = CSTRING(OxygenTank_255_Empty);
+        descriptionShort = CSTRING(OxygenTank_255_Desc);
+        class ItemInfo: CBA_MiscItem_ItemInfo {
+            mass = 69;
         };
     };
 };

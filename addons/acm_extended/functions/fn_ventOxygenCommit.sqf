@@ -39,6 +39,8 @@ _patient setVariable ["ACME_vent_o2Credit",0,true];
 _patient setVariable ["ACME_vent_o2Status","VERIFYING",true];
 _patient setVariable ["ACME_vent_o2VerifiedUntil",-1,true];
 _patient setVariable ["ACME_vent_o2ReserveUnits",0,true];
+_patient setVariable ["ACME_vent_o2ReserveL",0,true];
+_patient setVariable ["ACME_vent_o2Tank","",true];
 _patient setVariable ["ACME_vent_o2Pending",[],true];
 [_patient] call ACME_fnc_ventOxygenTick;
 true

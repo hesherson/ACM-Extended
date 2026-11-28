@@ -198,7 +198,9 @@ private _worker = {
         // The source ACE dialog may still report live for a few frames on locally hosted/listen-server clients.
         // During this bounded startup window the continuous maneuver owns the interface: suppress stale reopen state
         // and keep asking the old dialog to close. After the window expires, any new dialog again cancels normally.
-        if (diag_tickTime < _dialogStartupUntil && {GVAR(ContinuousAction_Active)}) then {
+        // (An action whose provider first walks to his place, the BVM, asks for a longer window with
+        // ACME_continuousDialogGraceUntil: ACE's medical menu can come back seconds after the click. 2026-11-27.)
+        if (diag_tickTime < (_dialogStartupUntil max (missionNamespace getVariable ["ACME_continuousDialogGraceUntil", 0])) && {GVAR(ContinuousAction_Active)}) then {
             ACEGVAR(medical_gui,pendingReopen) = false;
             // Preserve this episode's explicit end behavior. B166 reset this to false every frame, which meant
             // non-dialog hands-on actions could never return to the medical menu even when they opted in.

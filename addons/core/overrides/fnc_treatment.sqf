@@ -127,6 +127,20 @@ if (_classname == "OpenTransfusionMenu") exitWith {
 
 if !([_medic, _classname] call ACME_fnc_procedureActionAllowed) exitWith {false};
 
+// B409 ("ensure that recovery position and semi fowler's cannot be done if the patient is in an HPMK. make it say a
+// small short and concise dialog of why", 2026-11-28): wrapped, or with the chest opened, he lies in the one pose
+// the shell is made for (fn_hpmkPose.sqf). The two rows stay in the list; choosing one starts nothing (no progress
+// bar, no roll, no lift, no provider animation) and says why. Their callbacks refuse as well
+// (fnc_setRecoveryPosition.sqf, fn_headElevateStart.sqf).
+if ((toLowerANSI _classname) in ["recoveryposition", "acme_elevatehead"]
+    && {!isNull _patient}
+    && {(_patient getVariable ["ACME_hpmk_state", ""]) in ["wrapped", "exposed"]}) exitWith {
+    if (!isNull _medic && {local _medic}) then {
+        ["In an HPMK. Unwrap it first.", 2, _medic] call ace_common_fnc_displayTextStructured;
+    };
+    false
+};
+
 if (_classname == "ACME_FeelSkin") exitWith {_this call ACME_fnc_feelSkinStart;};
 
 // Manual carrier controls dispatch immediately without closing the menu or a progress timer.

@@ -77,7 +77,8 @@ private _breathingState = GET_BREATHINGSTATE(_patient);
 private _oxygenSaturation = _currentOxygenSaturation;
 private _oxygenChange = 0;
 
-private _activeBVM = [_patient] call FUNC(bvmActive);
+// (manual breaths, 2026-11-27: only a bag that is being squeezed ventilates, ACME_fnc_bvmVentilating)
+private _activeBVM = [_patient] call ACME_fnc_bvmVentilating;
 private _BVMOxygenAssisted = _patient getVariable [QEGVAR(breathing,BVM_ConnectedOxygen), false];
 
 private _freshBloodEffectiveness = _patient getVariable [QEGVAR(circulation,IV_Bags_FreshBloodEffect), 0];

@@ -347,10 +347,24 @@ def solve_mask_hand(p, face, hand, s, hint, across=False):
         # a computer mouse: the palm over the dome's chin end, the thumb on its near wall, the four fingers down its
         # far wall, pressing the mask onto the face. (B405. Before, the fingers were sent over the dome to the far
         # jaw's edge; with the B404 dome, 13 mm taller, no hand reaches that: fingertips 2-5 cm off their places.)
+        # B409 ("double check the C grip on the mask makes sense", 2026-11-28): held so, the thumb and all four
+        # fingers lay down the dome's two walls and nothing made a C. Now the thumb and the index finger close round
+        # the mask's 22 mm connector under the bag's elbow, the thumb round its near side and the index finger round
+        # its far side, both toward the nose (the C, pressing the mask down), and the other three fingers go on down
+        # the dome's far wall to its rim. Solved with every fingertip within 2 to 7 mm of its place.
         P = lambda x, y: dome_pt(face, x, y, G.PAD)
-        targets = {"index": (G.Point(P(-0.040 * s, 0.004)), 1.5), "middle": (G.Point(P(-0.041 * s, -0.016)), 1.5),
-                   "ring": (G.Point(P(-0.036 * s, -0.034)), 1.5), "pinky": (G.Point(P(-0.024 * s, -0.050)), 1.0)}
-        thumb = (P(0.040 * s, -0.012), 1.5)
+        cdir = L.unit(face.conn)
+        c = face.port - cdir * 0.011                        # the middle of the connector's height
+        r = 0.0111 + G.PAD
+        hs = face.x * s
+        hs = L.unit(hs - (hs @ cdir) * cdir)                # across the connector, toward the hand's side
+        nose = np.cross(cdir, hs)
+        nose = L.unit(nose) * (1 if (nose @ face.way([0, 1.0, 0])) > 0 else -1)
+        targets = {"index": (G.Arc(c, cdir, -hs + 0.5 * nose, r, 0.7, -0.006, 0.006), 2.0),
+                   "middle": (G.Point(P(-0.041 * s, -0.012)), 1.5),
+                   "ring": (G.Point(P(-0.038 * s, -0.032)), 1.5), "pinky": (G.Point(P(-0.026 * s, -0.050)), 1.0)}
+        ta = G.Arc(c, cdir, hs + 0.5 * nose, r, 0.7, -0.006, 0.006)
+        thumb = (ta.nearest(c + (hs + 0.5 * nose) * r), 2.0, ta)
         extra = {}
         keep = 10.0
         shapes = (([0.02, -0.12, 0.12], [-0.6, 0.5, -0.6], [0.0, 0.2, -1.0]),
@@ -697,6 +711,15 @@ def mirror(p):
     for b, m in p.items():
         o = b.replace("left", "#").replace("right", "left").replace("#", "right")
         out[o] = S @ m @ S
+    # The rifle and the launcher are not a left/right pair ("my gun floats when switching from CPR to BVM",
+    # 2026-11-27): their bones carry the weapon from where it is in the rest pose, at the right hand, and reflected
+    # they carried it 2.56 m off the body. They ride the mirrored chest as they ride the chest in the pose mirrored.
+    # (tools/fix_bvm_mirrored_weapon.py did this once for the files made before.)
+    if "spine3" in p:
+        ride = out["spine3"] @ np.linalg.inv(p["spine3"])
+        for b in ("weapon", "launcher"):
+            if b in p:
+                out[b] = ride @ p[b]
     return out
 
 

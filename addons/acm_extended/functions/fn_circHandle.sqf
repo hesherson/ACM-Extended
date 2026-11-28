@@ -1035,7 +1035,9 @@ private _completed = [];
     private _rrNow = _patient getVariable ["ACM_breathing_RespirationRate", 18];
     private _bvmProvider = _patient getVariable ["ACM_breathing_BVM_provider", objNull];
     private _bvmMedic = _patient getVariable ["ACM_breathing_BVM_Medic", objNull];
-    private _bvmActive = (alive _bvmProvider) || {alive _bvmMedic};
+    // (manual breaths, 2026-11-27: a bag held on the face and not squeezed clears no CO2; a ventilator is its own case)
+    private _bvmActive = ((alive _bvmProvider) || {alive _bvmMedic})
+        && {(_bvmProvider isEqualTo _patient) || {(serverTime - (_patient getVariable ["ACME_bvm_lastBreathServer", -1e9])) < (missionNamespace getVariable ["ACME_bvm_manualFreshSec", 10])}};
     private _ventGate = _airway min _breath;
     private _effVent = _rrNow * _ventGate;
     private _ventFrac = if (_targetRR > 0) then {(_effVent / _targetRR) max 0 min 1.5} else {1};

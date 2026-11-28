@@ -35,6 +35,19 @@ if ((_patient getVariable ["ACME_hpmk_state", ""]) == "wrapped") exitWith {
     ["This patient is already wrapped in an HPMK.", 2, _medic] call ACME_fnc_netNotice;
 };
 
+// B409 ("ensure that recovery position and semi fowler's cannot be done if the patient is in an HPMK", 2026-11-28):
+// neither is kept under the wrap. Both end here, on his owner, before the state changes (after it the raised head
+// would only lose its animation, fn_headElevApplyTilt.sqf): the raised head without its lowering animation, what
+// propped it going back where it came from, and the side position without a roll. The wrapped pose follows at once
+// (fn_hpmkPose.sqf), so nothing here moves him against it.
+if (_patient getVariable ["ACME_headElevated", false]) then {
+    [objNull, _patient, true] call ACME_fnc_headElevateStop;
+};
+if (_patient getVariable ["ACM_airway_RecoveryPosition_State", false]
+    || {(_patient getVariable ["ACM_airway_RecoveryPosition_Pending", []]) isNotEqualTo []}) then {
+    [_medic, _patient, false, true, "interrupt"] call ACM_airway_fnc_setRecoveryPosition;
+};
+
 // Retire any old network anchor before committing the state for the collision-free local shell.
 ["ACME_hpmkKillBlanket", [_patient]] call CBA_fnc_serverEvent;
 

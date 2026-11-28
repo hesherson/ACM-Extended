@@ -25,6 +25,8 @@ if (_grant isEqualTo [] && {!isNull _medic} && {!isNull _patient} && {local _med
     _refusal = switch (true) do {
         case (alive _patient && {!IS_UNCONSCIOUS(_patient)}): {"CPR not started: the patient is awake."};
         case (!([_medic, _patient] call ACME_fnc_patientInteractionContact)): {"CPR not started: too far from the patient."};
+        // (a litter in somebody's hands: the provider would be fixed to the bearer and walk off with him kneeling)
+        case (!isNull attachedTo _patient && {private _top = _patient; while {!isNull attachedTo _top} do {_top = attachedTo _top;}; _top isKindOf "CAManBase"}): {"CPR not started: the patient is being carried. Put the litter down first."};
         case (isMultiplayer && {_medic getVariable [QGVAR(isPerformingCPR), false]}): {"CPR not started: you are already doing CPR."};
         case (isMultiplayer && {missionNamespace getVariable ["ACM_core_ContinuousAction_Active", false]}): {"CPR not started: finish the current treatment first."};
         case (isMultiplayer && {(_medic getVariable ["ACME_resusPending", []]) isNotEqualTo []}): {"CPR already requested: waiting for confirmation."};
@@ -60,6 +62,7 @@ if (isNull _medic || {isNull _patient} || {!local _medic} || {!alive _medic}
 // Held in place without the attachment so that he can look around (ACME_fnc_poseFreeWatch, after a swap from the
 // BVM): attached again first, everything below works with the attachment.
 [_medic] call ACME_fnc_poseReattach;
+_medic setVariable [QGVAR(CPR_PatientAt), getPosWorld _patient, false];
 private _reserved = _patient getVariable [QGVAR(CPR_Medic), objNull];
 if (_grant isEqualTo [] && {[_reserved, _patient] call FUNC(cprSessionValid)}) exitWith {
     [LLSTRING(CPR_Already), 2, _medic] call ACEFUNC(common,displayTextStructured);
@@ -204,12 +207,18 @@ private _walkPlanned = false;
 // CPR_TURN_TIME (s): on arrival, the turn to the final direction. CPR_KNEEL_TIME (s): from the stand to the kneel,
 // before the hands come down. CPR_PREP_TIME (s): the longest wait for the weapon to go away (and again to stand up).
 #define CPR_WALK_MIN 0.5
-#define CPR_WALK_SPEED 1.4
+#define CPR_WALK_SPEED 1.95
 #define CPR_WALK_MOVE "ACME_WalkIn"
+// crouched (kneeling) when he starts: he goes there crouched instead of standing up into a walk
+#define CPR_CROUCH_MOVE "ACME_CrouchWalkIn"
+#define CPR_CROUCH_SPEED 1.27
+#define CPR_CROUCH_KNEEL_TIME 0.35
 #define CPR_SHUFFLE_TIME 0.4
 #define CPR_TURN_TIME 0.3
 #define CPR_KNEEL_TIME 0.9
 #define CPR_PREP_TIME 1.5
+// with a weapon in his hands he puts it away first, where he is: this long before the first step
+#define CPR_STOW_MIN 0.9
 _medic setVariable [QGVAR(CPR_Align), [], false];
 _medic setVariable [QGVAR(CPR_Entry), [], false];
 // B398: back from the BVM's reach-over at the chest: the provider is still fixed to the casualty at his compression
@@ -267,8 +276,9 @@ if (_notInVehicle && {_fromBVM isEqualTo []}) then {
                 // for that preparation, then the arrival; "walk"; the walking direction; last re-assert of the walk;
                 // stand asked; kneel asked]
                 _walkPlanned = true;
+                private _hadWeapon = currentWeapon _medic != "";
                 private _walkDir = ((_to select 0) - (_from select 0)) atan2 ((_to select 1) - (_from select 1));
-                _medic setVariable [QGVAR(CPR_Align), [_epoch, _from, _fromDir, _to, _spotDir - (getDir _anchor), -1, _alignStart + CPR_PREP_TIME, "walk", _walkDir, -1, false, false], false];
+                _medic setVariable [QGVAR(CPR_Align), [_epoch, _from, _fromDir, _to, _spotDir - (getDir _anchor), -1, _alignStart + CPR_PREP_TIME, "walk", _walkDir, -1, false, false, false, _hadWeapon], false];
             } else {
                 _medic setVariable [QGVAR(CPR_Align), [_epoch, _from, _fromDir, _to, _spotDir - (getDir _anchor), _alignStart, _alignUntil, "shuffle"], false];
             };
@@ -330,16 +340,32 @@ private _controller = [{
     private _swapToBVM = GVAR(SwapToBVM);
     private _lowerTimedOut = _needsLower && {CBA_missionTime >= _lowerDeadline}
         && {(_medic getVariable [QGVAR(CPR_StartedEpoch), -1]) != _epoch};
-    // A window that opens just after the click (ACE's medical menu reopening after the CPR treatment returned) is
-    // closed instead of ending the start; later, before or during compressions, an open window still ends CPR.
-    if (dialog && {CBA_missionTime < _begunAt + 1.5} && {(_medic getVariable [QGVAR(CPR_StartedEpoch), -1]) != _epoch}
-        && {_medic isEqualTo (call ACME_fnc_controlledProvider)}) then {
+    // A window that opens between the click and the first compression is closed instead of ending the start
+    // ("it says CPR cancelled a window was opened", 2026-11-27). ACE's medical menu comes back after a treatment
+    // (ace_treatmentSucceded with its "reopen" pending), and since the provider walks to the chest and kneels first
+    // that can be seconds after the click: the 1.5 s this allowed before were not enough. The same for the first
+    // second of compressions. After that an open window ends CPR, as it always did; before it, the left button
+    // and Escape cancel.
+    // And the window CPR is started FROM, the medical menu itself, is still there on the next frames: closeDialog
+    // does not take it away at once. The stop below read "dialog" in the same frame it had just been told to
+    // close, so a start from the menu without a carrier ended at once, every time (measured in game 2026-11-28
+    // with the menu open as a player has it: with a carrier it worked, because taking that off closes the menu
+    // earlier; this is "doesn't always immediately start or initiate CPR if the person has no vest on"). During
+    // this window an open dialog is never a reason to stop.
+    private _startedAt = [-1, _args select 4] select ((_medic getVariable [QGVAR(CPR_StartedEpoch), -1]) == _epoch);
+    private _dialogGrace = (_startedAt < 0 || {CBA_missionTime < _startedAt + 1}) && {_medic isEqualTo (call ACME_fnc_controlledProvider)};
+    if (dialog && {_dialogGrace}) then {
+        ACEGVAR(medical_gui,pendingReopen) = false;
         closeDialog 0;
     };
-    private _dialogOpen = dialog;
+    private _dialogOpen = dialog && {!_dialogGrace};
+    // The casualty is dragged, carried or driven away on his litter (review 2026-11-27): the provider is held at him
+    // and went along in the pose with the compressions still counting. More than 1.5 m from where it began ends it.
+    private _patientMoved = _notInVehicle && {!isNull _patient} && {isNull objectParent _patient}
+        && {((getPosWorld _patient) distance (_medic getVariable [QGVAR(CPR_PatientAt), getPosWorld _patient])) > 1.5};
 
-    if (_patientCondition || _medicCondition || (!_ownsCPR && {serverTime >= _admitUntil}) || _swapToBVM || _lowerTimedOut || dialog
-        || {_medic getVariable [QGVAR(CPR_Cancel), false]}
+    if (_patientCondition || _medicCondition || (!_ownsCPR && {serverTime >= _admitUntil}) || _swapToBVM || _lowerTimedOut || _dialogOpen
+        || {_medic getVariable [QGVAR(CPR_Cancel), false]} || {_patientMoved}
         || {_enteredVehicle} || {(!_notInVehicle && _vehicleCondition) || {(_notInVehicle && _distanceCondition)}}) exitWith {
         private _started = (_medic getVariable [QGVAR(CPR_StartedEpoch), -1]) == _epoch;
         // (held free for the look, ACME_fnc_poseFreeWatch: attached again before the stop or swap below reads it)
@@ -414,6 +440,14 @@ private _controller = [{
                 [_medic, "AmovPknlMstpSnonWnonDnon", 0] call ACEFUNC(common,doAnimation);
             };
             _medic setVariable [QGVAR(CPR_Align), [], false];
+        } else {
+            // The release above is skipped when the episode ends on a locality or player change while he is still
+            // here, alive and awake (review 2026-11-27): the compression loop has no way out by itself, so he would
+            // stay in it, unable to move. Not on a swap to the bag, which starts from this pose.
+            if (!_keepForBVM && {!isNull _medic} && {local _medic} && {alive _medic} && {isNull objectParent _medic}
+                && {[_medic] call ACEFUNC(common,isAwake)} && {((toLowerANSI animationState _medic) select [0, 8]) == "acme_cpr"}) then {
+                [QACEGVAR(common,switchMove), [_medic, "AmovPknlMstpSnonWnonDnon"]] call CBA_fnc_globalEvent;
+            };
         };
 
         if (_started && {!isNull _patient}) then {
@@ -431,9 +465,20 @@ private _controller = [{
         closeDialog 0;
         if (_canSwap) then {
             [LLSTRING(CPR_SwappedToBVM), 1.5, _medic] call ACEFUNC(common,displayTextStructured);
-            [_medic, _patient, false] call EFUNC(breathing,useBVM);
+            // with the oxygen he had before he swapped to compressions, if its source is still there
+            private _ox = _medic getVariable ["ACME_bvmSwapOxygen", []];
+            private _useOxygen = false;
+            private _portable = false;
+            if ((_ox param [0, objNull]) isEqualTo _patient && {_ox param [1, false]} && {CBA_missionTime < (_ox param [3, -1e6]) + 1800}) then {
+                _portable = _ox param [2, false];
+                _useOxygen = if (_portable) then {[_medic, _patient, "portable"] call ACME_fnc_bvmOxygenSourceAllowed} else {
+                    ([_medic, _patient, "facility"] call ACME_fnc_bvmOxygenSourceAllowed) || {[_medic, _patient, "vehicle"] call ACME_fnc_bvmOxygenSourceAllowed}
+                };
+                if (!_useOxygen) then {_portable = false;};
+            };
+            [_medic, _patient, _useOxygen, _portable] call EFUNC(breathing,useBVM);
         } else {
-            if (_started) then {[LLSTRING(CPR_Stopped), 1.5, _medic] call ACEFUNC(common,displayTextStructured);} else {
+            if (_started) then {[[LLSTRING(CPR_Stopped), "CPR stopped: the patient was moved."] select _patientMoved, [1.5, 2] select _patientMoved, _medic] call ACEFUNC(common,displayTextStructured);} else {
                 // A start that ends before the first compression says why, unless the player cancelled it himself.
                 private _why = switch (true) do {
                     case (isNull _patient): {""};
@@ -441,6 +486,7 @@ private _controller = [{
                     case (_lowerTimedOut): {"CPR could not start: the patient could not be laid flat. Try again."};
                     case (_enteredVehicle || {_vehicleCondition}): {"CPR not started: too far from the patient."};
                     case (!_ownsCPR): {"CPR not started: the patient's chest is taken by another provider."};
+                    case (_patientMoved): {"CPR not started: the patient was moved."};
                     case (_dialogOpen): {"CPR start cancelled: a window was opened."};
                     default {""};
                 };
@@ -469,7 +515,7 @@ private _controller = [{
     // B373: bring the kneeling provider to the place beside the chest, smoothly, before the hands come down.
     private _align = _medic getVariable [QGVAR(CPR_Align), []];
     if (_align isNotEqualTo []) then {
-        _align params ["_alignEpoch", "_alignFrom", "_alignFromDir", "_alignTo", "_alignToDir", "_alignStart", "_alignEnd", ["_alignMode", "shuffle"], ["_walkDir", 0], ["_walkAsserted", -1], ["_standAsked", false], ["_kneelAsked", false]];
+        _align params ["_alignEpoch", "_alignFrom", "_alignFromDir", "_alignTo", "_alignToDir", "_alignStart", "_alignEnd", ["_alignMode", "shuffle"], ["_walkDir", 0], ["_walkAsserted", -1], ["_standAsked", false], ["_kneelAsked", false], ["_crouched", false], ["_hadWeapon", false]];
         if (_alignEpoch != _epoch) exitWith {_medic setVariable [QGVAR(CPR_Align), [], false];};
         private _alignAnchor = _medic getVariable [QGVAR(CPR_Anchor), _patient];
         private _fnc_turn = {params ["_a", "_b", "_k"]; _a + _k * ((((_b - _a) mod 360) + 540) mod 360 - 180)};
@@ -479,26 +525,35 @@ private _controller = [{
             if (_alignStart < 0) exitWith {
                 // First the weapon goes away, then he stands up (if he knelt or lay), each for at most CPR_PREP_TIME.
                 if (currentWeapon _medic != "" && {CBA_missionTime < _alignEnd}) exitWith {};
-                if (stance _medic != "STAND" && {CBA_missionTime < _alignEnd + CPR_PREP_TIME}) exitWith {
+                // (the game counts a weapon as away at once: give the hands the time to put it there)
+                if (_hadWeapon && {CBA_missionTime < _alignEnd - CPR_PREP_TIME + CPR_STOW_MIN}) exitWith {};
+                // Crouched or kneeling he goes there crouched, standing he walks upright, lying he comes up to the
+                // kneel first and then goes crouched ("make sure that we can crouch walk into place if we are
+                // currently crouched", 2026-11-27: before, everyone stood up into the walk).
+                if (stance _medic == "PRONE" && {CBA_missionTime < _alignEnd + CPR_PREP_TIME}) exitWith {
                     if (!_standAsked) then {
                         _align set [10, true];
-                        [_medic, "AmovPercMstpSnonWnonDnon", 1] call ACEFUNC(common,doAnimation);
+                        [_medic, "AmovPknlMstpSnonWnonDnon", 1] call ACEFUNC(common,doAnimation);
                     };
                 };
+                _crouched = stance _medic != "STAND";
+                _align set [12, _crouched];
                 _align set [5, CBA_missionTime];
-                _align set [6, CBA_missionTime + ((_alignFrom distance2D _alignTo) / CPR_WALK_SPEED)];
+                _align set [6, CBA_missionTime + ((_alignFrom distance2D _alignTo) / ([CPR_WALK_SPEED, CPR_CROUCH_SPEED] select _crouched))];
                 _align set [9, CBA_missionTime];
-                [QACEGVAR(common,switchMove), [_medic, CPR_WALK_MOVE]] call CBA_fnc_globalEvent;
+                // (blended from the pose he is in: he does not appear in the walk)
+                ["ACME_poseMove", [_medic, [CPR_WALK_MOVE, CPR_CROUCH_MOVE] select _crouched]] call CBA_fnc_globalEvent;
             };
+            private _walkMove = [CPR_WALK_MOVE, CPR_CROUCH_MOVE] select _crouched;
             private _turned = _alignEnd + CPR_TURN_TIME;
             if (CBA_missionTime < _alignEnd) exitWith {
                 _medic attachTo [_alignAnchor, vectorLinearConversion [_alignStart, _alignEnd, CBA_missionTime, _alignFrom, _alignTo, true]];
                 // he turns to where he walks over the first CPR_TURN_TIME
                 _medic setDir ([_alignFromDir, _walkDir, linearConversion [_alignStart, _alignStart + CPR_TURN_TIME, CBA_missionTime, 0, 1, true]] call _fnc_turn);
                 // Without walking input the engine takes a unit out of a walk loop: put it back, at most 4 times a second.
-                if ((toLowerANSI animationState _medic) != (toLowerANSI CPR_WALK_MOVE) && {CBA_missionTime >= _walkAsserted + 0.25}) then {
+                if ((toLowerANSI animationState _medic) != (toLowerANSI _walkMove) && {CBA_missionTime >= _walkAsserted + 0.25}) then {
                     _align set [9, CBA_missionTime];
-                    [QACEGVAR(common,switchMove), [_medic, CPR_WALK_MOVE]] call CBA_fnc_globalEvent;
+                    ["ACME_poseMove", [_medic, _walkMove]] call CBA_fnc_globalEvent;
                 };
             };
             _medic attachTo [_alignAnchor, _alignTo];
@@ -511,7 +566,7 @@ private _controller = [{
                 [_medic, "AmovPknlMstpSnonWnonDnon", 1] call ACEFUNC(common,doAnimation);
             };
             // The entry (below) waits until this is cleared: walk, turn and kneel are over.
-            if (CBA_missionTime >= _turned + CPR_KNEEL_TIME) then {_medic setVariable [QGVAR(CPR_Align), [], false];};
+            if (CBA_missionTime >= _turned + ([CPR_KNEEL_TIME, CPR_CROUCH_KNEEL_TIME] select _crouched)) then {_medic setVariable [QGVAR(CPR_Align), [], false];};
         };
         private _k = linearConversion [_alignStart, _alignEnd, CBA_missionTime, 0, 1, true];
         private _ease = _k * _k * (3 - 2 * _k);
@@ -606,6 +661,18 @@ private _controller = [{
         if (_notInVehicle) then {[_medic, _epoch] call _fnc_doCPRAnimation;};
     };
 
+    // Multiplayer (review 2026-11-27): the "start" above went to the casualty's owner once. If it is dropped there
+    // (the owner had the provider somewhere else for a moment, or it came late) nothing delivers compressions and
+    // the hint says "paused" right after the start. Ask again every half second for the first seconds, as the BVM
+    // does with its "activate"; the owner takes only the first one.
+    if (_grant isNotEqualTo [] && {(_medic getVariable [QGVAR(CPR_StartedEpoch), -1]) == _epoch}
+        && {CBA_missionTime < (_args select 4) + 6}
+        && {!((_patient getVariable [QACEGVAR(medical,CPR_provider), objNull]) isEqualTo _medic)}
+        && {CBA_missionTime >= (missionNamespace getVariable ["ACME_cprStartNext", 0])}) then {
+        missionNamespace setVariable ["ACME_cprStartNext", CBA_missionTime + 0.5];
+        [_patient,"resus",["start","cpr",_medic,_grant select 1,_grant select 2,_grant select 3,_grant select 4,_epoch,serverTime,[]]] call ACME_fnc_ownerDispatch;
+    };
+
     // The ventilator intentionally publishes through ACM's BVM provider channel so native gas-exchange code sees
     // mechanical ventilation. That provider may appear/disappear as delivered minute ventilation crosses its
     // validity threshold. A BVM/ventilation-state change is not a CPR pause/resume event: only a real change in
@@ -617,7 +684,10 @@ private _controller = [{
     private _cprChanged = _cprNow isNotEqualTo _cprWasActive;
     private _bvmChanged = _bvmNow isNotEqualTo _bvmWasActive;
 
-    if (_cprChanged || _bvmChanged) then {
+    // Not before the compressions have started (review 2026-11-27): with somebody already bagging, or a ventilator
+    // running, the first tick saw "BVM changed" and wrote CPR_Loop and isPerformingCPR false for the whole episode
+    // (the start below sets CPRActive itself, so no later tick saw a change). That is the usual two-provider case.
+    if ((_cprChanged || _bvmChanged) && {(_medic getVariable [QGVAR(CPR_StartedEpoch), -1]) == _epoch}) then {
         private _uniqueItems = [_medic, 0] call ACME_fnc_itemList;
         private _itemIndex = _uniqueItems findIf {_x in ["ACME_PocketBVM", "ACME_PocketBVM_Stored", "ACME_BVM"]};
         GVAR(MedicHasBVMType) = _uniqueItems param [_itemIndex max 0, ""];
@@ -648,11 +718,21 @@ private _controller = [{
             };
         } else {
             if (_bvmNow) then {
-                [LLSTRING(CPR_Stop), "", ""] call ACEFUNC(interaction,showMouseHint);
+                // (the right button pauses and continues here too: say so, and show it, as without a bagger)
+                [LLSTRING(CPR_Stop), [LLSTRING(CPR_Continue), LLSTRING(CPR_Pause)] select _cprNow, ""] call ACEFUNC(interaction,showMouseHint);
                 GVAR(BVMActive) = true;
                 GVAR(CPRActive) = _cprNow;
                 GVAR(loopCPR) = GVAR(CPRActive);
                 _medic setVariable [QGVAR(CPR_Loop), GVAR(CPRActive), false];
+                if (_cprChanged) then {
+                    if (_cprNow) then {
+                        [LLSTRING(CPR_Continued), 1.5, _medic] call ACEFUNC(common,displayTextStructured);
+                        if (_notInVehicle) then {[_medic, _epoch] call _fnc_doCPRAnimation;};
+                    } else {
+                        if (_notInVehicle && {missionNamespace getVariable ["ACME_interventionAnimations", true]}) then {[QACEGVAR(common,switchMove), [_medic, (_medic getVariable [QGVAR(CPR_Moves), []]) param [2, "ACME_CPR_Hold"]]] call CBA_fnc_globalEvent;};
+                        [LLSTRING(CPR_Paused), 1.5, _medic] call ACEFUNC(common,displayTextStructured);
+                    };
+                };
             } else {
                 GVAR(BVMActive) = false;
                 if (_cprNow) then {

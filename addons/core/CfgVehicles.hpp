@@ -83,6 +83,7 @@ class CfgVehicles {
             ADDMAGAZINE(ACME_AmmoniaInhalant,8);
             ADDMAGAZINE(ACME_Inhaler_Penthrox,8);
             ADDMAGAZINE(ACME_OxygenTank_425,2);
+            ADDMAGAZINE(ACME_OxygenTank_255,2);
         };
         class TransportItems {
             // Catastrophic Bleeding

@@ -19,8 +19,18 @@
 #define POSE_FREE_ANCHOR_TOL 0.02
 #define POSE_FREE_COLLISION_FAR 1.5
 #define POSE_FREE_COLLISION_MAX 30
+#define POSE_FREE_GONE 0.5
 private _medic = call ACME_fnc_controlledProvider;
+// The player went to another unit (Zeus remote control, team switch, respawn) while this one was held free: nobody
+// would watch it any more. Attach it again, so the pose code that ends its treatment lets it go as usual.
+private _prev = missionNamespace getVariable ["ACME_poseFreeUnit", objNull];
+if !(_prev isEqualTo _medic) then {
+    ACME_poseFreeUnit = _medic;
+    if (!isNull _prev && {(_prev getVariable ["ACME_poseFree", []]) isNotEqualTo []}) then {[_prev] call ACME_fnc_poseReattach;};
+};
 if (isNull _medic || {!local _medic}) exitWith {};
+// (is a compression or bagging pose still his: CPR's own mark, or the BVM pose's state)
+private _inSession = !isNull (_medic getVariable ["ACM_circulation_CPR_Attached", objNull]) || {(_medic getVariable ["ACME_bvmPose", []]) isNotEqualTo []};
 private _now = diag_tickTime;
 private _fnc_angle = {params ["_a", "_b"]; abs ((((_a - _b) mod 360) + 540) mod 360 - 180)};
 
@@ -30,7 +40,11 @@ private _free = _medic getVariable ["ACME_poseFree", []];
 if (_pair isNotEqualTo [] && {_free isEqualTo []} && {isNull attachedTo _medic}) then {
     _pair params ["_other", "_endedAt", "_at"];
     if (_endedAt < 0) then {_pair set [1, _now]; _pair set [2, getPosWorld _medic]; _endedAt = _now; _at = getPosWorld _medic;};
-    if (isNull _other || {((getPosWorld _medic) distance2D _at) > POSE_FREE_COLLISION_FAR} || {_now > _endedAt + POSE_FREE_COLLISION_MAX}) then {
+    // (After POSE_FREE_COLLISION_MAX only when he is clear of the casualty and treats nobody: switched on while he
+    // is still at the chest it pushes him 0.7 m off it.)
+    if (_inSession) then {_pair set [1, _now]; _endedAt = _now;};
+    if (isNull _other || {((getPosWorld _medic) distance2D _at) > POSE_FREE_COLLISION_FAR}
+        || {_now > _endedAt + POSE_FREE_COLLISION_MAX && {(_medic distance2D _other) > POSE_FREE_COLLISION_FAR}}) then {
         _medic setVariable ["ACME_poseFreePair", [], false];
         if (!isNull _other) then {
             _medic enableCollisionWith _other;
@@ -55,17 +69,26 @@ if (_free isNotEqualTo []) exitWith {
     _free params ["_anchor", "_offset", "_relDir", "_pos", "_dir", "_anchorPos", "_anchorDir", "_offSince"];
     // someone attached him again without asking (or he is gone): this hold is over
     if (isNull _anchor || {!alive _medic} || {!isNull objectParent _medic} || {!isNull attachedTo _medic}
-        || {(lifeState _medic) isEqualTo "INCAPACITATED"} || {!(missionNamespace getVariable ["ACME_pose_freeLook", true])}) exitWith {
+        || {(lifeState _medic) isEqualTo "INCAPACITATED"}) exitWith {
         _medic setVariable ["ACME_poseFree", [], false];
     };
+    // Switched off in the settings while he is held: back to the attachment, he is still treating (a provider let
+    // loose here would sit unheld inside the casualty's shape).
+    if !(missionNamespace getVariable ["ACME_pose_freeLook", true]) exitWith {[_medic] call ACME_fnc_poseReattach;};
     if (!_marked) exitWith {
-        // another pose: a blend between two loops passes; anything longer means the pose ended without a detach
-        // (its code found him not attached and left him), so the hold ends too
+        // another pose: a blend between two loops passes. Longer than that: while the treatment still runs he is
+        // attached again (its code will move or release him); once it is over, the hold is simply over too (its
+        // code found him not attached and left him).
         if (_offSince < 0) then {_free set [7, _now];} else {
-            if (_now > _offSince + POSE_FREE_OFF_GRACE) then {_medic setVariable ["ACME_poseFree", [], false];};
+            if (_now > _offSince + POSE_FREE_OFF_GRACE) then {
+                if (_inSession) then {[_medic] call ACME_fnc_poseReattach;} else {_medic setVariable ["ACME_poseFree", [], false];};
+            };
         };
     };
     _free set [7, -1];
+    // Moved a long way by something else (a teleport, a vehicle, a blast): that is not drift to undo. The hold ends
+    // and the treatment's own distance check decides what happens next.
+    if (((getPosWorld _medic) distance _pos) > POSE_FREE_GONE) exitWith {_medic setVariable ["ACME_poseFree", [], false];};
     // what he was attached to moves: only the attachment follows that exactly
     if (((getPosWorld _anchor) distance _anchorPos) > POSE_FREE_ANCHOR_TOL || {([getDir _anchor, _anchorDir] call _fnc_angle) > 1}) exitWith {
         [_medic] call ACME_fnc_poseReattach;

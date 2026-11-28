@@ -15,9 +15,10 @@ ACME_nrb_minAirway      = 0.05;  // blocked airway = no useful oxygen uptake
 ACME_nrb_minBreathing   = 0.05;  // no effective ventilation = no useful oxygen uptake
 ACME_nrb_maxDistance    = 6;  // m the applying medic can move before the mask is yanked, in the AED style.
 ACME_nrb_flowLPM        = 15;  // l/min the NRB draws from the medic's tank while flowing
-ACME_nrb_tankCapacityL  = 425;  // ACME_OxygenTank_425 nominal cylinder size in l, from the ACM source.
-ACME_nrb_tankUnits      = 283;  // reserve units in a full tank, the CfgMagazines count, from the ACM source.
-// 425/283 is about 1.5 l per reserve unit. at 15 l/min that is 1 unit every 6 s, which matches ACM's BVM. the
-// tank lasts about 28 min.
+ACME_nrb_tankCapacityL  = 425;  // default unit size only: litres of the D cylinder (ACME_OxygenTank_425).
+ACME_nrb_tankUnits      = 283;  // default unit size only: reserve units in a full D, its CfgMagazines count.
+// the real unit size is read per draw from the tank in use (ACME_fnc_oxygenTankTypes, M9 255/170 or D 425/283),
+// both about 1.5 l per reserve unit. at 15 l/min that is 1 unit every 6 s, which matches ACM's BVM. a D lasts
+// about 28 min, an M9 about 17 min.
 // this sustains the o2 flow while the mask is on and tidies up the looping sfx on death or removal.
 [{call ACME_fnc_nrbTick}, 0.5, []] call CBA_fnc_addPerFrameHandler;

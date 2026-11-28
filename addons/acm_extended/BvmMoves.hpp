@@ -1,9 +1,13 @@
         // B398 Pocket BVM: generated list of states (see tools/build_bvm_poses.py for the poses). Entered with switchMove
         // by ACME_fnc_bvmPose, which times entry, hold and loop itself; the links below only allow the engine's blends.
         // Sets: plain for a face 0.235 m up, _LO 0.177 m (ACE's unconscious pose), _T on the Talon II.
+        // Manual breaths (2026-11-27): a loop state is played once for each breath and starts with the squeeze. Its
+        // 6 s of frames (squeeze 1 s, refill 0.9 s, then rest) run at their own speed, 0.166667 = 1 / 6 s, so the
+        // squeeze takes its 1 s (2026-11-28: "provide the squeeze of the bag over 1 second"; before, 1.583 times as
+        // fast); ACME_fnc_bvmPose goes to the _Hold state 2 s after the breath began, the cooldown's length.
         class ACME_BVM_Base: Default {
             disableWeapons = 1; disableWeaponsLong = 1; showWeaponAim = 0; canPullTrigger = 0; duty = 0.2;
-            limitGunMovement = 0; aiming = "empty"; aimingBody = "empty"; forceAim = 0;   // (0: free look works; with 1 the view stayed fixed, measured 2026-11-27)
+            limitGunMovement = 0; aiming = "empty"; aimingBody = "empty"; forceAim = 1;   // (1 again, 2026-11-28: see ACME_CPR_Base; the view is ACME_fnc_poseLookCam's camera)
             interpolateTo[] = {"Unconscious", 0.02, "AmovPknlMstpSnonWnonDnon", 0.1};
         };
         class ACME_BVM_Head_In: ACME_BVM_Base { file = "\acm_extended\animations\acme_bvm_head_in.rtm"; speed = 0.714286; looped = 0;
