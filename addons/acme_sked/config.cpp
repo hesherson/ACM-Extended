@@ -182,17 +182,22 @@ class CfgVehicles {
             class own_chest: own_pelvis {};
             class own_knee: own_pelvis {};
             class own_feet: own_pelvis {};
+            // the long strap over the shins and the straps of the foot cover (only over a casualty in the HPMK)
+            class own_u: own_pelvis {};
+            class own_footcover: own_pelvis {};
         };
-        // Straps pulled tight over the casualty, as models of their own (tools/build_sked_strap_arcs.py), and the
-        // source that takes the SKED's own strap out for each. Bare: the three that cross his arms and hands
-        // (the leg straps go round each thigh). In the HPMK: all five, over the shell he wears.
+        // Straps pulled tight over the casualty, as models of their own (bare: tools/build_sked_strap_arcs.py; in
+        // the HPMK: tools/build_sked_strap_hpmk.py, laid on the bag), and the source that takes the SKED's own
+        // strap out for each. Bare: the three that cross his arms and hands (the leg straps go round each thigh).
+        // In the HPMK: all five, on the bag; the model over his feet also has the strap over his shins and the two
+        // of the foot cover, so the SKED's own of those are taken out with an empty model in their place.
         acmeStrapArcBare[] = {"\acme_sked\sked_strap_pelvis_bare.p3d", "\acme_sked\sked_strap_belly_bare.p3d", "\acme_sked\sked_strap_chest_bare.p3d"};
-        acmeStrapArcHpmk[] = {"\acme_sked\sked_strap_pelvis_hpmk.p3d", "\acme_sked\sked_strap_belly_hpmk.p3d", "\acme_sked\sked_strap_chest_hpmk.p3d", "\acme_sked\sked_strap_knee_hpmk.p3d", "\acme_sked\sked_strap_feet_hpmk.p3d"};
+        acmeStrapArcHpmk[] = {"\acme_sked\sked_strap_pelvis_hpmk.p3d", "\acme_sked\sked_strap_belly_hpmk.p3d", "\acme_sked\sked_strap_chest_hpmk.p3d", "\acme_sked\sked_strap_knee_hpmk.p3d", "\acme_sked\sked_strap_feet_hpmk.p3d", "\A3\Weapons_F\empty.p3d", "\A3\Weapons_F\empty.p3d"};
         // With the HPMK opened over his chest: the straps over belly and chest are undone (no model: nothing can be
         // folded back from under a closed strap). The one over the pelvis stays closed, and the folded cover lies
         // over it (tools/hpmk_opened.py).
-        acmeStrapArcHpmkOpen[] = {"\acme_sked\sked_strap_pelvis_hpmk.p3d", "\A3\Weapons_F\empty.p3d", "\A3\Weapons_F\empty.p3d", "\acme_sked\sked_strap_knee_hpmk.p3d", "\acme_sked\sked_strap_feet_hpmk.p3d"};
-        acmeStrapArcSources[] = {"own_pelvis", "own_belly", "own_chest", "own_knee", "own_feet"};
+        acmeStrapArcHpmkOpen[] = {"\acme_sked\sked_strap_pelvis_hpmk.p3d", "\A3\Weapons_F\empty.p3d", "\A3\Weapons_F\empty.p3d", "\acme_sked\sked_strap_knee_hpmk.p3d", "\acme_sked\sked_strap_feet_hpmk.p3d", "\A3\Weapons_F\empty.p3d", "\A3\Weapons_F\empty.p3d"};
+        acmeStrapArcSources[] = {"own_pelvis", "own_belly", "own_chest", "own_knee", "own_feet", "own_u", "own_footcover"};
         // How far each strap is moved from where it is modelled (m; feet, knee, pelvis, belly, chest), for a bare
         // casualty and for one in the HPMK. As modelled the straps stand 8 to 15 cm over a bare casualty.
         acmeStrapFitSources[] = {"fit_feet", "fit_knee", "fit_pelvis", "fit_belly", "fit_chest"};

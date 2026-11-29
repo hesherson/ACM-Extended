@@ -55,7 +55,7 @@ def test_the_two_cylinders_have_their_real_sizes():
         assert min(p[1] for p in pts) > -0.0005                  # nothing under the ground
         # the valve and regulator reach past the neck's rim by the post valve's height
         over = max(p[2] for p in pts) - length / 2
-        assert 0.075 < over < 0.105
+        assert 0.075 < over < 0.120                              # (B410: the toggle handle stands raised, to 11 cm)
 
 
 def test_the_valve_and_regulator_have_their_real_sizes():

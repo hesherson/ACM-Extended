@@ -135,6 +135,17 @@
     }
 ] call CBA_fnc_addSetting;
 
+// the wristwatch while giving breaths (ACME_fnc_bvmWatch, B410).
+[
+    "ACME_bvmWatch",
+    "CHECKBOX",
+    ["Watch while giving breaths", "Show your wristwatch while you give breaths with the BVM, to time them (one every six seconds). Client-side per player."],
+    ["ACME: Accessibility", "Options"],
+    true,
+    2,
+    {}
+] call CBA_fnc_addSetting;
+
 // accessibility: the BVM ventilation visual cue.
 // the blue circle pulses from the same instant ACM plays the BVM squeeze sound.
 [

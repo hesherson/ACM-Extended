@@ -175,13 +175,14 @@ class CfgMovesMaleSdr: CfgMovesBasic {
             InterpolateTo[] = {};
         };
         // A casualty who is dragged by the collar (tools/build_drag_poses.py): the pose, held, and the same
-        // with loose limbs, one second long, while he is moved.
+        // slowly swaying, which the drag plays from start to end (B410). 3.2 s a loop here; a casualty hung on
+        // the drag's carrier (two links) plays it at twice that speed: one slow sway in 1.6 s.
         class ACME_Drag_Rest: ACME_Litter_Side {
             file = "\acme_sked_ace\anim\acme_drag_rest.rtm";
         };
         class ACME_Drag_Limp: ACME_Litter_Side {
             file = "\acme_sked_ace\anim\acme_drag_limp.rtm";
-            speed = -1.05;
+            speed = -3.2;
         };
     };
 };

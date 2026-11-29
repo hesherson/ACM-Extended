@@ -15,7 +15,11 @@ on the casualty as he lies in the litter pose and then bound to the bones under 
   - Then each point is bound to the bones nearest to it and carried back to the rest position, so that the litter
     pose brings it exactly where it was laid (see tools/build_hpmk_shell.py for the binding).
 
-Everything else of the drawing stays as it is: faces, pictures, creases marked sharp, all levels of detail.
+Everything else of the drawing stays as it is: faces, pictures, creases marked sharp, all levels of detail. (B410:
+but the hood is rounded and lit round, its creases no longer marked sharp; the elastic ring round the face, the
+cord and its toggles are laid whole; the pocket at the bag's head end that the hood sits in lies under his head as
+bottom sheet; and each point's bone weights add up to one in the file's 255ths, so that the pose puts it exactly
+where it was laid. Checked by addons/acm_extended/tools/test_b410_hpmk_hood_smooth.py.)
 
 The two opened models (his chest exposed) have the cover cut along a fold line and, drawn new, the cover folded
 over with its lining and closure strip, the bottom sheet beside him and the kit's blanket on him:
@@ -87,6 +91,35 @@ HOOD_FROM = (0.56, 0.64)     # along the drawn model: below the first a point of
 # (his head is measured as its fire geometry, which is coarse: with 1.2 cm and 0.5 cm his scalp showed)
 HOOD_CLEAR, HOOD_LEAST = 0.020, 0.012
 CRUMPLE_KEPT = 0.60   # how much of the drawn hood's crumples is kept
+# (B410) The drawn bag has a pocket at its head end that the hood sits in: its floor and lower walls lie at the
+# back, near the bottom sheet, but face forward. Taken for top sheet by the way they face, they were laid over
+# him beside his head and drawn to it: 82 faces there came out turned over (holes seen from outside) and the
+# floor's black hem stood as 7-10 cm slivers stretched up to 33 times their drawn size, round the face. Every
+# point of the bag (not of the hood) in it is bottom sheet, its drawn height over that kept: wholly so from the
+# first to the second of each pair -- along the drawn bag, across it (out from its middle), forward (its depth) --
+# and not at all beyond. (At the end of the bag its top sheet comes down nearly as deep, beside the pocket: taken
+# for bottom sheet at once there, the cloth stood in a step with its faces lit from behind.)
+POCKET = ((0.57, 0.62), (0.16, 0.30), (-0.13, -0.05))
+# and it lies under his head, narrower by this share than the bag is wide there (spread to the bag's width it lay
+# beside his head on the ground, its hem in slivers)
+POCKET_NARROW = 0.5
+# (B410) The bag's head-end corners on his shoulders, beside the hood: from the first to the second along the drawn
+# bag this share of the top sheet's crumples is given back after it is rounded (SMOOTH). (Rounded wholly they lay as
+# flat boards left and right of the hood, seen in game; the user's own picture of the old model shows crumpled cloth.)
+CORNER = ((0.55, 0.62), 0.6)
+# and so much of the drawn creases' height is kept there, from the first to the second along him (scan axes)
+CORNER_RELIEF = ((0.64, 0.70), 1.0)
+# and toward the bag's end, from the first to the second along the drawn bag, the cloth comes down to this share of
+# its height over what he lies on
+END_ROUND = ((0.58, 0.74), 0.1)
+# (B410) The level that casts the shadow is brought inside the bag's cloth from the first to the second along him
+# (scan axes), where the cloth is no further than the second number from it, in so many rounds, each moving a
+# corner so much of what it needs, no corner further than the last: Fit.into_visual.
+SHADOW_FIT = ((0.48, 0.56), 0.04, 40, 1.0, 0.05)
+# (B410) The hood's crumples are rounded as the top sheet's are (SMOOTH): passes, lambda, mu.
+HOOD_SMOOTH = (4, 0.5, -0.53)
+HOOD_DRAWN = 0.10     # and lit as that rounded surface lies, with this much of the drawn normal's turn kept,
+HOOD_FOLD = 70        # over the faces round a corner that turn less than this many degrees from its own
 # Opened over his chest: the cover is cut at a fold line and what is taken off, the bottom sheet beside him and
 # the kit's blanket are drawn new: tools/hpmk_opened.py.
 INSIDE = (rb"acme_hpmk\data\hpmk_in_co.paa", rb"acme_hpmk\data\hpmk_in.rvmat")
@@ -345,6 +378,22 @@ class Drawn:
         r = np.linalg.norm(v) or 1e-9
         return int((math.acos(max(-1.0, min(1.0, v[2] / r))) / math.pi) * 11.999), int(((math.atan2(v[1], v[0]) + math.pi) / (2 * math.pi)) * 23.999)
 
+    def at(self, grid, v):
+        """A grid of directions (sphere) read at a direction, between the middles of its cells: smooth from one cell
+        to the next. (B410: read cell by cell, a point of the hood on one side of a cell's border was set up to
+        3 cm further out than its neighbour on the other side; the hood's crumples and the elastic ring round
+        his face stood in steps and sawteeth there, faces turned over.)"""
+        r = np.linalg.norm(v) or 1e-9
+        fa = math.acos(max(-1.0, min(1.0, v[2] / r))) / math.pi * 12 - 0.5
+        fb = (math.atan2(v[1], v[0]) + math.pi) / (2 * math.pi) * 24 - 0.5
+        fa = min(max(fa, 0.0), 11.0)
+        a0 = min(int(math.floor(fa)), 10)
+        b0 = int(math.floor(fb))
+        ta, tb = fa - a0, fb - b0
+        b0, b1 = b0 % 24, (b0 + 1) % 24
+        return ((grid[a0, b0] * (1 - tb) + grid[a0, b1] * tb) * (1 - ta)
+                + (grid[a0 + 1, b0] * (1 - tb) + grid[a0 + 1, b1] * tb) * ta)
+
     def sphere(self, points, pick):
         """How far out a cloud of points is from the head's middle, by direction (12 by 24), every direction filled."""
         cells = {}
@@ -417,6 +466,98 @@ def hood_cap(lv, hood):
     return set(whole[0]) if whole else set()
 
 
+def in_bytes(w):
+    """(B410) Bone weights as the model file can hold them (whole 255ths, H.p3d_skinned.weight_byte), adding up to
+    exactly one. Rounded one by one they added up to one and a 255th off, and the game's pose put a point up to
+    4.8 mm off where it was laid, the further from his middle the more: enough to fold the hood's 3 mm cord over."""
+    units = [v * 255.0 for _, v in w]
+    whole = [int(math.floor(u)) for u in units]
+    for k in sorted(range(len(w)), key=lambda k: -(units[k] - whole[k]))[:255 - sum(whole)]:
+        whole[k] += 1
+    return [(bone, u / 255.0) for (bone, _), u in zip(w, whole) if u > 0]
+
+
+def split_in_four(lv):
+    """(B410) A level with each face split in four by the middles of its edges (and of a four-cornered face): still
+    closed, every new point weighted as the mean of the two (four) it lies between. For the level that casts the
+    shadow, which has no picture and whose edges are not marked."""
+    pts = [tuple(p) for p in lv["pts"]]
+    flags = list(lv["flags"])
+    sel = {name: list(selection(lv, name)) for name, data in lv["tags"] if not name.startswith("#")}
+    mids = {}
+
+    def middle(ids):
+        key = tuple(sorted(ids))
+        if key not in mids:
+            mids[key] = len(pts)
+            pts.append(tuple(np.mean([lv["pts"][i] for i in ids], axis=0)))
+            flags.append(flags[ids[0]])
+            for w in sel.values():
+                w.append(float(np.mean([w[i] for i in ids])))
+        return mids[key]
+    faces = []
+    for vs, fl, tex, mat in lv["faces"]:
+        ids = [v[0] for v in vs]
+        nr = vs[0][1]
+        m = [middle((ids[k], ids[(k + 1) % len(ids)])) for k in range(len(ids))]
+        if len(ids) == 3:
+            parts_ = [(ids[0], m[0], m[2]), (m[0], ids[1], m[1]), (m[2], m[1], ids[2]), (m[0], m[1], m[2])]
+        else:
+            c = middle(tuple(ids))
+            parts_ = [(ids[0], m[0], c, m[3]), (m[0], ids[1], m[1], c), (c, m[1], ids[2], m[2]), (m[3], c, m[2], ids[3])]
+        faces += [[[[i, nr, 0.0, 0.0] for i in f], fl, tex, mat] for f in parts_]
+    n = len(pts)
+    tags = []
+    for name, data in lv["tags"]:
+        if name in sel:
+            blob = bytearray(H.p3d_skinned.weight_byte(w) for w in sel[name])
+            blob += bytes(len(faces))
+            tags.append((name, bytes(blob)))
+        elif name == "#SharpEdges#":
+            tags.append((name, b""))
+        else:
+            tags.append((name, data))
+    return dict(head=lv.get("head"), pts=np.array(pts, float), flags=np.array(flags, lv["flags"].dtype),
+                nrm=lv["nrm"], faces=faces, tags=tags, res=lv["res"])
+
+
+def tube(lv, ids):
+    """Whether a part of a level is closed: every edge of its faces between two of them."""
+    members = set(ids)
+    used = {}
+    for vs, fl, tex, mat in lv["faces"]:
+        if vs[0][0] in members:
+            for a in range(len(vs)):
+                e = tuple(sorted((vs[a][0], vs[(a + 1) % len(vs)][0])))
+                used[e] = used.get(e, 0) + 1
+    return bool(used) and all(c == 2 for c in used.values())
+
+
+def along_tube(lv, ids, values, passes=40):
+    """Values given to the points of a tube (in the order of ids), smoothed over it until each ring of it has one:
+    each pass takes what differs round a ring of eight to 0.85 of itself, and hardly what differs along it."""
+    members = set(ids)
+    pos = {i: k for k, i in enumerate(ids)}
+    near = [set() for _ in ids]
+    for vs, fl, tex, mat in lv["faces"]:
+        if vs[0][0] in members:
+            for v in vs:
+                near[pos[v[0]]].update(pos[w[0]] for w in vs if w[0] != v[0])
+    nb = [np.array(sorted(b), int) for b in near]
+    q = np.array(values, float)
+    for _ in range(passes):
+        q = q + 0.5 * (np.array([q[b].mean(axis=0) if len(b) else q[k] for k, b in enumerate(nb)]) - q)
+    return q
+
+
+def middle_line(lv, ids):
+    """For every point of a tube its ring's middle (across, along, forward as drawn). (Fifteen passes: a ring of
+    eight is taken in to a tenth of its size, the ends of a cord hardly. With forty the cord's middle line was a
+    third shorter than the cord, and its ends, turned with it on so long a lever, folded over.)"""
+    q = along_tube(lv, ids, np.stack([lv["pts"][ids, 0], lv["pts"][ids, 1], -lv["pts"][ids, 2]], axis=1), 15)
+    return {i: q[k] for k, i in enumerate(ids)}
+
+
 def point_normals(lv):
     """For every point: how far its surface faces forward (out of the front of the bag), and the mean normal."""
     acc = np.zeros((len(lv["pts"]), 3))
@@ -436,7 +577,11 @@ class Fit:
         self.line = self.wide_line
         self.in_sked = False
         self.source = read(SOURCE)
+        # (B410) the level that casts the shadow, its faces split in four: fine enough to be brought inside the
+        # rounded cloth on his shoulders (Fit.into_visual), which its drawn faces, 20 cm across, spanned
+        self.source = [split_in_four(lv) if 9000 < lv["res"] < 20000 else lv for lv in self.source]
         self.opened = {}
+        self.visual = None    # the finest level last laid (as laid, and its faces): for the shadow's (into_visual)
         self.why = None       # a place (across, along, up): level() says what the drawn points next to it are
         self.drawn = Drawn(self.source[0], self.body, self.skin)
         # along him: the drawn model's rest position against how he lies
@@ -461,14 +606,29 @@ class Fit:
     def relief(self, Y):
         """How much of a drawn crease's height is kept at this place along him."""
         if self.in_sked:
-            return RELIEF_SKED
-        near = min(max(lo - Y, Y - hi, 0.0) for lo, hi in STRAPS_ACROSS)
-        return RELIEF_STRAP + (RELIEF - RELIEF_STRAP) * H.step(near / STRAP_EASE)
+            kept = RELIEF_SKED
+        else:
+            near = min(max(lo - Y, Y - hi, 0.0) for lo, hi in STRAPS_ACROSS)
+            kept = RELIEF_STRAP + (RELIEF - RELIEF_STRAP) * H.step(near / STRAP_EASE)
+        # (B410) on his shoulders beside the hood (CORNER), no strap: more of it. (Not in a SKED: its chest strap
+        # runs over his shoulders there, laid on the bag as it was: tools/build_sked_strap_hpmk.py.)
+        if self.in_sked:
+            return kept
+        at = H.step((Y - CORNER_RELIEF[0][0]) / (CORNER_RELIEF[0][1] - CORNER_RELIEF[0][0]))
+        return kept + (max(kept, CORNER_RELIEF[1]) - kept) * at
 
-    def laid(self, x, y, d, facing, folded=None, press=1.0, sink=0.0):
+    def laid(self, x, y, d, facing, folded=None, press=1.0, sink=0.0, pocket=0.0, rounded=False):
+        t = self.laid_flat(x, y, d, facing, folded, press, sink, pocket)
+        if rounded and t[2] > 0.0 and not self.in_sked:
+            # (B410, END_ROUND) toward the bag's end beside the hood the cloth comes down to what he lies on
+            t[2] *= 1.0 - (1.0 - END_ROUND[1]) * H.step((y - END_ROUND[0][0]) / (END_ROUND[0][1] - END_ROUND[0][0]))
+        return t
+
+    def laid_flat(self, x, y, d, facing, folded=None, press=1.0, sink=0.0, pocket=0.0):
         """Where a point of the drawn bag (across, along, forward; how far its surface faces forward) comes to
         lie on him, in the scan's axes. press: the share of a crease's height it keeps; sink: how far it lies
-        off the cloth's line besides (minus: closer to him)."""
+        off the cloth's line besides (minus: closer to him); pocket: how much of it at least is bottom sheet
+        (the pocket at the head end, POCKET), lying its drawn height over that."""
         Y = self.along(y)
         base = self.drawn.smooth_depth(x, y)
         u = x
@@ -490,6 +650,7 @@ class Fit:
             share, stands = 1.0, 0.0
         else:
             share, stands = min(1.0, max(0.0, (base - d) / max(base - BACK, 0.02))), 0.0
+        share = max(share, pocket)
         top = top + out * (stands * press + off + sink)
         if share == 0.0:
             return top
@@ -500,10 +661,12 @@ class Fit:
         wide = self.drawn.half_width(y)
         whole, flat = self.line.lengths(sign, Y)
         reach = flat
-        here, out_here = self.line.at(sign * (whole - reach * min(1.0, abs(x) / wide)), Y)
+        here, out_here = self.line.at(sign * (whole - reach * min(1.0, abs(x) / wide) * (1 - POCKET_NARROW * pocket)), Y)
         under = here - out_here * 0.006
         under[1] = max(Y, H.FIRST + 0.02)
         under[2] = max(under[2], H.BOTTOM - 0.003) if under[2] > H.BOTTOM + 0.004 else H.BOTTOM - 0.003
+        if pocket > 0:
+            under[2] += max(d - BACK, 0.0)
         return top + (under - top) * share
 
     def hood(self, rest, kept=CRUMPLE_KEPT, clear=HOOD_CLEAR):
@@ -511,8 +674,7 @@ class Fit:
         share of the drawn crumples it keeps; clear: how far off his head its smooth shape is."""
         v = rest - self.drawn.middle
         r = np.linalg.norm(v) or 1e-9
-        a, b = self.drawn.bin(v)
-        head, drawn = self.drawn.head[a, b], self.drawn.hood[a, b]
+        head, drawn = self.drawn.at(self.drawn.head, v), self.drawn.at(self.drawn.hood, v)
         # (never closer than HOOD_LEAST, and nothing of it, its string either, further off than MOST)
         new = min(max(head + clear + (r - drawn) * kept, head + min(HOOD_LEAST, clear)), head + clear + MOST * kept / CRUMPLE_KEPT)
         return self.drawn.middle + v * (new / r)
@@ -561,6 +723,11 @@ class Fit:
         if opened:
             # near the fold the cover lies down on the blanket, and under the flap its creases are pressed flat
             press, sink, dist = op.treat(x, y, facing, hood, kind, CLEAR)
+        # the pocket the hood sits in is bottom sheet (POCKET), at its drawn height over that
+        pocket = np.array([0.0 if hood[i] >= 0.5 or (kind is not None and kind[i] != 0) else
+                           H.step((y[i] - POCKET[0][0]) / (POCKET[0][1] - POCKET[0][0]))
+                           * H.step((POCKET[1][1] - abs(x[i])) / (POCKET[1][1] - POCKET[1][0]))
+                           * H.step((POCKET[2][1] - d[i]) / (POCKET[2][1] - POCKET[2][0])) for i in range(n)])
         # Opened, the hood is a thing of its own: all of it goes with his head and is drawn in to it, down to
         # where it ends under his chin. (On the closed bag its lower part lies on the cover.)
         of_hood = (O.kinds(lv, parts, hood) == 2) if shadow_open else np.zeros(n, bool)
@@ -576,26 +743,24 @@ class Fit:
         # reached out of it, light blotches on a dark blanket, seen in game and taken for glare at first. Drawn
         # in by a share only, its head end cast a shadow of the bag's shape beside his head.)
         together = {}
-        for i in range(n):
+
+        def place(i, xi, yi, di):
+            """Where point i comes to lie (scan axes), were it drawn at (across xi, along yi, forward di)."""
+            plain = hood[i] < 0.5 and not own_hood[i]
             if opened:
-                target[i] = self.laid(x[i], y[i], d[i], facing[i], None, press[i], sink[i])
-            elif shadow_open and hood[i] < 0.5 and (of_hood[i] or (O.FOLD.dist(x[i], y[i]) > 0 and (facing[i] > -0.3 or y[i] >= O.SHADOW_BACK))):
-                to = O.SHADOW_NECK if of_hood[i] else O.SHADOW_CHEST
-                target[i] = (0.0, to[0], to[1])
-                together.setdefault(to, []).append(i)
-                hood[i] = 0.0
+                t = self.laid(xi, yi, di, facing[i], None, press[i], sink[i], pocket=pocket[i], rounded=plain)
             else:
-                target[i] = self.laid(x[i], y[i], d[i], facing[i])
+                t = self.laid(xi, yi, di, facing[i], pocket=pocket[i], rounded=plain)
             if hood[i] > 0 or own_hood[i]:
-                rest = np.array([x[i], -d[i], y[i]])
-                with_head = 1.0 if own_hood[i] else H.step((y[i] - HOOD_FROM[0]) / (HOOD_FROM[1] - HOOD_FROM[0])) * hood[i]
+                rest = np.array([xi, -di, yi])
+                with_head = 1.0 if own_hood[i] else H.step((yi - HOOD_FROM[0]) / (HOOD_FROM[1] - HOOD_FROM[0])) * hood[i]
                 if with_head > 0:
                     if shadow_open:
                         drawn_in = self.hood(rest, 0.0, 0.004)
                     elif own_hood[i]:
                         # Its lower edge, under his chin, is an elastic hem: smooth and close. (With the crumples
                         # of the rest it hung there in points, over the padded strips: seen in game.)
-                        e = H.step((y[i] - O.CHIN) / 0.06)
+                        e = H.step((yi - O.CHIN) / 0.06)
                         drawn_in = self.hood(rest, 0.12 + (CRUMPLE_KEPT - 0.12) * e, 0.014 + (HOOD_CLEAR - 0.014) * e)
                     else:
                         drawn_in = self.hood(rest)
@@ -604,12 +769,66 @@ class Fit:
                     # under his head was not there to see, and looking into the hood from above one saw the
                     # ground between his crown and its rim.)
                     posed[2] = max(posed[2], 0.005)
-                    target[i] = target[i] + (posed - target[i]) * with_head
-            if sked:
+                    t = t + (posed - t) * with_head
+            return t
+
+        for i in range(n):
+            if not opened and shadow_open and hood[i] < 0.5 and (of_hood[i] or (O.FOLD.dist(x[i], y[i]) > 0 and (facing[i] > -0.3 or y[i] >= O.SHADOW_BACK))):
+                to = O.SHADOW_NECK if of_hood[i] else O.SHADOW_CHEST
+                target[i] = (0.0, to[0], to[1])
+                together.setdefault(to, []).append(i)
+                hood[i] = 0.0
+            else:
+                target[i] = place(i, x[i], y[i], d[i])
+        # (B410) The closed tubes of the hood (the elastic ring round his face, the cord and its toggles) are laid
+        # whole: each ring of a tube goes where its middle line goes, turned as the cloth round it turns but not
+        # squashed. (Point by point, the hood's pull toward his head and its least and most room off it pressed
+        # their outer and inner sides together: the ring folded flat, its faces at up to 160 degrees, and the
+        # cord's faces turned over.)
+        shut_hood = set()
+        if not shadow_open and lv["res"] < 1000:
+            for ids in parts(lv)[1:]:
+                if len(ids) > len(P) // 4 or not all(hood[i] > 0.5 or own_hood[i] for i in ids):
+                    continue
+                if not tube(lv, ids):
+                    continue
+                shut_hood |= set(ids)
+                # (one share of the hood for the whole of it: the cord's points went with his head by shares from
+                # 0.7 to 1, and its rings were twisted apart)
+                hood[ids] = hood[ids].mean()
+                for i in ids:
+                    target[i] = place(i, x[i], y[i], d[i])
+                mid = middle_line(lv, ids)
+                # turned as the cloth there turns: across and along as laid (over a centimetre, smoothed along
+                # the tube: the cloth's line is drawn station by station a centimetre apart, and over 2 mm the cord
+                # turned this way and that, its faces folded), forward square to both (how far forward it stands
+                # is held between LEAST and MOST, which says nothing of a turn)
+                at = np.array([place(i, *mid[i]) for i in ids])
+                jx = np.array([place(i, *(mid[i] + (0.01, 0, 0))) for i in ids]) - at
+                jy = np.array([place(i, *(mid[i] + (0, 0.01, 0))) for i in ids]) - at
+                jx, jy = along_tube(lv, ids, jx, 10), along_tube(lv, ids, jy, 10)
+                at = along_tube(lv, ids, at, 10)       # (its middle line likewise: laid station by station it kinked)
+                whole = []
+                for k, i in enumerate(ids):
+                    ax = jx[k] / (np.linalg.norm(jx[k]) or 1.0)
+                    ay = jy[k] - (jy[k] @ ax) * ax
+                    ay = ay / (np.linalg.norm(ay) or 1.0)
+                    turn = np.stack([ax, ay, np.cross(ax, ay)], axis=1)
+                    whole.append(at[k] + turn @ (np.array([x[i], y[i], d[i]]) - mid[i]))
+                whole = np.array(whole)
+                # (and the whole of it where its points laid one by one would have it on the average: the cord lies
+                # on the cloth as before, not sunk into it by its own thickness)
+                target[ids] = whole + (target[ids] - whole).mean(axis=0)
+        # (B410) The bag's head-end corners beside the hood come down to what he lies on toward the bag's end (a
+        # rounded edge), not standing at the height of his shoulders to the end and dropping there in a wall: drawn
+        # as a low flat shelf, they lay as boards left and right of the hood, seen in game.
+        # (Done in laid(), so that the cloth's normals turn with it.)
+        if sked:
+            for i in range(n):
                 target[i] = H.held_in_sked(H.in_sked(list(target[i]), self.body))
         # The top sheet's creases rounded (SMOOTH): every point of the bag's cover that is not of the hood, not of
         # the bottom sheet under him and not drawn together for the shadow, among neighbours that are so too.
-        cover = (hood < 0.5) & ~own_hood & (facing > -0.3)
+        cover = (hood < 0.5) & ~own_hood & (facing > -0.3) & (pocket < 0.5)     # (B410: not the pocket's floor)
         for to, ids in together.items():
             cover[ids] = False
         near = [set() for _ in range(n)]
@@ -626,10 +845,47 @@ class Fit:
         shadow_level = lv["res"] >= 1000
         if shadow_level:
             passes = 0
+        unsmoothed = target.copy()
         for _ in range(passes):
             for f in (lam, mu):
                 mean = np.array([target[b].mean(axis=0) for b in nb]) if len(inner) else np.zeros((0, 3))
                 target[inner] = target[inner] + f * (mean - target[inner])
+        # (B410) beside the hood, on his shoulders, the drawn crumples are kept in part (CORNER)
+        if passes and len(inner) and not sked:
+            keep = np.array([CORNER[1] * H.step((y[i] - CORNER[0][0]) / (CORNER[0][1] - CORNER[0][0])) for i in inner])
+            target[inner] = target[inner] + keep[:, None] * (unsmoothed[inner] - target[inner])
+        # (B410) The hood's cap is rounded the same way, its edges kept where they are, and nowhere nearer his
+        # head than HOOD_LEAST: drawn in to his head its crumples met at ridges up to 170 degrees, sharpened by
+        # 30 degrees and more at 430 edges ("really sharp and jagged edges, especially around the hood area",
+        # 2026-11-28). Its points and those of its tubes are then lit as the rounded surface lies (below).
+        soft, capset = set(), set()
+        if not shadow_level:
+            capset = hood_cap(lv, hood)
+            ends = {}
+            for vs, fl, tex, mat in lv["faces"]:
+                if vs[0][0] in capset:
+                    for a in range(len(vs)):
+                        e = tuple(sorted((vs[a][0], vs[(a + 1) % len(vs)][0])))
+                        ends[e] = ends.get(e, 0) + 1
+            rim = {i for e, c in ends.items() if c == 1 for i in e}
+            inner_h = np.array([i for i in sorted(capset) if i not in rim and near[i] and all(b in capset for b in near[i])], int)
+            nb_h = [np.array(sorted(near[i])) for i in inner_h]
+            for _ in range(HOOD_SMOOTH[0]):
+                for f in HOOD_SMOOTH[1:]:
+                    mean = np.array([target[b].mean(axis=0) for b in nb_h]) if len(inner_h) else np.zeros((0, 3))
+                    target[inner_h] = target[inner_h] + f * (mean - target[inner_h])
+            back_head = np.linalg.inv(self.skin.M["head"])
+            for i in inner_h:
+                rest = (back_head @ np.append(self.skin.to_tool(target[i]), 1.0))[:3]
+                v = rest - self.drawn.middle
+                r = np.linalg.norm(v) or 1e-9
+                least = self.drawn.at(self.drawn.head, v) + HOOD_LEAST
+                if r < least and target[i][2] > 0.006:
+                    target[i] = self.from_tool((self.skin.M["head"] @ np.append(self.drawn.middle + v * (least / r), 1.0))[:3])
+            soft = capset | shut_hood
+            if sked:
+                for i in inner_h:
+                    target[i] = H.held_in_sked(H.in_sked(list(target[i]), self.body))
         if sked:
             for i in inner:
                 target[i] = H.held_in_sked(H.in_sked(list(target[i]), self.body))
@@ -656,6 +912,8 @@ class Fit:
                     g = -g
                 target[i] = target[i] - g * SHADOW_IN
             smoothed = set()
+            if self.visual is not None:
+                self.into_visual(target, lv["faces"], {i for ids in together.values() for i in ids})
         # opened: the hood ends in a straight hem under his chin (hpmk_opened.HOOD_ENDS). Its faces that come to lie
         # wholly below that are left out; corners of the others that are below it are brought up to the hem.
         below = np.zeros(n, bool)
@@ -693,6 +951,10 @@ class Fit:
                 w = [(bone, v / total) for bone, v in w if v / total >= 0.03]
                 total = sum(v for _, v in w)
                 w = [(bone, v / total) for bone, v in w]
+            w = in_bytes(w)
+            M_ = sum(v * self.skin.M[bone] for bone, v in w)
+            if abs(np.linalg.det(M_[:3, :3])) < 0.3:
+                w = [(max(w, key=lambda bw: bw[1])[0], 1.0)]      # (as Skin.back carries it back: so bound)
             inv = self.skin.back(w)
             back.append(inv)
             new[i] = H.to_file((inv @ np.append(tool[i], 1.0))[:3])
@@ -708,9 +970,9 @@ class Fit:
                 if hood[i] > 0.5 or folded[i]:
                     turn[i] = None
                 else:
-                    o = self.laid(x[i], y[i], d[i], facing[i])
-                    jx = (self.laid(x[i] + e, y[i], d[i], facing[i]) - o) / e
-                    jy = (self.laid(x[i], y[i] + e, d[i], facing[i]) - o) / e
+                    o = self.laid(x[i], y[i], d[i], facing[i], pocket=pocket[i], rounded=True)
+                    jx = (self.laid(x[i] + e, y[i], d[i], facing[i], pocket=pocket[i], rounded=True) - o) / e
+                    jy = (self.laid(x[i], y[i] + e, d[i], facing[i], pocket=pocket[i], rounded=True) - o) / e
                     jd = np.cross(jx, jy)
                     jx, jy, jd = (v / (np.linalg.norm(v) or 1.0) for v in (jx, jy, jd))
                     # drawn (across, along, forward) -> scan axes -> the pose's -> back to rest -> the file's
@@ -728,14 +990,28 @@ class Fit:
         # photographs show no blue at the hood, and with the lining's picture the turned-in hem round his face
         # was a bright blue ring (seen in game).
         lined = [0]
+        # (B410) The parts of the level that are closed (every edge between two faces): the elastic ring round his
+        # face is one. Given "an inside" as well, its second skin crossed the first wherever a four-cornered face
+        # was not flat (the corners taken the other way round split it along its other diagonal) and showed as
+        # slivers of the wrong side round the face.
+        shut = set()
+        for ids in parts(lv)[1:]:
+            if len(ids) < len(lv["pts"]) // 4 and tube(lv, ids):
+                shut |= set(ids)
+
+        def turned_over(corners):
+            """A face's corners the other way round, split along the same diagonal (the first corner kept)."""
+            return [corners[0]] + corners[:0:-1]
 
         def inside_of(corners, tex, mat):
             if lv["res"] >= 1000 or not tex.lower().endswith(b"hpmk_out_co.paa"):
                 return
             if not all(hood[v[0]] > 0.5 or own_hood[v[0]] for v in corners):
                 return
+            if all(v[0] in shut for v in corners):
+                return                        # (B410) a closed tube, the ring round his face: it has no inside to see
             rev = []
-            for point, normal, u, v in corners[::-1]:
+            for point, normal, u, v in turned_over(corners):
                 nrm.append(tuple(-c for c in nrm[normal]))
                 rev.append([point, len(nrm) - 1, u, v])
             faces.append([rev, lv["faces"][0][1], tex, mat])
@@ -744,13 +1020,60 @@ class Fit:
         turned_round = 0
         done = {}
         faces = []
+
+        # (B410) The hood is lit as its rounded surface lies. The drawn hood is lit face by face (its normals at a
+        # point 45 degrees apart on the average): drawn in to his head every crumple showed as a hard crease. A
+        # corner's normal is the mean of the faces round it (as they lie in the pose, where they are seen, each
+        # the way round it ends up) that turn less than HOOD_FOLD from its own face, so that a fold of the cloth
+        # stays a fold, carried back to the rest position; a little of the drawn one's turn is kept (HOOD_DRAWN).
+        # (The file keeps normals pointing in. Worked out in the rest position, faces the binding turns over there
+        # were lit from behind in the pose: dark patches.)
+        def final_turn(vs):
+            q = P[[v[0] for v in vs]]
+            return bool(cap) and all(v[0] in cap for v in vs) and np.cross(q[1] - q[0], q[2] - q[0]) @ (q.mean(axis=0) - middle) > 0
+
+        def face_normal(ids):
+            # as the face lies in the pose (where it is seen), in the pose's working axes, pointing in
+            q = tool[ids]
+            return -sum(np.cross(q[k] - q[0], q[k + 1] - q[0]) for k in range(1, len(ids) - 1))
+
+        fan = {}
+        if soft:
+            for vs, fl, tex, mat in lv["faces"]:
+                ids = [v[0] for v in vs]
+                if not all(i in soft for i in ids):
+                    continue
+                c = face_normal(ids) * (-1.0 if final_turn(vs) else 1.0)
+                if np.linalg.norm(c) < 1e-12:
+                    continue
+                for i in ids:
+                    fan.setdefault(i, []).append(c)
+        fold_cos = math.cos(math.radians(HOOD_FOLD))
+
+        def soft_normal(point, drawn_file, own):
+            """A normal of the hood at a corner of a face (own: that face's corners, the way round it ends up)."""
+            t = np.asarray(drawn_file, float)
+            t = t / (np.linalg.norm(t) or 1.0)
+            f = face_normal([v[0] for v in own])
+            if point not in fan or np.linalg.norm(f) < 1e-12:
+                return tuple(t)
+            f = f / np.linalg.norm(f)
+            g = sum(c for c in fan[point] if c @ f > fold_cos * np.linalg.norm(c))
+            g = g / np.linalg.norm(g) if np.linalg.norm(g) > 1e-12 else f
+            g = np.array(H.to_file(back[point][:3, :3] @ g))          # carried back to the rest position
+            g = g / (np.linalg.norm(g) or 1.0)
+            if t @ g < 0:
+                t = -t
+            t = g * (1 - HOOD_DRAWN) + t * HOOD_DRAWN
+            return tuple(t / (np.linalg.norm(t) or 1.0))
+
         for vs, fl, tex, mat in lv["faces"]:
             if cap and all(v[0] in cap for v in vs):
                 q = P[[v[0] for v in vs]]
                 if np.cross(q[1] - q[0], q[2] - q[0]) @ (q.mean(axis=0) - middle) > 0:
                     fixed = []
-                    for point, normal, u, v in vs[::-1]:
-                        nrm.append(tuple(-c for c in lv["nrm"][normal]))
+                    for point, normal, u, v in turned_over(vs):
+                        nrm.append(soft_normal(point, -np.asarray(lv["nrm"][normal]), turned_over(vs)))
                         fixed.append([point, len(nrm) - 1, u, v])
                     faces.append([fixed, fl, tex, mat])
                     inside_of(fixed, tex, mat)
@@ -763,6 +1086,10 @@ class Fit:
             out = []
             for point, normal, u, v in vs:
                 key = (point, normal)
+                if point in soft and point in fan:
+                    out.append([point, len(nrm), u, v])          # (a corner of its own: see soft_normal)
+                    nrm.append(soft_normal(point, np.asarray(lv["nrm"][normal]), vs))
+                    continue
                 if key not in done:
                     m = turned(point)
                     if m is None:
@@ -828,6 +1155,10 @@ class Fit:
         marked = {name: np.concatenate([np.frombuffer(data, "u1", n_drawn), np.zeros(n - n_drawn, "u1")])
                   for name, data in lv["tags"] if not name.startswith("#") and name not in ("pelvis", "head", "neck1")}
         edges = {name: np.frombuffer(data, "<u4").reshape(-1, 2) for name, data in lv["tags"] if name == "#SharpEdges#"}
+        if soft:
+            # (B410) no edge of the rounded hood is marked sharp (2232 of them were: every crumple a hard crease)
+            keep_edge = lambda pairs: pairs[~np.array([a in soft and b in soft for a, b in pairs.tolist()], bool).reshape(-1)] if len(pairs) else pairs
+            edges = {name: keep_edge(pairs) for name, pairs in edges.items()}
         if together:
             first = {i: ids[0] for ids in together.values() for i in ids}
             kept_faces = []
@@ -862,6 +1193,7 @@ class Fit:
             if lv["res"] == self.source[0]["res"]:
                 print("   %d of %d points and %d of %d normals left out as unused" % (n - used.sum(), n, len(nrm) - used_n.sum(), len(nrm)))
             new, target, flags, nrm = new[used], target[used], flags[used], nrm[used_n]
+            hood, own_hood = hood[used], own_hood[used]
             n = len(new)
         tags = []
         for bone, by_point in weights.items():
@@ -884,7 +1216,83 @@ class Fit:
                 data = edges[name].astype("<u4").tobytes()
             tags.append((name, data))
         tags.append(("#EndOfFile#", b""))
+        if lv["res"] == self.source[0]["res"]:
+            self.visual = (target.copy(), [[v[0] for v in vs] for vs, fl, tex, mat in faces], (hood < 0.5) & ~own_hood)
         return dict(pts=new, flags=flags, nrm=nrm, faces=faces, tags=tags, res=lv["res"]), target
+
+    def into_visual(self, target, faces, fixed):
+        """(B410) The level that casts the shadow (target: as laid, scan axes) is brought inside the finest level's
+        surface (self.visual, laid just before) at the head end, SHADOW_FIT: wherever a sample of its faces stands
+        less than SHADOW_IN inside that surface, the corners of the face are moved in along the surface's normal.
+        Its faces are kept, so it stays closed. (Laid on its own, its coarse faces stood up to 3.7 cm out of the
+        rounded cloth on his shoulders beside the hood: crisp dark patches on the lit cloth, seen in game.)"""
+        vt, vf, bag = self.visual
+        seen = set()
+        cloud, normals = [], []
+        for ids in vf:
+            if frozenset(ids) in seen:
+                continue
+            seen.add(frozenset(ids))
+            if not all(bag[i] for i in ids):
+                continue                      # (the bag's cloth: the hood is shaded as a whole round his head)
+            q = vt[ids]
+            for k in range(1, len(ids) - 1):
+                c = np.cross(q[k] - q[0], q[k + 1] - q[0])          # (in these axes: pointing out)
+                if np.linalg.norm(c) < 1e-12:
+                    continue
+                centre = (q[0] + q[k] + q[k + 1]) / 3
+                if centre[1] < SHADOW_FIT[0][0] - 0.1:
+                    continue
+                cloud.append(centre)
+                normals.append(c / np.linalg.norm(c))
+        cloud, normals = np.array(cloud), np.array(normals)
+        weight = np.array([H.step((p[1] - SHADOW_FIT[0][0]) / (SHADOW_FIT[0][1] - SHADOW_FIT[0][0])) for p in target])
+        grid = [(u, w) for u in np.linspace(0, 1, 6) for w in np.linspace(0, 1 - u, max(2, int(round(6 * (1 - u)))))]
+        moved = 0
+        start = target.copy()
+        for _ in range(SHADOW_FIT[2]):
+            push = np.zeros(len(target))
+            along = np.zeros((len(target), 3))
+            for vs, fl, tex, mat in faces:
+                ids = [v[0] for v in vs]
+                if all(weight[i] == 0 for i in ids):
+                    continue
+                for k in range(1, len(ids) - 1):
+                    t = (ids[0], ids[k], ids[k + 1])
+                    a, b, c = target[t[0]], target[t[1]], target[t[2]]
+                    for u, w in grid:
+                        p = a + (b - a) * u + (c - a) * w
+                        d = np.linalg.norm(cloud - p, axis=1)
+                        near = np.argsort(d)[:4]
+                        if d[near[0]] > SHADOW_FIT[1] or cloud[near[0]][2] < 0.03:
+                            continue          # (under him, inside his head, on the ground: no lit cloth there)
+                        n = normals[near].mean(axis=0)
+                        n = n / (np.linalg.norm(n) or 1.0)
+                        out = float(np.mean([(p - cloud[j]) @ normals[j] for j in near]))
+                        need = out + SHADOW_IN
+                        if need <= 0:
+                            continue
+                        for corner, share in zip(t, (1 - u - w, u, w)):
+                            if share > 0.05 and need * share > push[corner]:
+                                push[corner] = need * share
+                                along[corner] = n
+            go = np.nonzero((push > 0) & (weight > 0))[0]
+            go = [i for i in go if i not in fixed]
+            if not go:
+                break
+            for i in go:
+                # (across and up only, and no further than SHADOW_FIT[4] in all: moved along the cloth's normals as
+                # they are, corners of it crept along him, the shadow of his chest 35 cm down to his belly)
+                n_ = np.array([along[i][0], 0.0, along[i][2]])
+                n_ = n_ / (np.linalg.norm(n_) or 1.0)
+                moved_to = target[i] - n_ * push[i] * weight[i] * SHADOW_FIT[3]
+                off = moved_to - start[i]
+                if np.linalg.norm(off) > SHADOW_FIT[4]:
+                    moved_to = start[i] + off * (SHADOW_FIT[4] / np.linalg.norm(off))
+                target[i] = moved_to
+            moved += len(go)
+        if moved:
+            print("   shadow: %d moves of its corners into the cloth at the head end" % moved)
 
 
 def preview(path, lv, target):

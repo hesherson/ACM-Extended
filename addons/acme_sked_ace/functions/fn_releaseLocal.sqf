@@ -18,6 +18,8 @@ if (alive _patient) then {
             _anim = "ACM_LyingState";
         };
     };
+    // (one wrapped in the HPMK stays in the one wrapped pose: any other pulls the shell out of shape)
+    if ((_patient getVariable ["ACME_hpmk_state", ""]) in ["wrapped", "exposed"]) then {_anim = "ACME_Litter_Side";};
     [_patient, _anim, 2] call ace_common_fnc_doAnimation;
 };
 // (a casualty who is still wrapped in the HPMK-I stays undressed: his gear comes back when the shell comes off,

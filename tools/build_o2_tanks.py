@@ -331,29 +331,25 @@ def build_valve(m, N, look, q):
           cap_uv=lambda a_, b_: hw_uv("chrome", 0.5 + a_ / 0.04, 0.25 + b_ / 0.04))
     prof = [(V_STEM[0], V_STEM[1]), (V_STEM[0], V_STEM[2])]
     rev(m, prof, N, Z, Y, max(8, rs // 2), hw, mat, uv=lambda i, f: hw_uv("chrome", f, 0.4 + 0.1 * i))
-    # the toggle handle: a hub on the stem and a flat lever, raised, towards the T-handle's side
+    # the toggle handle (B410: "improve the toggle handle in the top of the O2 tank to look more realistic", the
+    # user's photo of 2026-11-28; before, a flat tapering bar on a hub): a hub on the stem with a fork, a cross pin
+    # through it, and on the pin a turned, polished lever: a short barrel between the fork's cheeks, a waist, and a
+    # long swelling grip with a rounded end, 6 cm long, out to the T-handle's side and raised 20 degrees
     hub0, hub1 = 0.0695, 0.0795
     prof = [(0.0, hub0), (0.0068, hub0), (0.0078, hub0 + 0.001), (0.0078, hub1 - 0.001), (0.0068, hub1), (0.0, hub1)]
     rev(m, prof, N, Z, Y, rs, hw, mat, uv=lambda i, f: hw_uv("chrome", f, 0.6 + 0.05 * i))
-    rev(m, [(0.0022, hub1 + 0.0002), (0.0, hub1 + 0.0002)], N, Z, Y, 8, DARK, smooth=False)        # its set screw
-    d = unit(X * math.cos(math.radians(24)) + Z * math.sin(math.radians(24)) + Y * 0.22)
-    side = unit(np.cross(d, Z))
-    upv = np.cross(side, d)
-    base = N + Z * ((hub0 + hub1) / 2)
-    n = max(4, int(10 * q))
-    lever = []
-    for k in range(n + 1):
-        t = k / n
-        lever.append((0.004 + 0.046 * t, 0.0064 - 0.0020 * t))
-    # an outline: out along one edge, round the tip, back along the other
-    tipc, tipr = lever[-1][0], lever[-1][1]
-    outline = [(s_, w_) for s_, w_ in lever]
-    for a_ in np.linspace(math.pi / 2, -math.pi / 2, max(4, int(8 * q)) + 1)[1:-1]:
-        outline.append((tipc + tipr * math.cos(a_), tipr * math.sin(a_)))
-    outline += [(s_, -w_) for s_, w_ in lever[::-1]]
-    prism(m, outline, base, d, side, upv, -0.0024, 0.0024, hw, mat,
-          side_uv=lambda k, fa, fh: hw_uv("chrome", 0.3 + 0.02 * (k % 20) + 0.02 * fa, 0.8 + 0.1 * fh),
-          cap_uv=lambda a_, b_: hw_uv("chrome", 0.05 + a_ / 0.056, 0.5 + b_ / 0.056))
+    pivot = N + Z * (hub1 + 0.0060)
+    for y0, y1 in ((0.0066, 0.0088), (-0.0088, -0.0066)):
+        prism(m, rounded_rect(-0.0058, 0.0058, hub1 - 0.0006, hub1 + 0.0122, 0.0034, max(2, int(4 * q))), N, X, Z, Y, y0, y1, hw, mat,
+              side_uv=lambda k, fa, fh: hw_uv("chrome", 0.3 + 0.02 * (k % 20) + 0.02 * fa, 0.8 + 0.1 * fh),
+              cap_uv=lambda a_, b_: hw_uv("chrome", 0.5 + 8 * a_, 0.5 + 8 * (b_ - 0.085)), smooth=False)
+    rod(m, pivot - Y * 0.0100, pivot + Y * 0.0100, 0.0024, max(8, rs // 2), hw, mat, lambda fu, fv: hw_uv("bar", fu, 0.2 + 0.6 * fv),
+        round_end=0.0008)
+    d = unit(X * math.cos(math.radians(20)) + Z * math.sin(math.radians(20)))
+    lever = [(0.0, -0.0068), (0.0050, -0.0068), (0.0060, -0.0056), (0.0060, 0.0058), (0.0050, 0.0082), (0.0039, 0.0125),
+             (0.0037, 0.0170), (0.0041, 0.0230), (0.0052, 0.0320), (0.0064, 0.0410), (0.0071, 0.0470), (0.0072, 0.0505),
+             (0.0067, 0.0545), (0.0054, 0.0578), (0.0032, 0.0600), (0.0, 0.0608)]
+    rev(m, lever, pivot, d, Y, max(10, rs), hw, mat, uv=lambda i, f: hw_uv("chrome", 0.05 + 0.9 * f, 0.05 + 0.9 * (lever[i][1] + 0.0068) / 0.0676))
 
 
 def build_regulator(m, P, look, q):

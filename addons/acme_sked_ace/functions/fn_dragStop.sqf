@@ -50,10 +50,13 @@ if (_state isNotEqualTo []) then {
                 ["acme_drag_setDown", [_body, getPosWorld _body, _dir, _up], _body] call CBA_fnc_targetEvent;
             };
         };
-        // a casualty who still lies in the drag's own pose goes back to an ordinary one
+        // a casualty who still lies in the drag's own pose goes back to an ordinary one (one wrapped in the HPMK:
+        // to the one wrapped pose, never to another; he is not put in the drag's pose at all, see fn_dragLocal.sqf)
         if (_body isEqualTo _target && {_body isKindOf "CAManBase"} && {alive _body}
             && {(toLowerANSI animationState _body) in ["acme_drag_rest", "acme_drag_limp"]}) then {
-            [_body, ["AmovPpneMstpSnonWnonDnon", "unconscious"] select (_body getVariable ["ACE_isUnconscious", false]), 2] call ace_common_fnc_doAnimation;
+            private _back = ["AmovPpneMstpSnonWnonDnon", "unconscious"] select (_body getVariable ["ACE_isUnconscious", false]);
+            if ((_body getVariable ["ACME_hpmk_state", ""]) in ["wrapped", "exposed"]) then {_back = "ACME_Litter_Side";};
+            [_body, _back, 2] call ace_common_fnc_doAnimation;
         };
         if (_body isNotEqualTo _target) then {
             // a dead body was dragged as ACE's clone of it: the body is put where the clone lies

@@ -243,13 +243,16 @@ def skin_maps(tank, seed):
     corner = (~base) & (h_row < G.BASE_CORNER)
     yy = np.arange(H)[:, None]
 
-    # ---- brushed aluminium
-    st = streaks(rng, (H, W), 1.3, 500) * 0.65 + streaks(rng, (H, W), 3.5, 140) * 0.35
+    # ---- smooth satin aluminium (B410: "the entire silver part on the oxygen tank should look smoother without all
+    # the vertical streaks going down the tank. keep the wear marks but get rid of the streaks", 2026-11-28; before,
+    # brushing along the tank was painted 7.5 % strong and raised). Only a soft unevenness and the metal's fine grain
+    # are left; the stains, scratches, rub bands and scuffs below are as they were.
+    st = streaks(rng, (H, W), 1.3, 500) * 0.65 + streaks(rng, (H, W), 3.5, 140) * 0.35    # (kept: the same wear as before)
     lowf = band(rng, (H, W), 70, 700)
     fine = band(rng, (H, W), 1.0, 5)
-    grey = ALU * (1 + 0.075 * st + 0.028 * lowf + 0.02 * fine)
-    height = 0.18 * st
-    spec = np.full((H, W), 0.42, np.float32) + 0.04 * st
+    grey = ALU * (1 + 0.022 * lowf + 0.012 * fine)
+    height = 0.0 * st
+    spec = np.full((H, W), 0.42, np.float32)
     gloss = np.full((H, W), 0.46, np.float32)
 
     # ---- the wall's life: stains, scratches, the bands where it rubs in its rack and bag

@@ -310,6 +310,66 @@ switch (_what) do {
                 _medic setDir _dir;
                 if (_s >= 1) then {_args set [9, [0]];};
             };
+            // B410 ("the character is not aligned as well as it used to be when giving breaths ... sometimes the animation
+            // will be misaligned a little with where the bag is", 2026-11-28). At the head (kneeling or prone) he was
+            // put where the mask was when his way there ended, and then never again. A casualty still being turned
+            // face up then (a start from close by takes 0.4 s, the turn over a second), or whose head settled
+            // afterwards, left the mask and bag a few cm off his hands for the whole session. Now, while he bags, the
+            // mask is looked at four times a second: once it has lain still for 0.3 s and he is more than 12 mm or
+            // 2 degrees off where it calls for him, he is moved there, eased, at 10 cm/s (attached for the move:
+            // ACME_fnc_poseFreeWatch lets him go again after it). args 11: [from, to, start, time, dir from, dir to]
+            // while moving, else [when to look next]; args 12: [the mask's place on the casualty, since when].
+            if (!_side && {_phase in ["in", "hold", "loop"]}) then {
+                private _fit = _args param [11, []];
+                if ((count _fit) == 6) then {
+                    _fit params ["_from", "_to", "_t1", "_time", "_d0", "_d1"];
+                    private _s = ((_now - _t1) / _time) min 1;
+                    private _k = _s * _s * (3 - 2 * _s);
+                    if ((attachedTo _medic) isEqualTo _anchor) then {
+                        _medic attachTo [_anchor, vectorLinearConversion [0, 1, _k, _from, _to, true]];
+                        _medic setDir (_d0 + _k * (_d1 - _d0));
+                    } else {_s = 1;};
+                    if (_s >= 1) then {_args set [11, [_now + 0.75]];};
+                } else {
+                    if (_now >= (_fit param [0, 0])) then {
+                        _args set [11, [_now + 0.25]];
+                        private _e = (missionNamespace getVariable ["ACME_bvmVisuals", createHashMap]) getOrDefault [hashValue _patient, []];
+                        private _mask = _e param [1, objNull];
+                        private _awOff = 0;
+                        if (isNull _mask) then {_mask = _e param [2, objNull]; _awOff = 0.013;};
+                        private _hd = _patient modelToWorldVisualWorld (_patient selectionPosition "head");
+                        private _pv = _patient modelToWorldVisualWorld (_patient selectionPosition "pelvis");
+                        private _axis = _hd vectorDiff _pv;
+                        _axis set [2, 0];
+                        if (!isNull _mask && {(vectorMagnitude _axis) >= 0.2}) then {
+                            _axis = vectorNormalized _axis;
+                            private _rel = _anchor worldToModelVisual (ASLToAGL getPosASLVisual _mask);
+                            private _last = _args param [12, []];
+                            if (_last isEqualTo [] || {((_last select 0) distance _rel) > 0.003}) then {
+                                _args set [12, [_rel, _now]];
+                            } else {
+                                if ((_now - (_last select 1)) >= 0.3) then {
+                                    private _here = getPosASLVisual _medic;
+                                    private _w = (getPosASLVisual _mask) vectorAdd (_axis vectorMultiply (_awOff + ([HEAD_D, PRONE_D] select ("PRONE" in _base))));
+                                    _w set [2, _here select 2];
+                                    private _off = _w distance2D _here;
+                                    private _turn = (((((_axis select 0) * -1) atan2 ((_axis select 1) * -1)) - (getDir _medic)) mod 360 + 540) mod 360 - 180;
+                                    if ((_off > 0.012 || {(abs _turn) > 2}) && {_off < 0.3} && {(abs _turn) < 40}) then {
+                                        [_medic] call ACME_fnc_poseReattach;
+                                        if ((attachedTo _medic) isEqualTo _anchor) then {
+                                            private _from = _anchor worldToModel (ASLToAGL getPosASL _medic);
+                                            private _to = _anchor worldToModel (ASLToAGL _w);
+                                            _to set [2, _from select 2];
+                                            private _d0 = (getDir _medic) - (getDir _anchor);
+                                            _args set [11, [_from, _to, _now, ((_off / 0.10) max ((abs _turn) / 40)) max 0.35, _d0, _d0 + _turn]];
+                                        };
+                                    };
+                                };
+                            };
+                        };
+                    };
+                };
+            };
             switch (_phase) do {
                 case "slide": {
                     _slide params ["_fromM", "_fromDir", "_toM", "_toDir", "_t1", "_t2", "_patient", "_axis", "_dist",

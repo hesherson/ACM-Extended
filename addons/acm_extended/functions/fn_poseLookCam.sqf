@@ -24,6 +24,7 @@
 // his hands are right under his face and too close to show well, so he starts looking over the casualty instead)
 #define LOOK_START_PITCH_CPR -30
 #define LOOK_START_PITCH_BVM -55
+#define LOOK_BVM_OVER 9
 // First person: the camera is this far along the line of sight from his eye point. His own head is drawn (a script
 // camera cannot leave it out as the game's first person does), bent over the casualty with helmet and goggles on
 // it; seen in pictures 2026-11-28, at 0.14 m they filled the top of the view when he looked down, at 0.25 m the
@@ -94,6 +95,8 @@ if (isNull _cam) then {
     _cam camCommit 0;
     ACME_lookCam = _cam;
     ACME_lookYaw = 0;
+    ACME_lookAimBase = "";
+    ACME_lookFwd = LOOK_EYE_FWD;
     ACME_lookPitch = [LOOK_START_PITCH_BVM, LOOK_START_PITCH_CPR] select ((_anim select [0, 8]) == "acme_cpr");
     ACME_lookPivot = _eye;
     ACME_lookViewKey = (inputAction "personView") > 0;
@@ -113,6 +116,43 @@ private _yaw = (missionNamespace getVariable ["ACME_lookYaw", 0]) + _k * _aimX;
 private _pitch = (missionNamespace getVariable ["ACME_lookPitch", LOOK_START_PITCH_BVM]) + _k * _aimY;
 private _test = missionNamespace getVariable ["ACME_lookTest", []];
 if (_test isNotEqualTo []) then {_yaw = _test select 0; _pitch = _test select 1;};
+// B410 ("before ... the BVM would be visible and easy to see", 2026-11-28): giving breaths, the view began 55 degrees
+// down from wherever his eyes were when the camera was made, which is the casualty's chest once he leans over the
+// face: the mask and bag lay under the screen's lower edge (seen in a test frame). Now, each time his hands have
+// come to the bag in a pose (kneeling, prone, from beside: ACME_bvmPose's base), the view is turned once to the
+// mask, LOOK_BVM_OVER degrees over it so that the face, the bag and the chest are all in it. After that it is his.
+if (!_third) then {
+    private _bp = _medic getVariable ["ACME_bvmPose", []];
+    if (_bp isNotEqualTo [] && {((_bp select 3) select 3) in ["hold", "loop"]} && {(_bp select 1) isNotEqualTo (missionNamespace getVariable ["ACME_lookAimBase", ""])}) then {
+        private _e = (missionNamespace getVariable ["ACME_bvmVisuals", createHashMap]) getOrDefault [hashValue (_bp select 0), []];
+        private _mask = _e param [1, objNull];
+        if (isNull _mask) then {_mask = _e param [2, objNull];};
+        if (!isNull _mask) then {
+            ACME_lookAimBase = _bp select 1;
+            // The camera stands a little along its own view from his eye point (LOOK_EYE_FWD, clear of his own
+            // face). Leaning over the mask his eyes are nearer to it than that (lying prone, nearly on it), so for
+            // this pose it stands less far: 0.45 of the way to the mask, 10 cm at least (ACME_lookFwd). And the angle
+            // is found for where the camera then is, by trying each degree: from the eye point alone the mask came
+            // out under the screen's edge, and by rounds of correction, lying prone, the view ended in the sky
+            // (both seen in game).
+            private _m = getPosASLVisual _mask;
+            private _to = _m vectorDiff _eye;
+            ACME_lookFwd = ((0.45 * (vectorMagnitude _to)) max 0.10) min LOOK_EYE_FWD;
+            private _flat = sqrt (((_to select 0) ^ 2) + ((_to select 1) ^ 2));
+            _yaw = if (_flat < 0.1) then {0} else {((((_to select 0) atan2 (_to select 1)) - (getDirVisual _medic)) mod 360 + 540) mod 360 - 180};
+            private _h = (getDirVisual _medic) + _yaw;
+            private _best = 1e9;
+            for "_p" from LOOK_PITCH_MIN to 30 do {
+                private _d = [(sin _h) * (cos _p), (cos _h) * (cos _p), sin _p];
+                private _v = _m vectorDiff (_eye vectorAdd (_d vectorMultiply ACME_lookFwd));
+                if ((_v vectorDotProduct _d) > 0.05) then {
+                    private _off = abs (_p - (((_v select 2) atan2 (sqrt (((_v select 0) ^ 2) + ((_v select 1) ^ 2)))) + LOOK_BVM_OVER));
+                    if (_off < _best) then {_best = _off; _pitch = _p;};
+                };
+            };
+        };
+    };
+};
 // (a head turns so far; from behind him, in third person, all the way round)
 if (_third) then {_yaw = ((_yaw + 540) mod 360) - 180;} else {_yaw = (_yaw max (-LOOK_YAW_MAX)) min LOOK_YAW_MAX;};
 _pitch = (_pitch max LOOK_PITCH_MIN) min ([LOOK_PITCH_MAX, LOOK_THIRD_PITCH_MAX] select _third);
@@ -140,7 +180,7 @@ if (_third) then {
     private _ground = (getTerrainHeightASL _pos) + 0.2;
     if ((_pos select 2) < _ground) then {_pos set [2, _ground];};
 } else {
-    _pos = _pivot vectorAdd [0, 0, LOOK_EYE_UP] vectorAdd (_dir vectorMultiply LOOK_EYE_FWD);
+    _pos = _pivot vectorAdd [0, 0, LOOK_EYE_UP] vectorAdd (_dir vectorMultiply (missionNamespace getVariable ["ACME_lookFwd", LOOK_EYE_FWD]));
 };
 _cam setPosASL _pos;
 _cam setVectorDirAndUp [_dir, _up];

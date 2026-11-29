@@ -206,6 +206,9 @@ if (_dpSamePatient) then {
     // The provider's breathing pose and what everyone sees of the bag, mask and oxygen (B398).
     // (no breath is scheduled: each one comes from a click, "breath" below)
     [_medic, _patient, "start", serverTime + 1e6, _useOxygen] call ACME_fnc_bvmPose;
+    // his watch comes up, to time the breaths by ("i want the watch to automatically pull up when we are giving
+    // breaths", 2026-11-28); it goes when the bagging ends (On cancel, and ACME_fnc_bvmWatch's own look-out)
+    [true] call ACME_fnc_bvmWatch;
 
     if (GVAR(BVMActive)) then {
         [_patient, "activity", LSTRING(BVM_ActionLog_Start), [[_medic, false, true] call ACEFUNC(common,getName)]] call ACEFUNC(medical_treatment,addToLog);
@@ -225,6 +228,7 @@ if (_dpSamePatient) then {
 }, { // On cancel
     params ["_medic", "_patient", "_bodyPart", "_extraArgs"];
     _extraArgs params ["_useOxygen", "_portableOxygen"];
+    [false] call ACME_fnc_bvmWatch;
 
     private _epoch = _extraArgs param [2, -1];
     private _swapToCPR = missionNamespace getVariable [QGVAR(SwapToCPR), false];

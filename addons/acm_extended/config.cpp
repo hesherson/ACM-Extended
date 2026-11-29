@@ -2342,6 +2342,7 @@ class CfgFunctions {
             class ivStandStagedVisual {};
             class bvmPose {};
             class bvmVisualTick {};
+            class bvmWatch {};
             class bvmTubeDraw {};
             class registerBvmVisualRuntime {};
             class persistModuleInit {};
