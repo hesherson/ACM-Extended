@@ -10,10 +10,17 @@ private _held   = uiNamespace getVariable ["ACME_IV_Held", "none"];
 private _gauge  = uiNamespace getVariable ["ACME_IV_Gauge", 16];
 private _bandOn = uiNamespace getVariable ["ACME_IV_BandOn", false];
 
+private _kits = [_medic] call ACME_fnc_ivStartKitStock;
+private _kitItems = createHashMap;
+{
+    {_kitItems set [_x, 1 + (_kitItems getOrDefault [_x, 0])];} forEach (_x select 1);
+} forEach _kits;
+private _kitLabel = _dlg displayCtrl 86529;
+_kitLabel ctrlSetText (if (_kits isEqualTo []) then {""} else {format ["IV kits x%1", count _kits]});
 private _count = {
     params ["_item"];
     if (isNull _medic) exitWith {0};
-    [_medic, _item] call ACME_fnc_itemCount
+    ([_medic, _item, false] call ACME_fnc_itemCount) + (_kitItems getOrDefault [_item, 0])
 };
 private _nBand = ["ACME_NARBOA"] call _count;
 private _n14   = ["ACME_IV_14g"]  call _count;

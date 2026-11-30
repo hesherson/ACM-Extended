@@ -157,6 +157,8 @@ class equipmentUsbMenu {};
 class equipmentLinkRequest {};
 class equipmentMonitorTick {};
 class equipmentCableAnchor {};
+class equipmentCablePatientRoute {};
+class equipmentCuffFrame {};
 class equipmentCableSpecs {};
 class equipmentCablePose {};
 class equipmentCableVisualTick {};

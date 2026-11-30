@@ -227,6 +227,9 @@ private _step = _slotH + _lblH + _gap;
 private _colX = _szX + (_szW * 0.961) - _slotW;
 
 // the band slot, row 0.
+private _kitLabel = _display displayCtrl 86529;
+_kitLabel ctrlSetPosition [_colX, _colY - _szH * 0.030, _szW * 0.10, _szH * 0.025];
+_kitLabel ctrlCommit 0;
 private _bandY = _colY;
 (_display displayCtrl 86530) ctrlSetPosition [_colX, _bandY, _slotW, _slotH]; (_display displayCtrl 86530) ctrlCommit 0;
 (_display displayCtrl 86531) ctrlSetPosition [_colX + _slotW*0.10, _bandY + _slotH*0.10, _slotW*0.80, _slotH*0.80]; (_display displayCtrl 86531) ctrlCommit 0;

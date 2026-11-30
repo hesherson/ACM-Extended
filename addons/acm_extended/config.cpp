@@ -4984,7 +4984,7 @@ class ACME_IVMinigame_Dialog {
         // transparent click buttons sit on top of each box, and the display handler also hit-tests their rects as a
         // fallback.
         class IV_SlotHdr: IV_Title {
-            idc = -1;
+            idc = 86529;
             style = 0;
             x = "safezoneX + safezoneW * 0.880"; y = "safezoneY + safezoneH * 0.135";
             w = "safezoneW * 0.10"; h = "safezoneH * 0.03";

@@ -50,7 +50,7 @@
         if (_medic isEqualTo ACE_player && {
             (missionNamespace getVariable ["ACM_core_ContinuousAction_Active", false])
             || {!isNull _patient && {[_patient] call ACM_core_fnc_cprActive}}
-            || {!isNull _patient && {[_patient] call ACM_core_fnc_bvmActive}}
+            || {!isNull _patient && {[_patient, false] call ACM_core_fnc_bvmActive}}
         }) exitWith {};
 
         private _classKey = toLowerANSI _classname;
@@ -110,7 +110,7 @@
                     if (_m isEqualTo ACE_player && {
                         (missionNamespace getVariable ["ACM_core_ContinuousAction_Active", false])
                         || {[_p] call ACM_core_fnc_cprActive}
-                        || {[_p] call ACM_core_fnc_bvmActive}
+                        || {[_p, false] call ACM_core_fnc_bvmActive}
                     }) exitWith {};
                     private _observation = uiNamespace getVariable ["ACME_RespirationSession", []];
                     if ((_observation param [1, objNull]) isEqualTo _m) exitWith {};

@@ -11,7 +11,7 @@ private _addCargo = {
     {
         private _n = _amounts select _forEachIndex;
         _counts set [_x, (_counts getOrDefault [_x,0]) + _n];
-        if (_worn && {local _holder} && {alive _holder} && {_x find "ACME_IVStartKit_" == 0}) then {
+        if (_worn && {local _holder} && {alive _holder} && {toLowerANSI _x find "acme_ivstartkit_" == 0}) then {
             {
                 _kitCounts set [_x, (_kitCounts getOrDefault [_x,0]) + _n];
             } forEach getArray (configFile >> "CfgWeapons" >> _x >> "ACME_ivStartKitContents");

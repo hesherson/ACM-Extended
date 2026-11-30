@@ -102,7 +102,7 @@ if (_stop != "") exitWith {
 // This includes chest-access preparation and head-position/provider choreography, not just an already-active
 // continuous action. DP remains clinically alive and resumes later; it never cancels or overwrites the maneuver.
 private _nativeCpr = [_patient] call ACM_core_fnc_cprActive;
-private _nativeBvm = [_patient] call ACM_core_fnc_bvmActive;
+private _nativeBvm = [_patient, false] call ACM_core_fnc_bvmActive;
 private _handoff = _medic getVariable ["ACME_chestAccessManeuverHandoff", []];
 private _providerHandoffActive = ((_handoff param [0, objNull, [objNull]]) isEqualTo _patient)
     && {(_handoff param [1, -1, [0]]) > CBA_missionTime};

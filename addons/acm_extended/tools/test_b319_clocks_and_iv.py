@@ -65,16 +65,19 @@ def kit_runtime(stock):
     for native, fixture in (
         ('uniformContainer _unit', '_unit'), ('vestContainer _unit', 'objNull'),
         ('backpackContainer _unit', 'objNull'), ('itemCargo _container', '(_container call _cargoFor)'),
-        ('_container canAdd _class', '(_class != _cannotFit)'),
+        ('itemCargo _destination', '(_destination call _cargoFor)'),
+        ('_x canAdd _class', '(_class != _cannotFit)'),
+        ('_destination canAdd _class', '(_class != _cannotFit)'),
         ('_container addItemCargoGlobal [_kit, -1]', '[_container, _kit, -1] call _adjust'),
-        ('_container addItemCargoGlobal [_class, 1]', '[_container, _class, 1] call _adjust'),
-        ('_container addItemCargoGlobal [_x, -1]', '[_container, _x, -1] call _adjust'),
+        ('_destination addItemCargoGlobal [_class, 1]', '[_destination, _class, 1] call _adjust'),
+        ('(_x select 0) addItemCargoGlobal [_x select 1, -1]', '[_x select 0, _x select 1, -1] call _adjust'),
         ('_container addItemCargoGlobal [_kit, 1]', '[_container, _kit, 1] call _adjust'),
     ):
         assert native in unpack
         unpack = unpack.replace(native, fixture)
     stock_check = adapt(read('ivStartKitStock')).replace('local _unit', '(!(_unit isEqualTo _remote))')
-    stock_check = stock_check.replace('alive _unit', 'true').replace('items _unit', '(_unit call _cargoFor)')
+    stock_check = stock_check.replace('alive _unit', 'true').replace('uniformContainer _unit', '_unit').replace('vestContainer _unit','objNull').replace('backpackContainer _unit','objNull')
+    stock_check = stock_check.replace('getItemCargo _x', '[(_x call _cargoFor), (_x call _cargoFor) apply {1}]')
     stock_check = stock_check.replace(lookup.format('_x'), '(_x call _recipeFor)')
     unpack = unpack.replace(lookup.format('_kit'), '(_kit call _recipeFor)')
     return supply_setup() + f'''

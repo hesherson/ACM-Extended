@@ -19,23 +19,28 @@ isNil {
                 private _kit = _cargo select _index;
                 // what this kit holds (catheters of its own gauge), less the item taken from it now
                 private _contents = +(getArray (configFile >> "CfgWeapons" >> _kit >> "ACME_ivStartKitContents"));
-                if (_consume) then {_contents deleteAt (_contents find _item);};
+                if (_consume) then {_contents deleteAt (_contents findIf {_x == _item});};
                 private _before = {_x == _kit} count _cargo;
                 _container addItemCargoGlobal [_kit, -1];
                 if (({_x == _kit} count (itemCargo _container)) == _before - 1) then {
                     private _added = [];
                     {
                         private _class = _x;
-                        if !(_container canAdd _class) exitWith {};
-                        private _count = {_x == _class} count (itemCargo _container);
-                        _container addItemCargoGlobal [_class, 1];
-                        if (({_x == _class} count (itemCargo _container)) != _count + 1) exitWith {};
-                        _added pushBack _class;
+                        private _destination = _container;
+                        if !(_destination canAdd _class) then {
+                            private _free = _containers findIf {!isNull _x && {_x canAdd _class}};
+                            _destination = if (_free < 0) then {objNull} else {_containers select _free};
+                        };
+                        if (isNull _destination) exitWith {};
+                        private _count = {_x == _class} count (itemCargo _destination);
+                        _destination addItemCargoGlobal [_class, 1];
+                        if (({_x == _class} count (itemCargo _destination)) != _count + 1) exitWith {};
+                        _added pushBack [_destination, _class];
                     } forEach _contents;
                     if (count _added == count _contents) then {
                         _source = _container;
                     } else {
-                        {_container addItemCargoGlobal [_x, -1];} forEach _added;
+                        {(_x select 0) addItemCargoGlobal [_x select 1, -1];} forEach _added;
                         _container addItemCargoGlobal [_kit, 1];
                     };
                 };

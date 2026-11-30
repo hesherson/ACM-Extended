@@ -13,7 +13,7 @@ params ["_medic", ["_patient", objNull]];
     || {_medic getVariable ["ACM_breathing_isUsingBVM", false]}
     || {missionNamespace getVariable ["ACM_core_ContinuousAction_Active", false]}
     || {!isNull _patient && {[_patient] call ACM_core_fnc_cprActive}}
-    || {!isNull _patient && {[_patient] call ACM_core_fnc_bvmActive}}
+    || {!isNull _patient && {[_patient, false] call ACM_core_fnc_bvmActive}}
     // Only ACE's own final bookkeeping receives the short entry grace. A new real controller never does.
     || {CBA_missionTime >= (_medic getVariable ["ACME_DP_PoseGraceUntil", 0])
         && {(_medic getVariable ["ace_medical_treatment_endInAnim", ""]) != ""}}

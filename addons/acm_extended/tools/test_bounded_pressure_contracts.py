@@ -44,7 +44,7 @@ def assert_nonexclusive_contract(start, regions):
     has(start, '_medic getVariable ["ACM_circulation_isPerformingCPR", false]')
     has(start, '_medic getVariable ["ACM_breathing_isUsingBVM", false]')
     has(start, '[_patient] call ACM_core_fnc_cprActive')
-    has(start, '[_patient] call ACM_core_fnc_bvmActive')
+    has(start, '[_patient, false] call ACM_core_fnc_bvmActive')
     has(start, 'if (_providerManeuver) exitWith')
     # Entry is now two-phase: start requests an owner-serialized site claim and only the accepted ACK selects
     # torso/self/limb activation. This prevents two clients from overwriting the same patient/body-part marker.
@@ -64,7 +64,7 @@ def assert_nonexclusive_contract(start, regions):
 
 def assert_compatible_work_contract(tick, hang, bp):
     has(tick, 'private _nativeCpr = [_patient] call ACM_core_fnc_cprActive;')
-    has(tick, 'private _nativeBvm = [_patient] call ACM_core_fnc_bvmActive;')
+    has(tick, 'private _nativeBvm = [_patient, false] call ACM_core_fnc_bvmActive;')
     has(tick, 'private _mustYieldClinical = _maneuverActive || {_manualPause} || {_chestPrep} || {_headProvider} || {_treatmentBusy};')
     has(tick, 'if (_mustYieldClinical) exitWith')
     # Higher-priority work must yield before the decorative pressure pose can run.

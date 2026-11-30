@@ -5,7 +5,7 @@ and ClaimAck are the actual source. This cannot certify real transport or poses.
 """
 import re
 import pytest
-from test_menu_death_lifecycle import adapt, execute, read
+from test_menu_death_lifecycle import ROOT, adapt, execute, read
 
 
 def network_source(name, source=None):
@@ -235,4 +235,17 @@ def test_owner_reconcile_preserves_pending_claim_until_actual_timeout(patient_ow
         CBA_missionTime = 16; _networkTime = 1006;
         [_patient] call _reconcile;
         [(_patient getVariable ["ACME_DP_claim_leftarm",[]]) isEqualTo [],"expired unanswered reservation survived reconciliation"] call _check;
+    ''')
+
+@pytest.mark.parametrize("manual", [False, True])
+def test_pressure_with_unfinished_iv_distinguishes_manual_from_mechanical_ventilation(manual):
+    helper = (ROOT / "addons/core/functions/fnc_bvmActive.sqf").read_text().split('params ["_patient"', 1)[1]
+    helper = ('params ["_patient"' + helper).replace("QEGVAR(breathing,BVM_provider)", '"ACM_breathing_BVM_provider"')
+    execute(setup() + 'ACM_core_fnc_bvmActive = {' + helper.replace("alive _provider", "(_provider isNotEqualTo objNull)") + '};' + f'''
+        _patient setVariable ["ACM_breathing_BVM_provider", {"_medic" if manual else "_patient"}];
+        _patient setVariable ["ACM_circulation_IV_Placement", [[0,0,0],[0,0,0],[1,0,0],[0,0,0],[0,0,0],[0,0,0]]];
+        [[_patient] call ACM_core_fnc_bvmActive, "ventilation state lost"] call _check;
+        private _accepted = [_medic,_patient,"leftleg"] call ACME_fnc_directPressureStart;
+        [_accepted isEqualTo {str(not manual).lower()}, "wrong pressure admission"] call _check;
+        if (_accepted) then {{call _deliver; call _deliver; [count _started == 1, "claim did not activate"] call _check}};
     ''')

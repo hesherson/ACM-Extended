@@ -291,14 +291,15 @@ def visual_setup():
       private _createHelper={_visualSpawns=_visualSpawns+1;parsingNamespace};
       private _createRope={_ropeSpawns=_ropeSpawns+1;if (_failRope) exitWith {objNull};parsingNamespace};
       ACME_fnc_equipmentCableSpecs={_visualSpecs};
+      ACME_fnc_equipmentCablePatientRoute={[[0.05,0,0],[]]};
       ACME_fnc_equipmentCableAnchor={params ["","","_patient"];if (isNil "_patient") then {+_fromPoint} else {+_toPoint}};
-    '''+'ACME_fnc_equipmentCableVisualTick={'+convert(s)+'};'
+    '''+'ACME_fnc_equipmentCableVisualTick={'+convert(s)+'}; private _connectCable = {call ACME_fnc_equipmentCableVisualTick; call ACME_fnc_equipmentCableVisualTick;};'
 
 
 def test_visual_worker_caps_local_rope_objects_and_reuses_stationary_anchors():
     execute(visual_setup()+'''
       for "_i" from 1 to 30 do {_visualSpecs pushBack [str _i,_patient,true];};
-      call ACME_fnc_equipmentCableVisualTick;
+      call _connectCable;
       [_visualSpawns==32 && {_ropeSpawns==16} && {count (missionNamespace getVariable "ACME_eqCableCache")==16},"local rope budget exceeded"] call _check;
       [(_ropeInputs select 0 select 7) == "ACME_TempusCable" && {(_ropeInputs select 0 select 8)==40}
           && {((_ropeInputs select 0) select 4) > 1.55},"cable thickness, segment count or slack regressed"] call _check;
@@ -314,11 +315,11 @@ def test_visual_worker_caps_local_rope_objects_and_reuses_stationary_anchors():
 def test_visual_allocation_failure_backs_off_then_recovers_without_extending_timer():
     execute(visual_setup()+'''
       _visualSpecs=[["ecg",_patient,true]];_failRope=true;
-      call ACME_fnc_equipmentCableVisualTick;
+      call _connectCable;
       [_visualSpawns==2 && {_deletes==2},"failed allocation leaked helpers"] call _check;
       _clock=11;call ACME_fnc_equipmentCableVisualTick;
       [_visualSpawns==2 && {(missionNamespace getVariable "ACME_eqCableRetryAt")==12},"backoff retried early or perpetually extended"] call _check;
-      _clock=12.1;_failRope=false;call ACME_fnc_equipmentCableVisualTick;
+      _clock=12.1;_failRope=false;call _connectCable;
       [_visualSpawns==4 && {count (missionNamespace getVariable "ACME_eqCableCache")==1},"visuals could not recover after failure"] call _check;
     ''')
 
@@ -326,7 +327,7 @@ def test_visual_allocation_failure_backs_off_then_recovers_without_extending_tim
 @pytest.mark.parametrize('change',['_visualSpecs=[];','_hidden=true;','_visualDevices=[];_clock=11;'])
 def test_visual_cleanup_on_disconnect_hidden_device_or_camera_scan_change(change):
     execute(visual_setup()+'''
-      _visualSpecs=[["ecg",_patient,true]];call ACME_fnc_equipmentCableVisualTick;
+      _visualSpecs=[["ecg",_patient,true]];call _connectCable;
     '''+change+'''
       call ACME_fnc_equipmentCableVisualTick;
       [_deletes==2 && {_ropeDeletes==1} && {count (missionNamespace getVariable "ACME_eqCableCache")==0},"retired hose leaked rope or helpers"] call _check;
@@ -536,12 +537,12 @@ def test_mounted_inventory_pickup_releases_mount_and_grants_exactly_once():
 
 def test_tiny_idle_cable_motion_does_not_reposition_rope_anchors():
     execute(visual_setup()+'''
-      _visualSpecs=[["ecg",_patient,true]];call ACME_fnc_equipmentCableVisualTick;
+      _visualSpecs=[["ecg",_patient,true]];call _connectCable;
       private _count=_moves;
       _toPoint=_toPoint vectorAdd [0.001,0,0];call ACME_fnc_equipmentCableVisualTick;
       [_moves==_count,"submillimetre idle motion retransformed all cable segments"] call _check;
       _toPoint=_toPoint vectorAdd [0.020,0,0];call ACME_fnc_equipmentCableVisualTick;
-      [_moves==_count+1,"visible endpoint motion did not update existing segments"] call _check;
+      [_moves==_count,"bone-following endpoint was reattached during motion"] call _check;
       [_visualSpawns==2,"endpoint motion recreated cable objects"] call _check;
     ''')
 

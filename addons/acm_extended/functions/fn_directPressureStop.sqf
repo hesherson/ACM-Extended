@@ -25,7 +25,7 @@ private _otherManeuver = (missionNamespace getVariable ["ACM_core_ContinuousActi
     || {_medic getVariable ["ACM_circulation_isPerformingCPR", false]}
     || {_medic getVariable ["ACM_breathing_isUsingBVM", false]}
     || {!isNull _patient && {[_patient] call ACM_core_fnc_cprActive}}
-    || {!isNull _patient && {[_patient] call ACM_core_fnc_bvmActive}};
+    || {!isNull _patient && {[_patient, false] call ACM_core_fnc_bvmActive}};
 // An already dispatched DP cancel can arrive after CPR/BVM has taken over. It no longer owns hints, stance or pose.
 if (!_wasActive && {_pending isEqualTo []} && {_otherManeuver}) exitWith {};
 

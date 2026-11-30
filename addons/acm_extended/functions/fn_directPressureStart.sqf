@@ -11,7 +11,7 @@ private _providerManeuver = (missionNamespace getVariable ["ACM_core_ContinuousA
     || {_medic getVariable ["ACM_circulation_isPerformingCPR", false]}
     || {_medic getVariable ["ACM_breathing_isUsingBVM", false]}
     || {[_patient] call ACM_core_fnc_cprActive}
-    || {[_patient] call ACM_core_fnc_bvmActive};
+    || {[_patient, false] call ACM_core_fnc_bvmActive};
 if (_providerManeuver) exitWith {
     ["Another active maneuver is already in progress.", 2, _medic] call ace_common_fnc_displayTextStructured;
     false
