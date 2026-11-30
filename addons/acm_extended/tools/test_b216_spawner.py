@@ -156,6 +156,7 @@ def apply_setup():
         private _calls = [];
         private _goggles = "";
         private _state = [1,1,0.25,0,0,0,1,1,1];
+        ACM_mission_fnc_trainingPatientLieDown = {_calls pushBack ["lying",_this];};
         ACM_mission_fnc_spawnCustomPatient = {_calls pushBack ["custom",_this];};
         ACM_airway_fnc_setAirwayState = {_calls pushBack ["airway",_this];};
         ACM_breathing_fnc_setChestInjuryState = {_calls pushBack ["chest",_this];};
@@ -269,7 +270,7 @@ def test_new_precise_airway_case_is_not_reapplied_by_legacy_delayed_callback():
     ''')
 
 
-@pytest.mark.parametrize('case,unconscious', [('abrasions','false'),('fracture','false'),('airway','true')])
+@pytest.mark.parametrize('case,unconscious', [('abrasions','false'),('fracture','false'),('tbi_moderate','true'),('airway','true')])
 def test_low_acuity_cases_do_not_force_unconsciousness(case,unconscious):
     execute(apply_setup() + f'''
         [_patient,["{case}"] call ACM_mission_fnc_patientPreset,missionNamespace] call _apply;
@@ -287,3 +288,47 @@ def test_blufor_and_civilian_both_retain_junctional_caps_before_wounds():
     assert resolved < s.index('call ACEFUNC(medical,addDamageToUnit)')
     assert 'ACME_trainingSpawnFinalize' in s
     assert '_cap = 1;' in (ROOT/'addons/acm_extended/functions/fn_junctionalRollSpawn.sqf').read_text()
+
+@pytest.mark.parametrize('case,down', [('fracture', True), ('simple_ptx', True), ('blast_mild', True),
+                                     ('burn_partial', True), ('ocular_bilateral', True),
+                                     ('abrasions', False), ('tbi_moderate', False), ('hemorrhage', False)])
+def test_named_case_repeats_initial_posture(case, down):
+    execute(apply_setup() + f'''
+        for "_i" from 1 to 2 do {{
+            _patient setVariable ["ACM_mission_PresetApplied",false];
+            _calls = [];
+            [_patient,["{case}"] call ACM_mission_fnc_patientPreset,missionNamespace] call _apply;
+            [({{(_x select 0) == "lying"}} count _calls) == {int(down)}, "incorrect initial posture"] call _check;
+        }};
+    ''')
+
+
+@pytest.mark.parametrize('awake,stable', [(True, True), (False, True), (True, False)])
+def test_lying_posture_respects_live_clinical_state(awake, stable):
+    execute(f'''
+        private _lying = false;
+        private _anim = "";
+        ACM_core_fnc_canWake = {{{str(stable).lower()}}};
+        ACM_core_fnc_setLyingState = {{_lying = _this select 1;}};
+        CBA_fnc_globalEvent = {{_anim = (_this select 1) select 1;}};
+        _patient setVariable ["ACE_isUnconscious",{str(not awake).lower()}];
+        private _result = [_patient] call {{{compiled('trainingPatientLieDown')}}};
+        [_result isEqualTo {str(awake and stable).lower()} && {{_lying isEqualTo _result}}
+            && {{(_anim == "ACM_LyingState") isEqualTo _result}}, "lying state bypassed clinical decision"] call _check;
+    ''')
+
+
+def test_saved_zone_and_all_spawn_paths_use_the_reference_position():
+    mission = ROOT / 'addons/mission'
+    layout = (mission/'ACM_TestZone.VR/mission.sqm').read_text(encoding='utf-8')
+    assert 'sourceName = "ACME_TestZone";' in layout
+    assert '[this, zone1, true] call ACM_mission_fnc_initTrainingComputer;' in layout and 'name = "zone1";' in layout
+    assert 'PATHTOF(ACM_TestZone.VR)' in (mission/'RscDisplayMain.hpp').read_text(encoding='utf-8')
+    for src in (layout, (mission/'ACM_TestZone.VR/defaultLoadout.sqf').read_text()):
+        assert 'ACM_AmmoniaInhalant' not in src and 'ACM_OxygenTank_425' not in src
+    for spawner in ('generatePatient', 'spawnCustomPatient'):
+        src = source(spawner)
+        creates = [line for line in src.splitlines() if ' createUnit ' in line]
+        assert creates and all('ASLToATL _spawnASL, [], 0, "CAN_COLLIDE"' in line for line in creates)
+        assert 'call FUNC(trainingSpawnSpot)' in src and '_patient setPosASL _spawnASL;' in src and '_patient setDir getDir _location;' in src
+    assert '[_object, _location, _initiator, _patientSeverity' in source('generatePatients')

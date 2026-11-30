@@ -1,26 +1,31 @@
 /*
  * Can this rescuer drag this thing or this casualty behind them (ACME drag)?
  * The rescuer: on foot, awake, hands free (not dragging already, not on a litter handle).
- * The target: on the ground, not attached to anything, not claimed by anyone. A person has to be dead or not
- * awake, and not strapped into a litter (drag the litter). A thing must not be heavier than the setting, and
+ * The target: on the ground, not attached to anything, not claimed by anyone. A person has to be down or dead, and not strapped into a litter (drag the litter). A thing must not be heavier than the setting, and
  * a litter must not have anybody on its handles.
  * Arguments: 0: rescuer, 1: target. Returns: bool.
  */
 params ["_unit", "_target"];
-alive _unit && {!isNull _target} && {_target isNotEqualTo _unit}
+alive _unit && {!isNull _target} && {simulationEnabled _target} && {_target isNotEqualTo _unit}
 && {isNull objectParent _unit} && {!(_unit getVariable ["ACE_isUnconscious", false])}
 && {isNull (_unit getVariable ["acme_drag_target", objNull])}
 && {!(_unit getVariable ["ace_dragging_isDragging", false])} && {!(_unit getVariable ["ace_dragging_isCarrying", false])}
 && {isNull (_unit getVariable ["acme_sked_bearing", objNull])}
+&& {isNull (_unit getVariable ["acme_carry_litter", objNull])}
 && {isNull objectParent _target} && {isNull attachedTo _target}
 && {isNull (_target getVariable ["acme_drag_by", objNull])}
 && {isNull (_target getVariable ["ace_common_owner", objNull])}
 && {!(_target getVariable ["acme_talon_busy", false])}
 && {
     if (_target isKindOf "CAManBase") then {
-        isNull (_target getVariable ["acme_sked_litter", objNull])
+        [_unit,_target] call acme_sked_fnc_dragEquipment
+        // A living ragdoll still falls independently of its attachment.
+        && {!alive _target || {isAwake _target}}
+        && {isNull (_target getVariable ["acme_sked_litter", objNull])}
         && {!(_target getVariable ["acme_sked_stowed", false])}
-        && {!alive _target || {!(lifeState _target in ["HEALTHY", "INJURED"])}}
+        && {[_target] call acme_sked_fnc_dragCasualtyDown}
+        && {isNil "ACM_breathing_fnc_bvmSessionValid" || {!([_target getVariable ["ACM_breathing_BVM_Medic",objNull],_target] call ACM_breathing_fnc_bvmSessionValid)}}
+        && {isNil "ACM_circulation_fnc_cprSessionValid" || {!([_target getVariable ["ACM_circulation_CPR_Medic",objNull],_target] call ACM_circulation_fnc_cprSessionValid)}}
     } else {
         alive _target
         // A medical chest only while it is shut: open, its drawer unit, lid and hidden cargo are separate
@@ -40,15 +45,6 @@ alive _unit && {!isNull _target} && {_target isNotEqualTo _unit}
         && {!(_target getVariable ["acme_sked_lifted", false])}
         && {(crew _target) isEqualTo []}
         && {(getMass _target) <= (missionNamespace getVariable ["acme_drag_maxMass", 1500])}
-        // a litter that is taken by its handles (the Talon) is taken at its head end: he has to stand there
-        && {
-            getNumber (configOf _target >> "acmeDragLift") <= 0 || {
-                private _handles = (getArray (configOf _target >> "acmeLitterHandles")) apply {_target modelToWorld (_target selectionPosition [_x, "Memory"])};
-                count _handles < 4 || {
-                    (_unit distance2D (((_handles select 0) vectorAdd (_handles select 1)) vectorMultiply 0.5))
-                        < ((_unit distance2D (((_handles select 2) vectorAdd (_handles select 3)) vectorMultiply 0.5)) min 2.2)
-                }
-            }
-        }
+        && {getNumber (configOf _target >> "acmeDragLift") <= 0 || {_unit distance2D _target <= 2.5}}
     }
 }

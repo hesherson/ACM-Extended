@@ -288,7 +288,7 @@ def test_native_button_tab_focus_keeps_visible_frame_and_no_treatment_action():
             _button setVariable ["ACME_txRoundHover",false];
     ''' + '[_button]call ' + focus + ';call _skin;private _focused=_profile;[_button]call ' + blur + ';call _skin;private _blurred=_profile;' + r'''
             private _expected=if(_idc==86142)then{["selected","button"]}else{["tab_selected","tab"]};
-            [_focused==(_expected select 0)&&{_blurred==(_expected select 1)}&&{_refreshes==2},"native focus/blur lost its visible rounded frame or repeated refresh"]call _check;
+            [_focused==(_expected select 0)&&{_blurred==(_expected select 1)}&&{_refreshes==0},"native focus/blur lost its visible rounded frame or repeated refresh"]call _check;
             [_treatments==0,"focus/blur activated a treatment instead of presentation"]call _check;
             if(_idc!=86142)then{
                 _button setVariable ["ACME_txTabSelected",true];

@@ -79,8 +79,9 @@ class B20NarcBox(unittest.TestCase):
         self.assertIn('use ACM-like direct plunger motion',comp)
     def test_stock_list_updates_when_inventory_changes(self):
         s=read('functions/fn_skUiTick.sqf')
-        self.assertIn('ACME_SK_NextStockRefresh',s)
-        self.assertIn('ACME_fnc_skMedicationSync',s)
+        self.assertIn('ACME_SK_NextRefresh',s)
+        self.assertIn('call ACME_fnc_skListRefresh',s)
+        self.assertIn('call ACME_fnc_skMedicationSync',read('functions/fn_skListRefresh.sqf'))
         # Do not maintain a second differently-ordered membership comparator.
         self.assertNotIn('_presentStock isEqualTo _wantedStock',s)
     def test_save_button_is_original_label(self):

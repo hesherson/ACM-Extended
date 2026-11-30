@@ -17,7 +17,7 @@ if (!hasInterface && {!local _patient}) exitWith {false};
 private _observerSession = _patient getVariable ["ACME_seizure_observerSession", []];
 
 if (!_active) exitWith {
-    if (_session isEqualTo [] && {alive _patient} && {isNull objectParent _patient}
+    if (_session isEqualTo [] && {alive _patient} && {!([_patient] call ACME_fnc_seizureTransportPose)}
         && {!(_patient getVariable ["ACME_roc_paralyzed",false])}) exitWith {false};
     if (_session isNotEqualTo []) then {
         private _retired = +(_patient getVariable ["ACME_seizure_observerRetired",[]]);
@@ -62,7 +62,7 @@ if (_patient getVariable ["ACME_roc_paralyzed", false]) exitWith {
 };
 
 // Never render seizure body motion in a vehicle. Physiology remains active and the owner restarts visuals after exit.
-if (!isNull objectParent _patient) exitWith {
+if ([_patient] call ACME_fnc_seizureTransportPose) exitWith {
     if (((toLowerANSI (gestureState _patient)) find "acme_seizurespasm") == 0) then {
         _patient switchGesture "GestureEmpty";
     };

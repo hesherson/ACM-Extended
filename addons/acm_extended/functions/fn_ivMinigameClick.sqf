@@ -212,11 +212,9 @@ switch (_held) do {
         private _patient = uiNamespace getVariable ["ACME_IV_Patient", objNull];
         if (isNull _patient || {_patient getVariable ["ACME_persistenceFrozen", false]}) exitWith {};
         private _band = "ACME_NARBOA";
-        private _available = ([_medic, _patient, _band, false] call ACME_fnc_treatmentSupplyCount) > 0;
+        private _available = ([_medic, _band, false] call ACME_fnc_itemCount) > 0;
         if (!_available) then {
-            {
-                if (!isNull ([_x, _band, false] call ACME_fnc_ivStartKitUnpack)) exitWith {_available = true;};
-            } forEach ([_medic, _patient] call ACME_fnc_treatmentSupplyOrder);
+            _available = !isNull ([_medic, _band, false] call ACME_fnc_ivStartKitUnpack);
         };
         if (!_available) exitWith {
             ["No NAR BOA constricting band available.", 2, _medic] call ace_common_fnc_displayTextStructured;

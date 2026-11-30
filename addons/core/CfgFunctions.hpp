@@ -13,6 +13,9 @@ class CfgFunctions {
     class overwrite_ace_common {
         tag = "ace_common";
         class ace_common {
+            class isAwake {
+                file = QPATHTOF(overrides\fnc_isAwake.sqf);
+            };
             class displayTextStructured {
                 file = QPATHTOF(overrides\fnc_displayTextStructured.sqf);
             };

@@ -17,6 +17,8 @@ def contact_code(name):
         ('objectParent _medic', '(_medic getVariable ["fixtureParent",objNull])'),
         ('objectParent _patient', '(_patient getVariable ["fixtureParent",objNull])'),
         ('_medic distance _patient', '((_medic getVariable "fixturePosition") vectorDistance (_patient getVariable "fixturePosition"))'),
+        ('_medic modelToWorldVisualWorld [0,0,0]', '(_medic getVariable ["fixtureVisual",_medic getVariable "fixturePosition"])'),
+        ('_patient modelToWorldVisualWorld [0,0,0]', '(_patient getVariable ["fixtureVisual",_patient getVariable "fixturePosition"])'),
         ('attachedTo _patient', '(_patient getVariable ["fixtureAttachedTo",objNull])'),
         ('typeOf _helper', '(_helper getVariable ["fixtureClass",""])'),
         ('getPosASL _helper', '(_helper getVariable "fixturePosition")'),
@@ -70,6 +72,19 @@ def test_direct_native_vehicle_seating_retains_exact_ace_contract(range_limit):
         [[_medic,_patient,{range_limit}] call ACME_fnc_patientInteractionContact,"native same-seat carrier contract changed"] call _check;
         [count _rays==0 && {{count _positions==0}},"direct native seats queried or changed geometry"] call _check;
     ''')
+
+
+def test_attached_litter_and_passenger_share_a_sampling_frame_in_flight():
+    execute(setup() + r"""
+        _medic setVariable ["fixtureParent",_air];
+        _patient setVariable ["fixtureAttachedTo",_air];
+        _medic setVariable ["fixturePosition",[0,0,0]];
+        _patient setVariable ["fixturePosition",[0,3.10,0]];
+        _patient setVariable ["fixtureVisual",[0,2.83,0]];
+        [[_medic,_patient] call ACME_fnc_patientInteractionContact,"aircraft motion broke valid reach"] call _check;
+        _patient setVariable ["fixtureVisual",[0,3.10,0]];
+        [!([_medic,_patient] call ACME_fnc_patientInteractionContact),"distant litter accepted"] call _check;
+    """)
 
 
 def test_distinct_adjacent_static_helper_seats_share_actual_air_but_not_whole_airframe_reach():

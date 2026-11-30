@@ -10,6 +10,11 @@ from test_menu_death_lifecycle import adapt, execute, read
 
 
 def setup(server=False, local=False, interface=True, owner=0, client=11, session_owner=11):
+    held = read("seizureTransportPose").replace("objectParent _patient", "_parent")
+    # Namespace stand-ins can store variables but are not Arma objects in SQF-VM.
+    held = re.sub(r'!isNull (\(_patient getVariable \[.*?\]\))', r'(\1 isNotEqualTo objNull)', held)
+    held = re.sub(r'alive (\(_patient getVariable \[.*?\]\))', r'(\1 isNotEqualTo objNull)', held)
+    held = held.replace('alive _bagger', '(_bagger isNotEqualTo objNull)')
     source = read("seizureGestureSync")
     # Replace engine boundaries before the shared adapter's default locality.
     for old, new in {
@@ -34,7 +39,7 @@ def setup(server=False, local=False, interface=True, owner=0, client=11, session
         _patient setVariable ["ACME_seizure_motionSession", _validSession];
         _patient setVariable ["ACME_seizure_observerSession", []];
     ''' + 'ACME_fnc_clinicalEpoch = {' + adapt(read("clinicalEpoch")) + '};\n' + \
-        'private _sync = {' + adapt(source) + '};\n'
+        'ACME_fnc_seizureTransportPose = {' + adapt(held) + '}; private _sync = {' + adapt(source) + '};\n'
 
 
 @pytest.mark.parametrize("settings", [
@@ -72,6 +77,13 @@ def test_known_wrong_owner_or_non_rendering_machine_does_not_play(settings):
     '_patient setVariable ["ACME_clinicalEpoch", 8];',
     '_patient setVariable ["ACME_roc_paralyzed", true];',
     '_parent = missionNamespace;',
+    '_patient setVariable ["acme_drag_by",missionNamespace];',
+    '_patient setVariable ["acme_sked_litter",missionNamespace];',
+    '_patient setVariable ["ace_dragging_isDragged",true];',
+    '_patient setVariable ["ace_dragging_isCarried",true];',
+    '_patient setVariable ["ACM_circulation_CPR_Medic",missionNamespace];',
+    '_patient setVariable ["ace_medical_CPR_provider",missionNamespace];',
+    '_patient setVariable ["ACM_breathing_BVM_Medic",uiNamespace];',
 ])
 def test_remote_observer_retains_death_reset_paralysis_and_vehicle_guards(change):
     execute(setup() + change + r'''
@@ -95,4 +107,17 @@ def test_remote_stop_matches_session_without_owner_lookup():
         [count _played == 1, "stale stop cleared newer observer session"] call _check;
         [_patient, [7, 11, 3], "", false] call _sync;
         [_played isEqualTo ["ACME_SeizureSpasm0", "GestureEmpty"], "matching stop did not clear remote gesture"] call _check;
+    ''')
+
+
+def test_overlapping_resuscitation_holds_release_only_after_both_providers_finish():
+    execute(setup() + r'''
+        _patient setVariable ["ACM_circulation_CPR_Medic",missionNamespace];
+        _patient setVariable ["ACM_breathing_BVM_Medic",uiNamespace];
+        private _play = {[_patient,_validSession,"ACME_SeizureSpasm4",true] call _sync};
+        [!(call _play),"both holds allowed motion"] call _check;
+        _patient setVariable ["ACM_circulation_CPR_Medic",objNull];
+        [!(call _play),"ending CPR interrupted the remaining BVM hold"] call _check;
+        _patient setVariable ["ACM_breathing_BVM_Medic",objNull];
+        [call _play,"remaining active seizure could not resume"] call _check;
     ''')

@@ -11,17 +11,32 @@ class CfgPatches {
             "ACME_ModuleFullHealFacility",
             "ACME_ModuleElevationOverride"
         };
-        weapons[] = {};
+        weapons[] = {"ACME_TestZone_Talon"};
         requiredVersion = REQUIRED_VERSION;
         requiredAddons[] = {
             "A3_Characters_F",
             "cba_main",
             "ace_main",
             "ace_medical_treatment",
-            "ACM_main"
+            "ACM_main",
+            "acme_sked_ace"
         };
         author = AUTHOR;
         VERSION_CONFIG;
+    };
+};
+
+class CfgWeapons {
+    class ItemCore;
+    class InventoryItem_Base_F;
+    class ACME_TestZone_Talon: ItemCore {
+        scope = 1;
+        author = "mavis";
+        displayName = "Talon II (folded)";
+        descriptionShort = "Use Equipment in the self-interaction menu to place the folded litter.";
+        model = "\acme_talon\talon_folded.p3d";
+        picture = "\acme_sked\data\ui\icon_sked_ca.paa";
+        class ItemInfo: InventoryItem_Base_F {mass = 160;};
     };
 };
 
@@ -36,14 +51,9 @@ class CfgMissions {
         class ACM_TestZone
         {
             directory = "x\ACM\addons\mission\ACM_TestZone.VR";
-            overviewPicture = "x\ACM\addons\main\logo.paa";
+            author = "mavis";
+            overviewPicture = "\acm_extended\ui\ACME_logo.paa";
             overviewText = "#1 Malpractice Simulator™";
-        };
-        class ACME_Debugging
-        {
-            directory = QPATHTOF(ACME_Debugging.VR);
-            overviewPicture = "x\ACM\addons\main\logo.paa";
-            overviewText = "Repeatable medical and transport checks with a QA table and RPT logging.";
         };
     };
     class MPMissions
@@ -51,7 +61,8 @@ class CfgMissions {
         class ACM_TestZone
         {
             directory = "x\ACM\addons\mission\ACM_TestZone.VR";
-            overviewPicture = "x\ACM\addons\main\logo.paa";
+            author = "mavis";
+            overviewPicture = "\acm_extended\ui\ACME_logo.paa";
             overviewText = "#1 Malpractice Simulator™";
         };
     };

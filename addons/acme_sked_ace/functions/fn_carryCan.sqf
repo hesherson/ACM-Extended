@@ -12,7 +12,8 @@ alive _unit && {!isNull _litter} && {isNull objectParent _unit} && {!(_unit getV
 // machine knows: the server can hold a litter that hangs on another machine's rescuer a second or two behind.
 && {
     private _lead = _litter getVariable ["acme_drag_by", objNull];
-    !isNull _lead && {_lead isNotEqualTo _unit} && {_unit distance2D _lead < (_litter getVariable ["acme_carry_span", 3]) + 0.8}
+    !isNull _lead && {_lead isNotEqualTo _unit} && {simulationEnabled _litter}
+    && {_unit distance2D _lead > ((_litter getVariable ["acme_carry_span",3]) - 1.4)} && {_unit distance2D _lead < (_litter getVariable ["acme_carry_span", 3]) + 0.8}
 }
 && {isNull (_litter getVariable ["acme_carry_rear", objNull])}
 && {isNull (_unit getVariable ["acme_carry_litter", objNull])}

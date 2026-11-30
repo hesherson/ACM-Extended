@@ -1,4 +1,4 @@
-// Start a complete BI spasm directly on the gesture layer, independent of the underlying move graph.
+// Start an authored ACME seizure gesture directly on the gesture layer, independent of the underlying move graph.
 // Never substitute a shared absolute speed or change the patient's global animation-speed coefficient.
 params ["_patient",["_session",[]],["_afterHandoff",false]];
 if (isNull _patient || {!local _patient} || {!alive _patient}) exitWith {};
@@ -27,8 +27,8 @@ private _retry = {
     },[_patient,_session],0.35] call CBA_fnc_waitAndExecute;
 };
 // Physiology continues while another procedure or movement owns the casualty.
-if (!isNull objectParent _patient
-    || {_patient call ace_common_fnc_isBeingDragged}
+if ([_patient] call ACME_fnc_seizureTransportPose) exitWith {[_patient,false] call ACME_fnc_seizureMotion;};
+if (_patient call ace_common_fnc_isBeingDragged
     || {_patient call ace_common_fnc_isBeingCarried}
     || {[_patient] call ACM_core_fnc_cprActive}
     || {CBA_missionTime < (_patient getVariable ["ACME_CS_rollUntil",-1])}

@@ -61,7 +61,7 @@ def setup():
         ACME_fnc_a11yColor={[0.30,0.55,1,_this select 1]};
         private _airway=1; private _breathing=1; private _bagging=false;
         ACM_airway_fnc_getAirwayState={_airway}; ACM_breathing_fnc_getBreathingState={_breathing};
-        ACM_core_fnc_bvmActive={_bagging}; ACM_core_fnc_cprActive={false};
+        ACM_core_fnc_bvmActive={_bagging}; ACME_fnc_bvmVentilating={_bagging}; ACM_core_fnc_cprActive={false};
         ace_common_fnc_displayTextStructured={_reports pushBack _this;};
         ace_medical_treatment_fnc_addToLog={_logs pushBack _this;};
         ACME_fnc_reopenMedicalMenu={_reopened pushBack _this;};

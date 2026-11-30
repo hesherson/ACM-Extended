@@ -48,7 +48,20 @@ if (!isNil "ACME_fnc_flightContainmentBegin") then {
         [_unit] call ACME_fnc_flightContainmentStop;
     };
 };
+// Native incapacitation starts an independent PhysX fall even when switchMove reports the
+// correct pose. ACE has already set its clinical state and still runs its usual input/HUD effects.
+private _secured = if (_isUnconscious && {!isNil "acme_sked_fnc_securedPose"}) then {[_unit] call acme_sked_fnc_securedPose} else {""};
+if (_secured != "") exitWith {
+    if (lifeState _unit != "INCAPACITATED") then {_unit setVariable ["acme_sked_deferredFall", true, true];};
+    if (toLowerANSI animationState _unit != toLowerANSI _secured) then {
+        [_unit, _secured, 2, true] call ACEFUNC(common,doAnimation);
+    };
+};
+if (_unit getVariable ["acme_sked_deferredFall", false]) then {
+    _unit setVariable ["acme_sked_deferredFall", nil, true];
+};
 _unit setUnconscious _isUnconscious;
+if (!_isUnconscious && {!isNil "acme_sked_fnc_holdWake"} && {[_unit] call acme_sked_fnc_holdWake}) exitWith {};
 
 if (_isUnconscious) then {
     // eject from static weapon

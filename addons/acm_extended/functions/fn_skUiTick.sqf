@@ -83,11 +83,10 @@ if (_body) then {
                 private _chars = toArray (ctrlText (_d displayCtrl _x));
                 if ((_chars findIf {_x > 32}) >= 0) exitWith {_typed = true;};
             } forEach [84460,84461,84462];
-            if (_typed) then {
-                private _a = 0.60; // Steady acknowledgement; never pulse controls.
-                _done ctrlSetBackgroundColor (["success", _a] call ACME_fnc_a11yColor);
-            } else {
-                _done ctrlSetBackgroundColor [0.05,0.05,0.05,0.65];
+            private _color = if (_typed) then {["success", 0.60] call ACME_fnc_a11yColor} else {[0.05,0.05,0.05,0.65]};
+            if (_color isNotEqualTo (_done getVariable ["ACME_SK_DoneColor",[]])) then {
+                _done ctrlSetBackgroundColor _color;
+                _done setVariable ["ACME_SK_DoneColor",_color];
             };
         };
     } else {
@@ -141,14 +140,11 @@ if (_body) then {
     private _actionFocus = focusedCtrl _d;
     private _durationEditing = (uiNamespace getVariable ["ACME_SK_PushDurationEditing",false])
         || {!isNull _actionFocus && {(ctrlIDC _actionFocus) == 84831}};
-    if (!_durationEditing && {_now >= (_d getVariable ["ACME_SK_NextBodyAction",0])}) then {
+    if (!_durationEditing && {!(uiNamespace getVariable ["ACME_SK_TagEditMode",false])} && {_now >= (_d getVariable ["ACME_SK_NextBodyAction",0])}) then {
         _d setVariable ["ACME_SK_NextBodyAction",_now + 0.12];
         call ACME_fnc_skBodyActionRender;
     };
 };
-private _navColor = ["info", 0.52] call ACME_fnc_a11yColor;
-(_d displayCtrl 84153) ctrlSetBackgroundColor _navColor;
-(_d displayCtrl 84157) ctrlSetBackgroundColor _navColor;
 // Native access changes can show Push again; retain the Narc Box's Save action and view.
 (_d displayCtrl 84005) ctrlShow _infusion;
 (_d displayCtrl 84005) ctrlEnable _infusion;
@@ -156,7 +152,7 @@ private _navColor = ["info", 0.52] call ACME_fnc_a11yColor;
 (_d displayCtrl 84006) ctrlShow false;
 
 // Plain/native draw paths (not the compound PFH) stop at actual usable solution.
-if (_stage == "") then {
+if (!_body && {_stage == ""}) then {
     private _nativeList = _d displayCtrl 84006;
     private _sel = lbCurSel _nativeList;
     // Infusion prep can select the medication through ACME's visible row before ACM's hidden native listbox has
@@ -184,32 +180,14 @@ if (_stage == "") then {
     };
 };
 
-// Inventory can change while the box stays open. B41 delegates stock membership/order/identity to the same
-// authoritative row builder used by the visible overlay. Do not independently compare config-order medication
-// keys against the alphabetically sorted hidden list: that would make an unchanged list appear stale every 0.5 s
-// and repeatedly repaint/reset native selection state.
-if (!_durationEditOwnsFocus && {!_infusion} && {_now >= (_d getVariable ["ACME_SK_NextStockRefresh", 0])}) then {
-    _d setVariable ["ACME_SK_NextStockRefresh", _now + 0.5];
-    if !(uiNamespace getVariable ["ACME_SK_WasteMoving", false]) then {
-        [_d] call ACME_fnc_skMedicationSync;
-    };
-};
-
-// B25: no custom return resistance. ACM owns normal plunger feel in the plain/native path.
-
-if (!_durationEditOwnsFocus && {_now >= (_d getVariable ["ACME_SK_NextRefresh", 0])}) then {
+// The visible stock list also synchronizes the native selection list.
+if (!_body && {!_durationEditOwnsFocus} && {_now >= (_d getVariable ["ACME_SK_NextRefresh", 0])}) then {
     _d setVariable ["ACME_SK_NextRefresh", _now + 0.2];
     call ACME_fnc_skListRefresh;
 };
-// B48: stock text lives inside the native medication row. Refresh it often enough to follow the plunger
-// without rebuilding the list or disturbing selection.
-if (!_durationEditOwnsFocus && {_now >= (_d getVariable ["ACME_SK_NextMedStock", 0])}) then {
-    _d setVariable ["ACME_SK_NextMedStock", _now + 0.10];
-    [_d] call ACME_fnc_skMedicationStockRefresh;
-};
 // B405 L4: hotspots refresh at about 10 Hz in every Body Map state. skUpdateBody's own NextBody throttle is not set
 // while the body is hidden (tag editor), which used to run this full pass at the 25 Hz tick rate.
-if (_body && {_now >= (_d getVariable ["ACME_SK_NextHotspots", 0])}) then {
+if (_body && {!(uiNamespace getVariable ["ACME_SK_TagEditMode",false])} && {_now >= (_d getVariable ["ACME_SK_NextHotspots", 0])}) then {
     _d setVariable ["ACME_SK_NextHotspots", _now + 0.1];
     call ACME_fnc_skBuildHotspots;
 };
@@ -224,6 +202,7 @@ if (_body && {_now >= (_d getVariable ["ACME_SK_NextIdCheck", 0])} && {(uiNamesp
     };
 };
 
+if (_body) exitWith {};
 private _alpha = 0.35; // Selected stock stays visibly selected without flashing.
 {
     _x params ["_kind", "_nativeID", "_data", "_value", "_back", "_visible", ["_text1", controlNull], ["_text2", controlNull], ["_stock", controlNull], ["_countText", controlNull]];
@@ -255,26 +234,31 @@ private _alpha = 0.35; // Selected stock stays visibly selected without flashing
             _pv params ["_curMl", "_vials", "_total", ""];
             private _cnt = str (_vials max 0);
             while {count _cnt < 2} do {_cnt = "0" + _cnt;};
-            _stock ctrlSetText format ["%1 mL", _curMl toFixed 2];
-            if (!isNull _countText) then {_countText ctrlSetText ("x" + _cnt);};
-            private _font = safeZoneH / 44 * 0.68;
-            {
-                if (!isNull _x) then {
-                    _x ctrlSetFontHeight _font;
-                    private _w = (ctrlPosition _x) select 2;
-                    private _measured = ctrlTextWidth _x;
-                    if (_measured > _w) then {_x ctrlSetFontHeight (_font * (_w / _measured));};
-                    _x ctrlSetTextColor (if (_total > 0.000001 || {_reserved > 0.000001}) then {[0.86,0.90,0.93,1]} else {[0.50,0.50,0.50,1]});
-                };
-            } forEach [_stock, _countText];
+            private _amountText = format ["%1 mL", _curMl toFixed 2];
+            private _inStock = _total > 0.000001 || {_reserved > 0.000001};
+            private _stockPaint = [_amountText, _cnt, _inStock, (ctrlPosition _stock) select 2, safeZoneH];
+            if (_stockPaint isNotEqualTo (_stock getVariable ["ACME_SK_StockPaint", []])) then {
+                _stock setVariable ["ACME_SK_StockPaint", _stockPaint];
+                _stock ctrlSetText _amountText;
+                if (!isNull _countText) then {_countText ctrlSetText ("x" + _cnt);};
+                private _font = safeZoneH / 44 * 0.68;
+                {
+                    if (!isNull _x) then {
+                        _x ctrlSetFontHeight _font;
+                        private _w = (ctrlPosition _x) select 2;
+                        private _measured = ctrlTextWidth _x;
+                        if (_measured > _w) then {_x ctrlSetFontHeight (_font * (_w / _measured));};
+                        _x ctrlSetTextColor (if (_inStock) then {[0.86,0.90,0.93,1]} else {[0.50,0.50,0.50,1]});
+                    };
+                } forEach [_stock, _countText];
+            };
         };
     };
 
-    private _flash = _back getVariable ["ACME_SK_FlashAt", -1];
-    private _elapsed = _now - _flash;
-    private _red = _flash >= 0 && {_elapsed < 0.36}; // One steady rejection cue; no double flash.
-    // B54: darker resting rows so the section reads as one dark panel.
-    _back ctrlSetBackgroundColor (if (_red) then {[1,0.05,0.05,0.85]} else {if (_selected) then {[0.12,0.75,0.25,_alpha]} else {[0,0,0,0.30]}});
+    if ((_back getVariable ["ACME_SK_SelectedTint",-1]) isNotEqualTo _selected) then {
+        _back setVariable ["ACME_SK_SelectedTint",_selected];
+        _back ctrlSetBackgroundColor (if (_selected) then {[0.12,0.75,0.25,_alpha]} else {[0,0,0,0.30]});
+    };
 
     // Small selected-row indent only; it does not resize or move the list/group itself.
     private _wasVisual = _back getVariable ["ACME_SK_SelectedVisual", false];
@@ -293,7 +277,6 @@ private _alpha = 0.35; // Selected stock stays visibly selected without flashing
             };
         } forEach [_text1, _text2];
     };
-    if (_flash >= 0 && {_elapsed >= 0.36}) then {_back setVariable ["ACME_SK_FlashAt", -1];};
 } forEach (_d getVariable ["ACME_SK_PulseRows", []]);
 
 };

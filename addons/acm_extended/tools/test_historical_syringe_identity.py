@@ -19,6 +19,8 @@ def code(text):
     # Provider objects are namespace stand-ins; locality and public replication are engine boundaries.
     # VM typed-param fallback differs from Arma for a missing new carrier marker.
     text=text.replace('param [13,"",[""]]','param [13,""]')
+    # These synchronous calls share a single simulated engine frame.
+    text=text.replace('diag_frameNo', '1')
     text=text.replace('local _owner', 'true').replace('local _unit', 'true')
     text=text.replace('_owner setVariable ["ACME_narcStore", _store, _public]', '_owner setVariable ["ACME_narcStore", _store]')
     text=text.replace('findDisplay 84000','_drawDisplay')

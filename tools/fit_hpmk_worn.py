@@ -329,7 +329,7 @@ def blurred(grid, sigma):
 class Drawn:
     """What the fitting needs to know of the model as drawn (from its finest level)."""
 
-    def __init__(self, lv, body, skin):
+    def __init__(self, lv, body, skin, scan_head):
         x, y, d = lv["pts"][:, 0], lv["pts"][:, 1], -lv["pts"][:, 2]
         fwd = point_normals(lv)[:, 0]
         hood = selection(lv, "head") + selection(lv, "neck1")
@@ -365,7 +365,7 @@ class Drawn:
                     mx, mz = sum(q[0] for q in ring) / len(ring), sum(q[1] for q in ring) / len(ring)
                     for f, far in ((0.7, 0.008), (0.35, 0.016), (0.0, 0.02)):
                         cloud += [(mx + (qx - mx) * f, at + far, mz + (qz - mz) * f) for qx, qz in ring]
-        back = np.linalg.inv(skin.M["head"])
+        back = np.linalg.inv(scan_head)
         rest = np.array([(back @ np.append(skin.to_tool(p), 1.0))[:3] for p in cloud])
         self.middle = (rest.min(axis=0) + rest.max(axis=0)) / 2
         self.head = self.sphere(rest, np.max)
@@ -583,9 +583,15 @@ class Fit:
         self.opened = {}
         self.visual = None    # the finest level last laid (as laid, and its faces): for the shadow's (into_visual)
         self.why = None       # a place (across, along, up): level() says what the drawn points next to it are
-        self.drawn = Drawn(self.source[0], self.body, self.skin)
+        # The stored surface scan was captured with the original lying head transform.
+        # Fit cloth in that measured frame; the skinning pass below binds it to today's resting pose.
+        names, frames = H.poses.read_rtm(H.poses.SOURCE)
+        original = {name.lower(): frame for name, frame in zip(names, frames[0])}
+        self.scan_skin = H.Skin(self.body, H.poses.pose_side(original, flat=False))
+        self.scan_head = self.scan_skin.M["head"]
+        self.drawn = Drawn(self.source[0], self.body, self.skin, self.scan_head)
         # along him: the drawn model's rest position against how he lies
-        along = lambda bone: float(self.from_tool(self.skin.posed(bone, self.skin.piv[bone]))[1])
+        along = lambda bone: float(self.from_tool(self.scan_skin.posed(bone, self.skin.piv[bone]))[1])
         self.marks = [(END_DRAWN, H.FIRST - FOOT_END), (SOLES_DRAWN, H.FIRST), (0.0, along("pelvis")),
                       (float(self.skin.piv["neck"][2]), along("neck"))]
         print("   along him, drawn -> as he lies:", " ".join("%.3f->%.3f" % m for m in self.marks))
@@ -764,7 +770,7 @@ class Fit:
                         drawn_in = self.hood(rest, 0.12 + (CRUMPLE_KEPT - 0.12) * e, 0.014 + (HOOD_CLEAR - 0.014) * e)
                     else:
                         drawn_in = self.hood(rest)
-                    posed = self.from_tool((self.skin.M["head"] @ np.append(drawn_in, 1.0))[:3])
+                    posed = self.from_tool((self.scan_head @ np.append(drawn_in, 1.0))[:3])
                     # (The hood lies on what he lies on, not under it: sunk as the bag's bottom sheet is, its inside
                     # under his head was not there to see, and looking into the hood from above one saw the
                     # ground between his crown and its rim.)
@@ -874,14 +880,14 @@ class Fit:
                 for f in HOOD_SMOOTH[1:]:
                     mean = np.array([target[b].mean(axis=0) for b in nb_h]) if len(inner_h) else np.zeros((0, 3))
                     target[inner_h] = target[inner_h] + f * (mean - target[inner_h])
-            back_head = np.linalg.inv(self.skin.M["head"])
+            back_head = np.linalg.inv(self.scan_head)
             for i in inner_h:
                 rest = (back_head @ np.append(self.skin.to_tool(target[i]), 1.0))[:3]
                 v = rest - self.drawn.middle
                 r = np.linalg.norm(v) or 1e-9
                 least = self.drawn.at(self.drawn.head, v) + HOOD_LEAST
                 if r < least and target[i][2] > 0.006:
-                    target[i] = self.from_tool((self.skin.M["head"] @ np.append(self.drawn.middle + v * (least / r), 1.0))[:3])
+                    target[i] = self.from_tool((self.scan_head @ np.append(self.drawn.middle + v * (least / r), 1.0))[:3])
             soft = capset | shut_hood
             if sked:
                 for i in inner_h:
@@ -942,7 +948,7 @@ class Fit:
         back, weights = [], {}
         new = np.zeros((n, 3))
         for i in range(n):
-            w = self.skin.weights(tool[i])
+            w = self.scan_skin.weights(tool[i])
             with_head = 1.0 if own_hood[i] else H.step((y[i] - HOOD_FROM[0]) / (HOOD_FROM[1] - HOOD_FROM[0])) * hood[i]
             if with_head > 0.02:
                 w = [(bone, v * (1 - with_head)) for bone, v in w if bone != "head"] + [("head", with_head + sum(v for bone, v in w if bone == "head") * (1 - with_head))]

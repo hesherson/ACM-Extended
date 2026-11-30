@@ -3,10 +3,15 @@
  * give back the unsqueezed HPMK-I shell (dead or alive).
  * Arguments: 0: casualty.
  */
-params ["_patient", "_released", ["_gear", []]];
+params ["_patient", "_released", ["_gear", []], ["_getUp",false]];
 private _current = _patient getVariable ["acme_sked_litter", objNull];
 if (!local _patient || {!isNull _current && {_current isNotEqualTo _released}}) exitWith {};
 detach _patient;
+[_patient] call acme_sked_fnc_resumeFall;
+if (_patient getVariable ["acme_sked_diedSecured", false]) then {
+    _patient setVariable ["acme_sked_diedSecured", nil, true];
+    _patient awake true;
+};
 _patient setVariable ["acme_sked_loading", nil];
 if (alive _patient) then {
     private _unconscious = _patient getVariable ["ACE_isUnconscious", false];
@@ -30,3 +35,7 @@ if !((_patient getVariable ["ACME_hpmk_state", ""]) in ["wrapped", "exposed"]
 };
 [_patient, false] call acme_sked_fnc_hpmkSwap;
 ["ACME_headElev_transportUp", [_patient]] call CBA_fnc_localEvent;
+
+if (_getUp && {alive _patient} && {!(_patient getVariable ["ACE_isUnconscious",false])} && {isNull objectParent _patient}) then {
+    [_patient,true,_patient] call ACM_core_fnc_getUp;
+};

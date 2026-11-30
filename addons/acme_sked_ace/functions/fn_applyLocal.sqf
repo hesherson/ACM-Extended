@@ -3,6 +3,9 @@ params [["_unit", objNull, [objNull]], ["_action", "", [""]], ["_args", [], [[]]
 if (if (isRemoteExecuted) then {remoteExecutedOwner != 2} else {!isServer}) exitWith {};
 if (isNull _unit || {!local _unit} || {(_args param [0, objNull]) isNotEqualTo _unit}) exitWith {};
 switch (_action) do {
+    case "cotSeatGear": {
+        if (!isNull objectParent _unit && {!((_unit getVariable ["ACME_hpmk_state",""]) in ["wrapped","exposed"])}) then {[_unit] call acme_sked_fnc_gearShow;};
+    };
     case "attachLocal": {_args call acme_sked_fnc_attachLocal;};
     case "placeLocal": {_args call acme_sked_fnc_placeLocal;};
     case "dragLocal": {_args call acme_sked_fnc_dragLocal;};

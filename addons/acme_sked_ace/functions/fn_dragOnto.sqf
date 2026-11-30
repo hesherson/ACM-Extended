@@ -10,7 +10,7 @@
 params ["_unit", "_patient", ["_ace", false]];
 if !(missionNamespace getVariable ["acme_drag_onto", true]) exitWith {false};
 if (isNull _patient || {!(_patient isKindOf "CAManBase")} || {!alive _patient}
-    || {lifeState _patient in ["HEALTHY", "INJURED"] && {!(missionNamespace getVariable ["acme_sked_allowConscious", false])}}
+    || {lifeState _patient in ["HEALTHY", "INJURED"] && {!(_patient getVariable ["ACM_core_Lying_State",false])} && {!(missionNamespace getVariable ["acme_sked_allowConscious", false])}}
     || {!isNull (_patient getVariable ["acme_sked_litter", objNull])} || {_patient getVariable ["acme_sked_stowed", false]}) exitWith {false};
 private _chest = ASLToAGL (_patient modelToWorldVisualWorld (_patient selectionPosition "spine3"));
 private _found = objNull;

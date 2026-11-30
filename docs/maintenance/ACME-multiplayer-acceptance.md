@@ -4,7 +4,7 @@ The `ACME_Acceptance.VR` scenario runs with the current signed ACM Extended buil
 
 ## Start the mission
 
-For solo debugging, open **Tutorials → ACME Debugging**, directly below **ACME Testing Zone**. It uses the same fixtures and QA table, with the ACME debug tools enabled for that session.
+For solo testing, open the standalone scenario from `missions/ACME_Acceptance.VR` in Eden and preview it.
 
 Select **ACME Multiplayer Acceptance** under **Virtual Reality** in Multiplayer. For a dedicated instance, put `ACME_Acceptance.VR.pbo` in the server's `MPMissions` directory and select it from the lobby. The rotation template is `ACME_Acceptance.VR`.
 
@@ -34,6 +34,6 @@ From the repository root, stage the shared scenario under the multiplayer missio
 
 ```powershell
 $mission = Join-Path $stagingDirectory 'ACME_Acceptance.VR'
-Copy-Item -LiteralPath 'addons/mission/ACME_Debugging.VR' -Destination $mission -Recurse
+Copy-Item -LiteralPath 'missions/ACME_Acceptance.VR' -Destination $mission -Recurse
 & $fileBank -property prefix=ACME_Acceptance.VR -dst $outputDirectory $mission
 ```

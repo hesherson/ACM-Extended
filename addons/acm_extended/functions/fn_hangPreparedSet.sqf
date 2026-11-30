@@ -27,6 +27,24 @@ private _setId = if (_explicitId != "") then {_explicitId} else {if (_row >= 0) 
 if (_setId isEqualTo "") exitWith {
     ["Select a prepared IV set first.", 2.5, ACE_player, 13] call ace_common_fnc_displayTextStructured;
 };
+if ((_setId find "pole:") == 0) exitWith {
+    private _actor = ACE_player;
+    private _patient = missionNamespace getVariable ["ACM_circulation_TransfusionMenu_Target",objNull];
+    private _rows = [_actor,_patient] call ACME_fnc_ivStandRows;
+    private _at = _rows findIf {(_x select 0) == _setId};
+    if (_at < 0) exitWith {[_actor,"That set is no longer on a nearby hook."] call ACME_fnc_clinicalNotice};
+    (_rows select _at) params ["","","_stand","_slot","_stamp","_connected","_part","_line"];
+    if (!isNull _connected) exitWith {
+        ["ACME_ivStandRequest",[_stand,_connected,false,_actor,_part,_line,_stamp]] call CBA_fnc_serverEvent;
+    };
+    private _route = [_patient,missionNamespace getVariable ["ACM_circulation_TransfusionMenu_Selected_BodyPart",""],
+        missionNamespace getVariable ["ACM_circulation_TransfusionMenu_SelectIV",true],
+        missionNamespace getVariable ["ACM_circulation_TransfusionMenu_Selected_AccessSite",-1],
+        [_patient] call ACME_fnc_clinicalEpoch,_stamp];
+    if !((_route select [0,4]) call ACME_fnc_transfusionAccessValid) exitWith {[_actor,"Select an established IV or IO."] call ACME_fnc_clinicalNotice};
+    _actor setVariable ["ACME_poleSelection",[_display,_route]];
+    ["ACME_ivStandStaging",["unstage",[_stand,_slot,_actor,_patient,_stamp,_route]]] call CBA_fnc_serverEvent;
+};
 // Preserve the exact card/list identity instead of asking the infusion picker
 // to guess it from whether the hidden native prepared list is visible.
 if (_lineUID == "" && {(missionNamespace getVariable ["ACME_piggybackPending", []]) isNotEqualTo []}) exitWith {["add",_setId] call ACME_fnc_piggybackWorkflow;};
@@ -86,7 +104,7 @@ if (!_isSingle) then {
     private _si = _fa find _salineClass;
     if (_si >= 0) then { _salineAction = _fad param [_si, _salineAction]; };
 };
-if (_bloodAction isEqualTo "") exitWith {
+if (_kind != "poleRecovered" && {_bloodAction isEqualTo ""}) exitWith {
     ["Cannot reconstruct this set's contents. Rebuild it.", 3.5, ACE_player, 13] call ace_common_fnc_displayTextStructured;
 };
 if (!_isSingle && {_salineAction isEqualTo ""}) exitWith {
@@ -146,7 +164,7 @@ if (_custom >= 0) exitWith {
 
 // Premixed medication must be clamped and acknowledged before its setup dialog opens.
 private _singleType = getText (configFile >> "ace_medical_treatment" >> "IV" >> _bloodAction >> "type");
-private _medicatedPremix = (toLowerANSI _singleType) in keys (missionNamespace getVariable ["ACME_infusion_premixedByType", createHashMap]);
+private _medicatedPremix = _kind != "poleRecovered" && {(toLowerANSI _singleType) in keys (missionNamespace getVariable ["ACME_infusion_premixedByType", createHashMap])};
 if (_isSingle && {_medicatedPremix}) exitWith {
     [_rec, _target, _bodyPart, _iv, _site, _bloodAction] call ACME_fnc_givePremixedSet;
 };

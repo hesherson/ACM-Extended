@@ -122,12 +122,12 @@ def mask_button_setup():
 
 
 @pytest.mark.parametrize('running',[False,True])
-def test_attached_cpap_button_is_idempotent_preserves_power_and_inventory(running):
+def test_retired_mask_button_preserves_power_and_inventory(running):
     execute(mask_button_setup()+f'''
       _patient setVariable ["ACME_vent_connected",{str(running).lower()}];
-      [_request call ACME_fnc_ventSetMaskCPAP,"button rejected existing device"] call _check;
+      [!(_request call ACME_fnc_ventSetMaskCPAP),"stale mask button accepted"] call _check;
       _patient setVariable ["ACME_vent_psup",8];
-      [_request call ACME_fnc_ventSetMaskCPAP,"repeat rejected"] call _check;
+      [!(_request call ACME_fnc_ventSetMaskCPAP),"repeated mask button accepted"] call _check;
       [(_patient getVariable ["ACME_vent_psup",-1])==8,"repeated button reset tuned pressure support"] call _check;
       [!(_patient getVariable ["ACME_vent_powerOn",false]),"button switched power on"] call _check;
       [count _events==0,"mask switch requested inventory/network custody"] call _check;
@@ -269,10 +269,8 @@ def test_removing_previous_tube_after_selecting_mask_keeps_same_ventilator_custo
       _patient setVariable ["ACME_ETT_Inserted",false];
       _patient setVariable ["ACE_isUnconscious",{str(not awake).lower()}];
       [_patient,_medic,"tube removed"] call ACME_fnc_ventAirwayLoss;
-      [_clearCount==0 && {{count _events==0}},"NIV tube removal returned the entire device"] call _check;
-      [_patient getVariable ["ACME_vent_onPatient",false],"mask device detached"] call _check;
-      [(_patient getVariable ["ACME_vent_driving",false]) isEqualTo {str(awake).lower()},"mask patient support eligibility wrong"] call _check;
-    ''')
+      [_clearCount==1 && {{count _events>0}},"airway loss failed to start device return"] call _check;
+      ''')
 
 
 def test_prepared_chest_launch_enters_actual_native_cpr_and_keeps_lease_until_cancel():

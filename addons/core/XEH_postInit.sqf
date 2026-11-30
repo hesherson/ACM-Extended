@@ -202,3 +202,12 @@ ACE_player addEventHandler ["AnimDone", {
 ["ACE_splint", "ACME_SAMSplint"] call ACEFUNC(common,registerItemReplacement);
 
 call FUNC(registerContinuousRuntime);
+
+if (hasInterface) then {
+    ["MouseButtonUp", {
+        params ["_display","_button"];
+        if (_button != 1 || {!(_display getVariable ["ACME_cancelMouseUp",false])}) exitWith {false};
+        _display setVariable ["ACME_cancelMouseUp",false];
+        true
+    }] call CBA_fnc_addDisplayHandler;
+};

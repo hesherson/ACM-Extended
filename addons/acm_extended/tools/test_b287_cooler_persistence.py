@@ -35,11 +35,12 @@ def setup():
     ACME_fnc_clinicalClock={if (_this param [0,false]) then {CBA_missionTime} else {_serverTime}};
     private _finite={_this isEqualType 0 && {_this > -1e30} && {_this < 1e30}};
     private _mapDefault={params ["_map","_args"];_args params ["_key","_default"];if (_key in _map) then {_map get _key} else {_default}};
-    private _bags=["ACM_BloodBag_ON_500","ACM_BloodBag_A_500","ACM_FreshBloodBag_250_7","ACM_BloodBag_ON_1000"];
+    private _bags=["ACME_BloodBag_ON_500","ACME_BloodBag_A_500","ACME_FreshBloodBag_250_7","ACME_BloodBag_ON_1000"];
+    ACME_fnc_itemClassCanonical={params ["_class"];private _new="ACME_"+(_class select [4]);if (_new in _bags) then {_new} else {_class}};
     private _chain={params ["_base"];[7200,5400,10800] select (["ACME_BloodCooler_CSWB1U","ACME_BloodCooler_CSWB2U","ACME_BloodCooler_CSWB4U"] find _base)};
     private _addItem={params ["_o","_class"];private _a=+(_o getVariable ["cargo",[]]);_a pushBack _class;_o setVariable ["cargo",_a];};
     _medic setVariable ["native",[["ACME_CoolerCarrier_CSWB1U",37]]];
-    _medic setVariable ["rows",[["save1",["ACME_BloodCooler_CSWB1U",2000,[["ACM_BloodBag_ON_500",31]],9990]]]];
+    _medic setVariable ["rows",[["save1",["ACME_BloodCooler_CSWB1U",2000,[["ACME_BloodBag_ON_500",31]],9990]]]];
     _medic setVariable ["ACME_inventoryPending",createHashMap];
     _medic setVariable ["ACME_inventoryEscrow",createHashMap];
     _medic setVariable ["ACME_coolerRestoreJournal",[]];
@@ -61,7 +62,7 @@ def setup():
         if (_i<0) exitWith {false};_a deleteAt _i;_o setVariable ["native",_a];true
     };
     ACME_fnc_coolerBoxReconcile={params ["_o","_now"];[_o getVariable ["ACME_boxCoolerState",[]],_now] call ACME_fnc_coolerAdvance};
-    private _saved=[1,"holder",[["save1",37,"ACME_BloodCooler_CSWB1U",8000,[["ACM_BloodBag_ON_500",33]]]]];
+    private _saved=[1,"holder",[["save1",37,"ACME_BloodCooler_CSWB1U",8000,[["ACME_BloodBag_ON_500",33]]]]];
     ''' + '\n'.join('ACME_fnc_' + n + '={' + code(n) + '};' for n in [
         'coolerBagVolume', 'coolerColdChainTime', 'coolerAdvance', 'coolerSnapshotValid', 'coolerSnapshot', 'coolerRestore', 'coolerPersistenceInit'])
 
@@ -105,8 +106,8 @@ def test_empty_settled_holder_has_valid_empty_snapshot():
     '[1,"holder",[["save1",37,"ACME_BloodCooler_CSWB1U",-1,[]]]]',
     '[1,"holder",[["save1",0,"ACME_BloodCooler_CSWB1U",0,[]]]]',
     '[1,"holder",[["save1",37.5,"ACME_BloodCooler_CSWB1U",0,[]]]]',
-    '[1,"holder",[["save1",37,"ACME_BloodCooler_CSWB1U",0,[["ACM_BloodBag_ON_1000",0]]]]]',
-    '[1,"holder",[["save1",37,"ACME_BloodCooler_CSWB1U",0,[["ACM_BloodBag_ON_500",-1]]]]]',
+    '[1,"holder",[["save1",37,"ACME_BloodCooler_CSWB1U",0,[["ACME_BloodBag_ON_1000",0]]]]]',
+    '[1,"holder",[["save1",37,"ACME_BloodCooler_CSWB1U",0,[["ACME_BloodBag_ON_500",-1]]]]]',
     '[1,"holder",[["save1",37,"ACME_BloodCooler_CSWB1U",0,[["not_blood",0]]]]]',
     '[1,"box",[]]', '[1,"box",[["box",37,"ACME_BloodCooler_CSWB1U",0,[]]]]',
 ])
@@ -136,7 +137,7 @@ def test_restore_rebases_clock_preserves_exposure_and_remints_only_after_exact_f
     [(_medic getVariable "native") isEqualTo [] && {_issueCount==1},"source carrier not exchanged exactly once"] call _check;
     private _i=_issued select 0;
     [(_i select 0)!="save1" && {!(_i select 3)},"saved identity reused or base item consumed"] call _check;
-    [(_i select 2) isEqualTo ["ACME_BloodCooler_CSWB1U",-7900,[["ACM_BloodBag_ON_500",33]],100],"restart rebase refreshed state"] call _check;
+    [(_i select 2) isEqualTo ["ACME_BloodCooler_CSWB1U",-7900,[["ACME_BloodBag_ON_500",33]],100],"restart rebase refreshed state"] call _check;
     [([_medic,_saved] call ACME_fnc_coolerRestore) && {_issueCount==1},"same application replay reminted cooler"] call _check;
     ''')
 
@@ -220,7 +221,7 @@ def test_box_import_is_idempotent_preserves_nonblood_and_rejects_live_ledger_box
     _box setVariable ["cargo",["OtherItem","ACM_BloodBag_A_500"]];
     private _save=[1,"box",[["boxsave",0,"ACME_BloodCooler_CSWB1U",8000,[["ACM_BloodBag_ON_500",33]]]]];
     [([_box,_save,600] call ACME_fnc_coolerRestore),"box import failed"] call _check;
-    [(_box getVariable "cargo") isEqualTo ["OtherItem","ACM_BloodBag_ON_500"],"box cargo lost nonblood or duplicated blood"] call _check;
+    [(_box getVariable "cargo") isEqualTo ["OtherItem","ACME_BloodBag_ON_500"],"box cargo lost nonblood or duplicated blood"] call _check;
     private _before=str (_box getVariable "ACME_boxCoolerState");_serverTime=10200;
     [([_box,_save,600] call ACME_fnc_coolerRestore),"box replay failed"] call _check;
     [str (_box getVariable "ACME_boxCoolerState")==_before,"box replay reset clocks"] call _check;
@@ -233,7 +234,7 @@ def test_box_import_is_idempotent_preserves_nonblood_and_rejects_live_ledger_box
 def test_box_snapshot_refuses_packing_source_and_retired_shell(flag):
     execute(setup() + f'_patient setVariable ["{flag}",true];' + r'''
     _patient setVariable ["class","ACME_BloodCoolerBox_CSWB1U"];
-    _patient setVariable ["ACME_boxCoolerState",["ACME_BloodCooler_CSWB1U",2000,[["ACM_BloodBag_ON_500",31]],9990]];
+    _patient setVariable ["ACME_boxCoolerState",["ACME_BloodCooler_CSWB1U",2000,[["ACME_BloodBag_ON_500",31]],9990]];
     private _before=str (_patient getVariable "ACME_boxCoolerState");
     [([_patient,"box"] call ACME_fnc_coolerSnapshot) isEqualTo [],"transaction source or retired shell exported"] call _check;
     [str (_patient getVariable "ACME_boxCoolerState")==_before,"blocked export advanced transaction state"] call _check;
@@ -244,12 +245,12 @@ def test_failed_box_cargo_readback_restores_old_cargo_and_does_not_publish_succe
     execute(setup() + r'''
     private _box=_patient;
     _box setVariable ["class","ACME_BloodCoolerBox_CSWB1U"];
-    _box setVariable ["cargo",["OtherItem","ACM_BloodBag_A_500"]];
+    _box setVariable ["cargo",["OtherItem","ACME_BloodBag_A_500"]];
     private _nativeAdd=_addItem;
-    _addItem={params ["_o","_class"];if (_class!="ACM_BloodBag_ON_500") then {_this call _nativeAdd;};};
-    private _save=[1,"box",[["boxsave",0,"ACME_BloodCooler_CSWB1U",8000,[["ACM_BloodBag_ON_500",33]]]]];
+    _addItem={params ["_o","_class"];if (_class!="ACME_BloodBag_ON_500") then {_this call _nativeAdd;};};
+    private _save=[1,"box",[["boxsave",0,"ACME_BloodCooler_CSWB1U",8000,[["ACME_BloodBag_ON_500",33]]]]];
     [!([_box,_save] call ACME_fnc_coolerRestore),"failed box placement reported success"] call _check;
-    [(_box getVariable "cargo") isEqualTo ["OtherItem","ACM_BloodBag_A_500"],"old box cargo was not recovered"] call _check;
+    [(_box getVariable "cargo") isEqualTo ["OtherItem","ACME_BloodBag_A_500"],"old box cargo was not recovered"] call _check;
     [isNil {_box getVariable "ACME_boxCoolerState"},"failed placement published restored state"] call _check;
     ''')
 

@@ -1,3 +1,22 @@
+["acme_drag_bodyPose", {
+    params ["_body", "_target", "_pose"];
+    if (isNull _body || {isNull _target} || {(_body getVariable ["ACME_hpmk_state",""]) in ["wrapped","exposed"]}
+        || {(_target getVariable ["ACME_hpmk_state",""]) in ["wrapped","exposed"]}) exitWith {};
+    _body switchMove [_pose, 0, 0.04, false];
+}] call CBA_fnc_addEventHandler;
+["acme_drag_grip", {
+    params ["_unit", "_on", ["_carrier",objNull], ["_body",objNull], ["_target",objNull]];
+    if (isNull _unit) exitWith {};
+    if (_on) then {
+        if (isNull _carrier || {isNull _body} || {isNull _target}) exitWith {};
+        if (hasInterface) then {[_unit,_carrier,_body,_target] call acme_sked_fnc_dragWebbingLocal;};
+        private _pose = ["ACME_CollarGrip","ACME_DragRifleGrip"] select (currentWeapon _unit != "" && {currentWeapon _unit == primaryWeapon _unit});
+        _unit switchGesture [_pose,0,0.1,false];
+    } else {
+        if (toLowerANSI gestureState _unit in ["acme_collargrip","acme_dragriflegrip"]) then {_unit switchGesture ["ACME_DragGripRelease",0,1,false];};
+    };
+}] call CBA_fnc_addEventHandler;
+
 // (Until B377 a condition of the mod's own was registered here with ACE's canInteractWith, to keep a rescuer on
 // a litter handle from other ACE actions. ACE's menu key asks canInteractWith with a fixed list of exceptions,
 // so that condition kept the whole ACE menu shut for him, "let go" included. A rescuer on a handle who starts an
@@ -260,6 +279,7 @@ if (isServer) then {
     if (!local _unit) exitWith {};
     if (!isNull (_unit getVariable ["acme_sked_bearing", objNull])) then {[_unit, "letGo"] call acme_sked_fnc_request};
     if (isNull (_unit getVariable ["acme_sked_litter", objNull])) exitWith {};
+    [_unit] call acme_sked_fnc_resumeFall;
     [_unit, "stow"] call acme_sked_fnc_request;
     // The server can see the seat change after the first request from the casualty owner.
     [{[_this, "stow"] call acme_sked_fnc_request}, _unit, 0.8] call CBA_fnc_waitAndExecute;
@@ -271,24 +291,61 @@ if (isServer) then {
     [{[_this, "restore"] call acme_sked_fnc_request}, _unit, 1.5] call CBA_fnc_waitAndExecute;
 }] call CBA_fnc_addClassEventHandler;
 
+// Corpse physics are local to each machine. Keep the existing litter-relative attachment.
+["acme_sked_securedDeath", {
+    params ["_unit", "_litter", "_pose"];
+    if (isNull _unit || {isNull _litter} || {!isNull objectParent _unit}
+        || {(_unit getVariable ["acme_sked_litter",objNull]) isNotEqualTo _litter}) exitWith {};
+    _unit switchMove _pose;
+    _unit awake false;
+}] call CBA_fnc_addEventHandler;
+
 // A rescuer on a handle who is killed or knocked out lets go.
 ["CAManBase", "Killed", {
     params ["_unit"];
+    if (local _unit) then {
+        private _pose = [_unit] call acme_sked_fnc_securedPose;
+        if (_pose != "") then {
+            _unit setVariable ["acme_sked_diedSecured",true,true];
+            if (_unit getVariable ["acme_sked_deferredFall",false]) then {_unit setVariable ["acme_sked_deferredFall",nil,true];};
+            ["acme_sked_securedDeath", [_unit, _unit getVariable "acme_sked_litter", _pose]] call CBA_fnc_globalEvent;
+        };
+    };
     if (local _unit && {!isNull (_unit getVariable ["acme_sked_bearing", objNull])}) then {
         [_unit, "letGo"] call acme_sked_fnc_request;
     };
 }] call CBA_fnc_addClassEventHandler;
 ["ace_unconscious", {
     params ["_unit", "_active"];
+    // Moving the simulation origin during the initial fall can leave the rendered
+    // ragdoll on the ground even after the patient is attached to a flying aircraft.
+    _unit setVariable ["acme_sked_fallUntil", [0, serverTime + 9] select (_active && {isNull (_unit getVariable ["acme_sked_litter", objNull])}), isServer];
     if (_active && {local _unit} && {!isNull (_unit getVariable ["acme_sked_bearing", objNull])}) then {
         [_unit, "letGo"] call acme_sked_fnc_request;
     };
 }] call CBA_fnc_addEventHandler;
 
+["ace_medical_FullHeal", {
+    params ["_patient"];
+    private _litter = _patient getVariable ["acme_sked_litter",objNull];
+    if (!local _patient || {isNull _litter}) exitWith {};
+    [{
+        params ["_patient","_litter"];
+        if (!isNull _litter && {(_patient getVariable ["acme_sked_litter",objNull]) isEqualTo _litter}) then {
+            [_patient] call acme_sked_fnc_holdWake;
+        };
+    },[_patient,_litter]] call CBA_fnc_execNextFrame;
+}] call CBA_fnc_addEventHandler;
+
 // A strapped casualty who changes owner (player leaves, AI takes over) keeps the pose guard.
 ["CAManBase", "Local", {
     params ["_unit", "_isLocal"];
-    if (_isLocal && {!isNull (_unit getVariable ["acme_sked_litter", objNull])}) then {[_unit] call acme_sked_fnc_poseGuard};
+    private _litter = _unit getVariable ["acme_sked_litter", objNull];
+    if (_isLocal && {!isNull _litter}) then {
+        if ((_litter getVariable ["acme_sked_attach",[]]) isEqualTo []) then {
+            [_unit,_litter] call acme_sked_fnc_attachLocal;
+        } else {[_unit] call acme_sked_fnc_poseGuard;};
+    };
 }] call CBA_fnc_addClassEventHandler;
 
 // Joining in progress: ACE makes every dead body draggable on this machine when it starts, which can come
@@ -310,3 +367,23 @@ if (hasInterface) then {
 };
 
 if (isServer && {(missionNamespace getVariable ["acme_sked_debug", false]) || (!isNil "ACME_fnc_debugEnabled" && {call ACME_fnc_debugEnabled})}) then {diag_log "[ACME] SKED assets and ACE transport actions registered";};
+
+if (hasInterface) then {
+    ["MouseZChanged", {
+        params ["_display","_delta"];
+        if (dialog || {visibleMap} || {_delta == 0}) exitWith {false};
+        [[-0.1,0.1] select (_delta > 0)] call acme_sked_fnc_adjustCarryHeight
+    }] call CBA_fnc_addDisplayHandler;
+
+    ["MouseButtonDown", {
+        params ["_display","_button"];
+        if (_button != 1 || {dialog} || {visibleMap}) exitWith {false};
+        private _unit = call ace_common_fnc_player;
+        private _lead = !isNil {_unit getVariable "acme_drag_state"};
+        private _rear = (_unit getVariable ["acme_carry_pfh",-1]) >= 0;
+        if (!_lead && {!_rear}) exitWith {false};
+        _display setVariable ["ACME_cancelMouseUp",true];
+        if (_lead) then {[_unit,true] call acme_sked_fnc_dragStop;} else {[_unit,true] call acme_sked_fnc_carryRearStop;};
+        true
+    }] call CBA_fnc_addDisplayHandler;
+};

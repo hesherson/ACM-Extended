@@ -29,7 +29,8 @@ class B23MedicationListContracts(unittest.TestCase):
         self.assertIn('ACME_infusion_openVials', source)
         self.assertIn('ACME_medicationVialRegistryFull', source)
         self.assertNotIn('ace_common_fnc_uniqueItems', source)
-        self.assertIn('ACME_fnc_skMedicationSync', tick)
+        self.assertIn('call ACME_fnc_skListRefresh', tick)
+        self.assertIn('call ACME_fnc_skMedicationSync', read('functions/fn_skListRefresh.sqf'))
         self.assertIn('ACME_fnc_skMedicationSync', update)
         self.assertIn('ACM_circulation_MedicationVialList', post)
         for text in (get_list, update, tick, sync):

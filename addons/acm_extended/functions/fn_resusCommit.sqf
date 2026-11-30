@@ -119,6 +119,7 @@ if (_op == "claim") exitWith {
         _row = [_medic,_token,_epoch,_providerOwner,_locality,_nativeEpoch,_until,false,-1,-1,-1];
         _patient setVariable [_key,_row,true];
         [_medicField,_medic] call _setNative;
+        if (_patient getVariable ["ACME_seizure_motionActive",false]) then {[_patient,false] call ACME_fnc_seizureMotion;};
         [_sessionField,[_medic,_nativeEpoch]] call _setNative;
         if (_kind == "cpr") then {[_providerField,objNull] call _setNative;};
     };

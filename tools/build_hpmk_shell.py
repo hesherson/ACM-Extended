@@ -602,9 +602,11 @@ def build(body, around=AROUND, step_scale=1, opened=False, sked=False):
 
 # ---------------------------------------------------------------- binding to the bones
 class Skin:
-    def __init__(self, body):
-        names, mats = poses.read_rtm(poses.OUTPUT / "acme_litter_side.rtm")
-        self.M = {n.lower(): m for n, m in zip(names, mats[0])}
+    def __init__(self, body, matrices=None):
+        if matrices is None:
+            names, mats = poses.read_rtm(poses.OUTPUT / "acme_litter_side.rtm")
+            matrices = {n.lower(): m for n, m in zip(names, mats[0])}
+        self.M = matrices
         self.piv = {k.lower(): v for k, v in poses.PIV.items()}
         self.body = body
         self.segments = {}

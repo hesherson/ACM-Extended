@@ -12,7 +12,7 @@ class CfgPatches {
         requiredAddons[] = {"acme_sked", "acme_talon", "cba_main", "ace_common", "ace_interact_menu", "ace_interaction", "ace_dragging", "ace_medical_treatment", "A3_Structures_F_Mil_Helipads"};
         skipWhenMissingDependencies = 1;
         units[] = {"ACME_Talon_Open", "ACME_Talon_Folded"};
-        weapons[] = {};
+        weapons[] = {"ACME_DragStraps"};
     };
 };
 
@@ -35,17 +35,22 @@ class CfgFunctions {
             class carryCan {};
             class carryNear {};
             class carryRearLocal {};
+            class adjustCarryHeight {};
+            class soloLiftAllowed {};
             class carryRearStop {};
             class carrySrvBegin {};
             class carrySrvEnd {};
             class dragAction {};
             class dragCan {};
+            class dragCasualtyDown {};
             class dragDustLocal {};
             class dragSoundLocal {};
             class dragFree {};
             class dragGround {};
+            class dragSupport {};
             class dragLie {};
             class dragLocal {};
+            class dragWebbingLocal {};
             class dragOnto {};
             class dragPace {};
             class dragSrvBegin {};
@@ -53,6 +58,7 @@ class CfgFunctions {
             class dragStart {};
             class dragStop {};
             class dragStrapAim {};
+            class dragEquipment {};
             class dragStrapClass {};
             class paceApply {};
             class orientLocal {};
@@ -78,6 +84,7 @@ class CfgFunctions {
             class canUnstrapLitter {};
             class findCasualty {};
             class findLitter {};
+            class loadPatientActions {};
             class hpmkSwap {};
             class layOut {};
             class layOutItem {};
@@ -86,10 +93,16 @@ class CfgFunctions {
             class loadLocal {};
             class loadVehicle {};
             class loadVehicleActions {};
+            class transferKind {};
+            class transferSelect {};
+            class isFieldCot {};
             class menuPos {};
             class pickUp {};
             class place {};
             class poseGuard {};
+            class holdWake {};
+            class securedPose {};
+            class resumeFall {};
             class reattach {};
             class releaseLocal {};
             class rollUp {};
@@ -123,6 +136,7 @@ class CfgFunctions {
             class talonTransition {};
             class unstrap {};
             class unstrapLitter {};
+            class unstrapTime {};
             class vehicleLitter {};
             class vehicleLitterClear {};
             class vehicleLitterNear {};
@@ -170,23 +184,98 @@ class CfgMovesMaleSdr: CfgMovesBasic {
             aiming = "aimingNo";
             aimingBody = "aimingUpNo";
             head = "headNo";
+            actions = "NoActions";
+            leaning = "empty";
+            legs = "empty";
+            variantsAI[] = {};
+            headBobMode = 0;
+            headBobStrength = 0;
+            enableDirectControl = 0;
             ConnectTo[] = {};
             forceAim = 1;
             InterpolateTo[] = {};
         };
-        // A casualty who is dragged by the collar (tools/build_drag_poses.py): the pose, held, and the same
-        // slowly swaying, which the drag plays from start to end (B410). 3.2 s a loop here; a casualty hung on
-        // the drag's carrier (two links) plays it at twice that speed: one slow sway in 1.6 s.
-        class ACME_Drag_Rest: ACME_Litter_Side {
-            file = "\acme_sked_ace\anim\acme_drag_rest.rtm";
-        };
-        class ACME_Drag_Limp: ACME_Litter_Side {
-            file = "\acme_sked_ace\anim\acme_drag_limp.rtm";
-            speed = -3.2;
-        };
+        class ACME_Drag_Rest: ACME_Litter_Side { file = "\acme_sked_ace\anim\acme_drag_rest.rtm"; };
+        class ACME_Drag_Limp: ACME_Litter_Side { file = "\acme_sked_ace\anim\acme_drag_limp.rtm"; };
+        class ACME_Drag_Trail_Left: ACME_Litter_Side { file = "\acme_sked_ace\anim\acme_drag_trail_left.rtm"; };
+        class ACME_Drag_Trail_Right: ACME_Litter_Side { file = "\acme_sked_ace\anim\acme_drag_trail_right.rtm"; };
     };
 };
 
+class CfgWeapons {
+    class ACE_ItemCore;
+    class CBA_MiscItem_ItemInfo;
+    class ACME_DragStraps: ACE_ItemCore {
+        scope = 2;
+        scopeArsenal = 2;
+        author = "mavis";
+        displayName = "Drag Straps";
+        descriptionShort = "Reusable webbing for dragging a casualty without a plate carrier.";
+        picture = "\acme_sked_ace\anim\drag_straps_ca.paa";
+        model = "\acme_sked_ace\anim\drag_straps_packed.p3d";
+        ACE_isMedicalItem = 0;
+        class ItemInfo: CBA_MiscItem_ItemInfo { mass = 4; };
+    };
+};
+class CfgSounds {
+    class ACME_TalonGravel {
+        name = "ACME_TalonGravel";
+        sound[] = {"\A3\Sounds_F\vehicles2\armor\shared\tires01\Tires_Gravel_Slow_EXT.wss",0.5,0.9,35};
+        titles[] = {};
+    };
+};
+class CfgGesturesMale {
+    class BlendAnims {
+        ACME_DragRifleHand[] = {"LeftShoulder",1,"LeftArm",1,"LeftArmRoll",1,"LeftForeArm",1,"LeftForeArmRoll",1,"LeftHand",1,
+            "LeftHandThumb1",1,"LeftHandThumb2",1,"LeftHandThumb3",1,"LeftHandIndex1",1,"LeftHandIndex2",1,"LeftHandIndex3",1,
+            "LeftHandMiddle1",1,"LeftHandMiddle2",1,"LeftHandMiddle3",1,"LeftHandRing1",1,"LeftHandRing2",1,
+            "LeftHandRing3",1,"LeftHandPinky1",1,"LeftHandPinky2",1,"LeftHandPinky3",1,"Weapon",1};
+        ACME_CollarHand[] = {"LeftShoulder",1,"LeftArm",1,"LeftArmRoll",1,"LeftForeArm",1,"LeftForeArmRoll",1,"LeftHand",1,
+            "LeftHandThumb1",1,"LeftHandThumb2",1,"LeftHandThumb3",1,"LeftHandIndex1",1,"LeftHandIndex2",1,"LeftHandIndex3",1,
+            "LeftHandMiddle1",1,"LeftHandMiddle2",1,"LeftHandMiddle3",1,"LeftHandRing1",1,"LeftHandRing2",1,
+            "LeftHandRing3",1,"LeftHandPinky1",1,"LeftHandPinky2",1,"LeftHandPinky3",1};
+    };
+    class States {
+        class GestureEmpty;
+        class ACME_TransferHold: GestureEmpty {
+            mask = "empty";
+            looped = 1;
+            disableWeapons = 1;
+            disableWeaponsLong = 1;
+            disableWeaponsShort = 1;
+            canPullTrigger = 0;
+        };
+        class ACME_DragGripRelease: GestureEmpty {
+            mask = "empty";
+            looped = 0;
+            speed = -0.08;
+            disableWeapons = 0;
+            disableWeaponsLong = 0;
+            disableWeaponsShort = 0;
+            canPullTrigger = 1;
+            enableOptics = 1;
+        };
+        class GestureFreezeStand;
+        class ACME_CollarGrip: GestureFreezeStand {
+            file = "\acme_sked_ace\anim\acme_drag_grip.rtm";
+            mask = "ACME_CollarHand";
+            leftHandIKCurve[] = {0};
+            looped = 1;
+            speed = -1;
+            canPullTrigger = 1;
+            disableWeapons = 0;
+            disableWeaponsLong = 0;
+            disableWeaponsShort = 0;
+            enableOptics = 1;
+            rightHandIKCurve[] = {1};
+            interpolateTo[] = {"ACME_DragGripRelease",0.15};
+        };
+        class ACME_DragRifleGrip: ACME_CollarGrip {
+            file = "\acme_sked_ace\anim\acme_drag_rifle_grip.rtm";
+            mask = "ACME_DragRifleHand";
+        };
+    };
+};
 class CBA_Extended_EventHandlers;
 class CfgVehicles {
     class ThingX;
@@ -311,6 +400,11 @@ class CfgVehicles {
                     condition = "[_player, _target] call acme_sked_fnc_canTakeHandle";
                     statement = "[_player, _target] call acme_sked_fnc_takeHandle";
                 };
+                class acme_sked_transfer {
+                    displayName = "Transfer to...";
+                    condition = "[_player,_target] call acme_sked_fnc_canUnstrapLitter";
+                    statement = "[_player,_target] call acme_sked_fnc_transferSelect";
+                };
                 class acme_sked_loadVehicle {
                     displayName = "Load into vehicle";
                     icon = "\acme_sked\data\ui\icon_sked_ca.paa";
@@ -340,33 +434,40 @@ class CfgVehicles {
     class Man;
     class CAManBase: Man {
         class ACE_Actions {
+            // A claimed litter has no ACE menu for other players. Put this action at its free end on the lead's menu.
+            class acme_carry_freeEnd {
+                displayName = "Drag / Pick up";
+                icon = "\acme_sked\data\ui\icon_sked_ca.paa";
+                distance = 2.5;
+                condition = "[_player,_target getVariable ['acme_drag_target',objNull]] call acme_sked_fnc_carryCan";
+                position = "private _lit = _target getVariable ['acme_drag_target',objNull]; if (isNull _lit) exitWith {[0,0,0]}; private _end = ['foot','head'] select (_lit getVariable ['acme_carry_footFirst',false]); _target worldToModelVisual (_lit modelToWorldVisual ([_lit,_end] call acme_sked_fnc_menuPos))";
+                statement = "[_player,'carryRear',_target getVariable ['acme_drag_target',objNull]] call acme_sked_fnc_request";
+            };
             class ACE_MainActions {
                 class acme_drag {
                     displayName = "Drag behind you";
                     condition = "[_player, _target] call acme_sked_fnc_dragCan";
                     statement = "[_player, _target] call acme_sked_fnc_dragStart";
                 };
-                // on the rescuer who drags a litter by its head end: take its foot end (the litter itself is
-                // claimed by him while he drags it, and ACE shows nobody else its menu)
-                class acme_carry {
-                    displayName = "Lift the foot end of the litter";
-                    icon = "\acme_sked\data\ui\icon_sked_ca.paa";
-                    condition = "[_player, _target getVariable ['acme_drag_target', objNull]] call acme_sked_fnc_carryCan";
-                    statement = "[_player, 'carryRear', _target getVariable ['acme_drag_target', objNull]] call acme_sked_fnc_request";
+                class acme_sked_transferPatient {
+                    displayName = "Transfer to...";
+                    condition = "_player != _target && {[_player,_target getVariable ['acme_sked_litter',objNull]] call acme_sked_fnc_canUnstrapLitter}";
+                    statement = "[_player,_target getVariable ['acme_sked_litter',objNull]] call acme_sked_fnc_transferSelect";
                 };
                 class acme_sked_loadAtHips {
-                    displayName = "Load into nearby SKED";
+                    displayName = "Load onto nearby litter or SKED";
                     selection = "pelvis";
                     distance = 3.5;
                     icon = "\acme_sked\data\ui\icon_sked_ca.paa";
-                    condition = "[_player, _target] call acme_sked_fnc_canStrapIn && {!isNull ([_target, true] call acme_sked_fnc_findLitter)}";
-                    statement = "[_player, [_target, true] call acme_sked_fnc_findLitter, _target] call acme_sked_fnc_strapNearest";
+                    condition = "[_player, _target] call acme_sked_fnc_canStrapIn";
+                    statement = "[_player, [_target] call acme_sked_fnc_findLitter, _target] call acme_sked_fnc_strapNearest";
+                    insertChildren = "[_target,_player] call acme_sked_fnc_loadPatientActions";
                 };
             };
         };
         class ACE_SelfActions {
             class acme_carry_take {
-                displayName = "Lift the foot end of the litter";
+                displayName = "Drag / Pick up (free end)";
                 icon = "\acme_sked\data\ui\icon_sked_ca.paa";
                 condition = "!isNull ([_player] call acme_sked_fnc_carryNear)";
                 statement = "[_player, 'carryRear', [_player] call acme_sked_fnc_carryNear] call acme_sked_fnc_request";
@@ -453,7 +554,7 @@ class ace_medical_treatment_actions {
     class ACME_SKED_Unstrap: ACME_SKED_StrapIn {
         displayName = "Unstrap from SKED";
         displayNameProgress = "Unstrapping...";
-        treatmentTime = 8;
+        treatmentTime = "[_patient getVariable ['acme_sked_litter', objNull]] call acme_sked_fnc_unstrapTime";
         condition = "[_medic, _patient] call acme_sked_fnc_canUnstrap";
         callbackStart = "";
         callbackProgress = "";

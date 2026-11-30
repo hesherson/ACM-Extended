@@ -33,6 +33,61 @@ class Extended_InitPost_EventHandlers {
     };
 };
 
+// Use the same lip opening the airway models are fitted to. Only the lower face
+// takes the stock DeadFace transform, so an awake patient keeps their eyes open.
+class CfgHeads {
+    class Default_A3 {
+        class Grimaces {
+            class ACME_OralAirway {
+                type = "compound";
+                class Items {
+                    class DeadFace {
+                        mask[] = {"face_jawbone",1,"face_jowl",1,"face_chin",1,"face_tongue",1,
+                            "face_chopright",1,"face_chopleft",1,"face_cornerright",1,"face_cornerleft",1,
+                            "face_lipuppermiddle",1,"face_lipupperright",1,"face_lipupperleft",1,
+                            "face_liplowermiddle",1,"face_liplowerright",1,"face_liplowerleft",1};
+                    };
+                };
+            };
+            class ACME_OralResting: ACME_OralAirway {
+                class Items: Items {
+                    class NeutralFace {
+                        mask[] = {"neck",1,"neck1",1,"head",1,"eyeleft",1,"eyeright",1,
+                            "face_eyelids",1,"face_eyelidupperright",1,"face_eyelidupperleft",1,
+                            "face_eyelidlowerright",1,"face_eyelidlowerleft",1};
+                    };
+                };
+            };
+            class ACME_LitterAwake {
+                type = "compound";
+                class Items {
+                    class RTM_Face {
+                        mask[] = {"face_eyelids",1,"face_eyelidupperright",1,"face_eyelidupperleft",1,
+                            "face_eyelidlowerright",1,"face_eyelidlowerleft",1};
+                    };
+                };
+            };
+            class ACME_LitterAsleep {
+                type = "compound";
+                class Items {
+                    class UnconsciousFace {
+                        mask[] = {"face_eyelids",1,"face_eyelidupperright",1,"face_eyelidupperleft",1,
+                            "face_eyelidlowerright",1,"face_eyelidlowerleft",1};
+                    };
+                };
+            };
+            class ACME_OralAsleep: ACME_OralAirway {
+                class Items: Items {
+                    class UnconsciousFace {
+                        mask[] = {"face_eyelids",1,"face_eyelidupperright",1,"face_eyelidupperleft",1,
+                            "face_eyelidlowerright",1,"face_eyelidlowerleft",1};
+                    };
+                };
+            };
+        };
+    };
+};
+
 class Cfg3DEN {
     class EventHandlers {
         class ACME_MedicalChestPreview {
@@ -59,8 +114,7 @@ class ACME_MainMenuHelperDumpDebug: RscDisplayEmpty {
 // the hang bag uses a dedicated copy of the crew-aid loop with forced freelook.
 // ACE uses the same cfgmoves flags for its seated states. the body stays fixed and the head and camera stay
 // free.
-// Dedicated seizure gesture actions. These are separate aliases rather than global edits of BI's GestureSpasm
-// states, so ACME gets the faster convulsion cadence without changing hit reactions or gestures used by other mods.
+// Named actions for the authored, non-repeating seizure gestures.
 class CfgMovesBasic {
     class Default;
     class ManActions {
@@ -590,7 +644,7 @@ class CfgPatches {
             "ACME_PlasmaLyteBag", "ACME_PlasmaLyteBag_500", "ACME_PlasmaLyteBag_250", "ACME_PlasmaLyteBag_100",
             "ACME_SalineBag_50", "ACME_SalineBag_100", "ACME_Spray_Esketamine",
             "ACME_Vial_Phentolamine", "ACME_Vial_Hyaluronidase", "ACME_Vial_CalciumGluconate", "ACME_Vial_Propofol", "ACME_Vial_Midazolam", "ACME_Vial_Fentanyl",
-            "ACME_IVLine", "ACME_IVExtension", "ACME_Tegaderm", "ACME_SalineLock", "ACME_YTubing", "ACME_BloodWarmer", "ACME_PressureInfuser", "ACME_NARBOA", "ACME_AAJT_S", "ACME_SpoiledBlood", "ACME_SpoiledBlood_250", "ACME_SpoiledBlood_500", "ACME_SpoiledBlood_1000",
+            "ACME_IVLine", "ACME_IVExtension", "ACME_AlcoholPrepPad", "ACME_Tegaderm", "ACME_SalineLock", "ACME_YTubing", "ACME_BloodWarmer", "ACME_PressureInfuser", "ACME_NARBOA", "ACME_AAJT_S", "ACME_SpoiledBlood", "ACME_SpoiledBlood_250", "ACME_SpoiledBlood_500", "ACME_SpoiledBlood_1000",
             "ACME_BloodCooler_CSWB1U", "ACME_BloodCooler_CSWB2U", "ACME_BloodCooler_CSWB4U",
             "ACME_IVStartKit_14g", "ACME_IVStartKit_16g", "ACME_IVStartKit_18g", "ACME_IVStartKit_20g"
         };
@@ -598,6 +652,7 @@ class CfgPatches {
         requiredAddons[] = {
             "A3_Data_F",
             "A3_Anims_F",
+            "A3_Characters_F_Heads",
             "A3_Weapons_F_Ammoboxes",
             "A3_Props_F_Enoch_Military_Camps",
             "cba_main",
@@ -769,6 +824,7 @@ class CfgMagazines {
     class ACME_UnspikedBag_M279: ACME_UnspikedBag { mass = 27.9; };
     class ACME_UnspikedBag_M301: ACME_UnspikedBag { mass = 30.1; };
     class ACME_UnspikedBag_M351: ACME_UnspikedBag { mass = 35.1; };
+    #include "CfgPreparedGearSlots.hpp"
     class ACME_PreparedSyringe: ACME_PreparedIVSet {
         displayName = "Prepared Syringe";
         ACME_inventoryKind = "syringe";
@@ -1616,6 +1672,11 @@ class ACME_Vial_Fentanyl: ACE_ItemCore {
         ACE_isMedicalItem = 1;
         class ItemInfo: CBA_MiscItem_ItemInfo { mass = 0.1; };
     };
+    class ACME_AlcoholPrepPad: ACME_IVExtension {
+        displayName = "Alcohol Prep Pad";
+        descriptionShort = "Single-use pad for preparing an IV site.";
+        picture = "\acm_extended\ui\iv\alcohol_pad_left_ca.paa";
+    };
     class ACME_Tegaderm: ACE_ItemCore {
         dlc = "ACM_Extended";
         scope = 2;
@@ -1637,7 +1698,7 @@ class ACME_Vial_Fentanyl: ACE_ItemCore {
         class ItemInfo: CBA_MiscItem_ItemInfo { mass = 0.1; };
     };
 
-    // One kit per catheter gauge: two catheters of that gauge, a BOA band, Tegaderm, a saline lock and a 10 mL flush.
+    // One kit per catheter gauge: two catheters of that gauge, a BOA band, an alcohol prep pad, Tegaderm, a saline lock and a 10 mL flush.
     // (B389: the 14/16/20G kits used to be copies of the 18G one, under its name and with its contents.)
     class ACME_IVStartKit_18g: ACE_ItemCore {
         dlc = "ACM_Extended";
@@ -1646,26 +1707,26 @@ class ACME_Vial_Fentanyl: ACE_ItemCore {
         scopeCurator = 2;
         author = "mavis";
         displayName = "IV Start Kit (18G)";
-        descriptionShort = "Two 18G IV catheters, a BOA band, Tegaderm, a saline lock and a 10 mL saline flush. Opens when you use a supply.";
-        ACME_ivStartKitContents[] = {"ACME_IV_18g", "ACME_IV_18g", "ACME_NARBOA", "ACME_Tegaderm", "ACME_SalineLock", "ACME_SalineFlush_10"};
+        descriptionShort = "Two 18G IV catheters, a BOA band, an alcohol prep pad, Tegaderm, a saline lock and a 10 mL saline flush. Opens when you use a supply.";
+        ACME_ivStartKitContents[] = {"ACME_IV_18g", "ACME_IV_18g", "ACME_NARBOA", "ACME_AlcoholPrepPad", "ACME_Tegaderm", "ACME_SalineLock", "ACME_SalineFlush_10"};
         picture = "\acm_extended\ui\items\iv_start_kit_ca.paa";
         ACE_isMedicalItem = 1;
         class ItemInfo: CBA_MiscItem_ItemInfo { mass = 3; };
     };
     class ACME_IVStartKit_14g: ACME_IVStartKit_18g {
         displayName = "IV Start Kit (14G)";
-        descriptionShort = "Two 14G IV catheters, a BOA band, Tegaderm, a saline lock and a 10 mL saline flush. Opens when you use a supply.";
-        ACME_ivStartKitContents[] = {"ACME_IV_14g", "ACME_IV_14g", "ACME_NARBOA", "ACME_Tegaderm", "ACME_SalineLock", "ACME_SalineFlush_10"};
+        descriptionShort = "Two 14G IV catheters, a BOA band, an alcohol prep pad, Tegaderm, a saline lock and a 10 mL saline flush. Opens when you use a supply.";
+        ACME_ivStartKitContents[] = {"ACME_IV_14g", "ACME_IV_14g", "ACME_NARBOA", "ACME_AlcoholPrepPad", "ACME_Tegaderm", "ACME_SalineLock", "ACME_SalineFlush_10"};
     };
     class ACME_IVStartKit_16g: ACME_IVStartKit_18g {
         displayName = "IV Start Kit (16G)";
-        descriptionShort = "Two 16G IV catheters, a BOA band, Tegaderm, a saline lock and a 10 mL saline flush. Opens when you use a supply.";
-        ACME_ivStartKitContents[] = {"ACME_IV_16g", "ACME_IV_16g", "ACME_NARBOA", "ACME_Tegaderm", "ACME_SalineLock", "ACME_SalineFlush_10"};
+        descriptionShort = "Two 16G IV catheters, a BOA band, an alcohol prep pad, Tegaderm, a saline lock and a 10 mL saline flush. Opens when you use a supply.";
+        ACME_ivStartKitContents[] = {"ACME_IV_16g", "ACME_IV_16g", "ACME_NARBOA", "ACME_AlcoholPrepPad", "ACME_Tegaderm", "ACME_SalineLock", "ACME_SalineFlush_10"};
     };
     class ACME_IVStartKit_20g: ACME_IVStartKit_18g {
         displayName = "IV Start Kit (20G)";
-        descriptionShort = "Two 20G IV catheters, a BOA band, Tegaderm, a saline lock and a 10 mL saline flush. Opens when you use a supply.";
-        ACME_ivStartKitContents[] = {"ACME_IV_20g", "ACME_IV_20g", "ACME_NARBOA", "ACME_Tegaderm", "ACME_SalineLock", "ACME_SalineFlush_10"};
+        descriptionShort = "Two 20G IV catheters, a BOA band, an alcohol prep pad, Tegaderm, a saline lock and a 10 mL saline flush. Opens when you use a supply.";
+        ACME_ivStartKitContents[] = {"ACME_IV_20g", "ACME_IV_20g", "ACME_NARBOA", "ACME_AlcoholPrepPad", "ACME_Tegaderm", "ACME_SalineLock", "ACME_SalineFlush_10"};
     };
 
     // The administration line can be installed on a completed IV and receive bags.
@@ -2173,6 +2234,23 @@ class CfgGesturesMale {
     // B395: the right arm alone (upper arm to finger tips, the collar bone held upright). Used by the Hang Bag
     // arm gestures below (tools/build_hangbag_arm_gesture.py).
     class BlendAnims {
+        // Original BodyFull selections plus the corrected right arm chain.
+        ACME_SeizureGroundArm[] = {
+            "head", 1, "neck1", 1, "neck", 1, "weapon", 1, "LeftShoulder", 1,
+            "LeftArm", 1, "LeftArmRoll", 1, "LeftForeArm", 1, "LeftForeArmRoll", 1, "LeftHand", 1,
+            "LeftHandRing", 1, "LeftHandPinky1", 1, "LeftHandPinky2", 1, "LeftHandPinky3", 1, "LeftHandRing1", 1,
+            "LeftHandRing2", 1, "LeftHandRing3", 1, "LeftHandMiddle1", 1, "LeftHandMiddle2", 1, "LeftHandMiddle3", 1,
+            "LeftHandIndex1", 1, "LeftHandIndex2", 1, "LeftHandIndex3", 1, "LeftHandThumb1", 1, "LeftHandThumb2", 1,
+            "LeftHandThumb3", 1, "Spine1", 1, "Spine2", 1, "Spine3", 1, "Spine", 1,
+            "Pelvis", 1, "LeftLeg", 1, "LeftLegRoll", 1, "LeftUpLeg", 1, "LeftUpLegRoll", 1,
+            "LeftFoot", 1, "LeftToeBase", 1, "RightLeg", 1, "RightLegRoll", 1, "RightUpLeg", 1,
+            "RightUpLegRoll", 1, "RightFoot", 1, "RightToeBase", 1, "RightShoulder", 1, "RightArm", 1,
+            "RightArmRoll", 1, "RightForeArm", 1, "RightForeArmRoll", 1, "RightHand", 1, "RightHandRing", 1,
+            "RightHandThumb1", 1, "RightHandThumb2", 1, "RightHandThumb3", 1, "RightHandIndex1", 1, "RightHandIndex2", 1,
+            "RightHandIndex3", 1, "RightHandMiddle1", 1, "RightHandMiddle2", 1, "RightHandMiddle3", 1, "RightHandRing1", 1,
+            "RightHandRing2", 1, "RightHandRing3", 1, "RightHandPinky1", 1, "RightHandPinky2", 1, "RightHandPinky3", 1
+        };
+        ACME_BvmPatientHead[] = {"Neck", 1, "Neck1", 1, "Head", 1};
         ACME_HangBagArm[] = {
             "RightShoulder", 1, "RightArm", 1, "RightArmRoll", 1, "RightForeArm", 1, "RightForeArmRoll", 1, "RightHand", 1,
             "RightHandRing", 1, "RightHandPinky1", 1, "RightHandPinky2", 1, "RightHandPinky3", 1,
@@ -2184,6 +2262,21 @@ class CfgGesturesMale {
     };
     class States {
         class GestureFreezeStand;  // vanilla upper-body arm gesture base. it inherits the movement-friendly mask.
+        class ACME_BvmPatientSeal: GestureFreezeStand {
+            file = "\x\ACM\addons\core\anim\ACM_LyingState.rtm";
+            mask = "ACME_BvmPatientHead";
+            looped = 1;
+            speed = -100;
+            leftHandIKCurve[] = {0};
+            rightHandIKCurve[] = {0};
+            interpolateTo[] = {"GestureEmpty", 0.1};
+        };
+        class ACME_DragHeadRest: ACME_BvmPatientSeal {
+            file = "\acme_sked_ace\anim\acme_drag_rest.rtm";
+        };
+        class ACME_BvmLitterSeal: ACME_BvmPatientSeal {
+            file = "\acme_sked_ace\anim\acme_litter_side.rtm";
+        };
         class GestureSpasm0;
         class GestureSpasm4;
         class GestureSpasm5;
@@ -2241,14 +2334,26 @@ class CfgGesturesMale {
             enableOptics = 0;
         };
 
-        // B217: random, non-repeating pool of BI Spasm0/4/5/6; Spasm0 retains its native timing.
-        // They retain the original RTMs, masks and interpolation data. Only playback speed changes.
-        // Positive speed is clip cycles/second, not a playback multiplier.
-        // BI Spasm4-6: 0.2325, 0.2069, 0.1287, each multiplied by 1.05.
-        class ACME_SeizureSpasm0: GestureSpasm0 {};
-        class ACME_SeizureSpasm4: GestureSpasm4 { speed = 0.244125; };
-        class ACME_SeizureSpasm5: GestureSpasm5 { speed = 0.217245; };
-        class ACME_SeizureSpasm6: GestureSpasm6 { speed = 0.135135; };
+        // Preserve the native per-clip settings and established seizure playback rates.
+        class ACME_SeizureSpasm0: GestureSpasm0 {
+            file = "\acm_extended\animations\acme_seizure_0.rtm";
+            mask = "ACME_SeizureGroundArm";
+        };
+        class ACME_SeizureSpasm4: GestureSpasm4 {
+            file = "\acm_extended\animations\acme_seizure_4.rtm";
+            mask = "ACME_SeizureGroundArm";
+            speed = 0.244125;
+        };
+        class ACME_SeizureSpasm5: GestureSpasm5 {
+            file = "\acm_extended\animations\acme_seizure_5.rtm";
+            mask = "ACME_SeizureGroundArm";
+            speed = 0.217245;
+        };
+        class ACME_SeizureSpasm6: GestureSpasm6 {
+            file = "\acm_extended\animations\acme_seizure_6.rtm";
+            mask = "ACME_SeizureGroundArm";
+            speed = 0.135135;
+        };
     };
 };
 
@@ -2339,7 +2444,12 @@ class CfgFunctions {
             class ivStandVisual {};
             class ivStandStage {};
             class ivStandGive {};
+            class ivStandTakeLocal {};
+            class ivStandRestore {};
+            class ivStandRows {};
+            class ivStandPlace {};
             class ivStandStagedVisual {};
+            class resusPoseSettled {};
             class bvmPose {};
             class bvmVisualTick {};
             class bvmWatch {};
@@ -2866,6 +2976,7 @@ class CfgFunctions {
             class ivFinishReply {};
             class ivFinishAbort {};
             class ivFinishGrab {};
+            class ivTrayItem {};
             class ivFinishTick {};
             class ivFinishTray {};
             class ivFinishRetry {};
@@ -3502,6 +3613,7 @@ class CfgFunctions {
             class seizureArrestTrack {};
             class seizureMotion {};
             class seizureGestureAdvance {};
+            class seizureTransportPose {};
             class seizureGestureSync {};
             class clearAllAilments {};
             class syncToggle {};
@@ -3534,6 +3646,11 @@ class CfgFunctions {
             class hangBagPrep {};
             class hangBagPrepStop {};
             class hangBagFluidType {};
+            class ivRunningBag {};
+            class ivPatientEndpoint {};
+            class ivLineAnchor {};
+            class ivLineSpan {};
+            class ivLinePulled {};
             class hangBagStart {};
             class hangBagActivate {};
             class hangBagClaimLocal {};
@@ -3621,6 +3738,8 @@ class CfgFunctions {
             class ventSetMaskCPAP {};
             class ventMaskApplyStart {};
             class ventMaskApplyReply {};
+            class ventCanAttach {};
+            class ventPanelOptions {};
             class ventConnectPatient {};
             class ventDisconnectPatient {};
             class ventAirwayLoss {};
@@ -3795,6 +3914,8 @@ class CfgFunctions {
             class inventoryLedgerCertificate {};
             class inventoryLedgerNative {};
             class inventoryLedgerClass {};
+            class preparedGearLabel {};
+            class preparedGearRefresh {};
             class inventoryLedgerRows {};
             class inventoryLedgerPossessed {};
             class inventoryLedgerCommit {};
@@ -3831,6 +3952,7 @@ class CfgFunctions {
             class vialClass {};
             class vialMedication {};
             class vialItemCount {};
+            class vialStockSnapshot {};
             class itemCount {};
             class itemClassCanonical {};
             class itemDataCanonical {};
@@ -4345,19 +4467,14 @@ class ACME_SK_StyledButton: RscButton {
     sizeEx = "safeZoneH / 44";
     borderSize = 0;
 };
-// transparent button used for the view toggle. every background state is clear, so only the label renders. it
-// sits over a separate pulsing RscText backing, because the pulse cannot live on the button itself. the
-// focused and active colors of a button are static config that the runtime ctrlSetBackgroundColor cannot
-// reach, so the pulse froze the instant a player clicked or hovered the button.
+// Navigation labels sit over steady, separately tinted backgrounds.
 class ACME_SK_PulseButton: ACME_SK_StyledButton {
     colorBackground[] = {0,0,0,0};
     colorBackgroundActive[] = {0,0,0,0};
     colorBackgroundDisabled[] = {0,0,0,0};
     colorFocused[] = {0,0,0,0};
 };
-// Transfusion page navigation uses the exact same transparent button-over-pulsing-backing construction as
-// Narc Box / Body Map. Runtime owns the blue pulse, so hover/focus/press can never replace it with a darker
-// RscButton state.
+// Transfusion navigation shares the same transparent hit area.
 class ACME_TX_PageButton: ACME_SK_PulseButton {
     colorText[] = {0.94,0.91,0.82,1};
     colorDisabled[] = {0.94,0.91,0.82,0.45};
@@ -5654,7 +5771,7 @@ class ACME_HangBag_Tuner {
             x = "safeZoneX + safeZoneW - 0.44";
             y = "safeZoneY + 0.035";
             w = 0.42;
-            h = 0.90;
+            h = 0.73;
             colorBackground[] = ACM_UI_PANEL(0.88);
         };
         class Title: RscText {
@@ -5681,12 +5798,8 @@ class ACME_HangBag_Tuner {
             y = "safeZoneY + 0.247";
         };
         class LinePosTitle: BagPosTitle {
-            text = "IV PATIENT-END POSITION  (-5.00 m to +5.00 m)";
+            text = "IV SITE OFFSET ON THE SELECTED BONE";
             y = "safeZoneY + 0.407";
-        };
-        class LineRotTitle: BagPosTitle {
-            text = "IV PATIENT-END ORIENTATION  (-360 deg to +360 deg)";
-            y = "safeZoneY + 0.567";
         };
     };
     class controls {
@@ -5706,9 +5819,6 @@ class ACME_HangBag_Tuner {
         class SLineX: SX {idc = 87107; y = "safeZoneY + 0.442";};
         class SLineY: SX {idc = 87108; y = "safeZoneY + 0.482";};
         class SLineZ: SX {idc = 87109; y = "safeZoneY + 0.522";};
-        class SLineYaw: SX {idc = 87120; y = "safeZoneY + 0.602";};
-        class SLinePitch: SX {idc = 87121; y = "safeZoneY + 0.642";};
-        class SLineRoll: SX {idc = 87122; y = "safeZoneY + 0.682";};
 
         class LX: RscText {
             idc = 87111;
@@ -5726,15 +5836,12 @@ class ACME_HangBag_Tuner {
         class LLineX: LX {idc = 87117; y = "safeZoneY + 0.434";};
         class LLineY: LX {idc = 87118; y = "safeZoneY + 0.474";};
         class LLineZ: LX {idc = 87119; y = "safeZoneY + 0.514";};
-        class LLineYaw: LX {idc = 87123; y = "safeZoneY + 0.594";};
-        class LLinePitch: LX {idc = 87124; y = "safeZoneY + 0.634";};
-        class LLineRoll: LX {idc = 87125; y = "safeZoneY + 0.674";};
 
         class Hint: RscText {
             idc = -1;
-            text = "Bag is parented to RightHand. IV-end roll starts at 180 deg (top down). All changes apply live; F2 reopens.";
+            text = "Bag position follows the right hand. IV site position follows the selected bone.";
             x = "safeZoneX + safeZoneW - 0.425";
-            y = "safeZoneY + 0.730";
+            y = "safeZoneY + 0.562";
             w = 0.395;
             h = 0.055;
             sizeEx = 0.019;
@@ -5744,7 +5851,7 @@ class ACME_HangBag_Tuner {
             idc = -1;
             text = "REPORT VALUES";
             x = "safeZoneX + safeZoneW - 0.425";
-            y = "safeZoneY + 0.805";
+            y = "safeZoneY + 0.637";
             w = 0.19;
             h = 0.04;
             action = "[] call ACME_fnc_hangBagTuneReport";
@@ -7846,11 +7953,14 @@ class CfgVehicles {
     };
     class ThingX;
     // the iv bag that attaches to the raised hand of the medic. it uses ACE's iv bag model.
+    // Positive-X port cap center, visual LOD 0 of each ACE IVBag mesh. Subtract the ODOL autocenter
+    // from the source vertex centroid, then convert P3D (right, up, forward) to SQF (right, forward, up).
     class ACME_IVBagObject: ThingX {
         scope = 1;
         scopeCurator = 0;
         displayName = "IV Bag";
         model = "\z\ace\addons\medical_treatment\data\IVBag_500ml.p3d";
+        ACME_lineOutlet[] = {0.024348, 0, 0.148696};
         hiddenSelections[] = {"camo"};
         hiddenSelectionsTextures[] = {"\z\ace\addons\medical_treatment\data\IVBag_saline_500ml_ca.paa"};
     };
@@ -7861,10 +7971,12 @@ class CfgVehicles {
     // the hand.
     class ACME_IVBagObject_250: ACME_IVBagObject {
         model = "\z\ace\addons\medical_treatment\data\IVBag_250ml.p3d";
+        ACME_lineOutlet[] = {0.016232, 0, 0.099130};
         hiddenSelectionsTextures[] = {"\z\ace\addons\medical_treatment\data\IVBag_saline_250ml_ca.paa"};
     };
     class ACME_IVBagObject_1000: ACME_IVBagObject {
         model = "\z\ace\addons\medical_treatment\data\IVBag_1000ml.p3d";
+        ACME_lineOutlet[] = {0.032464, 0, 0.198261};
         hiddenSelectionsTextures[] = {"\z\ace\addons\medical_treatment\data\IVBag_saline_1000ml_ca.paa"};
     };
     // invisible, rope-capable anchor. ropecreate endpoints must be physics objects, and a person is rejected and
@@ -9712,7 +9824,7 @@ class ace_medical_treatment_actions {
 // auto-bp toggle, an AED-driven 5-min cycle. it lives in the advanced treatments tab rather than examine,
 // gates on AED presence, and sits on the arm selections.
     class ACME_AutoBP: CheckPulse {
-        displayName = "Auto Blood Pressure (AED)";
+        displayName = "Auto Blood Pressure (LP15)";
         displayNameProgress = "";
         category = "advanced";
         treatmentLocations[] = {"All"};
@@ -9877,25 +9989,21 @@ class ace_medical_treatment_actions {
         consumeItem = 0;
         allowedSelections[] = {"Head"};
         items[] = {};
-        condition = "([_medic, 'ACME_ConnectETVent'] call ACME_fnc_procedureActionAllowed) && {!(_patient getVariable ['ACM_airway_RecoveryPosition_State', false])} && {((_patient getVariable ['ACME_ETT_Inserted', false]) || {(_patient getVariable ['ACM_airway_AirwayItem_Oral', '']) isEqualTo 'SGA'} || {_patient getVariable ['ACM_airway_SurgicalAirway_TubeInserted', false]}) && {!(_patient getVariable ['ACME_vent_circuit', false])} && {!(_patient getVariable ['ACME_vent_onPatient', false])} && {(_patient getVariable ['ACME_vent_custodyId', '']) == ''} && {([_medic, _patient, 'ACME_Ventilator'] call ACME_fnc_treatmentSupplyCount) > 0}}";
+        condition = "([_medic, 'ACME_ConnectETVent'] call ACME_fnc_procedureActionAllowed) && {[_patient] call ACME_fnc_ventCanAttach} && {!(_patient getVariable ['ACME_vent_circuit', false])} && {!(_patient getVariable ['ACME_vent_onPatient', false])} && {!(_patient getVariable ['ACME_vent_recovering', false])} && {(_patient getVariable ['ACME_vent_custodyId', '']) == ''} && {([_medic, _patient, 'ACME_Ventilator'] call ACME_fnc_treatmentSupplyCount) > 0}";
         callbackSuccess = "[_medic, _patient] call ACME_fnc_ventConnectPatient";
         ACM_menuIcon = "ACME_Ventilator";
         callbackFailure = "";
         callbackProgress = "";
     };
 
-    // B222: the carried ventilator includes the mask interface; no secured airway is required.
     class ACME_ConnectNIVVent: ACME_ConnectETVent {
-        displayName = "Connect Ventilator";
-        condition = "([_medic, 'ACME_ConnectNIVVent'] call ACME_fnc_procedureActionAllowed) && {[_patient] call ACME_fnc_ventNivEligible} && {!(_patient getVariable ['ACME_vent_circuit', false])} && {!(_patient getVariable ['ACME_vent_onPatient', false])} && {!(_patient getVariable ['ACME_vent_recovering', false])} && {(_patient getVariable ['ACME_vent_custodyId', '']) == ''} && {([_medic, _patient, 'ACME_Ventilator'] call ACME_fnc_treatmentSupplyCount) > 0}";
+        displayName = "Connect CPAP Mask";
+        condition = "([_medic, 'ACME_ConnectNIVVent'] call ACME_fnc_procedureActionAllowed) && {[_patient, 'MASK'] call ACME_fnc_ventCanAttach} && {!(_patient getVariable ['ACME_vent_circuit', false])} && {!(_patient getVariable ['ACME_vent_onPatient', false])} && {!(_patient getVariable ['ACME_vent_recovering', false])} && {(_patient getVariable ['ACME_vent_custodyId', '']) == ''} && {([_medic, _patient, 'ACME_Ventilator'] call ACME_fnc_treatmentSupplyCount) > 0}";
         callbackSuccess = "[_medic, _patient, 'MASK'] call ACME_fnc_ventConnectPatient";
     };
-
-    // B223: no extra device or mask item and no reconnect transaction required.
     class ACME_VentMaskCPAP: ACME_ConnectETVent {
-        displayName = "Use NIV / CPAP Mask";
-        condition = "([_medic, 'ACME_VentMaskCPAP'] call ACME_fnc_procedureActionAllowed) && {_patient getVariable ['ACME_vent_onPatient', false]} && {_patient getVariable ['ACME_vent_circuit', false]} && {!(_patient getVariable ['ACME_vent_recovering', false])}";
-        callbackSuccess = "[_medic, _patient] call ACME_fnc_ventMaskApplyStart";
+        condition = "false";
+        callbackSuccess = "";
     };
 
     // disconnect ventilator. there was no explicit way to take the machine off a casualty. the only route was to

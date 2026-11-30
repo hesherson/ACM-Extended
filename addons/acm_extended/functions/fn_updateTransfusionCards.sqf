@@ -1,5 +1,5 @@
 /* B277: fixed native card pools. Original lists remain the single selection/workflow model.
- * Twenty-three cards are allocated once per display; scrolling rebinds slots, never copies or removes a bag. */
+ * Up to twenty-three cards are allocated on demand per display; scrolling rebinds slots, never copies or removes a bag. */
 disableSerialization;
 params [["_display",findDisplay 86000]];
 if (isNull _display || {!isNull (findDisplay 86200)} || {!isNull (findDisplay 84000)}) exitWith {};
@@ -46,6 +46,14 @@ private _panes = [[86004,5,_menu != "bag"],[86129,2,_menu != "infusion"],[86005,
         for "_slot" from 0 to (_capacity - 1) do {
             private _groupId = 86500 + _paneIndex * 10 + _slot;
             private _group = _display displayCtrl _groupId;
+            private _row = (_window select 1) select _slot;
+            private _identity = if (_row >= 0) then {[_list,_row] call ACME_fnc_transfusionCardIdentity} else {[]};
+            private _visible = _shown && {_identity isNotEqualTo []};
+            // Keep the slot IDs stable, but allocate child controls only when the slot has a row.
+            if (_identity isEqualTo [] || {!_shown && {!_reactPane}}) then {
+                if (!isNull _group) then {[_group,"show",false] call ACME_fnc_transfusionUiSet;};
+                continue;
+            };
             if (isNull _group) then {
                 _group = _display ctrlCreate ["ACME_TransfusionCard",_groupId];
                 [_group,"enable",true] call ACME_fnc_transfusionUiSet;
@@ -60,9 +68,6 @@ private _panes = [[86004,5,_menu != "bag"],[86129,2,_menu != "infusion"],[86005,
                 _hit ctrlAddEventHandler ["KillFocus",{(ctrlParentControlsGroup (_this select 0)) setVariable ["ACME_txFocus",false];[ctrlParent (_this select 0)] call ACME_fnc_updateTransfusionCards;}];
                 for "_child" from 10 to 40 do {(_group controlsGroupCtrl _child) ctrlEnable false;};
             };
-            private _row = (_window select 1) select _slot;
-            private _identity = if (_row >= 0) then {[_list,_row] call ACME_fnc_transfusionCardIdentity} else {[]};
-            private _visible = _shown && {_identity isNotEqualTo []};
             [_group,"show",_visible && {!_reactPane}] call ACME_fnc_transfusionUiSet;
             if (_identity isNotEqualTo []) then {
                 private _data = [_list,_row] call ACME_fnc_transfusionCardData;
@@ -87,6 +92,9 @@ private _panes = [[86004,5,_menu != "bag"],[86129,2,_menu != "infusion"],[86005,
                 if ((_hit getVariable ["ACME_txTooltip",""]) != _tooltip) then {_hit ctrlSetTooltip _tooltip;_hit setVariable ["ACME_txTooltip",_tooltip];};
                 [_hit,"position",[0,0,_w,_rowH]] call ACME_fnc_transfusionUiSet;
                 private _pad = _w * 0.045;
+                private _paint = [_data,_cardRect,_profile,_visible,_reactPane,safeZoneH,pixelW,pixelH];
+                // Endpoints and flowing masks are rebuilt on every pass, including cache hits.
+                if ((_identity select 0) == "active" && {(_identity select 4) != ""}) then {_endpoints set [_identity select 4,[_cardRect select 0,(_cardRect select 1) + _rowH / 2]];};
                 private _iconH = (_rowH * ([0.62,0.80] select _compact)) min (safeZoneH * 0.052);
                 private _iconW = _iconH * (pixelW / pixelH);
                 private _iconColumnW = if (_compact) then {safeZoneH * 0.052 * (pixelW / pixelH)} else {_iconW};
@@ -100,6 +108,8 @@ private _panes = [[86004,5,_menu != "bag"],[86129,2,_menu != "infusion"],[86005,
                 // Thermal text ends at the progress track's right edge, above its graduations.
                 private _hasTrack = _fraction >= 0;
                 private _trackW = _w - _textX - _pad;
+                if (_visible && {!_reactPane} && {_flowing}) then {_visualCards pushBack [_groupId,_trackW,safeZoneH * 0.0025];};
+                if (_paint isEqualTo (_group getVariable ["ACME_txCardPaint",[]])) then {continue;};
                 private _trackY = _rowH * ([0.79,0.72] select _compact);
                 private _captionBottom = if (_hasTrack) then {_rowH * 0.75} else {_rowH * 0.91};
                 private _nameH = (safeZoneH * 0.021) min (_rowH * 0.25);
@@ -137,27 +147,34 @@ private _panes = [[86004,5,_menu != "bag"],[86129,2,_menu != "infusion"],[86005,
                         };
                     } forEach [0.014,0.011,0.010,0.010];
                 };
+                // Fresh card children start shown. Give unused progress controls no drawable area,
+                // including when a pooled slot switches from a measured bag to an empty line.
+                private _trackRect = [0,0,0,0];
+                private _fillRect = [0,0,0,0];
+                if (_hasTrack) then {
+                    _trackRect = [_textX,_trackY,_trackW,safeZoneH * 0.0025];
+                    _fillRect = [_textX,_trackY,_trackW * (_fraction min 1),safeZoneH * 0.0025];
+                };
                 {
                     _x params ["_child","_position"];
                     [(_group controlsGroupCtrl _child),"position",_position] call ACME_fnc_transfusionUiSet;
                 } forEach (_metaPositions + [
                     [14,[_iconX,if (_compact) then {_iconY} else {((_captionBottom - _iconH) / 2) max 0},_iconW,_iconH]],
                     [15,[_w - _pad - _vialW,_captionTop,_vialW,_vialH]],
-                    [16,[_textX,_trackY,_trackW,safeZoneH * 0.0025]],
-                    [17,[_textX,_trackY,_trackW * (_fraction max 0 min 1),safeZoneH * 0.0025]]
+                    [16,_trackRect],
+                    [17,_fillRect]
                 ]);
+                {[_group controlsGroupCtrl _x,"show",_hasTrack] call ACME_fnc_transfusionUiSet;} forEach [16,17];
                 private _mask = _group controlsGroupCtrl 40;
-                [_mask,"position",[_textX,_trackY,_trackW * (_fraction max 0 min 1),safeZoneH * 0.0025]] call ACME_fnc_transfusionUiSet;
+                [_mask,"position",if (_flowing) then {_fillRect} else {[0,0,0,0]}] call ACME_fnc_transfusionUiSet;
                 [_mask,"show",_flowing && {_hasTrack}] call ACME_fnc_transfusionUiSet;
                 _mask ctrlEnable false;
                 (_mask controlsGroupCtrl 41) ctrlEnable false;
-                if (_visible && {!_reactPane} && {_flowing}) then {_visualCards pushBack [_groupId,_trackW,safeZoneH * 0.0025];};
                 private _marks = [_total] call ACME_fnc_transfusionGraduations;
                 for "_mark" from 0 to 10 do {
                     private _tick = _group controlsGroupCtrl (18 + _mark);
                     private _label = _group controlsGroupCtrl (29 + _mark);
                     private _shownMark = _hasTrack && {_mark < count _marks};
-                    {[_x,"show",_shownMark] call ACME_fnc_transfusionUiSet;} forEach [_tick,_label];
                     if (_shownMark) then {
                         (_marks select _mark) params ["_markFraction","_markMl"];
                         private _tickX = _textX + _trackW * _markFraction;
@@ -173,7 +190,10 @@ private _panes = [[86004,5,_menu != "bag"],[86129,2,_menu != "infusion"],[86005,
                             _label ctrlSetFontHeight _markFont;_label setVariable ["ACME_txMarkFont",_markFont];
                         };
                         [_label,"text",str _markMl] call ACME_fnc_transfusionUiSet;
+                    } else {
+                        {[_x,"position",[0,0,0,0]] call ACME_fnc_transfusionUiSet;} forEach [_tick,_label];
                     };
+                    {[_x,"show",_shownMark] call ACME_fnc_transfusionUiSet;} forEach [_tick,_label];
                 };
                 {[_group controlsGroupCtrl (10 + _forEachIndex),"text",_x] call ACME_fnc_transfusionUiSet;} forEach [_name,_detail,_status,_thermal];
                 [(_group controlsGroupCtrl 10),"color",_color] call ACME_fnc_transfusionUiSet;
@@ -181,8 +201,7 @@ private _panes = [[86004,5,_menu != "bag"],[86129,2,_menu != "infusion"],[86005,
                 [(_group controlsGroupCtrl 13),"color",if ((_thermal find "Warming") >= 0) then {[1,0.55,0.13,1]} else {[0.66,0.66,0.66,1]}] call ACME_fnc_transfusionUiSet;
                 [(_group controlsGroupCtrl 14),"text",_icon] call ACME_fnc_transfusionUiSet;
                 [(_group controlsGroupCtrl 15),"text",_vial] call ACME_fnc_transfusionUiSet;
-                {[_group controlsGroupCtrl _x,"show",_fraction >= 0] call ACME_fnc_transfusionUiSet;} forEach [16,17];
-                if ((_identity select 0) == "active" && {(_identity select 4) != ""}) then {_endpoints set [_identity select 4,[_cardRect select 0,(_cardRect select 1) + _rowH / 2]];};
+                _group setVariable ["ACME_txCardPaint",_paint];
             };
         };
         private _emptyCaption = _display displayCtrl (86600 + _paneIndex);

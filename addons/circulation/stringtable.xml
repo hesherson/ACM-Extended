@@ -632,48 +632,48 @@
                 <Ukrainian>У пацієнта вже встановлено %1 на %2</Ukrainian>
             </Key>
             <Key ID="STR_ACM_Circulation_AED_AnalyzeRhythm">
-                <English>Analyze Rhythm</English>
-                <French>Analyse du rythme</French>
-                <Spanish>Analizar Ritmo</Spanish>
-                <Polish>Analizuj rytm</Polish>
-                <Portuguese>Analisar o ritmo</Portuguese>
-                <Russian>Анализ ритма</Russian>
-                <German>Rhythmusanalyse</German>
-                <Korean>리듬 분석</Korean>
-                <Ukrainian>Аналіз ритму</Ukrainian>
+                <English>Analyze Rhythm (LP15)</English>
+                <French>Analyse du rythme (LP15)</French>
+                <Spanish>Analizar Ritmo (LP15)</Spanish>
+                <Polish>Analizuj rytm (LP15)</Polish>
+                <Portuguese>Analisar o ritmo (LP15)</Portuguese>
+                <Russian>Анализ ритма (LP15)</Russian>
+                <German>Rhythmusanalyse (LP15)</German>
+                <Korean>리듬 분석 (LP15)</Korean>
+                <Ukrainian>Аналіз ритму (LP15)</Ukrainian>
             </Key>
             <Key ID="STR_ACM_Circulation_AED_ApplyPads">
-                <English>Apply AED Pads</English>
-                <French>Appliquer les électrodes de DAE</French>
-                <Spanish>Poner Electrodos del DEA</Spanish>
-                <Polish>Załóż elektrody</Polish>
-                <Portuguese>Aplicar eletrodos do DEA</Portuguese>
-                <Russian>Наложить электроды AED</Russian>
-                <German>Defi-Elektroden kleben</German>
-                <Korean>AED 패드 부착</Korean>
-                <Ukrainian>Накласти електроди AED</Ukrainian>
+                <English>Apply LP15 Pads</English>
+                <French>Appliquer les électrodes de DAE (LP15)</French>
+                <Spanish>Poner Electrodos del DEA (LP15)</Spanish>
+                <Polish>Załóż elektrody (LP15)</Polish>
+                <Portuguese>Aplicar eletrodos do DEA (LP15)</Portuguese>
+                <Russian>Наложить электроды LP15</Russian>
+                <German>Defi-Elektroden kleben (LP15)</German>
+                <Korean>LP15 패드 부착</Korean>
+                <Ukrainian>Накласти електроди LP15</Ukrainian>
             </Key>
             <Key ID="STR_ACM_Circulation_AED_ApplyPads_Progress">
-                <English>Applying AED Pads...</English>
-                <French>Application des électrodes du DAE...</French>
-                <Spanish>Aplicando electrodos...</Spanish>
-                <Polish>Zakadanie elektrod...</Polish>
-                <Portuguese>Aplicando eletrodos do DEA...</Portuguese>
-                <Russian>Наложение электродов AED...</Russian>
-                <German>Klebe Defi-Elektroden auf...</German>
-                <Korean>AED 패드 부착 중...</Korean>
-                <Ukrainian>Накладання електродів AED...</Ukrainian>
+                <English>Applying LP15 Pads...</English>
+                <French>Application des électrodes du DAE (LP15)...</French>
+                <Spanish>Aplicando electrodos (LP15)...</Spanish>
+                <Polish>Zakadanie elektrod (LP15)...</Polish>
+                <Portuguese>Aplicando eletrodos do DEA (LP15)...</Portuguese>
+                <Russian>Наложение электродов LP15...</Russian>
+                <German>Klebe Defi-Elektroden auf (LP15)...</German>
+                <Korean>LP15 패드 부착 중...</Korean>
+                <Ukrainian>Накладання електродів LP15...</Ukrainian>
             </Key>
             <Key ID="STR_ACM_Circulation_AED_CancelCharge">
-                <English>Cancel Charge</English>
-                <French>Décharger le défibrillateur</French>
-                <Spanish>Cancelar Carga</Spanish>
-                <Polish>Odwołaj defibrylacje</Polish>
-                <Portuguese>Cancelar carga</Portuguese>
-                <Russian>Отменить заряд</Russian>
-                <German>Defibrillator entladen</German>
-                <Korean>충전 취소</Korean>
-                <Ukrainian>Скасувати заряд</Ukrainian>
+                <English>Cancel Charge (LP15)</English>
+                <French>Décharger le défibrillateur (LP15)</French>
+                <Spanish>Cancelar Carga (LP15)</Spanish>
+                <Polish>Odwołaj defibrylacje (LP15)</Polish>
+                <Portuguese>Cancelar carga (LP15)</Portuguese>
+                <Russian>Отменить заряд (LP15)</Russian>
+                <German>Defibrillator entladen (LP15)</German>
+                <Korean>충전 취소 (LP15)</Korean>
+                <Ukrainian>Скасувати заряд (LP15)</Ukrainian>
             </Key>
             <Key ID="STR_ACM_Circulation_AED_Capnograph">
                 <English>AED Capnograph</English>
@@ -687,158 +687,158 @@
                 <Ukrainian>Капнограф AED</Ukrainian>
             </Key>
             <Key ID="STR_ACM_Circulation_AED_ConnectCapnograph">
-                <English>Connect AED Capnograph</English>
-                <French>Connecter le capnographe DAE</French>
-                <Spanish>Conectar Capnógrafo del DEA</Spanish>
-                <Polish>Załóż kapnograf defibrylatora</Polish>
-                <Portuguese>Conectar capnógrafo do DEA</Portuguese>
-                <Russian>Подключить капнограф к AED</Russian>
-                <German>AED-Kapnograph verbinden</German>
-                <Korean>AED 카프노그래프 연결</Korean>
-                <Ukrainian>Підключити капнограф до AED</Ukrainian>
+                <English>Connect LP15 Capnograph</English>
+                <French>Connecter le capnographe DAE (LP15)</French>
+                <Spanish>Conectar Capnógrafo del DEA (LP15)</Spanish>
+                <Polish>Załóż kapnograf defibrylatora (LP15)</Polish>
+                <Portuguese>Conectar capnógrafo do DEA (LP15)</Portuguese>
+                <Russian>Подключить капнограф к LP15</Russian>
+                <German>LP15-Kapnograph verbinden</German>
+                <Korean>LP15 카프노그래프 연결</Korean>
+                <Ukrainian>Підключити капнограф до LP15</Ukrainian>
             </Key>
             <Key ID="STR_ACM_Circulation_AED_ConnectCapnograph_Progress">
-                <English>Connecting AED Capnograph...</English>
-                <French>Connexion du capnographe DAE...</French>
-                <Spanish>Conectando capnógrafo DEA...</Spanish>
-                <Polish>Zakładanie kapnografu defibrylatora...</Polish>
-                <Portuguese>Conectando capnógrafo do DEA</Portuguese>
-                <Russian>Подключение капнографа к AED...</Russian>
-                <German>Verbinde AED-Kapnograph...</German>
-                <Korean>AED 카프노그래프 연결 중...</Korean>
-                <Ukrainian>Підключення капнографа до AED...</Ukrainian>
+                <English>Connecting LP15 Capnograph...</English>
+                <French>Connexion du capnographe DAE (LP15)...</French>
+                <Spanish>Conectando capnógrafo DEA (LP15)...</Spanish>
+                <Polish>Zakładanie kapnografu defibrylatora (LP15)...</Polish>
+                <Portuguese>Conectando capnógrafo do DEA (LP15)</Portuguese>
+                <Russian>Подключение капнографа к LP15...</Russian>
+                <German>Verbinde LP15-Kapnograph...</German>
+                <Korean>LP15 카프노그래프 연결 중...</Korean>
+                <Ukrainian>Підключення капнографа до LP15...</Ukrainian>
             </Key>
             <Key ID="STR_ACM_Circulation_AED_ConnectPressureCuff">
-                <English>Connect AED Pressure Cuff</English>
-                <French>Connecter le brassard du tensiomètre du DAE</French>
-                <Spanish>Conectar Manguito del DEA</Spanish>
-                <Polish>Załóż ciśnieniomierz defibrylatora</Polish>
-                <Portuguese>Conectar esfigmomanômetro do DEA</Portuguese>
-                <Russian>Подключить манжету к AED</Russian>
-                <German>AED-Blutdruckmanschette verbinden</German>
-                <Korean>AED 혈압계 연결</Korean>
-                <Ukrainian>Підключити манжету до AED</Ukrainian>
+                <English>Connect LP15 Pressure Cuff</English>
+                <French>Connecter le brassard du tensiomètre du DAE (LP15)</French>
+                <Spanish>Conectar Manguito del DEA (LP15)</Spanish>
+                <Polish>Załóż ciśnieniomierz defibrylatora (LP15)</Polish>
+                <Portuguese>Conectar esfigmomanômetro do DEA (LP15)</Portuguese>
+                <Russian>Подключить манжету к LP15</Russian>
+                <German>LP15-Blutdruckmanschette verbinden</German>
+                <Korean>LP15 혈압계 연결</Korean>
+                <Ukrainian>Підключити манжету до LP15</Ukrainian>
             </Key>
             <Key ID="STR_ACM_Circulation_AED_ConnectPressureCuff_Progress">
-                <English>Connecting AED Pressure Cuff...</English>
-                <French>Connexion du brassard du tensiomètre du DAE ...</French>
-                <Spanish>Conectando manguito DEA...</Spanish>
-                <Polish>Zakładanie ciśnieniomierza defibrylarota...</Polish>
-                <Portuguese>Conectando esfigmomanômetro do DEA...</Portuguese>
-                <Russian>Подключение манжеты к AED...</Russian>
-                <German>Verbinde AED-Blutdruckmanschette</German>
-                <Korean>AED 혈압계 연결 중...</Korean>
-                <Ukrainian>Підключення манжети до AED...</Ukrainian>
+                <English>Connecting LP15 Pressure Cuff...</English>
+                <French>Connexion du brassard du tensiomètre du DAE  (LP15)...</French>
+                <Spanish>Conectando manguito DEA (LP15)...</Spanish>
+                <Polish>Zakładanie ciśnieniomierza defibrylarota (LP15)...</Polish>
+                <Portuguese>Conectando esfigmomanômetro do DEA (LP15)...</Portuguese>
+                <Russian>Подключение манжеты к LP15...</Russian>
+                <German>Verbinde LP15-Blutdruckmanschette</German>
+                <Korean>LP15 혈압계 연결 중...</Korean>
+                <Ukrainian>Підключення манжети до LP15...</Ukrainian>
             </Key>
             <Key ID="STR_ACM_Circulation_AED_ConnectPulseOximeter">
-                <English>Connect AED Pulse Oximeter</English>
-                <French>Fixer l'oxymètre de pouls du DAE</French>
-                <Spanish>Conectar Pulsioxímetro del DEA</Spanish>
-                <Polish>Załóż pulsoksymetr defibrylatora</Polish>
-                <Portuguese>Conectar oxímetro do DEA</Portuguese>
-                <Russian>Подключить пульсоксиметр к AED</Russian>
-                <German>AED-Pulsoxymeter anbringen</German>
-                <Korean>AED 옥시미터 연결</Korean>
-                <Ukrainian>Підключити пульсоксиметр до AED</Ukrainian>
+                <English>Connect LP15 Pulse Oximeter</English>
+                <French>Fixer l'oxymètre de pouls du DAE (LP15)</French>
+                <Spanish>Conectar Pulsioxímetro del DEA (LP15)</Spanish>
+                <Polish>Załóż pulsoksymetr defibrylatora (LP15)</Polish>
+                <Portuguese>Conectar oxímetro do DEA (LP15)</Portuguese>
+                <Russian>Подключить пульсоксиметр к LP15</Russian>
+                <German>LP15-Pulsoxymeter anbringen</German>
+                <Korean>LP15 옥시미터 연결</Korean>
+                <Ukrainian>Підключити пульсоксиметр до LP15</Ukrainian>
             </Key>
             <Key ID="STR_ACM_Circulation_AED_ConnectPulseOximeter_Progress">
-                <English>Connecting AED Pulse Oximeter...</English>
-                <French>Connexion de l'oxymètre de pouls du DAE...</French>
-                <Spanish>Conectando pulsioxímetro DEA...</Spanish>
-                <Polish>Zakadanie pulsoksymetru defibrylatora...</Polish>
-                <Portuguese>Conectando oxímento do DEA...</Portuguese>
-                <Russian>Подключение пульсоксиметра к AED...</Russian>
-                <German>Bringe AED-Pulsoxymeter an...</German>
-                <Korean>AED 옥시미터 연결 중...</Korean>
-                <Ukrainian>Підключення пульсоксиметра до AED...</Ukrainian>
+                <English>Connecting LP15 Pulse Oximeter...</English>
+                <French>Connexion de l'oxymètre de pouls du DAE (LP15)...</French>
+                <Spanish>Conectando pulsioxímetro DEA (LP15)...</Spanish>
+                <Polish>Zakadanie pulsoksymetru defibrylatora (LP15)...</Polish>
+                <Portuguese>Conectando oxímento do DEA (LP15)...</Portuguese>
+                <Russian>Подключение пульсоксиметра к LP15...</Russian>
+                <German>Bringe LP15-Pulsoxymeter an...</German>
+                <Korean>LP15 옥시미터 연결 중...</Korean>
+                <Ukrainian>Підключення пульсоксиметра до LP15...</Ukrainian>
             </Key>
             <Key ID="STR_ACM_Circulation_AED_DisconnectCapnograph">
-                <English>Disconnect AED Capnograph</English>
-                <French>Retirer le capnographe du défibrillateur</French>
-                <Spanish>Desconectar Capnógrafo del DEA</Spanish>
-                <Polish>Zdejmij kapnograf defibrylatora</Polish>
-                <Portuguese>Desconectar capnógrafo do DEA</Portuguese>
-                <Russian>Отключить капнограф от AED</Russian>
-                <German>AED-Kapnographie entfernen</German>
-                <Korean>AED 카프노그래프 해제</Korean>
-                <Ukrainian>Відʼєднати капнограф від AED</Ukrainian>
+                <English>Disconnect LP15 Capnograph</English>
+                <French>Retirer le capnographe du défibrillateur (LP15)</French>
+                <Spanish>Desconectar Capnógrafo del DEA (LP15)</Spanish>
+                <Polish>Zdejmij kapnograf defibrylatora (LP15)</Polish>
+                <Portuguese>Desconectar capnógrafo do DEA (LP15)</Portuguese>
+                <Russian>Отключить капнограф от LP15</Russian>
+                <German>LP15-Kapnographie entfernen</German>
+                <Korean>LP15 카프노그래프 해제</Korean>
+                <Ukrainian>Відʼєднати капнограф від LP15</Ukrainian>
             </Key>
             <Key ID="STR_ACM_Circulation_AED_DisconnectCapnograph_Progress">
-                <English>Disconnecting AED Capnograph...</English>
-                <French>Retrait du capnographe du défibrillateur....</French>
-                <Spanish>Desconectando capnógrafo DEA...</Spanish>
-                <Polish>Zdejmowanie kapnografu defibrylatora...</Polish>
-                <Portuguese>Desconectando capnógrafo do DEA...</Portuguese>
-                <Russian>Отключение капнографа от AED...</Russian>
-                <German>Entferne AED-Kapnograph...</German>
-                <Korean>AED 카프노그래프 해제 중...</Korean>
-                <Ukrainian>Відʼєднання капнографа від AED...</Ukrainian>
+                <English>Disconnecting LP15 Capnograph...</English>
+                <French>Retrait du capnographe du défibrillateur (LP15)....</French>
+                <Spanish>Desconectando capnógrafo DEA (LP15)...</Spanish>
+                <Polish>Zdejmowanie kapnografu defibrylatora (LP15)...</Polish>
+                <Portuguese>Desconectando capnógrafo do DEA (LP15)...</Portuguese>
+                <Russian>Отключение капнографа от LP15...</Russian>
+                <German>Entferne LP15-Kapnograph...</German>
+                <Korean>LP15 카프노그래프 해제 중...</Korean>
+                <Ukrainian>Відʼєднання капнографа від LP15...</Ukrainian>
             </Key>
             <Key ID="STR_ACM_Circulation_AED_DisconnectPressureCuff">
-                <English>Disconnect AED Pressure Cuff</English>
-                <French>Retirer le brassard du tensiomètre du DAE</French>
-                <Spanish>Desconectar Manguito del DEA</Spanish>
-                <Polish>Zdejmij ciśnieniomierz defibrylatora</Polish>
-                <Portuguese>Desconectar esfigmomanômetro do DEA</Portuguese>
-                <Russian>Отключить манжету от AED</Russian>
-                <German>AED-Blutdruckmanschette entfernen</German>
-                <Korean>AED 혈압계 해제</Korean>
-                <Ukrainian>Відʼєднати манжету від AED</Ukrainian>
+                <English>Disconnect LP15 Pressure Cuff</English>
+                <French>Retirer le brassard du tensiomètre du DAE (LP15)</French>
+                <Spanish>Desconectar Manguito del DEA (LP15)</Spanish>
+                <Polish>Zdejmij ciśnieniomierz defibrylatora (LP15)</Polish>
+                <Portuguese>Desconectar esfigmomanômetro do DEA (LP15)</Portuguese>
+                <Russian>Отключить манжету от LP15</Russian>
+                <German>LP15-Blutdruckmanschette entfernen</German>
+                <Korean>LP15 혈압계 해제</Korean>
+                <Ukrainian>Відʼєднати манжету від LP15</Ukrainian>
             </Key>
             <Key ID="STR_ACM_Circulation_AED_DisconnectPressureCuff_Progress">
-                <English>Disconnecting AED Pressure Cuff...</English>
-                <French>Déconnecter le brassard du tensiomètre du DAE</French>
-                <Spanish>Desconectando manguito DEA...</Spanish>
-                <Polish>Zdejmowanie ciśnieniomierza defibrylatora...</Polish>
-                <Portuguese>Desconectando esfigmomanômetro do DEA</Portuguese>
-                <Russian>Отключение манжеты от AED...</Russian>
-                <German>Entferne AED-Blutdruckmanschette...</German>
-                <Korean>AED 혈압계 해제 중...</Korean>
-                <Ukrainian>Відʼєднання манжети від AED...</Ukrainian>
+                <English>Disconnecting LP15 Pressure Cuff...</English>
+                <French>Déconnecter le brassard du tensiomètre du DAE (LP15)</French>
+                <Spanish>Desconectando manguito DEA (LP15)...</Spanish>
+                <Polish>Zdejmowanie ciśnieniomierza defibrylatora (LP15)...</Polish>
+                <Portuguese>Desconectando esfigmomanômetro do DEA (LP15)</Portuguese>
+                <Russian>Отключение манжеты от LP15...</Russian>
+                <German>Entferne LP15-Blutdruckmanschette...</German>
+                <Korean>LP15 혈압계 해제 중...</Korean>
+                <Ukrainian>Відʼєднання манжети від LP15...</Ukrainian>
             </Key>
             <Key ID="STR_ACM_Circulation_AED_DisconnectPulseOximeter">
-                <English>Disconnect AED Pulse Oximeter</English>
-                <French>Déconnecter l'oxymètre de pouls du DAE</French>
-                <Spanish>Desconectar Pulsioxímetro DEA</Spanish>
-                <Polish>Zdejmij pulsoksymetr defibrylatora</Polish>
-                <Portuguese>Desconectar oxímetro do DEA</Portuguese>
-                <Russian>Отключить пульсоксиметр от AED</Russian>
-                <German>AED-Pulsoxymeter entfernen</German>
-                <Korean>AED 옥시미터 연결 해제</Korean>
-                <Ukrainian>Відʼєднати пульсоксиметр від AED</Ukrainian>
+                <English>Disconnect LP15 Pulse Oximeter</English>
+                <French>Déconnecter l'oxymètre de pouls du DAE (LP15)</French>
+                <Spanish>Desconectar Pulsioxímetro DEA (LP15)</Spanish>
+                <Polish>Zdejmij pulsoksymetr defibrylatora (LP15)</Polish>
+                <Portuguese>Desconectar oxímetro do DEA (LP15)</Portuguese>
+                <Russian>Отключить пульсоксиметр от LP15</Russian>
+                <German>LP15-Pulsoxymeter entfernen</German>
+                <Korean>LP15 옥시미터 연결 해제</Korean>
+                <Ukrainian>Відʼєднати пульсоксиметр від LP15</Ukrainian>
             </Key>
             <Key ID="STR_ACM_Circulation_AED_DisconnectPulseOximeter_Progress">
-                <English>Disconnecting AED Pulse Oximeter...</English>
-                <French>Déconnexion de l'oxymètre de pouls du DAE ...</French>
-                <Spanish>Desconectando Pulsioxímetro del DEA...</Spanish>
-                <Polish>Zdejmowanie pulsoksymetru defibrylatora...</Polish>
-                <Portuguese>Desconectando oxímetro do DEA...</Portuguese>
-                <Russian>Отключение пульсоксиметра от AED...</Russian>
-                <German>Entferne AED-Pulsoxymeter...</German>
-                <Korean>AED 옥시미터 연결 해제 중...</Korean>
-                <Ukrainian>Відʼєднання пульсоксиметра від AED...</Ukrainian>
+                <English>Disconnecting LP15 Pulse Oximeter...</English>
+                <French>Déconnexion de l'oxymètre de pouls du DAE  (LP15)...</French>
+                <Spanish>Desconectando Pulsioxímetro del DEA (LP15)...</Spanish>
+                <Polish>Zdejmowanie pulsoksymetru defibrylatora (LP15)...</Polish>
+                <Portuguese>Desconectando oxímetro do DEA (LP15)...</Portuguese>
+                <Russian>Отключение пульсоксиметра от LP15...</Russian>
+                <German>Entferne LP15-Pulsoxymeter...</German>
+                <Korean>LP15 옥시미터 연결 해제 중...</Korean>
+                <Ukrainian>Відʼєднання пульсоксиметра від LP15...</Ukrainian>
             </Key>
             <Key ID="STR_ACM_Circulation_AED_ManualCharge">
-                <English>Charge AED</English>
-                <French>Défibrillateur chargé</French>
-                <Spanish>Cargar DEA</Spanish>
-                <Polish>Naładuj defibrylator</Polish>
-                <Portuguese>Carregar o DEA</Portuguese>
-                <Russian>Зарядить AED</Russian>
-                <German>Defibrillator laden</German>
-                <Korean>AED 충전</Korean>
-                <Ukrainian>Зарядити AED</Ukrainian>
+                <English>Charge LP15</English>
+                <French>Défibrillateur chargé (LP15)</French>
+                <Spanish>Cargar DEA (LP15)</Spanish>
+                <Polish>Naładuj defibrylator (LP15)</Polish>
+                <Portuguese>Carregar o DEA (LP15)</Portuguese>
+                <Russian>Зарядить LP15</Russian>
+                <German>Defibrillator laden (LP15)</German>
+                <Korean>LP15 충전</Korean>
+                <Ukrainian>Зарядити LP15</Ukrainian>
             </Key>
             <Key ID="STR_ACM_Circulation_AED_MeasureBP">
-                <English>Measure Blood Pressure (AED)</English>
-                <French>Prendre la tension (DAE)</French>
-                <Spanish>Medir Tensión (DEA)</Spanish>
-                <Polish>Zmierz ciśnienie krwi (defibrylator)</Polish>
-                <Portuguese>Mensurar pressão sanguínea (DEA)</Portuguese>
-                <Russian>Измерить давление (AED)</Russian>
-                <German>Blutdruck messen (AED)</German>
-                <Korean>혈압 측정 (AED)</Korean>
-                <Ukrainian>Виміряти тиск (AED)</Ukrainian>
+                <English>Measure Blood Pressure (LP15)</English>
+                <French>Prendre la tension (DAE) (LP15)</French>
+                <Spanish>Medir Tensión (DEA) (LP15)</Spanish>
+                <Polish>Zmierz ciśnienie krwi (defibrylator) (LP15)</Polish>
+                <Portuguese>Mensurar pressão sanguínea (DEA) (LP15)</Portuguese>
+                <Russian>Измерить давление (LP15)</Russian>
+                <German>Blutdruck messen (LP15)</German>
+                <Korean>혈압 측정 (LP15)</Korean>
+                <Ukrainian>Виміряти тиск (LP15)</Ukrainian>
             </Key>
             <Key ID="STR_ACM_Circulation_AED_Pads">
                 <English>AED pads</English>
@@ -885,48 +885,48 @@
                 <Ukrainian>Пульсоксиметр AED</Ukrainian>
             </Key>
             <Key ID="STR_ACM_Circulation_AED_RemovePads">
-                <English>Remove AED Pads</English>
-                <French>Retirer les électrodes du DAE</French>
-                <Spanish>Retirar Electrodos del DEA</Spanish>
-                <Polish>Zdejmij elektrody</Polish>
-                <Portuguese>Remover eletrodos do DEA</Portuguese>
-                <Russian>Снять электроды AED</Russian>
-                <German>Defi-Elektroden entfernen</German>
-                <Korean>AED 패드 제거</Korean>
-                <Ukrainian>Зняти електроди AED</Ukrainian>
+                <English>Remove LP15 Pads</English>
+                <French>Retirer les électrodes du DAE (LP15)</French>
+                <Spanish>Retirar Electrodos del DEA (LP15)</Spanish>
+                <Polish>Zdejmij elektrody (LP15)</Polish>
+                <Portuguese>Remover eletrodos do DEA (LP15)</Portuguese>
+                <Russian>Снять электроды LP15</Russian>
+                <German>Defi-Elektroden entfernen (LP15)</German>
+                <Korean>LP15 패드 제거</Korean>
+                <Ukrainian>Зняти електроди LP15</Ukrainian>
             </Key>
             <Key ID="STR_ACM_Circulation_AED_RemovePads_Progress">
-                <English>Removing AED Pads...</English>
-                <French>Retrait des coussinets de DAE...</French>
-                <Spanish>Retirando electrodos DEA...</Spanish>
-                <Polish>Zdejmowanie elektrod...</Polish>
-                <Portuguese>Removendo eletrodos do DEA</Portuguese>
-                <Russian>Снятие электродов AED...</Russian>
-                <German>Entferne Defi-Elektroden...</German>
-                <Korean>AED 패드 제거 중...</Korean>
-                <Ukrainian>Зняття електродів AED...</Ukrainian>
+                <English>Removing LP15 Pads...</English>
+                <French>Retrait des coussinets de DAE (LP15)...</French>
+                <Spanish>Retirando electrodos DEA (LP15)...</Spanish>
+                <Polish>Zdejmowanie elektrod (LP15)...</Polish>
+                <Portuguese>Removendo eletrodos do DEA (LP15)</Portuguese>
+                <Russian>Снятие электродов LP15...</Russian>
+                <German>Entferne Defi-Elektroden (LP15)...</German>
+                <Korean>LP15 패드 제거 중...</Korean>
+                <Ukrainian>Зняття електродів LP15...</Ukrainian>
             </Key>
             <Key ID="STR_ACM_Circulation_AED_Shock">
-                <English>Administer Shock</English>
-                <French>Délivrer un choc</French>
-                <Spanish>Administrar Descarga</Spanish>
-                <Polish>Przeprowadź defibrylacje</Polish>
-                <Portuguese>Administrar o choque</Portuguese>
-                <Russian>Подать разряд</Russian>
-                <German>Schock abgeben</German>
-                <Korean>전기 충격 시행</Korean>
-                <Ukrainian>Подати розряд</Ukrainian>
+                <English>Administer Shock (LP15)</English>
+                <French>Délivrer un choc (LP15)</French>
+                <Spanish>Administrar Descarga (LP15)</Spanish>
+                <Polish>Przeprowadź defibrylacje (LP15)</Polish>
+                <Portuguese>Administrar o choque (LP15)</Portuguese>
+                <Russian>Подать разряд (LP15)</Russian>
+                <German>Schock abgeben (LP15)</German>
+                <Korean>전기 충격 시행 (LP15)</Korean>
+                <Ukrainian>Подати розряд (LP15)</Ukrainian>
             </Key>
             <Key ID="STR_ACM_Circulation_AED_ViewMonitor">
-                <English>View AED Monitor</English>
-                <French>Voir le moniteur DAE</French>
-                <Spanish>Ver Monitor DEA</Spanish>
-                <Polish>Pokaż monitor defibrylatora</Polish>
-                <Portuguese>Exibir o monitor do DEA</Portuguese>
-                <Russian>Открыть монитор AED</Russian>
-                <German>Patientenmonitor anschauen</German>
-                <Korean>AED 모니터 보기</Korean>
-                <Ukrainian>Відкрити монітор AED</Ukrainian>
+                <English>View LP15 Monitor</English>
+                <French>Voir le moniteur DAE (LP15)</French>
+                <Spanish>Ver Monitor DEA (LP15)</Spanish>
+                <Polish>Pokaż monitor defibrylatora (LP15)</Polish>
+                <Portuguese>Exibir o monitor do DEA (LP15)</Portuguese>
+                <Russian>Открыть монитор LP15</Russian>
+                <German>Patientenmonitor anschauen (LP15)</German>
+                <Korean>LP15 모니터 보기</Korean>
+                <Ukrainian>Відкрити монітор LP15</Ukrainian>
             </Key>
             <Key ID="STR_ACM_Circulation_ViewMonitor">
                 <English>View Monitor</English>

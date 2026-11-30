@@ -414,7 +414,6 @@ if (_menu == "infusion") then {
 } forEach [[86148,86151],[86149,86152]];
 [_display] call ACME_fnc_updateTransfusionLineDetails;
 // Native action handlers stay on their original controls. Their nine-slice backgrounds live in ControlsBackground.
-private _pulseFrames = [];
 private _roundButtons = [86006,86007,86146,86120,86147,86121,86122,86131,86132,86133,86134,86141,86142,86143,86144,86148,86149,86170,86172,86194,86195,86197,86198,86212,86214];
 {
     private _button = _display displayCtrl _x;
@@ -423,25 +422,20 @@ private _roundButtons = [86006,86007,86146,86120,86147,86121,86122,86131,86132,8
         if !(_button getVariable ["ACME_txRoundedHooks",false]) then {
             _button setVariable ["ACME_txRoundedHooks",true];
             _button ctrlSetBackgroundColor [0,0,0,0];
-            _button ctrlAddEventHandler ["MouseEnter",{(_this select 0) setVariable ["ACME_txRoundHover",true];[ctrlParent (_this select 0)] call ACME_fnc_layoutTransfusionMenu;}];
-            _button ctrlAddEventHandler ["MouseExit",{(_this select 0) setVariable ["ACME_txRoundHover",false];[ctrlParent (_this select 0)] call ACME_fnc_layoutTransfusionMenu;}];
-            _button ctrlAddEventHandler ["SetFocus",{(_this select 0) setVariable ["ACME_txRoundFocus",true];[ctrlParent (_this select 0)] call ACME_fnc_layoutTransfusionMenu;}];
-            _button ctrlAddEventHandler ["KillFocus",{(_this select 0) setVariable ["ACME_txRoundFocus",false];[ctrlParent (_this select 0)] call ACME_fnc_layoutTransfusionMenu;}];
+            _button ctrlAddEventHandler ["MouseEnter",{(_this select 0) setVariable ["ACME_txRoundHover",true];}];
+            _button ctrlAddEventHandler ["MouseExit",{(_this select 0) setVariable ["ACME_txRoundHover",false];}];
+            _button ctrlAddEventHandler ["SetFocus",{(_this select 0) setVariable ["ACME_txRoundFocus",true];}];
+            _button ctrlAddEventHandler ["KillFocus",{(_this select 0) setVariable ["ACME_txRoundFocus",false];}];
         };
         private _selectedFrame = (_button getVariable ["ACME_txTabSelected",false])
             || {_button getVariable ["ACME_txRoundHover",false]} || {_button getVariable ["ACME_txRoundFocus",false]};
         private _frameProfiles = if ((ctrlIDC _button) in [86144,86214]) then {["tab","tab_selected"]} else {["button","selected"]};
         [_frame,ctrlPosition _button,_frameProfiles select _selectedFrame,0.007,ctrlShown _button,_button getVariable ["ACME_txSkinTint",[1,1,1,1]]] call ACME_fnc_transfusionRoundedFrame;
         private _enabled = ctrlEnabled _button;
-        private _pulse = _enabled && {ctrlShown _button} && {
-            (ctrlIDC _button) in [86120,86121,86122,86141,86142,86143,86147]
-            || {(ctrlIDC _button) == 86144 && {!_preparedMode} && {
-                ({(_x param [8, ""]) != "propofol"} count (ACE_player getVariable ["ACME_preparedIVSets",[]])) > 0
-            }}
-        };
-        if (_pulse) then {_pulseFrames pushBack (86410 + _forEachIndex);};
-        if (((_frame getVariable ["ACME_txButtonEnabled",-1]) isNotEqualTo _enabled) || {(_frame getVariable ["ACME_txPulsing",false]) isNotEqualTo _pulse}) then {
-            _frame setVariable ["ACME_txButtonEnabled",_enabled];_frame setVariable ["ACME_txPulsing",_pulse];_frame ctrlSetFade (if (_enabled) then {0} else {0.45});_frame ctrlCommit 0;
+        if ((_frame getVariable ["ACME_txButtonEnabled",-1]) isNotEqualTo _enabled) then {
+            _frame setVariable ["ACME_txButtonEnabled",_enabled];
+            _frame ctrlSetFade (if (_enabled) then {0} else {0.45});
+            _frame ctrlCommit 0;
         };
         _frame ctrlEnable false;
         // B277 prepared chooser caption fits a narrow screen while retaining the familiar workflow text.
@@ -450,7 +444,6 @@ private _roundButtons = [86006,86007,86146,86120,86147,86121,86122,86131,86132,8
         if ((_button getVariable ["ACME_txFontH",0]) != _fontHeight) then {_button ctrlSetFontHeight _fontHeight;_button setVariable ["ACME_txFontH",_fontHeight];};
     };
 } forEach _roundButtons;
-_display setVariable ["ACME_txPulseFrames",_pulseFrames];
 [(_display displayCtrl 86401),ctrlPosition _bagBackdrop,"popup",0.007,_menu == "bag"] call ACME_fnc_transfusionRoundedFrame;
 [(_display displayCtrl 86402),ctrlPosition _infBackdrop,"popup",0.007,_menu == "infusion"] call ACME_fnc_transfusionRoundedFrame;
 [(_display displayCtrl 86403),ctrlPosition _lineDetails,"panel",0.007,_valid] call ACME_fnc_transfusionRoundedFrame;

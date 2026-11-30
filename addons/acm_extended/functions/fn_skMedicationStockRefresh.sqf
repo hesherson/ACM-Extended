@@ -5,7 +5,7 @@ disableSerialization;
 params [["_display", displayNull, [displayNull]]];
 if (isNull _display) exitWith {};
 private _list = _display displayCtrl 84006;
-if (isNull _list) exitWith {};
+if (isNull _list || {!ctrlShown _list}) exitWith {};
 private _holder = [ACE_player] call ACME_fnc_vialHolder;
 if (isNull _holder) exitWith {
     for "_i" from 0 to ((lbSize _list) - 1) do {_list lbSetTextRight [_i, ""];};

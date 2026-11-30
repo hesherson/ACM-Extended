@@ -71,14 +71,9 @@ if (_op == "attach") exitWith {
     if (!(_patient isKindOf "CAManBase")
         || {_patient getVariable ["ACME_vent_onPatient", false]}
         || {_id in _records}) exitWith {};
-    private _airway = (_patient getVariable ["ACME_ETT_Inserted", false])
-        || {(_patient getVariable ["ACM_airway_AirwayItem_Oral", ""]) == "SGA"}
-        || {_patient getVariable ["ACM_airway_SurgicalAirway_TubeInserted", false]};
-    if !(_interface in ["INVASIVE", "MASK"]) exitWith {};
-    if (_patient getVariable ["ACM_airway_RecoveryPosition_State", false]
-        || {_patient getVariable ["ACME_vent_recovering", false]}) exitWith {};
-    private _eligible = if (_interface == "MASK") then {[_patient] call ACME_fnc_ventNivEligible} else {_airway};
-    if (!_eligible || {! (missionNamespace getVariable ["ACME_sys_vent", true])}) exitWith {};
+    if (!([_patient, _interface] call ACME_fnc_ventCanAttach)
+        || {_patient getVariable ["ACME_vent_recovering", false]}
+        || {!(missionNamespace getVariable ["ACME_sys_vent", true])}) exitWith {};
     private _serial = (missionNamespace getVariable ["ACME_vent_custodySerial", 0]) + 1;
     missionNamespace setVariable ["ACME_vent_custodySerial", _serial];
     _id = format ["vent:%1:%2", netId _patient, _serial];

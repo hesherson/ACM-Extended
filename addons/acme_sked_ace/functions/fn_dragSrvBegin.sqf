@@ -6,6 +6,11 @@
 params ["_unit", "_target"];
 if (!isServer || {isNull _target} || {_unit distance _target > 5}) exitWith {};
 if !([_unit, _target] call acme_sked_fnc_dragCan) exitWith {};
+if (getNumber (configOf _target >> "acmeDragLift") > 0) then {
+    private _head = _target modelToWorld ([_target,"head"] call acme_sked_fnc_menuPos);
+    private _foot = _target modelToWorld ([_target,"foot"] call acme_sked_fnc_menuPos);
+    _target setVariable ["acme_carry_footFirst", _unit distance2D _foot < _unit distance2D _head,true];
+};
 _target setVariable ["acme_drag_by", _unit, true];
 _unit setVariable ["acme_drag_target", _target, true];
 [_unit, _target, true] call ace_common_fnc_claim;

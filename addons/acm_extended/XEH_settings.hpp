@@ -139,7 +139,7 @@
 [
     "ACME_bvmWatch",
     "CHECKBOX",
-    ["Watch while giving breaths", "Show your wristwatch while you give breaths with the BVM, to time them (one every six seconds). Client-side per player."],
+    ["Watch during CPR and bagging", "Automatically show your watch during chest compressions and manual BVM ventilation."],
     ["ACME: Accessibility", "Options"],
     true,
     2,

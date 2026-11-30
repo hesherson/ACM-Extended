@@ -8,6 +8,11 @@
 params ["_patient", "_litter"];
 if (!local _patient || {isNull _litter}) exitWith {};
 if ((_patient getVariable ["acme_sked_placing", objNull]) isNotEqualTo _litter) exitWith {};
+if (!isNull objectParent _patient || {_patient getVariable ["acme_sked_loading", false]}) exitWith {};
+private _settle = (_patient getVariable ["acme_sked_fallUntil", 0]) - serverTime;
+if (alive _patient && {_settle > 0}) exitWith {
+    [acme_sked_fnc_placeLocal, [_patient,_litter], _settle] call CBA_fnc_waitAndExecute;
+};
 private _token = (_patient getVariable ["acme_sked_placeToken", 0]) + 1;
 _patient setVariable ["acme_sked_placeToken", _token];
 // Lower supported Semi-Fowler first, including its existing carrier custody and collision cleanup.

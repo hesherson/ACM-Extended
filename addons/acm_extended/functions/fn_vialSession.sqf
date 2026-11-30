@@ -34,39 +34,40 @@ _display setVariable ["ACME_SK_VialHolder",_holder];
 // Unload may have retired findDisplay before its autosave runs. Preserve the
 // donor binding through that callback, then skClose clears it after settlement.
 uiNamespace setVariable ["ACME_SK_VialHolder",_holder];
-private _cap = [_med] call ACME_fnc_vialCapacity;
-if (_cap <= 0) exitWith {if (_mode == "preview") then {[0,0,0,0]} else {0}};
-private _vialClass = [_med] call ACME_fnc_vialClass;
-// B48: if the native medication row came from a physical alias/class, bind the vial session to that exact
-// inventory classname instead of reconstructing a classname from the medication key.
-private _rowsB48 = _display getVariable ["ACME_SK_MedicationRows", []];
-private _rowB48 = _rowsB48 findIf {(_x param [1, ""]) == _med};
-if (_rowB48 >= 0) then {
-    private _physicalClass = (_rowsB48 select _rowB48) param [3, ""];
-    if (_physicalClass != "") then {_vialClass = _physicalClass;};
-};
-private _openMap = _holder getVariable ["ACME_infusion_openVials", createHashMap];
-private _openNow = ((_openMap getOrDefault [_med, 0]) max 0) min _cap;
-// B73: 0.01 mL cannot be usefully manipulated at the UI's 0.01 mL resolution. Discard that remnant rather than
-// forcing a new syringe session to bind a nearly-empty ghost vial before the next real vial can be selected.
 private _discardResidual = missionNamespace getVariable ["ACME_vialDiscardResidualMl",0.0105];
-if (_openNow > 0 && {_openNow <= _discardResidual}) then {
-    _openMap set [_med,0];
-    [_holder, _openMap] call ACME_fnc_openVialStoreCommit;
-    _openNow = 0;
-};
-private _sealedNow = [_holder, _vialClass] call ACME_fnc_vialItemCount;
 private _sessions = _display getVariable ["ACME_SK_VialSessions", createHashMap];
 private _entry = _sessions getOrDefault [_med, []];
 
 // Entry is [startingOpenMl, startingSealedCount, selectedSealedCount, unlockedMl, vialCapacityMl].
 if (_entry isEqualTo []) then {
+    private _cap = [_med] call ACME_fnc_vialCapacity;
+    if (_cap <= 0) exitWith {};
+    private _vialClass = [_med] call ACME_fnc_vialClass;
+    // B48: if the native medication row came from a physical alias/class, bind the vial session to that exact
+    // inventory classname instead of reconstructing a classname from the medication key.
+    private _rowsB48 = _display getVariable ["ACME_SK_MedicationRows", []];
+    private _rowB48 = _rowsB48 findIf {(_x param [1, ""]) == _med};
+    if (_rowB48 >= 0) then {
+        private _physicalClass = (_rowsB48 select _rowB48) param [3, ""];
+        if (_physicalClass != "") then {_vialClass = _physicalClass;};
+    };
+    private _openMap = _holder getVariable ["ACME_infusion_openVials", createHashMap];
+    private _openNow = ((_openMap getOrDefault [_med, 0]) max 0) min _cap;
+    // B73: 0.01 mL cannot be usefully manipulated at the UI's 0.01 mL resolution. Discard that remnant rather than
+    // forcing a new syringe session to bind a nearly-empty ghost vial before the next real vial can be selected.
+    if (_openNow > 0 && {_openNow <= _discardResidual}) then {
+        _openMap set [_med,0];
+        [_holder, _openMap] call ACME_fnc_openVialStoreCommit;
+        _openNow = 0;
+    };
+    private _sealedNow = [_holder, _vialClass] call ACME_fnc_vialItemCount;
     private _selSealed = if (_openNow > 0.000001) then {0} else {[0,1] select (_sealedNow > 0)};
     private _unlocked = if (_openNow > 0.000001) then {_openNow} else {if (_sealedNow > 0) then {_cap} else {0}};
     _entry = [_openNow, _sealedNow, _selSealed, _unlocked, _cap];
     _sessions set [_med, _entry];
     _display setVariable ["ACME_SK_VialSessions", _sessions];
 };
+if (_entry isEqualTo []) exitWith {if (_mode == "preview") then {[0,0,0,0]} else {0}};
 _entry params ["_startOpen", "_startSealed", "_selectedSealed", "_unlocked", "_entryCap"];
 _reservedMl = (_reservedMl max 0) min (_startOpen + _startSealed * _entryCap);
 

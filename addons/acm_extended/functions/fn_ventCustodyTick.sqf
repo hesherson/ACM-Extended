@@ -5,6 +5,8 @@ private _records = missionNamespace getVariable ["ACME_vent_custody", createHash
 private _now = CBA_missionTime;
 {
     private _id = _x;
+    // A local inventory acknowledgement can finalize another entry in this snapshot.
+    if !(_id in _records) then {continue;};
     private _r = _records get _id;
     private _patient = _r get "patient";
     private _phase = _r get "phase";
@@ -12,7 +14,7 @@ private _now = CBA_missionTime;
     if (!isNull _patient && {!_deleted}) then {
         _r set ["lastPos", getPosASL _patient];
         _r set ["lastVehicle", objectParent _patient];
-        if (_phase != "taking") then {
+        if (_phase == "attached") then {
             private _state = [];
             {if (!isNil {_patient getVariable _x}) then {_state pushBack [_x, _patient getVariable _x];};} forEach ([] call ACME_fnc_ventDeviceFields);
             _r set ["settings", _state];
@@ -23,13 +25,13 @@ private _now = CBA_missionTime;
     // Explicit removal still transfers custody to the provider who removes it.
     private _origin = _r getOrDefault ["supplyOrigin", []];
     private _originVehicle = _origin param [1, objNull];
-    if (_phase == "attached" && {_gone} && {!isNull _originVehicle}) then {
+    if ((_phase == "refund" || {_phase == "attached" && {_gone}}) && {!isNull _originVehicle}) then {
         _originVehicle addItemCargoGlobal ["ACME_Ventilator", 1];
         {_originVehicle setVariable [_x select 0, _x select 1, true];} forEach (_r get "settings");
         _r set ["phase", "finalizing"];
         _phase = "finalizing";
     };
-    if (_phase == "attached" && {_gone}) then {
+    if (_phase == "refund" || {_phase == "attached" && {_gone}}) then {
         private _supplier = _r getOrDefault ["supplier", objNull];
         private _uid = _r getOrDefault ["supplierUID", ""];
         // A deleted AI donor has no entity or UID to receive the item. Keep the original
@@ -45,7 +47,7 @@ private _now = CBA_missionTime;
                 if (!isNull _found) then {_supplier = _found; _r set ["supplier", _found];};
             };
         };
-        if (!(_r getOrDefault ["stopped", false]) && {!isNull _patient}) then {
+        if (_phase == "attached" && {!(_r getOrDefault ["stopped", false])} && {!isNull _patient}) then {
             _r set ["stopped", true];
             ["ACME_ventPatientClear", [_patient, _id, false], _patient] call CBA_fnc_targetEvent;
         };

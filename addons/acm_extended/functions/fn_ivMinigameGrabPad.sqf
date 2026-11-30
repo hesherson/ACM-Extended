@@ -9,6 +9,15 @@ if (uiNamespace getVariable ["ACME_IV_Held", "none"] == "pad") exitWith {
     playSound "ACME_IVCap";  // cap click. placing the pad BACK in its slot
     [] call ACME_fnc_ivMinigameRefreshBandSlot;
 };
+private _dlg = uiNamespace getVariable ["ACME_IV_DLG",displayNull];
+private _medic = uiNamespace getVariable ["ACME_IV_Medic",objNull];
+if (isNull _dlg || {isNull _medic} || {!local _medic}) exitWith {};
+private _opened = _dlg getVariable ["ACME_IV_OpenPad",false];
+if (!_opened && {([_medic,"ACME_AlcoholPrepPad"] call ACME_fnc_itemCount) > 0}) then {
+    _opened = [_medic,"ACME_AlcoholPrepPad"] call ACME_fnc_itemTake;
+    _dlg setVariable ["ACME_IV_OpenPad",_opened];
+};
+if (!_opened) exitWith {[] call ACME_fnc_ivMinigameRefreshBandSlot;};
 uiNamespace setVariable ["ACME_IV_PullIdx", -1];  // any pull in progress is abandoned here.
 uiNamespace setVariable ["ACME_IV_Held", "pad"];
 uiNamespace setVariable ["ACME_IV_WipeSwipes", 0];

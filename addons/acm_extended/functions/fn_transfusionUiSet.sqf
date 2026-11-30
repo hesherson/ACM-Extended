@@ -14,7 +14,11 @@ if (_property == "position" && {_display getVariable ["ACME_txLayoutManaged", fa
 if (_property == "show" && {_value isEqualTo true} && {_display getVariable ["ACME_txCardsReady",false]}
     && {(ctrlIDC _c) in [86004,86005,86129,86145,86127]}) exitWith {true};
 switch (_property) do {
-    case "position": {if ((ctrlPosition _c) isNotEqualTo _value) then {_c ctrlSetPosition _value;_c ctrlCommit 0;};};
+    case "position": {private _actual = ctrlPosition _c;
+        if (_actual isNotEqualTo _value && {[0,1,2,3] findIf {abs ((_actual select _x) - (_value select _x)) > (0.1 * ([pixelW,pixelH] select (_x mod 2)))} >= 0}) then {
+            _c ctrlSetPosition _value;
+            _c ctrlCommit 0;
+        };};
     case "show": {if ((ctrlShown _c) isNotEqualTo _value) then {_c ctrlShow _value;};};
     case "enable": {if ((ctrlEnabled _c) isNotEqualTo _value) then {_c ctrlEnable _value;};};
     case "text": {if ((ctrlText _c) isNotEqualTo _value) then {_c ctrlSetText _value;};};

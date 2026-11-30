@@ -63,9 +63,9 @@ def test_ui_tick_suspends_all_focus_sensitive_stock_refreshes():
     s = read("addons/acm_extended/functions/fn_skUiTick.sqf")
     assert "private _durationEditOwnsFocus" in s
 
-    assert 'if (!_durationEditOwnsFocus && {!_infusion} && {_now >= (_d getVariable ["ACME_SK_NextStockRefresh", 0])}) then {' in s
-    assert 'if (!_durationEditOwnsFocus && {_now >= (_d getVariable ["ACME_SK_NextRefresh", 0])}) then {' in s
-    assert 'if (!_durationEditOwnsFocus && {_now >= (_d getVariable ["ACME_SK_NextMedStock", 0])}) then {' in s
+    assert 'if (!_body && {!_durationEditOwnsFocus} && {_now >= (_d getVariable ["ACME_SK_NextRefresh", 0])}) then {' in s
+    assert 'call ACME_fnc_skMedicationSync' not in s
+    assert 'call ACME_fnc_skMedicationStockRefresh' not in s
 
 
 def test_first_open_delayed_tag_repaint_remains_safe_after_body_switch():

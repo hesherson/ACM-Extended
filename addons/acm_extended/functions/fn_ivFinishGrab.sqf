@@ -8,6 +8,10 @@ private _press=[diag_frameNo,_tool];
 if ((_d getVariable ["ACME_IV_FinishGrabPress",[]]) isEqualTo _press) exitWith {};
 _d setVariable ["ACME_IV_FinishGrabPress",_press];
 private _held=uiNamespace getVariable ["ACME_IV_Held","none"];
+private _medic = uiNamespace getVariable ["ACME_IV_Medic",objNull];
+if (_held != _tool && {([_medic,[_tool] call ACME_fnc_ivTrayItem] call ACME_fnc_itemCount) < 1}) exitWith {
+    [] call ACME_fnc_ivMinigameRefreshBandSlot;
+};
 uiNamespace setVariable ["ACME_IV_Held",if (_held==_tool) then {"none"} else {_tool}];
 uiNamespace setVariable ["ACME_IV_Dragging",false];
 [] call ACME_fnc_ivMinigameRefreshBandSlot;

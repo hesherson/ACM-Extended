@@ -28,10 +28,14 @@ if !(missionNamespace getVariable ["ACME_sys_hang", true]) exitWith {
 private _stop = false;
 private _why = "";
 if (isNull _patient) then { _stop = true; _why = "Patient gone. Bag lowered."; };
-private _leash = missionNamespace getVariable ["ACME_hang_leash", 3];
-if (!_stop && {(_medic distance _patient) > _leash}) then {
-    _stop = true;
-    _why = "Out of line range. Bag lowered.";
+private _outlet = _medic getVariable ["ACME_hang_BagHelper", objNull];
+if (!_stop && {!isNull _outlet}) then {
+    private _span = [_medic getVariable ["ACME_hang_LineAnchor", objNull], _outlet,
+        _medic getVariable ["ACME_hang_Rope", objNull]] call ACME_fnc_ivLineSpan;
+    if ([_outlet, _span select 0, _span select 1, CBA_missionTime] call ACME_fnc_ivLinePulled) then {
+        _stop = true;
+        _why = "IV line pulled free. Bag lowered.";
+    };
 };
 if (!_stop && {!isNull objectParent _medic || {_medic getVariable ["ACE_isUnconscious", false]}}) then {
     _stop = true;
@@ -69,28 +73,12 @@ if (serverTime - (_medic getVariable ["ACME_hang_ClaimRequestedAt", 0]) >= 2) th
 // A local owner can reject the renewal synchronously and stop this episode.
 if !(_medic getVariable ["ACME_hang_Active", false]) exitWith {};
 
-// auto-lower when the hung bag has finished transfusing. once flow has been seen on this line and it is gone,
-// because the bag drained and was removed, or, on a y line, the blood became an [empty bag] marker and only the
-// clamped saline reserve remains, play the exit animation automatically. the saw-flow latch stops us lowering on
-// the first ticks before the freshly hung bag is registered.
-// note that this must end the tick at the pfh top level. an exitwith nested inside the if (_hPart != "") then-block
-// only exits that block, so execution would fall through to the hint re-assert below and re-create the "RMB / Esc
-// - Lower IV Bag" prompt after hangBagStop hid it, which is exactly why the prompt lingered after a completed
-// transfusion. set a flag and stop at the top level instead.
-private _hPart = toLower (_medic getVariable ["ACME_hang_Part", ""]);
+// auto-lower when the bag confirmed at activation drains or disconnects. Other bags can keep flowing on this limb.
 private _doneTransfusing = false;
-if (_hPart != "") then {
-    private _hbags = [];
-    { if (toLower _x == _hPart) then { _hbags = _y; }; } forEach (_patient getVariable ["ACM_circulation_IV_Bags", createHashMap]);
-    private _flowing = (_hbags findIf {
-        !((_x param [0, ""]) in ["ACME_Empty", "ACME_EmptySaline", "ACME_SalineY"]) && {(_x param [1, 0]) > 0.5}
-            && {!((_x param [8, ""]) in (_patient getVariable ["ACME_IV_DisconnectedBagUIDs", []]))}
-    }) >= 0;
-    if (_flowing) then {
-        _medic setVariable ["ACME_hang_sawFlow", true];
-    } else {
-        if (_medic getVariable ["ACME_hang_sawFlow", false]) then { _doneTransfusing = true; };
-    };
+if (_medic getVariable ["ACME_hang_sawFlow", false]) then {
+    private _part = _medic getVariable ["ACME_hang_Part", ""];
+    private _line = _medic getVariable ["ACME_hang_Line", []];
+    _doneTransfusing = ([_patient, _part, _line] call ACME_fnc_ivRunningBag) isEqualTo [];
 };
 if (_doneTransfusing) exitWith {
     ["Transfusion complete. Bag lowered.", 2, _medic] call ace_common_fnc_displayTextStructured;

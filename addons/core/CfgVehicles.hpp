@@ -201,8 +201,8 @@ class CfgVehicles {
             class ACM_Action_GetUp {
                 displayName = CSTRING(LyingState_GetUp);
                 icon = "";
-                condition = QUOTE(_player getVariable [ARR_2(QQGVAR(Lying_State),false)]);
-                statement = QUOTE([_player] call FUNC(getUp));
+                condition = "alive _player && {!(_player getVariable ['ACE_isUnconscious',false])} && {!(_player getVariable ['acme_sked_stowed',false])} && {isNull (_player getVariable ['acme_sked_placing',objNull])} && {if (isNull (_player getVariable ['acme_sked_litter',objNull])) then {_player getVariable ['ACM_core_Lying_State',false]} else {[_player,_player] call acme_sked_fnc_canUnstrap}}";
+                statement = "private _litter = _player getVariable ['acme_sked_litter',objNull]; if (isNull _litter) then {[_player] call ACM_core_fnc_getUp} else {[_player,'selfGetUp',_litter] call acme_sked_fnc_request}";
                 exceptions[] = {"isNotInside","isNotInLyingState"};
                 showDisabled = 0;
             };

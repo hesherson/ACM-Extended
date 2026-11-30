@@ -20,8 +20,9 @@ if (_carried || {!isNull _unit && {_holder isEqualTo _unit}}) then {
     if (_carried) then {deleteVehicle _holder;};
     // a casualty who still lies in the drag's own pose goes back to an ordinary one (one wrapped in the HPMK: to
     // the one wrapped pose, never to another)
-    if (_thing isKindOf "CAManBase" && {alive _thing} && {(toLowerANSI animationState _thing) in ["acme_drag_rest", "acme_drag_limp"]}) then {
+    if (_thing isKindOf "CAManBase" && {alive _thing} && {(toLowerANSI animationState _thing) in ["acme_drag_rest", "acme_drag_limp", "acme_drag_trail_left", "acme_drag_trail_right"]}) then {
         private _back = ["AmovPpneMstpSnonWnonDnon", "unconscious"] select (_thing getVariable ["ACE_isUnconscious", false]);
+        if (_thing getVariable ["ACM_core_Lying_State",false] && {!(_thing getVariable ["ACE_isUnconscious",false])}) then {_back = "ACM_LyingState";};
         if ((_thing getVariable ["ACME_hpmk_state", ""]) in ["wrapped", "exposed"]) then {_back = "ACME_Litter_Side";};
         [_thing, _back, 2] call ace_common_fnc_doAnimation;
     };

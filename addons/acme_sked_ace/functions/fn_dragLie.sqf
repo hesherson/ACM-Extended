@@ -12,18 +12,27 @@
  * is pulled by the neck and the head lies beyond it). Returns: [height of its pulled end, height of its trailing
  * end] (ASL), and how it leans to its right (rise per metre).
  */
-params ["_front", "_rear", "_hand", "_ignore1", "_ignore2", ["_beyond", 0]];
+params ["_front", "_rear", "_hand", "_ignore1", "_ignore2", ["_beyond", 0], ["_ceilings",[]]];
 private _length = (_front distance2D _rear) max 0.1;
 // the far end of what is laid out: the pulled end, or what reaches beyond it
 private _tip = [(_front select 0) + ((_front select 0) - (_rear select 0)) * _beyond / _length, (_front select 1) + ((_front select 1) - (_rear select 1)) * _beyond / _length];
 private _z = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+private _supportNormal = [];
 private _known = _hand select 2;
 private _reach = ((_tip distance2D _hand) max 0.3) min 0.8;
 private _part = (_length + _beyond) / 8;
 for "_i" from 8 to 0 step -1 do {
     private _s = _i / 8;
-    _known = [(_rear select 0) + ((_tip select 0) - (_rear select 0)) * _s, (_rear select 1) + ((_tip select 1) - (_rear select 1)) * _s,
-        _known, _ignore1, _ignore2, _reach] call acme_sked_fnc_dragGround;
+    private _xy = [(_rear select 0) + ((_tip select 0) - (_rear select 0)) * _s,
+        (_rear select 1) + ((_tip select 1) - (_rear select 1)) * _s];
+    if (_ceilings isEqualTo []) then {
+        _known = [_xy select 0,_xy select 1,_known,_ignore1,_ignore2,_reach] call acme_sked_fnc_dragGround;
+    } else {
+        private _ceiling = (_ceilings select 1) + ((_ceilings select 0) - (_ceilings select 1)) * _s;
+        private _support = [_xy,_ceiling,_ignore1,_ignore2] call acme_sked_fnc_dragSupport;
+        _known = _support select 0;
+        if (_i == 4) then {_supportNormal = _support select 1;};
+    };
     _z set [_i, _known];
     _reach = _part;
 };
@@ -62,8 +71,8 @@ for "_k" from 0 to ((count _hull) - 2) do {
 // across the slope had one edge 12 cm in the ground and the other as far over it.)
 private _midAt = [((_rear select 0) + (_tip select 0)) / 2, ((_rear select 1) + (_tip select 1)) / 2];
 private _side = 0;
-if (abs ((_z select 4) - getTerrainHeightASL _midAt) < 0.05) then {
-    private _normal = surfaceNormal _midAt;
+if (_supportNormal isNotEqualTo [] || {abs ((_z select 4) - getTerrainHeightASL _midAt) < 0.05}) then {
+    private _normal = if (_supportNormal isEqualTo []) then {surfaceNormal _midAt} else {_supportNormal};
     // to its right: the rise per metre
     _side = (-(((_normal select 0) * ((_front select 1) - (_rear select 1)) - (_normal select 1) * ((_front select 0) - (_rear select 0))) / _length)
         / ((_normal select 2) max 0.5)) max -0.6 min 0.6;

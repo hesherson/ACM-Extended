@@ -69,7 +69,7 @@ addMissionEventHandler ["EntityDeleted", {
         _r set ["lastVehicle", objectParent _unit];
         private _state = [];
         {if (!isNil {_unit getVariable _x}) then {_state pushBack [_x, _unit getVariable _x];};} forEach ([] call ACME_fnc_ventDeviceFields);
-        if ((_r get "phase") != "taking") then {_r set ["settings", _state];};
+        if ((_r get "phase") == "attached") then {_r set ["settings", _state];};
         _r set ["deleted", true];
     };
 }];

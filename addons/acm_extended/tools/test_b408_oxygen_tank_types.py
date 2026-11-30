@@ -168,7 +168,8 @@ def test_stock_carries_m9_beside_d():
     chest = fn("medicalChestStock")
     assert '"ACME_OxygenTank_425", "ACME_OxygenTank_255",' in chest
     loadout = text(ROOT / "addons/mission/ACM_TestZone.VR/defaultLoadout.sqf")
-    assert '["ACME_OxygenTank_425",1,283],["ACME_OxygenTank_255",1,170]' in loadout
+    assert '["ACME_OxygenTank_425",1,283]' in loadout
+    assert '["ACME_OxygenTank_255",1,170]' in loadout
     crate = text(ROOT / "addons/core/CfgVehicles.hpp")
     assert "ADDMAGAZINE(ACME_OxygenTank_425,2);" in crate and "ADDMAGAZINE(ACME_OxygenTank_255,2);" in crate
 

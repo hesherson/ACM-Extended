@@ -18,6 +18,7 @@ if (_in) exitWith {
     while {count _held <= _index} do {_held pushBack objNull;};
     _held set [_index, _litter];
     _vehicle setVariable ["acme_sked_litters", _held, true];
+    _litter setVariable ["acme_sked_vehicleFrame", [_offset, _heading], true];
     _litter setVariable ["acme_sked_inVehicle", _vehicle, true];
     acme_sked_vehicleLitters pushBackUnique _litter;
     _litter animateSource ["handles", 1, 3];
@@ -43,6 +44,7 @@ if (!isNull _vehicle) then {
     _vehicle setVariable ["acme_sked_litters", _held, true];
 };
 _litter setVariable ["acme_sked_inVehicle", nil, true];
+_litter setVariable ["acme_sked_vehicleFrame", nil, true];
 acme_sked_vehicleLitters = acme_sked_vehicleLitters - [_litter];
 detach _litter;
 _litter setPosATL [_at select 0, _at select 1, 0];

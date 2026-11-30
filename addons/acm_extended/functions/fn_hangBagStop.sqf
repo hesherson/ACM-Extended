@@ -230,6 +230,7 @@ if (_playedOut) then {
 _medic setVariable ["ACME_hang_Rope", objNull];
 _medic setVariable ["ACME_hang_LineAnchor", objNull];
 _medic setVariable ["ACME_hang_BagHelper", objNull];
+_medic setVariable ["ACME_hang_TuneContext", nil];
 _medic setVariable ["ACME_hang_Bag", objNull];
 _medic setVariable ["ACME_hang_RopeShown", false, true];
 _medic setVariable ["ACME_hang_Pose", nil];

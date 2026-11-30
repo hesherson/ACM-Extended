@@ -63,6 +63,13 @@ private _blockedKeys = [];
         };
     } forEach (actionKeysEx _x);
 } forEach _blockedActions;
+if (_armOnly) then {
+    private _movement = [];
+    {
+        _movement append (actionKeys _x);
+    } forEach ["MoveForward","MoveBack","TurnLeft","TurnRight","MoveLeft","MoveRight","Stand","Crouch","MoveUp","MoveDown"];
+    _blockedKeys = _blockedKeys - _movement;
+};
 uiNamespace setVariable ["ACME_HangBlockedKeys", _blockedKeys];
 
 private _keyEH = _display displayAddEventHandler ["KeyDown", {
@@ -87,6 +94,7 @@ private _mouseEH = _display displayAddEventHandler ["MouseButtonDown", {
     private _locked = !isNull _unit && {_unit isEqualTo (call ACME_fnc_controlledProvider)} && {alive _unit} && {_unit getVariable ["ACME_hang_Active", false]};
     if (!_locked) exitWith {false};
     if (_button isEqualTo 1) then {
+        _display setVariable ["ACME_cancelMouseUp",true];
         private _episodeStart = _unit getVariable ["ACME_hang_Start", -1];
         [{
             params ["_episodeStart", "_unit"];

@@ -13,7 +13,7 @@ private _bandOn = uiNamespace getVariable ["ACME_IV_BandOn", false];
 private _count = {
     params ["_item"];
     if (isNull _medic) exitWith {0};
-    [_medic, uiNamespace getVariable ["ACME_IV_Patient", objNull], _item] call ACME_fnc_treatmentSupplyCount
+    [_medic, _item] call ACME_fnc_itemCount
 };
 private _nBand = ["ACME_NARBOA"] call _count;
 private _n14   = ["ACME_IV_14g"]  call _count;
@@ -33,12 +33,13 @@ private _setLbl = {
 [86546, "16g",  _n16,   [0.90, 0.95, 1, 1]]    call _setLbl;
 [86550, "18g",  _n18,   [0.75, 0.90, 1, 1]]    call _setLbl;
 [86558, "20g",  _n20,   [0.70, 0.88, 1, 1]]    call _setLbl;
-// the pad: alcohol prep is cosmetic and optional, with no consumable item, so no count is shown.
+private _pads = (["ACME_AlcoholPrepPad"] call _count) + ([0,1] select (_dlg getVariable ["ACME_IV_OpenPad",false]));
+[86538, "PAD", _pads, [0.85,0.92,1,1]] call _setLbl;
 
 // Keep the independent slot buttons unchanged; silhouettes never become new items.
 [_dlg displayCtrl 86531, _bandOn || {_held == "band"}, _nBand,
     !(uiNamespace getVariable ["ACME_IV_EJMode", false])] call ACME_fnc_traySlotState;
-[_dlg displayCtrl 86536, _held == "pad"] call ACME_fnc_traySlotState;
+[_dlg displayCtrl 86536, _held == "pad",_pads] call ACME_fnc_traySlotState;
 {
     _x params ["_idc", "_g", "_stock"];
     [_dlg displayCtrl _idc, _held == "needle" && {_gauge == _g}, _stock] call ACME_fnc_traySlotState;
@@ -61,7 +62,7 @@ if (uiNamespace getVariable ["ACME_IV_EJMode", false]) then {
         case "lock": {["SALINE LOCK","ACME_SalineLock"]};
         default {["10 mL FLUSH","ACME_SalineFlush_10"]};
     };
-    private _stock=[_data select 1] call _count;
+    private _stock=[[_tool] call ACME_fnc_ivTrayItem] call _count;
     [_pic,_held==_tool,_stock] call ACME_fnc_traySlotState;
     _label ctrlSetText format ["%1  x%2",_data select 0,_stock];
     _label ctrlSetTextColor [0.90,0.95,1,if (_stock>0) then {1} else {0.30}];

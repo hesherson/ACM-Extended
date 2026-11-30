@@ -35,19 +35,19 @@ if (isNil QGVAR(runtimePFH)) then {
             GVAR(activePatients) = [];
         };
 
+        private _kept = [];
         {
-            if (_forEachIndex % 8 == _phase % 8 && {local _x}) then {[_x] call FUNC(handleInfectionPFH);};
+            if (local _x) then {
+                private _due = _forEachIndex % 8 == _phase % 8;
+                if (_due) then {[_x] call FUNC(handleInfectionPFH);};
+                if (!_due || {(_x getVariable [QGVAR(Infection_Stage),0]) > 0}
+                    || {(_x getVariable [QGVAR(Infection_EligibleTime),-1]) != -1}
+                    || {_x getVariable [QGVAR(Sepsis_Permanent),false]}) then {
+                    _kept pushBack _x;
+                };
+            };
         } forEach _active;
-
-        // An enrolled casualty remains enrolled while any durable infection timeline exists.
-        // Full heal/reset explicitly retires it.
-        _active = _active select {
-            local _x && {alive _x} && {
-                (_x getVariable [QGVAR(Infection_Stage),0]) > 0
-                || {(_x getVariable [QGVAR(Infection_EligibleTime),-1]) != -1}
-                || {_x getVariable [QGVAR(Sepsis_Permanent),false]}
-            }
-        };
+        _active = _kept;
 
         if (true) then {
             GVAR(lastDiscovery) = CBA_missionTime;

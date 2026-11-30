@@ -17,16 +17,19 @@ if (_mode == "down") exitWith {
     {
         if (!isNull _x) then {
             private _part = _parts param [_forEachIndex, ""];
-            private _fluid = [_x, _part] call ACME_fnc_hangBagFluidType;
+            private _bound = (_stand getVariable ["ACME_ivStand_bound",[[],[]]]) select _forEachIndex;
+            _bound params [["_stamp",""],"",["_line",[]]];
+            private _match = [_x,_part,_line] call ACME_fnc_ivRunningBag;
+            private _fluid = [_x,_part,_line param [0,-1],_match param [1,[]]] call ACME_fnc_hangBagFluidType;
             _out pushBack [_x, format ["%1, %2 (%3)", [_x, false, true] call ace_common_fnc_getName, _limbs getOrDefault [_part, _part],
-                _fluid call _fluidLabel], str _forEachIndex, _part];
+                _fluid call _fluidLabel], str _forEachIndex, _part, _line, _stamp];
         };
     } forEach _slots;
     _out
 };
 private _stagedNow = _stand getVariable ["ACME_ivStand_staged", [[], []]];
 if (([0, 1] findIf {isNull (_slots select _x) && {(_stagedNow select _x) isEqualTo []}}) < 0) exitWith {[]};
-private _leash = missionNamespace getVariable ["ACME_hang_leash", 3];
+private _leash = ((missionNamespace getVariable ["ACME_hang_lineLength", 3]) max 3) + 2;
 private _out = [];
 {
     private _patient = _x;
@@ -37,12 +40,16 @@ private _out = [];
         private _mine = (_player getVariable ["ACME_hang_Active", false]) && {(_player getVariable ["ACME_hang_Patient", objNull]) isEqualTo _patient};
         {
             private _part = toLowerANSI _x;
-            if (!(_part in _hung) && {[_patient, _part] call ACME_fnc_ivStandFlowing}) then {
-                private _fluid = [_patient, _part] call ACME_fnc_hangBagFluidType;
+            private _wanted = if (_mine && {_part == (_player getVariable ["ACME_hang_Part", ""])}) then {_player getVariable ["ACME_hang_Line", []]} else {[]};
+            private _match = [_patient, _part, _wanted] call ACME_fnc_ivRunningBag;
+            if (!(_part in _hung) && {_match isNotEqualTo []}) then {
+                private _row = _match select 1;
+                private _line = [_row param [3, -1], _row param [4, true], _row param [8, ""]];
+                private _fluid = [_patient, _part, _line select 0, _row] call ACME_fnc_hangBagFluidType;
                 private _held = _mine && {(toLowerANSI (_player getVariable ["ACME_hang_Part", ""])) in ["", _part]};
                 _out pushBack [_patient, format [["%1, %2 (%3)", "%1, %2 (%3, the bag you hold)"] select _held,
                     [_patient, false, true] call ace_common_fnc_getName, _limbs getOrDefault [_part, _part], _fluid call _fluidLabel],
-                    format ["%1_%2", _forEachIndex, _part], _part];
+                    format ["%1_%2", _forEachIndex, _part], _part, _line];
             };
         } forEach keys (_patient getVariable ["ACM_circulation_IV_Bags", createHashMap]);
     };

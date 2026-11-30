@@ -38,7 +38,13 @@ params ["_location", ["_woundArray", []], ["_fractureArray", [false,false,false,
 
 private _patient = _existingPatient;
 if (isNull _patient) then {
-    _patient = GVAR(TrainingCasualtyGroup) createUnit [QGVAR(TrainingPatient), position _location, [], 0, "FORM"];
+    private _spawnASL = [_location] call FUNC(trainingSpawnSpot);
+    if (_spawnASL isEqualTo []) exitWith {};
+    _patient = GVAR(TrainingCasualtyGroup) createUnit [QGVAR(TrainingPatient), ASLToATL _spawnASL, [], 0, "CAN_COLLIDE"];
+    if (!isNull _patient && {local _patient}) then {
+        _patient setDir getDir _location;
+        _patient setPosASL _spawnASL;
+    };
 };
 if (isNull _patient || {!local _patient}) exitWith {objNull};
 

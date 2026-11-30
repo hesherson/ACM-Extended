@@ -29,7 +29,7 @@ def setup(mutation=None):
         ACM_core_fnc_setAceMedicalState={params ["_u","_rows"];{_u setVariable ["ace_medical_spo2",_x select 1]} forEach _rows;};
         ACM_core_fnc_setTargetVitalsState={throw "aspiration illegally wrote native target";};
         ACM_airway_fnc_getAirwayState={1};ACM_breathing_fnc_getBreathingState={1};
-        ACM_core_fnc_bvmActive={false};ACM_core_fnc_cprActive={false};
+        ACME_fnc_bvmVentilating={false};ACM_core_fnc_bvmActive={false};ACM_core_fnc_cprActive={false};
         ace_medical_status_fnc_getMedicationCount={0};
         private _a=_patient;private _b=_medic;
         _a setVariable ["ACME_clinicalEpoch",1];_b setVariable ["ACME_clinicalEpoch",1];

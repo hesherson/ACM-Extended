@@ -17,6 +17,18 @@ if (_root isEqualTo _litter) exitWith {
     _patient attachTo [_litter, _off];
     _patient setVectorDirAndUp [_dir, _up];
 };
+// A parked or distant litter can retain its pre-load visual transform. Compose the
+// server's installed station with the saved patient pose, entirely in vehicle axes.
+private _station = _litter getVariable ["acme_sked_vehicleFrame", []];
+if (_station isNotEqualTo [] && {_root isEqualTo (_litter getVariable ["acme_sked_inVehicle",objNull])}) exitWith {
+    _station params ["_origin","_heading"];
+    private _rotate = {
+        params ["_x","_y","_z"];
+        [_x * cos _heading + _y * sin _heading, _y * cos _heading - _x * sin _heading, _z]
+    };
+    _patient attachTo [_root, _origin vectorAdd (_off call _rotate)];
+    _patient setVectorDirAndUp [_dir call _rotate, _up call _rotate];
+};
 private _offR = _root worldToModelVisual (_litter modelToWorldVisual _off);
 private _dirR = _root vectorWorldToModelVisual (_litter vectorModelToWorldVisual _dir);
 private _upR = _root vectorWorldToModelVisual (_litter vectorModelToWorldVisual _up);

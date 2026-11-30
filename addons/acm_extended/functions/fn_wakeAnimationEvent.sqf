@@ -26,6 +26,7 @@ if (_unconscious) exitWith {
 if (!(_patient getVariable ["ACME_wakeVisualArmed",false])) exitWith {false};
 _patient setVariable ["ACME_wakeVisualArmed",false,true];
 [_patient] call ACME_fnc_wakeAnimationStop;
+if (!isNull (_patient getVariable ["acme_sked_litter",objNull]) || {_patient getVariable ["acme_sked_stowed",false]}) exitWith {false};
 if (!alive _patient || {_patient getVariable ["ACE_isUnconscious",false]}
     || {!isNull objectParent _patient} || {!isNull attachedTo _patient}
     || {_patient getVariable ["ACME_roc_paralyzed",false]}) exitWith {false};

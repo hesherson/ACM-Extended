@@ -161,7 +161,7 @@ def test_random_seizures_use_only_requested_four_without_immediate_repeat():
         private _session=[0,7,1]; private _recordedGestures=[];
         _patient setVariable ["ACME_seizure_motionSession",_session];
         _patient setVariable ["ACME_seizure_motionActive",true];
-        ACME_fnc_clinicalEpoch={0}; ace_common_fnc_isBeingDragged={false}; ace_common_fnc_isBeingCarried={false};
+        ACME_fnc_clinicalEpoch={0}; ACME_fnc_seizureTransportPose={false}; ace_common_fnc_isBeingDragged={false}; ace_common_fnc_isBeingCarried={false};
         ACM_core_fnc_cprActive={false};
         CBA_fnc_globalEvent={_recordedGestures pushBack (_this select 1 select 2);};
     '''+'ACME_fnc_seizureMotorMode={'+adapt(read('seizureMotorMode'))+'};'+'private _advance={'+adapt(raw)+'};'+'''

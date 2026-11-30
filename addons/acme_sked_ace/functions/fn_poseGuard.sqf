@@ -12,6 +12,7 @@ private _id = [{
     _args params ["_patient"];
     private _litter = _patient getVariable ["acme_sked_litter", objNull];
     if (!local _patient || {isNull _litter}) exitWith {
+        if (isNull _litter && {local _patient} && {isNull attachedTo _patient}) then {[_patient] call acme_sked_fnc_resumeFall;};
         [_id] call CBA_fnc_removePerFrameHandler;
         _patient setVariable ["acme_sked_guard", nil];
     };
@@ -26,7 +27,7 @@ private _id = [{
     };
     // the litter's straps sit on what he wears now (bare, or the HPMK)
     [_litter] call acme_sked_fnc_strapFit;
-    if (!alive _patient) exitWith {};
+    if (!alive _patient && {!(_patient getVariable ["acme_sked_diedSecured",false])}) exitWith {};
     // B393: a provider's animation lease on him (a treatment, a roll) owns his body until it ends: never take turns
     if (!isNil "ACME_fnc_patientAnimHeld" && {[_patient] call ACME_fnc_patientAnimHeld}) exitWith {_patient setVariable ["acme_sked_poseMiss", 0]};
     private _anim = [_patient] call acme_sked_fnc_patientPose;
@@ -41,7 +42,7 @@ private _id = [{
             if (local _patient && {!isNull _litter} && {isNull objectParent _patient}
                 && {!(_patient getVariable ["acme_sked_loading", false])}
                 && {(_patient getVariable ["acme_sked_litter", objNull]) isEqualTo _litter}) then {
-                [_patient, _litter] call acme_sked_fnc_align;
+                if (alive _patient) then {[_patient, _litter] call acme_sked_fnc_align} else {[_patient, _litter] call acme_sked_fnc_reattach};
             };
         }, [_patient, _litter], .35] call CBA_fnc_waitAndExecute;
     };

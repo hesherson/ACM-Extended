@@ -51,13 +51,22 @@ ACME_menuGroups = [
 
     // advanced.
     // the AED stays in advanced exactly where it is, in its own group.
-    ["aed", "AED", "advanced", [
-        "Apply AED Pads", "Remove AED Pads", "View AED Monitor", "Analyze Rhythm",
-        "Charge AED", "Administer Shock", "Cancel Charge",
-        "Measure Blood Pressure (AED)", "Auto Blood Pressure (AED)",
-        "Connect AED Pulse Oximeter", "Disconnect AED Pulse Oximeter",
-        "Connect AED Pressure Cuff", "Disconnect AED Pressure Cuff",
-        "Connect AED Capnograph", "Disconnect AED Capnograph"
+    ["aed", "LP15", "advanced", [
+        localize "STR_ACM_Circulation_AED_ApplyPads",
+        localize "STR_ACM_Circulation_AED_RemovePads",
+        localize "STR_ACM_Circulation_AED_ViewMonitor",
+        localize "STR_ACM_Circulation_AED_AnalyzeRhythm",
+        localize "STR_ACM_Circulation_AED_ManualCharge",
+        localize "STR_ACM_Circulation_AED_Shock",
+        localize "STR_ACM_Circulation_AED_CancelCharge",
+        localize "STR_ACM_Circulation_AED_MeasureBP",
+        "Auto Blood Pressure (LP15)",
+        localize "STR_ACM_Circulation_AED_ConnectPulseOximeter",
+        localize "STR_ACM_Circulation_AED_DisconnectPulseOximeter",
+        localize "STR_ACM_Circulation_AED_ConnectPressureCuff",
+        localize "STR_ACM_Circulation_AED_DisconnectPressureCuff",
+        localize "STR_ACM_Circulation_AED_ConnectCapnograph",
+        localize "STR_ACM_Circulation_AED_DisconnectCapnograph"
     ], {true}, [0.85, 0.40, 0.18, 1]],
     ["tempuspro", "Tempus Pro", "advanced", [
         "Set Up Tempus Pro", "View Tempus Pro", "Disconnect Tempus Pro", "Measure NIBP (Tempus Pro)",

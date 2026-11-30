@@ -9,7 +9,7 @@ stays where it was made.)
 
 For sked_open.p3d and sked_wrapped.p3d this
   - names the strap "tow_strap" in every visual LOD, and in the memory LOD (where its end is the point "tow",
-    so the game can say where the moved strap ends): every point further forward than the head end, and every
+    so the game can say where the moved strap ends): complete connected tow pieces extending beyond the head end, and every
     face made of such points only;
   - makes it 1.55 times as long, in every LOD (the memory point "tow" at its end moves with it), so that it is
     1.45 m: from the head end on the ground to a hip 0.9 m up and 1.2 m ahead.
@@ -50,12 +50,26 @@ def rework(path, limit):
             if stretch and z > limit:
                 pack_into("<f", model, first + 16 * i + 8, limit + (z - limit) * LONGER)
         cursor = first + points * 16 + normals * 12
-        in_face = []
-        for _ in range(faces):
+        faces_by_point = [[] for _ in range(points)]
+        polygons = []
+        for face in range(faces):
             n = unpack_from("<I", model, cursor)[0]
-            in_face.append(all(forward[unpack_from("<I", model, cursor + 4 + 16 * j)[0]] for j in range(n)))
+            ids = [unpack_from("<I", model, cursor + 4 + 16 * j)[0] for j in range(n)]
+            polygons.append(ids)
+            for point in ids:
+                faces_by_point[point].append(face)
             cursor = model.index(0, cursor + 72) + 1
             cursor = model.index(0, cursor) + 1
+        # Include the sewn root of each tow leg. A partially selected polygon
+        # stretches into a spike when the other vertices rotate or are hidden.
+        pending = [i for i, selected in enumerate(forward) if selected]
+        while pending:
+            for face in faces_by_point[pending.pop()]:
+                for point in polygons[face]:
+                    if not forward[point]:
+                        forward[point] = True
+                        pending.append(point)
+        in_face = [forward[ids[0]] for ids in polygons]
         assert model[cursor:cursor + 4] == b"TAGG"
         cursor += 4
         last = None
@@ -68,6 +82,8 @@ def rework(path, limit):
             cursor = end + 5 + size
             if name == NAME:
                 have = True
+                assert size == points + faces
+                model[end + 5:cursor] = bytes(forward + in_face)
             if name == b"#EndOfFile#":
                 last = tag
                 break

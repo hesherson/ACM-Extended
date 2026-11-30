@@ -132,7 +132,7 @@ def motor_setup():
         CBA_fnc_globalEvent={_events pushBack _this; if ((_this select 0)=="ACME_seizureGestureSync") then {(_this select 1) call ACME_fnc_seizureGestureSync;};};
         ace_common_fnc_isBeingDragged={false};ace_common_fnc_isBeingCarried={false};ACM_core_fnc_cprActive={false};
         private _deliver={params ["_job"]; (_job select 1) call (_job select 0);};
-    '''+''.join(motor_code(n) for n in ['clinicalEpoch','seizureMotorMode','seizureArrestTrack','seizureGestureSync','seizureJerkTiming','seizureGestureAdvance','seizureMotion'])
+    '''+''.join(motor_code(n) for n in ['clinicalEpoch','seizureTransportPose','seizureMotorMode','seizureArrestTrack','seizureGestureSync','seizureJerkTiming','seizureGestureAdvance','seizureMotion'])
 
 
 @pytest.mark.parametrize('arrest,onset,now,expected',[(False,70,100,'full'),(True,100,100,'full'),(True,100,119.999,'full'),(True,100,120,'jerks'),(True,100,140,'jerks'),(True,-1,100,'jerks')])

@@ -20,7 +20,7 @@
  * Public: No
  */
 
-params ["_object", "_location", "_initiator", "_severity", "_type", ["_singlePatient", true], ["_faction", "BLUFOR"], ["_presetID", ""]];
+params ["_object", "_location", "_initiator", "_severity", "_type", ["_singlePatient", true], ["_faction", "BLUFOR"], ["_presetID", ""], ["_batch", []]];
 
 private _preset = [_presetID] call FUNC(patientPreset);
 if (_presetID == "") then {_preset = [];};
@@ -78,19 +78,27 @@ private _fnc_generateWounds = {
     [_targetPart,_mechanism,_damageAmount];
 };
 
+private _spawnASL = [_location,_batch] call FUNC(trainingSpawnSpot);
+if (_spawnASL isEqualTo []) exitWith {
+    missionNamespace setVariable ["ACME_pendingSpawnSeverity", -1];
+    objNull
+};
 private _patient = objNull;
 if (_faction == "Civilian") then {
-    _patient = GVAR(TrainingCasualtyGroup) createUnit [QGVAR(TrainingCivilian), position _location, [], 0, "FORM"];
+    _patient = GVAR(TrainingCasualtyGroup) createUnit [QGVAR(TrainingCivilian), ASLToATL _spawnASL, [], 0, "CAN_COLLIDE"];
 } else {
     // Keep the legacy group contract for mission scripts; explicit UI requests
     // use the server's west-side group and the same carrier-equipped unit class.
     private _group = missionNamespace getVariable [QGVAR(TrainingBluforGroup), GVAR(TrainingCasualtyGroup)];
-    _patient = _group createUnit [QGVAR(TrainingPatient), position _location, [], 0, "FORM"];
+    _patient = _group createUnit [QGVAR(TrainingPatient), ASLToATL _spawnASL, [], 0, "CAN_COLLIDE"];
 };
 if (isNull _patient || {!local _patient}) exitWith {
     missionNamespace setVariable ["ACME_pendingSpawnSeverity", -1];
     objNull
 };
+
+_patient setDir getDir _location;
+_patient setPosASL _spawnASL;
 
 // The unit class supplies its carrier during creation. Mark the legacy armor
 // watcher complete before any treatment can remove the carrier intentionally.
@@ -117,8 +125,6 @@ removeGoggles _patient;
 
 _patient setVariable [QACEGVAR(medical_statemachine,AIUnconsciousness), true, true];
 
-[_patient, true, 30] call ACEFUNC(medical,setUnconscious);
-
 _patient setVariable [QEGVAR(damage,InstantDeathImmune), true, true];
 
 private _injuryArray = [];
@@ -129,6 +135,9 @@ if (_severity == 0) then { // Random
 };
 // Stamp the resolved triage tier before synchronous wound hooks, including random Priority.
 _patient setVariable ["ACME_spawnSeverity", _severity, true];
+
+// Random injuries retain their original distribution. Routine patients can remain awake.
+if (_severity >= 2) then {[_patient, true, 30] call ACEFUNC(medical,setUnconscious);};
 
 private _damageMultiplier = 1;
 
@@ -162,6 +171,8 @@ for "_i" from 1 to _woundCount do {
 
     [_patient, _damageAmount, _targetPart, _mechanism, objNull] call ACEFUNC(medical,addDamageToUnit);
 } forEach _injuryArray;
+
+if (_severity == 1) then {[_patient] call FUNC(trainingPatientLieDown);};
 
 // Evaluate Priority only after ALL random hits have settled, not at the first hit.
 _patient setVariable ["ACME_trainingSpawnFinalize", true, false];

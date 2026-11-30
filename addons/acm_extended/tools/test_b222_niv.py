@@ -43,10 +43,10 @@ def setup():
         _patient setVariable ["ACM_breathing_RespirationRate",18];
         _patient setVariable ["ACE_isUnconscious",false];
         uiNamespace setVariable ["ACME_vent_target",_patient];
-    '''+func('ventNivEligible')+func('ventMaskSelected')+func('ventSyncMask')+func('ventEffectiveSettings')+''.join(func(name) for name in (
+    '''+func('ventPanelOptions')+func('ventCanAttach')+func('ventNivEligible')+func('ventMaskSelected')+func('ventSyncMask')+func('ventEffectiveSettings')+''.join(func(name) for name in (
         # Existing NIV scenarios have no cylinder; resolve genuine room-air
         # delivery without replacing the newly required supply helpers.
-        'ventOxygenState', 'ventOxygenFiO2', 'ventOxygenClear',
+        'oxygenTankTypes', 'ventOxygenState', 'ventOxygenFiO2', 'ventOxygenClear',
         'ventOxygenTick', 'ventOxygenUse',
     ))
 
@@ -71,20 +71,12 @@ def test_actual_niv_eligibility_rejects_unsuitable_patient(blocker):
     execute(setup()+BLOCKERS[blocker]+'''[!([_patient] call ACME_fnc_ventNivEligible),"ineligible NIV accepted"] call _check;''')
 
 
-@pytest.mark.parametrize('sharing,expected',[(0,True),(1,True),(2,False),(3,True)])
-@pytest.mark.parametrize('kit',[False,True])
-def test_actual_mask_action_uses_shared_loose_or_kit_supply_policy(sharing,expected,kit):
-    condition=ACTIONS['ACME_ConnectNIVVent']['props']['condition']
-    s=gate_setup('ACME_ConnectNIVVent')+setup()+f'ace_medical_treatment_allowSharedEquipment={sharing};'
-    s+=func('itemCount')
-    if kit:
-        s+='''_patient setVariable ["items",[]];_patient setVariable ["kitItems",["ACME_Ventilator"]];
-            efak_medical_fnc_countItem={params ["_u","_i"];{_x==_i} count ((_u getVariable ["items",[]])+(_u getVariable ["kitItems",[]]))};'''
-    execute(s+'private _gate={'+clinical_code(condition)+'};'+f'[(call _gate) isEqualTo {str(expected).lower()},"mask visibility disagrees with supply policy"] call _check;'+'''
-        _roleAllowed=false;[!(call _gate),"shared mask bypassed role requirement"] call _check;
-        _roleAllowed=true;_patient setVariable ["items",[]];_patient setVariable ["kitItems",[]];
-        [!(call _gate),"mask visible without device"] call _check;
-    ''')
+def test_mask_action_is_explicit_and_uses_mask_connector():
+    action = ACTIONS['ACME_ConnectNIVVent']['props']
+    assert action['displayName'] == 'Connect CPAP Mask'
+    assert "'MASK'] call ACME_fnc_ventCanAttach" in action['condition']
+    assert "'MASK'] call ACME_fnc_ventConnectPatient" in action['callbackSuccess']
+    assert ACTIONS['ACME_VentMaskCPAP']['props']['condition'] == 'false'
 
 
 def test_mask_route_has_no_stance_or_ai_gate_and_no_added_disposable():
@@ -109,9 +101,38 @@ def custody_setup():
     '''+func('ventCustodyRequest')+func('ventCustodyAck')+func('ventPatientClear')
 
 
+CUFFED = '_patient setVariable ["ACE_isUnconscious",true];_patient setVariable ["ACME_ETT_Inserted",true];_patient setVariable ["ACME_ETT_CuffInflated",true];'
+
+
+@pytest.mark.parametrize('awake', [False, True])
+@pytest.mark.parametrize('airway,states,definitive', [
+    ('none', {}, False),
+    ('i-gel', {'ACM_airway_AirwayItem_Oral': 'SGA'}, False),
+    ('uncuffed ETT', {'ACME_ETT_Inserted': True}, False),
+    ('cuff only', {'ACME_ETT_CuffInflated': True}, False),
+    ('cuffed ETT', {'ACME_ETT_Inserted': True, 'ACME_ETT_CuffInflated': True}, True),
+    ('incomplete surgical', {'ACM_airway_SurgicalAirway_TubeInserted': True}, False),
+    ('completed surgical', {'ACM_airway_SurgicalAirway_TubeInserted': True,
+                            'ACM_airway_SurgicalAirway_CuffInflated': True,
+                            'ACM_airway_SurgicalAirway_State': True}, True),
+])
+def test_attachment_rule_for_each_airway(awake, airway, states, definitive):
+    values = {'ACE_isUnconscious': not awake, **states}
+    patient = ''.join(f'_patient setVariable ["{key}",{json.dumps(value)}];' for key, value in values.items())
+    expected = json.dumps(definitive)
+    mask_expected = json.dumps(awake and airway in ('none', 'cuff only'))
+    execute(custody_setup() + patient + f'''
+        [([_patient,"MASK"] call ACME_fnc_ventCanAttach) isEqualTo {mask_expected},
+            "incorrect mask eligibility: {airway}"] call _check;
+        ["attach",_medic,_patient,"INVASIVE"] call ACME_fnc_ventCustodyRequest;
+        [((_patient getVariable ["ACME_vent_custodyId",""]) != "") isEqualTo {expected},
+            "server accepted wrong consciousness/airway combination: {airway}"] call _check;
+    ''')
+
+
 @pytest.mark.parametrize('interface',['MASK','INVASIVE'])
 def test_server_ack_installs_exactly_one_stopped_device_with_explicit_physical_interface(interface):
-    airway='_patient setVariable ["ACME_ETT_Inserted",true];' if interface=='INVASIVE' else ''
+    airway=CUFFED if interface=='INVASIVE' else ''
     execute(custody_setup()+airway+f'["attach",_medic,_patient,"{interface}"] call ACME_fnc_ventCustodyRequest;'+'''
         private _id=_patient getVariable ["ACME_vent_custodyId",""];
         private _records=missionNamespace getVariable ["ACME_vent_custody",createHashMap];
@@ -119,6 +140,7 @@ def test_server_ack_installs_exactly_one_stopped_device_with_explicit_physical_i
         [!(_patient getVariable ["ACME_vent_onPatient",false]),"attached before inventory ACK"] call _check;
     '''+f'["attach",_medic,_patient,"{interface}"] call ACME_fnc_ventCustodyRequest;'+'''
         [count _records==1,"double click allocated another ventilator"] call _check;
+        _patient setVariable ["ACE_isUnconscious",false];
         ["take",_id,_medic,true,[]] call ACME_fnc_ventCustodyAck;
         private _eventCount=count _events;
         ["take",_id,_medic,true,[]] call ACME_fnc_ventCustodyAck;
@@ -145,9 +167,27 @@ def test_server_revalidates_niv_before_any_inventory_request(blocker):
     ''')
 
 
-def test_missing_inventory_ack_releases_mask_reservation():
+def test_mask_reservation_refunded_when_spontaneous_breathing_stops():
     execute(custody_setup()+'''
         ["attach",_medic,_patient,"MASK"] call ACME_fnc_ventCustodyRequest;
+        private _id=_patient getVariable ["ACME_vent_custodyId",""];
+        _patient setVariable ["ACME_resp_neuralRR",0];
+        ["take",_id,_medic,true,[]] call ACME_fnc_ventCustodyAck;
+        private _record=(missionNamespace getVariable "ACME_vent_custody") get _id;
+        [(_record get "phase")=="refund","invalid mask connected after delayed acknowledgement"] call _check;
+    ''')
+
+
+def test_mask_panel_only_offers_cpap_and_noninvasive_interface():
+    execute(nav_setup()+'''
+        [([_patient,"mode"] call ACME_fnc_ventPanelOptions) isEqualTo ["CPAP PS HF"],"invasive modes offered on mask"] call _check;
+        [([_patient,"interface"] call ACME_fnc_ventPanelOptions) isEqualTo ["NON INVASIVE"],"tube offered on mask"] call _check;
+    ''')
+
+
+def test_missing_inventory_ack_releases_reservation():
+    execute(custody_setup()+CUFFED+'''
+        ["attach",_medic,_patient,"INVASIVE"] call ACME_fnc_ventCustodyRequest;
         private _id=_patient getVariable ["ACME_vent_custodyId",""];
         ["take",_id,_medic,false,[]] call ACME_fnc_ventCustodyAck;
         [count (missionNamespace getVariable ["ACME_vent_custody",createHashMap])==0,"failed stock left custody locked"] call _check;
@@ -348,18 +388,19 @@ def test_real_mask_navigation_rejects_lost_clinician_or_circuit_reach(simple,scr
     '''))
 
 
-def test_deterioration_before_inventory_ack_keeps_device_stopped_and_recoverable():
-    execute(custody_setup()+'''
-        ["attach",_medic,_patient,"MASK"] call ACME_fnc_ventCustodyRequest;
+@pytest.mark.parametrize('change', ['_patient setVariable ["ACME_ETT_Inserted",false];', '_patient setVariable ["ACME_ETT_CuffInflated",false];'])
+def test_change_before_inventory_ack_refunds_device_once(change):
+    execute(custody_setup()+CUFFED+'''
+        ["attach",_medic,_patient,"INVASIVE"] call ACME_fnc_ventCustodyRequest;
         private _id=_patient getVariable ["ACME_vent_custodyId",""];
-        _patient setVariable ["ACE_isUnconscious",true];
+    '''+change+'''
         ["take",_id,_medic,true,[]] call ACME_fnc_ventCustodyAck;
-        [_patient getVariable ["ACME_vent_onPatient",false],"acknowledged device was lost"] call _check;
-        [!(_patient getVariable ["ACME_vent_connected",true]),"late ACK started ventilation"] call _check;
-        [!([_patient] call ACME_fnc_ventNivEligible),"late ACK made patient eligible"] call _check;
-        ["return",_medic,_patient] call ACME_fnc_ventCustodyRequest;
         private _record=(missionNamespace getVariable ["ACME_vent_custody",createHashMap]) get _id;
-        [(_record get "phase")=="returning","deteriorated patient lost recovery path"] call _check;
+        [(_record get "phase")=="refund","device not marked for return"] call _check;
+        [!(_patient getVariable ["ACME_vent_onPatient",false]),"attached despite changed airway"] call _check;
+        private _count=count _events;
+        ["take",_id,_medic,true,[]] call ACME_fnc_ventCustodyAck;
+        [count _events==_count,"replayed take triggered another refund"] call _check;
     ''')
 
 

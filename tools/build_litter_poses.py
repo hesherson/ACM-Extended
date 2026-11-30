@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Poses of a casualty on a litter, made from ACM's lying pose (addons/core/anim/ACM_LyingState.rtm).
 
-The trunk and the head stay exactly as they are in the lying pose, so the place of the casualty on a litter
-(fn_align.sqf) is the same in every pose. Only the limbs are set:
+The trunk stays exactly as it is in the lying pose, so the place of the casualty on a litter
+(fn_align.sqf) is the same in every pose. The head and feet rest on the bed:
 
   side    legs straight and together, arms along the body, palms on the thighs: SKED, and any litter with the HPMK
   cross   legs straight and together, forearms crossed on the chest, palms down: Talon II
@@ -227,9 +227,21 @@ def legs(pose):
         roll_leg(pose, side, sign, left, up, 18)
 
 
-def pose_side(source):
+def rest_on_deck(pose):
+    """Lower the shoulder girdle from the thoracic spine, carrying the head with it."""
+    _, along, _, up = body_frame(pose)
+    # Share the small recline across the upper back. Leave the lying state's
+    # head-on-neck and foot-on-shin angles intact, including the outward hip roll.
+    for bone in ("spine1", "spine2"):
+        rotation = turn(along, unit(along - up * math.tan(math.radians(2.5))))
+        swing(pose, bone, joint(pose, bone), rotation)
+
+
+def pose_side(source, *, flat=True):
     pose = {b: m.copy() for b, m in source.items()}
     legs(pose)
+    if flat:
+        rest_on_deck(pose)
     origin, head, left, up = body_frame(pose)
     for side, sign in (("left", 1), ("right", -1)):
         # The arms lie tight against the body, so that every strap of a litter can go round body and arms
@@ -399,9 +411,9 @@ def ease(t):
 def check(name, pose, source):
     origin, head, left, up = body_frame(pose)
     low, lowest = min((joint(pose, b)[2], b) for b, _ in H if b not in ("camera", "weapon", "launcher"))
-    fixed = max(np.abs(pose[b] - source[b]).max() for b in ("pelvis", "spine", "spine1", "spine2", "spine3", "neck", "neck1", "head"))
+    fixed = max(np.abs(pose[b] - source[b]).max() for b in ("pelvis", "spine"))
     if fixed > 1e-9:
-        raise ValueError("%s moved the trunk or the head" % name)
+        raise ValueError("%s moved the pelvis or lumbar pivot" % name)
     if low < 0.015:
         raise ValueError("%s has %s %.3f m over the ground" % (name, lowest, low))
     report = []

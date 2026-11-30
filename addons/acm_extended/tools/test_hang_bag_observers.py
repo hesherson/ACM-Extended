@@ -15,6 +15,7 @@ def execute(scenario):
         pytest.skip('SQF-VM required')
     s = (ROOT / 'addons/acm_extended/functions/fn_hangBagVisualSync.sqf').read_text()
     replacements = {
+        '_rope setVariable ["ACME_ivLineBinding", [_objects, 3]];': '_binding = [_objects, 3];',
         '!isNull objectParent _medic': '_vehicle',
         'isNull _medic': '_nullMedic',
         'isNull _patient': '_nullPatient',
@@ -25,7 +26,7 @@ def execute(scenario):
         'alive _medic': '_alive',
         'hasInterface': '_interface',
         'createSimpleObject [_bagModel, [0,0,0], true]': '([_bagModel] call _create)',
-        '_anchorClass createVehicleLocal [0, 0, 0]': '([_anchorClass] call _create)',
+        '_anchor attachTo [_patient, _lineEnd, _bone, true];': '_patientEnd = [_patient, _lineEnd, _bone];',
         '_bag setObjectTexture [0, _bagTexture];': '_texture = _bagTexture;',
         '_bag attachTo [_medic, _handOffset, _handSel, true];': '_hand = [_handOffset, _handSel];',
     }
@@ -54,12 +55,19 @@ def execute(scenario):
         private _handlers = [];
         private _waits = [];
         private _ropeArgs = [];
+        private _binding = [];
         private _texture = "";
         private _hand = [];
         private _rotations = [];
         private _create = {_created pushBack (_this select 0); count _created};
+        private _patientEnd = [];
+        private _bagEnd = [];
+        ACME_fnc_ivLineAnchor = {
+            if (count _this == 3) then {_patientEnd = +_this;} else {_bagEnd = +_this;};
+            ["helper"] call _create
+        };
         private _data = [_patient, "bag_model.p3d", "blood_500.paa", [1,2,3], "RightHand", [4,5,6],
-            "ace_fastroping_helper", [7,8,9], [10,11,12], [0,0.04,0.06], [0,0,0.12], "ACME_IVLine_Rope_Blood", 3, 24, true];
+            "RightHand", [0.018,0.018,0.015], [0.024348,0,0.148696], "ACME_IVLine_Rope_Blood", 3, 24, true];
         _medic setVariable ["ACME_hang_VisualEpisode", [1, true]];
         CBA_fnc_addPerFrameHandler = {_handlers pushBack [_this select 0, _this select 2, true]; count _handlers - 1};
         CBA_fnc_removePerFrameHandler = {(_handlers select (_this select 0)) set [2, false];};
@@ -89,6 +97,9 @@ def test_observer_creates_matching_bag_and_custom_line_only_once():
         call _show; call _show;
         [count _created == 4 && {count _handlers == 1}, "missing or duplicate objects"] call _check;
         [_texture == "blood_500.paa" && {_hand isEqualTo [[1,2,3], "RightHand"]}, "bag presentation mismatch"] call _check;
+        [_patientEnd isEqualTo [_patient, [0.018,0.018,0.015], "RightHand"], "wrong IV site"] call _check;
+        [_bagEnd isEqualTo [1, [0.024348,0,0.148696]], "wrong bag outlet"] call _check;
+        [(_ropeArgs select [0,4]) isEqualTo [2,[0,0,0],3,[0,0,0]], "rope did not join the helper origins"] call _check;
         [(_ropeArgs select 6) == "ACME_IVLine_Rope_Blood", "rope class mismatch"] call _check;
     ''')
 
@@ -157,3 +168,14 @@ def test_listen_server_observer_uses_server_owner_query():
 
 def test_locality_transfer_never_duplicates_the_original_holder_bag():
     execute('_local = true; call _show; [count _created == 0, "new owner created an abandoned bag"] call _check;')
+
+
+def test_tuning_moves_both_remote_attachments_in_the_same_episode():
+    execute('''
+        call _show;
+        _medic setVariable ["ACME_hang_VisualPlacement", [1, [9,8,7], [6,5,4], [0.01,0.02,0.03]]];
+        [] call _tick;
+        [_patientEnd isEqualTo [_patient,[0.01,0.02,0.03],"RightHand"] && {_hand isEqualTo [[9,8,7],"RightHand"]},
+            "replica lost tuned bone or hand placement"] call _check;
+        [count _created == 4 && {count _destroyedRopes == 0}, "tuning replaced the rope"] call _check;
+    ''')

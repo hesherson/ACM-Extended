@@ -199,7 +199,9 @@ def test_direct_cpr_waits_for_owner_acknowledged_semifowler_lower_and_never_resu
     assert 'private _lowerRetries = 4;' in cpr
     assert '"headElevStop", [_medic, _patient, false, false, true, true, _epoch, _lowerOwner]' in cpr
     assert 'ACME_cprLowerReady' in cpr
-    assert 'serverTime < (_lowerReady param [2, -1])' in cpr
+    assert '(_ack param [2, -1]) >= 0' in cpr
+    assert 'serverTime >= (_ack select 2)' in cpr
+    assert cpr.index('_args set [7, false]') < cpr.index('private _lowerTimedOut')
     assert '_patient getVariable ["ACME_headElevated", false]' in cpr
     assert '0.25 * (2 ^ (5 - _lowerRetries))' in cpr
     assert '[_m,_p,true] call ACM_circulation_fnc_beginCPR;' not in cpr

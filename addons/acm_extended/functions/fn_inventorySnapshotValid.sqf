@@ -51,7 +51,23 @@ private _rowValid = {
         _tokens pushBack _token; _sids pushBack _sid;
         true
     } else {
-        if (count _body < 9 || {count _body > 13} || {(_body select 0) isNotEqualTo _sid}) exitWith {false};
+        if (count _body < 9 || {count _body > 14} || {(_body select 0) isNotEqualTo _sid}) exitWith {false};
+        if ((_body param [8,""]) == "poleRecovered" && {count _body != 14}) exitWith {false};
+        if (count _body == 14 && {
+            private _snapshot = _body select 13;
+            (_body select 8) != "poleRecovered" || {!(_snapshot isEqualType [])} || {count _snapshot != 3}
+                || {!((_snapshot select 1) isEqualType true)} || {!((_snapshot select 0) isEqualType [])}
+                || {!(count (_snapshot select 0) in [1,2])} || {!((_snapshot select 2) isEqualType [])}
+                || {((_snapshot select 0) findIf {
+                    !(_x isEqualType []) || {count _x != 6} || {!((_x select 0) isEqualType "")}
+                        || {!((_x select [1,4]) isEqualTypeAll 0)} || {!((_x select 5) isEqualType "")}
+                        || {(_x select 1) < 0} || {(_x select 1) > (_x select 3)}
+                }) >= 0} || {((((_snapshot select 0) select 0) select 1) <= 0)}
+                || {((_snapshot select 2) findIf {!(_x isEqualType []) || {count _x != 7}
+                    || {!((_x select [0,2]) isEqualTypeAll "")} || {!((_x select [2,5]) isEqualTypeAll 0)}
+                    || {(_x select 2) < 0}}) >= 0}
+                || {(_body select 12) isNotEqualTo [] && {!([_body select 12,"validSaved"] call ACME_fnc_bloodUseClock)}}
+        }) exitWith {false};
         if (count _body==13 && {!([_body select 12,"validSaved"] call ACME_fnc_bloodUseClock)}) exitWith {false};
         if (([1,2,3,4,5,6,8] findIf {!((_body select _x) isEqualType "")}) >= 0
             || {(_body select 5) != ""} || {!((_body select 7) isEqualType true)}) exitWith {false};
@@ -73,7 +89,9 @@ private _rowValid = {
         private _validMed = {
             params ["_med"];
             if (_med isEqualTo []) exitWith {true};
-            if (count _med != 17 || {(_med select 0) isNotEqualTo _sid} || {(_med select 15) isNotEqualTo _sid}
+            private _bottle = count _med == 18 && {(_med select 17) isEqualTo "propofol-bottle"}
+                && {(_body select 8) == "propofol"} && {(_med select 3) == "Propofol"};
+            if ((count _med != 17 && {!_bottle}) || {(_med select 0) isNotEqualTo _sid} || {(_med select 15) isNotEqualTo _sid}
                 || {(_med select 12) isNotEqualTo ""} || {(_med select 13) isNotEqualTo ""}) exitWith {false};
             if (([1,2,3] findIf {!((_med select _x) isEqualType "")}) >= 0) exitWith {false};
             if (([4,5,6,7,8,9,10,11,16] findIf {!((_med select _x) isEqualType 0) || {(_med select _x) < 0}}) >= 0) exitWith {false};

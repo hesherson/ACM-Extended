@@ -12,7 +12,7 @@ def read(path):
 
 def test_the_watch_comes_up_with_the_bagging_and_goes_with_it():
     use = read("addons/breathing/functions/fnc_useBVM.sqf")
-    start = use.index('[_medic, _patient, "start", serverTime + 1e6, _useOxygen] call ACME_fnc_bvmPose;')
+    start = use.index('[_medic, _patient, "start", serverTime + 1e6, _useOxygen] call ACME_fnc_bvmPose')
     cancel = use.index("}, { // On cancel")
     assert start < use.index("[true] call ACME_fnc_bvmWatch;") < cancel
     assert cancel < use.index("[false] call ACME_fnc_bvmWatch;") < use.index("}, { // PerFrame")
@@ -38,9 +38,9 @@ def test_the_watch_comes_up_with_the_bagging_and_goes_with_it():
 
 def test_the_provider_at_the_head_keeps_to_the_mask_after_he_arrived():
     pose = read("addons/acm_extended/functions/fn_bvmPose.sqf")
-    fit = pose[pose.index("// B410 (\"the character is not aligned"):pose.index("            switch (_phase) do {")]
-    # at the head only (from beside him the one shift to the mask stays as it was), while he bags
-    assert 'if (!_side && {_phase in ["in", "hold", "loop"]}) then {' in fit
+    fit = pose[pose.index("// Keep both grips registered"):pose.index("            switch (_phase) do {")]
+    # Both head and side grips track the settled face.
+    assert 'if (_phase in ["in", "hold", "loop"]) then {' in fit
     # against the mask as it is drawn, at the distance his way there used
     assert "(getPosASLVisual _mask) vectorAdd (_axis vectorMultiply (_awOff + ([HEAD_D, PRONE_D] select (\"PRONE\" in _base))))" in fit
     assert "(getPosASLVisual _mask) vectorAdd (_axis vectorMultiply (_awOff + _dist))" in pose
@@ -51,24 +51,18 @@ def test_the_provider_at_the_head_keeps_to_the_mask_after_he_arrived():
     assert fit.index("[_medic] call ACME_fnc_poseReattach;") < fit.index("_args set [11, [_from, _to, _now,")
     assert "((_off / 0.10) max ((abs _turn) / 40)) max 0.35" in fit
     assert "private _k = _s * _s * (3 - 2 * _s);" in fit and "_medic setDir (_d0 + _k * (_d1 - _d0));" in fit
-    assert "_to set [2, _from select 2];" in fit                      # his height stays
+    assert "_w set [2, _ground + _lift];" in fit
+    assert "_medic vectorModelToWorld [_across, -0.7175, 0]" in fit
     assert "CBA_fnc_globalEvent" not in fit and "switchMove" not in fit   # no animation is touched
 
 
 def test_the_view_turns_to_the_mask_once_when_the_hands_reach_the_bag():
     cam = read("addons/acm_extended/functions/fn_poseLookCam.sqf")
-    aim = cam[cam.index("// B410 (\"before ... the BVM would be visible"):cam.index("// (a head turns so far;")]
-    assert "#define LOOK_BVM_OVER 9" in cam
-    # first person only, hands on the bag, once for each pose he takes (kneeling, prone, from beside)
-    assert "if (!_third) then {" in aim
+    aim = cam[cam.index("// Frame the equipment"):cam.index("// (a head turns")]
+    assert '_bagView && {!_third}' in aim
     assert '((_bp select 3) select 3) in ["hold", "loop"]' in aim
     assert '(_bp select 1) isNotEqualTo (missionNamespace getVariable ["ACME_lookAimBase", ""])' in aim
-    assert "ACME_lookAimBase = _bp select 1;" in aim
-    assert 'ACME_lookAimBase = "";' in cam[:cam.index("// the view key: first person / third person")]      # anew with each camera
-    # at the mask as it is drawn, a little over it, found for where the camera stands: nearer his eyes when the
-    # mask is near (prone he lies almost on it), each degree tried, the mask kept in front of the camera
-    assert "ACME_lookFwd = ((0.45 * (vectorMagnitude _to)) max 0.10) min LOOK_EYE_FWD;" in aim
-    assert 'for "_p" from LOOK_PITCH_MIN to 30 do {' in aim and "if ((_v vectorDotProduct _d) > 0.05) then {" in aim
-    assert "+ LOOK_BVM_OVER));" in aim
-    assert 'vectorAdd (_dir vectorMultiply (missionNamespace getVariable ["ACME_lookFwd", LOOK_EYE_FWD]));' in cam
-    assert "ACME_lookFwd = LOOK_EYE_FWD;" in cam[:cam.index("// the view key: first person / third person")]      # anew with each camera
+    assert 'ACME_lookAimBase = _bp select 1;' in aim
+    assert 'getPosASLVisual _mask' in aim and 'getPosASLVisual _bag' in aim
+    assert 'ACME_lookAimBase = "";' in cam
+    assert 'LOOK_BVM_HAND_CLEARANCE' in cam and '(_pivot select 2) max (_eye select 2)' in cam

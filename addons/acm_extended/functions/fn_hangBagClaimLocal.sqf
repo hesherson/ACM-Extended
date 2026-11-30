@@ -27,7 +27,7 @@ private _reason = [_patient,_medic,_epoch,_providerOwner,_sentAt] call ACME_fnc_
 private _valid = _reason == "" && {finite _episode} && {_episode >= 0}
     && {finite _flow} && {finite _sequence} && {_sequence >= 0} && {_sequence == floor _sequence}
     && {isNull objectParent _medic}
-    && {_medic distance _patient <= (missionNamespace getVariable ["ACME_hang_leash", 3])}
+    && {(_operation == "renew" && {_exact}) || {_medic distance _patient <= (missionNamespace getVariable ["ACME_hang_leash", 3])}}
     && {missionNamespace getVariable ["ACME_sys_hang", true]};
 private _leaseUntil = _patient getVariable ["ACME_hang_LeaseUntil", -1];
 private _holderValid = !isNull _holder && {alive _holder} && {

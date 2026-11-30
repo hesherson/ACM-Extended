@@ -7,5 +7,11 @@ params ["_patient"];
 if (!isServer || {isNull objectParent _patient}) exitWith {};
 private _litter = _patient getVariable ["acme_sked_litter", objNull];
 if (isNull _litter) exitWith {};
+if ([_litter] call acme_sked_fnc_isFieldCot) exitWith {
+    _litter setVariable ["acme_sked_patient",objNull,true];
+    _patient setVariable ["acme_sked_litter",nil,true];
+    [_patient] call acme_sked_fnc_srvDragOn;
+    [_patient,"cotSeatGear",[_patient]] call acme_sked_fnc_sendLocal;
+};
 [_litter, true] call acme_sked_fnc_srvRelease;
 deleteVehicle _litter;

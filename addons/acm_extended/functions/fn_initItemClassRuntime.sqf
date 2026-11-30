@@ -30,7 +30,10 @@
 
 ["ACME_migrateItemCargo", ACME_fnc_itemCargoMigrate] call CBA_fnc_addEventHandler;
 ["CAManBase", "InventoryOpened", {
-    params ["", "_container", ["_secondary", objNull]];
+    params ["_unit", "_container", ["_secondary", objNull]];
+    if (hasInterface && {_unit isEqualTo ACE_player}) then {
+        uiNamespace setVariable ["ACME_gearSources",[_container,_secondary]];
+    };
     {
         if (!isNull _x) then {
             if (local _x) then {[_x] call ACME_fnc_itemCargoMigrate} else {
@@ -40,3 +43,16 @@
     } forEach [_container, _secondary];
     false
 }] call CBA_fnc_addClassEventHandler;
+
+if (hasInterface) then {
+    // The first drop can create a ground holder after InventoryOpened fired.
+    ["CAManBase","Put",{
+        params ["_unit","_container"];
+        if (_unit isEqualTo ACE_player && {!isNull (findDisplay 602)}
+            && {_container isKindOf "GroundWeaponHolder" || {_container isKindOf "WeaponHolderSimulated"}}) then {
+            private _sources = uiNamespace getVariable ["ACME_gearSources",[]];
+            uiNamespace setVariable ["ACME_gearSources",[_sources param [0,objNull],_container]];
+        };
+    }] call CBA_fnc_addClassEventHandler;
+    [ACME_fnc_preparedGearRefresh,0.25] call CBA_fnc_addPerFrameHandler;
+};

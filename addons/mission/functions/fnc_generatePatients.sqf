@@ -36,7 +36,9 @@ for "_i" from 1 to _casualtyCount do {
         _patientSeverity =  1 + (round (random 3));
     };
 
-    _patientList pushBack ([_object, _location, _initiator, _patientSeverity, _type, false, _faction, _presetID] call FUNC(generatePatient));
+    private _patient = [_object, _location, _initiator, _patientSeverity, _type, false, _faction, _presetID, _patientList] call FUNC(generatePatient);
+    if (isNull _patient) exitWith {};
+    _patientList pushBack _patient;
 };
 
 _object setVariable [QGVAR(ActivePatients), _patientList, true];

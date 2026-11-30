@@ -15,11 +15,24 @@
  * Settings for tests: ACME_faceVisual_<npa|opa|igel|ett> = [point of his head, offset, direction, up].
  * Arguments: none.
  */
-if !(missionNamespace getVariable ["ACME_sys_casualtyVisuals", true]) exitWith {
-    {{deleteVehicle _x} forEach (values (_y select 1))} forEach ACME_casualtyVisuals;
-    ACME_casualtyVisuals = createHashMap;
+private _releaseDragHead = {
+    params ["_unit"];
+    if (!isNull _unit && {_unit getVariable ["ACME_dragHeadOwned",false]}) then {
+        if (toLowerANSI gestureState _unit == "acme_dragheadrest") then {_unit switchGesture ["GestureEmpty",0,0.1,false];};
+        _unit setVariable ["ACME_dragHeadOwned",false];
+    };
 };
-private _camera = positionCameraToWorld [0, 0, 0];
+private _releaseFace = {
+    params ["_unit"];
+    if (!isNull _unit && {(_unit getVariable ["ACME_managedFace", ""]) != ""}) then {
+        _unit setMimic "";
+        _unit setVariable ["ACME_managedFace", nil];
+        _unit setVariable ["ACME_mouthOpen", nil];
+    };
+};
+private _nearby = if (missionNamespace getVariable ["ACME_sys_casualtyVisuals", true]) then {
+    (positionCameraToWorld [0, 0, 0]) nearObjects ["CAManBase", 40]
+} else {[]};
 private _seen = [];
 {
     private _unit = _x;
@@ -37,22 +50,44 @@ private _seen = [];
             if (_model != "") then {_want set ["prep", _model];};
         };
     };
-    // His mouth open round what is in it ("i would like the mouth posed open so that all of the different airways look
-    // like they are actually in the mouth", 2026-11-20): the face the game gives the dead has the jaw dropped, and it
-    // holds on the living (tried in game: of the game's faces it is the only one with the mouth open). Set on this
-    // machine, again each time (the game may set a face of its own), and given back when the mouth is free.
-    if ((["opa", "igel", "ett"] findIf {_x in _want}) >= 0) then {
-        _unit setMimic "dead";
-        _unit setVariable ["ACME_mouthOpen", true];
-    } else {
-        if (_unit getVariable ["ACME_mouthOpen", false]) then {
-            _unit setMimic "";
-            _unit setVariable ["ACME_mouthOpen", nil];
+    private _oral = (["opa", "igel", "ett"] findIf {_x in _want}) >= 0;
+    private _secured = !isNull (_unit getVariable ["acme_sked_litter", objNull]) && {isNull objectParent _unit};
+    private _seal = _unit getVariable ["ACME_bvmFaceSeal", false];
+    private _drag = !_secured && {!_seal} && {!isNull (_unit getVariable ["acme_drag_by",objNull])}
+        && {alive _unit} && {lifeState _unit != "INCAPACITATED"} && {!(_unit getVariable ["ACE_isUnconscious",false])}
+        && {isNull objectParent _unit} && {!((_unit getVariable ["ACME_hpmk_state",""]) in ["wrapped","exposed"])};
+    private _still = _secured || {_seal} || {_drag};
+    if (_drag) then {
+        if (toLowerANSI gestureState _unit != "acme_dragheadrest") then {
+            _unit switchGesture ["ACME_DragHeadRest",0,0.1,false];
+            _unit setVariable ["ACME_dragHeadOwned",true];
         };
+    } else {
+        [_unit] call _releaseDragHead;
+    };
+    if (_oral || {_still}) then {
+        private _awake = alive _unit && {lifeState _unit != "INCAPACITATED"} && {!(_unit getVariable ["ACE_isUnconscious", false])};
+        private _mimic = if (_oral) then {
+            if (_awake) then {["acme_oralairway", "acme_oralresting"] select (_secured && {!_seal})} else {["dead", "acme_oralasleep"] select _secured}
+        } else {
+            if (_awake) then {["neutral", "acme_litterawake"] select (_seal || {_drag})} else {"acme_litterasleep"}
+        };
+        private _head = getText (configFile >> "CfgFaces" >> getText (configOf _unit >> "faceType") >> face _unit >> "head");
+        if !(isClass (configFile >> "CfgHeads" >> _head >> "Grimaces" >> _mimic)) then {
+            _mimic = if (_oral) then {"dead"} else {["unconscious", "neutral"] select _awake};
+        };
+        if ((_unit getVariable ["ACME_managedFace", ""]) != _mimic) then {
+            _unit enableMimics true;
+            _unit setMimic _mimic;
+            _unit setVariable ["ACME_managedFace", _mimic];
+        };
+        _unit setVariable ["ACME_mouthOpen", _oral];
+    } else {
+        [_unit] call _releaseFace;
     };
     private _key = hashValue _unit;
     private _entry = ACME_casualtyVisuals getOrDefault [_key, []];
-    if (count _want == 0 && {_entry isEqualTo []}) then {continue;};
+    if (!_still && {count _want == 0} && {_entry isEqualTo []}) then {continue;};
     if (_entry isEqualTo []) then {
         _entry = [_unit, createHashMap];
         ACME_casualtyVisuals set [_key, _entry];
@@ -128,18 +163,16 @@ private _seen = [];
             };
         };
     } forEach _want;
-    if (count _have == 0) then {
+    if (!_still && {count _have == 0}) then {
         ACME_casualtyVisuals deleteAt _key;
         _seen deleteAt (count _seen - 1);
     };
-} forEach (_camera nearObjects ["CAManBase", 40]);
+} forEach _nearby;
 // what belongs to one who is gone, or out of sight
 {
     if !(_x in _seen) then {
-        if ((_y select 0) getVariable ["ACME_mouthOpen", false]) then {
-            (_y select 0) setMimic "";
-            (_y select 0) setVariable ["ACME_mouthOpen", nil];
-        };
+        [_y select 0] call _releaseDragHead;
+        [_y select 0] call _releaseFace;
         {deleteVehicle _x} forEach (values (_y select 1));
         ACME_casualtyVisuals deleteAt _x;
     };

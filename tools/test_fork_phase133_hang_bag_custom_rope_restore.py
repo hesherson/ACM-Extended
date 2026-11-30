@@ -19,7 +19,8 @@ def test_source_contract():
     assert 'private _ropeClass = "";' not in start
     assert '_ropeClass\n    ] call ACME_fnc_ivLineCreate' in start
     assert 'createSimpleObject [_bagModel' in start
-    assert 'createVehicleLocal [0, 0, 0]' in start
+    assert 'createVehicleLocal [0, 0, 0]' in (F/'fn_ivLineAnchor.sqf').read_text()
+    assert '[_bag, _bagOut] call ACME_fnc_ivLineAnchor' in start
     for bad in ['_medic setPosASL','_medic setDir _lockDir','_medic setVelocity [0,0,0]','_medic setVelocityModelSpace']:
         assert bad not in tick
     assert 'call ACME_fnc_doAnim;' not in tick

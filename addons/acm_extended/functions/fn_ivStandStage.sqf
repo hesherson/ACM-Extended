@@ -41,7 +41,9 @@ if (_volume <= 0) then {_volume = 500;};
 if (_label == "") then {_label = getText (configFile >> "CfgWeapons" >> _bagClass >> "displayName");};
 if (_label == "") then {_label = "IV set";};
 
-if !([_player, _class, _token] call ace_common_fnc_removeSpecificMagazine) exitWith {"That set is not in your gear." call _say; false};
-[{[_this select 0] call ACME_fnc_inventoryLedgerReconcile;}, [_player]] call CBA_fnc_execNextFrame;
-["ACME_ivStandStaging", ["stage",[_stand, _player, _class, _token, _setId, _label, _fluid, _volume, _hook]]] call CBA_fnc_serverEvent;
+private _record = missionNamespace getVariable [format ["ACME_inventoryToken_%1",_token],[]];
+if !([_player,"prepared",_setId] call ACME_fnc_inventoryLedgerPossessed) exitWith {false};
+if !([_player,_class,_token] call ace_common_fnc_removeSpecificMagazine) exitWith {false};
+[{[_this select 0] call ACME_fnc_inventoryLedgerReconcile},[_player]] call CBA_fnc_execNextFrame;
+["ACME_ivStandStaging", ["stage",[_stand, _player, _class, _token, _setId, _label, _fluid, _volume, _hook,_record select 6]]] call CBA_fnc_serverEvent;
 true

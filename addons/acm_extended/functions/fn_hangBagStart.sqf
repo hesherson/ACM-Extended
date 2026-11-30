@@ -1,5 +1,5 @@
 // Request one patient-owner lease before creating Hang Bag presentation or applying flow.
-params ["_medic", "_patient", ["_bodyPart", ""], ["_fluidType", ""]];
+params ["_medic", "_patient", ["_bodyPart", ""], ["_fluidType", ""], ["_line", [], [[]]]];
 _bodyPart = toLower _bodyPart;
 if (isNull _patient || {isNull _medic} || {!local _medic}) exitWith {};
 if (_medic getVariable ["ACME_hang_Active", false]) exitWith {
@@ -35,6 +35,7 @@ _medic setVariable ["ACME_hang_ClaimEpoch", [_patient] call ACME_fnc_clinicalEpo
 _medic setVariable ["ACME_hang_ClaimOwner", clientOwner, false];
 _medic setVariable ["ACME_hang_PlayerBound", hasInterface && {_medic isEqualTo (call ACME_fnc_controlledProvider)}, false];
 _medic setVariable ["ACME_hang_Patient", _patient, true];
+_medic setVariable ["ACME_hang_Line", _line];
 _medic setVariable ["ACME_hang_Part", _bodyPart];
 _medic setVariable ["ACME_hang_FluidType", _fluidType, true];
 _medic setVariable ["ACME_hang_Start", _episode];
@@ -44,7 +45,7 @@ _medic setVariable ["ACME_hang_LastPos", getPosASL _medic];
 // the manual release and the placement tuner.
 private _ids = [];
 _ids pushBack ([0x01, [false,false,false], { [false] call ACME_fnc_hangBagStop; }, "keydown", "", false, 0] call CBA_fnc_addKeyHandler);
-_ids pushBack ([0xF1, [false,false,false], { [false] call ACME_fnc_hangBagStop; }, "keydown", "", false, 0] call CBA_fnc_addKeyHandler);
+_ids pushBack ([0xF1, [false,false,false], { (findDisplay 46) setVariable ["ACME_cancelMouseUp",true]; [false] call ACME_fnc_hangBagStop; true }, "keydown", "", false, 0] call CBA_fnc_addKeyHandler);
 // the placement tuner, with sliders, is a debug dev tool. only bind f2 to it when debug features are enabled.
 if (missionNamespace getVariable ["ACME_debug_enabled", false]) then {
     _ids pushBack ([0x3C, [false,false,false], { [] call ACME_fnc_hangBagTuneOpen; }, "keydown", "", false, 0] call CBA_fnc_addKeyHandler);

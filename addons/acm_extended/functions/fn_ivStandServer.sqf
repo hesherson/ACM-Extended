@@ -41,6 +41,9 @@ private _fnc_clear = {
         private _parts = +(_stand getVariable ["ACME_ivStand_parts", ["", ""]]);
         _slots set [_slot, objNull];
         _parts set [_slot, ""];
+        private _bound = +(_stand getVariable ["ACME_ivStand_bound",[[],[]]]);
+        _bound set [_slot,[]];
+        _stand setVariable ["ACME_ivStand_bound",_bound,true];
         _stand setVariable ["ACME_ivStand_slots", _slots, true];
         _stand setVariable ["ACME_ivStand_parts", _parts, true];
         // the stand's own decorative bag comes back as it was
@@ -53,22 +56,76 @@ private _fnc_clear = {
     if (_why != "" && {call ACME_fnc_debugEnabled}) then {diag_log text format ["[ACME] IV stand: bag of %1 taken down (%2)", name _patient, _why];};
 };
 
+private _gear = {params ["_actor"]; [uniformContainer _actor,vestContainer _actor,backpackContainer _actor] isNotEqualTo [objNull,objNull,objNull]};
+private _noGear = "Equip a uniform, vest or backpack to take the set. It remains on the pole.";
+private _message = {params ["_actor","_text"]; ["ACME_ivStandMessage",[_text],_actor] call CBA_fnc_targetEvent;};
+private _custody = {
+    params ["_token","_record","_owner"];
+    _record set [3,_owner];
+    _record set [9,true];
+    _record set [6,(_record select 6) + 1];
+    missionNamespace setVariable [format ["ACME_inventoryToken_%1",_token],_record,true];
+};
+private _stage = {
+    params ["_stand","_slot","_class","_token","_setId","_label","_fluid","_volume","_stamp"];
+    private _staged = +(_stand getVariable ["ACME_ivStand_staged",[[],[]]]);
+    private _holder = _stand getVariable ["ACME_ivStand_holder", objNull];
+    if (isNull _holder) then {
+        _holder = createVehicle ["GroundWeaponHolder_Scripted", getPosATL _stand, [], 0, "CAN_COLLIDE"];
+        _holder attachTo [_stand, [0, 0, -0.9]];
+        _holder hideObjectGlobal true;
+        _holder lockInventory true;
+        _holder setVariable ["ACME_ivStand_holderOf", _stand, true];
+        _stand setVariable ["ACME_ivStand_holder", _holder, true];
+        ACME_ivStand_holders = (missionNamespace getVariable ["ACME_ivStand_holders", []]) + [_holder];
+    };
+    _holder addMagazineAmmoCargo [_class, 1, _token];
+    _staged set [_slot, [_setId, _class, _token, _label, _fluid, _volume, _stamp]];
+    _stand setVariable ["ACME_ivStand_staged", _staged, true];
+    if ((_stand getVariable ["ACME_ivStand_decor", []]) isEqualTo []) then {
+        _stand setVariable ["ACME_ivStand_decor", _sources apply {_stand animationSourcePhase _x}];
+    };
+    _stand animateSource [_sources select _slot, 1, true];
+    private _jip = format ["ACME_ivStandStaged_%1_%2", netId _stand, _slot];
+    ["ACME_ivStandStagedVisual", [_stand, _slot, true, _fluid, _volume], _jip] call CBA_fnc_globalEventJIP;
+    private _record = missionNamespace getVariable format ["ACME_inventoryToken_%1",_token];
+    [_token,_record,_holder] call _custody;
+};
 switch (_mode) do {
+    case "tension": {
+        {
+            _x params ["_stand", "_slot", "_patient", "_jip"];
+            private _draw = ACME_ivStand_local getOrDefault [_jip, []];
+            private _outlet = _draw param [2, objNull];
+            private _span = [_draw param [1,objNull], _outlet, _draw param [3,objNull]] call ACME_fnc_ivLineSpan;
+            if ([_outlet, _span select 0, _span select 1, CBA_missionTime] call ACME_fnc_ivLinePulled && {!(_jip in ACME_ivStand_takes)}) then {
+                [_stand, _slot, _patient, "out of the line's reach", _jip] call _fnc_clear;
+                {["ACME_ivStandMessage", ["The IV line pulled free of the stand."], _x] call CBA_fnc_targetEvent;}
+                    forEach (allPlayers select {_x distance _stand < 6 || {_x distance _patient < 6}});
+            };
+        } forEach +ACME_ivStand_hung;
+    };
     case "request": {
         _args params [["_stand", objNull, [objNull]], ["_patient", objNull, [objNull]], ["_attach", true, [true]],
-            ["_requester", objNull, [objNull]], ["_part", "", [""]]];
+            ["_requester", objNull, [objNull]], ["_part", "", [""]], ["_line", [], [[]]], ["_expected",""]];
         private _say = {
             if (!isNull _requester) then {["ACME_ivStandMessage", [_this], _requester] call CBA_fnc_targetEvent;};
             if (call ACME_fnc_debugEnabled) then {diag_log text format ["[ACME] IV stand request: %1", _this];};
         };
-        if (isNull _stand || {isNull _patient}) exitWith {};
+        if (isNull _stand || {isNull _patient} || {isNull _requester} || {!alive _requester} || {_requester distance _stand > 3}) exitWith {};
         _part = toLowerANSI _part;
         if (!_attach) exitWith {
             private _i = ACME_ivStand_hung findIf {(_x select 0) isEqualTo _stand && {(_x select 2) isEqualTo _patient} && {_part == "" || {(_x select 4) == _part}}};
             if (_i < 0) exitWith {};
-            (ACME_ivStand_hung select _i) params ["", "_slot", "", "_jip"];
-            [_stand, _slot, _patient, "", _jip] call _fnc_clear;
-            "Bag taken down from the IV stand." call _say;
+            (ACME_ivStand_hung select _i) params ["","_slot","","_jip","_part","_boundLine"];
+            if (_jip != _expected || {_line isNotEqualTo _boundLine} || {_jip in ACME_ivStand_takes}) exitWith {};
+            if !([_requester] call _gear) exitWith {_noGear call _say};
+            private _token = [] call ACME_fnc_inventoryLedgerNextToken;
+            if (_token == 0) exitWith {"Inventory identities are exhausted. The set remains on its hook." call _say};
+            private _args = [_stand,_slot,_patient,_requester,_part,_line,_jip,_token,[_patient] call ACME_fnc_clinicalEpoch];
+            _stand setVariable [format ["ACME_poleGrant_%1",_slot],[_jip,_token,_requester],true];
+            ACME_ivStand_takes set [_jip,_args];
+            ["ACME_ivStandCut",_args,_patient] call CBA_fnc_targetEvent;
         };
         if !(missionNamespace getVariable ["ACME_sys_hang", true]) exitWith {};
         if (!alive _patient) exitWith {};
@@ -80,8 +137,8 @@ switch (_mode) do {
         };
         if (_part == "") exitWith {"No running IV bag to hang." call _say;};
         if ((ACME_ivStand_hung findIf {(_x select 2) isEqualTo _patient && {(_x select 4) == _part}}) >= 0) exitWith {"That bag is already on an IV stand." call _say;};
-        if ((_stand distance _patient) > _leash) exitWith {"The line doesn't reach that stand." call _say;};
-        if !([_patient, _part] call ACME_fnc_ivStandFlowing) exitWith {"No running IV bag to hang." call _say;};
+        private _match = [_patient, _part, _line] call ACME_fnc_ivRunningBag;
+        if (_match isEqualTo []) exitWith {"No running IV bag to hang." call _say;};
         private _holder = _patient getVariable ["ACME_hang_Medic", objNull];
         if (!isNull _holder && {_holder isNotEqualTo _requester} && {alive _holder} && {_holder getVariable ["ACME_hang_Active", false]}) exitWith {
             "Someone is holding that bag up." call _say;
@@ -93,9 +150,14 @@ switch (_mode) do {
         if (_slot < 0) exitWith {"Both hooks on this stand are in use." call _say;};
 
         // the bag art: that limb's running bag, its fluid and size, as for a bag held up by hand
-        private _bags = (_patient getVariable ["ACM_circulation_IV_Bags", createHashMap]) getOrDefault [_part, []];
-        private _volume = (_bags param [(_bags findIf {(_x param [1, 0]) > 0.5}) max 0, []]) param [1, 500];
-        private _fluid = [_patient, _part] call ACME_fnc_hangBagFluidType;
+        private _row = _match select 1;
+        _line = [_row param [3, -1], _row param [4, true], _row param [8, ""]];
+        if ((_line select 2) == "") exitWith {
+            // Acquire identity on the patient owner before publishing a hook.
+            ["ACME_ivStandIdentify",[_stand,_patient,_requester,_part,_line,_row select [0,8]],_patient] call CBA_fnc_targetEvent;
+        };
+        private _volume = _row param [6, _row select 1];
+        private _fluid = [_patient, _part, _line select 0, _row] call ACME_fnc_hangBagFluidType;
         private _vol = if (_volume <= 375) then {250} else {if (_volume <= 750) then {500} else {1000}};
         private _modelClass = switch (_vol) do {case 250: {"ACME_IVBagObject_250"}; case 1000: {"ACME_IVBagObject_1000"}; default {"ACME_IVBagObject"};};
         private _tex = if (_fluid == "plasmalyte") then {format ["\acm_extended\data\iv_bag\IVBag_plasmalyte_%1ml_ca.paa", _vol]} else {
@@ -106,6 +168,17 @@ switch (_mode) do {
             default {missionNamespace getVariable ["ACME_hang_ropeClass", "ACME_IVLine_Rope"]};
         };
 
+        ACME_ivStand_counter = (missionNamespace getVariable ["ACME_ivStand_counter", 0]) + 1;
+        private _jip = format ["ACME_ivStand_%1", ACME_ivStand_counter];
+        private _visual = [_stand, _slot, _patient, true, _jip, _modelClass, _tex, _ropeClass, _vol, _part, _line select 0, _line select 1];
+        _visual call ACME_fnc_ivStandVisual;
+        private _draw = ACME_ivStand_local getOrDefault [_jip, []];
+        private _span = [_draw param [1,objNull], _draw param [2,objNull], _draw param [3,objNull]] call ACME_fnc_ivLineSpan;
+        if ((_span select 1) <= 0 || {(_span select 0) > (_span select 1)}) exitWith {
+            [_stand, _slot, _patient, false, _jip] call ACME_fnc_ivStandVisual;
+            "The line doesn't reach that stand." call _say;
+        };
+        _visual pushBack (_span select 1);
         _slots = +_slots;
         _slots set [_slot, _patient];
         _stand setVariable ["ACME_ivStand_slots", _slots, true];
@@ -116,11 +189,12 @@ switch (_mode) do {
             _stand setVariable ["ACME_ivStand_decor", _sources apply {_stand animationSourcePhase _x}];
         };
         _stand animateSource [_sources select _slot, 1, true];
-        ACME_ivStand_counter = (missionNamespace getVariable ["ACME_ivStand_counter", 0]) + 1;
-        private _jip = format ["ACME_ivStand_%1", ACME_ivStand_counter];
-        ACME_ivStand_hung pushBack [_stand, _slot, _patient, _jip, _part];
+        private _bound = +(_stand getVariable ["ACME_ivStand_bound",[[],[]]]);
+        _bound set [_slot,[_jip,_part,_line]];
+        _stand setVariable ["ACME_ivStand_bound",_bound,true];
+        ACME_ivStand_hung pushBack [_stand, _slot, _patient, _jip, _part, _line];
         [_patient] call _fnc_patientState;
-        ["ACME_ivStandVisual", [_stand, _slot, _patient, true, _jip, _modelClass, _tex, _ropeClass, _vol, _part], _jip] call CBA_fnc_globalEventJIP;
+        ["ACME_ivStandVisual", _visual, _jip] call CBA_fnc_globalEventJIP;
         "Bag hung on the IV stand." call _say;
         if (!isNull _requester) then {
             [_patient, "activity", "%1 hung an IV bag on a stand", [[_requester, false, true] call ace_common_fnc_getName]] call ace_medical_treatment_fnc_addToLog;
@@ -131,10 +205,22 @@ switch (_mode) do {
     // (public). The holder goes with the stand; when the stand is gone its sets lie on the ground there.
     case "stage": {
         _args params [["_stand", objNull, [objNull]], ["_medic", objNull, [objNull]], ["_class", ""], ["_token", -1],
-            ["_setId", ""], ["_label", ""], ["_fluid", "fluid"], ["_volume", 500], ["_hook", -1]];
+            ["_setId", ""], ["_label", ""], ["_fluid", "fluid"], ["_volume", 500], ["_hook", -1], ["_revision",-1]];
         if (isNull _medic || {_class == ""} || {_token < 0}) exitWith {};
-        private _back = {["ACME_ivStandGive", [_class, _token, objNull, objNull, _setId, _this], _medic] call CBA_fnc_targetEvent;};
-        if (isNull _stand) exitWith {"The IV stand is gone." call _back;};
+        private _record = missionNamespace getVariable [format ["ACME_inventoryToken_%1",_token],[]];
+        if (count _record < 9 || {(_record select 0) != "prepared"} || {(_record select 1) != _setId}
+            || {(_record select 3) isNotEqualTo _medic} || {(_record select 5) != "held"}
+            || {(_record select 6) != _revision} || {(_record select 8) != _class}) exitWith {};
+        private _back = {
+            // The requester removed the token locally before sending. Wait for
+            // that debit to replicate before crediting a refused placement.
+            [_token,_record,_medic] call _custody;
+            ACME_ivStand_refunds set [_token,[_medic,_class,_token,_setId]];
+            [_medic,_this] call _message;
+        };
+        if (isNull _stand || {_medic distance _stand > 3} || {!alive _medic} || {_medic getVariable ["ACME_persistenceFrozen",false]}) exitWith {
+            "The stand is no longer available. Returning the set to your gear." call _back
+        };
         private _slots = _stand getVariable ["ACME_ivStand_slots", [objNull, objNull]];
         private _staged = +(_stand getVariable ["ACME_ivStand_staged", [[], []]]);
         private _slot = [0, 1] findIf {isNull (_slots select _x) && {(_staged select _x) isEqualTo []}};
@@ -144,34 +230,41 @@ switch (_mode) do {
         };
         if (_slot == -2) exitWith {"That hook is in use." call _back;};
         if (_slot < 0) exitWith {"Both hooks on this stand are in use." call _back;};
-        private _holder = _stand getVariable ["ACME_ivStand_holder", objNull];
-        if (isNull _holder) then {
-            _holder = createVehicle ["GroundWeaponHolder_Scripted", getPosATL _stand, [], 0, "CAN_COLLIDE"];
-            _holder attachTo [_stand, [0, 0, -0.9]];
-            _holder hideObjectGlobal true;
-            _holder lockInventory true;
-            _holder setVariable ["ACME_ivStand_holderOf", _stand, true];
-            _stand setVariable ["ACME_ivStand_holder", _holder, true];
-            ACME_ivStand_holders = (missionNamespace getVariable ["ACME_ivStand_holders", []]) + [_holder];
-        };
-        _holder addMagazineAmmoCargo [_class, 1, _token];
-        _staged set [_slot, [_setId, _class, _token, _label, _fluid, _volume]];
-        _stand setVariable ["ACME_ivStand_staged", _staged, true];
-        if ((_stand getVariable ["ACME_ivStand_decor", []]) isEqualTo []) then {
-            _stand setVariable ["ACME_ivStand_decor", _sources apply {_stand animationSourcePhase _x}];
-        };
-        _stand animateSource [_sources select _slot, 1, true];
-        private _jip = format ["ACME_ivStandStaged_%1_%2", netId _stand, _slot];
-        ["ACME_ivStandStagedVisual", [_stand, _slot, true, _fluid, _volume], _jip] call CBA_fnc_globalEventJIP;
+        private _stamp = format ["stage:%1:%2",_token,_revision];
+        [_stand,_slot,_class,_token,_setId,_label,_fluid,_volume,_stamp] call _stage;
+        ["ACME_ivStandRefresh",[_medic],_medic] call CBA_fnc_targetEvent;
         ["ACME_ivStandMessage", ["Set staged on the IV stand."], _medic] call CBA_fnc_targetEvent;
+    };
+    case "cutResult": {
+        _args params ["_stamp","_token","_cut"];
+        private _pending = ACME_ivStand_takes getOrDefault [_stamp,[]];
+        if ((_pending param [7,-1]) == _token) then {_pending set [9,_cut];};
+    };
+    case "replace": {
+        // A rejected connection or ledger adoption has already funded a return.
+        // A client with no room asks the server for this exact recorded token.
+        _args params ["_actor","_token","_request"];
+        private _key = format ["ACME_inventoryToken_%1",_token];
+        private _record = missionNamespace getVariable [_key,[]];
+        if (isNull _actor || {!(_record param [9,false])} || {(_record select 3) isNotEqualTo _actor}
+            || {(_record select 4) != _request} || {(_record select 5) != "held"}
+            || {(_record param [10,""]) == _request}) exitWith {};
+        private _escrow = (_actor getVariable ["ACME_inventoryEscrow",createHashMap]) getOrDefault [_request,[]];
+        if ((_escrow param [0,-1]) != _token) exitWith {};
+        if ([_actor,_record select 8,_token] call ACME_fnc_ivStandPlace) then {
+            _record set [10,_request];
+            missionNamespace setVariable [_key,_record,true];
+        };
     };
     case "unstage": {
         // [stand, hook, provider, casualty to connect it to or objNull]: the set goes back into the provider's gear
-        _args params [["_stand", objNull, [objNull]], ["_slot", -1], ["_medic", objNull, [objNull]], ["_patient", objNull, [objNull]]];
+        _args params [["_stand", objNull, [objNull]], ["_slot", -1], ["_medic", objNull, [objNull]], ["_patient", objNull, [objNull]], ["_expected",""], ["_route",[]]];
         if (isNull _stand || {isNull _medic} || {!(_slot in [0, 1])}) exitWith {};
         private _staged = +(_stand getVariable ["ACME_ivStand_staged", [[], []]]);
         private _entry = _staged select _slot;
-        if (_entry isEqualTo []) exitWith {};
+        if (_entry isEqualTo [] || {_expected != (_entry param [6,_entry select 0])} || {!alive _medic}
+            || {_stand distance _medic > 3} || {_medic getVariable ["ACME_persistenceFrozen",false]}
+            || {!isNull _patient && {_stand distance _patient > _leash}}) exitWith {};
         _entry params ["_setId", "_class", "_token"];
         private _holder = _stand getVariable ["ACME_ivStand_holder", objNull];
         private _cargo = if (isNull _holder) then {[]} else {magazinesAmmoCargo _holder};
@@ -182,6 +275,9 @@ switch (_mode) do {
             _stand setVariable ["ACME_ivStand_staged", _staged, true];
             ["ACME_ivStandStagedVisual", [_stand, _slot, false], format ["ACME_ivStandStaged_%1_%2", netId _stand, _slot]] call CBA_fnc_globalEventJIP;
         };
+        private _record = missionNamespace getVariable [format ["ACME_inventoryToken_%1",_token],[]];
+        if (count _record < 9 || {(_record select 1) != _setId} || {(_record select 5) != "held"}) exitWith {};
+        if !([_medic,_class,_token] call ACME_fnc_ivStandPlace) exitWith {[_medic,_noGear] call _message};
         _cargo deleteAt _i;
         clearMagazineCargoGlobal _holder;
         {_holder addMagazineAmmoCargo [_x select 0, 1, _x select 1];} forEach _cargo;
@@ -192,9 +288,57 @@ switch (_mode) do {
             _stand animateSource [_sources select _slot, _phases select _slot, true];
         };
         ["ACME_ivStandStagedVisual", [_stand, _slot, false], format ["ACME_ivStandStaged_%1_%2", netId _stand, _slot]] call CBA_fnc_globalEventJIP;
-        ["ACME_ivStandGive", [_class, _token, _patient, _stand, _setId, ""], _medic] call CBA_fnc_targetEvent;
+        [_token,_record,_medic] call _custody;
+        ["ACME_ivStandGive", [_medic, _patient, _stand, _setId, _route], _medic] call CBA_fnc_targetEvent;
     };
     case "watch": {
+        {
+            _y params ["_actor","_class","_token","_sid"];
+            if (isNull _actor) then {continue};
+            if ((([_actor,"prepared"] call ACME_fnc_inventoryLedgerNative) findIf {(_x select 0) == _token}) >= 0) then {continue};
+            if ([_actor,_class,_token] call ACME_fnc_ivStandPlace) then {
+                ACME_ivStand_refunds deleteAt _token;
+                ["ACME_ivStandGive",[_actor,objNull,objNull,_sid,[]],_actor] call CBA_fnc_targetEvent;
+            };
+        } forEach +ACME_ivStand_refunds;
+        {
+            private _request = ACME_ivStand_takes get _x;
+            _request params ["_stand","_slot","_patient","_actor","_part","_line","_stamp","_token"];
+            private _receipt = "ACME_poleCut_" + str _token;
+            private _cut = _request param [9,_patient getVariable [_receipt,[]]];
+            if (_cut isEqualTo [] && {!isNull _patient}) then {
+                ["ACME_ivStandCut",_request,_patient] call CBA_fnc_targetEvent;
+                continue;
+            };
+            if (_cut param [0,false]) then {
+                private _set = _cut select 1;
+                private _sid = _set select 0;
+                private _payload = [_sid,_set,[]];
+                private _class = ["prepared",_payload,_token] call ACME_fnc_inventoryLedgerClass;
+                if (_class == "") then {_class = "ACME_PreparedIVSet";};
+                private _record = ["prepared",_sid,_payload,_actor,"","held",0,createHashMap,_class,true];
+                private _placed = !isNull _actor && {(isNull _stand || {_actor distance _stand <= 3})}
+                    && {[_actor,_class,_token] call ACME_fnc_ivStandPlace};
+                if (!_placed && {isNull _stand}) then {continue};
+                private _index = missionNamespace getVariable ["ACME_inventoryLedgerIndex",createHashMap];
+                _index set ["prepared:" + _sid,_token];
+                missionNamespace setVariable ["ACME_inventoryLedgerIndex",_index,true];
+                missionNamespace setVariable [format ["ACME_inventoryToken_%1",_token],_record,true];
+                [_stand,_slot,_patient,"",_stamp] call _fnc_clear;
+                if (_placed) then {
+                    ["ACME_ivStandGive",[_actor,objNull,_stand,_sid,[]],_actor] call CBA_fnc_targetEvent;
+                } else {
+                    private _main = ((_set select 13) select 0) select 0;
+                    [_stand,_slot,_class,_token,_sid,_set select 6,toLowerANSI (_main select 0),_main select 4,_sid] call _stage;
+                    [_actor,"The recovered set is on its original hook. Move within reach with a worn container to take it."] call _message;
+                };
+            } else {
+                if (_cut isNotEqualTo []) then {[_actor,_cut select 1] call _message;};
+            };
+            if (!isNull _stand) then {_stand setVariable [format ["ACME_poleGrant_%1",_slot],nil,true];};
+            if (!isNull _patient) then {_patient setVariable [_receipt,nil,true];};
+            ACME_ivStand_takes deleteAt _x;
+        } forEach keys ACME_ivStand_takes;
         // B397: a stand that is gone leaves its staged sets on the ground where it stood
         {
             private _holder = _x;
@@ -210,22 +354,18 @@ switch (_mode) do {
         } forEach (missionNamespace getVariable ["ACME_ivStand_holders", []]);
         ACME_ivStand_holders = (missionNamespace getVariable ["ACME_ivStand_holders", []]) select {!isNull _x};
         {
-            _x params ["_stand", "_slot", "_patient", "_jip", ["_part", ""]];
+            _x params ["_stand", "_slot", "_patient", "_jip", ["_part", ""], ["_line", []]];
+            if (_jip in ACME_ivStand_takes) then {continue};
             private _why = switch (true) do {
                 case (isNull _stand): {"stand gone"};
                 case (isNull _patient || {!alive _patient}): {"casualty died"};
                 case (!(missionNamespace getVariable ["ACME_sys_hang", true])): {"hang bag turned off"};
                 case (!isNull objectParent _patient): {"casualty in a vehicle"};
-                case ((_stand distance _patient) > _leash + 0.25): {"out of the line's reach"};
-                case (!([_patient, _part] call ACME_fnc_ivStandFlowing)): {"bag ran dry"};
+                case (([_patient, _part, _line] call ACME_fnc_ivRunningBag) isEqualTo []): {"bag ran dry"};
                 default {""};
             };
             if (_why != "") then {
                 [_stand, _slot, _patient, _why, _jip] call _fnc_clear;
-                if (_why == "out of the line's reach") then {
-                    {["ACME_ivStandMessage", ["The IV line pulled free of the stand."], _x] call CBA_fnc_targetEvent;}
-                        forEach (allPlayers select {_x distance _stand < 6 || {_x distance _patient < 6}});
-                };
             } else {
                 if ((_patient getVariable ["ACME_hang_flowMult", 1]) != _boost) then {_patient setVariable ["ACME_hang_flowMult", _boost, true];};
             };

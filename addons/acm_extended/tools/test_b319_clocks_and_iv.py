@@ -51,13 +51,16 @@ def test_automatic_y_warmer_requires_blood_and_stays_for_the_saline_flush():
 
 
 KIT = '"ACME_IVStartKit_18g"'
-NEEDLE = '"ACM_IV_18g"'
-CONTENTS = '["ACM_IV_18g","ACM_IV_18g","ACME_NARBOA","ACME_Tegaderm","ACME_SalineLock","ACM_SalineFlush_10"]'
+NEEDLE = '"ACME_IV_18g"'
+CONTENTS = '["ACME_IV_18g","ACME_IV_18g","ACME_NARBOA","ACME_AlcoholPrepPad","ACME_Tegaderm","ACME_SalineLock","ACME_SalineFlush_10"]'
 
 
 def kit_runtime(stock):
     config = (ROOT / 'addons/acm_extended/config.cpp').read_text()
-    recipe = re.search(r'ACME_ivStartKitContents\[\] = \{(.*?)\};', config)[1]
+    recipes = re.findall(r'class (ACME_IVStartKit_\d+g)\s*:[^{]+\{[^}]*?ACME_ivStartKitContents\[\] = \{([^}]+)\}', config)
+    assert len(recipes) == 4
+    cases = ' '.join(f'case "{kit}": {{[{contents}]}};' for kit, contents in recipes)
+    lookup = 'getArray (configFile >> "CfgWeapons" >> {} >> "ACME_ivStartKitContents")'
     unpack = adapt(read('ivStartKitUnpack'))
     for native, fixture in (
         ('uniformContainer _unit', '_unit'), ('vestContainer _unit', 'objNull'),
@@ -72,8 +75,10 @@ def kit_runtime(stock):
         unpack = unpack.replace(native, fixture)
     stock_check = adapt(read('ivStartKitStock')).replace('local _unit', '(!(_unit isEqualTo _remote))')
     stock_check = stock_check.replace('alive _unit', 'true').replace('items _unit', '(_unit call _cargoFor)')
-    stock_check = stock_check.replace('getArray (configFile >> "CfgWeapons" >> "ACME_IVStartKit_18g" >> "ACME_ivStartKitContents")', f'[{recipe}]')
+    stock_check = stock_check.replace(lookup.format('_x'), '(_x call _recipeFor)')
+    unpack = unpack.replace(lookup.format('_kit'), '(_kit call _recipeFor)')
     return supply_setup() + f'''
+        private _recipeFor = {{switch (_this) do {{{cases} default {{[]}};}}}};
         private _cannotFit="";
         private _remote=objNull;
         private _failSecond=false;
@@ -96,21 +101,23 @@ def kit_runtime(stock):
 @pytest.mark.parametrize("gauge", [14, 16, 18, 20])
 def test_sealed_kit_counts_without_materializing_and_opens_once(gauge):
     selected = f'"ACME_IVStartKit_{gauge}g"'
+    needle = NEEDLE.replace("18g", f"{gauge}g")
+    contents = CONTENTS.replace("18g", f"{gauge}g")
     execute(kit_runtime(f'[{selected},{selected}]') + f'''
-        private _count=[_medic,_patient,{NEEDLE}] call ACME_fnc_treatmentSupplyCount;
+        private _count=[_medic,_patient,{needle}] call ACME_fnc_treatmentSupplyCount;
         [_count==4 && {{(_medic call _cargoFor) isEqualTo [{selected},{selected}]}}, "counting unsealed a kit or missed a needle"] call _check;
         [[_medic,_patient,"ACM_IV_16g"] call ACME_fnc_treatmentSupplyCount==0, "legacy class issued wrong gauge"] call _check;
         [([_medic,_patient,["ACM_IV_16g"]] call ACME_fnc_treatmentSupplyTake) isEqualTo [], "unrelated debit opened kit"] call _check;
-        private _receipt=[_medic,_patient,[{NEEDLE}]] call ACME_fnc_treatmentSupplyTake;
+        private _receipt=[_medic,_patient,[{needle}]] call ACME_fnc_treatmentSupplyTake;
         [count _receipt==4 && {{(_receipt select 2) isEqualTo objNull}}, "worn cargo leaked into network receipt"] call _check;
-        private _left={CONTENTS}; _left deleteAt 0;
+        private _left={contents}; _left deleteAt 0;
         [(_medic call _cargoFor) isEqualTo ([{selected}]+_left), "first use changed sealed quantity or lost leftovers"] call _check;
         [([_receipt,false] call ACME_fnc_treatmentSupplyRefund), "commit failed"] call _check;
         [!([_receipt] call ACME_fnc_treatmentSupplyRefund), "replay minted another catheter"] call _check;
     ''')
 
 
-@pytest.mark.parametrize("class_name", ["ACME_Tegaderm", "ACME_SalineLock", "ACM_SalineFlush_10"])
+@pytest.mark.parametrize("class_name", ["ACME_Tegaderm", "ACME_SalineLock", "ACME_SalineFlush_10"])
 def test_loose_supply_goes_first_and_rejected_attempt_returns_to_inventory(class_name):
     execute(kit_runtime(f'[{KIT}]') + f'''
         private _item="{class_name}";
@@ -128,7 +135,7 @@ def test_loose_supply_goes_first_and_rejected_attempt_returns_to_inventory(class
     ''')
 
 
-@pytest.mark.parametrize("failure", ['_cannotFit="ACM_SalineFlush_10";', '_failSecond=true;'])
+@pytest.mark.parametrize("failure", ['_cannotFit="ACME_SalineFlush_10";', '_failSecond=true;'])
 def test_failed_materialization_keeps_kit_and_existing_stock(failure):
     execute(kit_runtime(f'[{KIT},"ACME_Tegaderm"]') + failure + f'''
         [([_medic,"ACME_NARBOA",false] call ACME_fnc_ivStartKitUnpack) isEqualTo objNull, "failed unpack reported success"] call _check;

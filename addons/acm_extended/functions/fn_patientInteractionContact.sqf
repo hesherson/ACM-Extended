@@ -18,7 +18,13 @@ if (isNull _medicVehicle && {isNull _patientVehicle}) exitWith {
     private _distance = [_medic,_patient] call ACME_fnc_patientInteractionDistance;
     _distance isEqualType 0 && {finite _distance} && {_distance >= 0} && {_distance <= _maxDistance}
 };
-private _distance = _medic distance _patient;
+// At speed a seated unit and an attached litter can have different simulation
+// timestamps. Sample both origins on the same visual frame for this direct link.
+private _distance = if (!isNull _medicVehicle && {attachedTo _patient isEqualTo _medicVehicle}) then {
+    (_medic modelToWorldVisualWorld [0,0,0]) vectorDistance (_patient modelToWorldVisualWorld [0,0,0])
+} else {
+    _medic distance _patient
+};
 if (!finite _distance || {_distance > _maxDistance}) exitWith {false};
 private _medicAir = [_medic,true] call ACME_fnc_flightAirframe;
 if (isNull _medicAir) exitWith {false};

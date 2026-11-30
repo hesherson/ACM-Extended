@@ -26,7 +26,9 @@ if (_index >= 0 && {_sequence <= _highest}) then {
         && {(_patient getVariable ["ACME_nrb_oxygenSource", _medic]) isEqualTo _source}
         && {count _pending >= 3} && {(_pending select 0) == _session}
         && {(_pending select 1) == _sequence}) then {
-        _ok = alive _medic && {[_source] call ACM_breathing_fnc_useOxygenTankReserve};
+        // This request pays for gas already delivered. Continue flow only with a next charge.
+        _ok = alive _medic && {[_source] call ACM_breathing_fnc_useOxygenTankReserve}
+            && {([_source] call ACME_fnc_oxygenTankCarried) != ""};
         _known = true;
         if (_index >= 0) then { _ledger deleteAt _index; };
         _ledger = _ledger select {

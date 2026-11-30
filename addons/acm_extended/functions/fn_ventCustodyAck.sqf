@@ -24,6 +24,13 @@ if (_op == "take") exitWith {
         _settings deleteAt _originIndex;
     };
     _r set ["settings", _settings];
+    // Airway or consciousness can change while the inventory owner is taking the device.
+    if !([_patient, _r getOrDefault ["interface", "INVASIVE"]] call ACME_fnc_ventCanAttach) exitWith {
+        _r set ["phase", "refund"];
+        _r set ["lastSent", -100];
+        ["ACME_ventCustodyNotice", [_medic, _patient, false], _medic] call CBA_fnc_targetEvent;
+        [] call ACME_fnc_ventCustodyTick;
+    };
     _r set ["phase", "attached"];
     if (!isNull _patient) then {
         if (isNil "ACME_vent_serverPatients") then {ACME_vent_serverPatients = [];};

@@ -37,10 +37,10 @@ if (((missionNamespace getVariable ["ACME_vent_simpleMode", false]) && {(!((uiNa
 private _n = uiNamespace getVariable ["ACME_vent_listCount", 0];
 private _sel = (uiNamespace getVariable ["ACME_vent_selIdx", 0]) min ((_n - 1) max 0);
 
-if (_action in ["next", "confirm"] && {_vTgt getVariable ["ACME_vent_nivMask", false]}
+if (_action in ["next", "confirm"] && {!(uiNamespace getVariable ["ACME_vent_presetMode", false])}
     && {_screen == "connect" || {_screen == "menu" && {_sel == 0} && {!(_vTgt getVariable ["ACME_vent_connected", false])}}}
-    && {!([_vTgt] call ACME_fnc_ventNivEligible)}) exitWith {
-    ["Mask CPAP requires an awake, spontaneously breathing patient without another mask or advanced airway.", 3] call ace_common_fnc_displayTextStructured;
+    && {!([_vTgt, ["INVASIVE", "MASK"] select (_vTgt getVariable ["ACME_vent_nivMask", false])] call ACME_fnc_ventCanAttach)}) exitWith {
+    ["Check the airway or CPAP mask and patient eligibility before starting.", 3] call ace_common_fnc_displayTextStructured;
 };
 
 // commit the selection of the current screen to the player.
@@ -64,8 +64,8 @@ private _commit = {
             ["USER", "Patient weight: 70 kg"] call ACME_fnc_ventLogbookAdd;
         };
         case "mode": {
-            private _modes = ["SIMV VC PS","IMV VC (CPR)","SIMV PC","CPAP PS HF"];
-            private _newMode = _modes select _sel;
+            private _modes = [_vTgt, _screen] call ACME_fnc_ventPanelOptions;
+            private _newMode = _modes select (_sel min (count _modes - 1));
             _vTgt setVariable ["ACME_vent_mode", _newMode, true];
             if !(uiNamespace getVariable ["ACME_vent_presetMode", false]) then {
                 [_vTgt, "ventSyncMask", []] call ACME_fnc_ownerDispatch;
@@ -81,15 +81,16 @@ private _commit = {
             ["USER", format ["Mode: %1", _newMode]] call ACME_fnc_ventLogbookAdd;
         };
         case "interface": {
-            private _ifaces = ["INVASIVE","NON INVASIVE","NEBULIZER"];
-            _vTgt setVariable ["ACME_vent_iface", _ifaces select _sel, true];
+            private _ifaces = [_vTgt, _screen] call ACME_fnc_ventPanelOptions;
+            private _iface = _ifaces select (_sel min (count _ifaces - 1));
+            _vTgt setVariable ["ACME_vent_iface", _iface, true];
             if !(uiNamespace getVariable ["ACME_vent_presetMode", false]) then {
                 [_vTgt, "ventSyncMask", []] call ACME_fnc_ownerDispatch;
             };
-            ["USER", format ["Interface: %1", _ifaces select _sel]] call ACME_fnc_ventLogbookAdd;
+            ["USER", format ["Interface: %1", _iface]] call ACME_fnc_ventLogbookAdd;
             // the nebulizer is cosmetic in this sim, because only INVASIVE drives ventilation through the et tube. it still
             // selects and advances like the real device, and it does not ventilate.
-            if (_sel == 2) then { ["Nebulizer mode is cosmetic in this trainer.", 1.5] call ace_common_fnc_displayTextStructured; };
+            if (_iface == "NEBULIZER") then { ["Nebulizer mode is cosmetic in this trainer.", 1.5] call ace_common_fnc_displayTextStructured; };
         };
     };
 };

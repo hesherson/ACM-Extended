@@ -77,7 +77,11 @@ def test_reattach_puts_him_back_where_the_pose_code_had_him():
 
 def test_pose_code_attaches_him_again_before_it_moves_him():
     assert BVM.index("[_medic] call ACME_fnc_poseReattach;") < BVM.index("switch (_what) do {")
-    assert "if (!isNull _mask) then {[_medic] call ACME_fnc_poseReattach;};" in BVM
+    mask = BVM.index("if (!isNull _mask &&")
+    correction = BVM.index("private _off = _w distance _here;", mask)
+    reattach = BVM.index("[_medic] call ACME_fnc_poseReattach;", correction)
+    anchored = BVM.index("if ((attachedTo _medic) isEqualTo _anchor)", reattach)
+    assert anchored < BVM.index("_args set [11, [_from, _to", correction)
     assert CPR.index("[_medic] call ACME_fnc_poseReattach;") < CPR.index("private _reserved = _patient getVariable [QGVAR(CPR_Medic), objNull];")
     stop = CPR.index("private _started = (_medic getVariable [QGVAR(CPR_StartedEpoch), -1]) == _epoch;")
     assert stop < CPR.index("if (local _medic) then {[_medic] call ACME_fnc_poseReattach;};", stop) < CPR.index("private _keepAnchor = attachedTo _medic;")

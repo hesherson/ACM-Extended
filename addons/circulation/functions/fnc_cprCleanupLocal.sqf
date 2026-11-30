@@ -41,6 +41,7 @@ if (_ownsMedic || {_ownsLocal && {!isNull _medic} && {local _medic}
 [_medic, _patient, _epoch, _capturedGrant] call FUNC(cprRelease);
 if (!_ownsLocal) exitWith {false};
 GVAR(CPR_LocalSession) = [];
+if (isNull (missionNamespace getVariable ["ACM_breathing_BVMTarget", objNull])) then {[false] call ACME_fnc_bvmWatch;};
 GVAR(CPR_LocalGrant) = [];
 GVAR(loopCPR) = false;
 GVAR(CPRActive) = false;

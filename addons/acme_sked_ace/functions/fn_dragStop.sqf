@@ -7,17 +7,19 @@ params ["_unit", ["_tell", true]];
 private _state = _unit getVariable ["acme_drag_state", []];
 _unit setVariable ["acme_drag_state", nil];
 if (_state isNotEqualTo []) then {
-    _state params ["_target", "_body", "_pfh", "_key", ["_carrier", objNull], ["_geometry", []]];
+    _state params ["_target", "_body", "_pfh", "_key", ["_carrier", objNull], ["_geometry", []], ["_motion",[]]];
     [_unit] call acme_sked_fnc_carryBandEnd;
     [_unit, "acme_drag", true] call acme_sked_fnc_dragPace;
     // the strap of a SKED (fn_dragStrapAim.sqf) is laid flat again
-    if (!isNull _body && {getNumber (configOf _body >> "acmeDragStrap") > 0}) then {[_unit, _body, true] call acme_sked_fnc_dragStrapAim;};
+    if (!isNull _body && {getNumber (configOf _body >> "acmeDragStrap") > 0}) then {_body animateSource ["tow_in_hand",0,true];};
+    if (toLowerANSI gestureState _unit in ["acme_collargrip","acme_dragriflegrip"]) then {["acme_drag_grip", [_unit,false]] call CBA_fnc_globalEvent;};
     [_pfh] call CBA_fnc_removePerFrameHandler;
-    [_key, "keydown"] call CBA_fnc_removeKeyHandler;
+    if (_key >= 0) then {[_key, "keydown"] call CBA_fnc_removeKeyHandler;};
     if (_unit isEqualTo (call ace_common_fnc_player)) then {[] call ace_interaction_fnc_hideMouseHint;};
     [_unit, "forceWalk", "acme_drag", false] call ace_common_fnc_statusEffect_set;
     [_unit, "blockSprint", "acme_drag", false] call ace_common_fnc_statusEffect_set;
     if (!isNull _body) then {
+        if (_body getVariable ["acme_drag_clear",false]) then {_body setVariable ["acme_drag_clear",false,true];};
         private _holder = attachedTo _body;
         if (!isNull _holder && {_holder isEqualTo _unit || {_holder isEqualTo _carrier}}) then {
             private _at = getPosWorldVisual _body;
@@ -30,7 +32,7 @@ if (_state isNotEqualTo []) then {
             // (a casualty who was put into a vehicle while dragged stays in it)
             if (isNull objectParent _body) then {_body setPosWorld _at;};
             if !(_body isKindOf "CAManBase") then {
-                if (_geometry isNotEqualTo [] && {(_geometry select 4) > 0} && {isNull objectParent _body}) then {
+                if (_geometry isNotEqualTo [] && {(_geometry select 4) > 0 || {(_motion param [20,0]) > 0}} && {isNull objectParent _body}) then {
                     // a litter that was held by its handles is set down flat where it is
                     _geometry params ["_tow", "_rear", "_rise", "_length"];
                     private _hx = (_front select 0) - (_back select 0);
@@ -38,23 +40,26 @@ if (_state isNotEqualTo []) then {
                     private _h = (sqrt (_hx * _hx + _hy * _hy)) max 0.01;
                     _hx = _hx / _h;
                     _hy = _hy / _h;
-                    ([_front, _back, getPosASL _unit, _body, _unit] call acme_sked_fnc_dragLie) params ["_zFront", "_zRear", "_side"];
+                    private _ceilings = if ((_geometry select 4) > 0) then {[(_front select 2) - _rise,(_back select 2) - _rise]} else {[]};
+                    ([_front, _back, getPosASL _unit, _body, _unit,0,_ceilings] call acme_sked_fnc_dragLie) params ["_zFront", "_zRear", "_side"];
                     private _t = ((((_at select 0) - (_back select 0)) * _hx + ((_at select 1) - (_back select 1)) * _hy) / _length) max 0 min 1;
                     private _along = vectorNormalized [_hx * _length, _hy * _length, _zFront - _zRear];
                     _up = (vectorNormalized [_hy, -_hx, _side]) vectorCrossProduct _along;
                     private _flat = vectorNormalized [_dir select 0, _dir select 1, 0];
                     _dir = vectorNormalized (_flat vectorDiff (_up vectorMultiply (_flat vectorDotProduct _up)));
-                    _body setPosWorld [_at select 0, _at select 1, _zRear + (_zFront - _zRear) * _t + _rise];
+                    _at = [_at select 0, _at select 1, _zRear + (_zFront - _zRear) * _t + _rise];
+                    _body setPosWorld _at;
                 };
                 // (a thing can only be turned where it is local: the machine it belongs to sets it down)
-                ["acme_drag_setDown", [_body, getPosWorld _body, _dir, _up], _body] call CBA_fnc_targetEvent;
+                ["acme_drag_setDown", [_body, _at, _dir, _up], _body] call CBA_fnc_targetEvent;
             };
         };
         // a casualty who still lies in the drag's own pose goes back to an ordinary one (one wrapped in the HPMK:
         // to the one wrapped pose, never to another; he is not put in the drag's pose at all, see fn_dragLocal.sqf)
         if (_body isEqualTo _target && {_body isKindOf "CAManBase"} && {alive _body}
-            && {(toLowerANSI animationState _body) in ["acme_drag_rest", "acme_drag_limp"]}) then {
+            && {(toLowerANSI animationState _body) in ["acme_drag_rest", "acme_drag_limp", "acme_drag_trail_left", "acme_drag_trail_right"]}) then {
             private _back = ["AmovPpneMstpSnonWnonDnon", "unconscious"] select (_body getVariable ["ACE_isUnconscious", false]);
+            if (_body getVariable ["ACM_core_Lying_State",false] && {!(_body getVariable ["ACE_isUnconscious",false])}) then {_back = "ACM_LyingState";};
             if ((_body getVariable ["ACME_hpmk_state", ""]) in ["wrapped", "exposed"]) then {_back = "ACME_Litter_Side";};
             [_body, _back, 2] call ace_common_fnc_doAnimation;
         };

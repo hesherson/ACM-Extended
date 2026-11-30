@@ -38,21 +38,15 @@ if ((missionNamespace getVariable ["ACME_interventionAnimations", true]) && {
 _medic setVariable ["ACME_hang_Raising", false];
 if (dialog) then { closeDialog 0; };
 
-// the iv bag model, mounted to the calibrated right-hand point. pick the model and texture to match the fluid
-// actually being given: the type, blood, plasma or saline, from _fluidType, and the size, 250, 500 or 1000 ml,
-// read from the real hung bag of the patient and snapped to the nearest ACE bag model.
-private _volume = 500;
-private _ivBags = _patient getVariable ["ACM_circulation_IV_Bags", createHashMap];
-if (_ivBags isEqualType createHashMap) then {
-    private _bags = [];
-    if (_bodyPart != "" && {_bodyPart in keys _ivBags}) then {
-        _bags = _ivBags getOrDefault [_bodyPart, []];
-    } else {
-        { _bags append _x; } forEach (values _ivBags);
-    };
-    private _b = _bags param [0, []];
-    if !(_b isEqualTo []) then { _volume = _b param [1, 500]; };
-};
+private _match = [_patient, _bodyPart, _medic getVariable ["ACME_hang_Line", []]] call ACME_fnc_ivRunningBag;
+if (_match isEqualTo []) exitWith {[true, _medic] call ACME_fnc_hangBagStop;};
+_match params ["_part", "_row"];
+private _line = [_row param [3, -1], _row param [4, true], _row param [8, ""]];
+_medic setVariable ["ACME_hang_Part", _part];
+_medic setVariable ["ACME_hang_Line", _line];
+_medic setVariable ["ACME_hang_sawFlow", true];
+_fluidType = [_patient, _part, _line select 0, _row] call ACME_fnc_hangBagFluidType;
+private _volume = _row param [6, _row select 1];
 private _vol = if (_volume <= 375) then {250} else { if (_volume <= 750) then {500} else {1000} };
 
 private _texFluid = switch (_fluidType) do {
@@ -102,6 +96,13 @@ private _gestureMode = (_medic getVariable ["ACME_hang_GestureMode", false]) && 
     && {missionNamespace getVariable ["ACME_interventionAnimations", true]};
 _medic setVariable ["ACME_hang_GestureMode", _gestureMode];
 if (_gestureMode) then {
+    // The transfusion menu can hand off its fixed crouch to the new hold.
+    // Retire its deferred pose, release the stance and leave a stationary medical loop once.
+    [_medic, true] call ACME_fnc_menuPoseStop;
+    _medic setUnitPos "AUTO";
+    if ((toLowerANSI animationState _medic) in ["acm_genericcontinuous","acm_pronecontinuous"]) then {
+        ["ace_common_switchMove", [_medic, "AmovPknlMstpSnonWnonDnon"]] call CBA_fnc_globalEvent;
+    };
     private _inTime = missionNamespace getVariable ["ACME_hang_gestureInTime", 1.0];
     _medic setVariable ["ACME_hang_Prone", false];
     _medic setVariable ["ACME_hang_Pose", "gesture"];
@@ -144,50 +145,20 @@ if (_gestureMode) then {
     [_medic, true] call ACME_fnc_hangBagInputLock;
 };
 
-// the patient-side rope helper, including the calibrated position and orientation.
-private _anchorClass = missionNamespace getVariable ["ACME_hang_anchorClass", "ace_fastroping_helper"];
-private _anchor = _anchorClass createVehicleLocal [0, 0, 0];
-private _lineEnd = if (_vol == 250) then {
-    missionNamespace getVariable ["ACME_hang_linePatientOffset_250", [0.35404,-0.0718271,0.12404]]
-} else {
-    missionNamespace getVariable ["ACME_hang_linePatientOffset", [0.399215,-0.0718271,0.12404]]
-};
-private _lineRot = if (_vol == 250) then {
-    missionNamespace getVariable ["ACME_hang_linePatientEuler_250", [-173.23,-84.1472,180]]
-} else {
-    missionNamespace getVariable ["ACME_hang_linePatientEuler", [-186.934,-84.1472,180]]
-};
-private _lineTip = missionNamespace getVariable ["ACME_hang_lineTipOffset", [0, 0.04, 0.06]];
-if (!isNull _anchor) then {
-    _anchor allowDamage false;
-    _anchor hideObject true;
-    _anchor attachTo [_patient, _lineEnd];
-    [_anchor, _lineRot] call BIS_fnc_setObjectRotation;
-    _anchor disableCollisionWith _patient;
-    _anchor disableCollisionWith _bag;
-};
+private _endpoint = [_part, _line select 0, _line select 1] call ACME_fnc_ivPatientEndpoint;
+_endpoint params ["_bone", "_lineEnd"];
+private _offsetKey = format ["ACME_hang_siteOffset_%1_%2_%3", _part, _line select 0, _line select 1];
+_lineEnd = missionNamespace getVariable [_offsetKey, _lineEnd];
+private _anchor = if (_bone == "") then {objNull} else {[_patient, _lineEnd, _bone] call ACME_fnc_ivLineAnchor};
 _medic setVariable ["ACME_hang_LineAnchor", _anchor];
-
-// the bag-side rope endpoint. ropecreate needs rope-capable physics objects at both ends, and the iv bag is a plain
-// ThingX, so exactly like ACE fastroping ropes helper-to-helper, we hang a hidden fastroping helper at the outlet
-// of the bag and rope between the two helpers. this is what makes the line actually spawn and render, and the bag
-// stays purely visual in the hand.
-private _bagHelperClass = missionNamespace getVariable ["ACME_hang_anchorClass", "ace_fastroping_helper"];
-private _bagHelper = _bagHelperClass createVehicleLocal [0, 0, 0];
-private _bagOut = missionNamespace getVariable ["ACME_hang_lineBagOffset", [0,0,0.12]];
+_medic setVariable ["ACME_hang_TuneContext", [_vol, _bone, _offsetKey, _lineEnd]];
+private _bagOut = getArray (configFile >> "CfgVehicles" >> _bagModelClass >> "ACME_lineOutlet");
+private _bagHelper = [_bag, _bagOut] call ACME_fnc_ivLineAnchor;
 if (!isNull _bagHelper) then {
-    _bagHelper allowDamage false;
-    _bagHelper hideObject true;
-    _bagHelper attachTo [_bag, _bagOut];
-    _bagHelper disableCollisionWith _bag;
     _bagHelper disableCollisionWith _medic;
-    if (!isNull _anchor) then { _bagHelper disableCollisionWith _anchor; };
+    if (!isNull _anchor) then {_bagHelper disableCollisionWith _anchor;};
 };
 _medic setVariable ["ACME_hang_BagHelper", _bagHelper];
-
-// Use the original custom IV-line rope art. This path is intentionally retained because the bundled
-// iv_line_segment.p3d has proven reliable in the actual mod build and gives the intended thin, fluid-colored line.
-// Keep the class choice local to this Hang Bag session so two providers cannot overwrite each other's rope style.
 private _ropeClass = switch (_fluidType) do {
     case "blood":  { "ACME_IVLine_Rope_Blood" };
     case "plasma": { "ACME_IVLine_Rope_Plasma" };
@@ -197,7 +168,7 @@ private _rope = objNull;
 if ((missionNamespace getVariable ["ACME_hang_useRope", true]) && {!isNull _anchor} && {!isNull _bagHelper}) then {
     _rope = [
         _anchor,
-        _lineTip,
+        [0, 0, 0],
         _bagHelper,
         [0, 0, 0],
         (missionNamespace getVariable ["ACME_hang_lineLength", 3]),
@@ -206,6 +177,7 @@ if ((missionNamespace getVariable ["ACME_hang_useRope", true]) && {!isNull _anch
     ] call ACME_fnc_ivLineCreate;
 };
 _medic setVariable ["ACME_hang_Rope", _rope];
+if (!isNull _rope) then {_rope setVariable ["ACME_ivLineBinding", [_medic, "ACME_hang_Rope"]];};
 _medic setVariable ["ACME_hang_RopeShown", !isNull _rope, true];
 
 // Replicate the visual description, never the IDs of local props. Each observing client builds its own
@@ -215,11 +187,11 @@ _medic setVariable ["ACME_hang_VisualEpoch", _visualEpoch, true];
 _medic setVariable ["ACME_hang_VisualEpisode", [_visualEpoch, true], true];
 private _visualJip = format ["ACME_hangVisual_%1_%2", netId _medic, _visualEpoch];
 _medic setVariable ["ACME_hang_VisualJip", _visualJip];
+private _deployed = ([_anchor, _bagHelper, _rope] call ACME_fnc_ivLineSpan) select 1;
 private _visualData = [_patient, _bagModel, _bagTexture, _handOffset,
     missionNamespace getVariable ["ACME_hang_handSel", "RightHand"],
     missionNamespace getVariable ["ACME_hang_bagEuler", [-106.246,70.3435,179.392]],
-    _anchorClass, _lineEnd, _lineRot, _lineTip, _bagOut, _ropeClass,
-    missionNamespace getVariable ["ACME_hang_lineLength", 3],
+    _bone, _lineEnd, _bagOut, _ropeClass, _deployed,
     missionNamespace getVariable ["ACME_hang_lineSagSegs", 24],
     missionNamespace getVariable ["ACME_hang_useRope", true]];
 ["ACME_hangBagVisualSync", [_medic, _visualEpoch, "show", _visualData, clientOwner], _visualJip] call CBA_fnc_globalEventJIP;
@@ -229,9 +201,9 @@ private _visualData = [_patient, _bagModel, _bagTexture, _handOffset,
 [true] call ACME_fnc_hangBagHint;
 
 private _debugOn = missionNamespace getVariable ["ACME_debug_enabled", false];
-[format ["Bag up. Flow boosted x%1. Stay within %2 m of patient.%3",
+[format ["Bag up. Flow boosted x%1. IV line: %2 m.%3",
     (_patient getVariable ["ACME_hang_flowMult", 1.75]) toFixed 2,
-    (missionNamespace getVariable ["ACME_hang_leash", 3]),
+    _deployed toFixed 2,
     (if (_debugOn) then { " F2 opens placement tuning." } else { "" })], 5, _medic] call ace_common_fnc_displayTextStructured;
 if (!isNil "ace_medical_treatment_fnc_addToLog") then {
     [_patient, "activity",

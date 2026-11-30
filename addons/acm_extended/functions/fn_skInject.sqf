@@ -208,11 +208,11 @@ private _navLeftX = (_uiX + (_uiW/2)) - (_navGap/2) - _navW;
 private _navRightX = (_uiX + (_uiW/2)) + (_navGap/2);
 private _pulseBack = _display ctrlCreate ["RscText", 84153];
 _pulseBack ctrlSetPosition [_navLeftX, _viewY, _navW, _th];
-_pulseBack ctrlSetBackgroundColor (["info", 0.45] call ACME_fnc_a11yColor);
+_pulseBack ctrlSetBackgroundColor (["info", 0.52] call ACME_fnc_a11yColor);
 _pulseBack ctrlCommit 0;
 private _pulseBackR = _display ctrlCreate ["RscText", 84157];
 _pulseBackR ctrlSetPosition [_navRightX, _viewY, _navW, _th];
-_pulseBackR ctrlSetBackgroundColor (["info", 0.45] call ACME_fnc_a11yColor);
+_pulseBackR ctrlSetBackgroundColor (["info", 0.52] call ACME_fnc_a11yColor);
 _pulseBackR ctrlCommit 0;
 
 private _toggleBtn = _display ctrlCreate ["ACME_SK_PulseButton", 84150];

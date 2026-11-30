@@ -36,8 +36,8 @@ def iteration_scopes(text):
 
 def config_code(text):
     # Catalog contains finalized config field values. This does not emulate config inheritance.
-    text=re.sub(r'''["']getNumber \(_x >> 'ACM_isVial'\) > 0["'] configClasses \(configFile >> "CfgWeapons"\)''',
-                '(keys _catalog select {([_x,"ACM_isVial"] call _cfgRead)>0})',text)
+    text=re.sub(r'''["']getNumber \(_x >> 'ACM_isVial'\) > 0 && \{getText \(_x >> 'ACME_itemReplacement'\) == ''\}["'] configClasses \(configFile >> "CfgWeapons"\)''',
+                '(keys _catalog select {([_x,"ACM_isVial"] call _cfgRead)>0 && {_x != "ACM_Vial_EpinephrineCardiac"}})',text)
     text=re.sub(r'configFile >> "CfgWeapons" >> (_\w+)',r'\1',text)
     text=re.sub(r'\bconfigName (_\w+)',r'\1',text)
     text=re.sub(r'\bisClass (_\w+)',r'(\1 in _catalog)',text)
@@ -73,6 +73,7 @@ def registry_setup():
         ACME_fnc_vialHolder={_resolvedHolder};
         ace_common_fnc_getCountOfItem={params ["_h","_c"]; _countReads pushBack [_h,_c];
             [if (_h isEqualTo _medic) then {_selfCounts} else {_patientCounts},[_c,0]] call _mapDefault};
+        ACME_fnc_ivStartKitStock={[]}; ACME_fnc_carrierInventoryGet={objNull};
         private _holderPerson=true;private _cargo=[[],[]];
         _medic setVariable ["ACME_infusion_openVials",createHashMap];
         _patient setVariable ["ACME_infusion_openVials",createHashMap];
@@ -363,14 +364,14 @@ def test_stock_preview_uses_reserved_volume_and_the_rows_exact_physical_class():
         _d setVariable ["ACME_SK_VialSessions",createHashMap];
     '''+'private _stock='+config_code(body)+';'+'''
         private _result=["Drug_With_Suffix",3,"THIRD_Vial_Drug_With_Suffix"] call _stock;
-        [_previewCalls isEqualTo [[_patient,"Drug_With_Suffix",3,"THIRD_Vial_Drug_With_Suffix"]],"stock preview used another inventory/class or lost reservation"] call _check;
+        [_previewCalls isEqualTo [[_patient,"Drug_With_Suffix",3,"THIRD_Vial_Drug_With_Suffix",-1]],"stock preview used another inventory/class or lost reservation"] call _check;
         [_result isEqualTo ["4.00 mL",2,4,14,"x02"],"stock rendering data changed"] call _check;
     ''')
 
 
 def test_preview_builder_is_synced_before_visible_metadata_is_consumed():
     text=(F/'fn_skListRefresh.sqf').read_text()
-    assert text.index('[_d] call ACME_fnc_skMedicationSync;')<text.index('private _metaRows =')
+    assert text.index('[_d, _snapshot] call ACME_fnc_skMedicationSync;')<text.index('private _metaRows =')
     # Labels may come from the current native row, but physical identity joins by medication key.
     assert '(_x param [1, ""]) == _data' in text
-    assert '[_data, _reserved, _item] call _fnStockInfo' in text
+    assert '[_data, _reserved, _item, _sealed] call _fnStockInfo' in text

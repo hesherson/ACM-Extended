@@ -69,8 +69,8 @@ private _def = switch (_screen) do {
     // vent mode, matching the list of the real sparrow: SIMV vc ps, IMV vc (CPR), SIMV pc and CPAP ps.
     // IMV vc (CPR) is not a cosmetic entry. it is the only mode that ventilates correctly during compressions. see
     // fn_ventdrivetick for what it does and what every other mode costs you during an arrest.
-    case "mode":      { ["VENT. MODE", ["SIMV VC PS","IMV VC (CPR)","SIMV PC","CPAP PS HF"], [false,true,true,false], ""] };
-    case "interface": { ["PAT. INT.", ["INVASIVE","NON INVASIVE","NEBULIZER"], [false,true,true,false], ""] };
+    case "mode":      { ["VENT. MODE", [uiNamespace getVariable ["ACME_vent_target", objNull], _screen] call ACME_fnc_ventPanelOptions, [false,true,true,false], ""] };
+    case "interface": { ["PAT. INT.", [uiNamespace getVariable ["ACME_vent_target", objNull], _screen] call ACME_fnc_ventPanelOptions, [false,true,true,false], ""] };
     case "connect":   { ["CONNECT", [], [true,true,true,false], "CONNECT PATIENT<br/>AND PRESS OK"] };
     case "menu":      {
         // the first item toggles: STOP VENT when running, START VENT when stopped.
@@ -849,10 +849,9 @@ if (count _rows > 0) then {
     // B18: entering VENT. MODE must highlight the mode that is actually configured. Resetting to row zero
     // made an otherwise innocent confirm rewrite SIMV PC to SIMV VC PS while the header could still show PC.
     if (_screen == "mode") then {
-        private _modesNow = ["SIMV VC PS","IMV VC (CPR)","SIMV PC","CPAP PS HF"];
         private _modeTarget = uiNamespace getVariable ["ACME_vent_target", objNull];
         private _modeNow = if (isNull _modeTarget) then {"SIMV VC PS"} else {_modeTarget getVariable ["ACME_vent_mode", "SIMV VC PS"]};
-        private _modeIdx = _modesNow find _modeNow;
+        private _modeIdx = _rows find _modeNow;
         if (_modeIdx < 0) then { _modeIdx = 0; };
         uiNamespace setVariable ["ACME_vent_listSel", _modeIdx];
         uiNamespace setVariable ["ACME_vent_selIdx", _modeIdx];

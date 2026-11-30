@@ -5,7 +5,24 @@
  * same application retries it without taking a second item or applying offline time twice. */
 if (canSuspend) exitWith {private _ok = false; isNil {_ok = _this call ACME_fnc_coolerRestore;}; _ok};
 params ["_holder","_snapshot",["_offline",0]];
-if (isNull _holder || {!([_snapshot] call ACME_fnc_coolerSnapshotValid)}) exitWith {false};
+if (isNull _holder || {isNil "_snapshot"}) exitWith {false};
+// Migrate bag classnames only. Snapshot IDs and other strings are opaque.
+if (_snapshot isEqualType [] && {count _snapshot == 3} && {(_snapshot param [2,0]) isEqualType []} && {count (_snapshot select 2) <= 128}) then {
+    _snapshot = +_snapshot;
+    {
+        if (!isNil "_x" && {_x isEqualType []} && {count _x == 5} && {(_x param [4,0]) isEqualType []} && {count (_x select 4) <= 8}) then {
+            {
+                if (!isNil "_x" && {_x isEqualType []} && {count _x == 2} && {(_x param [0,0]) isEqualType ""}) then {
+                    private _bag = _x select 0;
+                    if ((_bag select [0,4]) == "ACM_") then {
+                        _x set [0, [_bag,"CfgWeapons"] call ACME_fnc_itemClassCanonical];
+                    };
+                };
+            } forEach (_x select 4);
+        };
+    } forEach (_snapshot select 2);
+};
+if !([_snapshot] call ACME_fnc_coolerSnapshotValid) exitWith {false};
 if !(_offline isEqualType 0 && {finite _offline} && {_offline >= 0} && {_offline <= 1e9}) exitWith {false};
 private _scope = _snapshot select 1;
 private _records = _snapshot select 2;
@@ -31,7 +48,7 @@ if (_scope == "box") exitWith {
     private _state = [_row] call _decode;
     if (count _state != 4) exitWith {false};
     private _oldCargo = itemCargo _holder;
-    private _kept = _oldCargo select {(_x find "ACME_BloodBag_") != 0 && {(_x find "ACME_FreshBloodBag_") != 0} && {!(_x in ((_state select 2) apply {_x select 0}))}};
+    private _kept = _oldCargo select {(_x find "ACM_BloodBag_") != 0 && {(_x find "ACM_FreshBloodBag_") != 0} && {(_x find "ACME_BloodBag_") != 0} && {(_x find "ACME_FreshBloodBag_") != 0} && {!(_x in ((_state select 2) apply {_x select 0}))}};
     clearItemCargoGlobal _holder;
     {_holder addItemCargoGlobal [_x,1];} forEach _kept;
     {_holder addItemCargoGlobal [_x select 0,1];} forEach (_state select 2);

@@ -2,6 +2,7 @@
     model = "\acme_talon\talon_open.p3d"; \
     mapSize = 2.3; \
     acmeLitterOpen = "ACME_Talon_Open"; \
+    acmeLitterUnstrapTime = 2.75; \
     acmeLitterOccupied = "ACME_Talon_Occupied"; \
     acmeLitterChestPoint = "strap_chest"; \
     acmeLitterChest[] = {0, 0.55}; \
@@ -43,18 +44,15 @@
             // there ("move the options for grabbing handles to each end of the talon, and just keep the Load
             // Patient option and folding options in the middle", 2026-11-20).
             class acme_talon_head {
-                displayName = "Head end";
+                displayName = "Drag / Pick up";
                 icon = "\acme_sked\data\ui\icon_sked_ca.paa";
                 position = "[_target, 'head'] call acme_sked_fnc_menuPos";
                 distance = 2.5;
-                condition = "[_player, _target] call acme_sked_fnc_dragCan";
-                statement = "";
-                class acme_drag {
-                    displayName = "Drag";
-                    icon = "\acme_sked\data\ui\icon_sked_ca.paa";
-                    condition = "[_player, _target] call acme_sked_fnc_dragCan";
-                    statement = "[_player, _target] call acme_sked_fnc_dragStart";
-                };
+                condition = "([_player,_target] call acme_sked_fnc_dragCan || {[_player,_target] call acme_sked_fnc_carryCan})";
+                statement = "[_player,'talonPickup',_target] call acme_sked_fnc_request";
+            };
+            class acme_talon_foot: acme_talon_head {
+                position = "[_target, 'foot'] call acme_sked_fnc_menuPos";
             };
             class ACE_MainActions: ACE_MainActions {
                 displayName = "Talon II";
@@ -85,40 +83,15 @@
             // there ("move the options for grabbing handles to each end of the talon, and just keep the Load
             // Patient option and folding options in the middle", 2026-11-20).
             class acme_talon_head {
-                displayName = "Head end";
+                displayName = "Drag / Pick up";
                 icon = "\acme_sked\data\ui\icon_sked_ca.paa";
                 position = "[_target, 'head'] call acme_sked_fnc_menuPos";
                 distance = 2.5;
-                // (in brackets as a whole: ACE adds "&& {canInteractWith}" behind it, and && is done before ||.
-                // Without them "{...canTakeHandle} && {...}" stood alone: "Error &&: Type code, expected Bool")
-                condition = "([_player, _target] call acme_sked_fnc_dragCan || {[_player, _target, 0] call acme_sked_fnc_canTakeHandle})";
-                statement = "";
-                class acme_sked_takeHandle {
-                    displayName = "Take a handle";
-                    icon = "\acme_sked\data\ui\icon_sked_ca.paa";
-                    condition = "[_player, _target, 0] call acme_sked_fnc_canTakeHandle";
-                    statement = "[_player, _target, 0] call acme_sked_fnc_takeHandle";
-                };
-                class acme_drag {
-                    displayName = "Drag";
-                    icon = "\acme_sked\data\ui\icon_sked_ca.paa";
-                    condition = "[_player, _target] call acme_sked_fnc_dragCan";
-                    statement = "[_player, _target] call acme_sked_fnc_dragStart";
-                };
+                condition = "([_player,_target] call acme_sked_fnc_dragCan || {[_player,_target] call acme_sked_fnc_carryCan})";
+                statement = "[_player,'talonPickup',_target] call acme_sked_fnc_request";
             };
-            class acme_talon_foot {
-                displayName = "Foot end";
-                icon = "\acme_sked\data\ui\icon_sked_ca.paa";
+            class acme_talon_foot: acme_talon_head {
                 position = "[_target, 'foot'] call acme_sked_fnc_menuPos";
-                distance = 2.5;
-                condition = "[_player, _target, 1] call acme_sked_fnc_canTakeHandle";
-                statement = "";
-                class acme_sked_takeHandle {
-                    displayName = "Take a handle";
-                    icon = "\acme_sked\data\ui\icon_sked_ca.paa";
-                    condition = "[_player, _target, 1] call acme_sked_fnc_canTakeHandle";
-                    statement = "[_player, _target, 1] call acme_sked_fnc_takeHandle";
-                };
             };
             class ACE_MainActions: ACE_MainActions {
                 displayName = "Talon II";

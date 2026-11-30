@@ -11,7 +11,7 @@ from test_menu_death_lifecycle import ROOT, read, adapt, execute
 from test_historical_vial_execution import map_defaults
 
 ASSETS = ROOT / 'addons/acm_extended/ui/iv/finish'
-FUNCTIONS = ['ivSupplyBind','ivSupplyScopeCheck','ivSupplyRelease','ivFieldTransition','ivFieldClear','ivFieldAccessoryRow','ivFinishPlan','ivFinishFrame','ivFinishPatency','ivFinishCommit',
+FUNCTIONS = ['ivTrayItem','ivSupplyBind','ivSupplyScopeCheck','ivSupplyRelease','ivFieldTransition','ivFieldClear','ivFieldAccessoryRow','ivFinishPlan','ivFinishFrame','ivFinishPatency','ivFinishCommit',
              'ivMarkCommit','ivFinishReply','ivFinishAbort','ivFinishRetry']
 
 def source(name):
@@ -273,7 +273,7 @@ def test_no_new_permanent_frame_worker_and_native_site_result_retained():
     assert 'setVariable' not in read('ivFinishPatency')
     assert 'ACME_ivCompromised_' in read('ivFinishPatency')
     assert read('ivMinigameResetView').index('ivFinishAbort') < read('ivMinigameResetView').index('ACME_IV_ViewGeneration')
-    assert 'ACME_SalineFlush_10' in read('ivFinishStart')
+    assert 'ACME_SalineFlush_10' in read('ivTrayItem') and 'call ACME_fnc_ivTrayItem' in read('ivFinishStart')
     assert 'ACM_Syringe_10' not in read('ivFinishStart')
 
 @pytest.mark.parametrize('name', FUNCTIONS+['ivFinishStart','ivFinishTick','ivFinishTray','ivFinishGrab','ivFinishPose'])

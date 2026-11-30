@@ -724,5 +724,4 @@ if (uiNamespace getVariable ["ace_interact_menu_cursorMenuOpened", false]) exitW
 if !(_this call ace_medical_treatment_fnc_canTreatCached) exitWith {false};
 if !([_medic, _patient, _interactionChecks] call ace_common_fnc_canInteractWith) exitWith {false};
 if !([_medic, _patient] call ACME_fnc_ventRecoveryNear) exitWith {false};
-[_medic, _patient, ["INVASIVE", "MASK"] select (_classname == "ACME_ConnectNIVVent")] call ACME_fnc_ventConnectPatient;
-true
+[_medic, _patient, ["INVASIVE", "MASK"] select (_classname == "ACME_ConnectNIVVent")] call ACME_fnc_ventConnectPatient

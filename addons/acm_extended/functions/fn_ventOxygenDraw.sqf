@@ -43,12 +43,11 @@ if (_kind=="probe") then {
     _ok=false;
     if (_available) then {
         if (_remaining>0) then {
-            // ACM returns false when the last unit empties a cylinder although the debit succeeded.
-            // Its owner-local, unscheduled cargo mutation therefore uses the positive pre-draw reserve.
-            [_source] call ACM_breathing_fnc_useOxygenTankReserve;
-            _remaining=(_remaining-1) max 0;
-            if (count _tank>0) then {_remainingL=(_remainingL-((_tank select 5)/(_tank select 6))) max 0;};
-            _ok=true;
+            _ok = [_source] call ACM_breathing_fnc_useOxygenTankReserve;
+            if (_ok) then {
+                _remaining=(_remaining-1) max 0;
+                _remainingL=(_remainingL-((_tank select 5)/(_tank select 6))) max 0;
+            };
         } else {
             // Packed in an EFAK kit: drawCharge answers -1 when no kit holds that tank, so try each in turn.
             // No kit tank at all reads as an empty supply, as before.

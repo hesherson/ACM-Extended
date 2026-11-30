@@ -364,8 +364,9 @@ _patient setVariable ["ACME_tempReadingAt", -1, true];
 // poses, or an injured or unconscious-family settle, the ACM get up roll-over plays so they finish standing. it
 // is skipped for dead or unconscious casualties, in vehicles, attached, or in an ACE drag or carry, because the
 // release then belongs to those systems.
-[_patient, false, true] call ACM_core_fnc_setLyingState;
-if (alive _patient && {!(_patient getVariable ["ACE_isUnconscious", false])}
+private _onLitter = !isNil "acme_sked_fnc_holdWake" && {[_patient] call acme_sked_fnc_holdWake};
+if (!_onLitter) then {[_patient, false, true] call ACM_core_fnc_setLyingState;};
+if (!_onLitter && {alive _patient} && {!(_patient getVariable ["ACE_isUnconscious", false])}
     && {isNull objectParent _patient} && {isNull attachedTo _patient}
     && {!(_patient call ace_common_fnc_isBeingDragged)} && {!(_patient call ace_common_fnc_isBeingCarried)}) then {
     private _asHeal = toLower animationState _patient;

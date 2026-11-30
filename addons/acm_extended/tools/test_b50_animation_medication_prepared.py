@@ -66,6 +66,10 @@ def test_prepared_iv_sets_button_counts_and_pulses_green():
     entries = re.search(r'private _preparedEntries = .*?;', s).group()
     prepared_filter = s[s.index('private _shownPrepared = [];'):s.index('if (!isNull _ctrlPreparedList) then {', s.index('private _shownPrepared = [];'))]
     prepared_filter = prepared_filter.replace('getText (configFile >> "ace_medical_treatment" >> "IV" >> (_entry param [2,""]) >> "type")', '"Saline"')
+    prepared_filter = prepared_filter.replace('getNumber (configFile >> "ace_medical_treatment" >> "IV" >> (_entry param [2,""]) >> "volume")', '100')
+    classify = 'ACME_fnc_preparedComponents={' + adapt(txt('functions/fn_preparedComponents.sqf')) + '};'
+    classify += 'ACME_fnc_piggybackPreparedValid={' + adapt(txt('functions/fn_piggybackPreparedValid.sqf')) + '};'
+    classify = re.sub(r"\bfinite (_\w+)", r"(\1 isEqualType 0)", classify)  # SQF-VM boundary for the finite fixture values.
     # B276 restores prepared selection by custody ID. Execute its real capture
     # and fallback block so filtered rows still map to their original indices.
     restore_start = s.index('private _oldSelected = missionNamespace getVariable ["ACME_infusion_SelectedPreparedIndex"')
@@ -91,7 +95,7 @@ def test_prepared_iv_sets_button_counts_and_pulses_green():
         ACE_player setVariable ["ACME_preparedIVSets",[_normal,_bottle]];
         ACE_player setVariable ["ACME_infusion_PreparedBags",[_prepared]];
         private _sets=ACE_player getVariable ["ACME_preparedIVSets",[]];
-        private _tgtNet="";
+        private _tgtNet="";private _poleRows=[];
         private _targetPatient=_patient;private _targetBodyPart="leftarm";private _flIV=true;private _flSite=0;
         private _selectingPiggyback=false;private _preparedMode=false;
         private _display=missionNamespace;private _restoredSelection=-1;
@@ -101,7 +105,7 @@ def test_prepared_iv_sets_button_counts_and_pulses_green():
         private _renderedPreparedColors=[];
         ACME_fnc_piggybackEligible={true};
         ACME_fnc_formatPreparedLabel={(_this select 0) param [0,""];};
-    ''' + adapt(count + shown + entries + prepared_filter + restore_identity + rows) + r'''
+    ''' + classify + adapt(count + shown + entries + prepared_filter + restore_identity + rows) + r'''
         [_preparedSetCountB50==1,"paired bottle incorrectly counted as a plain IV set"] call _check;
         [_shown isEqualTo [["saline-set","Saline prepared"]],"bottle leaked into the plain Prepared IV Sets overlay"] call _check;
         [_renderedPrepared isEqualTo ["prop-bottle"] && {_renderedPreparedIndices isEqualTo [0]},"prepared bottle is missing or duplicated in Prepared Infusions"] call _check;
@@ -125,6 +129,12 @@ def test_prepared_iv_sets_button_counts_and_pulses_green():
         [_paintBackground isEqualTo [0,0,0,0] && {_buttonLabel=="Prepared IV sets (0)"},"bottle-only custody changed plain-set count or covered the rounded tab surface"] call _check;
         private _salineA=["saline-a","SalineIV_100","SalineIV_100","TXA",1000,0,20,60,1,100,100];
         private _salineB=["saline-b","SalineIV_100","SalineIV_100","TXA",1000,0,20,60,1,100,100];
+        _prepared append [0,_medic,objNull,[["Propofol",500,1]],"prop-bottle",50,"propofol-bottle"];
+        private _paired = [_salineA,_salineB] apply {
+            _x append [0,_medic,objNull,[["TXA",1000,1]],_x select 0,100];
+            [_x select 0,_x select 1,_x select 2,"","","","Saline prepared",false,"saline",100,0]
+        };
+        ACE_player setVariable ["ACME_preparedIVSets",_paired + [_bottle]];
         ACE_player setVariable ["ACME_infusion_PreparedBags",[_salineA,_prepared,_salineB]];
         _selectingPiggyback=true;_oldSelected=2;_restoredSelection=-1;
         missionNamespace setVariable ["ACME_infusion_SelectedPreparedIndex",2];

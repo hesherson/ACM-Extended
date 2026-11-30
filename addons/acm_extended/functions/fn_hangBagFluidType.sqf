@@ -6,26 +6,28 @@
 // a blood bag carries a _bloodType, and blood and plasma also show in the _bagType. it defaults to fluid if nothing
 // matches.
 // the args are [_patient, _bodyPart, optional, and _accessSite, optional].
-params ["_patient", ["_bodyPart", ""], ["_accessSite", -1]];
-private _ivBags = _patient getVariable ["ACM_circulation_IV_Bags", createHashMap];
-if !(_ivBags isEqualType createHashMap) exitWith { "fluid" };
+params ["_patient", ["_bodyPart", ""], ["_accessSite", -1], ["_bag", []]];
+if (_bag isEqualTo []) then {
+    private _ivBags = _patient getVariable ["ACM_circulation_IV_Bags", createHashMap];
+    if !(_ivBags isEqualType createHashMap) exitWith { "fluid" };
 
-_bodyPart = toLower _bodyPart;
-private _bags = [];
-if (_bodyPart != "" && {_bodyPart in keys _ivBags}) then {
-    _bags = _ivBags getOrDefault [_bodyPart, []];
-} else {
-    { _bags append _x; } forEach (values _ivBags);
-};
-if (_bags isEqualTo []) exitWith { "fluid" };
+    _bodyPart = toLower _bodyPart;
+    private _bags = [];
+    if (_bodyPart != "" && {_bodyPart in keys _ivBags}) then {
+        _bags = _ivBags getOrDefault [_bodyPart, []];
+    } else {
+        { _bags append _x; } forEach (values _ivBags);
+    };
+    if (_bags isEqualTo []) exitWith { "fluid" };
 
-// prefer the bag at the selected access site, and otherwise the first.
-private _bag = _bags param [0, []];
-if (_accessSite >= 0) then {
-    private _i = _bags findIf { (_x param [3, -99]) == _accessSite };
-    if (_i >= 0) then { _bag = _bags select _i; };
+    // prefer the bag at the selected access site, and otherwise the first.
+    _bag = _bags param [0, []];
+    if (_accessSite >= 0) then {
+        private _i = _bags findIf { (_x param [3, -99]) == _accessSite };
+        if (_i >= 0) then { _bag = _bags select _i; };
+    };
 };
-if (_bag isEqualTo []) exitWith { "fluid" };
+if (_bag isEqualTo []) exitWith {"fluid"};
 
 _bag params [["_bagType", ""], "", "", "", "", ["_bloodType", ""]];
 // CAUTION: Do not use str on a value that is already a string. str adds quotation marks.

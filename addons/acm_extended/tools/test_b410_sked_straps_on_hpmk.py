@@ -348,7 +348,7 @@ def test_nothing_is_left_of_the_old_straps_and_nothing_floats_loose():
 # more since B410 (strap_u, strap_footcover: tools/build_sked_strap_hide.py), its points and faces as they were;
 # they are hidden only by own_u and own_footcover, which fn_strapArcs.sqf sets only with the HPMK set.
 BARE_SHA = {"sked_strap_belly_bare.p3d": "c3dc1e1dda09bd1b", "sked_strap_chest_bare.p3d": "808c3ac78e75dfa5",
-            "sked_strap_pelvis_bare.p3d": "11dd6b500bf13290", "sked_wrapped.p3d": "ebc66fd6fec724f7"}
+            "sked_strap_pelvis_bare.p3d": "11dd6b500bf13290", "sked_wrapped.p3d": "9f4337454e0f3a8c"}
 
 
 def test_a_casualty_without_the_hpmk_keeps_his_straps():
@@ -366,3 +366,18 @@ def test_a_casualty_without_the_hpmk_keeps_his_straps():
     # the builder of the HPMK straps writes only the five _hpmk models and its profiles
     src = (ROOT / "tools/build_sked_strap_hpmk.py").read_text(encoding="utf-8")
     assert "_bare" not in re.sub(r'""".*?"""', "", src, flags=re.S).replace("bare.", "")
+
+
+def test_tow_webbing_is_rigidly_selected_across_all_visible_levels():
+    import fit_hpmk_worn as mesh
+
+    for name in ("sked_open.p3d", "sked_wrapped.p3d"):
+        levels = [level for level in mesh.read(SKED / name) if level["res"] < 1000]
+        assert levels
+        for level in levels:
+            points = len(level["pts"])
+            selection = np.frombuffer(dict(level["tags"])["tow_strap"], dtype=np.uint8)
+            assert selection[:points].any() and not selection[:points].all()
+            for index, (vertices, *_material) in enumerate(level["faces"]):
+                selected = selection[[vertex[0] for vertex in vertices]]
+                assert np.all(selected == selection[points + index]), (name, level["res"], index)

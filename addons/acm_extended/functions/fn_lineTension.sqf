@@ -5,7 +5,7 @@
  * (a casualty dragged or carried, on a litter too, an IV pole or a monitor/AED being moved). Over the last 30 % of a
  * line's reach the player is slowed, more and more (down to 30 % speed, walking only past half of that stretch), and
  * told the line is pulling tight; at its end the line's own system disconnects it (the reaches and the disconnects
- * are theirs: Hang Bag and IV stands ACME_hang_leash 3 m, monitor and AED leads 6 m, O2 mask ACME_nrb_maxDistance
+ * are theirs: held and pole IVs use their deployed length, monitor and AED leads 6 m, O2 mask ACME_nrb_maxDistance
  * 6 m) and the player hears it go. The speed goes through acme_sked_fnc_paceApply as its third share
  * (acme_line_coef), so it multiplies with the drag and litter paces instead of fighting them.
  * _this: "register" (fn_postInit) or "tick". */
@@ -17,7 +17,6 @@ if (_mode == "register") exitWith {
 };
 private _p = call ACME_fnc_controlledProvider;
 if (isNull _p || {!alive _p}) exitWith {};
-private _leash = missionNamespace getVariable ["ACME_hang_leash", 3];
 private _nrbMax = missionNamespace getVariable ["ACME_nrb_maxDistance", 6];
 private _devMax = 6;
 
@@ -36,21 +35,54 @@ private _movers = [_p];
 private _lines = [];
 private _add = {
     params ["_a", "_b", "_max", "_kind"];
-    if (!isNull _b && {!(_b in _movers)} && {_max > 0}) then {_lines pushBack [_a, _b, _max, _kind];};
+    if (!isNull _b && {!(_b in _movers)} && {_max > 0}) then {_lines pushBack [_a, _b, _max, _kind, _a distance _b];};
+};
+private _addIV = {
+    params ["_a", "_b", "_holder", "_kind", ["_hook", ""]];
+    if (isNull _b || {_b in _movers}) exitWith {};
+    private _ends = if (_hook != "") then {
+        (ACME_ivStand_local getOrDefault [_hook, []]) select [1,3]
+    } else {
+        if (local _holder) then {
+            [_holder getVariable ["ACME_hang_LineAnchor",objNull], _holder getVariable ["ACME_hang_BagHelper",objNull],
+                _holder getVariable ["ACME_hang_Rope",objNull]]
+        } else {
+            ((_holder getVariable ["ACME_hang_RemoteVisual", []]) param [2,[]]) select [1,3]
+        }
+    };
+    if (count _ends != 3) exitWith {};
+    (_ends call ACME_fnc_ivLineSpan) params ["_span","_reach"];
+    if (_reach > 0) then {_lines pushBack [_a,_b,_reach,_kind,_span];};
+};
+private _poleLines = {
+    params ["_stand","_mover"];
+    {
+        private _patient = _x;
+        if (!isNull _patient && {_mover in [_stand,_patient]}) then {
+            private _stamp = ((_stand getVariable ["ACME_ivStand_bound",[[],[]]]) select _forEachIndex) param [0,""];
+            if (_stamp != "" && {!isNil "ACME_ivStand_local"}) then {
+                [_mover, [_stand,_patient] select (_mover isEqualTo _stand), objNull, "IV line", _stamp] call _addIV;
+            };
+        };
+    } forEach (_stand getVariable ["ACME_ivStand_slots",[]]);
 };
 {
     private _m = _x;
     switch (true) do {
         case (_m isEqualTo _p): {
-            if (_p getVariable ["ACME_hang_Active", false]) then {[_p, _p getVariable ["ACME_hang_Patient", objNull], _leash, "held IV line"] call _add;};
+            if (_p getVariable ["ACME_hang_Active", false]) then {[_p, _p getVariable ["ACME_hang_Patient", objNull], _p, "held IV line"] call _addIV;};
             {
                 if ((_x getVariable ["ACME_nrb_medic", objNull]) isEqualTo _p && {_x getVariable ["ACME_nrb_on", false]}) then {[_p, _x, _nrbMax, "oxygen tubing"] call _add;};
             } forEach (_p nearEntities ["CAManBase", _nrbMax + 2]);
         };
         case (_m isKindOf "CAManBase"): {
-            {[_m, _x, _leash, "IV line"] call _add;} forEach ((_m nearObjects ["Land_IntravenStand_01_base_F", _leash + 2]) select {_m in (_x getVariable ["ACME_ivStand_slots", []])});
+            if (!isNil "ACME_ivStand_local") then {
+                private _stands = [];
+                {_stands pushBackUnique (_y select 4);} forEach ACME_ivStand_local;
+                {[_x,_m] call _poleLines;} forEach _stands;
+            };
             private _holder = _m getVariable ["ACME_hang_Medic", objNull];
-            if (!isNull _holder && {_holder getVariable ["ACME_hang_Active", false]}) then {[_m, _holder, _leash, "IV line"] call _add;};
+            if (!isNull _holder && {_holder getVariable ["ACME_hang_Active", false]}) then {[_m, _holder, _holder, "IV line"] call _addIV;};
             {
                 if ((_x getVariable ["acme_tempus_pat", objNull]) isEqualTo _m) then {[_m, _x, _devMax, "monitor leads"] call _add;};
                 if ((_x getVariable ["acme_tempusls_pat", objNull]) isEqualTo _m) then {[_m, _x, _devMax, "AED pads"] call _add;};
@@ -59,7 +91,7 @@ private _add = {
             if (!isNull _nrbMedic && {_m getVariable ["ACME_nrb_on", false]}) then {[_m, _nrbMedic, _nrbMax, "oxygen tubing"] call _add;};
         };
         case (_m isKindOf "Land_IntravenStand_01_base_F"): {
-            {if (!isNull _x) then {[_m, _x, _leash, "IV line"] call _add;};} forEach (_m getVariable ["ACME_ivStand_slots", []]);
+            [_m,_m] call _poleLines;
         };
         default {
             [_m, _m getVariable ["acme_tempus_pat", objNull], _devMax, "monitor leads"] call _add;
@@ -74,8 +106,8 @@ private _worst = 0;
 private _worstKind = "";
 private _tight = createHashMap;
 {
-    _x params ["_a", "_b", "_max", "_kind"];
-    private _t = (((_a distance _b) - _start * _max) / ((1 - _start) * _max)) max 0 min 1;
+    _x params ["_a", "_b", "_max", "_kind", "_span"];
+    private _t = ((_span - _start * _max) / ((1 - _start) * _max)) max 0 min 1;
     if (_t > _worst) then {_worst = _t; _worstKind = _kind;};
     if (_t > 0.8) then {_tight set [format ["%1|%2|%3", hashValue _a, hashValue _b, _kind], [_a, _b, _kind]];};
 } forEach _lines;

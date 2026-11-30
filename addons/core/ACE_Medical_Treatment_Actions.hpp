@@ -450,7 +450,8 @@ class ACEGVAR(medical_treatment,actions) {
         displayName = ECSTRING(circulation,InsertIO_EZ);
         displayNameProgress = ECSTRING(circulation,InsertIO_EZ_Progress);
         icon = "";
-        treatmentTime = QEGVAR(circulation,treatmentTimeIO_EZ);
+        treatmentTime = 3.1237708333; // io_drill.wav: 149941 samples at 48000 Hz
+        ACME_fixedSoundDuration = 1;
         allowedSelections[] = {"LeftArm", "RightArm", "LeftLeg", "RightLeg"};
         items[] = {"ACME_IO_EZ"};
         condition = QUOTE(!([ARR_2(_patient,_bodyPart)] call EFUNC(circulation,hasIO)));

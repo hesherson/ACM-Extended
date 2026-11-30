@@ -347,6 +347,9 @@ private _pfh = [{
         [_idPFH] call CBA_fnc_removePerFrameHandler;
     };
 
+    if (!isNull findDisplay 84000 || {!isNull findDisplay 86200}) exitWith {};
+    if (diag_tickTime < (_display getVariable ["ACME_txNativePaintAt",0])) exitWith {};
+    _display setVariable ["ACME_txNativePaintAt",diag_tickTime + 0.25];
     // Keep the Transfuse page buttons visually identical to Narc Box / Body Map: same accessibility blue and
     // steady highlight. Backings own the color so focused/pressed button states cannot darken it.
     private _navColor = ["info", 0.52] call ACME_fnc_a11yColor;

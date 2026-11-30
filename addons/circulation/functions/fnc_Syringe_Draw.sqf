@@ -69,7 +69,7 @@ private _fnc_updateSelectedMedication = {
     private _display = uiNamespace getVariable [QGVAR(SyringeDraw_DLG), displayNull];
     private _ctrlText = _display displayCtrl IDC_SYRINGEDRAW_TEXT;
 
-    GVAR(SyringeDraw_MedicationList) = [] call FUNC(Syringe_GetMedicationList);
+    GVAR(SyringeDraw_MedicationList) = [];
     [] call FUNC(Syringe_UpdateMedicationList);
 
     GVAR(SyringeDraw_Moving) = false;
@@ -188,10 +188,10 @@ private _fnc_updateSelectedMedication = {
     private _ctrlMedList = _display displayCtrl IDC_SYRINGEDRAW_MEDLIST;
     private _ctrlMedListButton = _display displayCtrl IDC_SYRINGEDRAW_MEDLIST_SELECTION_BUTTON;
 
-    private _cachedMedication = [] call FUNC(Syringe_GetMedicationList);
-
-    if (count _cachedMedication != count GVAR(SyringeDraw_MedicationList)) then {
-        GVAR(SyringeDraw_MedicationList) = [] call FUNC(Syringe_GetMedicationList);
+    // The overlay publishes both lists together. Standalone ACM uses the same sync on a slow poll.
+    if (isNull (_display getVariable ["ACME_SK_Provider", objNull])
+        && {diag_tickTime >= (_display getVariable ["ACME_nextNativeStock", 0])}) then {
+        _display setVariable ["ACME_nextNativeStock", diag_tickTime + 0.5];
         [] call FUNC(Syringe_UpdateMedicationList);
     };
 

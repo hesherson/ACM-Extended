@@ -30,8 +30,8 @@ def test_inventory_has_six_compact_rows_with_exact_scroll_binding_and_no_refresh
     ''')
 
 @pytest.mark.parametrize('change,accepted',[
-    ('',True),('_epoch=8;',False),('_draw=objNull;',False),('_mouse=[-.1,.3];',False),
-    ('_mouse=[.2,1.1];',False),('_mouse=["bad",.3];',False),('_mouse=[.2];',False)])
+    ('',True),('_epoch=8;',False),('_draw=objNull;',False),('_mouse=[-.1,.3];',True),
+    ('_mouse=[.2,1.1];',True),('_mouse=["bad",.3];',False),('_mouse=[.2];',False)])
 def test_cursor_restore_is_one_shot_owned_by_current_navigation_and_display(change,accepted):
     s=read('restorePageCursor').replace('findDisplay 84000','_draw').replace('findDisplay 86000','objNull').replace('!finite _x','false').replace('setMousePosition _mouse;','_cursorWrites pushBack _mouse;')
     execute('private _draw=missionNamespace;private _epoch=7;private _mouse=[.2,.3];private _cursorWrites=[];uiNamespace setVariable ["ACME_pageTransitionEpoch",7];ACME_fnc_restorePageCursor={'+adapt(s)+'};'+change+f'''

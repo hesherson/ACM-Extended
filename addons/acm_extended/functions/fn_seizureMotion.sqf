@@ -12,7 +12,7 @@ if (!(_patient getVariable ["ace_medical_inCardiacArrest",false])
 // Seizure PHYSIOLOGY continues in vehicles, but body-spasm animation must not. If the casualty enters a seat during
 // an active episode, tear down only the visual driver. The active seizure state remains, and the next owner tick
 // starts a fresh visual session automatically after they leave the vehicle.
-if (_on && {!isNull objectParent _patient}) exitWith {
+if (_on && {[_patient] call ACME_fnc_seizureTransportPose}) exitWith {
     if (_patient getVariable ["ACME_seizure_motionActive",false]) then {
         [_patient,false] call ACME_fnc_seizureMotion;
     } else {

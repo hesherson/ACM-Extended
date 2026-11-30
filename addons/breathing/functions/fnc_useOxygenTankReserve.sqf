@@ -39,8 +39,8 @@ if (_containerIndex >= 0) then {
         [_unit, _emptyClass, ["uniform", "vest", "backpack"] select _containerIndex] call ACEFUNC(common,addToInventory);
     } else {
         _container addMagazineAmmoCargo [_fullClass, 1, _newCount];
-        _return = true;
     };
+    _return = true;
 } else {
     // No loose tank: one packed in an Enhanced First Aid Kits kit is drawn from right inside the kit, where it
     // stays opened. drawCharge answers the units left in it, -1 when no kit holds that tank, so the next type
@@ -53,7 +53,7 @@ if (_containerIndex >= 0) then {
                 if (_left == 0) then {
                     [_unit, _packedEmpty] call ACEFUNC(common,addToInventory);
                 };
-                _return = _left >= 1;
+                _return = true;
             };
         } forEach (call ACME_fnc_oxygenTankTypes);
     };

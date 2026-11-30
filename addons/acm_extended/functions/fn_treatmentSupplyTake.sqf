@@ -2,7 +2,7 @@
    only when the normal sources cannot issue the requested item.
    Return [] on failure, otherwise [unit, classname, sourceVehicle, receiptId].
    Settle a receipt once with treatmentSupplyRefund: true refunds, false commits. */
-params ["_medic", "_patient", "_items", ["_personalOnly", false]];
+params ["_medic", "_patient", "_items", ["_personalOnly", false], ["_wornOnly", false]];
 if (isNull _medic || {!local _medic} || {!(_items isEqualType [])} || {_items isEqualTo []}) exitWith {[]};
 
 // Save admission pauses new debits, while exact refunds/owner ACKs remain
@@ -20,10 +20,14 @@ isNil {
     private _used = [objNull, "", false];
     private _kitContainer = objNull;
 
-    if (_personalOnly) then {
+    if (_personalOnly || {_wornOnly}) then {
         // Used/cooled bags carry provenance outside the ordinary inventory model. Keep this branch
         // provider-local and loose-inventory-only exactly as before.
         {
+            if (_wornOnly && {!isNil "efak_medical_fnc_takeItem"} && {[_medic,_x,false] call ACME_fnc_itemCount > 0}) then {
+                if ([_medic,_x] call efak_medical_fnc_takeItem) then {_used = [_medic,_x,true];};
+            };
+            if ((_used select 1) != "") exitWith {};
             private _before = [_medic, _x] call ace_common_fnc_getCountOfItem;
             if (_before > 0) exitWith {
                 _medic removeItem _x;
@@ -113,7 +117,7 @@ isNil {
                 };
             } forEach _items;
             if ((_used select 1) != "") exitWith {};
-        } forEach _sources;
+        } forEach (if (_wornOnly) then {[[_medic]]} else {_sources});
     };
 
     _used params [["_donor", objNull], ["_item", ""]];
@@ -122,7 +126,7 @@ isNil {
         private _index = _sources findIf {(_x select 0) isEqualTo _donor};
         if (_index >= 0) then {
             private _source = _sources select _index;
-            if (!_personalOnly && {isNull _kitContainer} && {isNull _vehicle} && {_item in (_source select 2)}) then {
+            if (!_personalOnly && {!_wornOnly} && {isNull _kitContainer} && {isNull _vehicle} && {_item in (_source select 2)}) then {
                 _vehicle = _source select 1;
             };
         };

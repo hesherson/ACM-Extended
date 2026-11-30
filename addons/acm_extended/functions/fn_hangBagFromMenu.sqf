@@ -30,7 +30,7 @@ if (!([_medic, _patient] call ACME_fnc_hangBagCanStart)) exitWith {
     ["No hung IV bag on this patient to raise.", 2, _medic] call ace_common_fnc_displayTextStructured;
 };
 
-private _fluidType = [_patient, _bodyPart, _accessSite] call ACME_fnc_hangBagFluidType;
+private _fluidType = [_patient, _bodyPart, _accessSite, _bag] call ACME_fnc_hangBagFluidType;
 
 closeDialog 0;
 
@@ -38,7 +38,7 @@ closeDialog 0;
 [_medic] call ACME_fnc_hangBagPrep;
 [
     (missionNamespace getVariable ["ACME_hang_raiseTime", 1.5]),
-    [_medic, _patient, _bodyPart, _fluidType],
+    [_medic, _patient, _bodyPart, _fluidType, [_accessSite, _bag select 4, _id]],
     { (_this select 0) call ACME_fnc_hangBagStart },
     { [((_this select 0) select 0)] call ACME_fnc_hangBagPrepStop },
     "Raising the bag...",

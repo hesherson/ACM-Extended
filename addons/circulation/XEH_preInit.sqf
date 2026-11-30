@@ -156,15 +156,6 @@ PREP_RECOMPILE_END;
 ] call CBA_fnc_addSetting;
 
 [
-    QGVAR(treatmentTimeIO_EZ),
-    "SLIDER",
-    [LLSTRING(SETTING_TreatmentTime_IO_EZ), LLSTRING(SETTING_TreatmentTime_IO_EZ_Desc)],
-    [ACM_SETTINGS_CATEGORY, LLSTRING(Category_IV_IO)],
-    [1, 30, 4, 1],
-    true
-] call CBA_fnc_addSetting;
-
-[
     QGVAR(treatmentTimeIO_FAST1),
     "SLIDER",
     [LLSTRING(SETTING_TreatmentTime_IO_FAST1), LLSTRING(SETTING_TreatmentTime_IO_FAST1_Desc)],

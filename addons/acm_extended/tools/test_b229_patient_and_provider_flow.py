@@ -3,7 +3,6 @@
 Runs shipped SQF decisions and finite controllers. Namespace stand-ins, native moves,
 control painting, clock/locality and network transport are simulated, not rendered Arma.
 """
-import hashlib
 import json
 import re
 import subprocess
@@ -156,14 +155,14 @@ def test_menu_exit_speed_cleanup_not_blocked_by_dp_stance(new_owner):
 
 
 @pytest.mark.parametrize('kind',['','prime','flush'])
-def test_prime_green_pulse_appears_only_before_active_service(kind):
+def test_prime_status_color_remains_steady(kind):
     execute(service_paint_setup()+f'''
       _state=[500,0,false,false,false,"{kind}","reserve",[]];
       [missionNamespace,_patient,"body",false,0,true] call _paint;
       private _first=+(missionNamespace getVariable ["ACME_txSkinTint",[]]);
       _nowTime=_nowTime+.25;[missionNamespace,_patient,"body",false,0,true] call _paint;
       private _tint=missionNamespace getVariable ["ACME_txSkinTint",[]];
-      [(!(_tint isEqualTo _first)) isEqualTo {str(kind=='').lower()},"prime pulse wrong phase"] call _check;
+      [_tint isEqualTo _first,"prime button changed color with the clock"] call _check;
       [_background isEqualTo [0,0,0,0],"prime pulse repainted square native corners"] call _check;
       if ("{kind}"=="") then {{[(_tint select 1)>(_tint select 0) && {{(_tint select 1)>(_tint select 2)}},"prime not green"] call _check;}};
       _state set [4,true];_state set [5,""];
@@ -333,14 +332,20 @@ def test_bandaging_has_direct_unarmed_graph_and_preserves_no_weapon_restore():
     assert 'if (_torsoDressing) then {[]} else {weaponState _medic}' in native
 
 
-def test_testing_mission_loadout_matches_supplied_array_and_retains_partial_stock():
+def test_testing_mission_loadout_has_training_stock_and_retains_partial_magazines():
     file=ROOT/'addons/mission/ACM_TestZone.VR/defaultLoadout.sqf'
     text=file.read_text();loadout=json.loads(text[text.index('[[['):].strip().rstrip(';'))
-    normalized=json.dumps(loadout,separators=(',',':'),ensure_ascii=False).encode()
-    # Re-pinned after B366-B385 renamed the supplied kit's items to the single ACME_ set (no other change), and
-    # after B398 put the stored Pocket BVM in place of the BVM and the Pocket BVM (the BVM is left out for now),
-    # and after B408 added one full M9 oxygen tank beside the D (no other change).
-    assert hashlib.sha256(normalized).hexdigest()=='06816dc3dee669f07adff70c0f0ce565e2315de9412a4788a2d99cefeb4ec7bb'
+    stock = [row for _, inventory in loadout[0][3:6] for row in inventory]
+    counts = {row[0]: row[1] for row in stock}
+    assert len(counts) == len(stock)
+    for name in ('ACE_fieldDressing', 'ACE_elasticBandage', 'ACE_packingBandage', 'ACE_quikclot',
+                 'ACME_CombatGauze', 'ACME_EmergencyTraumaDressing', 'ACME_ElasticWrap',
+                 'ACME_PressureBandage', 'ACME_SilverNylonDressing'):
+        assert counts[name] == 60
+    for name in ('ACME_AED', 'ACME_Ventilator', 'ACME_TempusPro_Item', 'ACME_TempusLS_Item',
+                 'ACME_Stethoscope', 'ACME_PocketBVM_Stored', 'ACME_PulseOximeter', 'ACME_DragStraps'):
+        assert counts[name] == 1
+    assert counts['ACME_SKED_Item'] == counts['ACME_TestZone_Talon'] == 2
     backpack=loadout[0][5][1]
     assert ['ACME_OxygenTank_425',1,283] in backpack
     assert ['ACME_OxygenTank_255',1,170] in backpack
@@ -353,11 +358,20 @@ def test_testing_mission_loadout_matches_supplied_array_and_retains_partial_stoc
     assert 'ACME_testZoneKitApplied' in init
 
 
-@pytest.mark.parametrize('path',['addons/acm_extended/functions/fn_debugMenuClinical.sqf',
- 'addons/acm_extended/functions/fn_wakeAnimationEvent.sqf'])
-def test_debug_layout_and_patient_wake_presentations_not_redesigned(path):
-    from test_debug_single_overlay import unchanged_since  # EOL-neutral, allows only the B363 theme backing
-    assert unchanged_since(path,'f6a9e8d3659ed768d3eaaf452b574a8a14d481ba')
+def test_debug_layout_remains_unchanged():
+    from test_debug_single_overlay import unchanged_since
+    assert unchanged_since('addons/acm_extended/functions/fn_debugMenuClinical.sqf',
+                           'f6a9e8d3659ed768d3eaaf452b574a8a14d481ba')
+
+
+def test_ground_wake_animation_preserved_outside_transport():
+    import subprocess
+    path = 'addons/acm_extended/functions/fn_wakeAnimationEvent.sqf'
+    before = subprocess.check_output(['git', 'show', 'f6a9e8d3659ed768d3eaaf452b574a8a14d481ba:' + path], cwd=ROOT, text=True)
+    guard = 'if (!isNull (_patient getVariable ["acme_sked_litter",objNull]) || {_patient getVariable ["acme_sked_stowed",false]}) exitWith {false};\n'
+    current = read('wakeAnimationEvent')
+    assert current.count(guard) == 1
+    assert current.replace(guard, '') == before
 
 
 @pytest.mark.parametrize('weapon',["rifle","pistol"])

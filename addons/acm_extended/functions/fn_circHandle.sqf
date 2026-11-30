@@ -675,7 +675,9 @@ private _completed = [];
             missionNamespace getVariable ["ACME_rhythm_torsadesChancePerTick", 0.0004]
         };
 
-        if (_moderate && {random 1 < _torsChance}) then {
+        // The configured probability is per quarter-second of eligible exposure.
+        private _chanceThisStep = 1 - (1 - (_torsChance max 0 min 1)) ^ (_dt / 0.25);
+        if (_moderate && {_dt > 0} && {random 1 < _chanceThisStep}) then {
             // induce on the transition into torsades only. rhythmtoggle is a genuine toggle, so calling it again while
             // already at 102 would flip it back off. a guard on the active rhythm keeps it stable.
             if ((_patient getVariable ["ACME_rhythm_active", 0]) != 102) then {

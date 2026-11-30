@@ -133,6 +133,7 @@ class CfgVehicles {
                 initPhase = 0;
             };
             class strap_yaw: strap_pitch {};
+            class tow_in_hand {source = "user"; animPeriod = 0.01; initPhase = 0;};
         };
         ace_dragging_canDrag = 0;
         ace_dragging_dragPosition[] = {0, 1.55, 0};
@@ -162,6 +163,7 @@ class CfgVehicles {
                 initPhase = 0;
             };
             class strap_yaw: strap_pitch {};
+            class tow_in_hand {source = "user"; animPeriod = 0.01; initPhase = 0;};
             // the five straps over the casualty, each up and down (model.cfg; fn_strapFit.sqf)
             class fit_feet {
                 source = "user";

@@ -31,6 +31,15 @@ if (!_body) exitWith {
     {(_d displayCtrl _x) ctrlShow false;} forEach [84460,84461,84462,84470,84471,84472,84480,84481,84700,84701,84702,84703,84810,84819,84820];
 };
 
+private _showNavigation = {
+    params ["_visible"];
+    {
+        private _button = _d displayCtrl _x;
+        _button ctrlShow _visible;
+        _button ctrlEnable (_visible && {!_injectBusy});
+    } forEach [84150,84152];
+    {(_d displayCtrl _x) ctrlShow _visible;} forEach [84153,84157,84151,84154,84155,84156];
+};
 private _expanded = (uiNamespace getVariable ["ACME_SK_CarouselExpanded",false]) || {_editMode};
 private _injectBusy = uiNamespace getVariable ["ACME_SK_InjectionBusy",false];
 // Only the legacy/display-bound normal push owns the center plunger directly. Hardcore push drains the
@@ -97,6 +106,7 @@ if (!isNull _zone) then {
 // Flushes use the same centered workspace but are not persistent store records and do not carry syringe tags.
 private _flush = uiNamespace getVariable ["ACME_SK_SelFlush",""];
 if (_flush != "") exitWith {
+    [true] call _showNavigation;
     _d setVariable ["ACME_SK_CarouselSlots", []];
     _d setVariable ["ACME_SK_CarouselGeomLast", []];
     uiNamespace setVariable ["ACME_SK_CarouselAnimUntil", diag_tickTime];
@@ -140,6 +150,7 @@ if (_flush != "") exitWith {
 private _store = [ACE_player] call ACME_fnc_skStoreEnsureIds;
 private _n = count _store;
 if (_n < 1) exitWith {
+    [true] call _showNavigation;
     _d setVariable ["ACME_SK_CarouselSlots", []];
     _d setVariable ["ACME_SK_CarouselIds", []];
     _d setVariable ["ACME_SK_CarouselGeomLast", []];
@@ -565,9 +576,7 @@ _colorList ctrlCommit _duration;
 private _done = _d displayCtrl 84472;
 _done ctrlShow _editMode;
 _done ctrlCommit _duration;
-(_d displayCtrl 84150) ctrlShow (!_editMode);
-(_d displayCtrl 84153) ctrlShow (!_editMode);
-{(_d displayCtrl _x) ctrlShow (!_editMode);} forEach [84151,84154,84155,84156];
+[!_editMode] call _showNavigation;
 
 // A/D navigation affordance. Promotion widens the carousel AND moves the keys outward rather than consuming track.
 private _hintScale = if (_expanded) then {1.24} else {0.92};

@@ -7,7 +7,7 @@
  * Return row: [displayName, medicationKey, picture, displayVialClass]
  */
 disableSerialization;
-params [["_display", displayNull, [displayNull]]];
+params [["_display", displayNull, [displayNull]], ["_snapshot", [], [[]]]];
 if (isNull _display) exitWith {[]};
 private _list = _display displayCtrl 84006;
 if (isNull _list) exitWith {[]};
@@ -22,7 +22,7 @@ if (_durationEditing) exitWith {
 };
 
 private _infusion = !((_display getVariable ["ACME_SK_Return", []]) isEqualTo []);
-private _rawRows = [_infusion] call ACME_fnc_medicationSourceRows;
+private _rawRows = ([_infusion] + _snapshot) call ACME_fnc_medicationSourceRows;
 
 // Normalize once. Downstream code only ever receives four-string rows.
 private _rows = [];
@@ -55,6 +55,7 @@ private _rows = [];
     _rows pushBack [_label, _med, _picture, _physicalClass];
 } forEach _rawRows;
 
+ACM_circulation_SyringeDraw_MedicationList = (_rows apply {_x select 3}) select {_x != ""};
 private _expected = _rows apply {[_x param [1, ""], _x param [0, ""], _x param [2, ""]]};
 private _present = [];
 for "_i" from 0 to ((lbSize _list) - 1) do {

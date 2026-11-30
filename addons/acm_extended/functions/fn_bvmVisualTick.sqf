@@ -20,6 +20,11 @@ private _clearTube = {
 };
 private _clear = {
     params ["_entry"];
+    private _patient = _entry select 0;
+    if (!isNull _patient) then {_patient setVariable ["ACME_bvmFaceSeal", nil];};
+    if (!isNull _patient && {toLowerANSI gestureState _patient in ["acme_bvmpatientseal","acme_bvmlitterseal"]}) then {
+        _patient switchGesture ["GestureEmpty", 0, 0.1, false];
+    };
     [_entry] call _clearTube;
     {deleteVehicle _x} forEach ([_entry select 1, _entry select 2, _entry select 3, _entry param [11, objNull]] select {!isNull _x});
 };
@@ -102,6 +107,21 @@ if (diag_tickTime >= (missionNamespace getVariable ["ACME_bvmVisScanAt", 0])) th
                     _entry = [_unit, _mask, _bag, objNull, [], false, [], _airway, [], diag_tickTime + 0.25, 1, _frame];
                     _store set [_key, _entry];
                 };
+                // Hold only the awake casualty's head and neck while the medic has the mask or tube.
+                // The hold owns the head for this session and is released when bagging pauses or ends.
+                private _gesture = toLowerANSI gestureState _unit;
+                private _seal = !_resting && {!(_vis param [4, false])} && {alive _unit}
+                    && {!(_unit getVariable ["ACE_isUnconscious", false])}
+                    && {lifeState _unit != "INCAPACITATED"};
+                _unit setVariable ["ACME_bvmFaceSeal", _seal];
+                private _secured = !isNull (_unit getVariable ["acme_sked_litter",objNull]);
+                private _hold = ["ACME_BvmPatientSeal","ACME_BvmLitterSeal"] select _secured;
+                if (_seal && {_gesture != toLowerANSI _hold}) then {
+                    _unit switchGesture [_hold, 0, 0.1, false];
+                };
+                if (!_seal && {_gesture in ["acme_bvmpatientseal","acme_bvmlitterseal"]}) then {
+                    _unit switchGesture ["GestureEmpty", 0, 0.1, false];
+                };
                 // oxygen: the cylinder beside the head and the tubing
                 private _oxygen = _vis param [3, false];
                 if (_oxygen && {isNull (_entry select 3)}) then {
@@ -162,8 +182,7 @@ if (diag_tickTime >= (missionNamespace getVariable ["ACME_bvmVisScanAt", 0])) th
             };
         // (B405: and the dead who are still being bagged. nearEntities leaves the dead out, so when a casualty died
         // under the bag his mask and bag vanished while the provider, who is not told, went on squeezing nothing.)
-        } forEach (((positionCameraToWorld [0, 0, 0]) nearEntities ["CAManBase", 40])
-            + (allDeadMen select {(_x getVariable ["ACME_bvmVis", []]) isNotEqualTo [] && {(_x distance (positionCameraToWorld [0, 0, 0])) < 40}}));
+        } forEach ((positionCameraToWorld [0, 0, 0]) nearObjects ["CAManBase", 40]);
     };
     {
         if !(_x in _seen) then {
@@ -188,15 +207,16 @@ private _now = serverTime;
         private _q = 0;
         private _dip = 0;
         if (!_paused && {_now >= _t0}) then {
-            // Manual breaths (2026-11-27): _t0 is the time of the last squeeze (ACME_fnc_bvmPose "breath"), and the
-            // bag is pressed once from it: in over 1 s, out over 0.9 s, as the hands in the loop states (BvmMoves.hpp:
-            // the poses' own 1 s and 0.9 s; 2026-11-28 "provide the squeeze of the bag over 1 second").
+            // The 6 s hand clip plays at 0.263889 cycles/s. Its first 1.9 authored seconds
+            // match the compression and refill in the original recording.
             private _t = _now - _t0;
-            _q = if (_t < 1) then {0.5 - 0.5 * cos (180 * _t)} else {
-                if (_t < 1.9) then {0.5 + 0.5 * cos (180 * (_t - 1) / 0.9)} else {0}
+            private _phase = _t * (6 * 0.263889);
+            _q = if (_phase < 1) then {0.5 - 0.5 * cos (180 * _phase)} else {
+                if (_phase < 1.9) then {0.5 + 0.5 * cos (180 * (_phase - 1) / 0.9)} else {0}
             };
-            // the bag fills again from the reservoir, which then fills from the flow
-            _dip = if (_t < 1) then {0} else {if (_t < 1.9) then {0.5 - 0.5 * cos (180 * (_t - 1) / 0.9)} else {(1 - ((_t - 1.9) / 2.6)) max 0}};
+            _dip = if (_phase < 1) then {0} else {
+                if (_phase < 1.9) then {1 - _q} else {(1 - ((_t - 1.9 / (6 * 0.263889)) / 2.6)) max 0}
+            };
         };
         // The swivel: the mask stays on the face; the bag turns about the mask's upright connector to lie the way the
         // provider's own pose holds it, in his axes, wherever he is ("since there is a swivel connector, the bag will

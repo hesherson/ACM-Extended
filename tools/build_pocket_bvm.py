@@ -52,13 +52,13 @@ def col(r, g, b, a=1.0):
 
 
 # ---- colours (half of what is to be seen) -------------------------------------------------------------------------
-CUSHION = col(0.37, 0.39, 0.39, 0.50)     # soft clear cushion
-DOME = col(0.36, 0.39, 0.40, 0.28)        # rigid clear polycarbonate
-CONN = col(0.37, 0.40, 0.41, 0.50)        # clear connector / valve housing, thicker walls
-VALVE = col(0.37, 0.39, 0.40, 0.42)       # the patient valve's clear housing
+CUSHION = col(0.63, 0.66, 0.65, 0.35)     # soft clear cushion
+DOME = col(0.73, 0.78, 0.79, 0.19)        # rigid clear polycarbonate
+CONN = col(0.68, 0.74, 0.75, 0.36)        # clear connector / valve housing, thicker walls
+VALVE = col(0.71, 0.76, 0.77, 0.27)       # the patient valve's clear housing
 DUCK = col(0.43, 0.10, 0.04)              # orange-red duckbill and ring
 DARK = col(0.03, 0.03, 0.03)              # an opening seen into
-SILICONE = col(0.42, 0.43, 0.42, 0.74)    # frosted white silicone bag
+SILICONE = col(0.57, 0.59, 0.56, 0.61)    # frosted white silicone bag
 INLET = col(0.40, 0.41, 0.40, 0.86)       # white translucent inlet valve
 NIPPLE = col(0.04, 0.27, 0.12, 0.92)      # green oxygen nipple
 COLLAR = col(0.41, 0.42, 0.41)            # white ring holding the reservoir neck
@@ -125,8 +125,9 @@ def R(p):
 class PModel(Model):
     """Model with faces that carry uv and material, and points with selection weights."""
 
-    def __init__(self):
+    def __init__(self, materials=None):
         super().__init__()
+        self.materials = materials or {}
         self.weights = {}
 
     def addf(self, p):
@@ -152,7 +153,7 @@ class PModel(Model):
             c = c + np.cross(q[2] - q[0], q[3] - q[0])
         if c @ R(out) < 0:
             keep, kuv = keep[::-1], kuv[::-1]
-        self.faces.append((keep, tex, smooth, kuv, mat))
+        self.faces.append((keep, tex, smooth, kuv, mat or self.materials.get(tex, "")))
 
     def grid(self, G, tex, O, wrap_cols=True, wrap_rows=False, smooth=True, uvf=None, mat=""):
         """A surface through rows of points (file axes); O is "out" at each point (array) or a function of a point."""
@@ -331,8 +332,17 @@ def contact_z(phi):
     return 0.0045 * math.cos(2 * phi) + 0.0012 * math.cos(phi)
 
 
+BVM_MATERIALS = {
+    SILICONE: TEXPATH + "silicone.rvmat",
+    CUSHION: TEXPATH + "cushion.rvmat",
+    **{color: TEXPATH + "molded_plastic.rvmat" for color in (DOME, CONN, VALVE, INLET, NIPPLE)},
+    FILM: TEXPATH + "reservoir_film.rvmat",
+    FILM_LIMP: TEXPATH + "reservoir_film.rvmat",
+}
+
+
 def build_mask(q):
-    m = PModel()
+    m = PModel(BVM_MATERIALS)
     nphi = int(72 * q) // 4 * 4
     npsi = max(10, int(18 * q))
     phis = 2 * math.pi * np.arange(nphi) / nphi
@@ -595,7 +605,7 @@ def reservoir_limp(m, q):
 
 
 def build_bag(q):
-    m = PModel()
+    m = PModel(BVM_MATERIALS)
     Z, up = np.array((0, 0, 1.0)), np.array((0, 1.0, 0))
     O0 = np.zeros(3)
     sides = int(36 * q) // 2 * 2

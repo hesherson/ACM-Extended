@@ -34,7 +34,8 @@ private _allRows = [];
 private _holder = [ACE_player] call ACME_fnc_vialHolder;
 
 // Keep ACM's native list populated for its draw logic, but never use that transient control as the visible source.
-[_d] call ACME_fnc_skMedicationSync;
+private _snapshot = [_holder] call ACME_fnc_vialStockSnapshot;
+[_d, _snapshot] call ACME_fnc_skMedicationSync;
 private _nativeMedB50 = _d displayCtrl 84006;
 if (!isNull _nativeMedB50) then {_nativeMedB50 ctrlShow false;};
 
@@ -64,7 +65,7 @@ private _fnReservedMl = {
 };
 
 private _fnStockInfo = {
-    params ["_med", "_reserved", ["_physicalClass", ""]];
+    params ["_med", "_reserved", ["_physicalClass", ""], ["_sealed",-1]];
     if (isNull _holder) exitWith {["0.00 mL", 0, 0, 0, "x00"]};
     private _sessions = _d getVariable ["ACME_SK_VialSessions", createHashMap];
     private _bound = !((_sessions getOrDefault [_med, []]) isEqualTo []);
@@ -73,7 +74,7 @@ private _fnStockInfo = {
         (["preview", _med, _reserved, _d] call ACME_fnc_vialSession) params ["_curB","_vialsB","_totalB",""];
         _curMl = _curB; _vials = _vialsB; _total = _totalB;
     } else {
-        private _pv = [_holder, _med, _reserved, _physicalClass] call ACME_fnc_vialPreview;
+        private _pv = [_holder, _med, _reserved, _physicalClass, _sealed] call ACME_fnc_vialPreview;
         _pv params ["_vialsP", "_curP", "", "_totalP"];
         _curMl = _curP; _vials = _vialsP; _total = _totalP;
     };
@@ -81,9 +82,11 @@ private _fnStockInfo = {
     // vial-session entry or a third-party concentration override ever returns an all-zero preview, recover the
     // current full-vial contents/count directly instead of painting a ghost 0.00 mL / x00 row.
     if (_physicalClass != "" && {_vials <= 0} && {_total <= 0.000001}) then {
-        private _directCount = [_holder, _physicalClass] call ACME_fnc_vialItemCount;
-        // B394: one vial class since the ACME_ rename (the old ACM_ + ACME_ sum counted every sealed vial twice)
-        if (_med == "EpinephrineCardiac") then {_directCount = [_holder, "ACME_Vial_EpinephrineCardiac"] call ACME_fnc_vialItemCount;};
+        private _directCount = _sealed;
+        if (_directCount < 0) then {
+            private _class = [_physicalClass,"ACME_Vial_EpinephrineCardiac"] select (_med == "EpinephrineCardiac");
+            _directCount = [_holder,_class] call ACME_fnc_vialItemCount;
+        };
         private _cap = [_med] call ACME_fnc_vialCapacity;
         if (_directCount > 0 && {_cap > 0}) then {
             _vials = _directCount;
@@ -174,14 +177,6 @@ private _fnStockInfo = {
     };
 
     private _rows = _group getVariable ["ACME_SK_Rows", []];
-    if ((_rows findIf {
-        private _ctrls = (_x select 1);
-        private _at = ((_ctrls select 0) getVariable ["ACME_SK_FlashAt", -1]);
-        _at >= 0 && {diag_tickTime - _at < 0.36}
-    }) >= 0) then {
-        _specs = _rows apply {+(_x select 0)};
-    };
-
     private _keep = count _specs;
     if (count _rows > _keep) then {
         for "_i" from ((count _rows) - 1) to _keep step -1 do {
@@ -286,13 +281,29 @@ private _fnStockInfo = {
         _row set [0, +_spec];
 
         private _reserved = if (_kind == "medication") then {[_data, _list] call _fnReservedMl} else {0};
-        private _stockInfo = if (_kind == "medication") then {[_data, _reserved, _item] call _fnStockInfo} else {["", -1, 0, 0, ""]};
+        private _stockInfo = if (_kind == "medication") then {
+            private _class = [_item,"ACME_Vial_EpinephrineCardiac"] select (_data == "EpinephrineCardiac");
+            private _sealed = if (_snapshot isEqualTo [] || {_class == ""}) then {-1} else {(_snapshot select 0) getOrDefault [_class,0]};
+            [_data, _reserved, _item, _sealed] call _fnStockInfo
+        } else {["", -1, 0, 0, ""]};
         _stockInfo params ["_stockLabel", "_vialCount", "_curMl", "_totalMl", "_countLabel"];
 
-        private _available = if (_item != "") then {([ACE_player, uiNamespace getVariable ["ACME_SK_Patient",objNull], _item] call ACME_fnc_treatmentSupplyCount) > 0} else {true};
+        private _available = if (_kind == "medication") then {
+            _totalMl > 0.000001 || {_reserved > 0.000001}
+        } else {
+            _item == "" || {([ACE_player, uiNamespace getVariable ["ACME_SK_Patient",objNull], _item] call ACME_fnc_treatmentSupplyCount) > 0}
+        };
+
+        private _enabled = _visible;
         if (_kind == "medication") then {
-            // Keep the last vial row alive while its staged draw is still in the syringe, so the medic can push it back.
-            _available = (_totalMl > 0.000001) || {_reserved > 0.000001};
+            private _compound = (uiNamespace getVariable ["ACME_SK_WasteStage", ""]) in ["compound","draw"];
+            _enabled = _enabled && {if (_compound) then {!(uiNamespace getVariable ["ACME_SK_WasteMoving", false])} else {ctrlEnabled _list}};
+        };
+        _allRows pushBack [_kind, _nativeID, _data, _value, _back, _visible, _text1, _text2, _stock, _countText];
+        private _paintKey = [_spec, _label, _picture, _item, _stockLabel, _countLabel, _available, _enabled, _visible, _cursorY, _rowH, _innerW, _uiW, pixelW, pixelH];
+        if (_paintKey isEqualTo (_row param [2, []])) then {
+            _cursorY = _cursorY + (_row select 3);
+            continue;
         };
 
         private _iconW = if (_picture == "") then {0} else {_rowH * pixelW / pixelH};
@@ -360,6 +371,7 @@ private _fnStockInfo = {
         };
 
         if (_kind == "medication") then {
+            _stock setVariable ["ACME_SK_StockPaint", []];
             _stock ctrlSetFontHeight (_normalFont * 0.68);
             _stock ctrlSetText _stockLabel;
             _stock ctrlSetPosition [_stockX, _cursorY, _contentsW, _rowH];
@@ -385,7 +397,6 @@ private _fnStockInfo = {
         {_x ctrlCommit 0;} forEach [_back, _icon, _text1, _text2, _stock, _button, _countText];
 
         _button setVariable ["ACME_SK_Row", [_kind, _nativeID, _data, _value, _item, _back, _label]];
-        _back setVariable ["ACME_SK_FlashAt", _back getVariable ["ACME_SK_FlashAt", -1]];
         _back setVariable ["ACME_SK_Available", _available];
         _back setVariable ["ACME_SK_SelectedVisual", false];
         _text1 ctrlSetTextColor (if (_available) then {[1,1,1,1]} else {[0.6,0.6,0.6,1]});
@@ -395,11 +406,6 @@ private _fnStockInfo = {
         // No new coaching. The tooltip is only the medication/item name already visible in the row.
         _button ctrlSetTooltip _label;
 
-        private _enabled = _visible;
-        if (_kind == "medication") then {
-            private _compound = (uiNamespace getVariable ["ACME_SK_WasteStage", ""]) in ["compound","draw"];
-            _enabled = _enabled && {if (_compound) then {!(uiNamespace getVariable ["ACME_SK_WasteMoving", false])} else {ctrlEnabled _list}};
-        };
         _button ctrlEnable _enabled;
 
         // B54: a little more selected-row indent than the original _uiW / 360.
@@ -412,7 +418,8 @@ private _fnStockInfo = {
         };
         _text1 setVariable ["ACME_SK_SelectedIndent", _indent];
         _text2 setVariable ["ACME_SK_SelectedIndent", _indent];
-        _allRows pushBack [_kind, _nativeID, _data, _value, _back, _visible, _text1, _text2, _stock, _countText];
+        _row set [2, _paintKey];
+        _row set [3, _rowThisH];
         _cursorY = _cursorY + _rowThisH;
     } forEach _specs;
 

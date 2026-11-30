@@ -18,8 +18,9 @@ def test_current_phase129_hang_bag_visual_animation():
     line=(F/'fn_ivLineCreate.sqf').read_text()
     init=(F/'fn_initHangBagRuntime.sqf').read_text()
     assert 'createSimpleObject [_bagModel' in activate
-    assert 'createVehicleLocal [0, 0, 0]' in activate
-    assert 'hideObject true' in activate
+    assert 'createVehicleLocal [0, 0, 0]' in (F/'fn_ivLineAnchor.sqf').read_text()
+    assert '[_bag, _bagOut] call ACME_fnc_ivLineAnchor' in activate
+    assert 'hideObject true' in (F/'fn_ivLineAnchor.sqf').read_text()
     assert 'ACME_IVLine_Rope_Blood' in activate
     assert 'ACME_IVLine_Rope_Plasma' in activate
     assert 'ACME_hang_ropeClass' in activate

@@ -64,6 +64,12 @@ if (isNil "_marked") then {
     _marks set [_anim, _marked];
 };
 
+// A BVM provider using the scripted look camera can stay attached at the fitted grip.
+// Detaching and correcting the provider's simulation position can shake the view during a squeeze.
+if ((_medic getVariable ["ACME_bvmPose",[]]) isNotEqualTo [] && {!isNull (missionNamespace getVariable ["ACME_lookCam",objNull])}) exitWith {
+    if (_free isNotEqualTo []) then {[_medic] call ACME_fnc_poseReattach;};
+    _medic setVariable ["ACME_poseFreeTrack",[],false];
+};
 // ---- held free
 if (_free isNotEqualTo []) exitWith {
     _free params ["_anchor", "_offset", "_relDir", "_pos", "_dir", "_anchorPos", "_anchorDir", "_offSince"];

@@ -13,14 +13,17 @@ def read(path: Path) -> str:
 def test_seizure_gestures_are_isolated_and_105x():
     s = read(ADDON / "config.cpp")
     # Positive config speed is cycles/second. A shared 1.05 would crush every clip to 0.95 seconds.
-    assert 'class ACME_SeizureSpasm0: GestureSpasm0 {};' in s
+    assert 'mask = "ACME_SeizureGroundArm";' in s
+    for n in (0, 4, 5, 6):
+        assert (ADDON / 'animations' / f'acme_seizure_{n}.rtm').is_file()
+        assert f'acme_seizure_{n}.rtm";' in s
     assert 'ACME_SeizureSpasm0[] = {"ACME_SeizureSpasm0", "Gesture"};' in s
     assert 'ACME_SeizureSpasm3' not in s
     native_speeds = {4: 0.2325, 5: 0.2069, 6: 0.1287}
     for n, native in native_speeds.items():
         assert f'ACME_SeizureSpasm{n}[] = {{"ACME_SeizureSpasm{n}", "Gesture"}};' in s
         match = re.search(
-            rf'class ACME_SeizureSpasm{n}: GestureSpasm{n}\s*\{{\s*speed\s*=\s*([0-9.]+);',
+            rf'class ACME_SeizureSpasm{n}: GestureSpasm{n}\s*\{{[^}}]*?speed\s*=\s*([0-9.]+);',
             s,
         )
         assert match, f"missing isolated speed for spasm {n}"
@@ -75,8 +78,9 @@ def test_seizure_gesture_sequence_is_network_visible_and_vehicle_safe():
     assert "CBA_fnc_globalEvent" in advance
     assert '_patient switchGesture [_next,0,1,false];' not in advance
     assert 'switchGesture [_gesture, 0, 1, false]' in sync
-    assert '_on && {!isNull objectParent _patient}' in motion
-    assert '!isNull objectParent _patient' in sync
+    assert "ACME_fnc_seizureTransportPose" in motion
+    assert "ACME_fnc_seizureTransportPose" in sync
+    assert "!isNull objectParent _patient" in read(ADDON / "functions" / "fn_seizureTransportPose.sqf")
 
 def test_full_heal_clears_new_gesture_state():
     s = read(ADDON / "functions" / "fn_clearAllAilments.sqf")

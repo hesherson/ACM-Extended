@@ -1,5 +1,5 @@
 /* Provider-side acknowledgement for owner-authoritative prepared-set hangs. */
-params [["_requestId", "", [""]], ["_ok", false, [false]], ["_message", "", [""]]];
+params [["_requestId", "", [""]], ["_ok", false, [false]], ["_message", "", [""]], ["_bagUID", "", [""]]];
 private _pending = missionNamespace getVariable ["ACME_preparedHangPending", createHashMap];
 private _row = _pending getOrDefault [_requestId, []];
 if (_row isEqualTo []) exitWith {};
@@ -22,6 +22,11 @@ private _linePending = _medic getVariable ["ACME_lineBagPending", []];
 if ((_linePending param [0, ""]) == _setId) then {_medic setVariable ["ACME_lineBagPending", []];};
 
 if (_ok && {!isNull _medic}) then {
+    private _standPending = _medic getVariable ["ACME_ivStand_connect", []];
+    if (_bagUID != "" && {(_standPending param [2, ""]) == _setId} && {(_standPending select 1) isEqualTo _patient}) then {
+        _standPending set [4, [_part, [_site, _iv, _bagUID]]];
+        _medic setVariable ["ACME_ivStand_connect", _standPending];
+    };
     // Defensive local convergence. The owner already removed this ID publicly; filtering it here prevents a stale
     // local array from redrawing the consumed set for one frame or overwriting the owner's removal later.
     private _sets = +(_medic getVariable ["ACME_preparedIVSets", []]);

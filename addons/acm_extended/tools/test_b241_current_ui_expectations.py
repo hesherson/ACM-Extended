@@ -50,7 +50,7 @@ def current_finish_tray_contract(refresh,tray):
     ):
         assert has(refresh,f'case "{tool}": {{["{label}","{item}"]}};')
     assert has(refresh,'default {["10 mL FLUSH","ACME_SalineFlush_10"]};')
-    assert has(refresh,'private _stock=[_data select 1] call _count;')
+    assert has(refresh,'private _stock=[[_tool] call ACME_fnc_ivTrayItem] call _count;')
     assert has(refresh,'[_pic,_held==_tool,_stock] call ACME_fnc_traySlotState;')
     assert has(refresh,'_label ctrlSetText format ["%1  x%2",_data select 0,_stock];')
     assert has(refresh,'_label ctrlSetTextColor [0.90,0.95,1,if (_stock>0) then {1} else {0.30}];')
@@ -101,7 +101,7 @@ def test_current_ui_contracts_reject_reintroduced_historical_behavior(mutation):
     pending_reopen_contract(renderer);current_finish_tray_contract(refresh,tray);flush_selection_contract(flush)
     with pytest.raises(AssertionError):
         if mutation=='restore-line':current_finish_tray_contract(refresh.replace('false] call ACME_fnc_traySlotState;', 'true] call ACME_fnc_traySlotState;'),tray)
-        elif mutation=='flush-stock':current_finish_tray_contract(refresh.replace('[_data select 1] call _count','1'),tray)
+        elif mutation=='flush-stock':current_finish_tray_contract(refresh.replace('[[_tool] call ACME_fnc_ivTrayItem] call _count','1'),tray)
         elif mutation=='reopen-preflight':pending_reopen_contract(renderer.replace('ACME_chestAccessPreflightActive','wrongFlag'))
         elif mutation=='reopen-exclusion':pending_reopen_contract(renderer.replace("'opentransfusionmenu',",''))
         elif mutation=='syringe-recreate':flush_selection_contract(flush+'\ncloseDialog 0;')

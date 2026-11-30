@@ -20,6 +20,11 @@ private _add = {
         _owner setVariable ["ACME_inventoryPlacement",_placements,true];
         _destination
     };
+    if (_mode == "return" && {_record param [9,false]} && {_owner isKindOf "CAManBase"}) exitWith {
+        if ((_record param [10,""]) == _request) exitWith {[_owner] call _done};
+        ["ACME_ivStandStaging",["replace",[_owner,_token,_request]]] call CBA_fnc_serverEvent;
+        objNull
+    };
     if ([_owner] call _contains) exitWith {[_owner] call _done};
     private _destination = _placements getOrDefault [_key,objNull];
     if (!isNull _destination) exitWith {

@@ -31,7 +31,7 @@ def visual_setup():
     '''+'ACME_fnc_transfusionVisualTick={'+source+'};'
 
 
-def test_animation_moves_only_the_clipped_flow_texture_and_ready_frame_without_rebinding():
+def test_flow_stripes_advance_without_repainting_action_frames():
     execute(visual_setup()+r'''
       [missionNamespace] call ACME_fnc_updateTransfusionCards;
       missionNamespace setVariable ["ACME_txVisualRefresh",0];
@@ -40,10 +40,10 @@ def test_animation_moves_only_the_clipped_flow_texture_and_ready_frame_without_r
       private _rect=+(_controlValues get "86510:position");
       [missionNamespace] call ACME_fnc_transfusionVisualTick;
       private _old=+(_controlValues get "[[86510,40],41]:position");
-      private _fade=_controlValues get "86414:fade";
+
       _visualTime=.2;[missionNamespace] call ACME_fnc_transfusionVisualTick;
       [(_controlValues get "[[86510,40],41]:position") isNotEqualTo _old,"flow stripes did not advance"] call _check;
-      [(_controlValues get "86414:fade")!=_fade,"ready action did not pulse"] call _check;
+      [!("86414:fade" in _controlValues),"flow animation repainted a button"] call _check;
       [!(_controlValues get "[86500,40]:show"),"held primary claims flow"] call _check;
       [_pool==_creationCount && {_callbacks==count _events} && {_rect isEqualTo (_controlValues get "86510:position")},"decoration reallocated or resized its card/hit area"] call _check;
       _visualTime=.8;[missionNamespace] call ACME_fnc_transfusionVisualTick;
@@ -112,6 +112,10 @@ def test_shared_ui_worker_keeps_expensive_refresh_at_four_hz_and_registration_id
       call _register;call _register;
       [count _registered==2,"UI reinitialization duplicated its workers"] call _check;
       private _run=(_registered select 0) select 0;
+      missionNamespace setVariable ["ACME_txVisualCards",[]];call _run;
+      [_visualCount==0,"idle menu ran the flow painter"] call _check;
+      missionNamespace setVariable ["ACME_txVisualCards",[[86510,.1,.02]]];
+      missionNamespace setVariable ["ACME_txNextRefresh",0];_refreshCount=0;
       for "_i" from 0 to 10 do {_nowTime=_i*.05;call _run;};
       [_refreshCount==3 && {_visualCount==11},"animation increased expensive refresh frequency"] call _check;
     ''')

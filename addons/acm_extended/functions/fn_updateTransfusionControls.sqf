@@ -312,6 +312,8 @@ if (!isNull _ctrlRightList) then {
 // updatebaglist, which clears and rebuilds 86005 on a body-part, iv or inventory change, never touches our set
 // rows. it is re-asserted every pass, so it holds through ACM's event-driven rebuilds.
 private _preparedMode = uiNamespace getVariable ["ACME_preparedListMode", false];
+private _targetPatient = missionNamespace getVariable ["ACM_circulation_TransfusionMenu_Target", objNull];
+private _poleRows = if (_selectingPiggyback || {isNull _targetPatient}) then {[]} else {[ACE_player,_targetPatient,_display] call ACME_fnc_ivStandRows};
 private _preparedSetCountB50 = {(_x param [8, ""]) != "propofol"} count (ACE_player getVariable ["ACME_preparedIVSets", []]);
 private _ctrlSetsBtn = _display displayCtrl 86144;
 if (!isNull _ctrlSetsBtn) then {
@@ -319,7 +321,7 @@ if (!isNull _ctrlSetsBtn) then {
     _ctrlSetsBtn ctrlSetFontHeight _fontH;
     // The rounded frame owns the visible grey fill. Its native button face stays transparent.
     // The label advertises the provider's prepared inventory records.
-    _ctrlSetsBtn ctrlSetText (format ["Prepared IV sets (%1)",_preparedSetCountB50]);
+    _ctrlSetsBtn ctrlSetText (format ["Prepared IV sets (%1)",_preparedSetCountB50 + count _poleRows]);
     _ctrlSetsBtn ctrlSetFontHeight (safeZoneH * 0.017);
     _ctrlSetsBtn ctrlSetBackgroundColor [0,0,0,0];
 
@@ -462,7 +464,7 @@ if !(_activeContext isEqualTo []) then {
 };
 
 private _selection = missionNamespace getVariable ["ACM_circulation_TransfusionMenu_Selection_IVBags", []];
-private _targetPatient = missionNamespace getVariable ["ACM_circulation_TransfusionMenu_Target", objNull];
+
 private _selectedAccessValid = false;
 if (!isNull _targetPatient) then {
     private _txBodyPart = missionNamespace getVariable ["ACM_circulation_TransfusionMenu_Selected_BodyPart", ""];
@@ -911,7 +913,9 @@ if (!isNull _ctrlSpike) then {
         // with non-empty lbdata, is selected in the overlay list.
         private _setSel = if (!isNull _ctrlSetsList) then { lbCurSel _ctrlSetsList } else { -1 };
         private _setOk = _selectedAccessValid && {(_setSel >= 0)} && {!isNull _ctrlSetsList} && {(_ctrlSetsList lbData _setSel) != ""};
-        _ctrlSpike ctrlSetText (["Hang Set","Add to Piggyback"] select _selectingPiggyback);
+        private _take = _setSel >= 0 && {((_ctrlSetsList lbData _setSel) find "pole:active:") == 0};
+        if (_take) then {_setOk = true;};
+        _ctrlSpike ctrlSetText (if (_take) then {"Take down set"} else {["Hang Set","Add to Piggyback"] select _selectingPiggyback});
         [_ctrlSpike,"enable",_setOk] call ACME_fnc_transfusionUiSet;
     } else {
         // loose-bag mode. by default the spike button spikes the selected bag and stages it into the prepared iv sets.
@@ -1206,6 +1210,7 @@ if (!isNull _ctrlSetsList) then {
             _shown pushBack [_x param [0,""],_label];
         };
     } forEach _sets;
+    {_shown pushBack [_x select 0,_x select 1,true];} forEach _poleRows;
     private _wantSig = str _shown;
     // rebuild on a signature change, or when the displayed row count does not match what should show. the row-count
     // fallback, the same guard the cooler and used-bag rows use, catches the intermittent case where sets do not
@@ -1222,12 +1227,13 @@ if (!isNull _ctrlSetsList) then {
             _ctrlSetsList lbSetColor [_i, [0.8, 0.8, 0.8, 0.6]];
         } else {
             {
-                _x params ["_sid", "_slabel"];
+                _x params ["_sid", "_slabel", ["_pole",false]];
                 private _i = _ctrlSetsList lbAdd _slabel;
                 _ctrlSetsList lbSetData [_i, _sid];
                 _ctrlSetsList lbSetTooltip [_i, _slabel];
                 if ((_slabel find "[Cooled]") >= 0) then { _ctrlSetsList lbSetColor [_i, [0.45, 0.72, 1, 1]]; };
                 if (_selectingPiggyback) then {_ctrlSetsList lbSetColor [_i,[0.79,0.73,0.89,1]];};
+                if (_pole) then {_ctrlSetsList lbSetColor [_i,[0.38,0.91,0.64,1]];};
             } forEach _shown;
             private _restore = _shown findIf {(_x param [0,""]) == _oldSetId};
             if (_oldSetId == "") then {_restore = 0;};

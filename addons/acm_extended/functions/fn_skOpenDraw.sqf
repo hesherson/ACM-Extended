@@ -9,6 +9,13 @@ private _flow = +(missionNamespace getVariable ["ACME_infusion_pendingPausedFlow
 private _context = +(missionNamespace getVariable ["ACME_infusion_pendingContext", []]);
 private _serial = 1 + (uiNamespace getVariable ["ACME_SK_DrawLaunchSerial", 0]);
 uiNamespace setVariable ["ACME_SK_DrawLaunchSerial", _serial];
+private _restore = uiNamespace getVariable ["ACME_SK_RestoreMouse", []];
+uiNamespace setVariable ["ACME_SK_RestoreMouse", []];
+if (_navigation isEqualTo [] && {count _restore == 2}) then {
+    private _epoch = 1 + (uiNamespace getVariable ["ACME_pageTransitionEpoch",0]);
+    uiNamespace setVariable ["ACME_pageTransitionEpoch",_epoch];
+    _navigation = [_epoch,_restore];
+};
 private _launch = [_serial, _medic, _flow, _context, _navigation];
 uiNamespace setVariable ["ACME_SK_DrawLaunch", _launch];
 private _abort = {
@@ -38,7 +45,7 @@ if (isNil "ACM_circulation_fnc_Syringe_Draw") exitWith {
 // the narc box open sfx, only on a genuine open. a size switch, through skPickSize, stashes the mouse position
 // into ACME_SK_RestoreMouse right before it closes and reopens at the new size, so a pending restore means a size
 // switch and therefore a mute.
-private _rmPending = uiNamespace getVariable ["ACME_SK_RestoreMouse", []];
+private _rmPending = _restore;
 if !((_rmPending isEqualType []) && {count _rmPending == 2}) then {
     // B60: every genuine new preparation starts with no tag; size-switch reopens preserve the current tag draft.
     uiNamespace setVariable ["ACME_SK_PendingTagColor", "none"];
@@ -156,13 +163,6 @@ private _ready = [_serial,{
         if (!isNull _tagDisplay) then {
             call ACME_fnc_skPendingTagEnsure;
             call ACME_fnc_skPendingTagRender;
-        };
-        // if this open came from a size switch, drop the cursor back where it was (skPickSize stashed it),
-        // so switching syringe size doesn't fling the mouse to the screen edge.
-        private _rm = uiNamespace getVariable ["ACME_SK_RestoreMouse", []];
-        if ((_launch param [4,[]]) isEqualTo [] && {_rm isEqualType []} && {count _rm == 2}) then {
-            setMousePosition _rm;
-            uiNamespace setVariable ["ACME_SK_RestoreMouse", []];
         };
     };
     _args set [0, _tries + 1];

@@ -69,6 +69,9 @@ def renderer_source(name):
     source = control_metadata(source)
     source = source.replace("finite _volume", "true") # SQF-VM engine boundary, all test volumes are finite.
     source = source.replace("safeZoneW", "1.7777778").replace("safeZoneH", "1").replace("pixelW", "(1/1920)").replace("pixelH", "(1/1080)")
+    if name == "updateTransfusionCards":
+        from test_historical_medication_rows import iteration_scopes
+        source = iteration_scopes(source).replace("_group ctrlShow false", '[_group,"show",false] call ACME_fnc_transfusionUiSet')
     return primitives(adapt(source))
 
 
@@ -102,8 +105,8 @@ def test_full_card_refresh_is_bounded_and_backing_lists_never_redraw():
     execute(renderer_setup() + r'''
         [missionNamespace]call ACME_fnc_updateTransfusionCards;
         private _created=_creationCount;private _registered=count _events;private _written=count _writes;
-        [_created==38,"card/caption/rail pool is unbounded"]call _check;
-        [count _events==161,"card input hooks were duplicated or absent"]call _check;
+        [_created==33,"card/caption/rail pool is unbounded"]call _check;
+        [count _events==126,"card input hooks were duplicated or absent"]call _check;
         for "_tick" from 0 to 10 do {[missionNamespace]call ACME_fnc_updateTransfusionCards;};
         [_creationCount==_created&&{count _events==_registered},"refresh allocated duplicate cards or callbacks"]call _check;
         [count _writes==_written,"unchanged refresh repainted identical card rectangles"]call _check;

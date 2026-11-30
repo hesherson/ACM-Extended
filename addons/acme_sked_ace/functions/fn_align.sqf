@@ -32,11 +32,21 @@ private _target = [
 ];
 private _bed = (if (isNumber (_cfg >> "acmeLitterBedHeight")) then {getNumber (_cfg >> "acmeLitterBedHeight")} else {0})
     + (missionNamespace getVariable ["acme_sked_offsetZ", 0]);
+if ([_litter] call acme_sked_fnc_isFieldCot) then {
+    (0 boundingBoxReal _litter) params ["_min","_max"];
+    _target = [((_min select 0) + (_max select 0)) / 2, ((_min select 1) + (_max select 1)) / 2 + 0.42, 0];
+    _bed = _max select 2;
+    private _top = _litter modelToWorldWorld [_target select 0,_target select 1,_bed + 0.2];
+    private _bottom = _litter modelToWorldWorld [_target select 0,_target select 1,(_min select 2) - 0.1];
+    private _hits = lineIntersectsSurfaces [_top,_bottom,_patient,objNull,true,8,"GEOM","NONE"];
+    private _i = _hits findIf {(_x select 2) == _litter || {(_x select 3) == _litter}};
+    if (_i >= 0) then {_bed = (_litter worldToModel (ASLToAGL ((_hits select _i) select 0))) select 2;};
+};
 private _pel = [_patient, "pelvis"] call acme_sked_fnc_selPos;
 private _head = [_patient, "head"] call acme_sked_fnc_selPos;
 private _sp3 = [_patient, "spine3"] call acme_sked_fnc_selPos;
 
-if (alive _patient) exitWith {
+if (alive _patient || {_patient getVariable ["acme_sked_diedSecured",false]}) exitWith {
     private _axis = _head vectorDiff _pel;
     _axis set [2, 0];
     if (vectorMagnitude _axis < 0.2) then {_axis = [0, 1, 0];};

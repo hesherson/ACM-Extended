@@ -15,7 +15,7 @@ ACME_warmedBlood_mlPerMin  = 200;  // LifeWarmer Quantum, non-cold blood
 ACME_coldBlood_mlPerMin    = 100;  // cold-stored blood baseline
 ACME_coldBloodHang_mlPerMin = 200; // cold-stored blood while Hang Bag is active
 ACME_bloodMax_mlPerMin     = 300;  // absolute cap for every blood/fresh-blood path, including pressure infusion
-ACME_hang_leash     = 3;  // m the medic can be from the patient before the bag lowers. this is the 3 m maximum line range.
+ACME_hang_leash     = 3;  // Initial interaction distance before a line is deployed.
 // B395: the bag arm is a right-arm-only gesture (CfgGesturesMale > ACME_HangBagArmUp/Hold/Down), playing the
 // crouch hold's own raise, hold and lower RTMs. The provider stays free to stand, crouch, walk (walking pace, inside
 // the line's reach) and look around; only weapon use and going prone are held off. A provider who starts the
@@ -86,14 +86,6 @@ ACME_hang_poseAnim = "ACME_Acts_JetsCrewaidFCrouchThumbup_loop";
 ["ACME_treatmentPoseSync", {_this call ACME_fnc_treatmentPoseSync}] call CBA_fnc_addEventHandler;
 
 ACME_CS_zoneHorizontalInsetFrac = 0.04;  // restore the original thorax height and shape. pull the left and right edges inward only.
-ACME_hang_lineBagOffset = [0, 0, 0.12];  // outlet and spike side of the bag, where the bag-side rope helper sits.
-ACME_hang_linePatientOffset = [0.399215, -0.0718271, 0.12404];  // patient-side line endpoint (500/1000 ml)
-ACME_hang_linePatientEuler = [-186.934, -84.1472, 180];  // patient-side endpoint rotation (500/1000 ml)
-// the 250 ml bag sits higher on the line, so its patient-side end and its rotation differ.
-ACME_hang_linePatientOffset_250 = [0.35404, -0.0718271, 0.12404];
-ACME_hang_linePatientEuler_250  = [-173.23, -84.1472, 180];
-ACME_hang_lineTipOffset = [0, 0.04, 0.06];  // oriented local tip. it gives the line-end rotation a visible, live effect.
-
 // Register on every client; dedicated servers do not create presentation objects.
 ["ACME_hangBagVisualSync", {_this call ACME_fnc_hangBagVisualSync}] call CBA_fnc_addEventHandler;
 ["ACME_hangClaimAck", {_this call ACME_fnc_hangBagClaimAck}] call CBA_fnc_addEventHandler;

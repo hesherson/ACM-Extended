@@ -14,14 +14,14 @@ if (_ventilated) exitWith {
     if (_vte <= 0) exitWith {0};
     (_delivered max 0) min 80
 };
-if ((_patient getVariable ["ace_medical_heartRate", 80]) < 20
-    || {_patient getVariable ["ACM_breathing_TensionPneumothorax_State", false]}
+if ((_patient getVariable ["ACM_breathing_TensionPneumothorax_State", false])
     || {(_patient getVariable ["ACM_breathing_Hemothorax_Fluid", 0]) > 1.4}
     || {([_patient] call ACM_airway_fnc_getAirwayState) <= 0}
     || {([_patient] call ACM_breathing_fnc_getBreathingState) <= 0}) exitWith {0};
 // Do not display a stale spontaneous rate in the first frame after arrest/paralysis. Active bagging can
 // still deliver visible breaths; its native rate is distinct from spontaneous respiratory effort.
-if ((_patient getVariable ["ACME_roc_paralyzed", false]
+if (((_patient getVariable ["ace_medical_heartRate", 80]) < 20
+        || {_patient getVariable ["ACME_roc_paralyzed", false]}
         || {_patient getVariable ["ace_medical_inCardiacArrest", false]})
     && {!([_patient] call ACME_fnc_bvmVentilating)}) exitWith {0};
 private _rate = _patient getVariable ["ACM_breathing_RespirationRate", 0];

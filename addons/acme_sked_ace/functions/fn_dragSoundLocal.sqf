@@ -2,8 +2,8 @@
  * On every machine with a screen, eight times a second: the sound of what is dragged over the ground ("if there is
  * a dragging sound effect, i want those to play when items are being drug across the floor", 2026-11-20). Made
  * here, for this machine only: nothing is sent.
- * The sound is the game's own of a body moved over the ground, which it has for each kind of ground (the crawl
- * sounds of A3\Sounds_F\characters\crawl: dirt, grass, tall grass, gravel, sand, concrete, water). One is played
+ * Casualties, SKEDs and Talons share the quiet gravel loop. Other objects use the surface-specific crawl
+ * sounds in A3\Sounds_F\characters\crawl. One is played
  * at the thing every stretch of way it is moved, lower and louder for a litter or a box than for a casualty. The
  * mod has no drag sound of its own and neither has ACE.
  * What is dragged near the camera is looked for once a second, within 35 m, six things at most: what hangs on the
@@ -12,7 +12,12 @@
  * Setting: acme_drag_sound.
  * Arguments: none.
  */
-if !(missionNamespace getVariable ["acme_drag_sound", true]) exitWith {};
+private _previous = missionNamespace getVariable ["acme_drag_talonVoices", []];
+if !(missionNamespace getVariable ["acme_drag_sound", true]) exitWith {
+    {deleteVehicle (_x select 1);} forEach _previous;
+    acme_drag_talonVoices = [];
+};
+private _voices = [];
 if (diag_tickTime > (missionNamespace getVariable ["acme_drag_soundNext", 0])) then {
     acme_drag_soundNext = diag_tickTime + 1;
     private _camera = positionCameraToWorld [0, 0, 0];
@@ -35,6 +40,20 @@ if (diag_tickTime > (missionNamespace getVariable ["acme_drag_soundNext", 0])) t
         _thing setVariable ["acme_sound_at", _at];
         _thing setVariable ["acme_sound_time", diag_tickTime];
         private _speed = (_at distance2D _last) / ((diag_tickTime - _since) max 0.05);
+        private _person = _thing isKindOf "CAManBase";
+        // A patient and their litter can share one carrier. Only the litter touches the ground.
+        if (_person && {!isNull (_thing getVariable ["acme_sked_litter",objNull])}) exitWith {};
+        if (_person || {getText (configOf _thing >> "acmeLitterOpen") in ["ACME_Talon_Open", "ACME_SKED_Open"]}) exitWith {
+            if (_speed >= 0.25 && {_speed <= 12} && {!isNull attachedTo _thing}
+                && {isNull (_thing getVariable ["acme_carry_rear",objNull])}
+                && {!(_thing getVariable ["acme_drag_clear",false])}) then {
+                private _idx = _previous findIf {(_x select 0) isEqualTo _thing};
+                private _voice = objNull;
+                if (_idx >= 0) then {_voice = (_previous deleteAt _idx) select 1;};
+                if (isNull _voice) then {_voice = _thing say3D ["ACME_TalonGravel",35,0.9];};
+                _voices pushBack [_thing,_voice];
+            };
+        };
         // (the way it has come since its last sound: a sound for every 0.55 m, so the pace of the sounds is the
         // pace it is moved at)
         private _way = (_thing getVariable ["acme_sound_way", 0]) + ((_at distance2D _last) min 1);
@@ -45,7 +64,6 @@ if (diag_tickTime > (missionNamespace getVariable ["acme_drag_soundNext", 0])) t
                 _thing setVariable ["acme_sound_way", _way];
             } else {
                 _thing setVariable ["acme_sound_way", 0];
-                private _man = _thing isKindOf "CAManBase";
                 private _ground = getPosASLVisual _thing;
                 private _kind = "Dirt";
                 if (surfaceIsWater _ground && {(_ground select 2) < 0.2}) then {_kind = "water";} else {
@@ -71,9 +89,8 @@ if (diag_tickTime > (missionNamespace getVariable ["acme_drag_soundNext", 0])) t
                     };
                 };
                 private _file = format ["A3\Sounds_F\characters\crawl\%1_crawl_%2.wss", _kind, 1 + floor random 5];
-                // a casualty: the sound as it is; a litter or a box: lower and louder (more of it on the ground)
-                private _pitch = ([0.74, 0.92] select _man) + random 0.1;
-                private _volume = ([2.6, 1.8] select _man) * (0.7 + 0.3 * ((_speed / 1.4) min 1.3));
+                private _pitch = 0.74 + random 0.1;
+                private _volume = 2.6 * (0.7 + 0.3 * ((_speed / 1.4) min 1.3));
                 playSound3D [_file, objNull, false, _ground vectorAdd [0, 0, 0.1], _volume, _pitch, 45, 0, true];
                 acme_drag_sounds = (missionNamespace getVariable ["acme_drag_sounds", 0]) + 1;       // for the tests
                 acme_drag_soundLast = _file;
@@ -81,3 +98,6 @@ if (diag_tickTime > (missionNamespace getVariable ["acme_drag_soundNext", 0])) t
         };
     };
 } forEach (missionNamespace getVariable ["acme_drag_soundNear", []]);
+
+{deleteVehicle (_x select 1);} forEach _previous;
+acme_drag_talonVoices = _voices;

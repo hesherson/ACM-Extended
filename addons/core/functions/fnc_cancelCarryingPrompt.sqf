@@ -27,7 +27,9 @@ _unit setVariable [QGVAR(CancelCarryingActionID), [0xF1, [false, false, false], 
     private _patient = GVAR(Carrier) getVariable QACEGVAR(dragging,carriedObject);
     [QGVAR(cancelCarryLocal), [GVAR(Carrier), _patient], GVAR(Carrier)] call CBA_fnc_targetEvent;
     [_patient] call FUNC(getUp);
-}, "keyup", "", false, 0] call CBA_fnc_addKeyHandler];
+    (findDisplay 46) setVariable ["ACME_cancelMouseUp",true];
+    true
+}, "keydown", "", false, 0] call CBA_fnc_addKeyHandler];
 
 [{
     params ["_carrier", "_unit"];
@@ -44,6 +46,6 @@ _unit setVariable [QGVAR(CancelCarryingActionID), [0xF1, [false, false, false], 
         [] call ACEFUNC(interaction,hideMouseHint);
     };
     GVAR(Carrier) = nil;
-    [_unit getVariable QGVAR(CancelCarryingActionID), "keyup"] call CBA_fnc_removeKeyHandler;
+    [_unit getVariable QGVAR(CancelCarryingActionID), "keydown"] call CBA_fnc_removeKeyHandler;
     _unit setVariable [QGVAR(CancelCarryingActionID), nil];
 }, [_carrier, _unit], 3600, {}] call CBA_fnc_waitUntilAndExecute;

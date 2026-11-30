@@ -19,11 +19,24 @@ ACME_ivStand_baseClass = "Land_IntravenStand_01_base_F";
 // decorative bags (animation sources Bag1_Hide / Bag2_Hide) are hidden while ACME uses that hook.
 if (isNil "ACME_ivStand_hooks") then {ACME_ivStand_hooks = [[0, 0.13, 0.76], [0, -0.13, 0.76]];};
 if (isNil "ACME_ivStand_bagVectors") then {ACME_ivStand_bagVectors = [[0, 1, 0], [0, 0, -1]];};
-if (isNil "ACME_ivStand_bagOutlet") then {ACME_ivStand_bagOutlet = [0, 0, -0.16];};  // from the hook to the bag's port
 
 ["ACME_ivStandVisual", {_this call ACME_fnc_ivStandVisual}] call CBA_fnc_addEventHandler;
 // B397: staged sets (fn_ivStandStage.sqf, fn_ivStandGive.sqf, fn_ivStandStagedVisual.sqf)
 ["ACME_ivStandStagedVisual", {_this call ACME_fnc_ivStandStagedVisual}] call CBA_fnc_addEventHandler;
+["ACME_ivStandIdentify", {
+    params ["_stand","_patient","_actor","_part","_line","_expected"];
+    if (!local _patient) exitWith {};
+    private _rows = (_patient getVariable ["ACM_circulation_IV_Bags",createHashMap]) getOrDefault [_part,[]];
+    private _at = _rows findIf {(_x select [0,8]) isEqualTo _expected};
+    if (_at < 0) exitWith {["ACME_ivStandMessage",["The bag changed. Select it again."],_actor] call CBA_fnc_targetEvent};
+    private _id = [_patient,_part,_at] call ACME_fnc_bagIdentity;
+    if (_id != "") then {
+        _line set [2,_id];
+        ["ACME_ivStandRequest",[_stand,_patient,true,_actor,_part,_line]] call CBA_fnc_serverEvent;
+    };
+}] call CBA_fnc_addEventHandler;
+["ACME_ivStandCut", {_this call ACME_fnc_ivStandTakeLocal}] call CBA_fnc_addEventHandler;
+["ACME_ivStandRefresh", {_this call ACME_fnc_inventoryLedgerReconcile}] call CBA_fnc_addEventHandler;
 ["ACME_ivStandGive", {_this call ACME_fnc_ivStandGive}] call CBA_fnc_addEventHandler;
 ["ACME_ivStandMessage", {
     params [["_text", "", [""]]];
@@ -32,8 +45,11 @@ if (isNil "ACME_ivStand_bagOutlet") then {ACME_ivStand_bagOutlet = [0, 0, -0.16]
 
 if (isServer) then {
     ACME_ivStand_hung = [];
+    ACME_ivStand_takes = createHashMap;
+    ACME_ivStand_refunds = createHashMap;
     ["ACME_ivStandRequest", {["request", _this] call ACME_fnc_ivStandServer}] call CBA_fnc_addEventHandler;
     ["ACME_ivStandStaging", {_this call ACME_fnc_ivStandServer}] call CBA_fnc_addEventHandler;
+    [{if (ACME_ivStand_hung isNotEqualTo []) then {["tension"] call ACME_fnc_ivStandServer;};}, 0.1] call CBA_fnc_addPerFrameHandler;
     [{["watch", []] call ACME_fnc_ivStandServer}, 1] call CBA_fnc_addPerFrameHandler;
 };
 
@@ -56,41 +72,19 @@ if (isServer) then {
     }, [_stand], 0.3] call CBA_fnc_waitAndExecute;
 }] call CBA_fnc_addEventHandler;
 if (hasInterface) then {
-    [{
-        if (isNil "ACME_ivStand_local") exitWith {};
-        {
-            _y params ["_bag", "_anchor", "_helper", "_rope", "_stand", "_slot", ["_ropeClass", ""], ["_at", [0, 0, 0]]];
-            if (!isNull _stand && {!isNull _anchor} && {!isNull _helper} && {(getPosASL _stand) distance _at > 0.04}) then {
-                // a rope stays where it was made (an engine rope does not follow its ends): make it again
-                if (!isNull _rope) then {[_rope] call ACME_fnc_ivLineDestroy;};
-                _rope = [_anchor, missionNamespace getVariable ["ACME_hang_lineTipOffset", [0, 0.04, 0.06]], _helper, [0, 0, 0],
-                    missionNamespace getVariable ["ACME_hang_lineLength", 3], missionNamespace getVariable ["ACME_hang_lineSagSegs", 24], _ropeClass] call ACME_fnc_ivLineCreate;
-                _y set [3, _rope];
-                _y set [7, getPosASL _stand];
-            };
-        } forEach ACME_ivStand_local;
-    }, 0.25] call CBA_fnc_addPerFrameHandler;
     // B397: a staged set taken down to be connected goes back up on its stand once it runs into the casualty
     [{
         private _player = call ACME_fnc_controlledProvider;
         if (isNull _player) exitWith {};
         private _pending = _player getVariable ["ACME_ivStand_connect", []];
         if (_pending isEqualTo []) exitWith {};
-        _pending params ["_stand", "_patient", "_setId", "_until", "_before"];
+        _pending params ["_stand", "_patient", "_setId", "_until", ["_connected", []]];
         if (isNull _stand || {isNull _patient} || {!alive _patient} || {CBA_missionTime > _until}) exitWith {_player setVariable ["ACME_ivStand_connect", nil];};
-        if (((_player getVariable ["ACME_preparedIVSets", []]) findIf {(_x select 0) == _setId}) >= 0) exitWith {};
-        // the set has left the provider: hung on the casualty (a set refused comes back into the provider's gear)
-        private _hung = _patient getVariable ["ACME_hang_StandParts", []];
-        private _part = "";
-        {
-            private _now = count (_y select {(_x param [1, 0]) > 0.01});
-            if (_part == "" && {_now > (_before getOrDefault [toLowerANSI _x, 0])} && {!(toLowerANSI _x in _hung)}) then {_part = toLowerANSI _x;};
-        } forEach (_patient getVariable ["ACM_circulation_IV_Bags", createHashMap]);
-        if (_part == "") exitWith {};
+        if (_connected isEqualTo []) exitWith {};
+        _connected params ["_part", "_line"];
+        if (([_patient, _part, _line] call ACME_fnc_ivRunningBag) isEqualTo []) exitWith {};
         _player setVariable ["ACME_ivStand_connect", nil];
-        if ((_stand distance _patient) <= (missionNamespace getVariable ["ACME_hang_leash", 3])) then {
-            ["ACME_ivStandRequest", [_stand, _patient, true, _player, _part]] call CBA_fnc_serverEvent;
-        };
+        ["ACME_ivStandRequest", [_stand, _patient, true, _player, _part, _line]] call CBA_fnc_serverEvent;
     }, 1] call CBA_fnc_addPerFrameHandler;
 };
 
@@ -99,22 +93,22 @@ private _hang = ["ACME_IVStandHang", "Hang IV bag", "", {}, {
     (missionNamespace getVariable ["ACME_sys_hang", true]) && {([_target, _player, "hang"] call ACME_fnc_ivStandCandidates) isNotEqualTo []}
 }, {
     ([_target, _player, "hang"] call ACME_fnc_ivStandCandidates) apply {
-        _x params ["_patient", "_label", "_id", "_part"];
+        _x params ["_patient", "_label", "_id", "_part", "_line"];
         [["ACME_IVStandHang_" + _id, _label, "", {
             params ["_target", "_player", "_args"];
-            [_target, _args select 0, true, _args select 1] call ACME_fnc_ivStandRequest;
-        }, {true}, {}, [_patient, _part]] call ace_interact_menu_fnc_createAction, [], _target]
+            [_target, _args select 0, true, _args select 1, _args select 2] call ACME_fnc_ivStandRequest;
+        }, {true}, {}, [_patient, _part, _line]] call ace_interact_menu_fnc_createAction, [], _target]
     }
 }] call ace_interact_menu_fnc_createAction;
 private _down = ["ACME_IVStandDown", "Take down bag", "", {}, {
     ([_target, _player, "down"] call ACME_fnc_ivStandCandidates) isNotEqualTo []
 }, {
     ([_target, _player, "down"] call ACME_fnc_ivStandCandidates) apply {
-        _x params ["_patient", "_label", "_id", "_part"];
+        _x params ["_patient", "_label", "_id", "_part", "_line", "_stamp"];
         [["ACME_IVStandDown_" + _id, _label, "", {
             params ["_target", "_player", "_args"];
-            [_target, _args select 0, false, _args select 1] call ACME_fnc_ivStandRequest;
-        }, {true}, {}, [_patient, _part]] call ace_interact_menu_fnc_createAction, [], _target]
+            [_target, _args select 0, false, _args select 1,_args select 2,_args select 3] call ACME_fnc_ivStandRequest;
+        }, {true}, {}, [_patient, _part,_line,_stamp]] call ace_interact_menu_fnc_createAction, [], _target]
     }
 }] call ace_interact_menu_fnc_createAction;
 // B397: staging. "Stage IV set": one of the player's Prepared IV Sets onto a free hook, ready. "Connect staged set":
@@ -165,8 +159,8 @@ private _connect = ["ACME_IVStandConnect", "Connect staged set", "", {}, {
             private _kids = _patients apply {
                 [["ACME_IVStandConnect_" + str _slot + "_" + netId _x, [_x, false, true] call ace_common_fnc_getName, "", {
                     params ["_target", "_player", "_args"];
-                    ["ACME_ivStandStaging", ["unstage", [_target, _args select 0, _player, _args select 1]]] call CBA_fnc_serverEvent;
-                }, {true}, {}, [_slot, _x]] call ace_interact_menu_fnc_createAction, [], _stand]
+                    ["ACME_ivStandStaging", ["unstage", [_target, _args select 0, _player, _args select 1,_args select 2]]] call CBA_fnc_serverEvent;
+                }, {true}, {}, [_slot, _x,_entry param [6,_entry select 0]]] call ace_interact_menu_fnc_createAction, [], _stand]
             };
             if (_kids isNotEqualTo []) then {
                 _out pushBack [["ACME_IVStandConnectSet_" + str _slot, _entry select 3, "", {}, {true}, {}, []] call ace_interact_menu_fnc_createAction, _kids, _stand];
@@ -183,8 +177,8 @@ private _unstage = ["ACME_IVStandUnstage", "Take down staged set", "", {}, {
         if (_x isNotEqualTo []) then {
             _out pushBack [["ACME_IVStandUnstage_" + str _forEachIndex, _x select 3, "", {
                 params ["_target", "_player", "_args"];
-                ["ACME_ivStandStaging", ["unstage", [_target, _args select 0, _player, objNull]]] call CBA_fnc_serverEvent;
-            }, {true}, {}, [_forEachIndex]] call ace_interact_menu_fnc_createAction, [], _target];
+                ["ACME_ivStandStaging", ["unstage", [_target, _args select 0, _player, objNull,_args select 1]]] call CBA_fnc_serverEvent;
+            }, {true}, {}, [_forEachIndex,_x param [6,_x select 0]]] call ace_interact_menu_fnc_createAction, [], _target];
         };
     } forEach (_target getVariable ["ACME_ivStand_staged", [[], []]]);
     _out
@@ -213,26 +207,27 @@ private _hookActions = [0, 1] apply {
         switch (true) do {
             case (!isNull _patient): {
                 private _part = (_stand getVariable ["ACME_ivStand_parts", ["", ""]]) select _slot;
+                private _bound = (_stand getVariable ["ACME_ivStand_bound",[[],[]]]) select _slot;
                 _out pushBack [[format ["ACME_IVStandHookDown_%1", _slot], format ["Take down bag (%1)", [_patient, false, true] call ace_common_fnc_getName], "", {
                     params ["_target", "_player", "_args"];
-                    ["ACME_ivStandRequest", [_target, _args select 0, false, _player, _args select 1]] call CBA_fnc_serverEvent;
-                }, {true}, {}, [_patient, _part]] call ace_interact_menu_fnc_createAction, [], _stand];
+                    ["ACME_ivStandRequest", [_target, _args select 0, false, _player, _args select 1,_args select 2,_args select 3]] call CBA_fnc_serverEvent;
+                }, {true}, {}, [_patient, _part,_bound param [2,[]],_bound param [0,""]]] call ace_interact_menu_fnc_createAction, [], _stand];
             };
             case (_staged isNotEqualTo []): {
                 private _leash = missionNamespace getVariable ["ACME_hang_leash", 3];
                 {
                     _out pushBack [[format ["ACME_IVStandHookConnect_%1_%2", _slot, netId _x], "Connect to " + ([_x, false, true] call ace_common_fnc_getName), "", {
                         params ["_target", "_player", "_args"];
-                        ["ACME_ivStandStaging", ["unstage", [_target, _args select 0, _player, _args select 1]]] call CBA_fnc_serverEvent;
-                    }, {true}, {}, [_slot, _x]] call ace_interact_menu_fnc_createAction, [], _stand];
+                        ["ACME_ivStandStaging", ["unstage", [_target, _args select 0, _player, _args select 1,_args select 2]]] call CBA_fnc_serverEvent;
+                    }, {true}, {}, [_slot, _x,_staged param [6,_staged select 0]]] call ace_interact_menu_fnc_createAction, [], _stand];
                 } forEach ((_stand nearEntities ["CAManBase", _leash]) select {
                     _x isNotEqualTo _player && {alive _x} && {isNull objectParent _x}
                         && {([_x, "", 0, -1] call ACM_circulation_fnc_hasIV) || {[_x, "", 0] call ACM_circulation_fnc_hasIO}}
                 });
                 _out pushBack [[format ["ACME_IVStandHookUnstage_%1", _slot], "Take down " + (_staged select 3), "", {
                     params ["_target", "_player", "_args"];
-                    ["ACME_ivStandStaging", ["unstage", [_target, _args select 0, _player, objNull]]] call CBA_fnc_serverEvent;
-                }, {true}, {}, [_slot]] call ace_interact_menu_fnc_createAction, [], _stand];
+                    ["ACME_ivStandStaging", ["unstage", [_target, _args select 0, _player, objNull,_args select 1]]] call CBA_fnc_serverEvent;
+                }, {true}, {}, [_slot,_staged param [6,_staged select 0]]] call ace_interact_menu_fnc_createAction, [], _stand];
             };
             default {
                 {

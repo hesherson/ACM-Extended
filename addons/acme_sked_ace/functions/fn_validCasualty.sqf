@@ -4,7 +4,7 @@
  * setting allows it).
  * Arguments: 0: unit. Returns: bool.
  */
-params ["_unit"];
+params ["_unit", ["_restoring",false]];
 !isNull _unit
 && {isNull objectParent _unit}
 && {isNull attachedTo _unit || {(_unit getVariable ["ACME_headElevated", false])
@@ -14,4 +14,4 @@ params ["_unit"];
 && {isNull (_unit getVariable ["acme_sked_litter", objNull])}
 && {!(_unit getVariable ["acme_sked_stowed", false])}
 && {isNull (_unit getVariable ["ace_common_owner", objNull])}
-&& {!alive _unit || {!(lifeState _unit in ["HEALTHY", "INJURED"])} || {missionNamespace getVariable ["acme_sked_allowConscious", false]}}
+&& {!alive _unit || {!(lifeState _unit in ["HEALTHY", "INJURED"])} || {_restoring} || {_unit getVariable ["ACM_core_Lying_State",false]} || {missionNamespace getVariable ["acme_sked_allowConscious", false]}}

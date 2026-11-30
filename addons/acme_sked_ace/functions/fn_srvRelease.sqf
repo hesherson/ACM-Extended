@@ -4,7 +4,7 @@
  * unsqueezed. With _stow the casualty keeps their SKED state (stowed in a vehicle with them).
  * Arguments: 0: SKED, 1: stow <BOOL>.
  */
-params ["_litter", ["_stow", false]];
+params ["_litter", ["_stow", false], ["_getUp",false]];
 if (!isServer || {isNull _litter}) exitWith {};
 {
     if (!isNull _x) then {[_x] call acme_sked_fnc_srvLetGo};
@@ -24,5 +24,5 @@ if (_stow) exitWith {
 ["unstrapped", _litter, _patient] call acme_sked_fnc_traceTransport;
 // The server's own copy of what they wore goes with the order, in case the copy on the casualty is gone.
 private _gear = if (isNil "acme_sked_gearKept") then {[]} else {acme_sked_gearKept getVariable [netId _patient, []]};
-[_patient, "releaseLocal", [_patient, _litter, _gear]] call acme_sked_fnc_sendLocal;
+[_patient, "releaseLocal", [_patient, _litter, _gear, _getUp]] call acme_sked_fnc_sendLocal;
 [_patient] call acme_sked_fnc_srvDragOn;

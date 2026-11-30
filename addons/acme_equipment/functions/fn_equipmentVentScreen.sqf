@@ -3,7 +3,13 @@ params ["_o"];
 private _p=_o getVariable ["ACME_eq_patient",objNull];
 if (isNull _p || {_o distance ACE_player>8}) exitWith {};
 private _on=_p getVariable ["ACME_vent_powerOn",false];
-if (!_on) exitWith {_o setVariable ["ACME_eq_screenTexture",""];_o setObjectTexture [1,"\\acme_ventway\\data\\ventway_screen_off_co.paa"];};
+if (!_on) exitWith {
+    private _off = "\acme_ventway\data\ventway_screen_off_co.paa";
+    if ((_o getVariable ["ACME_eq_screenTexture", ""]) != _off) then {
+        _o setObjectTexture [1, _off];
+        _o setVariable ["ACME_eq_screenTexture", _off];
+    };
+};
 private _name="ACME_VentwayWorld_"+((netId _o splitString ":") joinString "_");
 private _texture=format ["#(argb,512,256,1)ui('RscDisplayEmpty','%1')",_name];
 if ((_o getVariable ["ACME_eq_screenTexture",""])!=_texture) then {_o setVariable ["ACME_eq_screenTexture",_texture];_o setObjectTexture [1,_texture];};

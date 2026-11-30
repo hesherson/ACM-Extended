@@ -31,6 +31,8 @@ private _unconsciousAnimation = _animsArray select _index;
 // B393: this runs on each machine by itself when its own ragdoll of the unit ends, which can be well after a provider
 // put the casualty into another pose. Never put a raised, wrapped, litter or provider-held casualty back into a
 // lying sprawl on one machine only: show the pose he is in everywhere else.
+private _secured = if (isNil "acme_sked_fnc_securedPose") then {""} else {[_unit] call acme_sked_fnc_securedPose};
+if (_secured != "") exitWith {_unit switchMove _secured;};
 if ((_unit getVariable ["ACME_headElevated", false]) && {!(_unit getVariable ["ACME_headElev_Suspended", false])}
     && {!(_unit getVariable ["ACME_headElev_noAnimation", false])}) exitWith {
     _unit switchMove "ACME_HeadElevPatientHold";

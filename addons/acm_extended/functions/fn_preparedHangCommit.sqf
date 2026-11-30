@@ -24,15 +24,15 @@ private _results = _patient getVariable ["ACME_preparedHangResults", createHashM
 private _old = _results getOrDefault [_requestId, []];
 if !(_old isEqualTo []) exitWith {
     if ((_old param [2,[]]) isNotEqualTo _fingerprint) exitWith {};
-    ["ACME_preparedHangResult", [_requestId, _old param [0, false], _old param [1, ""]], _medic] call CBA_fnc_targetEvent;
+    ["ACME_preparedHangResult", [_requestId, _old param [0, false], _old param [1, ""], _old param [3, ""]], _medic] call CBA_fnc_targetEvent;
 };
 
 private _finish = {
-    params ["_ok", "_message"];
-    _results set [_requestId, [_ok, _message, _fingerprint]];
+    params ["_ok", "_message", ["_bagUID", ""]];
+    _results set [_requestId, [_ok, _message, _fingerprint, _bagUID]];
     if (count _results > 128) then {_results deleteAt ((keys _results) select 0);};
     _patient setVariable ["ACME_preparedHangResults", _results, true];
-    if (!isNull _medic) then {["ACME_preparedHangResult", [_requestId, _ok, _message], _medic] call CBA_fnc_targetEvent;};
+    if (!isNull _medic) then {["ACME_preparedHangResult", [_requestId, _ok, _message, _bagUID], _medic] call CBA_fnc_targetEvent;};
 };
 
 if (_patient getVariable ["ACME_persistenceFrozen", false]
@@ -60,6 +60,14 @@ _rec params [
     ["_tied", ""], ["_label", ""], ["_bloodCold", false], ["_kind", "yset"],
     ["_bloodExactVol", 0], ["_salineExactVol", 0]
 ];
+if (_kind == "poleRecovered") exitWith {
+    if (_tied != netId _patient || {(_rec select 11) isEqualTo ["freshMissingV1"]}) exitWith {
+        [false,"This recovered set cannot be connected to this casualty."] call _finish
+    };
+    private _uid = [_patient,_part,_iv,_site,_rec,_requestId] call ACME_fnc_ivStandRestore;
+    if (_uid == "") exitWith {[false,"Select a free access compatible with this set."] call _finish};
+    [true,format ["Connected %1",_label],_uid] call _finish;
+};
 private _isSingle = _kind != "yset";
 if (_kind == "bagOnly") then {
     private _slot = [_patient, _part, _iv, _site, _lineUID] call ACME_fnc_ivLineSlot;
@@ -241,4 +249,4 @@ if (!isNil "ace_medical_treatment_fnc_addToTriageCard") then {
 if (!isNil "ace_medical_treatment_fnc_addToLog") then {
     [_patient, "activity", "%1 connected prepared IV set: %2", [[_medic, false, true] call ace_common_fnc_getName, _label]] call ace_medical_treatment_fnc_addToLog;
 };
-[true, format ["Connected %1", _label]] call _finish;
+[true, format ["Connected %1", _label], _bloodUid] call _finish;

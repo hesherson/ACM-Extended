@@ -29,6 +29,9 @@ def presentation_code(text):
     text = re.sub(r'(_\w+) ctrlSetFontHeight ([^;]+);', r'[_dummyFont, "font", \2] call _controlWrite;', text)
     text = re.sub(r'(_\w+) ctrlSetFont "[^"]+";', '', text)
     text = re.sub(r'_d ctrlCreate (\[[^;]+\])', r'(\1 call _create)', text)
+    # Numeric fixture controls store per-row paint metadata in the simulated control namespace.
+    text = text.replace('_stock getVariable ["ACME_SK_StockPaint", []]', '[_stock,["ACME_SK_StockPaint", []]] call _controlRead')
+    text = text.replace('_stock setVariable ["ACME_SK_StockPaint", _stockPaint]', '[_stock,["ACME_SK_StockPaint", _stockPaint]] call _controlSet')
     return ui_code(text)
 
 

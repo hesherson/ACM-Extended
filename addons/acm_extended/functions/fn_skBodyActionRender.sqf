@@ -1,5 +1,5 @@
 /* B76: one contextual button directly above Draw Syringe on Body Map.
-   Default: blinking red two-press Discard Syringe. After a site is chosen: explicit Push/Inject confirmation for
+   Default: red two-press Discard Syringe. After a site is chosen: explicit Push/Inject confirmation for
    the currently selected carousel syringe. */
 disableSerialization;
 private _d = findDisplay 84000;

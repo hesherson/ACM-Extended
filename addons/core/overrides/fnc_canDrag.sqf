@@ -23,7 +23,7 @@ private _alive = alive _target;
 private _isPerson = _target isKindOf "CAManBase";
 
 if !(
-    (_alive || _isPerson)
+    simulationEnabled _target && {(_alive || _isPerson)}
     && {_target getVariable [QACEGVAR(dragging,canDrag), false]}
     && {!_isPerson || {isNull objectParent _target}}
 ) exitWith {false};
@@ -38,6 +38,7 @@ if (_isPerson && {
 }) exitWith {false};
 
 // Units need to be unconscious or limping; Units also need to not be in ragdoll if alive, as that causes desync issues
+if (_isPerson && {!isNil "acme_sked_fnc_dragEquipment"} && {!([_unit,_target] call acme_sked_fnc_dragEquipment)}) exitWith {false};
 if (_isPerson) exitWith {
     ((!_alive) && {missionNamespace getVariable [QACEGVAR(dragging,canMoveDead), true]}) ||
     {_alive && {_target getVariable ["ACME_obtunded", false]}} ||

@@ -6,7 +6,19 @@
  */
 params ["_patient", "_litter"];
 if (!local _patient || {isNull _litter}) exitWith {};
-if ((_patient getVariable ["acme_sked_litter", objNull]) isNotEqualTo _litter) exitWith {};
+if ((_patient getVariable ["acme_sked_litter", objNull]) isNotEqualTo _litter) exitWith {
+    // The owner RPC may arrive before either public link. A superseded request must never move the patient.
+    [{
+        params ["_patient","_litter"];
+        local _patient && {!isNull _litter} && {(_patient getVariable ["acme_sked_litter",objNull]) == _litter}
+            && {(_litter getVariable ["acme_sked_patient",objNull]) == _patient}
+    },{_this call acme_sked_fnc_attachLocal;},[_patient,_litter],5] call CBA_fnc_waitUntilAndExecute;
+};
+if (!isNull objectParent _patient || {_patient getVariable ["acme_sked_loading", false]}) exitWith {};
+private _settle = (_patient getVariable ["acme_sked_fallUntil", 0]) - serverTime;
+if (alive _patient && {_settle > 0}) exitWith {
+    [acme_sked_fnc_attachLocal, [_patient,_litter], _settle] call CBA_fnc_waitAndExecute;
+};
 // Lower supported Semi-Fowler first, including its existing carrier custody and collision cleanup.
 if (_patient getVariable ["ACME_headElevated", false]) then {
     ["ACME_headElev_transportDown", [_patient]] call CBA_fnc_localEvent;

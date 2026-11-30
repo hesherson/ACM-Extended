@@ -1,9 +1,9 @@
 /* Requests carry the local actor, followed by the action and its objects. */
-params [["_actor", objNull, [objNull]], ["_action", "", [""]], ["_target", objNull, [objNull]], ["_extra", objNull, [objNull]]];
+params [["_actor", objNull, [objNull]], ["_action", "", [""]], ["_target", objNull, [objNull]], ["_extra", objNull, [objNull]], ["_selectedPatient",objNull,[objNull]]];
 if (isNull _actor || {!(_actor isKindOf "CAManBase")}) exitWith {};
 if (!isServer) exitWith {
     if (!isRemoteExecuted && {local _actor}) then {
-        [_actor, _action, _target, _extra] remoteExecCall ["acme_sked_fnc_request", 2];
+        [_actor, _action, _target, _extra, _selectedPatient] remoteExecCall ["acme_sked_fnc_request", 2];
     };
 };
 if (if (isRemoteExecuted) then {owner _actor != remoteExecutedOwner} else {!local _actor}) exitWith {};
@@ -17,6 +17,28 @@ if (_action == "stow") exitWith {[_actor] call acme_sked_fnc_srvStow;};
 if (_action == "restore") exitWith {[_actor] call acme_sked_fnc_srvRestore;};
 if (!alive _actor || {_actor getVariable ["ACE_isUnconscious", false]} || {!isNull objectParent _actor}) exitWith {};
 
+if (_action == "transfer") exitWith {
+    private _patient = _target getVariable ["acme_sked_patient",objNull];
+    if (!isNull _selectedPatient && {_selectedPatient != _patient}) exitWith {};
+    switch ([_actor,_target,_extra] call acme_sked_fnc_transferKind) do {
+        case "cot";
+        case "litter": {[_actor,_patient,_extra,false,_target] call acme_sked_fnc_srvLoad;};
+        case "rack": {[_actor,_target,_extra,true] call acme_sked_fnc_srvVehicleLitter;};
+        case "seat": {
+            _target setVariable ["acme_transferPendingUntil",serverTime + 3,true];
+            [_patient,"loadLocal",[_patient,_extra,_actor,_target]] call acme_sked_fnc_sendLocal;
+        };
+    };
+};
+if (_action == "talonPickup") exitWith {
+    if (getNumber (configOf _target >> "acmeDragLift") > 0) then {
+        if (isNull (_target getVariable ["acme_drag_by",objNull])) then {
+            [_actor,_target] call acme_sked_fnc_dragSrvBegin;
+        } else {
+            [_actor,_target] call acme_sked_fnc_carrySrvBegin;
+        };
+    };
+};
 if (_action == "dragBegin") exitWith {[_actor, _target] call acme_sked_fnc_dragSrvBegin;};
 if (_action == "carryRear") exitWith {[_actor, _target] call acme_sked_fnc_carrySrvBegin;};
 if (_action == "layOutItem") exitWith {
@@ -94,10 +116,15 @@ if (_action == "strap") exitWith {
         [_actor, _target, _extra] call acme_sked_fnc_srvLoad;
     };
 };
-if (isNull _target || {!(_target isKindOf "ACME_SKED_Wrapped")} || {_actor distance _target > 4}) exitWith {};
+if (isNull _target || {!(_target isKindOf "ACME_SKED_Wrapped") && {!(_action in ["selfGetUp","unstrap"] && {[_target] call acme_sked_fnc_isFieldCot})}} || {_actor distance _target > 4}) exitWith {};
 private _patient = _target getVariable ["acme_sked_patient", objNull];
 if (isNull _patient || {(_patient getVariable ["acme_sked_litter", objNull]) isNotEqualTo _target}) exitWith {};
 switch (_action) do {
+    case "selfGetUp": {
+        if (_patient isEqualTo _actor && {[_actor,_target] call acme_sked_fnc_canUnstrapLitter}) then {
+            [_target,true] call acme_sked_fnc_srvUnstrap;
+        };
+    };
     case "unstrap": {
         if ([_actor, _target] call acme_sked_fnc_canUnstrapLitter) then {[_target] call acme_sked_fnc_srvUnstrap;};
     };

@@ -9,7 +9,8 @@ _patient setVariable [QGVAR(PresetApplied), true, true];
 _preset params ["_id", "_title", "_severity", "_wounds", "_fractures", "_blood", "_airway", "_chest", "_tbi", "_blast", "_cbrn", ["_extra",[]]];
 
 // Reuse native ACM wound, blood and fracture construction on this same unit.
-[_location, _wounds, _fractures, _blood, [0,0], [0,0,0], _patient, _severity >= 3] call FUNC(spawnCustomPatient);
+private _startUnconscious = _severity >= 3 || {_id == "tbi_moderate"};
+[_location, _wounds, _fractures, _blood, [0,0], [0,0,0], _patient, _startUnconscious] call FUNC(spawnCustomPatient);
 // Apply the selected obstruction now; the legacy custom spawner's delayed
 // chest/airway path must not reapply a case after the trainee already treats it.
 if (_airway isNotEqualTo [0,0]) then {
@@ -67,5 +68,8 @@ switch (_extra param [0,""]) do {
         [_patient,_extra select 1] call ACM_infection_fnc_applyInfectionStage;
         [_patient] call ACM_infection_fnc_reconcile;
     };
+};
+if (_id in ["fracture", "simple_ptx", "blast_mild", "burn_partial", "ocular_bilateral"]) then {
+    [_patient] call FUNC(trainingPatientLieDown);
 };
 true

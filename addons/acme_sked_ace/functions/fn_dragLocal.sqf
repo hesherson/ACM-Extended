@@ -18,6 +18,9 @@ if ((_unit getVariable ["acme_drag_target", objNull]) isNotEqualTo _target || {!
 };
 if (!isNil {_unit getVariable "acme_drag_state"}) then {[_unit, false] call acme_sked_fnc_dragStop;};
 
+_target setVariable ["acme_drag_liftLevel",nil];
+_target setVariable ["acme_drag_soloBalanced",false];
+_target setVariable ["acme_drag_lowerToRest",false];
 private _body = _target;
 // A casualty wrapped in the HPMK (or with its chest opened) gets no drag animation at all, from start to release:
 // he stays in the one wrapped pose the shell is made for (ACME_Litter_Side, ACME_fnc_hpmkPose; "we must force the
@@ -43,9 +46,7 @@ private _rope = 0.8;
 private _lift = 0;
 // Its strap is taken up to the rescuer's hip (a SKED, fn_dragStrapAim.sqf)?
 private _strapped = false;
-// A casualty gets a limp pose of his own (tools/build_drag_poses.py): lying still (ACME_Drag_Rest) while he is not
-// pulled, slowly swaying (ACME_Drag_Limp, whose first frame is that pose) while he is (the per-frame part). (The game cannot make a dragged unit a ragdoll: one that hangs on
-// something never becomes one, and a force does nothing to one lying in an animation. Measured 2026-11-18.)
+// A bare casualty has a collar grip. Signed turns and tension select held poses for the loose limbs.
 private _limp = _body isKindOf "CAManBase" && {missionNamespace getVariable ["acme_drag_limp", true]}
     && {isClass (configFile >> "CfgMovesMaleSdr" >> "States" >> "ACME_Drag_Limp")}
     // (not one who is wrapped in an HPMK: he stays in the one pose the shell is made for, dragged too; any other
@@ -53,20 +54,11 @@ private _limp = _body isKindOf "CAManBase" && {missionNamespace getVariable ["ac
     && {!(_body call _wrapped)} && {!(_target call _wrapped)};
 if (_body isKindOf "CAManBase") then {
     if (_limp) then {
-        // lying still first (the loop's first frame): he sways only once he is pulled (the per-frame part)
-        ["ace_common_switchMove", [_body, "ACME_Drag_Rest"]] call CBA_fnc_globalEvent;
-        _unit setVariable ["acme_drag_poseMiss", 0];
-        _unit setVariable ["acme_drag_poseAt", diag_tickTime];
-        _unit setVariable ["acme_drag_sway", false];
-        _unit setVariable ["acme_drag_swayAt", diag_tickTime];
-        _unit setVariable ["acme_drag_fastSince", -1];
-        _unit setVariable ["acme_drag_slowSince", -1];
-        _unit setVariable ["acme_drag_phase", nil];
-        // how long one loop is, in seconds of the animation (moveTime counts those): the config's speed
-        _unit setVariable ["acme_drag_loop", abs getNumber (configFile >> "CfgMovesMaleSdr" >> "States" >> "ACME_Drag_Limp" >> "speed")];
+        ["acme_drag_bodyPose", [_body, _target, "ACME_Drag_Rest"]] call CBA_fnc_globalEvent;
+        _unit setVariable ["acme_drag_bodyPose","ACME_Drag_Rest"];
         // the neck and the middle of the feet in that pose, as the game has them (measured in game; the axes of
         // the animation file are turned half round against the model's)
-        _tow = [-0.07, 0.52, 0];
+        _tow = [-0.07, 0.47, 0];
         _rear = [0.15, -0.99, 0];
     } else {
         _tow = _body selectionPosition ["neck", "Memory"];
@@ -77,7 +69,7 @@ if (_body isKindOf "CAManBase") then {
         };
         _rear = _feet;
     };
-    _rope = 0.7;
+    _rope = 0.95; // Taut horizontal reach from the hand to the casualty's head end.
 } else {
     private _cfg = configOf _body;
     private _named = getText (_cfg >> "acmeDragPoint");
@@ -110,14 +102,16 @@ if (_body isKindOf "CAManBase") then {
         _tow = _mid vectorAdd _end;
         _rear = _mid vectorDiff _end;
     };
-    // A litter that is taken by its handles (the Talon): always by its head end, whichever end the rescuer is
-    // at, and that end is lifted to his hands. A second rescuer can lift the foot end (fn_carryRearLocal.sqf).
+    // The first rescuer takes the nearer pair of handles. A second can lift the opposite end.
     _lift = getNumber (_cfg >> "acmeDragLift");
     if (_lift > 0) then {
         private _handles = (getArray (_cfg >> "acmeLitterHandles")) apply {_body selectionPosition [_x, "Memory"]};
         if (count _handles == 4 && {(_handles findIf {_x isEqualTo [0, 0, 0]}) < 0}) then {
             _tow = ((_handles select 0) vectorAdd (_handles select 1)) vectorMultiply 0.5;
             _rear = ((_handles select 2) vectorAdd (_handles select 3)) vectorMultiply 0.5;
+            if (_body getVariable ["acme_carry_footFirst",false]) then {
+                private _first = _rear; _rear = _tow; _tow = _first;
+            };
         };
         _rope = (getNumber (_cfg >> "acmeDragReach")) max 0.2;
     };
@@ -131,7 +125,11 @@ private _modelAngle = (_forward select 0) atan2 (_forward select 1);
 // (Model centres throughout: an object hangs by its centre, and its points are measured from it.)
 private _startASL = getPosWorld _body;
 private _ground = [_startASL select 0, _startASL select 1, (getPosASL _unit) select 2, _body, _unit, ((_unit distance2D _body) max 0.5) min 3] call acme_sked_fnc_dragGround;
-private _rise = ((_startASL select 2) - _ground) max 0 min 3;
+// The lower edge of the lying head's hit box is 18.6 mm above the model origin.
+if (_lift > 0) then {
+    _ground = ([_startASL,_startASL select 2,_body,_unit] call acme_sked_fnc_dragSupport) select 0;
+};
+private _rise = if (_limp) then {-0.018} else {((_startASL select 2) - _ground) max 0 min 3};
 private _dir = vectorDir _body;
 _dir set [2, 0];
 _dir = vectorNormalized _dir;
@@ -150,20 +148,14 @@ private _axle = _length min 1.0;
 _rearAt = [(_towAt select 0) + ((_rearAt select 0) - (_towAt select 0)) * _axle / _length,
     (_towAt select 1) + ((_rearAt select 1) - (_towAt select 1)) * _axle / _length];
 if (_body isNotEqualTo _target) then {_target setVariable ["acme_drag_clone", _body, true];};
-// A rescuer who takes a SKED by its strap pulls a load: his weapon comes down (he can raise it again).
-if (_strapped && {!weaponLowered _unit} && {currentWeapon _unit != ""}) then {_unit action ["WeaponOnBack", _unit];};
+if (_strapped) then {_body animateSource ["tow_in_hand",1,true];};
 // how far apart two rescuers who carry it belong: its length and a reach at either end
 if (_lift > 0) then {_body setVariable ["acme_carry_span", _length + 2 * _rope, true];};
 
 [_unit, "forceWalk", "acme_drag", true] call ace_common_fnc_statusEffect_set;
 [_unit, "blockSprint", "acme_drag", true] call ace_common_fnc_statusEffect_set;
 if (_unit isEqualTo (call ace_common_fnc_player)) then {["", "Let go"] call ace_interaction_fnc_showMouseHint;};
-private _key = [0xF1, [false, false, false], {
-    private _unit = call ace_common_fnc_player;
-    if (isNil {_unit getVariable "acme_drag_state"}) exitWith {false};
-    [_unit, true] call acme_sked_fnc_dragStop;
-    false
-}, "keydown", "", false, 0] call CBA_fnc_addKeyHandler;
+// The gameplay display owns the entire cancel click, including release.
 
 // How the target hangs on the rescuer, and why there are two ways (measured in game and on a dedicated server,
 // 2026-11-18).
@@ -190,10 +182,14 @@ private _key = [0xF1, [false, false, false], {
 // end when it began to ride (1e9: not measured yet), each as fn_dragLie.sqf would lay it.
 // And last: when the casualty's animation is looked at next; how far its head end and its foot end are lifted (0 to 1).
 // And: the place it was last set at on him, how often that is still to be set again, and when next.
-private _state = [false, -1, 0, false, getDir _unit, -1, 0, 0, 999, 1e9, 1e9, 0, 0, 0, 0, 0, [[0, 0, 0], [0, 1, 0], [0, 0, 1]], 0, 0, 0];
+private _state = [false, -1, 0, false, getDir _unit, -1, 0, 0, 999, 1e9, 1e9, 0, 0, 0, 0, 0, [[0, 0, 0], [0, 1, 0], [0, 0, 1]], 0, 0, 0, 0, 0];
 private _carrier = createVehicle ["ACME_DragCarrier", ASLToAGL getPosASL _unit, [], 0, "CAN_COLLIDE"];
 _carrier setVariable ["acme_drag_carrier", true, true];
 ["acme_drag_carrierMade", [_carrier]] call CBA_fnc_serverEvent;
+if (_body isKindOf "CAManBase" || {_strapped}) then {
+    private _grip = ["acme_drag_grip", [_unit,true,_carrier,_body,_target], "acme_drag_grip_" + netId _carrier] call CBA_fnc_globalEventJIP;
+    [_grip,_carrier] call CBA_fnc_removeGlobalEventJIP;
+};
 private _pfh = [{
     params ["_args", "_handle"];
     _args params ["_unit", "_target", "_body", "_tow", "_rear", "_length", "_modelAngle", "_rope", "_rise", "_towAt", "_rearAt", "_state", "_axle", "_carrier", "_limp", "_lift", "_strapped"];
@@ -202,10 +198,10 @@ private _pfh = [{
         // he began to drag or carry something with ACE: one thing at a time
         || {_unit getVariable ["ace_dragging_isDragging", false]} || {_unit getVariable ["ace_dragging_isCarrying", false]}
         || {(_unit getVariable ["acme_drag_target", objNull]) isNotEqualTo _target}
-        || {isNull _carrier}
+        || {isNull _carrier} || {!(_target isKindOf "CAManBase") && {!simulationEnabled _target}}
         || {(_state select 3) && {(attachedTo _body) isNotEqualTo _carrier || {(attachedTo _carrier) isNotEqualTo _unit}}}
         // a casualty who has come round walks by himself; one who has died is let go (and can be dragged again)
-        || {_body isEqualTo _target && {_body isKindOf "CAManBase"} && {!alive _body || {lifeState _body in ["HEALTHY", "INJURED"]}}}
+        || {_body isEqualTo _target && {_body isKindOf "CAManBase"} && {!alive _body || {!([_body] call acme_sked_fnc_dragCasualtyDown)}}}
         || {(getPosASL _unit) distance2D _towAt > 6}) exitWith {
         [_unit, true] call acme_sked_fnc_dragStop;
     };
@@ -238,92 +234,57 @@ private _pfh = [{
     _state set [6, _turning];
     private _velocity = velocity _unit;
     private _speed = sqrt ((_velocity select 0) ^ 2 + (_velocity select 1) ^ 2);
-    // The strap of a SKED, up to his hip (fn_dragStrapAim.sqf): eight times a second.
-    if (_strapped && {diag_tickTime > (_state select 15)}) then {
-        _state set [15, diag_tickTime + 0.12];
-        [_unit, _body] call acme_sked_fnc_dragStrapAim;
-    };
-    // The limbs of a dragged casualty (B410). He lies still (ACME_Drag_Rest, the loop's first frame) while he is
-    // not pulled, and sways slowly (ACME_Drag_Limp) while the rescuer walks and the casualty rides steadily
-    // behind him:
-    //   start: the rescuer faster than 0.5 m/s for 0.3 s while it rides, and none of the carrier's ride re-sets
-    //       is still to come; the loop starts at its first frame, which is the still pose: no snap.
-    //   stop: slower than 0.15 m/s for 0.5 s; done only as the loop comes round to its first frame (moveTime,
-    //       which counts seconds of the animation, within the last 3 % of the loop's length, or just wrapped),
-    //       so the two meet in the same pose.
-    //   No attachTo of the carrier while he sways: every one threw his animation about a second ahead (game log
-    //   of 2026-11-28: 26 mm in one frame at each ride re-set, and at the first frame of following). So the
-    //   sway waits for the ride re-sets, and the frame that attaches the carrier anew puts him into the still
-    //   pose first (_still, below), whatever the time.
-    // At most one change a second, each one switchMove on every machine (ACE's event, sent from here). Put back
-    // when ACE or the engine took it away: wrong at two looks running, a second apart, then at most every 4 s.
-    // Never on one wrapped in the HPMK (also wrapped during the drag).
-    // At most one change a second, each one switchMove on every machine (ACE's event, sent from here). Put back
-    // when ACE or the engine took it away: wrong at two looks running, a second apart, then at most every 4 s.
-    // Never on one wrapped in the HPMK (also wrapped during the drag).
-    // (called right before every attachTo of the carrier: a swaying casualty is put into the still pose first)
-    private _still = {
-        if (_limp && {_unit getVariable ["acme_drag_sway", false]}) then {
-            _unit setVariable ["acme_drag_sway", false];
-            _unit setVariable ["acme_drag_swayAt", diag_tickTime];
-            _unit setVariable ["acme_drag_poseMiss", 0];
-            // (wrapped meanwhile: ACME_fnc_hpmkPose has him, nothing is set here)
-            if ((_body getVariable ["ACME_hpmk_state", ""]) in ["wrapped", "exposed"]
-                || {(_target getVariable ["ACME_hpmk_state", ""]) in ["wrapped", "exposed"]}) exitWith {};
-            ["ace_common_switchMove", [_body, "ACME_Drag_Rest"]] call CBA_fnc_globalEvent;
+    // Resume the hand pose after a weapon switch or reload. Keep active reload gestures in control.
+    if ((_body isKindOf "CAManBase" || {_strapped}) && {diag_tickTime >= (_state param [24,0])}) then {
+        _state set [24,diag_tickTime + 0.35];
+        private _current = toLowerANSI gestureState _unit;
+        private _want = ["acme_collargrip","acme_dragriflegrip"] select (currentWeapon _unit != "" && {currentWeapon _unit == primaryWeapon _unit});
+        if (_current != _want && {_current in ["","<none>","gestureempty","acme_draggriprelease","acme_collargrip","acme_dragriflegrip"]}) then {
+            ["acme_drag_grip",[_unit,true,_carrier,_body,_target]] call CBA_fnc_globalEvent;
         };
     };
-    if (_limp && {!((_body getVariable ["ACME_hpmk_state", ""]) in ["wrapped", "exposed"])}
-        && {!((_target getVariable ["ACME_hpmk_state", ""]) in ["wrapped", "exposed"])}) then {
-        private _now = diag_tickTime;
-        private _sway = _unit getVariable ["acme_drag_sway", false];
-        private _riding = _state select 0;
-        if (_speed > 0.5 && {_riding}) then {
-            if ((_unit getVariable ["acme_drag_fastSince", -1]) < 0) then {_unit setVariable ["acme_drag_fastSince", _now];};
-        } else {
-            _unit setVariable ["acme_drag_fastSince", -1];
+    // The resting strap is replaced by the webbing running to the drawn fist during this drag.
+
+    private _collar = _limp && {!((_body getVariable ["ACME_hpmk_state", ""]) in ["wrapped", "exposed"])}
+        && {!((_target getVariable ["ACME_hpmk_state", ""]) in ["wrapped", "exposed"])};
+    if (!_collar && {_limp}) then {
+        if (_unit getVariable ["acme_drag_bodyPose", ""] != "") then {
+            _unit setVariable ["acme_drag_bodyPose",""];
+            _state set [0,false];
+            _state set [13,0];
         };
-        if (_speed < 0.15) then {
-            if ((_unit getVariable ["acme_drag_slowSince", -1]) < 0) then {_unit setVariable ["acme_drag_slowSince", _now];};
-        } else {
-            _unit setVariable ["acme_drag_slowSince", -1];
-        };
-        private _fastSince = _unit getVariable ["acme_drag_fastSince", -1];
-        private _slowSince = _unit getVariable ["acme_drag_slowSince", -1];
-        private _free = _now > (_unit getVariable ["acme_drag_swayAt", -100]) + 1;
-        private _anim = toLowerANSI animationState _body;
-        // (how far the loop has played, in seconds of the animation, as this machine plays it)
-        private _phase = moveTime _body;
-        private _last = _unit getVariable ["acme_drag_phase", _phase];
-        _unit setVariable ["acme_drag_phase", _phase];
-        private _to = "";
-        if (_sway) then {
-            if (_free && {_slowSince >= 0 && {_now - _slowSince > 0.5}}
-                && {_anim != "acme_drag_limp" || {_phase >= 0.97 * (_unit getVariable ["acme_drag_loop", 3.2])} || {_phase < _last}}) then {_to = "ACME_Drag_Rest";};
-        } else {
-            if (_free && {_fastSince >= 0} && {_now - _fastSince > 0.3} && {(_state select 17) <= 0}) then {_to = "ACME_Drag_Limp";};
-        };
-        if (_to != "") exitWith {
-            _unit setVariable ["acme_drag_sway", _to == "ACME_Drag_Limp"];
-            _unit setVariable ["acme_drag_swayAt", _now];
-            _unit setVariable ["acme_drag_poseMiss", 0];
-            _state set [12, _now + 1];
-            ["ace_common_switchMove", [_body, _to]] call CBA_fnc_globalEvent;
-        };
-        if (_now > (_state select 12)) then {
-            _state set [12, _now + 1];
-            private _want = ["ACME_Drag_Rest", "ACME_Drag_Limp"] select _sway;
-            if (_anim == _want) exitWith {_unit setVariable ["acme_drag_poseMiss", 0];};
-            private _miss = (_unit getVariable ["acme_drag_poseMiss", 0]) + 1;
-            _unit setVariable ["acme_drag_poseMiss", _miss];
-            if (_miss >= 2 && {_now > (_unit getVariable ["acme_drag_poseAt", -100]) + 4}) then {
-                _unit setVariable ["acme_drag_poseAt", _now];
-                _unit setVariable ["acme_drag_swayAt", _now];
-                ["ace_common_switchMove", [_body, _want]] call CBA_fnc_globalEvent;
+    };
+    if (_collar && {diag_tickTime >= (_state select 12)}) then {
+        // A steady pull holds a pose. A turn lets the feet trail behind the shoulders.
+        private _previous = _unit getVariable ["acme_drag_bodyPose","ACME_Drag_Rest"];
+        private _want = "ACME_Drag_Rest";
+        if (_speed > ([0.18,0.36] select (_previous == _want))) then {
+            private _towYaw = (_velocity select 0) atan2 (_velocity select 1);
+            private _lag = ((_towYaw - (getDirVisual _body + _modelAngle) + 540) mod 360) - 180;
+            _want = "ACME_Drag_Limp";
+            if (abs _lag > ([17,10] select (_previous in ["ACME_Drag_Trail_Left","ACME_Drag_Trail_Right"]))) then {
+                _want = ["ACME_Drag_Trail_Right","ACME_Drag_Trail_Left"] select (_lag > 0);
             };
         };
+        if (_want != _previous || {toLowerANSI animationState _body != toLowerANSI _want}) then {
+            ["acme_drag_bodyPose", [_body, _target, _want]] call CBA_fnc_globalEvent;
+            _unit setVariable ["acme_drag_bodyPose",_want];
+            _state set [12, diag_tickTime + 0.32];
+        } else {_state set [12, diag_tickTime + 0.12];};
     };
 
+    private _leadLevel = _target getVariable ["acme_drag_liftLevel",[0,-1] select (_lift > 0)];
+    if (!isNull _mate && {_target getVariable ["acme_drag_soloBalanced",false]}) then {_target setVariable ["acme_drag_soloBalanced",false];};
+    if (_lift > 0 && {_leadLevel > 0} && {_target getVariable ["acme_drag_soloBalanced",false]}) then {
+        _leadLevel = (_leadLevel - 0.04 * (diag_deltaTime min 0.1)) max 0;
+        if (_leadLevel == 0) then {
+            _leadLevel = -1;
+            _target setVariable ["acme_drag_soloBalanced",false];
+        };
+        _target setVariable ["acme_drag_liftLevel",_leadLevel];
+    };
+    private _adjusting = _lift > 0 || {_leadLevel > 0} || {((_state select 20) max (_state select 21)) > 0};
+    if (_adjusting) then {_state set [0,false]; _state set [1,-1];};
     if (_state select 0 && {_rate > 300}) then {
         // He turned sharply in this very frame (a flick of the mouse: measured, a quarter turn in one frame threw
         // a riding SKED 3.9 m sideways). Riding, it has swung round with him; it follows again at once, from
@@ -389,7 +350,6 @@ private _pfh = [{
         // Talon whose head end had been lifted was still level there three seconds later).
         if ((_state select 17) > 0 && {diag_tickTime > (_state select 18)}) then {
             (_state select 16) params ["_place", "_placeDir", "_placeUp"];
-            call _still;
             _carrier attachTo [_unit, _place];
             _carrier setVectorDirAndUp [_placeDir, _placeUp];
             // How it is turned goes out as an event too, kept for players who join later: the engine does not
@@ -403,7 +363,7 @@ private _pfh = [{
         };
     };
 
-    private _hand = getPosASLVisual _unit;
+    private _hand = if (_collar || {_strapped}) then {_unit modelToWorldVisualWorld (_unit selectionPosition "lefthand")} else {getPosASLVisual _unit};
     private _gap = _hand distance2D _towAt;
     private _hx = (_towAt select 0) - (_rearAt select 0);
     private _hy = (_towAt select 1) - (_rearAt select 1);
@@ -462,18 +422,51 @@ private _pfh = [{
     private _ox = (_towAt select 0) - ((_tow select 0) * cos _angle + (_tow select 1) * sin _angle);
     private _oy = (_towAt select 1) + (_tow select 0) * sin _angle - (_tow select 1) * cos _angle;
     // It lies as a board does on what is under it (fn_dragLie.sqf).
-    ([_towAt, _endAt, _hand, _body, _unit, [0, 0.3] select (_body isKindOf "CAManBase")] call acme_sked_fnc_dragLie) params ["_zFront", "_zRear", "_side"];
-    if (_lift > 0) then {
-        // its head end is in the rescuer's hands; its foot end on the ground, or in the second rescuer's hands
-        // (lifted and lowered over half a second)
-        private _step = diag_deltaTime / 0.5;
-        _state set [13, ((_state select 13) + _step) min 1];
-        _state set [14, if (isNull _mate) then {((_state select 14) - _step) max 0} else {((_state select 14) + _step) min 1}];
-        private _held = (_hand select 2) + _lift;
-        _zFront = _zFront + (_held - _zFront) * (_state select 13);
-        private _heldRear = if (isNull _mate) then {_held} else {((getPosASLVisual _mate) select 2) + _lift};
-        _zRear = _zRear + (_heldRear - _zRear) * (_state select 14);
-        _side = 0;
+    ([_towAt, _endAt, getPosASL _unit, _body, _unit, [0, 0.3] select (_body isKindOf "CAManBase")] call acme_sked_fnc_dragLie) params ["_zFront", "_zRear", "_side"];
+    private _rearLevel = if (isNull _mate) then {0} else {_target getVariable ["acme_carry_liftLevel",0]};
+    if (_lift > 0 || {_adjusting}) then {
+        private _step = (diag_deltaTime min 0.1) * 1.2;
+        // An untouched leading handle uses the original tow angle, with the far runners on the ground.
+        private _frontGoal = if (_leadLevel < 0) then {_lift} else {
+            (((eyePos _unit select 2) - _zFront) max 0) * _leadLevel
+        };
+        private _rearGoal = if (isNull _mate) then {
+            if (_lift <= 0 || {_target getVariable ["acme_drag_soloBalanced",false]}) then {_frontGoal} else {0}
+        } else {(((eyePos _mate select 2) - _zRear) max 0) * _rearLevel};
+        if (_lift > 0 && {_leadLevel > 0} && {isNull _mate} && {_target getVariable ["acme_drag_soloBalanced",false]}) then {
+            _frontGoal = _frontGoal max _lift;
+        };
+        private _frontHeight = _state select 20;
+        private _rearHeight = _state select 21;
+        _frontHeight = _frontHeight + (((_frontGoal - _frontHeight) max -_step) min _step);
+        _rearHeight = _rearHeight + (((_rearGoal - _rearHeight) max -_step) min _step);
+        _state set [20,_frontHeight];
+        _state set [21,_rearHeight];
+        if (_lift > 0) then {
+            private _clear = (_frontHeight min _rearHeight) > 0.055;
+            if (_clear isNotEqualTo (_body getVariable ["acme_drag_clear",false])) then {_body setVariable ["acme_drag_clear",_clear,true];};
+        };
+        _zFront = _zFront + _frontHeight;
+        _zRear = _zRear + _rearHeight;
+        if (_lift > 0 && {_leadLevel >= 0 || {_rearLevel > 0}}) then {_side = 0;};
+    };
+    if (_lift > 0 && {_state select 3}) then {
+        // Keep the bottom on a bed as the rescuers lower their hands. Probe at 10 Hz while carrying.
+        private _support = _state param [22,[]];
+        if (_support isEqualTo [] || {diag_tickTime >= (_state select 23)}) then {
+            private _frontZ = ((_body modelToWorldVisualWorld _tow) select 2) - _rise;
+            private _rearZ = ((_body modelToWorldVisualWorld _rear) select 2) - _rise;
+            _support = [_towAt,_endAt,getPosASL _unit,_body,_unit,0,[_frontZ,_rearZ]] call acme_sked_fnc_dragLie;
+            _state set [22,_support];
+            _state set [23,diag_tickTime + 0.10];
+        };
+        if ((_support select 0) > _zFront || {(_support select 1) > _zRear}) then {_side = _support select 2;};
+        _zFront = _zFront max (_support select 0);
+        _zRear = _zRear max (_support select 1);
+    };
+    if (_lift > 0 && {_leadLevel == 0} && {_rearLevel == 0} && {!isNull _mate || {_target getVariable ["acme_drag_lowerToRest",false]}}
+        && {(_state select 20) < 0.005} && {(_state select 21) < 0.005}) exitWith {
+        [_unit,true] call acme_sked_fnc_dragStop;
     };
     // how far along the line from the trailing end to the pulled end the origin lies
     private _t = (((_ox - (_endAt select 0)) * _hx + (_oy - (_endAt select 1)) * _hy) / _length) max 0 min 1;
@@ -482,16 +475,16 @@ private _pfh = [{
     private _flat = [sin _angle, cos _angle, 0];
     private _dir = vectorNormalized (_flat vectorDiff (_up vectorMultiply (_flat vectorDotProduct _up)));
     private _want = [_ox, _oy, _zRear + (_zFront - _zRear) * _t + _rise];
+    // The hand steers the horizontal pull. The supporting ground sets the body's height and pitch.
     private _place = _unit worldToModelVisual (ASLToAGL _want);
     private _placeDir = _unit vectorWorldToModelVisual _dir;
     private _placeUp = _unit vectorWorldToModelVisual _up;
-    call _still;
     _carrier attachTo [_unit, _place];
     _carrier setVectorDirAndUp [_placeDir, _placeUp];
     _state set [16, [_place, _placeDir, _placeUp]];
     // (while he stands, how it is turned does not reach the other machines by itself: five times a second; a
     // litter whose ends are lifted and lowered, always)
-    if ((_speed < 0.4 || {_lift > 0}) && {diag_tickTime > (_state select 19)}) then {
+    if ((_collar || {_speed < 0.4} || {_lift > 0}) && {diag_tickTime > (_state select 19)}) then {
         _state set [19, diag_tickTime + 0.2];
         ["acme_drag_pose", [_carrier, _placeDir, _placeUp]] call CBA_fnc_remoteEvent;
     };
@@ -514,7 +507,8 @@ private _pfh = [{
 
     // Steady? Walking with the strap taut and the target behind the way he goes, or standing still; and not
     // turning (a rate: a walking unit's direction wanders, so it is not held to one direction).
-    private _steady = isNull _mate && {_lift <= 0 || {(_state select 13) >= 1 && {(_state select 14) <= 0}}} && {_turning < 60} && {if (_speed > 0.4) then {_taut && {abs _swing < 8}} else {_speed < 0.05 && {_turning < 15}}};
+    private _reachTakenUp = !(_body isKindOf "CAManBase") || {_gap >= _rope - 0.06};
+    private _steady = _reachTakenUp && {!_adjusting} && {isNull _mate} && {_lift <= 0 || {abs ((_state select 20) - _lift) < 0.005 && {(_state select 21) <= 0.005}}} && {_turning < 60} && {if (_speed > 0.4) then {_taut && {abs _swing < 8}} else {_speed < 0.05 && {_turning < 15}}};
     _unit setVariable ["acme_drag_dbg", ["following", _turning, abs _swing, _speed, _taut, _lie]];
     if (_steady) then {
         if ((_state select 1) < 0) then {_state set [1, diag_tickTime];};
@@ -532,5 +526,5 @@ private _pfh = [{
     };
 }, 0, [_unit, _target, _body, _tow, _rear, _length, _modelAngle, _rope, _rise, _towAt, _rearAt, _state, _axle, _carrier, _limp, _lift, _strapped]] call CBA_fnc_addPerFrameHandler;
 
-_unit setVariable ["acme_drag_state", [_target, _body, _pfh, _key, _carrier, [_tow, _rear, _rise, _length, _lift]]];
+_unit setVariable ["acme_drag_state", [_target, _body, _pfh, -1, _carrier, [_tow, _rear, _rise, _length, _lift],_state]];
 ["acme_drag_started", [_unit, _target]] call CBA_fnc_localEvent;

@@ -308,7 +308,7 @@ if (_medic isNotEqualTo player || {!_isInZeus}) then {
     };
 };
 
-if (_isInZeus && {getNumber (_config >> "ACME_normalSpeedAnimation") == 0}) then {
+if (_isInZeus && {getNumber (_config >> "ACME_normalSpeedAnimation") == 0} && {getNumber (_config >> "ACME_fixedSoundDuration") == 0}) then {
     _treatmentTime = _treatmentTime * ACEGVAR(medical_treatment,treatmentTimeCoeffZeus);
 };
 

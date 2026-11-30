@@ -52,7 +52,7 @@ def test_server_checks_actor_ownership_and_distance_before_strapping():
         "objectParent _actor": "objNull",
         "_actor distance _target": "_patientDistance",
         "_target distance _extra": "_skedDistance",
-        '[_actor, _action, _target, _extra] remoteExecCall ["acme_sked_fnc_request", 2]': "{}",
+        '[_actor, _action, _target, _extra, _selectedPatient] remoteExecCall ["acme_sked_fnc_request", 2]': "{}",
     }
     for original, fixture in replacements.items():
         assert original in source

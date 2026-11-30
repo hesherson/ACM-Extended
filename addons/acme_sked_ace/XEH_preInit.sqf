@@ -116,3 +116,10 @@
     ["Medical transport diagnostics", "Log transport handoffs to RPT and show the read-only audit in ACE Self Interaction."],
     ["ACME", "SKED"], false, 1
 ] call CBA_fnc_addSetting;
+
+if (hasInterface) then {
+    ["ACME Transport","raiseLoad",["Raise held load","Raise your end of a Talon or a light object."],
+        {[0.1] call acme_sked_fnc_adjustCarryHeight},{false},[201,[false,false,false]],true] call CBA_fnc_addKeybind;
+    ["ACME Transport","lowerLoad",["Lower held load","Lower your end of a Talon or a light object."],
+        {[-0.1] call acme_sked_fnc_adjustCarryHeight},{false},[209,[false,false,false]],true] call CBA_fnc_addKeybind;
+};

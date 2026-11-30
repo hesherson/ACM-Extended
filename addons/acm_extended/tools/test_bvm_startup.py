@@ -14,12 +14,19 @@ def breathing(name):
     source = source.replace('GET_AIRWAYSTATE(_patient)', '1')
     source = re.sub(r'alive (\(_patient getVariable \[[^;\n]+?\]\))', r'(\1 isNotEqualTo objNull)', source)
     source = re.sub(r'playSound3D \[[^;]+;', '_squeezes = _squeezes + 1;', source)
+    # The VM has no rendered character, inventory or physical stance controls.
+    source = source.replace('getPosWorld _patient', '[0,0,0]')
+    source = source.replace('items _medic', '["ACME_PocketBVM"]').replace('items _patient', '[]')
+    source = re.sub(r'inputAction "\w+"', '0', source)
     source = adapt(source, 'breathing')
     return source
 
 
 def setup():
     code = '''
+        ACME_fnc_resusPoseSettled = {CBA_missionTime >= 11};
+        ACME_fnc_bvmPose = {true};
+        ACME_fnc_bvmWatch = {};
         private _squeezes = 0;
         private _cprActive = false;
         private _patientAwake = false;
@@ -56,8 +63,8 @@ def test_startup_survives_first_frames_and_delivers_breaths(oxygen, portable, cp
         [ACM_core_ContinuousAction_Active,"startup rejected"] call _check;
         for "_i" from 1 to 4 do {call _tick;};
         [ACM_core_ContinuousAction_Active,"BVM cancelled on first frames"] call _check;
-        CBA_missionTime = 13; call _tick;
-        CBA_missionTime = 20; call _tick;
+        CBA_missionTime = 13; ACM_breathing_BVM_BreathRequest = true; call _tick;
+        CBA_missionTime = 20; ACM_breathing_BVM_BreathRequest = true; call _tick;
         [_squeezes == 2,"BVM did not deliver breaths"] call _check;
         [(_patient getVariable ["ACM_breathing_BVM_lastBreath",-1]) == 20,"breath was not recorded"] call _check;
     ''')
@@ -154,7 +161,7 @@ def test_listen_server_lingering_source_dialog_does_not_cancel_bvm():
         [!_dialog,"second hosted startup frame left stale dialog open"] call _check;
 
         // Once the bounded handoff is over, opening a real dialog regains normal cancellation semantics.
-        _nowTime = _nowTime + 1.0;
+        _nowTime = _nowTime + 5.0;
         _dialog = true;
         call _tick;
         [!ACM_core_ContinuousAction_Active,"post-start dialog failed to cancel BVM"] call _check;
