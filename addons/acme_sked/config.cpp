@@ -10,7 +10,7 @@ class CfgPatches {
         name = "ACME SKED";
         author = "mavis";
         requiredVersion = 2.0;
-        requiredAddons[] = {"A3_Data_F_AoW_Loadorder"};
+        requiredAddons[] = {"A3_Data_F_AoW_Loadorder", "cba_common"};
         units[] = {"ACME_SKED_Item_Ground", "ACME_SKED_Pack", "ACME_SKED_Rolled", "ACME_SKED_Open", "ACME_SKED_Wrapped"};
         weapons[] = {"ACME_SKED_Item"};
     };
@@ -29,18 +29,20 @@ class CfgEditorSubcategories {
 };
 
 class CfgWeapons {
-    class ItemCore;
-    class InventoryItem_Base_F;
-    class ACME_SKED_Item: ItemCore {
+    class CBA_MiscItem;
+    class CBA_MiscItem_ItemInfo;
+    class ACME_SKED_Item: CBA_MiscItem {
         dlc = "ACM_Extended";
         scope = 2;
+        scopeArsenal = 2;
+        ACE_isMedicalItem = 0;
         author = "mavis";
         displayName = "SKED Rescue Stretcher";
-        descriptionShort = "Roll-up rescue stretcher, 28 in x 8 ft, in its pack. Carried in your inventory, the pack hangs from your right shoulder and leaves your backpack free. Lay it out, strap a casualty in, drag or carry them.";
+        descriptionShort = "Roll-up rescue stretcher, 28 in x 8 ft, in its pack. Carry the packed SKED in your inventory. Lay it out, strap a casualty in, drag or carry them.";
         model = "\acme_sked\sked_pack.p3d";
         picture = "\acme_sked\data\ui\icon_sked_ca.paa";
-        class ItemInfo: InventoryItem_Base_F {
-            mass = 160;
+        class ItemInfo: CBA_MiscItem_ItemInfo {
+            mass = 65;
         };
     };
 };

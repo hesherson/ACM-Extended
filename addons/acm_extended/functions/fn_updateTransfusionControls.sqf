@@ -314,6 +314,9 @@ if (!isNull _ctrlRightList) then {
 private _preparedMode = uiNamespace getVariable ["ACME_preparedListMode", false];
 private _targetPatient = missionNamespace getVariable ["ACM_circulation_TransfusionMenu_Target", objNull];
 private _poleRows = if (_selectingPiggyback || {isNull _targetPatient}) then {[]} else {[ACE_player,_targetPatient,_display] call ACME_fnc_ivStandRows};
+private _returnedBlood = if (_selectingPiggyback) then {[]} else {
+    (ACE_player getVariable ["ACME_usedBags",[]]) select {(_x param [1,""]) in ["Blood","FreshBlood"] && {(_x param [2,0]) > 0}}
+};
 private _preparedSetCountB50 = {(_x param [8, ""]) != "propofol"} count (ACE_player getVariable ["ACME_preparedIVSets", []]);
 private _ctrlSetsBtn = _display displayCtrl 86144;
 if (!isNull _ctrlSetsBtn) then {
@@ -321,7 +324,7 @@ if (!isNull _ctrlSetsBtn) then {
     _ctrlSetsBtn ctrlSetFontHeight _fontH;
     // The rounded frame owns the visible grey fill. Its native button face stays transparent.
     // The label advertises the provider's prepared inventory records.
-    _ctrlSetsBtn ctrlSetText (format ["Prepared IV sets (%1)",_preparedSetCountB50 + count _poleRows]);
+    _ctrlSetsBtn ctrlSetText (format ["Prepared IV sets (%1)",_preparedSetCountB50 + count _poleRows + count _returnedBlood]);
     _ctrlSetsBtn ctrlSetFontHeight (safeZoneH * 0.017);
     _ctrlSetsBtn ctrlSetBackgroundColor [0,0,0,0];
 
@@ -913,6 +916,14 @@ if (!isNull _ctrlSpike) then {
         // with non-empty lbdata, is selected in the overlay list.
         private _setSel = if (!isNull _ctrlSetsList) then { lbCurSel _ctrlSetsList } else { -1 };
         private _setOk = _selectedAccessValid && {(_setSel >= 0)} && {!isNull _ctrlSetsList} && {(_ctrlSetsList lbData _setSel) != ""};
+        if (_setOk && {(_ctrlSetsList lbData _setSel) find "returned:" == 0}) then {
+            private _id = (_ctrlSetsList lbData _setSel) select [9];
+            private _index = _returnedBlood findIf {(_x select 0) == _id};
+            _setOk = _index >= 0 && {
+                private _recipient = [_returnedBlood select _index] call ACME_fnc_usedBloodRecipient;
+                _recipient isEqualTo [] || {(_recipient select 0) == ([_targetPatient] call ACME_fnc_bloodRecipientKey)}
+            };
+        };
         private _take = _setSel >= 0 && {((_ctrlSetsList lbData _setSel) find "pole:active:") == 0};
         if (_take) then {_setOk = true;};
         _ctrlSpike ctrlSetText (if (_take) then {"Take down set"} else {["Hang Set","Add to Piggyback"] select _selectingPiggyback});
@@ -1173,6 +1184,14 @@ if (!isNull _ctrlRightList) then {
             _x params [["_id", ""], ["_type", ""], ["_remVol", 0], ["_accessType", 0], ["_bloodType", -1], ["_origVol", 1000], ["_name", ""]];
             private _expired=[_x,"used","expired"] call ACME_fnc_bloodUseRow;
             private _row = _ctrlRightList lbAdd (format ["%1 %2 mL %3", _name, round _remVol,["[Used]","[SPOILED]"] select _expired]);
+            if (_type in ["Blood","FreshBlood"]) then {
+                private _class = [_type,_origVol,_bloodType] call ACM_circulation_fnc_formatFluidBagName;
+                private _picture = getText (configFile >> "CfgWeapons" >> _class >> "picture");
+                if (_picture == "") then {_picture = getText (configFile >> "CfgWeapons" >> "ACE_bloodIV" >> "picture");};
+                _ctrlRightList lbSetPicture [_row,_picture];
+                private _recipient = [_x] call ACME_fnc_usedBloodRecipient;
+                if (_recipient isNotEqualTo []) then {_ctrlRightList lbSetText [_row,(_ctrlRightList lbText _row) + " | " + (_recipient select 1)];};
+            };
             _ctrlRightList lbSetData [_row, format ["%1|usedbag|USED|%2", _type, _id]];
             _ctrlRightList lbSetColor [_row, if (_selectingPiggyback) then {[0.79,0.73,0.89,1]} else {[1,1,1,1]}];  // Purple identifies an eligible piggyback candidate; ordinary used stock stays neutral.
             private _tooltip=if (_expired) then {"Expired blood. Retained for disposal. Cannot be transfused."} else {format ["Used bag: %1 mL remaining of %2 mL. Hang to re-use.", round _remVol, round _origVol]};
@@ -1196,7 +1215,7 @@ if (!isNull _ctrlSetsList) then {
         private _tied = _x param [5, ""];
         // Bottle infusions have paired custody records but belong exclusively
         // to Prepared Infusions, never the plain prepared-fluid overlay.
-        private _canShow = (_x param [8,""]) != "propofol" && {_tied == "" || {_tied == _tgtNet}};
+        private _canShow = (_x param [8,""]) != "propofol" && {_tied == "" || {_tied == _tgtNet} || {_tied == ([_targetPatient] call ACME_fnc_bloodRecipientKey)}};
         if (_canShow && {_selectingPiggyback}) then {
             private _candidateAction = _x param [2, ""];
             private _candidateType = if ((_candidateAction find "FreshBloodBag_") == 0) then {"FreshBlood"} else {getText (configFile >> "ace_medical_treatment" >> "IV" >> _candidateAction >> "type")};
@@ -1210,6 +1229,18 @@ if (!isNull _ctrlSetsList) then {
             _shown pushBack [_x param [0,""],_label];
         };
     } forEach _sets;
+    {
+        _x params ["_id","_type","_remaining","","_bloodType","_capacity","_name"];
+        private _group = if (_bloodType in [0,1,2,3,4,5,6,7]) then {[_bloodType,1] call ACM_circulation_fnc_convertBloodType} else {"Unknown type"};
+        private _label = format ["%1 (%2) | %3 / %4 mL",_name,_group,round _remaining,_capacity];
+        if ([_x,"used","expired"] call ACME_fnc_bloodUseRow) then {_label = _label + " [SPOILED]";};
+        private _recipient = [_x] call ACME_fnc_usedBloodRecipient;
+        if (_recipient isNotEqualTo []) then {_label = _label + " · " + (_recipient select 1);};
+        private _class = [_type,_capacity,_bloodType] call ACM_circulation_fnc_formatFluidBagName;
+        private _picture = getText (configFile >> "CfgWeapons" >> _class >> "picture");
+        if (_picture == "") then {_picture = getText (configFile >> "CfgWeapons" >> "ACE_bloodIV" >> "picture");};
+        _shown pushBack ["returned:" + _id,_label,false,_picture];
+    } forEach _returnedBlood;
     {_shown pushBack [_x select 0,_x select 1,true];} forEach _poleRows;
     private _wantSig = str _shown;
     // rebuild on a signature change, or when the displayed row count does not match what should show. the row-count
@@ -1227,10 +1258,11 @@ if (!isNull _ctrlSetsList) then {
             _ctrlSetsList lbSetColor [_i, [0.8, 0.8, 0.8, 0.6]];
         } else {
             {
-                _x params ["_sid", "_slabel", ["_pole",false]];
+                _x params ["_sid", "_slabel", ["_pole",false], ["_picture",""]];
                 private _i = _ctrlSetsList lbAdd _slabel;
                 _ctrlSetsList lbSetData [_i, _sid];
                 _ctrlSetsList lbSetTooltip [_i, _slabel];
+                if (_picture != "") then {_ctrlSetsList lbSetPicture [_i,_picture];};
                 if ((_slabel find "[Cooled]") >= 0) then { _ctrlSetsList lbSetColor [_i, [0.45, 0.72, 1, 1]]; };
                 if (_selectingPiggyback) then {_ctrlSetsList lbSetColor [_i,[0.79,0.73,0.89,1]];};
                 if (_pole) then {_ctrlSetsList lbSetColor [_i,[0.38,0.91,0.64,1]];};

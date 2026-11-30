@@ -1267,15 +1267,15 @@
                 <English>Assembling Pocket BVM: opening the canister, letting the bag expand, fitting the mask and reservoir...</English>
             </Key>
             <Key ID="STR_ACM_Breathing_PocketBVM_Desc">
-                <English>Pocket BVM, adult size, assembled: squeeze bag, face mask, O2 inlet with reservoir bag. Takes oxygen from a D cylinder. Single patient use.</English>
-                <French>BVM de poche, taille adulte, assemblé : ballon, masque facial, entrée d'O2 avec ballon réservoir. Se raccorde à l'oxygène d'une bouteille D. Usage unique.</French>
-                <Spanish>Ambú de bolsillo, tamaño adulto, montado: bolsa, mascarilla facial, entrada de O2 con bolsa reservorio. Admite oxígeno de una bombona D. Para un solo paciente.</Spanish>
-                <Polish>Kieszonkowy worek samorozprężalny, rozmiar dla dorosłych, złożony: worek, maska twarzowa, wlot O2 z workiem rezerwuarowym. Przyjmuje tlen z butli D. Do użytku u jednego pacjenta.</Polish>
-                <Portuguese>BVM de bolso, tamanho adulto, montado: bolsa, máscara facial, entrada de O2 com bolsa reservatório. Aceita oxigênio de um cilindro D. Uso em um único paciente.</Portuguese>
-                <Russian>Карманный мешок Амбу, взрослый размер, в сборе: мешок, лицевая маска, вход O2 с резервным мешком. Подключается к кислородному баллону D. Для одного пациента.</Russian>
-                <German>Taschenbeatmungsbeutel, Erwachsenengröße, zusammengesetzt: Beutel, Gesichtsmaske, O2-Anschluss mit Reservoirbeutel. Nimmt Sauerstoff aus einer D-Flasche. Für einen Patienten.</German>
-                <Korean>휴대용 BVM, 성인용, 조립됨: 백, 안면 마스크, 저장백이 달린 산소 유입구. D형 산소통의 산소를 연결할 수 있음. 1인 환자용.</Korean>
-                <Ukrainian>Кишеньковий мішок Амбу, дорослий розмір, зібраний: мішок, лицьова маска, вхід O2 з резервним мішком. Підключається до кисневого балона D. Для одного пацієнта.</Ukrainian>
+                <English>Assembled adult pocket BVM with a face mask, squeeze bag and oxygen reservoir. Stays in your inventory between patients.</English>
+                <French>BVM de poche, taille adulte, assemblé : ballon, masque facial, entrée d'O2 avec ballon réservoir. Se raccorde à l'oxygène d'une bouteille D.</French>
+                <Spanish>Ambú de bolsillo, tamaño adulto, montado: bolsa, mascarilla facial, entrada de O2 con bolsa reservorio. Admite oxígeno de una bombona D.</Spanish>
+                <Polish>Kieszonkowy worek samorozprężalny, rozmiar dla dorosłych, złożony: worek, maska twarzowa, wlot O2 z workiem rezerwuarowym. Przyjmuje tlen z butli D.</Polish>
+                <Portuguese>BVM de bolso, tamanho adulto, montado: bolsa, máscara facial, entrada de O2 com bolsa reservatório. Aceita oxigênio de um cilindro D.</Portuguese>
+                <Russian>Карманный мешок Амбу, взрослый размер, в сборе: мешок, лицевая маска, вход O2 с резервным мешком. Подключается к кислородному баллону D.</Russian>
+                <German>Taschenbeatmungsbeutel, Erwachsenengröße, zusammengesetzt: Beutel, Gesichtsmaske, O2-Anschluss mit Reservoirbeutel. Nimmt Sauerstoff aus einer D-Flasche.</German>
+                <Korean>휴대용 BVM, 성인용, 조립됨: 백, 안면 마스크, 저장백이 달린 산소 유입구. D형 산소통의 산소를 연결할 수 있음.</Korean>
+                <Ukrainian>Кишеньковий мішок Амбу, дорослий розмір, зібраний: мішок, лицьова маска, вхід O2 з резервним мішком. Підключається до кисневого балона D.</Ukrainian>
             </Key>
             <Key ID="STR_ACM_Breathing_PocketBVM_OnGround">
                 <English>Your gear is full: the Pocket BVM is on the ground beside you.</English>
@@ -1292,7 +1292,7 @@
                 <Ukrainian>Кишеньковий мішок Амбу (в упаковці)</Ukrainian>
             </Key>
             <Key ID="STR_ACM_Breathing_PocketBVM_Stored_Desc">
-                <English>Pocket BVM, adult size, sealed in its canister: squeeze bag, face mask, O2 inlet with reservoir bag and O2 tubing. It is opened and put together right before the first breaths are given. Single patient use.</English>
+                <English>Pocket BVM, adult size, sealed in its canister: squeeze bag, face mask, O2 inlet with reservoir bag and O2 tubing. It is opened and put together right before the first breaths are given. The assembled BVM stays in your inventory for the next patient.</English>
             </Key>
             <Key ID="STR_ACM_Breathing_PulseOximeter">
                 <English>Pulse Oximeter</English>

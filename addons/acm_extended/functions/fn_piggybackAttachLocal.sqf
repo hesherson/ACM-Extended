@@ -47,7 +47,7 @@ if (_patient getVariable ["ACME_persistenceFrozen",false] || {_medic getVariable
 private _sameVehicle = !isNull objectParent _medic && {objectParent _medic isEqualTo objectParent _patient};
 if (!alive _medic || {!([_medic] call ace_common_fnc_isAwake)} || {_medic distance _patient > 5 && {!_sameVehicle}}) exitWith {[false,"Provider is unavailable or out of range. The prepared bag was returned."] call _reply};
 if ((_set param [0,""]) != _setId || {(_set param [8,"yset"]) in ["yset","bagOnly"]}
-    || {(_set param [5,""]) != "" && {(_set select 5) != netId _patient}}) exitWith {[false,"That set cannot be used as a piggyback."] call _reply};
+    || {(_set param [5,""]) != "" && {(_set select 5) != netId _patient && {(_set select 5) != ([_patient] call ACME_fnc_bloodRecipientKey)}}}) exitWith {[false,"That set cannot be used as a piggyback."] call _reply};
 if ([_set,"prepared","expired"] call ACME_fnc_bloodUseRow) exitWith {[false,"This spiked blood has expired. The exact prepared bag was returned."] call _reply};
 private _action = _set param [2,""];
 private _actionParts = _action splitString "_";

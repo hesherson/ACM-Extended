@@ -6,6 +6,7 @@ if !(_this isEqualType [] && {count _this in [2,3,4]} && {(_this select 0) isEqu
     && {(_this select 1) isEqualType []}) exitWith {};
 params ["_mode",["_args",[]],["_fromWait",false],["_sourceCertified",false]];
 if !(_fromWait isEqualType true && {_sourceCertified isEqualType true}) exitWith {};
+private _validOwner = {_this >= 2 || {!isMultiplayer && {_this == 0}}};
 private _all=missionNamespace getVariable ["ACME_resourceReturns",createHashMap];
 // Direct server-only bridge for a read-back virtual fridge stock debit. Public
 // event modes exclude this entry; its canonical server record is still checked.
@@ -26,7 +27,7 @@ if (_mode in ["ack","decision"]) exitWith {
     if (([0,1,2,3,4,5,6] findIf {isNil {_args select _x}})>=0) exitWith {};
     _args params ["_provider","_patient","_request","_products","_sender","_nonce","_attempt",["_decision","delivered"]];
     if !(_provider isEqualType objNull && {_patient isEqualType objNull} && {_request isEqualType ""}
-        && {_sender isEqualType 0} && {finite _sender} && {_sender>=2} && {_sender==floor _sender}
+        && {_sender isEqualType 0} && {finite _sender} && {_sender call _validOwner} && {_sender==floor _sender}
         && {_nonce isEqualType ""} && {_attempt isEqualType 0} && {finite _attempt} && {_attempt>=1}
         && {_attempt==floor _attempt} && {_decision isEqualType ""} && {[_products] call ACME_fnc_resourceReturnProductsValid}) exitWith {};
     private _j=_all getOrDefault [_request,[]];
@@ -63,7 +64,7 @@ if (_mode=="sourceProof") exitWith {
     if !(_provider isEqualType objNull && {_patient isEqualType objNull} && {_request isEqualType ""}
         && {[_products] call ACME_fnc_resourceReturnProductsValid}
         && {_certificate isEqualType []} && {count _certificate==2}
-        && {(_certificate select 0) isEqualType 0} && {finite (_certificate select 0)} && {(_certificate select 0)>=2}
+        && {(_certificate select 0) isEqualType 0} && {finite (_certificate select 0)} && {(_certificate select 0) call _validOwner}
         && {(_certificate select 0)==floor (_certificate select 0)} && {(_certificate select 1) isEqualType ""}) exitWith {};
     private _waiting=missionNamespace getVariable ["ACME_resourceReturnWaiters",createHashMap];
     private _hint=_waiting getOrDefault [_request,[]];
@@ -92,7 +93,7 @@ if (_mode=="request") then {
     if !([_products] call ACME_fnc_resourceReturnProductsValid) exitWith {};
     if !(_certificate isEqualType [] && {count _certificate in [0,2]}) exitWith {};
     if (count _certificate==2 && {!((_certificate select 0) isEqualType 0)
-        || {!finite (_certificate select 0)} || {(_certificate select 0)<2}
+        || {!finite (_certificate select 0)} || {!((_certificate select 0) call _validOwner)}
         || {(_certificate select 0)!=floor (_certificate select 0)}
         || {!((_certificate select 1) isEqualType "")} || {(_certificate select 1)==""}}) exitWith {};
     private _sourceProof=if (isNull _patient) then {[]} else {(_patient getVariable ["ACME_resourceReturnFunded",createHashMap]) getOrDefault [_request,[]]};

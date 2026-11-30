@@ -17,6 +17,8 @@ if (_patient getVariable ["ACME_persistenceFrozen",false] || {_medic getVariable
 if (_epoch != ([_patient] call ACME_fnc_clinicalEpoch)) exitWith {[false,"Patient state changed. Reopen the transfusion menu."] call _reply};
 if (isNull _medic || {!alive _medic} || {!([_medic] call ace_common_fnc_isAwake)} || {(_medic distance _patient)>ace_medical_gui_maxDistance}) exitWith {[false,"Provider can no longer hang that used bag."] call _reply};
 if (count _record < 7 || {(_record param [0,""]) != _usedId} || {!(_site in (if (_iv) then {[0,1,2]} else {[0]}))}) exitWith {[false,"Used-bag record is invalid."] call _reply};
+private _recipient = [_record] call ACME_fnc_usedBloodRecipient;
+if (_recipient isNotEqualTo [] && {(_recipient select 0) != ([_patient] call ACME_fnc_bloodRecipientKey)}) exitWith {[false,"This blood belongs to " + (_recipient select 1) + "."] call _reply};
 if ([_record,"used","expired"] call ACME_fnc_bloodUseRow) exitWith {[false,"This blood has expired. It remains in your used-bag inventory for disposal."] call _reply};
 private _hasAccess=if (_iv) then {[_patient,_part,0,_site] call ACM_circulation_fnc_hasIV}else{[_patient,_part,0] call ACM_circulation_fnc_hasIO};
 if (!_hasAccess) exitWith {[false,"That access is no longer available."] call _reply};

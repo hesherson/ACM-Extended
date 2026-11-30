@@ -27,6 +27,9 @@ private _setId = if (_explicitId != "") then {_explicitId} else {if (_row >= 0) 
 if (_setId isEqualTo "") exitWith {
     ["Select a prepared IV set first.", 2.5, ACE_player, 13] call ace_common_fnc_displayTextStructured;
 };
+if ((_setId find "returned:") == 0) exitWith {
+    [_setId select [9],call ACME_fnc_getSelectedIVLineContext] call ACME_fnc_rehangUsedBag;
+};
 if ((_setId find "pole:") == 0) exitWith {
     private _actor = ACE_player;
     private _patient = missionNamespace getVariable ["ACM_circulation_TransfusionMenu_Target",objNull];
@@ -89,7 +92,7 @@ if ((_target getVariable ["ACME_yFlushJobs",createHashMap]) getOrDefault [toLowe
 };
 
 // a set that came off a patient, through remove-to-list, is tied to that patient. untied sets hang on anyone.
-if (_tied != "" && {_tied != (netId _target)}) exitWith {
+if (_tied != "" && {_tied != (netId _target) && {_tied != ([_target] call ACME_fnc_bloodRecipientKey)}}) exitWith {
     ["This set was pulled from a different casualty and cannot be reused here.", 4, ACE_player, 13] call ace_common_fnc_displayTextStructured;
 };
 

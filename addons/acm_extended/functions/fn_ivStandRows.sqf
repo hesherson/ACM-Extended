@@ -25,7 +25,7 @@ private _seen = (_actor getVariable ["ACME_preparedIVSets",[]]) apply {_x select
             _entry params ["_sid","","_token","_label"];
             private _record = missionNamespace getVariable [format ["ACME_inventoryToken_%1",_token],[]];
             private _set = (_record param [2,[]]) param [1,[]];
-            if (_sid in _seen || {_set isEqualTo []} || {(_set param [5,""]) != "" && {(_set select 5) != netId _target}}
+            if (_sid in _seen || {_set isEqualTo []} || {(_set param [5,""]) != "" && {(_set select 5) != netId _target && {(_set select 5) != ([_target] call ACME_fnc_bloodRecipientKey)}}}
                 || {_stand distance _target > (missionNamespace getVariable ["ACME_hang_leash",3])}) exitWith {};
             private _stamp = _entry param [6,_sid];
             _seen pushBack _sid;

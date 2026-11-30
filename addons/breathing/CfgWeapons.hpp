@@ -11,7 +11,7 @@ class CfgWeapons {
         descriptionShort = CSTRING(ChestSeal_Desc);
         ACE_isMedicalItem = 1;
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 0.856;
+            mass = 0.5;
         };
     };
 
@@ -65,7 +65,7 @@ class CfgWeapons {
         displayName = CSTRING(PocketBVM);
         descriptionShort = CSTRING(PocketBVM_Desc);
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 10.1125;
+            mass = 9;
         };
     };
 

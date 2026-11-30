@@ -468,7 +468,9 @@ def test_used_bag_rehang_is_owner_serialized_and_preserves_fresh_blood_id():
     pull_result = src('functions/fn_transfusionPullResult.sqf')
     discard_result = src('functions/fn_discardYTubingResult.sqf')
     owner = src('functions/fn_ownerDispatch.sqf')
-    block = ui.split('if (_fromUsed) exitWith {',1)[1].split('\n};',1)[0]
+    assert 'call ACME_fnc_rehangUsedBag' in ui
+    assert 'call ACME_fnc_rehangUsedBag' in src('functions/fn_hangPreparedSet.sqf')
+    block = src('functions/fn_rehangUsedBag.sqf')
     assert '"rehangUsedBag"' in block and 'ACME_fnc_ivBagsCommit' not in block
     assert '_used deleteAt _ui' in block and 'ACME_usedRehangPending' in block
     assert '!local _patient' in commit and 'ACME_usedRehangReceipts' in commit

@@ -19,10 +19,17 @@ private _ok = true;
 if (!_ok) exitWith {false};
 _seen = createHashMap;
 {
-    if !(_x isEqualType [] && {count _x in [7,8,9,10,11]}) exitWith {_ok = false;};
+    if !(_x isEqualType [] && {count _x in [7,8,9,10,11,12]}) exitWith {_ok = false;};
     private _row = _x;
     if (([0,1,2,3,4,5,6] findIf {isNil {_row select _x}}) >= 0) exitWith {_ok = false;};
-    if (count _row==11 && {!([_row select 10,"validSaved"] call ACME_fnc_bloodUseClock)}) exitWith {_ok=false;};
+    private _bound = count _row == 12;
+        if (_bound && {!(_row select 1 in ["Blood","FreshBlood"]) || {isNil {_row select 11}} || {
+            private _recipient = _row select 11;
+            !(_recipient isEqualType [] && {count _recipient == 2} && {_recipient isEqualTypeAll ""}
+                && {(_recipient select 0) find "recipient:" == 0} && {count (_recipient select 0) <= 280}
+                && {count (_recipient select 1) <= 256})
+        }}) exitWith {_ok = false;};
+    if ((count _row==11 || {_bound && {isNil {_row select 10} || {(_row select 10) isNotEqualTo []}}}) && {!([_row select 10,"validSaved"] call ACME_fnc_bloodUseClock)}) exitWith {_ok=false;};
     if (count _row >= 10 && {isNil {_row select 7} || {isNil {_row select 8}} || {isNil {_row select 9}}
         || {!((_row select 9) in ["bagOnly",""])} || {count _row==10 && {(_row select 9)!="bagOnly"}}
         || {(_row select 1) isNotEqualTo "FreshBlood" && {(_row select 8) isNotEqualTo []}}}) exitWith {_ok = false;};

@@ -46,6 +46,9 @@ if (_idc in [86004,86129]) then {
     ([_patient,_part,_bag] call ACME_fnc_transfusionBagPresentation) params ["_label","_temperatureColor","_lineThermal","_role","_bagFlowing"];
     if (_uid find "yport:" == 0) exitWith {
         _name = _label;
+        if ((_bag select 0) == "ACME_Empty") then {
+            _color = [[1,0.67,0.67,1],[1,0.19,0.16,1]] select ((floor (diag_tickTime / 0.75) mod 2) == 0);
+        };
         _detail = "No bag attached";
         _status = "Select a replacement bag";
         _icon = getText (configFile >> "CfgWeapons" >> "ACME_IVLine" >> "picture");

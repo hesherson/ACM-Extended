@@ -1,6 +1,4 @@
-/*
- * Self action: has the player got a SKED, and are they on foot?
- * Arguments: 0: player. Returns: bool.
- */
-params ["_player"];
-"ACME_SKED_Item" in (items _player) && {isNull objectParent _player}
+params ["_player", ["_item", "ACME_SKED_Item"]];
+alive _player && {local _player} && {isNull objectParent _player}
+    && {!(_player getVariable ["ACE_isUnconscious", false])}
+    && {_item in ["ACME_SKED_Item", "ACME_TestZone_Talon"]} && {_item in items _player}

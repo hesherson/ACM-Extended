@@ -42,13 +42,7 @@ if (hasInterface) then {
         };
     }];
 
-    private _placeTalon = ["ACME_testZonePlaceTalon", "Place folded Talon II", "", {
-        if (alive _player && {isNull objectParent _player} && {"ACME_TestZone_Talon" in items _player}) then {
-            private _litter = ["ACME_Talon_Folded", _player getPos [1.5, getDir _player], getDir _player] call acme_sked_fnc_place;
-            if (!isNull _litter) then {_player removeItem "ACME_TestZone_Talon";};
-        };
-    }, {alive _player && {isNull objectParent _player} && {"ACME_TestZone_Talon" in items _player}}] call ace_interact_menu_fnc_createAction;
-    ["CAManBase", 1, ["ACE_SelfActions", "ACE_Equipment"], _placeTalon, true] call ace_interact_menu_fnc_addActionToClass;
+
 };
 
 

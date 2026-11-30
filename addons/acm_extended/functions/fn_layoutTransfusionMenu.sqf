@@ -430,7 +430,11 @@ private _roundButtons = [86006,86007,86146,86120,86147,86121,86122,86131,86132,8
         private _selectedFrame = (_button getVariable ["ACME_txTabSelected",false])
             || {_button getVariable ["ACME_txRoundHover",false]} || {_button getVariable ["ACME_txRoundFocus",false]};
         private _frameProfiles = if ((ctrlIDC _button) in [86144,86214]) then {["tab","tab_selected"]} else {["button","selected"]};
-        [_frame,ctrlPosition _button,_frameProfiles select _selectedFrame,0.007,ctrlShown _button,_button getVariable ["ACME_txSkinTint",[1,1,1,1]]] call ACME_fnc_transfusionRoundedFrame;
+        private _tint = _button getVariable ["ACME_txSkinTint",[1,1,1,1]];
+        if (ctrlIDC _button == 86142 && {ctrlEnabled _button} && {ctrlText _button == "Build Y Tubing"}) then {
+            _tint = [[0.55,1,0.62,1],[0.18,1,0.29,1]] select ((floor (diag_tickTime / 0.75) mod 2) == 0);
+        };
+        [_frame,ctrlPosition _button,_frameProfiles select _selectedFrame,0.007,ctrlShown _button,_tint] call ACME_fnc_transfusionRoundedFrame;
         private _enabled = ctrlEnabled _button;
         if ((_frame getVariable ["ACME_txButtonEnabled",-1]) isNotEqualTo _enabled) then {
             _frame setVariable ["ACME_txButtonEnabled",_enabled];

@@ -41,11 +41,32 @@ if (_action == "talonPickup") exitWith {
 };
 if (_action == "dragBegin") exitWith {[_actor, _target] call acme_sked_fnc_dragSrvBegin;};
 if (_action == "carryRear") exitWith {[_actor, _target] call acme_sked_fnc_carrySrvBegin;};
-if (_action == "layOutItem") exitWith {
-    if ("ACME_SKED_Item" in items _actor) then {
-        private _open = ["ACME_SKED_Open", _actor getRelPos [1.7, 0], getDir _actor] call acme_sked_fnc_place;
-        if (!isNull _open) then {_actor removeItem "ACME_SKED_Item";};
+if (_action in ["ACME_SKED_Item","ACME_TestZone_Talon","ACME_HPMK","deployGroundSked","deployGroundTalon"]) exitWith {
+    private _item = switch (_action) do {
+        case "deployGroundSked": {"ACME_SKED_Item"};
+        case "deployGroundTalon": {"ACME_TestZone_Talon"};
+        default {_action};
     };
+    if (isNull _target || {_actor distance _target > 3.5} || {!isNull objectParent _target}
+        || {!(_target isKindOf "GroundWeaponHolder" || {_target isKindOf "WeaponHolderSimulated"} || {_target isKindOf "Item_Base_F"})}
+        || {!(_item in itemCargo _target)}) exitWith {};
+    if (_item == _action) exitWith {[_actor,_target,_item,true] call acme_sked_fnc_storeInventoryLitter;};
+
+    private _talon = _action == "deployGroundTalon";
+    private _pos = getPosASL _target;
+    ([_pos, (_pos select 2) + 0.15, _target, _actor] call acme_sked_fnc_dragSupport) params ["_height", "_up"];
+    _pos set [2, _height];
+    private _class = ["ACME_SKED_Open", "ACME_Talon_Folded"] select _talon;
+    private _litter = [_class, ASLToATL _pos, getDir _actor, _up] call acme_sked_fnc_place;
+    if (isNull _litter) exitWith {};
+    private _stock = {_x == _item} count itemCargo _target;
+    _target addItemCargoGlobal [_item, -1];
+    if (({_x == _item} count itemCargo _target) != _stock - 1) exitWith {deleteVehicle _litter;};
+    if (_talon) then {[_actor, _litter, false] call acme_sked_fnc_talonTransition;};
+};
+if (_action == "adoptPlacedLitter") exitWith {
+    if (typeOf _target in ["ACME_SKED_Open", "ACME_Talon_Folded"] && {owner _target == owner _actor}
+        && {_actor distance _target < 4} && {isNull attachedTo _target}) then {_target setOwner 2;};
 };
 if (_action in ["foldTalon", "deployTalon"]) exitWith {
     if (isNull _target || {_actor distance _target > 3.5}
@@ -64,20 +85,19 @@ if (_action in ["layOut", "pickUp", "rollUp"]) exitWith {
         || {!([_actor, _target] call acme_sked_fnc_canHandleEmpty)}) exitWith {};
     if (_action == "rollUp") then {
         if ((typeOf _target) != "ACME_SKED_Open") exitWith {};
-        if (_actor canAdd "ACME_SKED_Item") exitWith {
-            _actor addItem "ACME_SKED_Item";
-            deleteVehicle _target;
-        };
+        if ([_actor, _target, "ACME_SKED_Item"] call acme_sked_fnc_storeInventoryLitter) exitWith {};
         private _rolled = ["ACME_SKED_Rolled", getPosATL _target, (getDir _target) + 90] call acme_sked_fnc_place;
         if (!isNull _rolled) then {deleteVehicle _target;};
     } else {
-        if !(_target isKindOf "ACME_SKED_Pack") exitWith {};
         if (_action == "pickUp") exitWith {
-            if (_actor canAdd "ACME_SKED_Item") then {
-                _actor addItem "ACME_SKED_Item";
-                deleteVehicle _target;
+            if (typeOf _target == "ACME_Talon_Folded") exitWith {
+                [_actor, _target, "ACME_TestZone_Talon"] call acme_sked_fnc_storeInventoryLitter;
+            };
+            if (_target isKindOf "ACME_SKED_Pack") then {
+                [_actor, _target, "ACME_SKED_Item"] call acme_sked_fnc_storeInventoryLitter;
             };
         };
+        if !(_target isKindOf "ACME_SKED_Pack") exitWith {};
         private _open = ["ACME_SKED_Open", getPosATL _target, getDir _actor] call acme_sked_fnc_place;
         if (!isNull _open) then {deleteVehicle _target;};
     };

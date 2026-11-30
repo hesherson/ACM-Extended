@@ -12,7 +12,7 @@ class CfgPatches {
         requiredAddons[] = {"acme_sked", "acme_talon", "cba_main", "ace_common", "ace_interact_menu", "ace_interaction", "ace_dragging", "ace_medical_treatment", "A3_Structures_F_Mil_Helipads"};
         skipWhenMissingDependencies = 1;
         units[] = {"ACME_Talon_Open", "ACME_Talon_Folded"};
-        weapons[] = {"ACME_DragStraps"};
+        weapons[] = {"ACME_DragStraps", "ACME_TestZone_Talon"};
     };
 };
 
@@ -89,6 +89,8 @@ class CfgFunctions {
             class hpmkSwap {};
             class layOut {};
             class layOutItem {};
+            class deployInventoryLitter {};
+            class storeInventoryLitter {};
             class letGo {};
             class lift {};
             class loadLocal {};
@@ -109,7 +111,6 @@ class CfgFunctions {
             class rollUp {};
             class selPos {};
             class setDown {};
-            class slungUpdate {};
             class slideCan {};
             class slideLocal {};
             class srvDragOff {};
@@ -206,6 +207,17 @@ class CfgMovesMaleSdr: CfgMovesBasic {
 class CfgWeapons {
     class ACE_ItemCore;
     class CBA_MiscItem_ItemInfo;
+    class ACME_TestZone_Talon: ACE_ItemCore {
+        scope = 2;
+        scopeArsenal = 2;
+        ACE_isMedicalItem = 0;
+        author = "mavis";
+        displayName = "Talon II (folded)";
+        descriptionShort = "Use Equipment in the self-interaction menu to place the folded litter.";
+        model = "\acme_talon\talon_folded.p3d";
+        picture = "\acme_sked\data\ui\icon_sked_ca.paa";
+        class ItemInfo: CBA_MiscItem_ItemInfo {mass = 85;};
+    };
     class ACME_DragStraps: ACE_ItemCore {
         scope = 2;
         scopeArsenal = 2;
@@ -480,6 +492,11 @@ class CfgVehicles {
                 statement = "[_player, true] call acme_sked_fnc_carryRearStop";
             };
             class ACE_Equipment {
+                class acme_talon_placeFolded {
+                    displayName = "Place folded Talon II";
+                    condition = "[_player, 'ACME_TestZone_Talon'] call acme_sked_fnc_canLayOutItem";
+                    statement = "[_player, 'ACME_TestZone_Talon'] call acme_sked_fnc_layOutItem";
+                };
                 class acme_sked_layOutItem {
                     displayName = "Lay out SKED";
                     icon = "\acme_sked\data\ui\icon_sked_ca.paa";

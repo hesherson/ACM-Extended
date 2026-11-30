@@ -47,6 +47,26 @@ def fixture():
     return code
 
 
+@pytest.mark.parametrize("multiplayer", [False, True])
+def test_machine_zero_returns_blood_only_in_single_player(multiplayer):
+    execute(fixture().replace('isMultiplayer', str(multiplayer).lower()) + r'''
+        _ownerNum=0; _machineOwner=0;
+        missionNamespace setVariable ["ACME_syringeDeliveryMachines",createHashMapFromArray [["0","nonce-A"]]];
+        _certificate=[0,"nonce-A"];
+        _products=[["used",["partial","Blood",157.5,1,2,250,"Blood",-1]]];
+        _args=[_provider,_patient,_request,_products,_certificate];
+        call _fundReturn;
+        ["request",_args] call ACME_fnc_resourceReturnBroker;
+    ''' + (r'''
+        [count _packets==0,"owner zero admitted in multiplayer"] call _check;
+    ''' if multiplayer else r'''
+        [count _packets==1,"single-player blood return was never dispatched"] call _check;
+        (_packets select 0) call ACME_fnc_resourceReturnReceive;call _flushReturns;
+        [(_provider getVariable ["ACME_usedBags",[]]) isEqualTo [(_products select 0) select 1],"returned partial blood differs"] call _check;
+        [((call _returnJournal) select 4)=="delivered","single-player return acknowledgement rejected"] call _check;
+    '''))
+
+
 def test_funded_used_product_does_not_depend_on_private_ui_context_and_replays_once():
     execute(fixture()+r'''
         call _fundReturn;["request",_args] call ACME_fnc_resourceReturnBroker;

@@ -89,7 +89,7 @@ def adapt(s, component='core'):
         'currentWeapon _medic': '""',
         'closeDialog 0;': '_dialog = false;', 'hasInterface': 'true', 'isServer': 'true',
         'findDisplay 46': 'objNull', 'displayNull': 'objNull', 'controlNull': 'objNull',
-        'netId _patient': '"casualty"', 'clientOwner': '7',
+        'name _patient': '"Test Patient"', 'netId _patient': '"casualty"', 'clientOwner': '7',
         'toLowerANSI': 'toLower', 'diag_tickTime': '_nowTime', 'vest _p': '""',
         'addMissionEventHandler ["HandleDisconnect",': '_disconnect = (["HandleDisconnect",',
     }.items():
@@ -210,7 +210,7 @@ PREAMBLE += "\nACME_fnc_yBagReplaceEmpty={" + adapt(read("yBagReplaceEmpty")) + 
 
 
 PREAMBLE += "\nACME_fnc_bloodSpoiledClass={" + adapt(read("bloodSpoiledClass")) + "};"
-for _blood_dependency in ("clinicalClock", "bloodTiming", "bloodWarmLimit", "bloodUseClock", "bloodUseRow", "bloodUseSeed"):
+for _blood_dependency in ("clinicalClock", "bloodTiming", "bloodWarmLimit", "bloodUseClock", "bloodUseRow", "bloodUseSeed", "bloodRecipientKey", "usedBloodRecipient"):
     _blood_source = adapt(read(_blood_dependency)).replace('serverTime','_nowTime')
     # VM has no finite command; its fixture scalars are ordinary finite values.
     _blood_source = re.sub(r'\bfinite (_\w+)', r'(\1 isEqualType 0)', _blood_source)

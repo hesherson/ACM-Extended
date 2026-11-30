@@ -2764,6 +2764,7 @@ class CfgFunctions {
             class transfusionPullBag {};
             class transfusionPullCommit {};
             class transfusionPullResult {};
+            class rehangUsedBag {};
             class rehangUsedBagCommit {};
             class rehangUsedBagResult {};
             class yRefillCommit {};
@@ -3012,6 +3013,8 @@ class CfgFunctions {
             class bloodSpoiledClass {};
             class bloodUseClock {};
             class bloodUseRow {};
+            class bloodRecipientKey {};
+            class usedBloodRecipient {};
             class bloodUseSeed {};
             class coolerBagVolume {};
             class coolerBoxReconcile {};

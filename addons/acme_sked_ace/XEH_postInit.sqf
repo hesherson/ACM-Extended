@@ -26,6 +26,49 @@
 // so that condition kept the whole ACE menu shut for him, "let go" included. A rescuer on a handle who starts an
 // ACE drag or carry lets go of the handle instead: fn_bearerLocal.sqf.)
 
+// Packed items placed in Eden and items dropped from gear are inventory holders.
+if (hasInterface) then {
+    private _addPickup = {
+        params ["_holder"];
+        if (_holder getVariable ["acme_sked_pickupActions",false]) exitWith {};
+        _holder setVariable ["acme_sked_pickupActions",true];
+        {
+            private _name = getText (configFile >> "CfgWeapons" >> _x >> "displayName");
+            _holder addAction [format ["Pick up %1",_name], {
+                params ["_holder","_actor","","_item"];
+                if !(_actor canAdd _item) exitWith {["No room in your inventory."] call ace_common_fnc_displayTextStructured;};
+                [_actor,_item,_holder] call acme_sked_fnc_request;
+            },_x,2,true,true,"",format ["'%1' in itemCargo _target",_x],2.5];
+        } forEach ["ACME_SKED_Item","ACME_TestZone_Talon","ACME_HPMK"];
+        {
+            _x params ["_request","_label","_item"];
+            private _action = [_request, _label, "", {
+                params ["_target", "_player", "_params"];
+                _params params ["_item", "_request"];
+                if (_request == "deployGroundTalon") exitWith {
+                    [_player, _request, _target] call acme_sked_fnc_request;
+                };
+                [6, [_target, _player, _item, _request], {
+                    (_this select 0) params ["_target","_player","_item","_request"];
+                    [_player, _request, _target] call acme_sked_fnc_request;
+                }, {}, "Laying out SKED...", {
+                    (_this select 0) params ["_target","_player","_item"];
+                    !isNull _target && {_player distance _target <= 3} && {_item in itemCargo _target}
+                }] call ace_common_fnc_progressBar;
+            }, {
+                params ["_target", "_player", "_params"];
+                isNull objectParent _player && {_player distance _target <= 3} && {(_params select 0) in itemCargo _target}
+            }, {}, [_item, _request], [0,0,0], 3] call ace_interact_menu_fnc_createAction;
+            [_holder, 0, ["ACE_MainActions"], _action] call ace_interact_menu_fnc_addActionToObject;
+        } forEach [
+            ["deployGroundSked", "Lay out SKED", "ACME_SKED_Item"],
+            ["deployGroundTalon", "Deploy Talon II", "ACME_TestZone_Talon"]
+        ];
+    };
+    {[_x,"InitPost",_addPickup,true,[],true] call CBA_fnc_addClassEventHandler;}
+        forEach ["GroundWeaponHolder","WeaponHolderSimulated","Item_Base_F"];
+};
+
 // The server owns the litter state: who is strapped in, who holds which handle, lifted or not.
 if (isServer) then {
     // The server's copy of what an undressed casualty wore (fn_gearHide.sqf), by the casualty's network id.
@@ -363,11 +406,6 @@ if (hasInterface) then {
             };
         } forEach (allDeadMen + allUnits);
     }, [], 2] call CBA_fnc_waitAndExecute;
-};
-
-// The carry bag, slung on whoever has a SKED in their inventory: kept up to date on this machine.
-if (hasInterface) then {
-    [{call acme_sked_fnc_slungUpdate}, 1, []] call CBA_fnc_addPerFrameHandler;
 };
 
 if (isServer && {(missionNamespace getVariable ["acme_sked_debug", false]) || (!isNil "ACME_fnc_debugEnabled" && {call ACME_fnc_debugEnabled})}) then {diag_log "[ACME] SKED assets and ACE transport actions registered";};

@@ -43,6 +43,7 @@ class ACEGVAR(medical_treatment,actions) {
         ACM_menuIcon = "ACME_Stethoscope";
     };
     class UseBVM: UseStethoscope {
+        consumeItem = 0;
         displayName = CSTRING(UseBVM);
         icon = "";
         allowedSelections[] = {"Head"};

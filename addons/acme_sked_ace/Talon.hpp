@@ -134,6 +134,11 @@
                     condition = "[_player, _target] call acme_sked_fnc_dragCan";
                     statement = "[_player, _target] call acme_sked_fnc_dragStart";
                 };
+                class acme_talon_pack {
+                    displayName = "Pick up folded Talon II";
+                    condition = "[_player, _target] call acme_sked_fnc_canHandleEmpty";
+                    statement = "[_player, _target] call acme_sked_fnc_pickUp";
+                };
                 class acme_talon_unfold {
                     displayName = "Deploy Talon II";
                     condition = "[_player, _target] call acme_sked_fnc_canHandleEmpty";

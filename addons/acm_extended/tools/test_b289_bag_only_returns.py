@@ -35,7 +35,7 @@ def function(name):
         "local _patient": "true", "local _p": "true",
         "alive _medic": "_alive", "alive _patient": "_patientAlive",
         "owner _provider": "7", "owner _recipient": "7",
-        "netId _medic": '"medic"', "netId _patient": '"patient"',
+        "name _patient": '"Test Patient"', "netId _medic": '"medic"', "netId _patient": '"patient"',
         "_medic distance _patient": "_distance", "_medic distance _p": "_distance",
         'isClass (configFile >> "CfgWeapons" >> _class)': '(_class != "Invalid")',
         'isClass (configFile >> "CfgWeapons" >> _value)': '(_value != "Invalid")',

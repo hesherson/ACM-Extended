@@ -10,7 +10,7 @@ from test_historical_medication_rows import iteration_scopes
 
 
 def function(name):
-    s=read(name).replace('canSuspend','false')
+    s=read(name).replace('canSuspend','false').replace('name _patient', '"Test Patient"')
     s=re.sub(r'\bfinite (_\w+|\([^()]*\))',r'(\1 call _resourceFinite)',s)
     s=s.replace('local _provider','_resourceLocal').replace('local _patient','true')
     s=s.replace('uniformItems _provider','_resourceUnitItems').replace('vestItems _provider','[]').replace('backpackItems _provider','[]')

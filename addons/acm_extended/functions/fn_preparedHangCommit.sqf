@@ -80,7 +80,7 @@ private _portableFresh = _rec param [11,[]];
 if (_portableFresh isNotEqualTo [] && {([0,_portableFresh] call ACME_fnc_freshBloodResolve) isEqualTo []}) exitWith {
     [false,"Donor blood data is unavailable. Restore its saved metadata before hanging this set."] call _finish;
 };
-if (_tied != "" && {_tied != netId _patient}) exitWith {[false, "This set is tied to a different casualty."] call _finish;};
+if (_tied != "" && {_tied != netId _patient && {_tied != ([_patient] call ACME_fnc_bloodRecipientKey)}}) exitWith {[false, "This set is tied to a different casualty."] call _finish;};
 
 // Re-resolve treatment actions on the owner so a stale UI row cannot force an obsolete action string.
 private _fa = missionNamespace getVariable ["ACM_circulation_Fluids_Array", []];

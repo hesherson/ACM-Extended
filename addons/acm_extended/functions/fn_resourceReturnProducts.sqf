@@ -25,7 +25,8 @@ private _ok = true;
     private _useClock=[_bag,"native","get"] call ACME_fnc_bloodUseRow;
     private _timedBlood=_type in ["Blood","FreshBlood"] && {_useClock isNotEqualTo []};
     private _returned = if (_mode == "remove") then {[_remaining] call ACM_circulation_fnc_getReturnVolume} else {_remaining};
-    if (_timedBlood) then {_returned=_remaining;};
+    private _administeredBlood = _type in ["Blood","FreshBlood"];
+    if (_administeredBlood) then {_returned=_remaining;};
     if (_mode == "remove" && {_type == "FBTK"}) then {
         private _tol = missionNamespace getVariable ["ACME_fbtk_fullToleranceMl",1];
         if (!(_tol isEqualType 0) || {!finite _tol}) then {_tol = 1;};
@@ -47,7 +48,7 @@ private _ok = true;
         _type = "FreshBlood";
     };
     if (_returned > 0 && {_type != "FBTK"}) then {
-        if (_mode != "remove" || {_type == "FreshBlood"} || {_timedBlood}) then {
+        if (_mode != "remove" || {_type == "FreshBlood"} || {_administeredBlood}) then {
             private _id = format ["used_%1:%2:%3",_mode,_request,_forEachIndex];
             private _name = switch (_type) do {
                 case "ACME_SalineY": {"Saline"}; case "PlasmaLyte": {"Plasma-Lyte A"};
@@ -60,6 +61,10 @@ private _ok = true;
                 _row pushBack "bagOnly";
             };
             if (_timedBlood) then {_row=[_row,"used","set",0,_useClock] call ACME_fnc_bloodUseRow;};
+            if (_administeredBlood) then {
+                while {count _row < 11} do {_row pushBack ([[], "", []] select (count _row - 8));};
+                _row pushBack [[_patient,_request] call ACME_fnc_bloodRecipientKey, name _patient];
+            };
             _products pushBack ["used",_row];
         } else {
             private _class = [_type,_returned,_blood] call ACM_circulation_fnc_formatFluidBagName;

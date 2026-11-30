@@ -30,7 +30,7 @@ def test_current_contract():
         ('fn_transfusionPullBag.sqf','transfusionPull','transfusionPullCommit'),
         ('fn_hangPreparedSet.sqf','preparedHang','preparedHangCommit'),
         ('fn_transfusionSpikeOrAdd.sqf','yRefill','yRefillCommit'),
-        ('fn_transfusionSpikeOrAdd.sqf','rehangUsedBag','rehangUsedBagCommit'),
+        ('fn_rehangUsedBag.sqf','rehangUsedBag','rehangUsedBagCommit'),
         ('fn_updateTransfusionControls.sqf','yEnsureSlots','yEnsureSlots')]:
         assert_owner_route(request,operation,handler,'ivBagsCommit',ROOT)
     print("fork phase 40 IV-bag authoritative writer checks: PASS")

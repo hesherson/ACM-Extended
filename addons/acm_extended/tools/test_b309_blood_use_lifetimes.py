@@ -15,7 +15,7 @@ PRESET='missionNamespace setVariable ["ACME_clinicalTiming",[1,true,true,true]];
 @pytest.mark.parametrize('kind,row',[
     ('native','["Blood",350,1,0,true,0,500,-1,"bag",500,[],"bagOnly","foreign"]'),
     ('used','["used","Blood",350,1,0,500,"Blood",-1]'),
-    ('prepared','["set","ACM_BloodBag_ON_500","BloodBag_ON_500","","","","Blood",false,"blood"]'),
+    ('prepared','["set","ACME_BloodBag_ON_500","BloodBag_ON_500","","","","Blood",false,"blood"]'),
 ])
 def test_live_clock_does_not_restart_on_repeat_or_paused_save_restore(kind,row):
     execute(PRESET+f'private _row={row};private _kind="{kind}";'+'''
@@ -113,7 +113,7 @@ def test_return_keeps_exact_volume_and_clock_in_used_inventory(mode):
 @pytest.mark.parametrize('kind,row',[
     ('native','["Blood",123.5,1,0,true,0,500,-1,"uid"]'),
     ('used','["used","Blood",123.5,1,0,500,"Blood",-1]'),
-    ('prepared','["set","ACM_BloodBag_ON_500","BloodBag_ON_500","","","","Blood",false,"blood"]'),
+    ('prepared','["set","ACME_BloodBag_ON_500","BloodBag_ON_500","","","","Blood",false,"blood"]'),
 ])
 def test_spoilage_is_permanent_after_policy_change_and_restart(kind,row):
     execute(PRESET+f'private _kind="{kind}";private _row={row};'+'''
@@ -130,9 +130,9 @@ def test_spoilage_is_permanent_after_policy_change_and_restart(kind,row):
 def test_prepared_owner_inherits_clock_and_rejects_expiry_after_network_delay():
     execute(attach_setup()+PRESET+'''
       _fixtureType="Blood";CBA_missionTime=0;
-      ACM_circulation_Fluids_Array pushBack "ACM_BloodBag_ON_500";ACM_circulation_Fluids_Array_Data pushBack "BloodBag_ON_500";
-      _medic setVariable ["fixtureStock",["ACM_BloodBag_ON_500"]];
-      ["ACM_BloodBag_ON_500","BloodBag_ON_500","ivhub-one"] call ACME_fnc_attachBagToLine;
+      ACM_circulation_Fluids_Array pushBack "ACME_BloodBag_ON_500";ACM_circulation_Fluids_Array_Data pushBack "BloodBag_ON_500";
+      _medic setVariable ["fixtureStock",["ACME_BloodBag_ON_500"]];
+      ["ACME_BloodBag_ON_500","BloodBag_ON_500","ivhub-one"] call ACME_fnc_attachBagToLine;
       call _flush;
       CBA_missionTime=1200;call _complete;
       private _bag=(call _bags) select 0;
@@ -141,9 +141,9 @@ def test_prepared_owner_inherits_clock_and_rejects_expiry_after_network_delay():
     ''')
     execute(attach_setup()+PRESET+'''
       _fixtureType="Blood";CBA_missionTime=0;
-      ACM_circulation_Fluids_Array pushBack "ACM_BloodBag_ON_500";ACM_circulation_Fluids_Array_Data pushBack "BloodBag_ON_500";
-      _medic setVariable ["fixtureStock",["ACM_BloodBag_ON_500"]];
-      ["ACM_BloodBag_ON_500","BloodBag_ON_500","ivhub-one"] call ACME_fnc_attachBagToLine;
+      ACM_circulation_Fluids_Array pushBack "ACME_BloodBag_ON_500";ACM_circulation_Fluids_Array_Data pushBack "BloodBag_ON_500";
+      _medic setVariable ["fixtureStock",["ACME_BloodBag_ON_500"]];
+      ["ACME_BloodBag_ON_500","BloodBag_ON_500","ivhub-one"] call ACME_fnc_attachBagToLine;
       call _flush;call _runUntil;call _flush;
       CBA_missionTime=14400;call _deliverOwner;call _deliverResult;call _flush;
       [_factoryCalls==0 && {count (_medic getVariable ["ACME_preparedIVSets",[]])==1},"delayed expired hang created blood or lost its source"] call _check;
@@ -220,11 +220,11 @@ def test_empty_y_placeholder_does_not_inherit_a_spoiled_blood_caption():
 def test_spiking_preserves_exposure_from_the_actual_selected_inventory(source,mode):
     execute(attach_setup()+PRESET+f'''
       _fixtureType="Blood";CBA_missionTime=0;
-      ACM_circulation_Fluids_Array pushBack "ACM_BloodBag_ON_500";ACM_circulation_Fluids_Array_Data pushBack "BloodBag_ON_500";
-      {source} setVariable ["fixtureStock",["ACM_BloodBag_ON_500"]];
-      {source} setVariable ["ACME_bloodExposure",[[["ACM_BloodBag_ON_500",500,10000]],_nowTime]];
+      ACM_circulation_Fluids_Array pushBack "ACME_BloodBag_ON_500";ACM_circulation_Fluids_Array_Data pushBack "BloodBag_ON_500";
+      {source} setVariable ["fixtureStock",["ACME_BloodBag_ON_500"]];
+      {source} setVariable ["ACME_bloodExposure",[[["ACME_BloodBag_ON_500",500,10000]],_nowTime]];
       missionNamespace setVariable ["ACM_circulation_TransfusionMenu_Selected_Inventory",{mode}];
-      [["ACM_BloodBag_ON_500","BloodBag_ON_500","ivhub-one"] call ACME_fnc_attachBagToLine,"source attach did not begin"] call _check;
+      [["ACME_BloodBag_ON_500","BloodBag_ON_500","ivhub-one"] call ACME_fnc_attachBagToLine,"source attach did not begin"] call _check;
       call _complete;
       private _bag=(call _bags) select 0;
       private _clock=[_bag,"native","get"] call ACME_fnc_bloodUseRow;
@@ -246,11 +246,11 @@ def test_native_iv_event_and_actual_owner_factory_preserve_use_exposure(explicit
       ace_medical_treatment_fnc_addToTriageCard={};ace_medical_treatment_fnc_addToLog={};
       ace_common_fnc_getName={"Medic"};ACM_core_fnc_getBodyPartString={"arm"};ACM_circulation_fnc_getFluidBagString={"Blood"};
       ACM_circulation_fnc_getAccessType={1};
-      _patient setVariable ["ACME_bloodExposure",[[["ACM_BloodBag_ON_500",500,10000]],_nowTime]];
+      _patient setVariable ["ACME_bloodExposure",[[["ACME_BloodBag_ON_500",500,10000]],_nowTime]];
       CBA_missionTime=100;
       private _nativeIv={'''+adapt(s)+'''};
     '''+f'private _clock={"[\"bloodUseV1\",10000,0]" if explicit else "[]"};'+'''
-      [_medic,_patient,"leftarm","BloodIV_ON_500",_patient,"ACM_BloodBag_ON_500",true,0,_clock] call _nativeIv;
+      [_medic,_patient,"leftarm","BloodIV_ON_500",_patient,"ACME_BloodBag_ON_500",true,0,_clock] call _nativeIv;
       private _event=(_wire select 0) select 1;
       [count _event==11,"native IV handoff lost clock field"] call _check;
       _event call _nativeCarrier;

@@ -11,7 +11,7 @@ class CfgPatches {
             "ACME_ModuleFullHealFacility",
             "ACME_ModuleElevationOverride"
         };
-        weapons[] = {"ACME_TestZone_Talon"};
+        weapons[] = {};
         requiredVersion = REQUIRED_VERSION;
         requiredAddons[] = {
             "A3_Characters_F",
@@ -23,20 +23,6 @@ class CfgPatches {
         };
         author = AUTHOR;
         VERSION_CONFIG;
-    };
-};
-
-class CfgWeapons {
-    class ItemCore;
-    class InventoryItem_Base_F;
-    class ACME_TestZone_Talon: ItemCore {
-        scope = 1;
-        author = "mavis";
-        displayName = "Talon II (folded)";
-        descriptionShort = "Use Equipment in the self-interaction menu to place the folded litter.";
-        model = "\acme_talon\talon_folded.p3d";
-        picture = "\acme_sked\data\ui\icon_sked_ca.paa";
-        class ItemInfo: InventoryItem_Base_F {mass = 160;};
     };
 };
 

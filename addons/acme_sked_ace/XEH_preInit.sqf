@@ -92,25 +92,6 @@
         ["ACME", "SKED"], [-0.3, 0.3, 0, 3], 1
     ] call CBA_fnc_addSetting;
 } forEach ["X", "Y", "Z"];
-// The carry bag shown slung from the shoulder of whoever has a SKED in their inventory (fn_slungUpdate.sqf).
-[
-    "acme_sked_slungShow", "CHECKBOX",
-    ["Show the slung bag", "Whoever carries a SKED in their inventory wears its bag slung from the right shoulder."],
-    ["ACME", "SKED"], true, 1
-] call CBA_fnc_addSetting;
-[
-    "acme_sked_slungRange", "SLIDER",
-    ["Slung bag range (m)", "The slung bag is shown on units within this distance of the camera."],
-    ["ACME", "SKED"], [50, 1000, 300, 0], 1
-] call CBA_fnc_addSetting;
-{
-    [
-        format ["acme_sked_slung%1", _x], "SLIDER",
-        [format ["Slung bag offset %1 (m)", _x], "Fine adjustment of where the bag hangs (X right, Y forward, Z up)."],
-        ["ACME", "SKED"], [-0.3, 0.3, 0, 3], 1
-    ] call CBA_fnc_addSetting;
-} forEach ["X", "Y", "Z"];
-
 [
     "acme_sked_debug", "CHECKBOX",
     ["Medical transport diagnostics", "Log transport handoffs to RPT and show the read-only audit in ACE Self Interaction."],
