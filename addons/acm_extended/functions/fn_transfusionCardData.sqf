@@ -44,6 +44,13 @@ if (_idc in [86004,86129]) then {
     if ((_bag param [4,false]) isNotEqualTo _currentIV || {(_bag param [3,-1]) != _currentSite}) exitWith {call _quiet;};
     _bag set [8,_uid];
     ([_patient,_part,_bag] call ACME_fnc_transfusionBagPresentation) params ["_label","_temperatureColor","_lineThermal","_role","_bagFlowing"];
+    if (_uid find "yport:" == 0) exitWith {
+        _name = _label;
+        _detail = "No bag attached";
+        _status = "Select a replacement bag";
+        _icon = getText (configFile >> "CfgWeapons" >> "ACME_IVLine" >> "picture");
+        _fraction = -1;
+    };
     _flowing = _bagFlowing;
     _name = _label;
     _color = _temperatureColor;

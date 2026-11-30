@@ -17,20 +17,14 @@
 // call it as [] call ACME_fnc_transfusionPullBag.
 private _display = findDisplay 86000;
 if (isNull _display) exitWith {};
-private _ctrlActive = _display displayCtrl 86004;
 private _target = missionNamespace getVariable ["ACM_circulation_TransfusionMenu_Target", objNull];
 private _part = missionNamespace getVariable ["ACM_circulation_TransfusionMenu_Selected_BodyPart", ""];
 if (isNull _target || {_part == ""}) exitWith {};
 private _map = _target getVariable ["ACM_circulation_IV_Bags", createHashMap];
 private _arr = _map getOrDefault [_part, []];
-private _idx = -1;
-if (!isNull _ctrlActive) then {
-    private _sel = missionNamespace getVariable ["ACM_circulation_TransfusionMenu_Selection_IVBags", []];
-    private _row = lbCurSel _ctrlActive;
-    private _value = if (_row >= 0) then {_ctrlActive lbValue _row} else {-1};
-    if (_value >= 0 && {_value < count _sel}) then {_idx = (_sel select _value) param [8,-1];};
-};
-if (_idx < 0 || {_idx >= count _arr}) exitWith {["Select a hung bag to pull.",2,ACE_player,13] call ace_common_fnc_displayTextStructured;};
+private _context = ["transfusion"] call ACME_fnc_getSelectedActiveBagContext;
+if (_context isEqualTo []) exitWith {["Select a hung bag to pull.",2,ACE_player,13] call ace_common_fnc_displayTextStructured;};
+private _idx = _context select 2;
 private _bag = +(_arr select _idx);
 private _type = _bag param [0,""];
 if (_type == "FBTK") exitWith {call ACM_circulation_fnc_TransfusionMenu_RemoveBag;};

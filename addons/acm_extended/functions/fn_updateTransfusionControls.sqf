@@ -97,7 +97,7 @@ private _lineContext = if (isNil "ACME_fnc_getSelectedIVLineContext") then {[]} 
 private _selectedLineRow = if (!_bagRowSelected) then {[]} else {
     (missionNamespace getVariable ["ACM_circulation_TransfusionMenu_Selection_IVBags",[]]) param [_ctrlTransfusionList lbValue (lbCurSel _ctrlTransfusionList),[]]
 };
-private _isEmptyLineRow = (_selectedLineRow param [0, ""]) == "ACME_Line";
+private _isEmptyLineRow = (_selectedLineRow param [0, ""]) == "ACME_Line" || {(_selectedLineRow param [9,""]) find "yport:" == 0};
 
 private _activeContext = [] call ACME_fnc_getSelectedActiveBagContext;
 private _canActive = false;
@@ -870,7 +870,7 @@ private _ivSel = missionNamespace getVariable ["ACM_circulation_TransfusionMenu_
 private _siteSel = missionNamespace getVariable ["ACM_circulation_TransfusionMenu_Selected_AccessSite", -1];
 private _lineKey = format ["%1#%2#%3", _bpSel, _ivSel, _siteSel];
 private _yLines = if (isNull _targetPatient) then {[]} else {_targetPatient getVariable ["ACME_YLines", []]};
-private _lineYd = _lineKey in _yLines;
+private _lineYd = (toLowerANSI _lineKey) in (_yLines apply {toLowerANSI _x});
 private _lineDirty = if (isNull _targetPatient) then {false} else {(_targetPatient getVariable ["ACME_YLineDirty", createHashMap]) getOrDefault [toLower (format ["%1#%2#%3", _bpSel, _ivSel, _siteSel]), false]};
 private _yReady = _lineYd;
 

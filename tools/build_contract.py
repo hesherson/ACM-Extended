@@ -9,7 +9,7 @@ def assert_current_build(root=ROOT):
     root = Path(root)
     expected = json.loads((root / "tools/current_build_contract.json").read_text())
     assert set(expected) == {"version", "batch", "network_revision", "network_protocol", "debug_revision", "status", "baseline"}
-    assert re.fullmatch(r"[0-9]+(?:\.[0-9]+){3}", expected["version"])
+    assert re.fullmatch(r"[0-9]+(?:\.[0-9]+){2,3}", expected["version"])
     assert re.fullmatch(r"B[1-9][0-9]*", expected["batch"])
     assert expected["status"] in {"candidate", "stable"}
     assert expected["network_revision"] == "NA8-" + expected["batch"] + "-" + expected["version"] + "-" + expected["status"]
@@ -32,7 +32,8 @@ def assert_current_build(root=ROOT):
     assert re.findall(r'\bacmeBuildBatch\s*=\s*"([^"\n]+)"', header) == [expected["batch"]]
     assert re.findall(r'\bacmeNetworkProtocol\s*=\s*([0-9]+)', header) == [str(expected["network_protocol"])]
     version = ".".join(re.search(r"^#define " + key + r" ([0-9]+)$", version_header, re.M)[1] for key in ("MAJOR", "MINOR", "PATCH", "BUILD"))
-    assert version == expected["version"]
+    public = expected["version"].split(".")
+    assert version.split(".") == (public + ["0"])[:4]
     debug = code((root / "addons/acm_extended/functions/fn_debugMenuClinical.sqf").read_text())
     assert 'configFile >> "CfgPatches" >> "ACM_Extended" >> "version"' in debug
     assert "ACME_buildBatch" in debug and "ACME DEBUG v%2" in debug

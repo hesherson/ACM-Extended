@@ -4,7 +4,10 @@
 params ["_patient","_part","_bag",["_label",""]];
 private _expired=[_bag,"native","expired"] call ACME_fnc_bloodUseRow;
 _bag params [["_type",""],["_remaining",0],"",["_site",-1],["_iv",true],["_bloodType",-1],["_volume",0],"",["_uid",""]];
-if (_label == "") then {
+if (_uid find "yport:" == 0) exitWith {
+    [(["Open saline port","Open blood port"] select (_type == "ACME_Empty")) + " [Y]", [0.65,0.90,0.95,1], "", "", false]
+};
+if (_label == "" && {!(_type in ["ACME_Empty","ACME_EmptySaline"])}) then {
     private _class = [_type,_volume,_bloodType] call ACM_circulation_fnc_formatFluidBagName;
     private _cfg = configFile >> "CfgWeapons" >> _class;
     _label = getText (_cfg >> "shortName");

@@ -19,7 +19,7 @@ private _changed = false;
     {
         _x params ["_types","_empty"];
         private _present = (_arr findIf {(_x param [0, ""]) in _types && {(_x param [3,-1]) == _site} && {(_x param [4,true]) isEqualTo _iv}}) >= 0;
-        if (!_present) then {_arr pushBack [_empty,0,0,_site,_iv,-1,1000,-1]; _changed = true;};
+        if (!_present) then {_arr pushBack [_empty,0,0,_site,_iv,-1,1000,-1,format ["yport:%1:%2:%3:%4",_part,_iv,_site,_empty]]; _changed = true;};
     } forEach [[["Blood","FreshBlood","ACME_Empty"],"ACME_Empty"],[["Saline","ACME_SalineY","ACME_EmptySaline"],"ACME_EmptySaline"]];
     _map set [_part,_arr];
 } forEach (_patient getVariable ["ACME_YLines", []]);

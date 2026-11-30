@@ -1,5 +1,11 @@
 # ACM Extended patch notes
 
+## v1.3.1 hotfix (B414)
+
+- Reduced frame stalls when the debug menu is open on a patient in cardiac arrest.
+- The ventilator can now connect to a patient with an i-gel.
+- Removing an empty blood bag from Y-tubing leaves the blood port open for a replacement and preserves the saline reserve.
+
 ## 1.2.4.1 — B293 (first React medical panel)
 
 - Adds an opt-in, offline React IV/IO fluid overview with live connected-bag presentation, native bag scales and captured access navigation.

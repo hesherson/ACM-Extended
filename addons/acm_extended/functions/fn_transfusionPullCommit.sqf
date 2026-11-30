@@ -55,11 +55,19 @@ private _site = _bag param [3, -1];
 private _iv = _bag param [4, true];
 private _onY = [_patient, _part, _iv, _site] call ACME_fnc_isYLineAccess;
 
-// Empty markers are just structural cleanup and never create salvage.
+// A vacant Y port has no bag to remove. Its identity also invalidates stale clicks.
+private _uid = _bag param [8, "", [""]];
+if (_uid find "yport:" == 0) exitWith {[false, [], "", _onY, "This port already has no bag."] call _reply};
+private _vacantPort = {
+    params ["_markerType"];
+    [_markerType, 0, _bag select 2, _site, _iv, -1, _bag select 6, -1, "yport:" + ([_uid, _requestId] select (_uid == ""))]
+};
+// Removing a spent bag never returns fluid. Keep its Y branch in the same slot.
 if (_type in ["ACME_Empty", "ACME_EmptySaline"]) exitWith {
     private _returnArgs = [_medic,_patient,_requestId,[]];
     if !(["stage",_returnArgs] call ACME_fnc_resourceReturnSource) exitWith {[false,[],"",_onY,"Return custody could not be staged."] call _reply};
-    _arr deleteAt _idx; _map set [_part, _arr];
+    if (_onY) then {_arr set [_idx, [_type] call _vacantPort];} else {_arr deleteAt _idx;};
+    _map set [_part, _arr];
     [_patient, _map, true] call ACME_fnc_ivBagsCommit;
     private _actual = _patient getVariable ["ACM_circulation_IV_Bags",createHashMap];
     if (_actual isNotEqualTo _map) exitWith {
@@ -71,7 +79,6 @@ if (_type in ["ACME_Empty", "ACME_EmptySaline"]) exitWith {
     [true, _bag, "empty", _onY, ""] call _reply
 };
 
-private _uid = _bag param [8, "", [""]];
 private _entries = _patient getVariable ["ACME_infusion_BagMedications",[]];
 // Pull Bag salvages plain fluids only. An infusion remains intact until the
 // provider deliberately uses its separate Remove Infusion action.
@@ -87,10 +94,8 @@ if !(_prepared select 0) exitWith {[false,[],"",_onY,"This bag's return data is 
 private _returnArgs = [_medic,_patient,_requestId,_prepared select 1];
 if !(["stage",_returnArgs] call ACME_fnc_resourceReturnSource) exitWith {[false,[],"",_onY,"Return custody could not be staged. The bag remains attached."] call _reply};
 if (_onY) then {
-    private _marker = +_bag;
-    _marker set [0, ["ACME_EmptySaline", "ACME_Empty"] select (_type in ["Blood", "FreshBlood", "FBTK"])];
-    _marker set [1, 0];
-    _arr set [_idx, _marker];
+    private _markerType = ["ACME_EmptySaline", "ACME_Empty"] select (_type in ["Blood", "FreshBlood"]);
+    _arr set [_idx, [_markerType] call _vacantPort];
 } else {
     _arr deleteAt _idx;
 };

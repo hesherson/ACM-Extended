@@ -79,9 +79,14 @@ if !(_update) then {
             (GVAR(TransfusionMenu_Selection_IVBags) select _bagIndex) pushBack ([_patientPresentation] call ACME_fnc_clinicalEpoch);
         };
 
-        private _itemClassName = if (_type == "ACME_Line") then {"ACME_IVLine"} else {[_type, _volume, _bloodType] call FUNC(formatFluidBagName)};
+        private _itemClassName = switch (true) do {
+            case (_type == "ACME_Line" || {_physicalUID find "yport:" == 0}): {"ACME_IVLine"};
+            case (_type == "ACME_Empty"): {"ACE_bloodIV"};
+            case (_type in ["ACME_EmptySaline","ACME_SalineY"]): {"ACE_salineIV"};
+            default {[_type, _volume, _bloodType] call FUNC(formatFluidBagName)};
+        };
 
-        if (_id > -1) then {
+        if (_id > -1 && {!(_type in ["ACME_Empty","ACME_EmptySaline"])}) then {
             _itemClassName = format ["%1_%2", _itemClassName, _id];
         };
 
@@ -118,7 +123,13 @@ if !(_update) then {
     } forEach _selectedBags;
     // Reordering/removal cannot silently select another physical bag; the original UID must still exist.
     if (_previousIdentity isNotEqualTo []) then {
-        _ctrlBagPanel lbSetCurSel ([_ctrlBagPanel,_previousIdentity] call ACME_fnc_transfusionCardResolve);
+        private _row = [_ctrlBagPanel,_previousIdentity] call ACME_fnc_transfusionCardResolve;
+        if (_row < 0 && {_previousIdentity select 0 == "active"} && {(_previousIdentity select 4) != ""}) then {
+            private _port = +_previousIdentity;
+            _port set [4,"yport:" + (_previousIdentity select 4)];
+            _row = [_ctrlBagPanel,_port] call ACME_fnc_transfusionCardResolve;
+        };
+        _ctrlBagPanel lbSetCurSel _row;
     };
     _display setVariable ["ACME_txRebuilding", _wasRebuilding];
 } else {

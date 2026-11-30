@@ -49,9 +49,17 @@ def test_one_overlay_toggle_and_no_page_registration():
 
 def test_all_legacy_entrypoints_reach_the_same_overlay_once():
     setup = 'private _draws=0;ACME_fnc_debugMenuClinical={_draws=_draws+1;};'
-    for name in ("debugMenu", "debugMenuCore", "debugMenuNetwork"):
+    for name in ("debugMenuCore", "debugMenuNetwork"):
         setup += "call {" + read(name) + "};"
-    execute(setup + '[_draws==3,"legacy entrypoint opened another renderer or duplicated draw"] call _check;')
+    execute(setup + '[_draws==2,"legacy entrypoint opened another renderer or duplicated draw"] call _check;')
+
+
+def test_debug_tick_coalesces_scheduled_draws_and_cancels_when_closed():
+    tick = read("debugMenu")
+    assert "if (!scriptDone _worker ||" in tick
+    assert "ACME_debug_worker = [] spawn" in tick
+    assert "terminate _worker" in tick
+    assert tick.index("call ACME_fnc_debugMenuClinical;", tick.index("[] spawn")) < tick.index("diag_tickTime + 0.5")
 
 
 @pytest.mark.parametrize("metric_height", [0.04, 0.22, 0.77])

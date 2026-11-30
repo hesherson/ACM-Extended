@@ -26,7 +26,10 @@ if (_selectionIndex < 0) exitWith {};
 
 private _patient = GVAR(TransfusionMenu_Target);
 private _part = GVAR(TransfusionMenu_Selected_BodyPart);
-private _targetIndex = (GVAR(TransfusionMenu_Selection_IVBags) select _selectionIndex) select 8;
+private _context = ["transfusion"] call ACME_fnc_getSelectedActiveBagContext;
+if (_context isEqualTo []) exitWith {};
+if ((_context select 3) != "FBTK" && {[_patient,_part,_context select 6,_context select 5] call ACME_fnc_isYLineAccess}) exitWith {call ACME_fnc_transfusionPullBag;};
+private _targetIndex = _context select 2;
 private _map = _patient getVariable [QGVAR(IV_Bags), createHashMap];
 private _arr = _map getOrDefault [_part, []];
 if (_targetIndex < 0 || {_targetIndex >= count _arr}) exitWith {};

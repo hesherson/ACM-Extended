@@ -509,3 +509,20 @@ def test_pull_uses_current_owner_volume_and_stable_identity(case):
         [(_canonical select 1 select 0 select 1 select 2)==101,"canonical return lost current source volume"] call _check;
       }};
     ''')
+
+
+def test_spent_blood_removal_keeps_refillable_y_branch_and_exact_reserve():
+    execute(salvage_setup('transfusionPullCommit') + 'ACME_fnc_yBagReplaceEmpty={' + src('yBagReplaceEmpty') + '};' + '''
+      private _reserve=["ACME_SalineY",203,0,0,false,-1,500,-1,"reserve"];
+      private _spent=["ACME_Empty",0,0,0,false,4,500,-1,"blood"];
+      _patient setVariable ["ACM_circulation_IV_Bags",createHashMapFromArray [["body",[_spent,_reserve]]]];
+      private _request=[_patient,_medic,"body","blood",0,[],_liveEpoch,"pull",_serverTime];
+      _request call ACME_fnc_transfusionPullCommit;
+      _request call ACME_fnc_transfusionPullCommit;
+      private _rows=(_patient getVariable "ACM_circulation_IV_Bags") get "body";
+      [count _rows == 2 && {(_rows select 1) isEqualTo _reserve},"reserve moved or changed"] call _check;
+      [(_rows select 0 select 0) == "ACME_Empty" && {(_rows select 0 select 8) == "yport:blood"},"lost open blood port"] call _check;
+      private _replacement=["Blood",250,0,0,false,2,250,-1,"next"];
+      _rows pushBack _replacement;
+      [([_rows,2] call ACME_fnc_yBagReplaceEmpty) isEqualTo [_replacement,_reserve],"could not refill the same branch"] call _check;
+    ''')

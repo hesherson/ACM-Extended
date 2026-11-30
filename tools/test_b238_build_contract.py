@@ -37,6 +37,14 @@ def test_identity_drift_is_rejected(tmp_path,path,old,new):
     expected = json.loads((ROOT / "tools/current_build_contract.json").read_text())
     old = old.replace("B238", expected["batch"])
     new = new.replace("B238", expected["batch"])
+    if old.startswith("NA8-"):
+        old = expected["network_revision"]
+        new = old + "-incorrect"
+    elif old.startswith("#define BUILD"):
+        build = (expected["version"].split(".") + ["0"])[3]
+        old, new = f"#define BUILD {build}", f"#define BUILD {int(build) + 1}"
+    else:
+        old = old.replace("1.2.4.1", expected["version"])
     if old == 'acmeNetworkProtocol = 1':
         old = f'acmeNetworkProtocol = {expected["network_protocol"]}'
         new = f'acmeNetworkProtocol = {expected["network_protocol"] + 1}'

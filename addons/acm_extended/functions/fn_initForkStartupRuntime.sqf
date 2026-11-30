@@ -1,9 +1,9 @@
 ACME_infusion_version = getText (configFile >> "CfgPatches" >> "ACM_Extended" >> "version");
-if (ACME_infusion_version == "") then { ACME_infusion_version = "1.3.0"; };
-ACME_buildBatch = "B413";
+if (ACME_infusion_version == "") then { ACME_infusion_version = "1.3.1"; };
+ACME_buildBatch = "B414";
 ACME_networkProtocol = getNumber (configFile >> "CfgPatches" >> "ACM_Extended" >> "acmeNetworkProtocol");
 ACME_debugRevision = "";
-ACME_networkAuditRevision = "NA8-B413-1.3.0-stable";
+ACME_networkAuditRevision = "NA8-B414-1.3.1-stable";
 if (call ACME_fnc_debugEnabled) then {diag_log format ["[ACME BUILD] version=%1 batch=%2 revision=%3",ACME_infusion_version,ACME_buildBatch,ACME_networkAuditRevision];};
 
 /*

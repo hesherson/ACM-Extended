@@ -105,9 +105,9 @@ CUFFED = '_patient setVariable ["ACE_isUnconscious",true];_patient setVariable [
 
 
 @pytest.mark.parametrize('awake', [False, True])
-@pytest.mark.parametrize('airway,states,definitive', [
+@pytest.mark.parametrize('airway,states,can_attach', [
     ('none', {}, False),
-    ('i-gel', {'ACM_airway_AirwayItem_Oral': 'SGA'}, False),
+    ('i-gel', {'ACM_airway_AirwayItem_Oral': 'SGA'}, True),
     ('uncuffed ETT', {'ACME_ETT_Inserted': True}, False),
     ('cuff only', {'ACME_ETT_CuffInflated': True}, False),
     ('cuffed ETT', {'ACME_ETT_Inserted': True, 'ACME_ETT_CuffInflated': True}, True),
@@ -116,10 +116,10 @@ CUFFED = '_patient setVariable ["ACE_isUnconscious",true];_patient setVariable [
                             'ACM_airway_SurgicalAirway_CuffInflated': True,
                             'ACM_airway_SurgicalAirway_State': True}, True),
 ])
-def test_attachment_rule_for_each_airway(awake, airway, states, definitive):
+def test_attachment_rule_for_each_airway(awake, airway, states, can_attach):
     values = {'ACE_isUnconscious': not awake, **states}
     patient = ''.join(f'_patient setVariable ["{key}",{json.dumps(value)}];' for key, value in values.items())
-    expected = json.dumps(definitive)
+    expected = json.dumps(can_attach)
     mask_expected = json.dumps(awake and airway in ('none', 'cuff only'))
     execute(custody_setup() + patient + f'''
         [([_patient,"MASK"] call ACME_fnc_ventCanAttach) isEqualTo {mask_expected},
