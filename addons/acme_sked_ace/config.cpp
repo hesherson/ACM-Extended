@@ -51,6 +51,7 @@ class CfgFunctions {
             class dragLie {};
             class dragLocal {};
             class dragWebbingLocal {};
+            class updateDragGrip {};
             class dragOnto {};
             class dragPace {};
             class dragSrvBegin {};

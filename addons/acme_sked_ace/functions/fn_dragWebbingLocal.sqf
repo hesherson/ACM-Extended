@@ -45,9 +45,12 @@ _carrier setVariable ["acme_drag_webbingActive",true];
     // Slot zero is the rigid handle; both tow legs terminate inside its end collars.
     _paths pushBack [_leftGrip,_rightGrip,2];
     if (_sked) then {
-        private _pivot = _body modelToWorldVisualWorld (_body selectionPosition [getText (configOf _body >> "acmeDragStrapFrom"),"Memory"]);
-        _paths append [[_pivot vectorDiff (_right vectorMultiply 0.065),_leftGrip,1],
-            [_pivot vectorAdd (_right vectorMultiply 0.065),_rightGrip,1]];
+        // The sewn roots sit aft of head_end, lower on the curled occupied shell.
+        private _head = _body selectionPosition [getText (configOf _body >> "acmeDragStrapFrom"),"Memory"];
+        private _drop = [0.062,0.098] select (_body isKindOf "ACME_SKED_Wrapped");
+        private _root = _head vectorAdd [0,-0.047,-_drop];
+        _paths append [[_body modelToWorldVisualWorld (_root vectorAdd [-0.08,0,0]),_leftGrip,1],
+            [_body modelToWorldVisualWorld (_root vectorAdd [0.08,0,0]),_rightGrip,1]];
     } else {
         private _point = {_body modelToWorldVisualWorld (_body selectionPosition _this)};
         private _neck = "neck" call _point;

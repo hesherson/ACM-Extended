@@ -21,6 +21,7 @@ private _pfh = [{
         || {_unit getVariable ["ace_dragging_isDragging", false]} || {_unit getVariable ["ace_dragging_isCarrying", false]}) exitWith {
         [_unit, true] call acme_sked_fnc_carryRearStop;
     };
+    [_unit] call acme_sked_fnc_updateDragGrip;
     [_unit, "acme_carry"] call acme_sked_fnc_dragPace;
     private _stretch = [_unit, _lead, _litter, false] call acme_sked_fnc_carryBand;
     if (_stretch > 0.9 || {_stretch < -1.4}) then {[_unit, true] call acme_sked_fnc_carryRearStop;};

@@ -4,6 +4,10 @@
         || {(_target getVariable ["ACME_hpmk_state",""]) in ["wrapped","exposed"]}) exitWith {};
     _body switchMove [_pose, 0, 0.04, false];
 }] call CBA_fnc_addEventHandler;
+["acme_drag_poseOnly", {
+    params ["_unit","_pose"];
+    if (!isNull _unit) then {_unit switchGesture [_pose,0,0.1,false];};
+}] call CBA_fnc_addEventHandler;
 ["acme_drag_grip", {
     params ["_unit", "_on", ["_carrier",objNull], ["_body",objNull], ["_target",objNull]];
     if (isNull _unit) exitWith {};

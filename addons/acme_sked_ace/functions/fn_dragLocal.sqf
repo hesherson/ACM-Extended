@@ -234,15 +234,7 @@ private _pfh = [{
     _state set [6, _turning];
     private _velocity = velocity _unit;
     private _speed = sqrt ((_velocity select 0) ^ 2 + (_velocity select 1) ^ 2);
-    // Resume the hand pose after a weapon switch or reload. Keep active reload gestures in control.
-    if ((_body isKindOf "CAManBase" || {_strapped}) && {diag_tickTime >= (_state param [24,0])}) then {
-        _state set [24,diag_tickTime + 0.35];
-        private _current = toLowerANSI gestureState _unit;
-        private _want = ["acme_collargrip","acme_dragriflegrip"] select (currentWeapon _unit != "" && {currentWeapon _unit == primaryWeapon _unit});
-        if (_current != _want && {_current in ["","<none>","gestureempty","acme_draggriprelease","acme_collargrip","acme_dragriflegrip"]}) then {
-            ["acme_drag_grip",[_unit,true,_carrier,_body,_target]] call CBA_fnc_globalEvent;
-        };
-    };
+    if (_body isKindOf "CAManBase" || {_strapped} || {_lift > 0}) then {[_unit] call acme_sked_fnc_updateDragGrip;};
     // The resting strap is replaced by the webbing running to the drawn fist during this drag.
 
     private _collar = _limp && {!((_body getVariable ["ACME_hpmk_state", ""]) in ["wrapped", "exposed"])}

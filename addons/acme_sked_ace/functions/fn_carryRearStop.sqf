@@ -8,6 +8,7 @@ if (_pfh >= 0) then {
     [_pfh] call CBA_fnc_removePerFrameHandler;
     _unit setVariable ["acme_carry_pfh", nil];
 };
+if (toLowerANSI gestureState _unit in ["acme_collargrip","acme_dragriflegrip"]) then {["acme_drag_grip",[_unit,false]] call CBA_fnc_globalEvent;};
 [_unit, "forceWalk", "acme_carry", false] call ace_common_fnc_statusEffect_set;
 [_unit, "blockSprint", "acme_carry", false] call ace_common_fnc_statusEffect_set;
 [_unit] call acme_sked_fnc_carryBandEnd;
