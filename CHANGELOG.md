@@ -1,5 +1,13 @@
 # ACM Extended patch notes
 
+## v1.3.2 hotfix (B415)
+
+* The SKED and Talon II now fit in your inventory and appear under Misc in the ACE Arsenal, you can deploy either one from your inventory or through ACE after dropping it
+* Picking up a packed stretcher leaves it on the ground if your inventory is full, carrying one no longer adds a model to your back
+* Pull a blood bag from Y-tubing and it keeps its icon, blood type, remaining volume and the patient's name in Prepared IV sets, you can rehang it on that same patient
+* The empty blood port blinks red when it needs a bag, then Build Y-Tubing blinks green when the set is ready
+* The pocket BVM stays in your kit between patients, chest seals and suction bags take up less space
+
 ## v1.3.1 hotfix (B414)
 
 - Reduced frame stalls when the debug menu is open on a patient in cardiac arrest.
