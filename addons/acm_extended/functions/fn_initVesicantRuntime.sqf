@@ -77,12 +77,12 @@ ACME_vesicant_table = [
 ACME_vesicant_patients = [];
 
 ["ACM_circulation_handleMedicationEffects", {
-    params ["_patient", "_bodyPart", "_classname", ["_dose", 0], ["_viaIV", objNull]];
+    params ["_patient", "_bodyPart", "_classname", ["_dose", 0], ["_viaIV", objNull], ["_delivery", []], ["_transport", []]];
     if (isNull _patient || {!local _patient}) exitWith {};
 
     // Actual systemic IV/IO boluses only. Infusion delivery already has its own rate-driven effect.
-    if (_classname == "Epinephrine_IV" && {_viaIV isEqualTo true} && {!(missionNamespace getVariable ["ACME_vesicant_infusionDelivery", false])}) then {
-        [_patient, _dose] call ACME_fnc_epinephrineBolusLocal;
+    if (_classname == "Epinephrine_IV" && {_viaIV isEqualTo true} && {(_delivery param [3,""]) != "infusion"} && {!(missionNamespace getVariable ["ACME_vesicant_infusionDelivery", false])}) then {
+        [_patient, _dose, _transport param [0,1]] call ACME_fnc_epinephrineBolusLocal;
     };
 
     // a flush, or the pulses of a continuous infusion. this is what lets calcium gluconate fix citrate-related

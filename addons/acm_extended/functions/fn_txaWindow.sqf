@@ -12,7 +12,7 @@ if (_txa <= 0) exitWith {[0, 1, 0]};
 private _first = -1;
 {
     if ((_x param [0, ""]) == "TXA_IV") then {
-        private _t = _x param [1, -1];
+        private _t = (_x param [1, -1]) - (_x param [17, 0, [0]]);
         if (_t isEqualType 0 && {_first < 0 || {_t < _first}}) then {_first = _t;};
     };
 } forEach (_patient getVariable ["ace_medical_medications", []]);

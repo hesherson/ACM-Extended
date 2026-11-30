@@ -46,6 +46,8 @@ call FUNC(registerCPRRuntime);
 [QGVAR(handleMedicationEffects), {
     params ["_patient", "_bodyPart", "_classname", ["_dose", 1]];
 
+    private _transport = _this param [6, []];
+    if (_classname in ["Naloxone", "AmmoniaInhalant"] && {!(_transport param [1, true])}) exitWith {};
     // Handle special medication effects
     if (_classname in ["AmmoniaInhalant", "Naloxone", "TXA_IV", "Ketamine", "Ketamine_IV", "Lidocaine", "CalciumChloride_IV", "Adenosine_IV", "Atropine", "Atropine_IV", "Dimercaprol"]) then {
         private _shortClassname = (_classname splitString "_") select 0;

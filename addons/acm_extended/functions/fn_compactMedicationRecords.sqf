@@ -8,6 +8,7 @@ private _result = [];
     private _record = _x;
     call {
         if ((_record param [16,""]) != "ACME_infusionPulse"
+            || {count _record > 17}
             || {(_record select 0) in ["Rocuronium","Rocuronium_IV","Sugammadex_IV","Adenosine_IV"]}
             || {_now - (_record select 1) < ((_record select 2) + (_record select 8) + 30)}) exitWith {_result pushBack _record;};
         private _age = _now - (_record select 1);

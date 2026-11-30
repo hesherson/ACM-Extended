@@ -675,7 +675,7 @@ class CfgPatches {
         // Public release identity is stored in CfgPatches.version because every debug-overlay page reads this
         // exact value. It lets testers prove which PBO Arma actually loaded instead of guessing from a workshop
         // timestamp or repository state.
-        version = "1.2.4.1";
+        version = "1.3.0";
         // Only HEMTT dev/launch output enables experimental development actions.
         acme_developmentBuild = 0;
     };
@@ -2558,6 +2558,8 @@ class CfgFunctions {
             class medicationHalfLife {};
             class medicationResidual {};
             class medicationKineticEffect {};
+            class medicationTransportFlow {};
+            class medicationTransportTick {};
             class compactMedicationRecords {};
             class clinicalTimingSync {};
             class clinicalClock {};

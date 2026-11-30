@@ -81,6 +81,11 @@ if (_tourniquetPain > 0) then {
     [_unit, _tourniquetPain] call ACEFUNC(medical_status,adjustPainLevel);
 };
 
+private _pendingMeds = _unit getVariable ["ACME_medicationPendingFlow", []];
+if (_pendingMeds isNotEqualTo [] && {alive _unit}) then {
+    [_unit, _pendingMeds, _deltaT] call ACME_fnc_medicationTransportTick;
+};
+
 // Native vitals own toxicity timing, independent of Extended circulation switches.
 [_unit] call ACME_fnc_medicationToxicityTick;
 [_unit] call ACME_fnc_medicationCBRNTick;

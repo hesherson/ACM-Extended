@@ -26,6 +26,9 @@ if (!isNil "DD1380_card_fnc_getDocument") then {
             _x set [1, [_v get (_x select 0), true, "cba"] call ACME_fnc_clinicalCodec];
         };} forEach _pairs;
     };
+    if (_name == "ACME_medicationPendingFlow") then {
+        {((_data select 1) select _forEachIndex select 1) set [6, [_x select 6, true, "clinical"] call ACME_fnc_clinicalCodec];} forEach _v;
+    };
     if (_name == "ACME_infusion_BagMedications") then {
         {private _i = _forEachIndex; private _encoded = ((_data select 1) select _i) select 1;
             {private _n = _x; if (count (_v select _i) > _n) then {_encoded set [_n, [(_v select _i) select _n, true, "cba"] call ACME_fnc_clinicalCodec];};} forEach [16,18];

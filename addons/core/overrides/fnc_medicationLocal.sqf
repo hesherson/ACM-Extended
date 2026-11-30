@@ -25,7 +25,7 @@
 // 0.6 = basic medication morph. pain suppr., 0.8 = adv. medication morph. pain suppr., 0.35 = adv. medication painkillers. pain suppr.
 #define PAINKILLERS_PAIN_SUPPRESSION 0.2625
 
-params ["_patient", "_bodyPart", "_classname", ["_dose", 1], ["_iv", false], ["_alreadyAdmitted", false], ["_delivery", []]];
+params ["_patient", "_bodyPart", "_classname", ["_dose", 1], ["_iv", false], ["_alreadyAdmitted", false], ["_delivery", []], ["_transport", []]];
 TRACE_3("medicationLocal",_patient,_bodyPart,_classname);
 private _preparedMixture = (_delivery param [4, false]) isEqualTo true;
 // Critical RSI medications are ACM Extended gameplay systems, not disposable UI-only items. In ACE basic-medication
@@ -52,35 +52,47 @@ if (_classname in ["Phentolamine", "Hyaluronidase"] && {!_iv} && {!_preparedMixt
 if (_classname in ["EpinephrineCardiac", "EpinephrineCardiac_IV"] && {!_iv} && {!_preparedMixture}) exitWith {};
 if (_classname in ["EpinephrineCardiac", "EpinephrineCardiac_IV"]) then {_classname = "Epinephrine_IV";};
 
-// Exit with basic medication handling if advanced medication not enabled
-if (!_useAdvanced) exitWith {
-    switch (_classname) do {
-        case "Morphine": {
-            private _painSuppress = GET_PAIN_SUPPRESS(_patient);
-            _patient setVariable [VAR_PAIN_SUPP, (_painSuppress + MORPHINE_PAIN_SUPPRESSION) min 1, true];
-        };
-        case "Epinephrine": {
-            [_patient, false, "epinephrine"] call FUNC(requestWake);
-        };
-        case "Painkillers": {
-            private _painSuppress = GET_PAIN_SUPPRESS(_patient);
-            _patient setVariable [VAR_PAIN_SUPP, (_painSuppress + PAINKILLERS_PAIN_SUPPRESSION) min 1, true];
-        };
-    };
-};
 TRACE_1("Running treatmentMedicationLocal with Advanced configuration for",_patient);
 
 
 // Handle tourniquet on body part blocking blood flow at injection site
 private _partIndex = ALL_BODY_PARTS find toLowerANSI _bodyPart;
 
-if (!_alreadyAdmitted && {(HAS_TOURNIQUET_APPLIED_ON(_patient,_partIndex) || {[_patient, _partIndex] call ACME_fnc_aajtOccludes}) && (!_iv || (_iv && (!([_patient, _bodyPart] call EFUNC(circulation,hasIO)) || _partIndex > 3)))}) exitWith {
+if ((_useAdvanced && {!_alreadyAdmitted}) && {(HAS_TOURNIQUET_APPLIED_ON(_patient,_partIndex) || {[_patient, _partIndex] call ACME_fnc_aajtOccludes}) && (!_iv || (_iv && (!([_patient, _bodyPart] call EFUNC(circulation,hasIO)) || _partIndex > 3)))}) exitWith {
     TRACE_1("unit has tourniquets blocking blood flow on injection site",_tourniquets);
     private _occludedMedications = _patient getVariable [QACEGVAR(medical,occludedMedications), []];
     _occludedMedications pushBack [_partIndex, _classname, _dose, _iv, _delivery];
     _patient setVariable [QACEGVAR(medical,occludedMedications), _occludedMedications, true];
 };
 
+// Keep the undelivered part out of the active drug list and all effect callbacks.
+// Local infiltration treatments have already returned above.
+if (_transport isEqualTo [] && {([_patient] call ACME_fnc_medicationTransportFlow) < 1}) exitWith {
+    private _pending = +(_patient getVariable ["ACME_medicationPendingFlow", []]);
+    private _now = [true] call ACME_fnc_clinicalClock;
+    if (_delivery isEqualTo [] && {missionNamespace getVariable ["ACME_vesicant_infusionDelivery", false]}) then {
+        _delivery = [-1, [], 5, "infusion"];
+    };
+    _pending pushBack [_bodyPart, _classname, _dose, _iv, _delivery, 1, _now];
+    _patient setVariable ["ACME_medicationPendingFlow", _pending, true];
+};
+
+// Exit with basic medication handling if advanced medication not enabled
+if (!_useAdvanced) exitWith {
+    switch (_classname) do {
+        case "Morphine": {
+            private _painSuppress = GET_PAIN_SUPPRESS(_patient);
+            _patient setVariable [VAR_PAIN_SUPP, (_painSuppress + MORPHINE_PAIN_SUPPRESSION * (_transport param [0,1])) min 1, true];
+        };
+        case "Epinephrine": {
+            if (_transport param [1,true]) then {[_patient, false, "epinephrine"] call FUNC(requestWake);};
+        };
+        case "Painkillers": {
+            private _painSuppress = GET_PAIN_SUPPRESS(_patient);
+            _patient setVariable [VAR_PAIN_SUPP, (_painSuppress + PAINKILLERS_PAIN_SUPPRESSION * (_transport param [0,1])) min 1, true];
+        };
+    };
+};
 // Get adjustment attributes for used medication
 private _defaultConfig = configFile >> "ACM_Medication" >> "Medications";
 private _medicationConfig = _defaultConfig >> _classname;
@@ -223,7 +235,7 @@ TRACE_3("adjustments",_heartRateChange,_painReduce,_viscosityChange);
 _timeTillMaxEffect = (_timeTillMaxEffect max 0.01) min ((_timeInSystem max 1) - 0.02);
 _timeInSystem = _timeInSystem max (_timeTillMaxEffect + 0.02);
 _maxEffectTime = (_maxEffectTime max 0) min ((_timeInSystem - _timeTillMaxEffect - 0.01) max 0);
-[_patient, _classname, _timeTillMaxEffect, _timeInSystem, _heartRateChange, _painReduce, _viscosityChange * _concentrationRatio, _administrationType, _maxEffectTime, _rrAdjustment, _coSensitivityAdjustment, _breathingEffectivenessAdjustment, _concentrationRatio, _medicationType, _partIndex, (_delivery param [3,""]) == "infusion"] call ACEFUNC(medical_status,addMedicationAdjustment);
+[_patient, _classname, _timeTillMaxEffect, _timeInSystem, _heartRateChange, _painReduce, _viscosityChange * _concentrationRatio, _administrationType, _maxEffectTime, _rrAdjustment, _coSensitivityAdjustment, _breathingEffectivenessAdjustment, _concentrationRatio, _medicationType, _partIndex, (_delivery param [3,""]) == "infusion", _transport param [2,0]] call ACEFUNC(medical_status,addMedicationAdjustment);
 
 // Check for medication compatiblity
 if (_classname in ["Rocuronium", "Rocuronium_IV", "Sugammadex_IV"]) then {[_patient] call ACME_fnc_medicationRecordIDs;};
@@ -233,4 +245,4 @@ if (_classname in ["Rocuronium", "Rocuronium_IV", "Sugammadex_IV"]) then {[_pati
 
 // Preserve the native four fields and append actual IV/IO delivery for Extended's route gate.
 // The native subscriber in ACM circulation/XEH_postInit.sqf still consumes the first four fields.
-[QEGVAR(circulation,handleMedicationEffects), [_patient, _bodyPart, _classname, _dose, _iv, _delivery]] call CBA_fnc_localEvent;
+[QEGVAR(circulation,handleMedicationEffects), [_patient, _bodyPart, _classname, _dose, _iv, _delivery, _transport]] call CBA_fnc_localEvent;
