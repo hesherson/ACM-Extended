@@ -153,7 +153,7 @@ if (_target call ACEFUNC(common,isAwake)) then {
         };
         _entries pushBack [localize _painText, [1, 1, 1, 1]];
     } else {
-        if (GVAR(showInactiveStatuses)) then {_entries pushBack [localize ACELSTRING(medical_gui,Status_NoPain), _nonissueColor];};
+        if (GVAR(showInactiveStatuses)) then {_entries pushBack [LLSTRING(Status_NoPain), _nonissueColor];};
     };
 };
 

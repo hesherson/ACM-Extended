@@ -237,7 +237,7 @@ def hang_setup():
     '''
     for name in ("providerAnimation", "hangBagPrep", "hangBagPrepStop", "hangBagTick", "hangBagStop"):
         s += f'ACME_fnc_{name}={{' + hang_source(name) + '};'
-    activation = read("hangBagActivate").split('private _prone =', 1)[1].split('// the patient-side rope helper', 1)[0]
+    activation = read("hangBagActivate").split('private _prone =', 1)[1].split('\n};\n', 1)[0]
     s += 'private _presentation={' + hang_source("hangBagActivate", 'params ["_medic"]; private _prone ='+activation) + '};'
     return s
 
@@ -276,6 +276,7 @@ def test_delayed_bag_hold_repair_cannot_touch_new_or_transferred_episode(change)
 
 def test_bag_prep_delayed_by_standing_entry_adopts_prone_before_hold():
     execute(hang_setup() + '''
+        missionNamespace setVariable ["ACME_hang_useGesture",false];
         _stance="STAND"; _animation="standing-idle"; [_medic] call ACME_fnc_hangBagPrep;
         [count _waits==1,"standing entry failed to schedule work pose"] call _check;
         _stance="PRONE"; _held=[];

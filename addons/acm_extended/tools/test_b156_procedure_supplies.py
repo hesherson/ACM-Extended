@@ -31,9 +31,15 @@ def supply_setup():
         text=text.replace('itemCargo _vehicle','(_vehicle call _cargoFor)')
         text=text.replace('_vehicle addItemCargoGlobal [_item, 1]','[_vehicle,_item] call _addCargo')
         text=text.replace('_kitSource addItemCargoGlobal [_item, 1]','[_kitSource,_item] call _addCargo')
+        text=text.replace('_medic removeItem _x;', '[_medic,_x] call _removeWorn;')
         functions+='ACME_fnc_'+name+'={'+primitives(adapt(text))+'};'
     return '''
         private _debits=[]; private _refunds=[];
+        private _removeWorn={
+            params ["_unit","_item"]; private _items=+(_unit getVariable ["fixtureStock",[]]);
+            private _at=_items find _item;
+            if (_at>=0) then {_items deleteAt _at; _unit setVariable ["fixtureStock",_items]; _debits pushBack [_unit,_item,true]};
+        };
         private _cargoFor={if (_this isEqualTo objNull) exitWith {[]};_this getVariable ["fixtureCargo",[]]};
         private _mapDefault={params ["_map","_args"];_args params ["_key","_default"];private _value=_map get _key;if (isNil "_value") exitWith {_default};_value};
         private _addCargo={params ["_v","_item"];private _row=+(_v getVariable ["fixtureCargo",[]]);_row pushBack _item;_v setVariable ["fixtureCargo",_row];_refunds pushBack [_v,_item];};

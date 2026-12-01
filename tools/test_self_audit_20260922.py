@@ -64,6 +64,8 @@ REVIEWED_ACME_RENAME_UPDATES = {
 # A changed protected file is accepted only when its behavior is explicitly covered by one
 # or more modules in the mandatory current-regression gate. Unmapped hash drift still fails.
 REVIEWED_CURRENT_COVERAGE = {
+    'addons/acm_extended/functions/fn_initHangBagRuntime.sqf': ['addons/acm_extended/tools/test_b206_hang_bag_network_owner.py', 'tools/test_fork_phase129_hang_bag_visual_animation.py'],
+    'addons/gui/overrides/fnc_updateInjuryList.sqf': ['tools/test_fork_phase161_medical_ui_performance.py'],
     'addons/acm_extended/functions/fn_beginStethoscopeAction.sqf': ['tools/test_fork_phase149_sidearm_steth_entry.py'],
     'addons/acm_extended/functions/fn_blastApply.sqf': ['addons/acm_extended/tools/test_b219_world_lifecycle.py'],
     'addons/acm_extended/functions/fn_chestAccessVestAcquire.sqf': ['tools/test_fork_phase151_junctional_chest_workspace.py'],

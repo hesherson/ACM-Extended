@@ -30,8 +30,8 @@ if (
     && {(_patient getVariable ["ACME_lidoTox_resistDelta", 0]) == 0}
     && {!(_patient getVariable ["ACME_lidoTox_arrestFired", false])}
     && {
-        private _tbiIdle = _patient getVariable "ACME_tbi_State";
-        isNil "_tbiIdle" || {!((_tbiIdle getOrDefault ["cushing", false]) && {!(_tbiIdle getOrDefault ["herniating", false])})}
+        private _tbiIdle = [_patient] call ACME_fnc_tbiStateRead;
+        !((_tbiIdle getOrDefault ["cushing", false]) && {!(_tbiIdle getOrDefault ["herniating", false])})
     }
 ) exitWith {};
 
@@ -63,7 +63,7 @@ private _phaseEnd    = _patient getVariable ["ACME_lido_seizurePhaseEnd", 0];
 // feeds the ICP model and can hasten the very herniation it precedes, which is the pressure to control the
 // seizure and ventilate. once herniation actually begins, the picture is posturing and pupils rather than
 // tonic-clonic, so the cause drops, gated by !herniating.
-private _tbiState   = _patient getVariable ["ACME_tbi_State", createHashMap];
+private _tbiState   = [_patient] call ACME_fnc_tbiStateRead;
 private _tbiPreHern = (_tbiState getOrDefault ["cushing", false]) && {!(_tbiState getOrDefault ["herniating", false])};
 
 // Severe ACM nerve-agent toxicity joins this same state machine instead of running its old client-only camera

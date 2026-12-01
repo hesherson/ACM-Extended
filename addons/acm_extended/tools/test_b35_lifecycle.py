@@ -166,7 +166,7 @@ class PtxLifecycle(unittest.TestCase):
             self.assertEqual(len(re.findall(rf'"{field}"', fields)), 1)
             self.assertIn(f'["{field}", "", true, false]', fields)
         self.assertNotIn('"ACM_breathing_Pneumothorax_PFH"', fields)
-        self.assertIn("if (!_persist) then {continue;};", source("clinicalSnapshot"))
+        self.assertIn('if (!_persist || {_name == "ACME_medicationPendingFlow" && {!alive _patient}}) then {continue;};', source("clinicalSnapshot"))
         self.assertIn("select {_x param [3, true]}", source("clinicalRestore"))
         _exercise_flight_snapshot_boundary(fields)
         # A persist=true regression must be rejected by the actual serializer

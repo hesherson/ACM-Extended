@@ -14,7 +14,7 @@ from test_menu_death_lifecycle import execute
 
 
 def setup():
-    real = {"clinicalEpoch", "clinicalNeedsTick", "clinicalTickDelta", "setVarNet", "setVarNetApprox",
+    real = {"tbiStateRead", "clinicalEpoch", "clinicalNeedsTick", "clinicalTickDelta", "setVarNet", "setVarNetApprox",
             "circStateCommit", "medicationDriveTick", "ketamineSedationTick", "ettMainstemTick", "ettObstructTick", "hcCircTick"}
     boundaries = sorted(set(re.findall(r'call (ACME_fnc_\w+)', source('circHandle'))) - {f'ACME_fnc_{name}' for name in real})
     code = recovery_setup() + 'private _maintenanceCalls=[];\n'
@@ -22,6 +22,9 @@ def setup():
     code += r'''
         ACME_circ_activePatients=[];ACME_tbi_activePatients=[];ACME_infusion_activePatients=[];
         missionNamespace setVariable ["ACME_sys_circ",true];
+        // Each explicit fixture tick dispatches the registry selected by the real worker.
+        ACME_fnc_sliceDue={call (_this select 3)};
+        missionNamespace setVariable ["ACME_perf_aiLod",false];
         missionNamespace setVariable ["ACME_sys_do2",false];
         ACME_fnc_medicationHalfLife={params ["_med"];switch (_med) do {
             case "Lidocaine": {[6000,480,0.9]};
@@ -49,10 +52,13 @@ def setup():
         _patient setVariable ["ACM_circulation_Blood_Volume",6];
         _patient setVariable ["ACME_hrRestBaseline",77];
     '''
-    for name in ('circStateCommit', 'medicationDriveTick', 'ketamineSedationTick', 'ettMainstemTick', 'ettObstructTick', 'hcCircTick', 'circHandle'):
+    for name in ('tbiStateRead', 'circStateCommit', 'medicationDriveTick', 'ketamineSedationTick', 'ettMainstemTick', 'ettObstructTick', 'hcCircTick', 'circHandle'):
         text = source(name)
         if name == 'circHandle':
             # SQF-VM lacks forEach HASHMAP; preserve its exact key/value lookup.
+            text = text.replace('_hoistPkRows pushBack [_x, _y,', '_hoistPkRows pushBack [_x, ((missionNamespace getVariable ["ACME_infusion_pk",createHashMap]) get _x),')
+            text = text.replace('} forEach (missionNamespace getVariable ["ACME_infusion_pk", createHashMap]);',
+                                '} forEach keys (missionNamespace getVariable ["ACME_infusion_pk", createHashMap]);')
             text = text.replace('_y params ["_pkClear"', '(_pkTable get _x) params ["_pkClear"')
             text = text.replace('} forEach _pkTable;', '} forEach (keys _pkTable);')
             # VM comparison dispatch lacks Boolean !=; retain Boolean inequality.
@@ -63,7 +69,7 @@ def setup():
             text = text.replace(f'({optional} getVariable ["fixtureAlive",true])',
                                 f'(!({optional} isEqualTo objNull) && {{{optional} getVariable ["fixtureAlive",true]}})')
         code += f'ACME_fnc_{name}={{' + text + '};\n'
-    return code
+    return re.sub(r"\bisPlayer (_obj|_patient)\b", r"(\1 isEqualTo _medic)", code)
 
 
 def test_wake_completes_actual_cleanup_then_stops_hot_maintenance_and_publication():

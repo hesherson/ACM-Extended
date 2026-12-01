@@ -141,7 +141,7 @@ private _handle = [{
             // Severe TBI/brainstem autonomic failure reduces the separate transient spasm/plug response. Signed TBI
             // tone is intentionally not applied here because total peripheral resistance below already contains it.
             if (_unit getVariable ["ACME_tbi_HasTBI", false]) then {
-                private _tbiState = _unit getVariable ["ACME_tbi_State", createHashMap];
+                private _tbiState = [_unit] call ACME_fnc_tbiStateRead;
                 if ((count _tbiState) > 0) then {
                     private _autoInt = (_tbiState getOrDefault ["autonomicIntegrity", 1]) max 0 min 1;
                     private _minAbility = missionNamespace getVariable ["ACME_tbi_autonomicJuncMinAbility", 0.25];

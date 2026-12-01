@@ -15,10 +15,10 @@ if (!isNil "DD1380_card_fnc_getDocument") then {
 };
 {
     _x params ["_name", "_clock", "", ["_persist", true]];
-    if (!_persist) then {continue;};
+    if (!_persist || {_name == "ACME_medicationPendingFlow" && {!alive _patient}}) then {continue;};
     if (_cardNormalized && {_name in ["DD1380_Document", "DD1380_Priority", "DD1380_Checkboxes", "DD1380_Text", "DD1380_Back_Checkboxes", "DD1380_Back_Text", "DD1380_Revision"]}) then {continue;};
     if (isNil {_patient getVariable _name}) then {continue;};
-    private _v = _patient getVariable _name;
+    private _v = if (_name == "ACME_tbi_State") then {[_patient] call ACME_fnc_tbiStateRead} else {_patient getVariable _name};
     private _data = [_v, true, _clock] call ACME_fnc_clinicalCodec;
     if (_name in ["ACME_tbi_State", "ACME_circ_State"] && {_v isEqualType createHashMap}) then {
         private _pairs = _data select 1;

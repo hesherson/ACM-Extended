@@ -56,6 +56,12 @@ def test_missing_check_breathing_does_not_hide_measurement():
 @pytest.mark.parametrize('view', ['flat','closed','open'])
 def test_actual_breathing_group_contains_measurement_on_head_and_body(bodypart,view):
     config=(F/'fn_initMedicalMenuConfig.sqf').read_text()
+    # SQF-VM has no localization command. Resolve native action labels from the shipped table.
+    import xml.etree.ElementTree as ET
+    tree = ET.parse(F.parents[1] / "circulation/stringtable.xml")
+    labels = {key.get("ID").lower(): key.findtext("English") for key in tree.iter("Key")}
+    config = re.sub(r'localize "(STR_ACM_Circulation_[^"]+)"',
+                    lambda m: '"' + labels[m[1].lower()].replace('"', '""') + '"', config)
     code=section_setup()+config+f'''
         _bodyPart={bodypart}; ace_medical_gui_selectedBodyPart=_bodyPart;
         _selectedCategory="airway"; _nestEnabled={str(view!='flat').lower()};

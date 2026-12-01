@@ -26,11 +26,12 @@ def recovery_body():
     text = source("ownerInit")
     tokens = lex(text)
     pairs = matching(tokens)
-    start = text.index('[{', text.index('// B286 shared owner callback:')) + 1
-    opening = next(i for i, token in enumerate(tokens) if token.offset == start)
-    # Execute the entire shared PFH, including missing-owner audit, new late
-    # state recovery, provider reconciliation and registry pruning.
-    return text[tokens[opening].offset + 1:tokens[pairs[opening]].offset]
+    bodies = []
+    for marker in ("// B286 shared owner callback:", "// B407: the late-state audit"):
+        start = text.index('[{', text.index(marker)) + 1
+        opening = next(i for i, token in enumerate(tokens) if token.offset == start)
+        bodies.append("call {" + text[tokens[opening].offset + 1:tokens[pairs[opening]].offset] + "};")
+    return "\n".join(bodies)
 
 
 def engine(text):
@@ -63,6 +64,9 @@ def setup():
         private _patientLocal=true;
         private _serverNow=10;
         private _registerCalls=[];
+        // A test pass explicitly makes all registered units due for the late-state audit.
+        ACME_fnc_sliceDue={call (_this select 3)};
+        ACME_fnc_sliceRun={call (_this select 1)};
         CBA_fnc_serverEvent={_events pushBack _this;};
         ACM_circulation_fnc_updateCirculationState={};
         ACME_fnc_clinicalEpoch={(_this select 0) getVariable ["ACME_clinicalEpoch",1]};

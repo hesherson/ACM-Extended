@@ -11,7 +11,7 @@ if (!_adequate) exitWith {
     // the worsened perfusion and lactate. it is off by default, so set it above 0.
     private _penalty = missionNamespace getVariable ["ACME_tbi_pressorOnEmptyPenalty", 0];  // todo[ref]
     if (_penalty > 0) then {
-        private _state = _patient getVariable ["ACME_tbi_State", createHashMap];
+        private _state = [_patient] call ACME_fnc_tbiStateRead;
         if (count _state > 0) then {
             _state set ["severity", ((_state getOrDefault ["severity", 0.5]) + _penalty) min 1];
             [_patient, _state] call ACME_fnc_tbiStateCommit;

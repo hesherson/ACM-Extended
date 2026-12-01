@@ -6,7 +6,7 @@ params ["_patient", ["_severity", 0.5], ["_force", false]];
 if (isNull _patient) exitWith {createHashMap};
 if (!local _patient) exitWith {
     ["ACME_ownerCommand", [_patient, "tbiInit", _this], _patient] call CBA_fnc_targetEvent;
-    _patient getVariable ["ACME_tbi_State", createHashMap]
+    ([_patient] call ACME_fnc_tbiStateRead)
 };
 if (isNil "ACME_tbi_activePatients") then { ACME_tbi_activePatients = []; };
 ACME_tbi_activePatients pushBackUnique _patient;
@@ -18,7 +18,7 @@ if (_severity < 0) then { _severity = 0.30 + random 0.60; };  // a random modera
 _severity = (_severity max 0) min 1;
 if (_severity > 0) then {_patient setVariable ["ACME_wakeHadTBI",true,true];};
 
-private _existing = _patient getVariable ["ACME_tbi_State", createHashMap];
+private _existing = [_patient] call ACME_fnc_tbiStateRead;
 if (count _existing > 0 && {!_force}) exitWith {_existing};
 
 private _baseICP = missionNamespace getVariable ["ACME_tbi_baseICP", 10];  // todo[ref]: the normal ICP in mmhg.

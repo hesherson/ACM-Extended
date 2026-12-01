@@ -45,7 +45,7 @@ private _preTbiDesired = _desiredHR;
 private _tbiTarget = _unit getVariable ["ACME_hrTarget_tbi", -1];
 if (_tbiTarget >= 0 && {missionNamespace getVariable ["ACME_sys_tbi", true]}) then {
     _desiredHR = _desiredHR + (_tbiTarget - _base);
-    private _tbiState = _unit getVariable ["ACME_tbi_State", createHashMap];
+    private _tbiState = [_unit] call ACME_fnc_tbiStateRead;
     private _tbiStage = _tbiState getOrDefault ["herniationStage", 0];
     if (_tbiStage < 3) then {
         private _floor = missionNamespace getVariable ["ACME_tbi_nonterminalMinHR", 42];

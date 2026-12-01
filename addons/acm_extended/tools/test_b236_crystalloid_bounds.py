@@ -23,6 +23,9 @@ def test_small_bolus_range_and_exact_argument_arity(args,expected):
 def test_nonfinite_guard_and_legitimate_callers_retained():
     assert 'finite _liters' in block()
     assert 'crystalloidCredit",[0.010]' in (F/'fn_ivFinishCommit.sqf').read_text()
-    osmo=(F/'fn_tbiOsmoBolus.sqf').read_text()
-    assert 'crystalloidCredit' in osmo and '_fluidMl / 1000' in osmo
-    assert '250' in osmo and '30' in osmo
+    arrival = (F.parents[1] / "core/overrides/fnc_medicationLocal.sqf").read_text()
+    assert arrival.index("ACME_medicationPendingFlow") < arrival.index('"crystalloidCredit"')
+    assert '(_dose * ([5, 1] select _hts)) / 1000' in arrival
+    config = (F.parent / "config.cpp").read_text()
+    assert "['HTS3', 30, 'ACME_HTSBullet']" in config
+    assert "['Mannitol', 50, 'ACME_MannitolVial']" in config

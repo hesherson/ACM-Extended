@@ -248,6 +248,8 @@ def execute(code):
         if "ACME_fnc_resourceReturnProducts" in code or "ACME_fnc_resourceReturnSource" in code or "ACME_fnc_resourceReturnReceive" in code:
             from b288_resource_return_fixture import definitions as resource_definitions
             resource_dependencies = resource_definitions()
+        if "ACME_fnc_tbiStateRead" in code and "ACME_fnc_tbiStateRead=" not in code:
+            resource_dependencies += "\nACME_fnc_tbiStateRead={" + adapt(read("tbiStateRead")) + "};"
         source_path.write_text(PREAMBLE + aspiration_definitions() + resource_dependencies + code + '\ndiag_log (if (_ok) then {"MENU_FIX_OK"} else {"MENU_FIX_FAIL"});', encoding="utf-8")
         result = subprocess.run([vm, '--automated', '--suppress-welcome', '--no-execute-print', '--no-work-print', '--input-sqf', str(source_path)], capture_output=True, text=True, timeout=15)
     output = result.stdout + result.stderr

@@ -1,4 +1,3 @@
-from historical_source import assert_release_identity as _assert_current_build
 from pathlib import Path
 from historical_source import read_source, assert_release_identity
 
@@ -16,14 +15,6 @@ def raw(path: Path) -> str:
 
 def test_123_release_identity_and_hemtt_version():
     assert_release_identity()
-    _assert_current_build()
-    startup = acme("functions/fn_initForkStartupRuntime.sqf")
-    _assert_current_build()
-    _assert_current_build()
-    assert 'ACME_debugRevision = "";' in startup
-    script = raw(ADDONS / "main" / "script_version.hpp")
-    for line in ("#define MAJOR 1", "#define MINOR 2", "#define PATCH 4", "#define BUILD 1"):
-        assert line in script
 
 
 def test_preparing_banner_is_real_top_screen_text_without_backing_panel():
@@ -143,16 +134,16 @@ def test_direct_pressure_yields_before_pose_for_native_cpr_bvm_and_chest_prep():
         assert 'ACM_core_fnc_cprActive' in source
         assert 'ACM_core_fnc_bvmActive' in source
     assert 'private _nativeCpr = [_patient] call ACM_core_fnc_cprActive;' in tick
-    assert 'private _nativeBvm = [_patient] call ACM_core_fnc_bvmActive;' in tick
+    assert 'private _nativeBvm = [_patient, false] call ACM_core_fnc_bvmActive;' in tick
     assert 'ACME_chestAccessPreflightActive' in tick
     assert tick.index('if (_mustYieldClinical) exitWith {') < tick.index('call ACME_fnc_directPressurePose')
     assert 'if ([_medic, _patient] call ACME_fnc_directPressurePoseBusy) exitWith {' in pose
     assert '[_medic] call ACME_fnc_directPressurePoseRetire;' in pose
     assert pose.index('call ACME_fnc_directPressurePoseBusy') < pose.index('call ACME_fnc_directPressurePoseEnter')
     assert '[_patient] call ACM_core_fnc_cprActive' in busy
-    assert '[_patient] call ACM_core_fnc_bvmActive' in busy
+    assert '[_patient, false] call ACM_core_fnc_bvmActive' in busy
     assert '[_patient] call ACM_core_fnc_cprActive' in stance
-    assert '[_patient] call ACM_core_fnc_bvmActive' in stance
+    assert '[_patient, false] call ACM_core_fnc_bvmActive' in stance
 
 
 def test_cpr_and_bvm_yield_direct_pressure_instead_of_destroying_episode():

@@ -91,13 +91,20 @@ def test_actual_item_is_reserved_once_and_successful_owner_completion_does_not_r
         "patient": '_patient setVariable ["fixtureStock",[_item]];',
         "vehicle": '_medic setVariable ["fixtureParent",missionNamespace];missionNamespace setVariable ["fixtureCargo",[_item]];',
     }[donor]
-    expected_donor = "_patient" if donor == "patient" else "_medic"
+    if donor != "medic":
+        # The IV tray only offers worn supplies. Adjacent patient/vehicle
+        # stock remains available for native treatments that permit sharing.
+        remaining = '(_patient getVariable "fixtureStock")' if donor == "patient" else '(missionNamespace getVariable "fixtureCargo")'
+        execute(fixture(action) + stock + 'call _start;call _start;' +
+                '[count _debits==0 && {count _events==0},"tray reserved another source"] call _check;' +
+                f'[{remaining} isEqualTo [_item],"unavailable supply was removed"] call _check;')
+        return
     execute(fixture(action) + stock + r'''
         call _start;call _start;
         [count _debits==1 && {count _events==1},"accessory did not debit exactly once before owner request"] call _check;
         private _held=(_medic getVariable "ACME_IV_FinishPending") select 6;
         [count _held==4 && {(_held select 1)==_item},"pending procedure lost exact physical accessory"] call _check;
-    ''' + f'''[(_held select 0) isEqualTo {expected_donor},"accessory charged the wrong donor"] call _check;''' + r'''
+        [(_held select 0) isEqualTo _medic,"accessory charged the wrong donor"] call _check;
         call _beginRequest;call _ack;call _ack;
         _lastOwnerRequest call ACME_fnc_ivFinishCommit;
         _serverTime=102;call _finishRequest;call _finishRequest;call _ack;
@@ -132,7 +139,7 @@ def test_owner_endpoint_refuses_missing_or_wrong_accessory_receipts(action, rece
 @pytest.mark.parametrize("full_inventory", [False, True])
 def test_cancel_before_owner_begin_refunds_the_original_item_once_even_with_late_begin(action, full_inventory):
     execute(fixture(action) + r'''
-        _patient setVariable ["fixtureStock",[_item]];
+        _medic setVariable ["fixtureStock",[_item]];
         private _ground=[];
     ''' + (r'''
         // ACE's full-inventory spill is the native placement boundary. The
@@ -146,7 +153,7 @@ def test_cancel_before_owner_begin_refunds_the_original_item_once_even_with_late
         ([_patient]+(_cancel select 2)) call ACME_fnc_ivFinishCommit;call _ack;
         call _beginRequest;call _ack;
         [count _debits==1 && {count _refunds==1},"cancel/late BEGIN refunded twice or lost the accessory"] call _check;
-        [(_refunds select 0) isEqualTo [_patient,_item],"refund changed original item or donor"] call _check;
+        [(_refunds select 0) isEqualTo [_medic,_item],"refund changed original item or donor"] call _check;
         [(call _getRow select 16) isEqualTo [],"late BEGIN escaped the cancellation tombstone"] call _check;
     ''' + f'''[count _ground=={int(full_inventory)},"full inventory did not use exactly one native ground return"] call _check;''')
 
@@ -177,12 +184,12 @@ def test_missing_binding_waits_for_replication_and_retries_without_another_debit
 ])
 def test_changed_access_before_owner_begin_refunds_one_real_reserved_item(action, change):
     execute(fixture(action) + r'''
-        _patient setVariable ["fixtureStock",[_item]];call _start;
+        _medic setVariable ["fixtureStock",[_item]];call _start;
     ''' + change + r'''
         call _beginRequest;call _ack;call _ack;
         [count _debits==1 && {count _refunds==1},"changed catheter lost or duplicated its accessory reservation"] call _check;
-        [(_refunds select 0) isEqualTo [_patient,_item],"changed catheter refunded a different item or donor"] call _check;
-        [(_patient getVariable "fixtureStock") isEqualTo [_item],"rejected accessory did not return to its original stock"] call _check;
+        [(_refunds select 0) isEqualTo [_medic,_item],"changed catheter refunded a different item or donor"] call _check;
+        [(_medic getVariable "fixtureStock") isEqualTo [_item],"rejected accessory did not return to its original stock"] call _check;
         [(call _getRow select 16) isEqualTo [],"replaced or unavailable access accepted an old accessory request"] call _check;
     ''')
 

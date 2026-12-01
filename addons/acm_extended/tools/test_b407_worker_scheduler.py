@@ -74,8 +74,8 @@ def test_workers_ask_the_scheduler_and_run_every_frame():
 
 def test_circulation_membership_survives_a_patient_that_is_not_due():
     s = src("circHandle")
-    assert "ACME_circ_sliceSet = _all;" in s
-    assert '_completed = (_previous arrayIntersect (missionNamespace getVariable ["ACME_circ_sliceSet", []])) + _completed;' in s
+    assert "_maintained arrayIntersect _all" in s.split("call ACME_fnc_sliceDue;")[0]
+    assert "_completed = _previous + _completed;" in s
 
 
 def test_flight_keeps_patients_that_were_not_ticked():
@@ -99,7 +99,9 @@ def test_hypothermia_steps_each_casualty_once_per_tick_in_tenths():
 
 def test_infection_worker_is_spread_over_two_seconds():
     s = (ROOT.parent / "infection" / "XEH_postInit.sqf").read_text(encoding="utf-8")
-    assert "if (_forEachIndex % 8 == _phase % 8 && {local _x}) then {[_x] call FUNC(handleInfectionPFH);};" in s
+    active = s.split("private _kept = [];")[1].split("} forEach _active;")[0]
+    assert active.index("if (local _x)") < active.index("_forEachIndex % 8 == _phase % 8")
+    assert "if (_due) then {[_x] call FUNC(handleInfectionPFH);};" in active
     assert "if (_forEachIndex % 80 == _phase && {local _patient}" in s
     assert "}, 0.25, []] call CBA_fnc_addPerFrameHandler;" in s
 

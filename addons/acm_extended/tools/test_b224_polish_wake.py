@@ -50,9 +50,9 @@ def test_partial_reclosure_does_not_resubmit_burp_but_full_close_rearms(directio
 def test_oxygen_action_uses_only_its_own_source(source,facility,vehicle,tank):
     expected={'facility':facility,'vehicle':vehicle,'portable':tank,'bogus':False}[source]
     execute(function('bvmOxygenSourceAllowed')+f'''
-        ace_medical_treatment_fnc_isInMedicalFacility={{{str(facility).lower()}}};
+        ace_common_fnc_cachedCall={{{str(facility).lower()}}};
         ace_medical_treatment_fnc_isInMedicalVehicle={{{str(vehicle).lower()}}};
-        ACME_fnc_itemCount={{{int(tank)}}};
+        ACME_fnc_oxygenTankCarried={{"{'M9' if tank else ''}"}};
         [([_medic,_patient,"{source}"] call ACME_fnc_bvmOxygenSourceAllowed) isEqualTo {str(expected).lower()},"oxygen source leaked into different action"] call _check;
     ''')
 

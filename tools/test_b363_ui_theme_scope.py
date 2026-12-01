@@ -36,9 +36,9 @@ def source(path):
     return (ROOT / "addons" / path).read_text(encoding="utf-8")
 
 
-def baseline(path):
+def baseline(path, revision=BASELINE):
     return subprocess.check_output(
-        ["git", "show", f"{BASELINE}:addons/{path}"], cwd=ROOT, text=True, encoding="utf-8"
+        ["git", "show", f"{revision}:addons/{path}"], cwd=ROOT, text=True, encoding="utf-8"
     )
 
 
@@ -54,7 +54,19 @@ def geometry(text):
 
 @pytest.mark.parametrize("path", NATIVE)
 def test_native_geometry_and_handlers_keep_their_original_definitions(path):
-    assert geometry(source(path)) == geometry(baseline(path))
+    expected = baseline(path)
+    if path == "acm_extended/config.cpp":
+        # B415 assigned the IV-kit count a control ID. The B411 held-line change
+        # removed obsolete tuner controls. Preserve exact geometry elsewhere.
+        for expression, revision in (
+            (r"(?ms)^        class IV_SlotHdr: IV_Title \{.*?^        \};", "e5a0b649"),
+            (r"(?ms)^class ACME_HangBag_Tuner \{.*?^\};", "e5a0b649"),
+        ):
+            pattern = re.compile(expression)
+            reviewed, = pattern.findall(baseline(path, revision))
+            assert len(pattern.findall(expected)) == 1
+            expected = pattern.sub(lambda _: reviewed, expected, count=1)
+    assert geometry(source(path)) == geometry(expected)
 
 
 @pytest.mark.parametrize("path", DEVICES)

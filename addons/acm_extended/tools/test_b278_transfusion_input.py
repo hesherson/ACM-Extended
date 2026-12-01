@@ -126,6 +126,7 @@ def test_opener_discards_previous_patient_infusion_selection_before_no_access_fa
 
 def nav_setup(nav_source=None):
     nav = (read("skPageNavigate") if nav_source is None else nav_source).replace("findDisplay 84000", "_drawDisplay").replace("findDisplay 86000", "_txDisplay")
+    nav = nav.replace("getMousePosition", "[0.37,0.61]")
     nav = nav.replace("isNull (_drawDisplay)", "(_drawDisplay isEqualTo objNull)").replace("isNull (_txDisplay)", "(_txDisplay isEqualTo objNull)")
     nav = nav.replace("closeDialog 0;", '_drawDisplay=objNull;_txDisplay=objNull;missionNamespace setVariable ["ACM_circulation_TransfusionMenu_Target",objNull];')
     core = (ROOT / "addons/core/functions/fnc_beginContinuousAction.sqf").read_text()

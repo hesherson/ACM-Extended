@@ -9,15 +9,11 @@ params [
     ["_state", createHashMap, [createHashMap]],
     ["_public", true, [true]]
 ];
-if (isNull _patient) exitWith {false};
+if (isNull _patient || {!local _patient}) exitWith {false};
 
+_patient setVariable ["ACME_tbi_ownerState", _state, false];
 _patient setVariable ["ACME_tbi_State", _state, false];
 if (!_public) exitWith {true};
-
-if (!local _patient) exitWith {
-    _patient setVariable ["ACME_tbi_State", _state, true];
-    true
-};
 
 private _now = diag_tickTime;
 private _interval = missionNamespace getVariable ["ACME_tbi_stateNetInterval", 1.0];

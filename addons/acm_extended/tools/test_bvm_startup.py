@@ -27,6 +27,10 @@ def setup():
         ACME_fnc_resusPoseSettled = {CBA_missionTime >= 11};
         ACME_fnc_bvmPose = {true};
         ACME_fnc_bvmWatch = {};
+        private _carriedBag = "ACME_PocketBVM";
+        ace_medical_treatment_fnc_hasItem = {(_this select 0) isEqualTo _medic && {_carriedBag in (_this select 2)}};
+        ACME_fnc_bvmOxygenSourceAllowed = {(_this select 2) == "facility"};
+        ACME_fnc_treatmentPoseStop = {};
         private _squeezes = 0;
         private _cprActive = false;
         private _patientAwake = false;

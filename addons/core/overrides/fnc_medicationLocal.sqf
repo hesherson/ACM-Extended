@@ -77,6 +77,16 @@ if (_transport isEqualTo [] && {([_patient] call ACME_fnc_medicationTransportFlo
     _patient setVariable ["ACME_medicationPendingFlow", _pending, true];
 };
 
+// These two ready-to-push products have their own physiological effects. Only
+// the fraction arriving on the patient owner can change brain state or volume.
+if (_classname in ["ACME_HTSBullet", "ACME_MannitolVial"]) exitWith {
+    if (!_iv) exitWith {};
+    private _hts = _classname == "ACME_HTSBullet";
+    private _liters = (_dose * ([5, 1] select _hts)) / 1000;
+    [_patient, "crystalloidCredit", [_liters]] call ACME_fnc_ownerDispatch;
+    [_patient, ["Mannitol", "HTS3"] select _hts, _dose, true] call ACME_fnc_tbiApplyOsmotherapy;
+};
+
 // Exit with basic medication handling if advanced medication not enabled
 if (!_useAdvanced) exitWith {
     switch (_classname) do {

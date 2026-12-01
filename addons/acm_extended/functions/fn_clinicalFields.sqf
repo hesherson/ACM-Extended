@@ -150,6 +150,7 @@
   ["ACME_vent_manualCommands","",false,false],
   ["ACME_vent_manualCommandSerial","",false,false],
   ["ACME_vent_simpleManualVolumes", "", true, false],
+  ["ACME_bloodRecipientId", "", false, true],
   ["ACME_medicationPendingFlow", "", true, true],
   ["ACME_medicationAdmitted", "", true, true],
   ["ACME_medicationLeaked", "", true, true],

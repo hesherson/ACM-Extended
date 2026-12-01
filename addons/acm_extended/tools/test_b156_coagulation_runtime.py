@@ -18,7 +18,7 @@ def code(text):
         'local _u': '_patientLocal', 'alive _u': '_patientAlive',
         'local _x': '_patientLocal', 'alive _x': '_patientAlive',
         'local _obj': '_patientLocal', 'owner _obj': '_ownerNum',
-        'allUnits': '_units',
+        'allUnits': '_units', 'isPlayer _obj': '(_obj isEqualTo _medic)',
     }.items():
         text = re.sub(r'(?<!\w)' + re.escape(old) + r'\b', new, text)
     return map_defaults(cardiac_code(text))
@@ -32,6 +32,9 @@ def setup():
     return '''
         private _patientLocal=true;
         private _finite={_this isEqualType 0 && {_this > -1e30} && {_this < 1e30}};
+        // Each explicit fixture tick dispatches the registry selected by the real worker.
+        ACME_fnc_sliceDue={call (_this select 3)};
+        missionNamespace setVariable ["ACME_perf_aiLod",false];
         private _units=[_patient];
         ACME_clinical_ownedUnits=[_patient]; // Current owner-registry boundary; original assertions retained.
         private _medResult=0;
@@ -46,7 +49,7 @@ def setup():
         private _sent={private _n=0; private _counts=missionNamespace getVariable ["ACME_net_sent",createHashMap];
             {_n=_n+(_counts get _x);} forEach keys _counts; _n};
     ''' + ''.join(function(n) for n in (
-        'setVarNetApprox', 'medicationCountCompat', 'coagulationBase', 'coagulationTick'))
+        'setVarNetApprox', 'medicationCountCompat', 'txaWindow', 'coagulationBase', 'coagulationTick'))
 
 
 def test_neutral_units_have_no_drug_lookup_packets_or_active_membership():

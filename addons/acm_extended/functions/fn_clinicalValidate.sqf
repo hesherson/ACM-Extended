@@ -11,6 +11,7 @@ private _seen = createHashMap;
 private _budget = [100000];
 private _reason = "";
 private _required = createHashMapFromArray [
+    ["ACME_bloodRecipientId","STRING"],
     // B291 clinical anatomy/document containers are checked before any restore mutation.
     ["ACM_burns_AirwayBurned","BOOL"],
     ["ACM_burns_AirwayInflammation","SCALAR"],

@@ -58,6 +58,7 @@ private _toxicityFiredRestore = createHashMap;
 {
     _x params ["_name", "_encoded"];
     if !(_name in _allowed) then {continue;};
+    if (_name == "ACME_medicationPendingFlow" && {!alive _patient}) then {continue;};
     // These physical identities were reconciled before native teardown. An old
     // snapshot must not overwrite retirement evidence or create a second device.
     if (_name in ["ACME_lineWarmers", "ACME_lineWarmerCustody"]) then {continue;};
@@ -159,6 +160,7 @@ private _toxicityFiredRestore = createHashMap;
         _toxicityFiredRestore = _value;
         continue;
     };
+    if (_name == "ACME_tbi_State") then {_patient setVariable ["ACME_tbi_ownerState", _value, false];};
     if (_name in ["ACME_CS_holeData", "ACME_CS_wastedSeals", "ACME_ncd_placed", "ACME_ncd_tensionBase", "ACME_penetratingTorso", "ACME_penetratingTorsoCount", "ACME_thora_outputMl", "ACME_thora_outputPerHour", "ACME_thora_outputStart"]) then {_chest pushBack [_name, _value];} else {_patient setVariable [_name, _value, true];};
 } forEach (_payload param [1, []]);
 
@@ -312,7 +314,7 @@ private _moves = _patient getVariable ["ACME_bagMoves", createHashMap];
 {private _m = _moves get _x; _m set [3, CBA_missionTime - 121]; _m set [4, _epoch];} forEach keys _moves;
 _patient setVariable ["ACME_bagMoves", _moves, true];
 {
-    private _m = _patient getVariable [_x, createHashMap];
+    private _m = if (_x == "ACME_tbi_State") then {[_patient] call ACME_fnc_tbiStateRead} else {_patient getVariable [_x, createHashMap]};
     if (count _m > 0) then {
         _m set ["lastTick", CBA_missionTime];
         if (_x isEqualTo "ACME_tbi_State") then {

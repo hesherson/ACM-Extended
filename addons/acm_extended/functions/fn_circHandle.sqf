@@ -22,7 +22,9 @@ private _patients = ["circ", 0.25, missionNamespace getVariable ["ACME_perf_cold
         if (!isNull _x && {alive _x} && {local _x}) then {_all pushBackUnique _x};
     } forEach (ACME_infusion_activePatients select {!isNull _x});
     _all = _all arrayIntersect _all;
-    ACME_circ_sliceSet = _all;
+    // Forget retired patients on every registry rebuild, even when nobody is due.
+    private _maintained = missionNamespace getVariable ["ACME_clinicalMaintenancePatients", []];
+    missionNamespace setVariable ["ACME_clinicalMaintenancePatients", _maintained arrayIntersect _all];
     _all
 }, 0.0015] call ACME_fnc_sliceDue;
 if (_patients isEqualTo []) exitWith {};
@@ -659,7 +661,7 @@ private _completed = [];
         private _amioCeil    = missionNamespace getVariable ["ACME_rhythm_amioCeilingMg", 2200];
         private _icpThresh  = missionNamespace getVariable ["ACME_rhythm_torsadesICPThresh", 24];
         private _icpSevere  = missionNamespace getVariable ["ACME_rhythm_torsadesICPSevere", 30];
-        private _icp = (_patient getVariable ["ACME_tbi_State", createHashMap]) getOrDefault ["icp", 10];
+        private _icp = ([_patient] call ACME_fnc_tbiStateRead) getOrDefault ["icp", 10];
 
         private _severe   = (_ionizedCa <= _caSevere) || {_icp >= _icpSevere};
         private _moderate = (_ionizedCa <= _caThresh) || {_icp >= _icpThresh} || {_amioCum >= _amioCeil};
@@ -985,7 +987,7 @@ private _completed = [];
     private _tbiCppAcidGain = 0;
     private _tbiCppFrac = 0;
     if (missionNamespace getVariable ["ACME_tbi_cppAcidosisEnabled", true]) then {
-        private _tbiState = _patient getVariable ["ACME_tbi_State", createHashMap];
+        private _tbiState = [_patient] call ACME_fnc_tbiStateRead;
         private _roscAt = _patient getVariable ["ACM_circulation_ROSC_Time", -1e9];
         private _tbiCppReperf = (CBA_missionTime - _roscAt) < (missionNamespace getVariable ["ACME_tbi_cppReperfusionWindow", 45]);
         // B67: cardiac arrest already owns the no-flow acid driver above and DO2 already suppresses its own duplicate
@@ -1425,7 +1427,7 @@ private _completed = [];
         _ich = (_ich + (_ichRate * (_overshoot / 20) * _dt)) min 1;
         _state set ["ichRisk", _ich];
         // feed a co-existing TBI. an epi overshoot worsens ICP and structural severity.
-        private _tbi = _patient getVariable ["ACME_tbi_State", createHashMap];
+        private _tbi = [_patient] call ACME_fnc_tbiStateRead;
         if (count _tbi > 0) then {
             // do not write ICP directly from the circulation loop. a direct ICP write bypasses the TBI global accumulation
             // cap, and it was the main source of instant CPP and ICP blow-ups during resuscitation. feed the secondary
@@ -1526,7 +1528,7 @@ private _completed = [];
     };
 
 } forEach _patients;
-// B407: a patient waiting for its next due tick is still a member; only one that left the registry drops out.
-_completed = (_previous arrayIntersect (missionNamespace getVariable ["ACME_circ_sliceSet", []])) + _completed;
+// The rebuilt membership retains patients waiting for their next due tick.
+_completed = _previous + _completed;
 _completed = _completed arrayIntersect _completed;
 missionNamespace setVariable ["ACME_clinicalMaintenancePatients", _completed select {!isNull _x && {local _x} && {alive _x}}];

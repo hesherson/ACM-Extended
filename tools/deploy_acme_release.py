@@ -282,6 +282,11 @@ def deploy(release: Path, targets: list[Path], root: Path,
             raise
 
 def verify_release(release: Path, hemtt: str, commit: str) -> dict[str, str]:
+    header = (Path(__file__).resolve().parents[1] / 'addons/main/script_version.hpp').read_text()
+    parts = dict(re.findall(r'^#define\s+(MAJOR|MINOR|PATCH|BUILD)\s+(\d+)\s*$', header, re.M))
+    if len(parts) != 4:
+        raise DeployError('Incomplete release version in script_version.hpp')
+    version = '.'.join(parts[key] for key in ('MAJOR', 'MINOR', 'PATCH', 'BUILD'))
     files = artifacts(release)
     manifest = {p.relative_to(release).as_posix(): digest(p) for p in files}
     key = next(p for p in files if p.suffix == '.bikey')
@@ -291,7 +296,7 @@ def verify_release(release: Path, hemtt: str, commit: str) -> dict[str, str]:
         args = [hemtt, 'utils', 'pbo', 'inspect', str(p), '--format', 'json', '--no-color']
         result = subprocess.run(args, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120)
         props = result.stdout.split('Checksum (SHA1)', 1)[0]
-        if result.returncode or re.findall(r'^\s*- git:\s*(\S+)\s*$', props, re.M) != [commit] or re.findall(r'^\s*- version:\s*(\S+)\s*$', props, re.M) != ['1.2.4.1']:
+        if result.returncode or re.findall(r'^\s*- git:\s*(\S+)\s*$', props, re.M) != [commit] or re.findall(r'^\s*- version:\s*(\S+)\s*$', props, re.M) != [version]:
             raise DeployError(f'Packaged source/version identity mismatch: {p.name}')
         result = subprocess.run([hemtt, 'utils', 'verify', str(p), str(key), '--no-color'],
                                 text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120)

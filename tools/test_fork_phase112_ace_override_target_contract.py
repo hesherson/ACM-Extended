@@ -52,6 +52,8 @@ def test_current_phase112_ace_override_target_contract():
     # Reviewed additions support the current inventory transaction/menu lifecycle; the physical
     # bandage invariant deliberately retired our bandage-opening override. No other delta is allowed.
     added = {
+        # Strapped casualties can be incapacitated before their native fall is allowed.
+        ('ace_common','isAwake','core','overrides/fnc_isAwake.sqf'),
         ('ace_medical_treatment','hasItem','core','overrides/fnc_hasItem.sqf'),
         ('ace_medical_treatment','useItem','core','overrides/fnc_useItem.sqf'),
         ('ace_medical_gui','onMenuClose','gui','overrides/fnc_onMenuClose.sqf'),
@@ -59,7 +61,7 @@ def test_current_phase112_ace_override_target_contract():
     retired = {('ace_medical_treatment','handleBandageOpening','core','overrides/fnc_handleBandageOpening.sqf')}
     assert set(actual)-set(expected)==added, 'unreviewed ACE override addition or missing current target'
     assert set(expected)-set(actual)==retired, 'unreviewed ACE override removal or retired target restored'
-    assert len(actual)==len(set(actual))==72, 'duplicate/missing ACE override target'
+    assert len(actual)==len(set(actual))==73, 'duplicate/missing ACE override target'
     from current_source_contracts import _has
     assert _has((ROOT/'addons/core/overrides/fnc_hasItem.sqf').read_text(), 'call ACME_fnc_carrierInventoryGet')
     assert _has((ROOT/'addons/core/overrides/fnc_useItem.sqf').read_text(), 'call ACME_fnc_carrierSupplyTake')
@@ -68,7 +70,7 @@ def test_current_phase112_ace_override_target_contract():
     missing=[(x['tag'],x['function']) for x in manifest if not x['upstream_present']]
     assert missing==[('ace_medical_status','getBloodVolumeChange')], f'unexpected ACE source exceptions: {missing}'
     assert len(manifest)==70
-    print('PASS phase112: 72 current ACE targets, original 70-entry manifest plus explicit reviewed delta')
+    print('PASS phase112: 73 current ACE targets, original 70-entry manifest plus explicit reviewed delta')
 
 
 if __name__ == "__main__":

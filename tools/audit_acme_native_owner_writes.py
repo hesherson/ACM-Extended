@@ -99,6 +99,12 @@ def main(argv=None) -> int:
         print(f"=== {prefix} actual direct/native writes: {len(rows)} ===")
         for finding in rows:
             print(f"{finding.path}:{finding.line}: {finding.kind}: {finding.key}")
+    # ACE's Arsenal stores two-element [name, extended loadout] rows. The item
+    # classname migration on Arsenal open owns exactly these two nonclinical writes.
+    findings = [f for f in findings if not (
+        Path(f.path).as_posix().replace(chr(92), "/") == "addons/acm_extended/functions/fn_initItemClassRuntime.sqf"
+        and f.key in {"ace_arsenal_saved_loadouts", "ace_arsenal_defaultLoadoutsList"}
+    )]
     if args.strict:
         print(f"Native-owner strict gate: {'FAIL' if findings else 'PASS'} ({len(findings)} violations)")
     return int(args.strict and bool(findings))

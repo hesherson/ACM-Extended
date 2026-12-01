@@ -150,7 +150,7 @@ class ProcedureAccessContracts(unittest.TestCase):
 
     def test_bolus_callbacks_recheck_before_drug_or_item_changes(self):
         for name, marker in (("administerPushDoseEpi", 'call ACME_fnc_epinephrinePushStored'),
-                             ("tbiOsmoBolus", 'call ACME_fnc_tbiApplyOsmotherapy')):
+                             ("tbiOsmoBolus", 'call ACME_fnc_medicationRequest')):
             text = source(name)
             self.assertLess(text.index('call ACME_fnc_procedureAllowed'), text.index(marker))
 
@@ -161,9 +161,10 @@ class ProcedureAccessContracts(unittest.TestCase):
             self.assertIn('consumeItem = 0;', block)
         for name in ("tbiOsmoBolus", "thoraAftercare"):
             text = source(name)
-            self.assertEqual(text.count('call ace_medical_treatment_fnc_useItem'), 1)
+            debit = "call ACME_fnc_treatmentSupplyTake" if name == "tbiOsmoBolus" else "call ace_medical_treatment_fnc_useItem"
+            self.assertEqual(text.count(debit), 1)
             self.assertNotIn('removeItem', text)
-            self.assertLess(text.index('call ACME_fnc_procedureAllowed'), text.index('call ace_medical_treatment_fnc_useItem'))
+            self.assertLess(text.index('call ACME_fnc_procedureAllowed'), text.index(debit))
 
 
 if __name__ == "__main__":

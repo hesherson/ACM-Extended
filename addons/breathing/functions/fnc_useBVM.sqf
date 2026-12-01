@@ -201,10 +201,12 @@ if (_dpSamePatient) then {
     // vehicle's when shared equipment is allowed: ace_medical_treatment_fnc_useItem, which handles whose machine),
     // and the assembled bag goes into the medic's gear, or to the ground beside him if it is full (said so).
     private _assembled = ["ACME_PocketBVM", "ACME_BVM"];
-    if ((items _medic) findIf {_x in _assembled} < 0 && {(items _patient) findIf {_x in _assembled} < 0}) then {
+    _extraArgs set [9, objNull]; // Ground holder if the opened bag did not fit in inventory.
+    if !([_medic, _patient, _assembled] call ACEFUNC(medical_treatment,hasItem)) then {
         private _used = [_medic, _patient, ["ACME_PocketBVM_Stored"]] call ACEFUNC(medical_treatment,useItem);
         if ((_used param [1, ""]) == "ACME_PocketBVM_Stored") then {
-            private _inGear = ([_medic, "ACME_PocketBVM"] call ACEFUNC(common,addToInventory)) param [0, false];
+            ([_medic, "ACME_PocketBVM"] call ACEFUNC(common,addToInventory)) params ["_inGear", "_holder"];
+            if (!_inGear) then {_extraArgs set [9, _holder];};
             private _text = LLSTRING(PocketBVM_Assembling);
             if (!_inGear) then {_text = _text + "<br/>" + LLSTRING(PocketBVM_OnGround);};
             [_text, 5, _medic] call ACEFUNC(common,displayTextStructured);
@@ -457,6 +459,12 @@ if (_dpSamePatient) then {
         private _asked = missionNamespace getVariable [QGVAR(BVM_BreathRequest), false];
         GVAR(BVM_BreathRequest) = false;
         if (_asked && {CBA_missionTime >= GVAR(BVM_NextBreath)} && {[_medic, _patient, "ready"] call ACME_fnc_bvmPose}) then {
+            private _holder = _extraArgs param [9, objNull];
+            private _groundBag = !isNull _holder && {_medic distance _holder <= 2}
+                && {"ACME_PocketBVM" in itemCargo _holder};
+            if (!_groundBag && {!([_medic, _patient, ["ACME_PocketBVM","ACME_BVM"]] call ACEFUNC(medical_treatment,hasItem))}) exitWith {
+                EGVAR(core,ContinuousAction_Active) = false;
+            };
             GVAR(BVM_NextBreath) = CBA_missionTime + BVM_BREATH_COOLDOWN;
             playSound3D [QPATHTO_R(sound\bvm_squeeze.wav), _patient, false, getPosASL _patient, 12, 1, 12];
             GVAR(BVM_BreathCount) = GVAR(BVM_BreathCount) + 1;
@@ -468,18 +476,24 @@ if (_dpSamePatient) then {
                 GVAR(BVM_NoAirSaidAt) = CBA_missionTime;
                 ["The bag is hard to squeeze: no air is going in.", 2.5, _medic] call ACEFUNC(common,displayTextStructured);
             };
-            private _breathOxygen = (_patient getVariable [QGVAR(BVM_ConnectedOxygen), false])
-                && {!_portableOxygen || {GVAR(BVM_PortableOxygen)}};
-            if (GVAR(BVM_PortableOxygen)) then {
-                private _success = [_medic] call FUNC(useOxygenTankReserve);
-                _breathOxygen = _success;
-                if !(_success) then {
-                    [LLSTRING(BVM_UsingBVM_OxygenTankDepleted), 1.5, _medic] call ACEFUNC(common,displayTextStructured);
+            private _connected = _patient getVariable [QGVAR(BVM_ConnectedOxygen), false];
+            private _breathOxygen = false;
+            if (_connected) then {
+                _breathOxygen = if (GVAR(BVM_PortableOxygen)) then {
+                    [_medic] call FUNC(useOxygenTankReserve)
+                } else {
+                    !_portableOxygen && {[_medic, _patient, "facility", true] call ACME_fnc_bvmOxygenSourceAllowed
+                        || {[_medic, _patient, "vehicle"] call ACME_fnc_bvmOxygenSourceAllowed}}
+                };
+                if (!_breathOxygen) then {
+                    if (GVAR(BVM_PortableOxygen)) then {
+                        [LLSTRING(BVM_UsingBVM_OxygenTankDepleted), 1.5, _medic] call ACEFUNC(common,displayTextStructured);
+                    };
+                    GVAR(BVM_PortableOxygen) = false;
                     private _state = _extraArgs param [3,[]];
                     if (_state isEqualTo []) then {_patient setVariable [QGVAR(BVM_ConnectedOxygen), false, true];} else {
                         [_patient,"resus",["oxygen","bvm",_medic,_state select 1,_state select 2,_state select 3,_state select 4,_state select 5,serverTime,[false]]] call ACME_fnc_ownerDispatch;
                     };
-                    GVAR(BVM_PortableOxygen) = false;
                 };
             };
             if (GET_AIRWAYSTATE(_patient) > 0) then {

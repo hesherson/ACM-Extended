@@ -60,6 +60,7 @@ ACME_NA2_ownerInstalled = true;
 ["ACME_thoraOutput", { if (isServer) then { isNil { _this call ACME_fnc_thoraOutput; }; }; }] call CBA_fnc_addEventHandler;
 ["CAManBase", "Local", {
     params ["_unit", "_isLocal"];
+    _unit setVariable ["ACME_tbi_ownerState", nil, false];
     if (_isLocal) then {
         // Provider custody is replicated independently of any open medical menu.
         // Adopt outstanding transactions on this ownership period and reconcile ACKs.

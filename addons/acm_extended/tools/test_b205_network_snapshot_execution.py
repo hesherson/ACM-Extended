@@ -19,6 +19,8 @@ def instrument(source):
         r'(_(?:obj|patient)) setVariable \[((?:"[^"]+"|_name)), (.*?), true\];',
         r'[\1, \2, \3] call _testPublish;', source,
     )
+    source = re.sub(r"\bisPlayer (_patient|_obj)\b", "true", source)
+    source = re.sub(r"\blocal _patient\b", "_patientLocal", source)
     return code(source)
 
 
@@ -43,7 +45,7 @@ def setup():
         ACME_net_count=true;
     ''' + ''.join(function(name) for name in (
         'setVarNet', 'setVarNetApprox', 'circStateCommit',
-        'tbiStateCommit', 'infusionMedicationStateCommit',
+        'tbiStateCommit', 'tbiStateRead', 'infusionMedicationStateCommit',
     ))
 
 
@@ -171,3 +173,16 @@ def test_mutated_array_and_nil_round_trip_keep_exact_cache_safe():
         [_patient,"structured","<ACME:NIL>"] call ACME_fnc_setVarNet;
         [count _packets==4,"nil fingerprint collided with a literal string"] call _check;
     ''')
+
+def test_tbi_keeps_a_newer_owner_sample_after_an_older_network_update():
+    execute(setup() + """
+        private _old = createHashMapFromArray [["icp",30],["sodium",140],["sample",1]];
+        private _latest = createHashMapFromArray [["icp",30],["sodium",141],["sample",2]];
+        [_patient, _old] call ACME_fnc_tbiStateCommit;
+        [_patient, _latest, false] call ACME_fnc_tbiStateCommit;
+        _patient setVariable ["ACME_tbi_State", _old];
+        [(([_patient] call ACME_fnc_tbiStateRead) get "sample") == 2, "older packet replaced exact state"] call _check;
+        _patientLocal = false;
+        [!([_patient, _old] call ACME_fnc_tbiStateCommit), "remote clinical write accepted"] call _check;
+        [(([_patient] call ACME_fnc_tbiStateRead) get "sample") == 1, "observer read private state"] call _check;
+    """)

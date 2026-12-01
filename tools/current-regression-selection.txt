@@ -184,3 +184,4 @@ addons/acm_extended/tools/test_b275_transfusion_tags_knowledge.py
 
 # B298: scoped Dusk material and native authority preservation.
 addons/acm_extended/tools/test_b298_dusk_scope.py
+tools/test_fork_phase161_medical_ui_performance.py

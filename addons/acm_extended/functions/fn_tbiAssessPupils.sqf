@@ -9,7 +9,7 @@
 params ["_medic", "_patient"];
 if (isNull _patient) exitWith {};
 
-private _state = _patient getVariable ["ACME_tbi_State", createHashMap];
+private _state = [_patient] call ACME_fnc_tbiStateRead;
 private _hasState = count _state > 0;
 private _pupils  = if (_hasState) then {_state getOrDefault ["pupils", 0]} else {0};
 private _icp     = if (_hasState) then {_state getOrDefault ["icp", 10]} else {10};

@@ -146,6 +146,9 @@
             </Key>
         </Container>
         <Container name="// Triage Text //">
+            <Key ID="STR_ACM_GUI_Status_NoPain">
+                <English>No pain</English>
+            </Key>
             <Key ID="STR_ACM_GUI_Triage_Priority1_Short">
                 <English>T1</English>
                 <French>T1</French>

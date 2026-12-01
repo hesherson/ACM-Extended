@@ -44,7 +44,7 @@ def fingerprint_function(name):
                       '(_class in ["ACME_PreparedIVSet","ACME_PreparedSyringe10"])')
     text=text.replace('getText (configFile >> "CfgMagazines" >> _class >> "ACME_inventoryKind")',
                       '(["prepared","syringe"] select (_class=="ACME_PreparedSyringe10"))')
-    text=text.replace('isClass (configFile >> "CfgWeapons" >> _bag)', '(_bag=="ACM_BloodBag_ON_500")')
+    text=text.replace('isClass (configFile >> "CfgWeapons" >> _bag)', '(_bag=="ACME_BloodBag_ON_500")')
     text=text.replace('isClass (configFile >> "CfgWeapons" >> _vest)', '(_vest=="Vest_A")')
     text=re.sub(r'\bfinite (\([^()\n]*\)|_\w+)',r'(\1 call _finite)',text)
     return 'ACME_fnc_'+name+'={'+adapt(map_defaults(text))+'};\n'
@@ -55,21 +55,21 @@ def fingerprint_setup():
         private _finite={_this isEqualType 0};
         private _mapDefault={params ["_map","_args"];_args params ["_key","_default"];
             if (_key in _map) then {_map get _key} else {_default}};
-        ACME_fnc_coolerBagVolume={params ["_class"];if (_class=="ACM_BloodBag_ON_500") then {500} else {0}};
+        ACME_fnc_coolerBagVolume={params ["_class"];if (_class=="ACME_BloodBag_ON_500") then {500} else {0}};
         ACME_fnc_vialCapacity={10};
     '''+''.join(fingerprint_function(n) for n in (
         'ventDeviceFields','inventorySnapshotValid','coolerSnapshotValid','equipmentCargoValid',
         'equipmentSnapshotValid','bloodExposureSnapshotValid','persistenceFingerprint'))+r'''
         private _syringe=["Lidocaine",10,3.25,"Custom",2.125,[["Lidocaine",3.25]],"dilutionB13","red","line1","line2","line3","dose","flush","inventoryB279"];
-        private _set=["fresh","ACM_FreshBloodBag_500_12","FreshBloodBag_500_12","FreshBlood","label","","pic",false,"Blood",370,500,["freshAgeV1",true,100,3]];
+        private _set=["fresh","ACME_FreshBloodBag_500_12","FreshBloodBag_500_12","FreshBlood","label","","pic",false,"Blood",370,500,["freshAgeV1",true,100,3]];
         private _inventory=[1,[["syringe",26,"ACME_PreparedSyringe10",["dose",_syringe],[]],
             ["prepared",27,"ACME_PreparedIVSet",["fresh",_set,[]],[]]]];
-        private _cooler=[1,"holder",[["cooler-1",23,"ACME_BloodCooler_CSWB1U",7000,[["ACM_BloodBag_ON_500",300]]]]];
+        private _cooler=[1,"holder",[["cooler-1",23,"ACME_BloodCooler_CSWB1U",7000,[["ACME_BloodBag_ON_500",300]]]]];
         private _used=["used-1","FreshBlood",240,1,3,500,"Blood",-1,["freshAgeV1",true,100,3]];
         private _tree=[[["bandage"],[],[],[]],[1,[]],[1,"holder",[]],[]];
         private _equipment=[1,[["Morphine",2],["Ketamine",3]],[_used],[["ACME_vent_battery",20],["ACME_vent_mode","SIMV VC PS"]],
             ["ACME_CS_vestLoadout","Vest_A",_tree]];
-        private _blood=[1,[["ACM_BloodBag_ON_500",200]]];
+        private _blood=[1,[["ACME_BloodBag_ON_500",200]]];
         private _metadata=createHashMapFromArray [["ACME_inventory_v1",_inventory],["ACME_coolers_v1",_cooler],
             ["ACME_equipment_v1",_equipment],["ACME_blood_v1",_blood]];
         private _before=[_metadata] call ACME_fnc_persistenceFingerprint;
@@ -97,7 +97,7 @@ def test_fingerprint_requires_every_complete_valid_component(key,fault):
     '(_equipment select 3 select 0) set [1,19];',
     '(_equipment select 3 select 1) set [1,"PCV"];',
     '(_tree select 0 select 0) pushBack "morphine";',
-    '(_blood select 1) pushBack ["ACM_BloodBag_ON_500",200];',
+    '(_blood select 1) pushBack ["ACME_BloodBag_ON_500",200];',
 ])
 def test_fingerprint_detects_virtual_contents_identity_and_device_changes(change):
     execute(fingerprint_setup()+change+r'''
@@ -130,7 +130,7 @@ def test_fingerprint_never_mutates_live_metadata_while_removing_age_from_compari
 def test_recursive_cargo_fingerprint_ignores_child_clock_age_and_tracks_child_custody():
     execute(fingerprint_setup()+r'''
         private _nativeChild=[["bandage"],[["ACME_CoolerCarrier_CSWB1U",31]],[],[]];
-        private _childCooler=[1,"holder",[["child-cold",31,"ACME_BloodCooler_CSWB1U",70,[["ACM_BloodBag_ON_500",30]]]]];
+        private _childCooler=[1,"holder",[["child-cold",31,"ACME_BloodCooler_CSWB1U",70,[["ACME_BloodBag_ON_500",30]]]]];
         private _child=[_nativeChild,[1,[]],_childCooler,[]];
         (_tree select 0 select 3) pushBack ["Pouch",false,_nativeChild];
         (_tree select 3) pushBack _child;

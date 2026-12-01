@@ -184,7 +184,7 @@ if (_operation == "flush") then {
 } forEach _deliver;
 if (!_hcPush) then {
     private _description = if (_operation == "flush") then {"Flushed selected catheter"} else {
-        (_doses apply {format ["%1: %2 %3",_x select 3,_x select 1,if ((_x select 0) == "Hyaluronidase") then {"U"} else {"mg"}]}) joinString "; "
+        (_doses apply {format ["%1: %2 %3",_x select 3,_x select 1,switch (_x select 0) do {case "Hyaluronidase": {"U"}; case "ACME_HTSBullet": {"mL"}; case "ACME_MannitolVial": {"g"}; default {"mg"}}]}) joinString "; "
     };
     [_patient,"activity","%1: %2; %3 component(s) delivered, %4 queued on selected catheter.",
         [[_medic,false,true] call ace_common_fnc_getName,_description,count _deliver,count (_pending select {(_x select 0) == _bodyPart && {(_x select 5) == _site}})]] call ace_medical_treatment_fnc_addToLog;

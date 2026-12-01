@@ -163,7 +163,7 @@ private _sedActiveDbg = [_patient] call ACME_fnc_sedationActive;
 [""] call _out;
 
 ["------ACME High-Value State------"] call _out;
-private _tbiState = _patient getVariable ["ACME_tbi_State", createHashMap];
+private _tbiState = [_patient] call ACME_fnc_tbiStateRead;
 [format ["BleedSources raw mL/min: external=%1 junctional=%2 internal=%3 hemothorax=%4 capillary=%5 total=%6",
     round _extBleedDbg, round _juncBleedDbg, round _intBleedDbg, round _hemoBleedDbg, round _capBleedDbg,
     round (_extBleedDbg + _juncBleedDbg + _intBleedDbg + _hemoBleedDbg + _capBleedDbg)]] call _out;

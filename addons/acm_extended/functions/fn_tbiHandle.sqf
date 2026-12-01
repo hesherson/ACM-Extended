@@ -20,7 +20,7 @@ if (_tbiDue isEqualTo []) exitWith {};
     private _patient = _x;
     if !(local _patient) then {continue};
 
-    private _state = _patient getVariable ["ACME_tbi_State", createHashMap];
+    private _state = [_patient] call ACME_fnc_tbiStateRead;
     if (count _state == 0) then {continue};
 
     private _now = CBA_missionTime;

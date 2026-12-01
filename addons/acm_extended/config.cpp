@@ -2545,6 +2545,7 @@ class CfgFunctions {
             // NA2: explicit networking and collaborative-treatment contracts.
             class ivBagsCommit {};
             class tbiStateCommit {};
+            class tbiStateRead {};
             class circStateCommit {};
             class infusionMedicationStateCommit {};
             class yLinesCommit {};
@@ -10981,7 +10982,7 @@ class ace_medical_treatment_actions {
         allowSelfTreatment = 0;
         // no TBI gate. a medic decides to give osmotherapy on the findings in front of them, and being wrong about
         // that is the thing being taught. it is the same rule the NCD and the chest inspection follow.
-        condition = "[_medic, 'ACME_OsmoBolus_HTS'] call ACME_fnc_procedureActionAllowed";
+        condition = "[_medic, 'ACME_OsmoBolus_HTS'] call ACME_fnc_procedureActionAllowed && {alive _patient} && {([_patient,_bodyPart] call ACME_fnc_medicationLineIdentity) isNotEqualTo []}";
         callbackSuccess = "[_this select 0, _this select 1, _this select 2, ['HTS3', 30, 'ACME_HTSBullet']] call ACME_fnc_tbiOsmoBolus";
         callbackFailure = "";
         callbackProgress = "";

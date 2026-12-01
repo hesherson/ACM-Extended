@@ -14,6 +14,7 @@ if (_preparedMixture isEqualTo true) exitWith {
         && {getNumber (_sourceCfg >> "concentration") > 0}
         && {getNumber (_sourceCfg >> "volume") > 0}
 };
+if (_class in ["ACME_HTSBullet", "ACME_MannitolVial"]) exitWith {_iv};
 if (_class in ["EpinephrineCardiac", "EpinephrineCardiac_IV"]) exitWith {_iv};
 if (_class in ["Adenosine", "Amiodarone", "Rocuronium", "Phentolamine_IV", "Hyaluronidase_IV"]) exitWith {false};
 private _cfg = configFile >> "ACM_Medication" >> "Medications" >> _class;

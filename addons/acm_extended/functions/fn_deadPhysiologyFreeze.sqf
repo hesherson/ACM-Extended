@@ -25,6 +25,7 @@ _patient setVariable ["ACME_deadPhysiologyFrozenLocal", true, false];
         _patient setVariable [_name, _value, true];
     };
 } forEach [
+    ["ACME_medicationPendingFlow", []],
     ["ACME_medicationDriveQueue", []],
     ["ACME_adenosineEpisodes", []],
     ["ACME_ketRapidLoad", 0],

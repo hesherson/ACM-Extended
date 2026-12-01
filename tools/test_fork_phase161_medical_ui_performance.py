@@ -22,7 +22,7 @@ def test_current_contract():
     assert 'ACME_transfusionUiRuntimeRegistered' in reg
     assert '}, 0.05, []] call CBA_fnc_addPerFrameHandler;' in reg
     assert 'diag_tickTime >= (_display getVariable ["ACME_txNextRefresh",0])' in reg
-    assert 'diag_tickTime + 0.25' in reg
+    assert 'diag_tickTime + ([0.25,1] select _idle)' in reg
     assert reg.count('call ACME_fnc_updateTransfusionControls') == 1
     assert 'ACME_transfusionUiPFH' in reg
 
@@ -61,3 +61,13 @@ def test_current_contract():
 
 if __name__ == "__main__":
     test_current_contract()
+
+
+def test_inactive_pain_row_has_a_translated_label():
+    from pathlib import Path
+    import xml.etree.ElementTree as ET
+    gui = Path(__file__).resolve().parents[1] / "addons/gui"
+    rows = (gui / "overrides/fnc_updateInjuryList.sqf").read_text()
+    assert "LLSTRING(Status_NoPain), _nonissueColor" in rows
+    key = ET.parse(gui / "stringtable.xml").find(".//Key[@ID='STR_ACM_GUI_Status_NoPain']")
+    assert key is not None and key.findtext("English") == "No pain"

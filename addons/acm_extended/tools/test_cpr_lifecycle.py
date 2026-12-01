@@ -8,6 +8,7 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import tempfile
 
 import pytest
 from test_menu_death_lifecycle import namespace_public_arguments, adapt, read
@@ -209,7 +210,10 @@ def execute(scenario, runtime=False):
     if runtime:
         code += '_isServer = true; call ACM_circulation_fnc_registerCPRRuntime;\n'
     code += scenario + '\ndiag_log (if (_ok) then {"CPR_FIX_OK"} else {"CPR_FIX_FAIL"});'
-    result = subprocess.run([vm, '--automated', '--suppress-welcome', '--no-execute-print', '--no-work-print', '--sqf', code], capture_output=True, text=True, timeout=15)
+    with tempfile.TemporaryDirectory(prefix="acme-resus-") as directory:
+        case = Path(directory) / "case.sqf"
+        case.write_text(code, encoding="utf-8")
+        result = subprocess.run([vm, '--automated', '--suppress-welcome', '--no-execute-print', '--no-work-print', '--input-sqf', str(case)], capture_output=True, text=True, timeout=15)
     output = result.stdout + result.stderr
     assert result.returncode == 0 and '[ERR]' not in output and '[FAT]' not in output, output
     assert 'CPR_FIX_OK' in output and 'CPR_FIX_FAIL' not in output, output

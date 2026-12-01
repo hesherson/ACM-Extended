@@ -118,6 +118,7 @@ if (_preserveJunctional && {!alive _patient}) then {
         "ACME_roc_paralyzed", "ACME_ca_caCl2Given"
     ])} && {!isNil {_patient getVariable _name}}) then {_patient setVariable [_name, nil, true];};
 } forEach (call ACME_fnc_clinicalFields);
+_patient setVariable ["ACME_tbi_ownerState", nil, false];
 
 // B106: never leave the derived XStat impairment/surgery flags or forceWalk state detached from the device state.
 private _preservedAnyXStat = _preserveJunctional && {!alive _patient} && {(["leftarm", "rightarm", "leftleg", "rightleg"] findIf {
