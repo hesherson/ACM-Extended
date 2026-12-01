@@ -8,7 +8,7 @@ private _provider=_context select 0;
 if (isNull _provider || {!local _provider}) exitWith {};
 _pending deleteAt _requestId;uiNamespace setVariable ["ACME_yDiscardPending",_pending];
 private _seen=uiNamespace getVariable ["ACME_yDiscardSeen",createHashMap]; if (_requestId in _seen) exitWith {};
-_seen set [_requestId,true]; private _ks=keys _seen; while {count _ks>32} do {_seen deleteAt (_ks deleteAt 0);}; uiNamespace setVariable ["ACME_yDiscardSeen",_seen];
+[uiNamespace, "ACME_yDiscardSeen", _seen, _requestId, true, 32] call ACME_fnc_rememberTransfusionReceipt;
 if (_provider isNotEqualTo ACE_player || {(_context param [2,_provider getVariable ["ACME_providerLocalityEpoch",0]]) != (_provider getVariable ["ACME_providerLocalityEpoch",0])}) exitWith {};
 if (!_accepted) exitWith {if (_reason!="") then {[_reason,2.5,ACE_player,13] call ace_common_fnc_displayTextStructured;};};
 // Salvage delivery is independent of this UI acknowledgement and follows the

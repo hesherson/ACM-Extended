@@ -28,13 +28,13 @@ private _best = [];
     {
         _x params ["_class", "_charge"];
         if (_charge > 0) then {
-            private _row = _types findIf {(_x select 0) == _class};
+            private _row = [_class, _types] call ACME_fnc_oxygenTankFamily;
             if (_row >= 0 && {
                 count _best == 0
                 || {_charge < (_best select 0)}
                 || {_charge == (_best select 0) && {_row < (_best select 1)}}
             }) then {
-                _best = [_charge, _row, _containerIndex];
+                _best = [_charge, _row, _containerIndex, _class];
             };
         };
     } forEach magazinesAmmoCargo _x;
@@ -48,5 +48,5 @@ if (count _best == 0) exitWith {_none};
 
 _best params ["_charge", "_row", "_containerIndex"];
 (_types select _row) params ["_full", "_empty", "_units", "_litres", "_short"];
-if (_detail) exitWith {[_short, _full, _empty, _containerIndex, _charge, _litres, _units]};
+if (_detail) exitWith {[_short, _best param [3, _full], _empty, _containerIndex, _charge, _litres, _units]};
 _short

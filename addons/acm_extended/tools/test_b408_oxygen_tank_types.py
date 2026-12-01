@@ -80,7 +80,7 @@ def test_tank_names_and_descriptions():
 # 3. One table and one rule, registered as functions.
 def test_tank_table_and_carried_helper_are_registered():
     config = text(EXT / "config.cpp")
-    assert "class bvmBreathNote {};\n            class oxygenTankTypes {};\n            class oxygenTankCarried {};" in config.replace("\r\n", "\n")
+    assert "class bvmBreathNote {};\n            class oxygenTankTypes {};\n            class oxygenTankFamily {};\n            class oxygenTankCarried {};" in config.replace("\r\n", "\n")
     table = fn("oxygenTankTypes")
     assert '["ACME_OxygenTank_255", "ACME_OxygenTank_255_Empty", 170, 255, "M9"]' in table
     assert '["ACME_OxygenTank_425", "ACME_OxygenTank_425_Empty", 283, 425, "D"]' in table

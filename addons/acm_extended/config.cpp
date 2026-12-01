@@ -2694,6 +2694,7 @@ class CfgFunctions {
             class bvmVentilating {};
             class bvmBreathNote {};
             class oxygenTankTypes {};
+            class oxygenTankFamily {};
             class oxygenTankCarried {};
             class registerPoseFreeRuntime {};
             class clinicalNeedsTick {};
@@ -3107,6 +3108,7 @@ class CfgFunctions {
             class selectTransfusionAccess {};
             class transfusionAccessValid {};
             class transfusionRemoveBagCommit {};
+            class rememberTransfusionReceipt {};
             class transfusionRemoveBagResult {};
             class transfusionFlowToggleCommit {};
             class updateEJTransfusionMenu {};

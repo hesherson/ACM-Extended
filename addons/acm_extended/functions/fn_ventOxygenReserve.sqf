@@ -11,7 +11,7 @@ private _litres=0;
     {
         _x params ["_class","_charge"];
         if (_charge>0) then {
-            private _row=_types findIf {(_x select 0)==_class};
+            private _row=[_class, _types] call ACME_fnc_oxygenTankFamily;
             if (_row>=0) then {
                 (_types select _row) params ["","","_full","_size"];
                 _units=_units+_charge;

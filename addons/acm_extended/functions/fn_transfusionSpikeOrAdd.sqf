@@ -121,10 +121,11 @@ private _requestYRefill = {
     private _epoch = [_target] call ACME_fnc_clinicalEpoch;
     private _requestId = format ["yrefill:%1:%2:%3", clientOwner, diag_frameNo, floor (diag_tickTime * 1000)];
     private _pending = uiNamespace getVariable ["ACME_yRefillPending", createHashMap];
+    // An outstanding claim may still own a bag. Its normal acknowledgement releases the slot.
+    if (count _pending >= 16 || {_requestId in _pending}) exitWith {
+        ["Waiting for pending Y-line requests. Try again shortly.", 2.5, ACE_player, 13] call ace_common_fnc_displayTextStructured;
+    };
     _pending set [_requestId, [_target,_mode,_class,_action,_yBodyPart,_yIV,_ySite,_epoch,_inventoryMode,_fromCooler,_warmer]];
-    // Bound abandoned UI-side requests. Normal claim/cancel/done acknowledgements delete their own entry.
-    private _keys = keys _pending;
-    while {count _keys > 16} do {_pending deleteAt (_keys deleteAt 0);};
     uiNamespace setVariable ["ACME_yRefillPending", _pending];
     [_target, "yRefill", [_target,ACE_player,"claim",_requestId,_mode,_yBodyPart,_yIV,_ySite,_epoch,_fromCooler,_warmer]] call ACME_fnc_ownerDispatch;
 };

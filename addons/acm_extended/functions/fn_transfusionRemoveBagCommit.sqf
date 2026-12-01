@@ -29,11 +29,7 @@ if !(_prior isEqualTo []) exitWith {
 private _reply = {
     params ["_accepted", ["_bag", []], ["_reason", ""]];
     private _payload = [_patient, _requestId, _accepted, _bag, _part, _reason];
-    _receipts set [_requestId, _payload];
-    // Bounded owner-local replay cache. It is transaction bookkeeping, not patient presentation state.
-    private _keys = keys _receipts;
-    while {count _keys > 32} do {_receipts deleteAt (_keys deleteAt 0);};
-    _patient setVariable ["ACME_txRemoveReceipts", _receipts, false];
+    [_patient, "ACME_txRemoveReceipts", _receipts, _requestId, _payload, 32] call ACME_fnc_rememberTransfusionReceipt;
     if (!isNull _medic) then {["ACME_transfusionRemoveResult", _payload, _medic] call CBA_fnc_targetEvent;};
     _accepted
 };

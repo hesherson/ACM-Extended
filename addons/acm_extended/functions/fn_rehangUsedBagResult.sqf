@@ -14,7 +14,7 @@ if (count _saved < 7 || {(_saved select 0) != _usedId}) exitWith {};
 _contexts deleteAt _requestId; uiNamespace setVariable ["ACME_usedRehangContext",_contexts];
 if (_requestId in _pending) then {_pending deleteAt _requestId; uiNamespace setVariable ["ACME_usedRehangPending",_pending];};
 private _seen=uiNamespace getVariable ["ACME_usedRehangSeen",createHashMap]; if (_requestId in _seen) exitWith {};
-_seen set [_requestId,true]; private _ks=keys _seen; while {count _ks>48} do {_seen deleteAt (_ks deleteAt 0);}; uiNamespace setVariable ["ACME_usedRehangSeen",_seen];
+[uiNamespace, "ACME_usedRehangSeen", _seen, _requestId, true, 48] call ACME_fnc_rememberTransfusionReceipt;
 if (!_accepted) exitWith {
     if !(_saved isEqualTo []) then {private _used=_provider getVariable ["ACME_usedBags",[]]; if ((_used findIf {(_x param [0,""])==_usedId})<0) then {_used pushBack _saved; _provider setVariable ["ACME_usedBags",_used,true];};};
     if (_reason!="") then {[_reason,2.5,ACE_player,13] call ace_common_fnc_displayTextStructured;}; uiNamespace setVariable ["ACME_usedRowSig","__force__"];
