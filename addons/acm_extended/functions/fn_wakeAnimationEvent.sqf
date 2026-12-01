@@ -30,8 +30,10 @@ if (!isNull (_patient getVariable ["acme_sked_litter",objNull]) || {_patient get
 if (!alive _patient || {_patient getVariable ["ACE_isUnconscious",false]}
     || {!isNull objectParent _patient} || {!isNull attachedTo _patient}
     || {_patient getVariable ["ACME_roc_paralyzed",false]}) exitWith {false};
-// B225: actual waking (including spontaneous/Zeus wake) always keeps the medical
-// lying contract. This is not Get Up, even when a native wake path cleared its flag.
+// Leave the stock roll-to-prone alone for an untreated field NPC.
+if (!(_patient getVariable ["ACM_core_Lying_State",false])
+    && {!(_patient getVariable ["ACM_core_WasTreated",false])}
+    && {!isNil "ACME_fnc_aiCanResumeMovement"} && {[_patient] call ACME_fnc_aiCanResumeMovement}) exitWith {false};
 [_patient, true, true] call ACM_core_fnc_setLyingState;
 private _serial = (_patient getVariable ["ACME_wakeVisualSerial",0]) + 1;
 _patient setVariable ["ACME_wakeVisualSerial",_serial,true];

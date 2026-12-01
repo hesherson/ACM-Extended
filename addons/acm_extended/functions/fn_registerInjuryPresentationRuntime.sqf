@@ -22,7 +22,6 @@ if (isNil "ACME_junctionalWoundReceivedEH") then {
 // the chest tube output figure and the surgical flag, on the same pre-render event.
 ["ace_medical_gui_updateInjuryListWounds", {_this call ACME_fnc_thoraOutputEntry}] call CBA_fnc_addEventHandler;
 ["ace_medical_gui_updateInjuryListWounds", {_this call ACME_fnc_aajtInjuryEntry}] call CBA_fnc_addEventHandler;
-["ace_medical_gui_updateInjuryListWounds", {_this call ACME_fnc_seizureInjuryEntry}] call CBA_fnc_addEventHandler;
 
 // Airway adjunct seizure eligibility now lives in ACM_airway_fnc_insertAirwayItem.
 

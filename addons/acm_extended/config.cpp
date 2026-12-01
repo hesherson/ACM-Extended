@@ -2721,6 +2721,8 @@ class CfgFunctions {
             class aiProtectionWanted {};
             class aiProtectionSync {};
             class aiProtectionTick {};
+            class aiCanResumeMovement {};
+            class aiGetUpTick {};
             class aiProtectionInit {};
             class transientStateReconcile {};
             class providerStateReconcile {};

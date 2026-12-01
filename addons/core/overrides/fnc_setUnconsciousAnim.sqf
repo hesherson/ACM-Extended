@@ -36,7 +36,7 @@ private _medicalWake = !_isUnconscious && {!(_unit getVariable ["ACE_isUnconscio
     && {alive _unit} && {isNull objectParent _unit}
     && {isNull attachedTo _unit}
     && {(_unit getVariable ["ACME_wakeVisualArmed",false]) || {lifeState _unit == "INCAPACITATED"}};
-if (_medicalWake) then {
+if (_medicalWake && {isNil "ACME_fnc_aiCanResumeMovement" || {!([_unit] call ACME_fnc_aiCanResumeMovement)}}) then {
     [_unit,true,true] call FUNC(setWasTreated);
     [_unit,true,true] call FUNC(setLyingState);
 };

@@ -173,6 +173,9 @@ if (_nrbOn) then {
     };
 };
 
+// Visible seizure activity is a patient-wide finding on every injury-list view.
+[_target, _entries] call ACME_fnc_seizureInjuryEntry;
+
 // Skip the rest as they're body part specific
 if (_selectionN == -1) exitWith {
     // Add all entries to injury list

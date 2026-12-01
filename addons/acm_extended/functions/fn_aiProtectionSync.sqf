@@ -23,6 +23,10 @@ if (_mode == "restore" && {_unit getVariable ["ACME_clinicalRestoring", false]})
 private _unconscious = _unit getVariable ["ACE_isUnconscious", false];
 private _lying = _unit getVariable ["ACM_core_Lying_State", false];
 if !(_lying isEqualType true) then {_lying = _lying isEqualType 0 && {_lying > 0};};
+// A manual release, fresh collapse or reset cancels the old recovery episode on its owner.
+if (_unit getVariable ["ACME_aiGetUpPending", false] && {!_lying || {_unconscious} || {!alive _unit} || {_mode == "reset"}}) then {
+    _unit setVariable ["ACME_aiGetUpPending", nil, true];
+};
 private _lastUnconscious = _unit getVariable ["ACME_aiProtection_lastUnconscious", false];
 private _blocked = _unit getVariable ["ACME_aiProtection_awakeBlocked", false];
 private _resetPending = _unit getVariable ["ACME_aiProtection_resetPending", false];
