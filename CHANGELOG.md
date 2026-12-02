@@ -1,5 +1,7 @@
 # ACM Extended patch notes
 
+See the [current development and Workshop versions](README.md#current-version). The entries below document this branch’s patch history.
+
 ## 1.2.4
 
 Updated 27 September 2026.
