@@ -77,9 +77,9 @@ if (_token == "") exitWith {};
             [_handle] call CBA_fnc_removePerFrameHandler;
         } else {
             // Arma 2.18 array syntax blends from the current pose (factor 0) and queues the move itself.
-            // This owner-only one-shot deliberately bypasses ACE's string-only animation wrapper.
+            // The owner accepts the lease. Every peer must blend its local copy of the casualty.
             if (_pending param [9, true]) then {
-                _patient switchMove ["ACM_RecoveryPosition", 0, 0, false];
+                ["ACME_poseMove", [_patient, "ACM_RecoveryPosition", 0]] call CBA_fnc_globalEvent;
             };
             _pending set [5, true];
             _patient setVariable [QGVAR(RecoveryPosition_Pending), _pending, true];

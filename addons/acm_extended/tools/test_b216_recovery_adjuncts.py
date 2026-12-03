@@ -227,6 +227,8 @@ def insertion_patient_start(classname):
     source = source.replace('getText (_config >> "animationPatientUnconscious")', '""')
     source = source.replace("IS_UNCONSCIOUS(_patient)", "_patientUnconscious")
     source = source.replace("animationState _patient", "_patientAnim")
+    # This treatment fixture places an unattached casualty on the ground.
+    source = source.replace("attachedTo _patient", "objNull")
     header = (ROOT / "addons/main/script_macros.hpp").read_text()
     lying = re.search(r'^#define LYING_ANIMATION\s+(.+)$', header, re.M)[1]
     source = source.replace("LYING_ANIMATION", lying)

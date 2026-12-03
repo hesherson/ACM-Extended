@@ -1,5 +1,4 @@
 """Execute recovery provider/owner transactions; engine move graph and RTM blending remain boundaries."""
-import re
 from pathlib import Path
 from functools import lru_cache
 import pytest
@@ -19,7 +18,7 @@ def source(name, native=False):
         'serverTime':'_serverClock', '_patient getUnitMovesInfo 3':'_moveBlend', 'finite _moveBlend':'true', 'netId _medic':'"medic"',
     }.items():
         raw = raw.replace(old,new)
-    raw = re.sub(r'_patient switchMove ([^;]+);', r'_moves pushBack [_patient, \1];', raw)
+
     return adapt(raw, 'airway')
 
 
@@ -31,6 +30,13 @@ def setup():
         private _patientParent=objNull; private _medicParent=objNull;
         private _serverClock=10; private _clinicalEpoch=0; private _moveBlend=1; private _drag=false; private _carry=false; private _bvm=false; private _cpr=false;
         private _reject=false; private _logs=[]; private _rolls=[]; private _poseStops=[];
+        CBA_fnc_globalEvent={
+            _this params ["_event","_args"];
+            if (_event=="ACME_poseMove") then {
+                _args params ["_p","_pose","_blend"];
+                _moves pushBack [_p,[_pose,0,_blend,false]];
+            };
+        };
         ACME_fnc_doAnim={_moves pushBack _this;};
         ace_common_fnc_isAwake={if ((_this select 0) isEqualTo _patient) then {!_patientUnconscious} else {!_unconscious}};
         ace_common_fnc_isBeingDragged={_drag}; ace_common_fnc_isBeingCarried={_carry};
@@ -262,7 +268,7 @@ def test_config_keeps_complete_owned_state_and_severs_assessment_callbacks():
     assert 'class ACM_RecoveryPosition: DeadState {' in moves
     assert 'interpolateFrom[]' not in moves  # no native/owned graph mutation needed
     handler=(ROOT/'addons/airway/functions/fnc_handleRecoveryPosition.sqf').read_text()
-    assert '_patient switchMove ["ACM_RecoveryPosition", 0, 0, false];' in handler
+    assert '["ACME_poseMove", [_patient, "ACM_RecoveryPosition", 0]] call CBA_fnc_globalEvent;' in handler
     assert '[_patient, "", 1, "recovery-position"' in handler
     assert 'diag_tickTime' not in handler
     assert '[QGVAR(setRecoveryPosition), LINKFUNC(setRecoveryPosition)]' in (ROOT/'addons/airway/XEH_postInit.sqf').read_text()

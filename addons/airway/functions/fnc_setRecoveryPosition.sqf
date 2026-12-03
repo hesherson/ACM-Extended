@@ -48,7 +48,7 @@ if (_phase == "cancel" || {!_state}) exitWith {
             && {_owns} && {alive _patient} && {IS_UNCONSCIOUS(_patient)} && {isNull objectParent _patient}
             && {!([_patient] call ACEFUNC(common,isBeingDragged))} && {!([_patient] call ACEFUNC(common,isBeingCarried))}
             && {(toLowerANSI animationState _patient) == "acm_recoveryposition"}) then {
-            _patient switchMove ["ACM_LyingState", 0, 0, false];
+            ["ACME_poseMove", [_patient, "ACM_LyingState", 0]] call CBA_fnc_globalEvent;
         };
     };
     // Token-scoped provisional cancellation never tears down an already committed/new recovery episode.
