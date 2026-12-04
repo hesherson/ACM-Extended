@@ -33,6 +33,7 @@ class CfgFunctions {
             class carrierParked {};
             class carrierHeld {};
             class hoistRig {};
+            class skedWaist {};
             class carrierCan {};
             class carrierCommand {};
             class carrierRoll {};
@@ -486,10 +487,16 @@ class CfgVehicles {
                     condition = "[_player, _target] call acme_sked_fnc_canTakeHandle";
                     statement = "[_player, _target] call acme_sked_fnc_takeHandle";
                 };
+                class acme_releaseWaistTow {
+                    displayName = "Release tow handle from waist";
+                    icon = "\acm_extended\ui\actions\handle_ca.paa";
+                    condition = "_target getVariable ['acme_waistStowed',false] && {!(_target getVariable ['acme_hoistRigged',false])} && {isNull attachedTo _target}";
+                    statement = "[_player,'releaseWaist',_target] call acme_sked_fnc_request";
+                };
                 class acme_rigHorizontal {
                     displayName = "Rig horizontal lift slings";
                     icon = "\acm_extended\ui\actions\handle_ca.paa";
-                    condition = "typeOf _target == 'ACME_SKED_Wrapped' && {!(_target getVariable ['acme_hoistRigged',false])} && {[_player,_target] call acme_sked_fnc_canUnstrapLitter} && {isNull attachedTo _target} && {count (_target getVariable ['acme_strap_arcs',[]]) >= 5}";
+                    condition = "typeOf _target == 'ACME_SKED_Wrapped' && {!(_target getVariable ['acme_hoistRigged',false])} && {[_player,_target] call acme_sked_fnc_canUnstrapLitter} && {isNull attachedTo _target} && {count (_target getVariable ['acme_strap_arcs',[]]) >= 5} && {((_target getVariable ['acme_sked_patient',objNull]) getVariable ['ACME_hpmk_state','']) != 'exposed'}";
                     statement = "[_player,'rigSlings',_target] call acme_sked_fnc_request";
                 };
                 class acme_unrigHorizontal {

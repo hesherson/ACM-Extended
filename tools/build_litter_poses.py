@@ -349,7 +349,7 @@ def pose_sked(source):
     # The right thigh reaches farther out in the body scan. Pivot at each elbow
     # to fit its wrist under the pelvic strap without moving the upper arm.
     for side, outward, drop, yaw, roll, pitch in (
-        ("left", .022, .006, 14, 25, 13),
+        ("left", .022, .011, 14, 25, 16),
         ("right", .033, .009, 13, 27, 16),
     ):
         outside = left if side == "left" else -left
@@ -364,10 +364,12 @@ def pose_sked(source):
         # Turn the thumb side up and lift the curled fingertips off the shell.
         roll_axis = feet * np.sign(np.cross(feet, -outside) @ up)
         swing(pose, hand, wrist, spin(roll_axis, math.radians(roll)))
-        thumb = hand + "thumb1"
-        swing(pose, thumb, joint(pose, thumb), spin(yaw_axis, math.radians(32)))
         swing(pose, hand, wrist, spin(pitch_axis, math.radians(pitch)))
-        swing(pose, thumb, joint(pose, thumb), spin(pitch_axis, math.radians(-9)))
+        # Keep the relaxed thumb articulation authored on the actual character
+        # skeleton. Transport all three original joints in the new wrist frame.
+        thumb_frame = pose[hand] @ np.linalg.inv(source[hand])
+        for bone in tree(hand + "thumb1"):
+            pose[bone] = thumb_frame @ source[bone]
     return pose
 
 

@@ -11,7 +11,8 @@ if (isNull _patient) exitWith {};
 
 private _state = [_patient] call ACME_fnc_tbiStateRead;
 private _hasState = count _state > 0;
-private _pupils  = if (_hasState) then {_state getOrDefault ["pupils", 0]} else {0};
+private _dead = !alive _patient || {lifeState _patient == "DEAD"};
+private _pupils = if (_dead) then {3} else {_state getOrDefault ["pupils", 0]};
 private _icp     = if (_hasState) then {_state getOrDefault ["icp", 10]} else {10};
 private _cushing = _hasState && {_state getOrDefault ["cushing", false]};
 private _side    = if (_hasState) then {_state getOrDefault ["side", "right"]} else {"right"};
@@ -60,7 +61,7 @@ if (_patient getVariable ["ace_medical_inCardiacArrest", false] && {_pupils < 2}
 // cannot promote an analgesic-only ketamine exposure into this finding.
 // The original cause of unconsciousness does not matter: an already injured,
 // unconscious patient can develop the same finding after deep ketamine sedation.
-if (alive _patient
+if (!_dead
     && {!(_patient getVariable ["ace_medical_inCardiacArrest", false])}
     && {!(_patient getVariable ["ACME_roc_paralyzed", false])}
     && {_patient getVariable ["ACE_isUnconscious", false]}) then {

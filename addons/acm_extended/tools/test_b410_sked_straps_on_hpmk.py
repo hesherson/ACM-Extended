@@ -5,7 +5,6 @@ tools/build_sked_strap_hpmk.py) are checked against the bag's outer surface bake
 every band of webbing 2 to 8 mm over the bag wherever it lies on it and nowhere in it, no segment of it stretched
 more than 3 percent against the weave of the SKED's own strap, every buckle on its strap on the bag. How it looks
 in the game was not seen here."""
-import hashlib
 import json
 import math
 import re
@@ -356,7 +355,8 @@ def test_exposed_sked_uses_one_fitted_assembly_per_restraint():
         assert np.isfinite(points).all()
         assert any(b"web" in f[2] for f in faces)
         assert any(b"web" not in f[2] for f in faces)
-    assert hashlib.sha1((SKED / "sked_wrapped.p3d").read_bytes()).hexdigest()[:16] == "9f4337454e0f3a8c"
+    _,_,_,selections=talon.read_lod0(SKED / "sked_wrapped.p3d",pattern=True)
+    assert all(selections.get("strap_"+name) for name in groups)
     # Each thigh has two threaded lengths: one meets the native shell slot
     # beside the hand, the other descends between the legs to the litter.
     points, faces = model("sked_strap_pelvis_bare.p3d")

@@ -10,6 +10,7 @@ isNull (_unit getVariable ["acme_cartInHand",objNull]) && {typeOf _target != "AC
 && {typeOf _target != "ACME_WheelCase" || {!(_target getVariable ["acme_caseOpen",false])}}
 && {isNull (_unit getVariable ["acme_frontObject",objNull])}
 && {!(_target getVariable ["acme_hoistRigged",false])}
+&& {_front || {!(_target getVariable ["acme_waistStowed",false])}}
 && alive _unit && {!isNull _target} && {simulationEnabled _target} && {_target isNotEqualTo _unit}
 && {isNull objectParent _unit} && {!(_unit getVariable ["ACE_isUnconscious", false])}
 && {isNull (_unit getVariable ["acme_drag_target", objNull])}
@@ -33,7 +34,7 @@ isNull (_unit getVariable ["acme_cartInHand",objNull]) && {typeOf _target != "AC
     } else {
         alive _target
         && {_front || {getNumber (configOf _target >> "acmeDragStrap") <= 0 || {
-            private _reach = [0.85,2.5] select (([] call acme_sked_fnc_dragStrapClass) == "");
+            private _reach = [1.20,2.5] select (([] call acme_sked_fnc_dragStrapClass) == "");
             _unit distance (_target modelToWorld ([_target] call acme_sked_fnc_towRest)) <= _reach
         }}}
         // A medical chest only while it is shut: open, its drawer unit, lid and hidden cargo are separate

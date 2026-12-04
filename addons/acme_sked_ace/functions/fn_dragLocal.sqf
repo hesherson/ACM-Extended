@@ -207,7 +207,7 @@ private _pfh = [{
         || {(_state select 3) && {(attachedTo _body) isNotEqualTo _carrier || {(attachedTo _carrier) isNotEqualTo _unit}}}
         // a casualty who has come round walks by himself; one who has died is let go (and can be dragged again)
         || {_body isEqualTo _target && {_body isKindOf "CAManBase"} && {!alive _body || {!([_body] call acme_sked_fnc_dragCasualtyDown)}}}
-        || {_strapped && {!(_state select 3)} && {_unit distance (_body modelToWorld ([_body] call acme_sked_fnc_towRest)) > 1.15}}
+        || {_strapped && {!(_state select 3)} && {_unit distance (_body modelToWorld ([_body] call acme_sked_fnc_towRest)) > 1.50}}
         || {(getPosASL _unit) distance2D _towAt > 6}) exitWith {
         [_unit, true] call acme_sked_fnc_dragStop;
     };

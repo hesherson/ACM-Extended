@@ -33,10 +33,19 @@ if (!alive _actor || {_actor getVariable ["ACE_isUnconscious", false]} || {!isNu
 if (_action in ["cartPark","cartDock","cartPush","cartLift","caseOpen","caseClose","frameOut","frameIn","spreadFrame","foldFrame","wheelLOut","wheelLIn","wheelROut","wheelRIn"]) exitWith {
     [_actor,_action,_target] call acme_sked_fnc_carrierCommand;
 };
+if (_action == "releaseWaist") exitWith {
+    if (_target getVariable ["acme_waistStowed",false] && {!(_target getVariable ["acme_hoistRigged",false])}
+        && {isNull attachedTo _target} && {_actor distance _target <= 3} && {[_actor,_target] call acme_sked_fnc_canUnstrapLitter}) then {
+        [_target,false] call acme_sked_fnc_skedWaist;
+        private _side = [-1,1] select (((_target worldToModel (getPosATL _actor))#0)>=0);
+        private _release = _target modelToWorldVisualWorld [_side*.43,.44,.24];
+        [_target,_actor,[_release,vectorDirVisual _target,[0,0,0],serverTime]] call acme_sked_fnc_towSaveDrop;
+    };
+};
 if (_action in ["rigSlings","unrigSlings"]) exitWith {
     if (typeOf _target == "ACME_SKED_Wrapped" && {_actor distance _target <= 3} && {isNull attachedTo _target}
         && {[_actor,_target] call acme_sked_fnc_canUnstrapLitter}
-        && {_action == "unrigSlings" || {((_target getVariable ["acme_strap_arcsFor",[0,0]])#1) >= 5}}) then {
+        && {_action == "unrigSlings" || {((_target getVariable ["acme_strap_arcsFor",[0,0]])#1) >= 5 && {((_target getVariable ["acme_strap_arcsFor",[0,0]])#0) != 2}}}) then {
         [_target,_action == "rigSlings"] call acme_sked_fnc_hoistRig;
     };
 };

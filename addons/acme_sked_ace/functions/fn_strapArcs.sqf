@@ -44,3 +44,7 @@ while {count _straps > _count} do {deleteVehicle (_straps deleteAt (count _strap
     if (_x != "") then {_litter animateSource [_x, [0, 1] select (_forEachIndex < _count && {_forEachIndex < count _models}), true];};
 } forEach _sources;
 _litter setVariable ["acme_strap_arcs", _straps, true];
+
+if (typeOf _litter == "ACME_SKED_Wrapped" && {_wasWrapped != _wrapped || {(_wasCount >= 5) != (_count >= 5)}}) then {
+    [_litter,_wrapped != 2 && {_count >= 5},_wrapped == 1] call acme_sked_fnc_skedWaist;
+};

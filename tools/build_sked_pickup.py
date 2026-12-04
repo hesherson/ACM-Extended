@@ -98,14 +98,16 @@ def reach_bank(stance, names, grip):
                     pose = {b: np.eye(4) for b,_ in rig.H}
                     for m in pose.values():
                         m[:3,3] = FLIP @ origin
-                    low_pitch = 88 if prone else 85 + 26*max(0,1-3*abs(y))
+                    low_pitch = 85 if prone else 68
                     idle_pitch = 76 if prone else 29
                     flex = (low_pitch-idle_pitch)*bend
                     # Hinge low, round the upper back and turn the reaching
                     # shoulder towards the grip. The opposite arm stays native.
                     for bone, degrees in (("spine",idle_pitch+.84*flex),("spine1",.10*flex),("spine2",.06*flex)):
                         rig.swing(pose,bone,rig.joint(pose,bone),rig.spin([1,0,0],math.radians(degrees)))
-                    twist = (-7 + 9*x) * bend * (.5 if prone else 1)
+                    # Let the shoulder blade travel down with the extended arm.
+                    rig.swing(pose,"leftshoulder",rig.joint(pose,"leftshoulder"),rig.spin([0,1,0],math.radians(9*bend)))
+                    twist = (-3 + 3*x) * bend * (.5 if prone else 1)
                     rig.swing(pose,"spine3",rig.joint(pose,"spine3"),rig.spin([0,0,1],math.radians(twist)))
                     gaze = -.32*(idle_pitch+flex) + (5 if prone else 12)*look
                     rig.swing(pose,"neck",rig.joint(pose,"neck"),rig.spin([1,0,0],math.radians(gaze)))
@@ -120,7 +122,7 @@ def reach_bank(stance, names, grip):
                     anchor = rest_palm if returning else start_palm
                     target = FLIP @ (goal-basis @ MARKER_OFFSET)
                     arc = 4*reach*(1-reach)
-                    clearance = np.array([.025,.025,.055] if returning else [.065,0,.06])
+                    clearance = np.array([.025,.025,.055] if returning else [.032,0,.06])
                     palm_goal = anchor + reach*(target-anchor) + arc*clearance
                     elbow = np.array([1., .16+.26*arc, .20-.16*arc])
                     wrist = palm_goal + [.024,0,.066]

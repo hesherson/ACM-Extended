@@ -8,7 +8,7 @@ private _length = (getNumber (configOf _body >> "acmeDragStrap")) max (_root dis
 [{
     params ["_args","_pfh"];
     _args params ["_body","_root","_home","_pools","_state","_groundCache","_length"];
-    if (isNull _body || {_body getVariable ["acme_hoistRigged",false]} || {isObjectHidden _body} || {positionCameraToWorld [0,0,0] distance _body > 75}) exitWith {
+    if (isNull _body || {_body getVariable ["acme_hoistRigged",false]} || {_body getVariable ["acme_waistStowed",false]} || {isObjectHidden _body} || {positionCameraToWorld [0,0,0] distance _body > 75}) exitWith {
         if ((_pools select 2) isNotEqualTo []) then {
             {{deleteVehicle _x} forEach _x; _x resize 0;} forEach _pools;
             _state resize 0;

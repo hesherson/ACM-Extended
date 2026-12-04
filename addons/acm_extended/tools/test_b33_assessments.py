@@ -58,7 +58,8 @@ class AssessmentContracts(unittest.TestCase):
         self.assertIn("_ket > ((_prop max 0) + (_mid max 0))", branch)
         for field in ("ACE_isUnconscious", "ace_medical_inCardiacArrest", "ACME_roc_paralyzed"):
             self.assertIn(field, branch)
-        self.assertIn("alive _patient", branch)
+        self.assertIn("!alive _patient", text)
+        self.assertIn("if (!_dead", branch)
         for mutation in ("setVariable", "remoteExec", "ACME_fnc_setVarNet"):
             self.assertNotIn(mutation, branch)
 
