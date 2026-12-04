@@ -4,7 +4,7 @@ import struct
 import numpy as np
 import pytest
 
-from build_litter_poses import OUTPUT, read_rtm, tree
+from build_litter_poses import OUTPUT, PIV, read_rtm, tree
 from build_sked_pickup import FLIP, MARKER_OFFSET, PALM, SAMPLE_TIMES, pelvis_basis
 from build_sked_folds import ROOT, lod
 from build_sked_head_stitching import THREAD
@@ -52,6 +52,17 @@ def test_reach_uses_native_feet_and_a_real_contact_in_every_slot(bank):
     expected = (palm @ FLIP.T-origin) @ basis + MARKER_OFFSET
     np.testing.assert_allclose(points,expected,atol=.00001)
     assert np.ptp(expected,axis=0).min() > .18
+
+
+def test_fingers_close_on_the_stationary_sleeve_before_lifting(bank):
+    _,names,slots,_ = bank
+    contact = [SAMPLE_TIMES.index(t) for t in (.45,.52)]
+    hand = slots[:,contact,names.index("lefthand")]
+    palm = hand[:,:,:3,:3] @ PALM + hand[:,:,:3,3]
+    np.testing.assert_allclose(palm[:,0],palm[:,1],atol=.001)
+    index = slots[:,contact,names.index("lefthandindex3")]
+    fingertip = index[:,:,:3,:3] @ PIV["lefthandindex3"] + index[:,:,:3,3]
+    assert np.all(np.linalg.norm(fingertip[:,1]-fingertip[:,0],axis=1) > .01)
 
 
 @pytest.mark.parametrize("hold", ["acme_drag_grip","acme_drag_rifle_grip"])

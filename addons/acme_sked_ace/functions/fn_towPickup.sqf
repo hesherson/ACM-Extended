@@ -4,7 +4,7 @@ params ["_unit","_body","_carrier","_pickup"];
 _pickup params ["_phase","_since","_posture","_turn","_restore"];
 if (_phase == 2) exitWith {
     private _elapsed = time - _since;
-    if (_restore && {_elapsed >= 1.18}) then {
+    if (_restore && {_elapsed >= 1.0}) then {
         _pickup set [4,false];
         if (stance _unit == "CROUCH") then {_unit playActionNow "PlayerStand";};
     };
@@ -22,7 +22,10 @@ if (_phase == 0) exitWith {
             _unit playActionNow (["TurnL","TurnR"] select (_sign == 1));
         };
         _pickup set [3,_sign];
-        _unit setDir (getDir _unit + _sign * ((abs _angle) min (160*((time-(_pickup#5)) min .09))));
+        // Ease into the step and brake before the planted foot stops turning.
+        private _dt = (time-(_pickup#5)) min .09;
+        private _rate = (42+520*(time-_since)) min 175 min (sqrt (800*abs _angle));
+        _unit setDir (getDir _unit + _sign * ((abs _angle) min (_rate*_dt)));
         _pickup set [5,time];
     } else {
         _pickup set [0,1];
@@ -39,7 +42,7 @@ if (_phase == 0) exitWith {
 };
 // Let the native step or kneel finish before measuring the target. Both
 // feet remain under locomotion control throughout the subsequent reach.
-private _settle = if (_restore) then {.72} else {[0,.24] select (_turn != 0)};
+private _settle = if (_restore) then {.50} else {[0,.24] select (_turn != 0)};
 if (time-_since < _settle) exitWith {-1};
 private _feet = ["leftfoot","rightfoot"] apply {_unit modelToWorldVisualWorld (_unit selectionPosition [_x,"Memory"])};
 private _prior = _pickup param [6,[]];

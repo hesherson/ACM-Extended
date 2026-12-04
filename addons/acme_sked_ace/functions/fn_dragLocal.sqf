@@ -387,7 +387,8 @@ private _pfh = [{
     // Take up the slack as the hand rises, so the sled does not jump at contact.
     private _reach = if (_strapped && {_pickupTime < 1}) then {
         private _groundReach = (getArray (configOf _body >> "acmeTowRest")) distance2D _tow;
-        linearConversion [.52,1,_pickupTime,_groundReach max _rope,_rope,true]
+        private _takeUp = linearConversion [.52,1,_pickupTime,0,1,true];
+        (_groundReach max _rope) + (_rope - (_groundReach max _rope))*_takeUp^2*(3-2*_takeUp)
     } else {_rope};
     if (_gap > _reach) then {
         private _dx = ((_hand select 0) - (_towAt select 0)) / _gap;

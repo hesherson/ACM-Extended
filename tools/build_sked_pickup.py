@@ -53,7 +53,7 @@ def write_pickup(name, poses, names, grip):
 # The animation bank is addressed by start phase. Each slot is an ordinary
 # reach, with a resting grip at the end to tolerate a late network handoff.
 SLOT_SECONDS = 1.30
-SAMPLE_TIMES = (0,.15,.30,.45,.54,.66,.80,.92,1.0,1.25)
+SAMPLE_TIMES = (0,.10,.23,.35,.45,.52,.60,.72,.83,.92,1.0,1.25)
 # The neutral kneeling and prone pelvis bases sampled from Arma's Memory LOD.
 # Runtime selection transforms the actual sleeve through the live pelvis basis.
 BASES = {
@@ -90,43 +90,54 @@ def reach_bank(stance, names, grip):
                 goal = np.array([x,y,z])
                 slot = len(columns)
                 for t in SAMPLE_TIMES:
-                    down = smooth(t/.45)*(1-smooth((t-.54)/.40))
+                    # Look, load the near shoulder, then let the arm follow.
+                    # On the way up the elbow draws in before the chest unwinds.
+                    bend = smooth(t/.43) * (1-smooth((t-.54)/.45))
+                    reach = smooth((t-.035)/.415) * (1-smooth((t-.52)/.40))
+                    look = smooth(t/.28) * (1-smooth((t-.49)/.36))
                     pose = {b: np.eye(4) for b,_ in rig.H}
                     for m in pose.values():
                         m[:3,3] = FLIP @ origin
-                    # The engine supplies the pelvis and both complete legs.
-                    # Author the torso in world coordinates, then express its
-                    # root against the native pelvis when exporting the track.
                     low_pitch = 88 if prone else 85 + 26*max(0,1-3*abs(y))
-                    idle_pitch = 80 if prone else 20
-                    pitch = idle_pitch + (low_pitch-idle_pitch)*down
-                    rig.swing(pose,"spine",rig.joint(pose,"spine"),rig.spin([1,0,0],math.radians(pitch)))
-                    rig.swing(pose,"neck",rig.joint(pose,"neck"),rig.spin([1,0,0],math.radians(-pitch*.32)))
+                    idle_pitch = 76 if prone else 29
+                    flex = (low_pitch-idle_pitch)*bend
+                    # Hinge low, round the upper back and turn the reaching
+                    # shoulder towards the grip. The opposite arm stays native.
+                    for bone, degrees in (("spine",idle_pitch+.84*flex),("spine1",.10*flex),("spine2",.06*flex)):
+                        rig.swing(pose,bone,rig.joint(pose,bone),rig.spin([1,0,0],math.radians(degrees)))
+                    twist = (-7 + 9*x) * bend * (.5 if prone else 1)
+                    rig.swing(pose,"spine3",rig.joint(pose,"spine3"),rig.spin([0,0,1],math.radians(twist)))
+                    gaze = -.32*(idle_pitch+flex) + (5 if prone else 12)*look
+                    rig.swing(pose,"neck",rig.joint(pose,"neck"),rig.spin([1,0,0],math.radians(gaze)))
                     chest = pose["spine3"] @ chest_inverse
                     hold = {**pose, **{b:chest @ grip[b] for b in arm}}
-                    wrist = rig.joint(hold,"lefthand")*(1-down)+(FLIP @ goal + [.024,0,.066])*down
-                    rig.limb(pose,"leftarm","leftforearm","lefthand",wrist,np.array([1.,.12,.20]))
-                    if down > 0:
-                        # Aim the glove's contact point, not the wrist pivot.
-                        # Re-solving after the forearm turns also covers a grip
-                        # directly between the rescuer's boots.
-                        for _ in range(3):
-                            hand = pose["lefthand"]
-                            palm = hand[:3,:3] @ PALM + hand[:3,3]
-                            rest_hand = hold["lefthand"]
-                            rest_palm = rest_hand[:3,:3] @ PALM + rest_hand[:3,3]
-                            error = (1-down)*rest_palm + down*(FLIP @ (goal-basis @ MARKER_OFFSET)) - palm
-                            wrist = rig.joint(pose,"lefthand") + down*error
-                            rig.limb(pose,"leftarm","leftforearm","lefthand",wrist,np.array([1.,.12,.20]))
+                    # Start near the native crouched wrist or prone forearm.
+                    # Return by the hip with the sleeve, on a shorter path.
+                    returning = t > .45
+                    rest_hand = hold["lefthand"]
+                    rest_palm = rest_hand[:3,:3] @ PALM + rest_hand[:3,3]
+                    start_palm = np.array([.14,-.88,.05] if prone else [.14,-.46,.51])
+                    anchor = rest_palm if returning else start_palm
+                    target = FLIP @ (goal-basis @ MARKER_OFFSET)
+                    arc = 4*reach*(1-reach)
+                    clearance = np.array([.025,.025,.055] if returning else [.065,0,.06])
+                    palm_goal = anchor + reach*(target-anchor) + arc*clearance
+                    elbow = np.array([1., .16+.26*arc, .20-.16*arc])
+                    wrist = palm_goal + [.024,0,.066]
+                    for _ in range(4):
+                        rig.limb(pose,"leftarm","leftforearm","lefthand",wrist,elbow)
+                        hand = pose["lefthand"]
+                        palm = hand[:3,:3] @ PALM + hand[:3,3]
+                        wrist = rig.joint(pose,"lefthand") + palm_goal-palm
                     if t == .45:
                         # The sleeve sits inside the curled glove, offset from
                         # the wrist joint. Calibrated against its in-game marker.
                         hand = pose["lefthand"]
                         palm = hand[:3,:3] @ PALM + hand[:3,3]
                         columns.append(basis.T @ (FLIP @ palm-origin) + MARKER_OFFSET)
-                    close_drag_hand(pose,smooth((t-.32)/.13))
-                    if t >= .80:
-                        w=smooth((t-.80)/.12)
+                    close_drag_hand(pose,.14 + .86*smooth((t-.35)/.17))
+                    if t >= .72:
+                        w=smooth((t-.72)/.20)
                         pose = rig.between(pose,hold,w) if w < 1 else hold
                     pose["pelvis"] = pose["pelvis"].copy()
                     pose["pelvis"][:3,:3] = FLIP @ basis @ FLIP
