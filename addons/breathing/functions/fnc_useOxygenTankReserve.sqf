@@ -29,14 +29,16 @@ if (count _tank == 0) exitWith {false};
 _tank params ["", "_fullClass", "_emptyClass", "_containerIndex", "_charge"];
 
 if (_containerIndex >= 0) then {
-    private _container = [uniformContainer _unit, vestContainer _unit, backpackContainer _unit] select _containerIndex;
+    private _container = [uniformContainer _unit, vestContainer _unit, backpackContainer _unit, _unit getVariable ["ACME_nrb_handBottle",objNull]] select _containerIndex;
 
     _container addMagazineAmmoCargo [_fullClass, -1, _charge];
 
     private _newCount = _charge - 1;
 
     if (_newCount < 1) then {
-        [_unit, _emptyClass, ["uniform", "vest", "backpack"] select _containerIndex] call ACEFUNC(common,addToInventory);
+        if (_containerIndex == 3) then {_container addItemCargoGlobal [_emptyClass,1];} else {
+            [_unit, _emptyClass, ["uniform", "vest", "backpack"] select _containerIndex] call ACEFUNC(common,addToInventory);
+        };
     } else {
         _container addMagazineAmmoCargo [_fullClass, 1, _newCount];
     };

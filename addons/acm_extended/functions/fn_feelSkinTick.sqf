@@ -20,7 +20,7 @@ private _invalid = !local _medic || {!alive _medic} || {!([_medic] call ace_comm
     || {_epoch >= 0 && {(_pose param [0, -1]) != _epoch}}
     || {(_record select 10) && {isNull _menu || {!_localPlayer}
         || {(missionNamespace getVariable ["ace_medical_gui_target", objNull]) isNotEqualTo _patient}}}
-    || {CBA_missionTime - (_record select 5) > 12};
+    || {CBA_missionTime - (_record select 5) > (10.5 + (_record select 15))};
 if (_localPlayer) then {
     _invalid = _invalid || {["MoveForward", "MoveBack", "MoveLeft", "MoveRight", "TurnLeft", "TurnRight",
         "MoveFastForward", "MoveSlowForward", "Evasive"] findIf {(inputAction _x) > 0.01} >= 0};
@@ -45,7 +45,7 @@ if (_phase == 0) exitWith {
 };
 if (_phase == 1) then {
     if (_epoch >= 0 && {(_pose param [3, -1]) != 3}) exitWith {[_medic, _serial] call ACME_fnc_feelSkinStop;};
-    if (CBA_missionTime - (_record select 4) >= 1.5) then {
+    if (CBA_missionTime - (_record select 4) >= (_record select 15)) then {
         // No second Putdown reach/return. Release the held medic3 straight through its normal exit graph.
         [_medic, _serial, true] call ACME_fnc_feelSkinStop;
     };

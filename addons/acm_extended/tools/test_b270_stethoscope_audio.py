@@ -157,7 +157,7 @@ def test_anatomical_lungs_use_the_same_nonspatial_effects_dispatch(point):
         [{x},{y},"{view}"] call _atPoint; [10.1,true] call _advance;
         [count (call _plays)>0,"contact produced no UI diagnostic voices"] call _check;
         [(_native findIf {{(_x select 0)!="UI"}})==-1,"contact still uses spatial emitters"] call _check;
-        [((call _plays) findIf {{((_x select 1) select 4) || {{((_x select 1) select 2)<=0}}}})==-1,
+        [((call _plays) findIf {{!((_x select 1) select 4) || {{((_x select 1) select 2)<=0}}}})==-1,
             "speech routing or zero-gain UI voice dispatched"] call _check;
         [count _createdEmitters==0,"UI session created spatial emitters"] call _check;
     ''')
@@ -191,21 +191,21 @@ def test_immediate_silence_stops_only_the_affected_owned_numeric_ids(reason):
             'dead':'_patientAlive=false;'}[reason]
     indexes={'apnea':'[0,1,3,4]','arrest':'[2,5,6,7]'}.get(reason,'[0,1,2,3,4,5,6,7]')
     execute(fixture() + f'''
-        [10.1,true] call _advance;private _oldIds=(call _channels) apply {{_x select 0}};{change}
+        [10.1,true] call _advance;private _oldIds=(call _channels) apply {{(_x param [11,[]]) apply {{_x select 0}}}};{change}
         [10.11,{str(reason!='release').lower()}] call _advance;
         private _current=call _channels;
-        [({indexes} findIf {{((_current select _x) select 2)!=0 || {{((_current select _x) select 0)>=0}}}})==-1,
+        [({indexes} findIf {{((_current select _x) select 2)!=0 || {{count ((_current select _x) param [11,[]])>0}}}})==-1,
             "silence retained a positive gain or live native ID"] call _check;
-        {{private _id=_oldIds select _x;
+        {{{{private _id=_x;
             if (_id isEqualType 0 && {{_id>=0}}) then {{[_id in _stopped,"owned stream was not stopped"] call _check;}};
-        }} forEach {indexes};
+        }} forEach (_oldIds select _x);}} forEach {indexes};
     ''')
 
 
 def test_play_failure_retries_are_bounded_and_do_not_wait_an_entire_breath_period():
     execute(fixture() + r'''
         _failPlayback=true; [10.1,true] call _advance;private _old=count _native;
-        [10.11,true] call _advance;[10.19,true] call _advance;
+        [10.11,true] call _advance;[10.13,true] call _advance;
         [count _native==_old,"native failure retried every frame"] call _check;
         _failPlayback=false;[10.4,true] call _advance;
         [count _native>_old && {count (call _active)>0},"failure consumed full breath cadence"] call _check;
@@ -229,31 +229,27 @@ def test_fresh_native_ids_with_invalid_metadata_are_retired_without_retry_overla
     ''')
 
 
-def test_stable_voice_preserves_its_id_and_material_gain_changes_seek_native_phase_at_most_five_hz():
-    execute(fixture() + r'''
+def test_moving_bell_crossfades_new_clips_without_cutting_an_active_clip():
+    execute(fixture() + r"""
         private _rows=[call _row];
-        [_rows,[0.9],0,[[0,"ACM_Stethoscope_Breath_Normal_Normal",1.1,3]]] call _apply;
-        private _first=(_rows select 0) select 0;private _old=count _native;
-        _nowTime=10.1;[_rows,[0.9],0.1] call _apply;
-        [((_rows select 0) select 0)==_first && {count _native==_old},"stable gain restarted clip"] call _check;
-        _nativePositionBias=0.2;_nowTime=10.3;[_rows,[0.5],0.1] call _apply;
-        private _seek=(_native select (count _native-1)) select 1;
-        [(_seek select 0)!=_first && {_first in _stopped},"material gain change did not retire own voice"] call _check;
-        [abs ((_seek select 5)-0.53)<0.0001,"gain seek ignored native normalized clip phase"] call _check;
-        _nativePositionBias=0;private _after=count _native;
-        _nowTime=10.31;[_rows,[0.1],0.1] call _apply;
-        [count _native==_after,"gain seek exceeded five Hz bound"] call _check;
-    ''')
+        [_rows,[0.9],0,[[0,"normal",1,3]]] call _apply;
+        _nowTime=10.08;[_rows,[0.3],0.08] call _apply;
+        [count _native==1,"restarted within a clip"] call _check;
+        _nowTime=10.13;[_rows,[0.3],0.05] call _apply;
+        private _new=(_native select 1) select 1;
+        [count _native==2 && {_new select 1 find "normal_1.wav">=0} && {count _stopped==0},"movement cut or skipped audio"] call _check;
+        [(_new select 5)==0 && {(_new select 2)<0.765} && {(_new select 2)>0.255},"gain did not ramp"] call _check;
+    """)
 
 
 def test_hidden_anatomical_side_can_join_a_live_breath_phase_without_a_new_cadence():
     execute(fixture() + r'''
         private _rows=[call _row,call _row];
         [_rows,[0.8,0],0,[[0,"normal",1,3],[1,"dull",1,3]]] call _apply;
-        [count _native==1 && {((_rows select 1) select 0)<0},"hidden side launched a silent voice"] call _check;
-        _nowTime=10.4;[_rows,[0,0.8],0.1] call _apply;
+        [count _native==1 && {(((_rows select 1) select 11) findIf {(_x select 0)>=0})==-1},"hidden side launched a silent voice"] call _check;
+        _nowTime=10.43;[_rows,[0,0.8],0.1] call _apply;
         private _right=(_native select (count _native-1)) select 1;
-        [(_right select 1)=="dull" && {abs ((_right select 5)-0.4)<0.0001},
+        [(_right select 1) find "dull_3.wav" >=0 && {(_right select 5)==0},
             "new side did not retain current clinical phase/class"] call _check;
     ''')
 
@@ -264,12 +260,12 @@ def test_observable_native_id_reuse_or_completion_cannot_stop_another_sound(mism
             'elapsed':'_v set [6,_nowTime];','complete':'_v set [8,false];'}[mismatch]
     execute(fixture() + f'''
         private _rows=[call _row];[_rows,[0.8],0,[[0,"normal",1,3]]] call _apply;
-        private _id=(_rows select 0) select 0;
-        _nowTime=10.4;[[_rows select 0,_nowTime] call ACME_fnc_stethoscopeAudioOwned,"normal progress rejected"] call _check;
+        private _lane=((_rows select 0) select 11) select 0;private _id=_lane select 0;
+        _nowTime=10.4;[[_lane,_nowTime] call ACME_fnc_stethoscopeAudioOwned,"normal progress rejected"] call _check;
         private _v=_voices get _id;{change}
         [_rows] call ACME_fnc_stethoscopeAudioStop;
         [!(_id in _stopped),"reused/completed ID was stopped without matching progress proof"] call _check;
-        [((_rows select 0) select 0)<0,"stale row retained native ID"] call _check;
+        [((_rows select 0) select 11) isEqualTo [],"stale row retained native ID"] call _check;
     ''')
 
 

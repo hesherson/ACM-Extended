@@ -87,7 +87,7 @@ def test_kit_eligibility_and_owner_local_reserve_debit_agree():
     count = source("itemCount")
     assert '([_x] call ACME_fnc_oxygenTankCarried) != ""' in source_code
     assert 'OxygenTank_425' not in source_code
-    assert 'if (count _best == 0 && {!isNil "efak_medical_fnc_drawCharge"}) then {' in carried
+    assert 'if (!_hand && {count _best == 0} && {!isNil "efak_medical_fnc_drawCharge"}) then {' in carried
     assert '([_unit, _x select 0] call ACME_fnc_itemCount) > 0' in carried
     assert 'efak_medical_fnc_countItem' in count
     assert '_source' in draw and '[_source] call ACM_breathing_fnc_useOxygenTankReserve' in draw

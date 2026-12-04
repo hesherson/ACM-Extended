@@ -675,7 +675,7 @@ class CfgPatches {
         // Public release identity is stored in CfgPatches.version because every debug-overlay page reads this
         // exact value. It lets testers prove which PBO Arma actually loaded instead of guessing from a workshop
         // timestamp or repository state.
-        version = "1.3.2";
+        version = "1.3.3";
         // Only HEMTT dev/launch output enables experimental development actions.
         acme_developmentBuild = 0;
     };
@@ -726,7 +726,8 @@ class CfgMagazines {
         scope = 1; author = "mavis"; displayName = "Prepared IV Set";
         picture = "\acm_extended\ui\items\iv_line_qtts_ca.paa";
         descriptionShort = "Prepared fluid bag and administration line. Contents are retained when moved through Gear.";
-        ACE_isMedicalItem = 1; ACE_asItem = 1; ace_disableRepacking = 1; count = 65535; mass = 18;
+        scopeArsenal = 0; ace_arsenal_hide = 1;
+        ACE_isMedicalItem = 0; ACE_asItem = 1; ace_disableRepacking = 1; count = 65535; mass = 18;
         ACME_inventoryKind = "prepared";
     };
     // Exact shipped bag(s) + IV line/Y tubing masses; identity remains the ammo token.
@@ -1625,6 +1626,7 @@ class CfgWeapons {
         displayName = "Propofol (500mg/50ml)";
         descriptionShort = "Sedative-hypnotic for induction and procedural sedation. Causes dose-dependent hypotension and apnea; half of Ketofol.";
         picture = "\acm_extended\ui\items\vial_propofol_ca.paa";
+        model = "\acm_extended\models\propofol_sealed.p3d";
         ACE_isMedicalItem = 1;
         ACM_isVial = 1;
         class ItemInfo: CBA_MiscItem_ItemInfo {
@@ -1698,7 +1700,7 @@ class ACME_Vial_Fentanyl: ACE_ItemCore {
         class ItemInfo: CBA_MiscItem_ItemInfo { mass = 0.1; };
     };
 
-    // One kit per catheter gauge: two catheters of that gauge, a BOA band, an alcohol prep pad, Tegaderm, a saline lock and a 10 mL flush.
+    // One kit per catheter gauge: two catheters of that gauge, a BOA band, an alcohol prep pad, Tegaderm, a saline lock, an IV extension and a 10 mL flush.
     // (B389: the 14/16/20G kits used to be copies of the 18G one, under its name and with its contents.)
     class ACME_IVStartKit_18g: ACE_ItemCore {
         dlc = "ACM_Extended";
@@ -1707,26 +1709,26 @@ class ACME_Vial_Fentanyl: ACE_ItemCore {
         scopeCurator = 2;
         author = "mavis";
         displayName = "IV Start Kit (18G)";
-        descriptionShort = "Two 18G IV catheters, a BOA band, an alcohol prep pad, Tegaderm, a saline lock and a 10 mL saline flush. Opens when you use a supply.";
-        ACME_ivStartKitContents[] = {"ACME_IV_18g", "ACME_IV_18g", "ACME_NARBOA", "ACME_AlcoholPrepPad", "ACME_Tegaderm", "ACME_SalineLock", "ACME_SalineFlush_10"};
+        descriptionShort = "Two 18G IV catheters, a BOA band, an alcohol prep pad, Tegaderm, a saline lock, an IV extension and a 10 mL saline flush. Opens when you use a supply.";
+        ACME_ivStartKitContents[] = {"ACME_IV_18g", "ACME_IV_18g", "ACME_NARBOA", "ACME_AlcoholPrepPad", "ACME_Tegaderm", "ACME_SalineLock", "ACME_IVExtension", "ACME_SalineFlush_10"};
         picture = "\acm_extended\ui\items\iv_start_kit_ca.paa";
         ACE_isMedicalItem = 1;
         class ItemInfo: CBA_MiscItem_ItemInfo { mass = 3; };
     };
     class ACME_IVStartKit_14g: ACME_IVStartKit_18g {
         displayName = "IV Start Kit (14G)";
-        descriptionShort = "Two 14G IV catheters, a BOA band, an alcohol prep pad, Tegaderm, a saline lock and a 10 mL saline flush. Opens when you use a supply.";
-        ACME_ivStartKitContents[] = {"ACME_IV_14g", "ACME_IV_14g", "ACME_NARBOA", "ACME_AlcoholPrepPad", "ACME_Tegaderm", "ACME_SalineLock", "ACME_SalineFlush_10"};
+        descriptionShort = "Two 14G IV catheters, a BOA band, an alcohol prep pad, Tegaderm, a saline lock, an IV extension and a 10 mL saline flush. Opens when you use a supply.";
+        ACME_ivStartKitContents[] = {"ACME_IV_14g", "ACME_IV_14g", "ACME_NARBOA", "ACME_AlcoholPrepPad", "ACME_Tegaderm", "ACME_SalineLock", "ACME_IVExtension", "ACME_SalineFlush_10"};
     };
     class ACME_IVStartKit_16g: ACME_IVStartKit_18g {
         displayName = "IV Start Kit (16G)";
-        descriptionShort = "Two 16G IV catheters, a BOA band, an alcohol prep pad, Tegaderm, a saline lock and a 10 mL saline flush. Opens when you use a supply.";
-        ACME_ivStartKitContents[] = {"ACME_IV_16g", "ACME_IV_16g", "ACME_NARBOA", "ACME_AlcoholPrepPad", "ACME_Tegaderm", "ACME_SalineLock", "ACME_SalineFlush_10"};
+        descriptionShort = "Two 16G IV catheters, a BOA band, an alcohol prep pad, Tegaderm, a saline lock, an IV extension and a 10 mL saline flush. Opens when you use a supply.";
+        ACME_ivStartKitContents[] = {"ACME_IV_16g", "ACME_IV_16g", "ACME_NARBOA", "ACME_AlcoholPrepPad", "ACME_Tegaderm", "ACME_SalineLock", "ACME_IVExtension", "ACME_SalineFlush_10"};
     };
     class ACME_IVStartKit_20g: ACME_IVStartKit_18g {
         displayName = "IV Start Kit (20G)";
-        descriptionShort = "Two 20G IV catheters, a BOA band, an alcohol prep pad, Tegaderm, a saline lock and a 10 mL saline flush. Opens when you use a supply.";
-        ACME_ivStartKitContents[] = {"ACME_IV_20g", "ACME_IV_20g", "ACME_NARBOA", "ACME_AlcoholPrepPad", "ACME_Tegaderm", "ACME_SalineLock", "ACME_SalineFlush_10"};
+        descriptionShort = "Two 20G IV catheters, a BOA band, an alcohol prep pad, Tegaderm, a saline lock, an IV extension and a 10 mL saline flush. Opens when you use a supply.";
+        ACME_ivStartKitContents[] = {"ACME_IV_20g", "ACME_IV_20g", "ACME_NARBOA", "ACME_AlcoholPrepPad", "ACME_Tegaderm", "ACME_SalineLock", "ACME_IVExtension", "ACME_SalineFlush_10"};
     };
 
     // The administration line can be installed on a completed IV and receive bags.
@@ -2210,8 +2212,14 @@ class CfgNonAIVehicles {
     class ACME_IVLine_Segment_Blood: ACME_IVLine_Segment {
         model = "\acm_extended\models\iv_line_segment_blood.p3d";
     };
+    class ACME_IVLine_Segment_Propofol: ACME_IVLine_Segment {
+        model = "\acm_extended\models\iv_line_segment_propofol.p3d";
+    };
     class ACME_IVLine_Segment_Plasma: ACME_IVLine_Segment {
         model = "\acm_extended\models\iv_line_segment_plasma.p3d";
+    };
+    class ACME_OxygenHoseSegment: ACME_IVLine_Segment {
+        model = "\acm_extended\models\iv_line_segment_oxygen.p3d";
     };
     class ACME_IVLine_Segment_Dark: ACME_IVLine_Segment {
         model = "\acm_extended\models\iv_line_segment_dark.p3d";
@@ -2434,6 +2442,17 @@ class CfgFunctions {
             class registerPersistenceRuntime {};
             class registerCasualtyVisualRuntime {};
             class ivStandInit {};
+            class ivRigInit {};
+            class ivRigAim {};
+            class ivRigControls {};
+            class pinnedCord {};
+            class ivRigSurface {};
+            class ivRigLayout {};
+            class ivRigClear {};
+            class ivRigBag {};
+            class ivRigServer {};
+            class ivRigPreview {};
+
             class hangBagGesture {};
             class lineTension {};
             class registerLineTensionRuntime {};
@@ -2447,11 +2466,16 @@ class CfgFunctions {
             class ivStandTakeLocal {};
             class ivStandRestore {};
             class ivStandRows {};
+            class ivStandInReach {};
+            class ivCordReach {};
+            class ivStandMen {};
+            class ivCordClip {};
             class ivStandPlace {};
             class ivStandStagedVisual {};
             class resusPoseSettled {};
             class bvmPose {};
             class bvmVisualTick {};
+            class bvmReservoirDeficit {};
             class bvmWatch {};
             class bvmTubeDraw {};
             class registerBvmVisualRuntime {};
@@ -2595,6 +2619,7 @@ class CfgFunctions {
             class medicationCBRNTick {};
             class medicationRecordIDs {};
             class medicationLineLocal {};
+            class medicationLogText {};
             class medicationRequest {};
             class medicationEscrowCommit {};
             class medicationLineIdentity {};
@@ -3479,6 +3504,8 @@ class CfgFunctions {
             class nrbAirwayCompatible {};
             class nrbApply {};
             class nrbRemove {};
+            class nrbGiveBottle {};
+            class litterEquipmentSlot {};
             class hpmkWrap {};
             class hpmkRemove {};
             class hpmkPrep {};
@@ -3570,6 +3597,7 @@ class CfgFunctions {
             class hpmkPose {};
             class casualtyVisualTick {};
             class nrbVisualTick {};
+            class nrbMovingTube {};
             class hpmkBlanketTick {};
             class hpmkSpawnBlanket {};
             class nrbTick {};
@@ -3659,6 +3687,15 @@ class CfgFunctions {
             class ivRunningBag {};
             class ivPatientEndpoint {};
             class ivLineAnchor {};
+            class ivBagAppearance {};
+            class ivDripChamber {};
+            class ivSetHardware {};
+            class ivRigWarmer {};
+            class ivCompanionBag {};
+            class ivRigPair {};
+            class ivYLeads {};
+            class ivPreparedContents {};
+            class ivSetLine {};
             class ivLineSpan {};
             class ivLinePulled {};
             class hangBagStart {};
@@ -3666,6 +3703,7 @@ class CfgFunctions {
             class hangBagClaimLocal {};
             class hangBagClaimAck {};
             class hangBagVisualSync {};
+            class hangBagGrip {};
             class hangBagTick {};
             class hangBagStop {};
             class hangBagRestoreWeapons {};
@@ -7941,10 +7979,19 @@ class CfgVehicles {
         hiddenSelectionsTextures[] = {"#(argb,8,8,3)color(0.64,0.86,0.95,1.0,co)"};
     };
     // blood line, deep red. the runtime selects it when the hung unit is blood or fresh blood.
+    class ACME_OxygenHose: ACME_IVLine_Rope {
+        model = "\acm_extended\models\iv_line_segment_oxygen.p3d";
+        segmentType = "ACME_OxygenHoseSegment";
+        hiddenSelectionsTextures[] = {"#(argb,8,8,3)color(0.25,0.54,0.32,1.0,co)"};
+    };
     class ACME_IVLine_Rope_Blood: ACME_IVLine_Rope {
         model = "\acm_extended\models\iv_line_segment_blood.p3d";
         segmentType = "ACME_IVLine_Segment_Blood";
         hiddenSelectionsTextures[] = {"#(argb,8,8,3)color(0.55,0.05,0.05,1.0,co)"};
+    };
+    class ACME_IVLine_Rope_Propofol: ACME_IVLine_Rope {
+        model = "\acm_extended\models\iv_line_segment_propofol.p3d";
+        segmentType = "ACME_IVLine_Segment_Propofol";
     };
     // plasma line, amber or straw. the runtime selects it when the hung unit is plasma.
     class ACME_IVLine_Rope_Plasma: ACME_IVLine_Rope {
@@ -7962,15 +8009,82 @@ class CfgVehicles {
         hiddenSelectionsTextures[] = {"#(argb,8,8,3)color(0.64,0.86,0.95,1.0,co)"};
     };
     class ThingX;
+    class ACME_IVRigAnchor: ThingX {
+        scope = 1;
+        displayName = "550 cord anchor";
+        ACME_placementReach = 7;
+        class ACE_Actions {
+            class ACE_MainActions {
+                displayName = "550 cord";
+                selection = "";
+                distance = 9;
+                condition = "true";
+            };
+        };
+        model = "\acm_extended\models\acme_cord_pin.p3d";
+        simulation = "thing";
+        destrType = "DestructNo";
+        ace_dragging_canDrag = 0;
+        ace_dragging_canCarry = 0;
+    };
+    class ACME_IVCarabiner: ACME_IVRigAnchor {
+        displayName = "IV carabiner";
+        model = "\acm_extended\models\acme_cord_slot.p3d";
+    };
+    class ACME_IVRigCord: ACME_IVLine_Rope {
+        model = "\acm_extended\models\iv_line_segment_dark.p3d";
+        segmentType = "ACME_IVLine_Segment_Dark";
+    };
     // the iv bag that attaches to the raised hand of the medic. it uses ACE's iv bag model.
     // Positive-X port cap center, visual LOD 0 of each ACE IVBag mesh. Subtract the ODOL autocenter
     // from the source vertex centroid, then convert P3D (right, up, forward) to SQF (right, forward, up).
+    class ACME_PropofolBottle: ThingX {
+        scope = 1;
+        scopeCurator = 0;
+        displayName = "Propofol (500 mg / 50 mL)";
+        model = "\acm_extended\models\propofol_hanging.p3d";
+        ACME_lineOutlet[] = {0,0,0.043};
+        ACME_stagedTube = "\acm_extended\models\iv_staged_tube_bottle.p3d";
+        ACME_setSize = "bottle";
+        ACME_hangerHeight = 0.0684;
+    };
+    class ACME_QuantumCable: ThingX {
+        scope = 1;
+        scopeCurator = 0;
+        displayName = "Quantum power cable";
+        model = "\acm_extended\models\qtts_power_cable.p3d";
+        class AnimationSources {
+            class reachX { source = "user"; animPeriod = 0.001; initPhase = 0.5; };
+            class reachY: reachX {};
+            class reachZ: reachX {};
+        };
+    };
+    class ACME_IVDripChamber: ThingX {
+        scope = 1;
+        scopeCurator = 0;
+        displayName = "IV drip chamber";
+        model = "\acm_extended\models\iv_drip_chamber.p3d";
+        hiddenSelections[] = {"fluid","drop","jet","clampBody"};
+        class AnimationSources {
+            class dropFall { source = "user"; animPeriod = 0.001; initPhase = 0; };
+            class hideDrop: dropFall { initPhase = 1; };
+            class hideJet: hideDrop {};
+            class hideSingleHead: dropFall {};
+        };
+        ACME_tubeOutlet[] = {0,0,0.136};
+    };
+    class ACME_IVBagDripChamber: ACME_IVDripChamber {
+        model = "\acm_extended\models\iv_drip_chamber_bag.p3d";
+    };
     class ACME_IVBagObject: ThingX {
         scope = 1;
         scopeCurator = 0;
         displayName = "IV Bag";
-        model = "\z\ace\addons\medical_treatment\data\IVBag_500ml.p3d";
-        ACME_lineOutlet[] = {0.024348, 0, 0.148696};
+        model = "\acm_extended\models\IVBag_500ml.p3d";
+        ACME_lineOutlet[] = {0.024243, 0, 0.147501};
+        ACME_stagedTube = "\acm_extended\models\iv_staged_tube_500.p3d";
+        ACME_setSize = "500";
+        ACME_hangerHeight = 0.122698;
         hiddenSelections[] = {"camo"};
         hiddenSelectionsTextures[] = {"\z\ace\addons\medical_treatment\data\IVBag_saline_500ml_ca.paa"};
     };
@@ -7980,13 +8094,19 @@ class CfgVehicles {
     // ml, because the ACE bag models share an origin. per-volume hand offsets can be added if a size sits off in
     // the hand.
     class ACME_IVBagObject_250: ACME_IVBagObject {
-        model = "\z\ace\addons\medical_treatment\data\IVBag_250ml.p3d";
-        ACME_lineOutlet[] = {0.016232, 0, 0.099130};
+        model = "\acm_extended\models\IVBag_250ml.p3d";
+        ACME_lineOutlet[] = {0.016127, 0, 0.097935};
+        ACME_stagedTube = "\acm_extended\models\iv_staged_tube_250.p3d";
+        ACME_setSize = "250";
+        ACME_hangerHeight = 0.083342;
         hiddenSelectionsTextures[] = {"\z\ace\addons\medical_treatment\data\IVBag_saline_250ml_ca.paa"};
     };
     class ACME_IVBagObject_1000: ACME_IVBagObject {
-        model = "\z\ace\addons\medical_treatment\data\IVBag_1000ml.p3d";
-        ACME_lineOutlet[] = {0.032464, 0, 0.198261};
+        model = "\acm_extended\models\IVBag_1000ml.p3d";
+        ACME_lineOutlet[] = {0.032359, 0, 0.197066};
+        ACME_stagedTube = "\acm_extended\models\iv_staged_tube_1000.p3d";
+        ACME_setSize = "1000";
+        ACME_hangerHeight = 0.162054;
         hiddenSelectionsTextures[] = {"\z\ace\addons\medical_treatment\data\IVBag_saline_1000ml_ca.paa"};
     };
     // invisible, rope-capable anchor. ropecreate endpoints must be physics objects, and a person is rejected and
@@ -8033,11 +8153,13 @@ class CfgVehicles {
         class ACE_Actions {
             class ACE_MainActions {
                 displayName = "Blood Cooler";
+                icon = "\acm_extended\ui\actions\box_ca.paa";
                 selection = "";
                 distance = 4;
                 condition = "true";
                 class ACME_PackUpCooler {
                     displayName = "Pick Up Cooler";
+                    icon = "\acm_extended\ui\actions\pickup_ca.paa";
                     distance = 4;
                     condition = "!(_target getVariable ['ACME_coolerRetired',false])";
                     statement = "[_target] call ACME_fnc_coolerBoxPackUp";
@@ -8066,11 +8188,13 @@ class CfgVehicles {
         class ACE_Actions {
             class ACE_MainActions {
                 displayName = "Blood Cooler";
+                icon = "\acm_extended\ui\actions\box_ca.paa";
                 selection = "";
                 distance = 4;
                 condition = "true";
                 class ACME_PackUpCooler {
                     displayName = "Pick Up Cooler";
+                    icon = "\acm_extended\ui\actions\pickup_ca.paa";
                     distance = 4;
                     condition = "!(_target getVariable ['ACME_coolerRetired',false])";
                     statement = "[_target] call ACME_fnc_coolerBoxPackUp";
@@ -8099,11 +8223,13 @@ class CfgVehicles {
         class ACE_Actions {
             class ACE_MainActions {
                 displayName = "Blood Cooler";
+                icon = "\acm_extended\ui\actions\box_ca.paa";
                 selection = "";
                 distance = 4;
                 condition = "true";
                 class ACME_PackUpCooler {
                     displayName = "Pick Up Cooler";
+                    icon = "\acm_extended\ui\actions\pickup_ca.paa";
                     distance = 4;
                     condition = "!(_target getVariable ['ACME_coolerRetired',false])";
                     statement = "[_target] call ACME_fnc_coolerBoxPackUp";
@@ -8205,6 +8331,7 @@ class CfgVehicles {
                     };
                     class ACME_SyringeKit_PushEpi {
                         displayName = "Draw Push-Dose Epi (10 mcg/mL)";
+                        icon = "\acm_extended\ui\actions\syringe_ca.paa";
                         condition = "(([_player, 'ACME_SalineFlush_10'] call ACME_fnc_itemCount) > 0) && {([_player, 'EpinephrineCardiac'] call ACME_fnc_infusionVialVolume) >= 1}";
                         statement = "[_player, _player, '', ['pushDoseOneShot']] call ACME_fnc_salineFlush";
                         exceptions[] = {"isNotInside", "isNotSitting"};
@@ -8237,14 +8364,14 @@ class CfgVehicles {
                 // only while a cooler is in the kit.
                 class ACME_BloodCooler {
                     displayName = "Blood Cooler";
-                    icon = "\acm_extended\ui\items\goldenhour_cswb1u_ca.paa";
+                    icon = "\acm_extended\ui\actions\box_ca.paa";
                     condition = "count ([_player] call ACME_fnc_coolerRows) > 0";
                     statement = "";
                     exceptions[] = {"isNotInside", "isNotSitting"};
                     showDisabled = 0;
                     class ACME_BloodCooler_Open {
                         displayName = "Open Blood Cooler";
-                        icon = "\acm_extended\ui\items\goldenhour_cswb1u_ca.paa";
+                        icon = "\acm_extended\ui\actions\box_ca.paa";
                         condition = "count ([_player] call ACME_fnc_coolerRows) > 0";
                         statement = "call ACME_fnc_coolerOpenCarried";
                         exceptions[] = {"isNotInside", "isNotSitting"};
@@ -8254,7 +8381,7 @@ class CfgVehicles {
                     // box cargo and travels with the box when a player drags, drops, stashes or hands it off.
                     class ACME_BloodCooler_SetDown {
                         displayName = "Set Down Blood Cooler";
-                        icon = "\acm_extended\ui\items\goldenhour_cswb4u_ca.paa";
+                        icon = "\acm_extended\ui\actions\set_down_ca.paa";
                         condition = "count ([_player] call ACME_fnc_coolerRows) > 0";
                         statement = "";
                         insertChildren = "_this call ACME_fnc_equipmentCoolerMenu";
@@ -8291,7 +8418,7 @@ class CfgVehicles {
                 // Awake obtunded casualties are intentionally included; the ACM override slows their actual Get Up movement.
                 class ACME_LyingState_GetUp_Player {
                     displayName = "Get Up";
-                    icon = "";
+                    icon = "\acm_extended\ui\actions\patient_ca.paa";
                     condition = "(isPlayer _target) && {_target getVariable ['ACM_core_Lying_State', false]} && {alive _target} && {!(_target getVariable ['ACE_isUnconscious', false])} && {!(_target getVariable ['ace_evacuation_casualtyTicketClaimed', false])}";
                     statement = "[_target, true] call ACM_core_fnc_getUp";
                     exceptions[] = {"isNotInside"};
@@ -8545,12 +8672,13 @@ class CfgVehicles {
         class ACE_Actions { \
             class ACE_MainActions { \
                 displayName = "Blood Fridge"; \
+                icon = "\acm_extended\ui\actions\box_ca.paa"; \
                 selection = ""; \
                 distance = 4; \
                 condition = "true"; \
                 class ACME_bf_take { \
                     displayName = "Take Blood Unit"; \
-                    icon = "\z\ace\addons\medical_treatment\ui\bloodIV_ca.paa"; \
+                    icon = "\acm_extended\ui\actions\iv_lower_ca.paa"; \
                     distance = 4; \
                     condition = "true"; \
                     statement = ""; \
@@ -8560,7 +8688,7 @@ class CfgVehicles {
                     displayName = "Check Contents"; \
                     condition = "true"; \
                     statement = "[_target] call ACME_fnc_bloodFridgeContents"; \
-                    icon = "\z\ace\addons\medical_treatment\ui\bloodIV_ca.paa"; \
+                    icon = "\acm_extended\ui\actions\report_ca.paa"; \
                 }; \
             }; \
         }
@@ -9671,27 +9799,6 @@ class ace_medical_treatment_actions {
         animationMedic = "AinvPknlMstpSnonWnonDr_medic4";
         items[] = {};
     };
-    // check temperature. it reads the core temp and freezes it as a persistent readout in the medical-menu
-    // vitals, in fn_tempinjuryentry. it updates manually, like a bp cuff: take a fresh reading whenever you want a
-    // new value.
-    class ACME_CheckTemperature: CheckPulse {
-        // its own, because CheckPulse is deliberately left blank. inheriting from it would hand the same animation to
-        // every procedure in the addon.
-        animationMedic = "AmovPknlMstpSrasWpstDnon_AmovPknlMstpSrasWpstDnon_gear";
-        animationMedicProne = "AmovPknlMstpSrasWpstDnon_AmovPknlMstpSrasWpstDnon_gear";
-        displayName = "Check Temperature";
-        displayNameProgress = "Checking temperature...";
-        category = "examine";
-        treatmentLocations[] = {"All"};
-        medicRequired = 0;
-        treatmentTime = 3;
-        allowedSelections[] = {"Head","Body"};
-        condition = "([_medic, _patient, 'ACME_Thermometer'] call ACME_fnc_treatmentSupplyCount) > 0";
-        callbackSuccess = "_this call ACME_fnc_checkTemperature";
-        callbackFailure = "";
-        callbackProgress = "";
-        items[] = {};
-    };
     // pressure infuser. wrap and pump the bag to force the unit in fast. it needs the device in hand and not
     // already on. it is reusable and not consumed, and it sets the per-patient flow multiplier the getIVFlowRate
     // override reads.
@@ -9704,7 +9811,7 @@ class ace_medical_treatment_actions {
         ACM_rollToBack = 0;
         // The renderer resolves clinical wording by action class, in both flat
         // and indented lists, without depending on this label's case or glyphs.
-        displayName = "Elevate Head to 30°";
+        displayName = "Elevate Head to 30Â°";
         displayNameProgress = "Elevating head...";
         category = "examine";
         treatmentLocations[] = {"All"};
@@ -10331,6 +10438,13 @@ class ace_medical_treatment_actions {
         icon = "\acm_extended\ui\items\nrbmask_ca.paa";
         ACM_menuIcon = "ACME_NRBMask";
     };
+    class ACME_GiveNRBBottle: ACME_RemoveNRB {
+        displayName = "Give oxygen bottle to patient";
+        displayNameProgress = "Handing over oxygen bottle...";
+        treatmentTime = 1;
+        condition = "['can', _medic, _patient] call ACME_fnc_nrbGiveBottle";
+        callbackSuccess = "['give', _medic, _patient] call ACME_fnc_nrbGiveBottle";
+    };
     class ACME_PrepHPMK: CheckPulse {
         displayName = "Prep HPMK";
         displayNameProgress = "Prepping HPMK...";
@@ -10678,7 +10792,8 @@ class ace_medical_treatment_actions {
         callbackFailure = "";
         callbackProgress = "";
         items[] = {};
-        animationMedic = "AmovPknlMstpSrasWpstDnon_AmovPknlMstpSrasWpstDnon_gear";
+        animationMedic = "";
+        animationMedicProne = "";
     };
     // feel skin. it is a brief, color-coded outward skin sign, covering pallor, temperature and moisture, read
     // from perfusion and core temp. the same signs always show in the injury list, through skinInjuryEntry.

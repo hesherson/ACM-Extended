@@ -20,7 +20,7 @@
 
 params ["_medic", "_patient", "_bodyPart", "_classname"];
 private _animationsEnabled = missionNamespace getVariable ["ACME_interventionAnimations", true];
-if (_classname == "ACME_FeelSkin") exitWith {_this call ACME_fnc_feelSkinStart;};
+if (_classname in ["ACME_FeelSkin", "ACME_ReadCoreTemp"]) exitWith {_this call ACME_fnc_feelSkinStart;};
 
 // Delay by a frame if cursor menu is open to prevent progress bar failing
 if (uiNamespace getVariable [QACEGVAR(interact_menu,cursorMenuOpened), false]) exitWith {

@@ -10,7 +10,7 @@ private _parts = _stand getVariable ["ACME_ivStand_parts", ["", ""]];
 private _limbs = createHashMapFromArray [["leftarm", "left arm"], ["rightarm", "right arm"], ["leftleg", "left leg"],
     ["rightleg", "right leg"], ["body", "chest"], ["head", "head"]];
 private _fluidLabel = {
-    switch (_this) do {case "blood": {"blood"}; case "plasma": {"plasma"}; case "plasmalyte": {"Plasma-Lyte"}; default {"fluids"};}
+    switch (_this) do {case "propofol": {"propofol"}; case "blood": {"blood"}; case "plasma": {"plasma"}; case "plasmalyte": {"Plasma-Lyte"}; default {"fluids"};}
 };
 if (_mode == "down") exitWith {
     private _out = [];
@@ -28,7 +28,7 @@ if (_mode == "down") exitWith {
     _out
 };
 private _stagedNow = _stand getVariable ["ACME_ivStand_staged", [[], []]];
-if (([0, 1] findIf {isNull (_slots select _x) && {(_stagedNow select _x) isEqualTo []}}) < 0) exitWith {[]};
+if (((_stand getVariable ["ACME_ivStand_hookIndices",[0,1]]) findIf {isNull (_slots select _x) && {(_stagedNow select _x) isEqualTo []}}) < 0) exitWith {[]};
 private _leash = ((missionNamespace getVariable ["ACME_hang_lineLength", 3]) max 3) + 2;
 private _out = [];
 {
@@ -53,5 +53,7 @@ private _out = [];
             };
         } forEach keys (_patient getVariable ["ACM_circulation_IV_Bags", createHashMap]);
     };
-} forEach (_stand nearEntities ["CAManBase", _leash]);
+// B417: on a 550 cord also the casualties near any other part of the cord (fn_ivStandMen.sqf, fn_ivCordReach.sqf);
+// the server hangs the bag on the free clip its line reaches (fn_ivCordClip.sqf).
+} forEach ([_stand, _leash] call ACME_fnc_ivStandMen);
 _out

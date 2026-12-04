@@ -22,6 +22,10 @@ if (isNull _unit) exitWith {_none};
 private _types = call ACME_fnc_oxygenTankTypes;
 // [charge left, row in _types, container index]
 private _best = [];
+private _worn = [uniformContainer _unit, vestContainer _unit, backpackContainer _unit];
+private _held = _unit getVariable ["ACME_nrb_handBottle",objNull];
+private _hand = !isNull _held && {_unit getVariable ["ACME_nrb_on",false]};
+if (_hand) then {_worn = [objNull,objNull,objNull,_held];};
 {
     private _containerIndex = _forEachIndex;
     // A missing container (no vest, no backpack) reads as empty cargo.
@@ -38,9 +42,9 @@ private _best = [];
             };
         };
     } forEach magazinesAmmoCargo _x;
-} forEach [uniformContainer _unit, vestContainer _unit, backpackContainer _unit];
+} forEach _worn;
 
-if (count _best == 0 && {!isNil "efak_medical_fnc_drawCharge"}) then {
+if (!_hand && {count _best == 0} && {!isNil "efak_medical_fnc_drawCharge"}) then {
     private _row = _types findIf {([_unit, _x select 0] call ACME_fnc_itemCount) > 0};
     if (_row >= 0) then {_best = [-1, _row, -1];};
 };

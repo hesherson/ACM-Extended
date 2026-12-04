@@ -52,7 +52,7 @@ if ((hasInterface || isServer) && {!isNil "ace_interact_menu_fnc_createAction"})
     private _aar = [
         "ACME_MegacodeAAR",
         "Generate Objective AAR",
-        "\a3\ui_f\data\IGUI\Cfg\Actions\heal_ca.paa",
+        "\acm_extended\ui\actions\report_ca.paa",
         { [(_target getVariable ["ACME_megacodeDummy",objNull]),_player] call ACME_fnc_megacodeAARShow; },
         { _target getVariable ["ACME_isMegacodeLaptop",false] }
     ] call ace_interact_menu_fnc_createAction;
@@ -61,7 +61,7 @@ if ((hasInterface || isServer) && {!isNil "ace_interact_menu_fnc_createAction"})
     private _aarReset = [
         "ACME_MegacodeAARReset",
         "Reset AAR Timeline",
-        "\a3\ui_f\data\IGUI\Cfg\Actions\heal_ca.paa",
+        "\acm_extended\ui\actions\reset_ca.paa",
         {
             private _d = _target getVariable ["ACME_megacodeDummy",objNull];
             if (!isNull _d) then {["ACME_megacodeAARReset",[_d],_d] call CBA_fnc_targetEvent;};
@@ -73,33 +73,33 @@ if ((hasInterface || isServer) && {!isNil "ace_interact_menu_fnc_createAction"})
     private _shockRoot = [
         "ACME_MegacodeShock",
         "Shock Phenotype",
-        "\a3\ui_f\data\IGUI\Cfg\Actions\heal_ca.paa",
+        "\acm_extended\ui\actions\heart_ca.paa",
         {},
         { _target getVariable ["ACME_isMegacodeLaptop",false] }
     ] call ace_interact_menu_fnc_createAction;
     ["Land_Laptop_03_olive_F",0,["ACE_MainActions"],_shockRoot] call ace_interact_menu_fnc_addActionToClass;
 
-    private _shockAuto = ["ACME_ShockAuto","Auto / Clear Forced Shock","",{
+    private _shockAuto = ["ACME_ShockAuto","Auto / Clear Forced Shock","\acm_extended\ui\actions\rotate_ca.paa",{
         private _d = _target getVariable ["ACME_megacodeDummy",objNull]; if (!isNull _d) then {[_d,"auto",0] call ACME_fnc_shockSetPhenotype;};
     },{true}] call ace_interact_menu_fnc_createAction;
     ["Land_Laptop_03_olive_F",0,["ACE_MainActions","ACME_MegacodeShock"],_shockAuto] call ace_interact_menu_fnc_addActionToClass;
-    private _shockHem = ["ACME_ShockHem","Hemorrhagic Shock","",{
+    private _shockHem = ["ACME_ShockHem","Hemorrhagic Shock","\acm_extended\ui\actions\drop_ca.paa",{
         private _d = _target getVariable ["ACME_megacodeDummy",objNull]; if (!isNull _d) then {[_d,"hemorrhagic",0.75] call ACME_fnc_shockSetPhenotype;};
     },{true}] call ace_interact_menu_fnc_createAction;
     ["Land_Laptop_03_olive_F",0,["ACE_MainActions","ACME_MegacodeShock"],_shockHem] call ace_interact_menu_fnc_addActionToClass;
-    private _shockDis = ["ACME_ShockDis","Distributive Shock","",{
+    private _shockDis = ["ACME_ShockDis","Distributive Shock","\acm_extended\ui\actions\transfer_ca.paa",{
         private _d = _target getVariable ["ACME_megacodeDummy",objNull]; if (!isNull _d) then {[_d,"distributive",0.75] call ACME_fnc_shockSetPhenotype;};
     },{true}] call ace_interact_menu_fnc_createAction;
     ["Land_Laptop_03_olive_F",0,["ACE_MainActions","ACME_MegacodeShock"],_shockDis] call ace_interact_menu_fnc_addActionToClass;
-    private _shockCard = ["ACME_ShockCard","Cardiogenic Shock","",{
+    private _shockCard = ["ACME_ShockCard","Cardiogenic Shock","\acm_extended\ui\actions\heart_ca.paa",{
         private _d = _target getVariable ["ACME_megacodeDummy",objNull]; if (!isNull _d) then {[_d,"cardiogenic",0.75] call ACME_fnc_shockSetPhenotype;};
     },{true}] call ace_interact_menu_fnc_createAction;
     ["Land_Laptop_03_olive_F",0,["ACE_MainActions","ACME_MegacodeShock"],_shockCard] call ace_interact_menu_fnc_addActionToClass;
-    private _shockObs = ["ACME_ShockObs","Obstructive Shock","",{
+    private _shockObs = ["ACME_ShockObs","Obstructive Shock","\acm_extended\ui\actions\disconnect_ca.paa",{
         private _d = _target getVariable ["ACME_megacodeDummy",objNull]; if (!isNull _d) then {[_d,"obstructive",0.75] call ACME_fnc_shockSetPhenotype;};
     },{true}] call ace_interact_menu_fnc_createAction;
     ["Land_Laptop_03_olive_F",0,["ACE_MainActions","ACME_MegacodeShock"],_shockObs] call ace_interact_menu_fnc_addActionToClass;
-    private _shockNeuro = ["ACME_ShockNeuro","Neurogenic Shock","",{
+    private _shockNeuro = ["ACME_ShockNeuro","Neurogenic Shock","\acm_extended\ui\actions\scope_ca.paa",{
         private _d = _target getVariable ["ACME_megacodeDummy",objNull]; if (!isNull _d) then {[_d,"neurogenic",0.75] call ACME_fnc_shockSetPhenotype;};
     },{true}] call ace_interact_menu_fnc_createAction;
     ["Land_Laptop_03_olive_F",0,["ACE_MainActions","ACME_MegacodeShock"],_shockNeuro] call ace_interact_menu_fnc_addActionToClass;

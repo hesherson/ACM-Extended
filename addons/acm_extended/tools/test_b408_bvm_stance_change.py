@@ -60,9 +60,12 @@ def test_his_own_stance_keys_ask_for_it():
     assert '{[_medic, _patient, "ready"] call ACME_fnc_bvmPose}' in USE
 
 
-def test_the_look_camera_stays_through_the_change():
-    assert "if (_posed) then {ACME_lookPosedAt = diag_tickTime;} else {" in LOOK
-    assert '&& {(_medic getVariable ["ACME_bvmPose", []]) isNotEqualTo []}) then {_posed = true;};' in LOOK
+def test_reposition_releases_native_freelook_until_the_provider_is_settled():
+    watch = (ROOT / "addons/acm_extended/functions/fn_poseFreeWatch.sqf").read_text()
+    assert 'private _posed = (_anim select [0, 8]) == "acme_cpr" && {(_medic getVariable ["ACME_bvmPose", []]) isEqualTo []};' in LOOK
+    assert '&& {_free isNotEqualTo []} && {isNull attachedTo _medic}' in watch
+    assert 'enableFreeLook ACME_bvmPreviousFreelook;' in watch
+    assert watch.index('if (!_marked) exitWith') < watch.index('ACME_bvmPreviousFreelook = enableFreeLook true;')
 
 
 def test_he_is_told_once():

@@ -28,6 +28,16 @@ if !(_prev isEqualTo _medic) then {
     ACME_poseFreeUnit = _medic;
     if (!isNull _prev && {(_prev getVariable ["ACME_poseFree", []]) isNotEqualTo []}) then {[_prev] call ACME_fnc_poseReattach;};
 };
+private _free = if (isNull _medic) then {[]} else {_medic getVariable ["ACME_poseFree", []]};
+// Freelook is a client input toggle. Restore the previous setting even on death or a change of controlled unit.
+private _bagging = !isNull _medic && {local _medic} && {alive _medic} && {lifeState _medic != "INCAPACITATED"}
+    && {isNull objectParent _medic} && {isNull curatorCamera} && {missionNamespace getVariable ["ACME_pose_freeLook",true]}
+    && {_free isNotEqualTo []} && {isNull attachedTo _medic}
+    && {(_medic getVariable ["ACME_bvmPose",[]]) isNotEqualTo []};
+if (!isNil "ACME_bvmPreviousFreelook" && {!_bagging || {_prev isNotEqualTo _medic}}) then {
+    enableFreeLook ACME_bvmPreviousFreelook;
+    ACME_bvmPreviousFreelook = nil;
+};
 if (isNull _medic || {!local _medic}) exitWith {};
 // (is a compression or bagging pose still his: CPR's own mark, or the BVM pose's state)
 private _inSession = !isNull (_medic getVariable ["ACM_circulation_CPR_Attached", objNull]) || {(_medic getVariable ["ACME_bvmPose", []]) isNotEqualTo []};
@@ -36,7 +46,6 @@ private _fnc_angle = {params ["_a", "_b"]; abs ((((_a - _b) mod 360) + 540) mod 
 
 // ---- collision with the last casualty comes back once he has left the place (or after a while)
 private _pair = _medic getVariable ["ACME_poseFreePair", []];
-private _free = _medic getVariable ["ACME_poseFree", []];
 if (_pair isNotEqualTo [] && {_free isEqualTo []} && {isNull attachedTo _medic}) then {
     _pair params ["_other", "_endedAt", "_at"];
     if (_endedAt < 0) then {_pair set [1, _now]; _pair set [2, getPosWorld _medic]; _endedAt = _now; _at = getPosWorld _medic;};
@@ -64,12 +73,6 @@ if (isNil "_marked") then {
     _marks set [_anim, _marked];
 };
 
-// A BVM provider using the scripted look camera can stay attached at the fitted grip.
-// Detaching and correcting the provider's simulation position can shake the view during a squeeze.
-if ((_medic getVariable ["ACME_bvmPose",[]]) isNotEqualTo [] && {!isNull (missionNamespace getVariable ["ACME_lookCam",objNull])}) exitWith {
-    if (_free isNotEqualTo []) then {[_medic] call ACME_fnc_poseReattach;};
-    _medic setVariable ["ACME_poseFreeTrack",[],false];
-};
 // ---- held free
 if (_free isNotEqualTo []) exitWith {
     _free params ["_anchor", "_offset", "_relDir", "_pos", "_dir", "_anchorPos", "_anchorDir", "_offSince"];
@@ -90,6 +93,9 @@ if (_free isNotEqualTo []) exitWith {
                 if (_inSession) then {[_medic] call ACME_fnc_poseReattach;} else {_medic setVariable ["ACME_poseFree", [], false];};
             };
         };
+    };
+    if (_bagging && {_anim select [0,8] == "acme_bvm"} && {isNil "ACME_bvmPreviousFreelook"}) then {
+        ACME_bvmPreviousFreelook = enableFreeLook true;
     };
     _free set [7, -1];
     // Moved a long way by something else (a teleport, a vehicle, a blast): that is not drift to undo. The hold ends

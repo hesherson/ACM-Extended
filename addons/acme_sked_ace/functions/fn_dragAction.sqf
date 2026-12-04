@@ -9,5 +9,5 @@
  *    addon that makes the root adds this action to it.
  * Returns: the action <ARRAY>.
  */
-["acme_drag", "Drag behind you", "", {[_player, _target] call acme_sked_fnc_dragStart},
+["acme_drag", "Drag behind you", "\acm_extended\ui\actions\drag_ca.paa", {[_player, _target] call acme_sked_fnc_dragStart},
     {[_player, _target] call acme_sked_fnc_dragCan}] call ace_interact_menu_fnc_createAction

@@ -62,7 +62,7 @@ HOUSING_R = 0.0136                         # the valve housing on it
 H_PORT = (-0.014, 0.012)                   # along the axis from the shell: the port,
 H_HOUSING = (0.011, 0.034)                 # the housing,
 H_COLLAR = (0.033, 0.048)                  # the green collar
-BAG_AT = H_COLLAR[1]
+BAG_AT = H_COLLAR[1] + 0.009          # centre of the flexible joint outside the rigid lip
 NIPPLE_H = 0.0235                          # the nipple leaves the housing here, to his right
 NIPPLE_LEN = 0.017
 
@@ -99,7 +99,7 @@ LUG_PHI = math.pi / 2 + 0.25               # where on the rim the lugs are (towa
 # ---- the bag ---------------------------------------------------------------------------------------------------------
 BAG_LEN = 0.272
 BAG_HALF_W = 0.076
-BAG_NECK_R = 0.0112
+BAG_NECK_R = 0.0070
 BAG_SHOULDER = (0.014, 0.066)              # the neck opens to the full width between these
 BAG_CORNER = 0.030
 BAG_THICK = {"full": 0.038, "limp": 0.007}
@@ -191,6 +191,12 @@ def build_mask(q):
         [(0.0134, c1), (0.0098, c1)],
         [(0.0098, c1), (0.0098, c0)],
     ], Bc, a, w, sides, GREEN)
+    # The welded neck stays seated inside the collar. The flexible film turns on the
+    # rounded end, so the mouth cannot rotate out through the side of the green lip.
+    m.revolve_segments([[(0.0088, c1 - 0.009), (0.0088, c1), (0.0076, c1 + 0.004),
+                         (0.0076, BAG_AT), (0.0065, BAG_AT + 0.004),
+                         (0.0040, BAG_AT + 0.0065), (0.0, BAG_AT + 0.0076)]],
+                       Bc, a, w, sides, FILM)
     # the oxygen nipple: out of the housing's side to his right, stepped for the tubing
     n0 = Bc + a * NIPPLE_H
     nd = unit(xh + 0.12 * a)
@@ -349,8 +355,8 @@ def build_bag(q, kind):
     up = np.array((0.0, 1.0, 0.0))
     m.grid(bot, FILM, lambda p: -up + 0.4 * np.array((p[0], 0, 0)) / BAG_HALF_W, wrap_cols=False)
     # the welded border round the bag's body, flat, a little denser
-    edge = [(-bag_half_width(z), z) for z in zs if z >= BAG_SHOULDER[0]]
-    edge += [(bag_half_width(z), z) for z in reversed(zs) if z >= BAG_SHOULDER[0]]
+    edge = [(-bag_half_width(z), z) for z in zs if z >= BAG_SHOULDER[0] + BAG_SEAM]
+    edge += [(bag_half_width(z), z) for z in reversed(zs) if z >= BAG_SHOULDER[0] + BAG_SEAM]
     inner, outer = [], []
     for k, (x, z) in enumerate(edge):
         a0, a1 = edge[max(k - 1, 0)], edge[min(k + 1, len(edge) - 1)]

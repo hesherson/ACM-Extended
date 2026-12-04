@@ -4,3 +4,4 @@
 if (!hasInterface || {!isNil "ACME_casualtyVisualPFH"}) exitWith {};
 ACME_casualtyVisuals = createHashMap;
 ACME_casualtyVisualPFH = [{call ACME_fnc_casualtyVisualTick; call ACME_fnc_nrbVisualTick;}, 0.5, []] call CBA_fnc_addPerFrameHandler;
+[ACME_fnc_nrbMovingTube, 0, []] call CBA_fnc_addPerFrameHandler;

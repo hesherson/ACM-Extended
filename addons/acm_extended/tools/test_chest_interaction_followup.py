@@ -82,7 +82,7 @@ def test_scope_mixes_playing_channels_and_preserves_pathology_and_cleanup():
     audio = fn("stethoscopeAudioUpdate")
     stop = fn("stethoscopeAudioStop")
     assert "call ACME_fnc_stethoscopeAudioUpdate" in tick
-    assert "playSoundUI [_channel select 1,_gain,_channel select 3,false,_offset]" in audio
+    assert "playSoundUI [_path,_level,_pitch,true]" in audio
     assert not any(t.kind == "ident" and t.value in ("say3D", "fadeSound", "fadeRadio")
                    for source in (tick, audio, stop) for t in lex(source))
     assert "ACME_stethNextBeat" in tick and "ACME_stethNextBreath" in tick

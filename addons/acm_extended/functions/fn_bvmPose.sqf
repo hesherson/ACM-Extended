@@ -125,7 +125,9 @@ switch (_what) do {
         private _from = _medic getVariable ["ACME_bvmFromCPR", []];
         _medic setVariable ["ACME_bvmFromCPR", [], false];
         private _side = ((_from param [0, objNull]) isEqualTo _patient) && {CBA_missionTime < (_from param [1, 0])};
-        _patient setVariable ["ACME_bvmVis", [_medic, ["head", "side"] select _side, _t0, _oxygen, false], true];
+        private _previous = _patient getVariable ["ACME_bvmVis", []];
+        private _reservoir = if (_oxygen && {_previous param [3, false]}) then {_previous param [7, []]} else {[]};
+        _patient setVariable ["ACME_bvmVis", [_medic, ["head", "side"] select _side, _t0, _oxygen, false, false, 0, _reservoir], true];
         _medic setVariable ["ACME_bvmPoseBypass", objNull];
         if (!_animated) exitWith {_medic setVariable ["ACME_bvmPoseBypass", _patient]; true};
 
@@ -557,7 +559,15 @@ switch (_what) do {
     // [medic, patient, "breath", serverTime of the squeeze]: hands, bag and reservoir squeeze once
     case "breath": {
         private _vis = +(_patient getVariable ["ACME_bvmVis", []]);
-        if (_vis isNotEqualTo []) then {_vis set [2, _a]; _vis set [4, false]; _patient setVariable ["ACME_bvmVis", _vis, true];};
+        if (_vis isNotEqualTo []) then {
+            private _last = _vis param [7, []];
+            if ((_vis select 3) && {_last isEqualTo [] || {_a > (_last select 0)}}) then {
+                _vis set [7, [_a, [_last, _a] call ACME_fnc_bvmReservoirDeficit]];
+            };
+            _vis set [2, _a];
+            _vis set [4, false];
+            _patient setVariable ["ACME_bvmVis", _vis, true];
+        };
         if (_state isEqualTo []) exitWith {};
         private _args = _state select 3;
         if ((_args select 3) in ["hold", "loop", "paused"]) then {
@@ -584,7 +594,11 @@ switch (_what) do {
 
     case "oxygen": {
         private _vis = +(_patient getVariable ["ACME_bvmVis", []]);
-        if (_vis isNotEqualTo []) then {_vis set [3, _a]; _patient setVariable ["ACME_bvmVis", _vis, true];};
+        if (_vis isNotEqualTo []) then {
+            if (!_a) then {_vis set [7, []];};
+            _vis set [3, _a];
+            _patient setVariable ["ACME_bvmVis", _vis, true];
+        };
     };
 
     case "stop": {
@@ -597,7 +611,7 @@ switch (_what) do {
             // compressions end (ACME_fnc_bvmVisualTick). Before (B403) the mask and bag vanished out of his hands on
             // every swap and came back on the next ("the BVM still freaks out a little bit when swapping back and
             // forth between CPR and breaths", 2026-11-26). [.., paused, resting, kept without him until (server time)]
-            if (_swap && {_state isNotEqualTo []} && {(_state select 3) select 7}) then {
+            if (_swap && {!(_patient getVariable ["ACME_nrb_on", false])} && {_state isNotEqualTo []} && {(_state select 3) select 7}) then {
                 private _vis = +(_patient getVariable ["ACME_bvmVis", []]);
                 _vis set [4, true];
                 _vis set [5, true];

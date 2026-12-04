@@ -7,7 +7,7 @@ private _patient = _target getVariable ["acme_sked_patient", objNull];
 if (isNull _patient) exitWith {[]};
 // the litter itself, casualty and all, onto the cabin floor (fn_vehicleLitter.sqf); then the seats
 (([_target] call acme_sked_fnc_vehicleLitterNear) apply {
-    private _action = ["litter_" + str _x, format ["%1 (%2 m) - litter on the cabin floor", getText ((configOf _x) >> "displayName"), (_player distance _x) toFixed 1], "", {
+    private _action = ["litter_" + str _x, format ["%1 (%2 m) - litter on the cabin floor", getText ((configOf _x) >> "displayName"), (_player distance _x) toFixed 1], "\acm_extended\ui\actions\vehicle_load_ca.paa", {
         params ["_target", "_player", "_vehicle"];
         [_player, _target, _vehicle, true] call acme_sked_fnc_vehicleLitter;
     }, {true}, {}, _x] call ace_interact_menu_fnc_createAction;
@@ -19,7 +19,7 @@ if (isNull _patient) exitWith {[]};
         private _open = getText (configOf _target >> "acmeLitterOpen");
         _name = _name + ([" - Talon II preferred", " - preferred litter"] select (_open == _preferred));
     };
-    private _action = [str _x, _name, "", {
+    private _action = [str _x, _name, "\acm_extended\ui\actions\vehicle_load_ca.paa", {
         params ["_target", "_player", "_vehicle"];
         [_player, _target, _vehicle] call acme_sked_fnc_loadVehicle;
     }, {true}, {}, _x] call ace_interact_menu_fnc_createAction;

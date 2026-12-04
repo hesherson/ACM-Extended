@@ -91,7 +91,7 @@ class CfgVehicles {
         // place): the middle of the chest, the height of the bed, and the pose (fn_patientPose.sqf).
         acmeLitterChest[] = {0, 0.479};
         acmeLitterBedHeight = 0.006;
-        acmeLitterPose = "ACME_Litter_Side";
+        acmeLitterPose = "ACME_Litter_Side_SKED";
         // where the casualty's pack lies while they are on the litter: on their shins, at this height
         acmeLitterBag[] = {0, -0.42, 0.0};
         acmeLitterHandles[] = {"handle_lh", "handle_rh", "handle_lf", "handle_rf"};
@@ -127,6 +127,9 @@ class CfgVehicles {
         // of that point.
         acmeDragStrap = 1.45;
         acmeDragStrapFrom = "head_end";
+        // Fixed model coordinates survive hiding the legacy tow selection.
+        acmeTowRoot[] = {0,1.1659,0.038};
+        acmeTowRest[] = {0,2.670446,0.020};
         acmeDragStrapReach = 1.2;
         class AnimationSources {
             class strap_pitch {
@@ -157,6 +160,9 @@ class CfgVehicles {
         acmeDragRear = "foot_end";
         acmeDragStrap = 1.45;
         acmeDragStrapFrom = "head_end";
+        // Fixed model coordinates survive hiding the legacy tow selection.
+        acmeTowRoot[] = {0,0.9980,0.002};
+        acmeTowRest[] = {0,2.503750,0.020};
         acmeDragStrapReach = 1.2;
         class AnimationSources {
             class strap_pitch {
@@ -190,12 +196,9 @@ class CfgVehicles {
             class own_u: own_pelvis {};
             class own_footcover: own_pelvis {};
         };
-        // Straps pulled tight over the casualty, as models of their own (bare: tools/build_sked_strap_arcs.py; in
-        // the HPMK: tools/build_sked_strap_hpmk.py, laid on the bag), and the source that takes the SKED's own
-        // strap out for each. Bare: the three that cross his arms and hands (the leg straps go round each thigh).
-        // In the HPMK: all five, on the bag; the model over his feet also has the strap over his shins and the two
-        // of the foot cover, so the SKED's own of those are taken out with an empty model in their place.
-        acmeStrapArcBare[] = {"\acme_sked\sked_strap_pelvis_bare.p3d", "\acme_sked\sked_strap_belly_bare.p3d", "\acme_sked\sked_strap_chest_bare.p3d"};
+        // Bare and insulated fits replace the complete restraint groups, including the
+        // shin run and foot-cover hardware incorporated into the fitted foot assembly.
+        acmeStrapArcBare[] = {"\acme_sked\sked_strap_pelvis_bare.p3d", "\acme_sked\sked_strap_belly_bare.p3d", "\acme_sked\sked_strap_chest_bare.p3d", "\acme_sked\sked_strap_knee_bare.p3d", "\acme_sked\sked_strap_feet_bare.p3d", "\A3\Weapons_F\empty.p3d", "\A3\Weapons_F\empty.p3d"};
         acmeStrapArcHpmk[] = {"\acme_sked\sked_strap_pelvis_hpmk.p3d", "\acme_sked\sked_strap_belly_hpmk.p3d", "\acme_sked\sked_strap_chest_hpmk.p3d", "\acme_sked\sked_strap_knee_hpmk.p3d", "\acme_sked\sked_strap_feet_hpmk.p3d", "\A3\Weapons_F\empty.p3d", "\A3\Weapons_F\empty.p3d"};
         // With the HPMK opened over his chest: the straps over belly and chest are undone (no model: nothing can be
         // folded back from under a closed strap). The one over the pelvis stays closed, and the folded cover lies

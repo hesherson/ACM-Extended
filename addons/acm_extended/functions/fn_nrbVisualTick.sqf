@@ -20,8 +20,7 @@ ACME_nrbVisuals = _store;
 
 private _clearTube = {
     params ["_entry"];
-    {deleteVehicle _x} forEach (_entry select 4);
-    _entry set [4, []];
+    _entry set [4, [_entry select 4] call ACME_fnc_bvmTubeDraw];
     _entry set [6, []];
 };
 private _clear = {
@@ -31,12 +30,14 @@ private _clear = {
 };
 
 private _seen = [];
+private _carriers = [];
 if (missionNamespace getVariable ["ACME_sys_casualtyVisuals", true]) then {
     {
         private _unit = _x;
         if !(_unit getVariable ["ACME_nrb_on", false]) then {continue;};
         if (!isNull objectParent _unit) then {continue;};
-        if ((_unit getVariable ["ACME_bvmVis", []]) isNotEqualTo []) then {continue;};
+        private _provider = _unit getVariable ["ACM_breathing_BVM_provider",objNull];
+        if (!isNull _provider && {_provider != _unit} && {[_provider,_unit] call ACM_breathing_fnc_bvmSessionValid}) then {continue;};
         private _key = hashValue _unit;
         _seen pushBack _key;
         private _oxygen = _unit getVariable ["ACME_nrb_hasO2", false];
@@ -50,7 +51,7 @@ if (missionNamespace getVariable ["ACME_sys_casualtyVisuals", true]) then {
             _mask attachTo [_unit, missionNamespace getVariable ["ACME_nrbMaskAt", [0.010, 0.032, -0.072]], "pilot", true];
             _mask setVectorDirAndUp [[0, 1, 0], [0, 0, 1]];
             _mask enableSimulation false;
-            _entry = [_unit, _mask, objNull, objNull, [], _oxygen, [], diag_tickTime + 0.25, []];
+            _entry = [_unit, _mask, objNull, objNull, [], _oxygen, [], diag_tickTime + 0.25, [], objNull, [], []];
             _store set [_key, _entry];
         };
         private _mask = _entry select 1;
@@ -63,8 +64,8 @@ if (missionNamespace getVariable ["ACME_sys_casualtyVisuals", true]) then {
         if (isNull (_entry select 2)) then {
             private _bag = (["ACME_NRB_BagLimp_Visual", "ACME_NRB_Bag_Visual"] select _oxygen) createVehicleLocal [0, 0, 0];
             _bag hideObject true;
-            // the collar's end, in the mask's axes, which lie as his head's
-            _bag attachTo [_unit, (missionNamespace getVariable ["ACME_nrbMaskAt", [0.010, 0.032, -0.072]]) vectorAdd (_mask selectionPosition ["bag", "Memory"]), "pilot", true];
+            private _lip = _mask selectionPosition ["bag", "Memory"];
+            _bag attachTo [_mask, _lip];
             _bag setVectorDirAndUp [[0, 0.574, -0.819], [0, 0.819, 0.574]];
             _bag enableSimulation false;
             _entry set [2, _bag];
@@ -79,94 +80,62 @@ if (missionNamespace getVariable ["ACME_sys_casualtyVisuals", true]) then {
             _entry set [7, 0];
         };
 
-        // ---- how the bag lies: it falls about the collar until something is under it
-        private _out = vectorDirVisual _mask;
-        private _top = vectorUpVisual _mask;
-        private _right = _out vectorCrossProduct _top;
-        private _pivot = _mask modelToWorldVisualWorld (_mask selectionPosition ["bag", "Memory"]);
-        private _by = [_pivot apply {round (_x * 100)}, _out apply {round (_x * 50)}, _top apply {round (_x * 50)}, _oxygen, vest _unit];
-        if (_by isNotEqualTo (_entry select 8)) then {
-            _entry set [8, _by];
-            // under the bag: half its thickness, what he wears over the shape the game knows of him (1 cm; a vest 4 cm more)
-            private _gap = ([0.005, 0.021] select _oxygen) + 0.012 + ([0, 0.04] select ((vest _unit) != ""));
-            private _upper = {
-                params ["_d"];
-                private _n = [0, 0, 1] vectorDiff (_d vectorMultiply (_d select 2));
-                if ((vectorMagnitude _n) < 0.05) then {_n = _out vectorDiff (_d vectorMultiply (_d vectorDotProduct _out));};
-                vectorNormalized _n
-            };
-            private _blocked = {
-                params ["_d"];
-                private _n = [_d] call _upper;
-                private _w = _d vectorCrossProduct _n;
-                private _hit = false;
-                {
-                    _x params ["_from", "_to", "_aside"];
-                    private _a = _pivot vectorAdd (_d vectorMultiply _from) vectorAdd (_w vectorMultiply _aside) vectorDiff (_n vectorMultiply _gap);
-                    private _b = _pivot vectorAdd (_d vectorMultiply _to) vectorAdd (_w vectorMultiply _aside) vectorDiff (_n vectorMultiply _gap);
-                    {
-                        private _what = _x select 2;
-                        if (isNull _what || {_what isEqualTo _unit} || {!(_what isKindOf "CAManBase")}) exitWith {_hit = true;};
-                    } forEach (lineIntersectsSurfaces [_a, _b, objNull, objNull, true, 4, "FIRE", "GEOM"]);
-                    if (_hit) exitWith {};
-                } forEach [[0.02, 0.09, 0], [0.09, 0.275, 0], [0.09, 0.275, -0.06], [0.09, 0.275, 0.06]];
-                _hit
-            };
-            // from out of his face and toward his feet, down by steps of 5 degrees, then finer
-            private _d = vectorNormalized (_out vectorDiff _top);
-            private _step = 5;
-            private _tries = 0;
-            while {_step >= 1 && {_tries < 60}} do {
-                _tries = _tries + 1;
-                private _t = [0, 0, -1] vectorDiff (_d vectorMultiply (-(_d select 2)));
-                if ((vectorMagnitude _t) < 0.02) exitWith {};
-                private _try = vectorNormalized ((_d vectorMultiply (cos _step)) vectorAdd ((vectorNormalized _t) vectorMultiply (sin _step)));
-                if ([_try] call _blocked) then {_step = _step / 2;} else {_d = _try;};
-            };
-            private _n = [_d] call _upper;
-            _bag setVectorDirAndUp [
-                [_d vectorDotProduct _right, _d vectorDotProduct _out, _d vectorDotProduct _top],
-                [_n vectorDotProduct _right, _n vectorDotProduct _out, _n vectorDotProduct _top]
-            ];
-        };
-
-        // ---- oxygen: the cylinder beside his head and the tubing, for one who is down
+        // The oxygen donor carries the bottle while the patient is up.
         private _down = !alive _unit || {_unit getVariable ["ACE_isUnconscious", false]} || {(lifeState _unit) == "INCAPACITATED"};
-        private _want = _oxygen && {_down};
+        private _want = _oxygen;
         private _cyl = _entry select 3;
         private _source = _unit getVariable ["ACME_nrb_oxygenSource", objNull];
         private _class = ["ACME_O2_DCyl_Visual", "ACME_O2_M9_Visual"] select (([_source] call ACME_fnc_oxygenTankCarried) == "M9");
-        if (!isNull _cyl && {!_want || {(typeOf _cyl) != _class}}) then {
+        private _upright = !_down && {stance _unit in ["STAND","CROUCH"]}
+            && {isNull attachedTo _unit} && {!(_unit getVariable ["ACM_core_Lying_State",false])};
+        private _carrier = objNull;
+        if (_upright && {!isNull _source} && {alive _source} && {isNull objectParent _source}
+            && {stance _source in ["STAND","CROUCH"]} && {!(_source getVariable ["ACE_isUnconscious",false])}) then {
+            _carrier = _source;
+        };
+        private _litter = _unit getVariable ["acme_sked_litter",objNull];
+        private _changed = _carrier isNotEqualTo (_entry select 9) || {_litter isNotEqualTo (_entry param [12,objNull])};
+        private _anchor = _entry select 11;
+        if (!_changed && {isNull _litter} && {isNull _carrier} && {_anchor isNotEqualTo []}) then {
+            _changed = (_anchor distance getPosASLVisual _unit) > 0.25;
+        };
+        if (!isNull _cyl && {!_want || {(typeOf _cyl) != _class} || {_changed}}) then {
             [_entry] call _clearTube;
             deleteVehicle _cyl;
             _cyl = objNull;
             _entry set [3, objNull];
         };
         if (_want && {isNull _cyl}) then {
-            private _head = _unit modelToWorldVisualWorld (_unit selectionPosition "head");
-            private _pelvis = _unit modelToWorldVisualWorld (_unit selectionPosition ["pelvis", "FireGeometry", "AveragePoint"]);
-            private _h = _head vectorDiff _pelvis;
-            _h set [2, 0];
-            if ((vectorMagnitude _h) < 0.1) then {_h = vectorDir _unit;};
-            _h = vectorNormalized _h;
-            // to his right of his head, a little toward his shoulder, on what is under it
-            private _at = (_head vectorAdd (([0, 0, 1] vectorCrossProduct _h) vectorMultiply 0.42)) vectorDiff (_h vectorMultiply 0.12);
-            private _hits = lineIntersectsSurfaces [_at vectorAdd [0, 0, 1.2], _at vectorAdd [0, 0, -3], _unit, objNull, true, 1, "GEOM", "NONE"];
-            if (_hits isNotEqualTo []) then {_at = (_hits select 0) select 0;} else {_at set [2, getTerrainHeightASL _at];};
             _cyl = _class createVehicleLocal [0, 0, 0];
-            _cyl setPosASL _at;
-            _cyl setVectorDirAndUp [_h, surfaceNormal _at];
             _cyl enableSimulation false;
             _entry set [3, _cyl];
+            _entry set [9, _carrier];
+            _entry set [12, _litter];
+            _entry set [11, getPosASLVisual _unit];
+            if (!isNull _litter) then {
+                _cyl attachTo [_litter,[_litter,"oxygen",_cyl] call ACME_fnc_litterEquipmentSlot];
+                _cyl setVectorDirAndUp [[0,0,1],[0,-1,0]];
+            } else {if (!isNull _carrier) then {
+                _cyl attachTo [_carrier, [-0.205, 0.035, -0.165], "Spine3", true];
+                _cyl setVectorDirAndUp [[0, 1, 0], [0, 0, 1]];
+            } else {
+                private _head = _unit modelToWorldVisualWorld (_unit selectionPosition "head");
+                private _pelvis = _unit modelToWorldVisualWorld (_unit selectionPosition ["pelvis", "FireGeometry", "AveragePoint"]);
+                private _h = _head vectorDiff _pelvis;
+                _h set [2, 0];
+                if ((vectorMagnitude _h) < 0.1) then {_h = vectorDir _unit;};
+                _h = vectorNormalized _h;
+                // to his right of his head, a little toward his shoulder, on what is under it
+                private _at = (_head vectorAdd (([0, 0, 1] vectorCrossProduct _h) vectorMultiply 0.42)) vectorDiff (_h vectorMultiply 0.12);
+                private _hits = lineIntersectsSurfaces [_at vectorAdd [0, 0, 1.2], _at vectorAdd [0, 0, -3], _unit, objNull, true, 1, "GEOM", "NONE"];
+                if (_hits isNotEqualTo []) then {_at = (_hits select 0) select 0;} else {_at set [2, getTerrainHeightASL _at];};
+                _cyl setPosASL _at;
+                _cyl setVectorDirAndUp [_h, surfaceNormal _at];
+            };};
         };
+        if (!isNull _cyl && {!isNull _carrier}) then {_carriers pushBackUnique _carrier;};
         if (!isNull _cyl) then {
-            private _from = _cyl modelToWorldVisualWorld (_cyl selectionPosition ["o2_barb", "Memory"]);
-            private _to = _mask modelToWorldVisualWorld (_mask selectionPosition ["o2_inlet", "Memory"]);
-            private _ends = _entry select 6;
-            if (_ends isEqualTo [] || {((_ends select 0) distance _from) > 0.01} || {((_ends select 1) distance _to) > 0.01}) then {
-                _entry set [6, [_from, _to]];
-                _entry set [4, [_entry select 4, _from, _to, [_unit, _cyl]] call ACME_fnc_bvmTubeDraw];
-            };
+            _entry set [4, [_entry select 4,_cyl,_mask] call ACME_fnc_bvmTubeDraw];
         };
     } forEach ((positionCameraToWorld [0, 0, 0]) nearObjects ["CAManBase", 40]);
 };
@@ -176,3 +145,24 @@ if (missionNamespace getVariable ["ACME_sys_casualtyVisuals", true]) then {
         _store deleteAt _x;
     };
 } forEach (+_store);
+
+// Apply the visual gesture on the same observer as the cylinder, including late joiners.
+{
+    if (!isNull _x && {!(_x in _carriers)} && {toLowerANSI gestureState _x in ["acme_o2carry","acme_o2carryrifle"]}) then {
+        _x switchGesture ["ACME_DragGripRelease",0,0.15,false];
+    };
+} forEach (missionNamespace getVariable ["ACME_nrbCarriers",[]]);
+{
+    private _current = toLowerANSI gestureState _x;
+    if (_current in ["","<none>","gestureempty","acme_draggriprelease","acme_o2carry","acme_o2carryrifle"]) then {
+        // (The rifle hold places the rifle itself, mask ACME_DragRifleHand: only while his body is in a state of the
+        // rifle and of no other weapon, or it keeps the rifle in his hand through a change to the pistol. As in a
+        // drag: acme_sked_ace fn_dragGripPose.sqf, B417.)
+        private _state = toLowerANSI animationState _x;
+        private _rifle = currentWeapon _x != "" && {currentWeapon _x == primaryWeapon _x} && {(_state find "wrfl") >= 0}
+            && {(["wpst","wnon","wlnr","wbin"] findIf {(_state find _x) >= 0}) < 0};
+        private _pose = ["ACME_O2Carry","ACME_O2CarryRifle"] select _rifle;
+        if (_current != toLowerANSI _pose) then {_x switchGesture [_pose,0,0.15,false];};
+    };
+} forEach _carriers;
+ACME_nrbCarriers = _carriers;

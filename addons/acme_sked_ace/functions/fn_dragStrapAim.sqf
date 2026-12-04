@@ -14,7 +14,7 @@ private _pitch = 0;
 private _yaw = 0;
 if (!_flat) then {
     private _hip = _unit modelToWorldVisualWorld ((_unit selectionPosition "pelvis") vectorAdd [-0.2, 0.02, 0]);
-    private _pivot = _body modelToWorldVisualWorld (_body selectionPosition [getText (configOf _body >> "acmeDragStrapFrom"), "Memory"]);
+    private _pivot = _body modelToWorldVisualWorld (getArray (configOf _body >> "acmeTowRoot"));
     private _to = _body vectorWorldToModelVisual (_hip vectorDiff _pivot);
     _yaw = ((_to select 0) atan2 (_to select 1)) max -80 min 80;
     _pitch = ((_to select 2) atan2 (sqrt ((_to select 0) ^ 2 + (_to select 1) ^ 2))) max 0 min 80;

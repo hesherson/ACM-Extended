@@ -47,18 +47,7 @@ _medic setVariable ["ACME_hang_Line", _line];
 _medic setVariable ["ACME_hang_sawFlow", true];
 _fluidType = [_patient, _part, _line select 0, _row] call ACME_fnc_hangBagFluidType;
 private _volume = _row param [6, _row select 1];
-private _vol = if (_volume <= 375) then {250} else { if (_volume <= 750) then {500} else {1000} };
-
-private _texFluid = switch (_fluidType) do {
-    case "blood":  {"blood"};
-    case "plasma": {"plasma"};
-    default        {"saline"};
-};
-private _bagModelClass = switch (_vol) do {
-    case 250:  {"ACME_IVBagObject_250"};
-    case 1000: {"ACME_IVBagObject_1000"};
-    default    {"ACME_IVBagObject"};
-};
+([_fluidType,_volume] call ACME_fnc_ivBagAppearance) params ["_bagModelClass","_bagTexture","_vol"];
 // an explicit bagclass override still wins if it is set to a non-default class. it is a tuning hook.
 private _override = missionNamespace getVariable ["ACME_hang_bagClass", "ACME_IVBagObject"];
 if (_override != "" && {_override != "ACME_IVBagObject"}) then { _bagModelClass = _override; };
@@ -71,20 +60,15 @@ private _bagModel = getText (configFile >> "CfgVehicles" >> _bagModelClass >> "m
 // saline or plasma showed with the model's own blood texture.
 if (_bagModel != "") then {_bagModel = _bagModelClass;};
 private _bag = if (_bagModel != "") then { createSimpleObject [_bagModel, [0,0,0], true] } else { objNull };
-private _bagTexture = if (_fluidType == "plasmalyte") then {
-    format ["\acm_extended\data\iv_bag\IVBag_plasmalyte_%1ml_ca.paa", _vol]  // B396: Plasma-Lyte's own label (tools/build_plasmalyte_bag.py)
-} else {format ["\z\ace\addons\medical_treatment\data\IVBag_%1_%2ml_ca.paa", _texFluid, _vol]};
-if (!isNull _bag) then { _bag setObjectTexture [0, _bagTexture]; };
+if (!isNull _bag && {_bagTexture != ""}) then {_bag setObjectTexture [0,_bagTexture];};
 _medic setVariable ["ACME_hang_FluidType", _fluidType, true];
 // the per-volume hand placement, from the live tuner. the bag euler is shared across volumes.
 private _handOffset = missionNamespace getVariable [
     format ["ACME_hang_handOffset_%1", _vol],
     [-0.186979, -0.0842273, -0.0190512]  // a 500 ml fallback.
 ];
-_bag attachTo [_medic,
-    _handOffset,
-    (missionNamespace getVariable ["ACME_hang_handSel", "RightHand"]), true];
-[_bag, missionNamespace getVariable ["ACME_hang_bagEuler", [-106.246,70.3435,179.392]]] call BIS_fnc_setObjectRotation;
+[_bag,_medic,_handOffset,missionNamespace getVariable ["ACME_hang_handSel","RightHand"],
+    missionNamespace getVariable ["ACME_hang_bagEuler",[-106.246,70.3435,179.392]],_bagModelClass] call ACME_fnc_hangBagGrip;
 _medic setVariable ["ACME_hang_Bag", _bag];
 
 // the weapon was already stowed by fn_hangbagprep. do not issue another asynchronous SwitchWeapon here, because
@@ -152,7 +136,7 @@ _lineEnd = missionNamespace getVariable [_offsetKey, _lineEnd];
 private _anchor = if (_bone == "") then {objNull} else {[_patient, _lineEnd, _bone] call ACME_fnc_ivLineAnchor};
 _medic setVariable ["ACME_hang_LineAnchor", _anchor];
 _medic setVariable ["ACME_hang_TuneContext", [_vol, _bone, _offsetKey, _lineEnd]];
-private _bagOut = getArray (configFile >> "CfgVehicles" >> _bagModelClass >> "ACME_lineOutlet");
+private _bagOut = [_bag,_bagModelClass,_fluidType,_patient,_line#2,_part,_line] call ACME_fnc_ivDripChamber;
 private _bagHelper = [_bag, _bagOut] call ACME_fnc_ivLineAnchor;
 if (!isNull _bagHelper) then {
     _bagHelper disableCollisionWith _medic;
@@ -160,21 +144,15 @@ if (!isNull _bagHelper) then {
 };
 _medic setVariable ["ACME_hang_BagHelper", _bagHelper];
 private _ropeClass = switch (_fluidType) do {
+    case "propofol": {"ACME_IVLine_Rope_Propofol"};
     case "blood":  { "ACME_IVLine_Rope_Blood" };
     case "plasma": { "ACME_IVLine_Rope_Plasma" };
     default        { missionNamespace getVariable ["ACME_hang_ropeClass", "ACME_IVLine_Rope"] };
 };
 private _rope = objNull;
 if ((missionNamespace getVariable ["ACME_hang_useRope", true]) && {!isNull _anchor} && {!isNull _bagHelper}) then {
-    _rope = [
-        _anchor,
-        [0, 0, 0],
-        _bagHelper,
-        [0, 0, 0],
-        (missionNamespace getVariable ["ACME_hang_lineLength", 3]),
-        (missionNamespace getVariable ["ACME_hang_lineSagSegs", 24]),
-        _ropeClass
-    ] call ACME_fnc_ivLineCreate;
+    _rope = [_anchor,_bagHelper,_bag,_bagOut,missionNamespace getVariable ["ACME_hang_lineLength",3],
+        missionNamespace getVariable ["ACME_hang_lineSagSegs",24],_ropeClass] call ACME_fnc_ivSetLine;
 };
 _medic setVariable ["ACME_hang_Rope", _rope];
 if (!isNull _rope) then {_rope setVariable ["ACME_ivLineBinding", [_medic, "ACME_hang_Rope"]];};
@@ -193,7 +171,7 @@ private _visualData = [_patient, _bagModel, _bagTexture, _handOffset,
     missionNamespace getVariable ["ACME_hang_bagEuler", [-106.246,70.3435,179.392]],
     _bone, _lineEnd, _bagOut, _ropeClass, _deployed,
     missionNamespace getVariable ["ACME_hang_lineSagSegs", 24],
-    missionNamespace getVariable ["ACME_hang_useRope", true]];
+    missionNamespace getVariable ["ACME_hang_useRope", true],_part,_line];
 ["ACME_hangBagVisualSync", [_medic, _visualEpoch, "show", _visualData, clientOwner], _visualJip] call CBA_fnc_globalEventJIP;
 [_visualJip, _medic] call CBA_fnc_removeGlobalEventJIP;
 

@@ -123,10 +123,6 @@ if (!_entryReady && {[_patient] call ACME_fnc_chestSealCanPhysicalRoll}) then {
         _medic setVariable ["ACME_stethPatientAnimLease", [], false];
     };
 
-    // Reduce surrounding audio while the scope is in use. Diagnostic channels bypass this mix.
-    ace_hearing_volumeAttenuation = 0.1;
-    [(localize "STR_ACE_Volume_Lowered"), 1.5, _medic] call ace_common_fnc_displayTextStructured;
-
     private _initialSide = [_patient, _patient getVariable ["ACME_CS_facing", "front"]] call ACME_fnc_chestSealActualSide;
     [_display, _initialSide] call ACME_fnc_stethoscopeSetView;
     private _ctrlText = _display displayCtrl 81001;
@@ -152,7 +148,6 @@ if (!_entryReady && {[_patient] call ACME_fnc_chestSealCanPhysicalRoll}) then {
 
     ["STR_ACM_breathing_Stethoscope_Stopped", 1.5, _medic] call ace_common_fnc_displayTextStructured;
 
-    [-1] call ace_hearing_fnc_updateHearingProtection;
 }, {  // per frame.
     params ["_medic", "_patient", "_bodyPart"];
 

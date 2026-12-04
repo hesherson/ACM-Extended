@@ -80,7 +80,7 @@ def input_setup():
         private _ivPresent=[];private _ioPresent=[];
         private _switchArguments=[];private _bagPaints=0;
         private _ctrlRightList=missionNamespace;
-        private _targetPatient=_patient;private _preparedMode=false;
+        private _targetPatient=_patient;private _preparedMode=false;private _cordPrep=false;
         private _ctrlSetsList=objNull;private _selectedAccessValid=false;
         private _selectingPiggyback=false;private _flTarget=_patient;
         private _spikeEnabled=false;private _yEnabled=false;

@@ -1,9 +1,12 @@
 // Follow the operator at walking pace. The axle bears the load while the
 // handles are raised. On release, lower the parking feet around that axle.
+// Every frame, and no faster than 4.5 m/s (B417: it moved in 25 steps a second, which showed as a judder).
 params ["_cart","_actor"];
 [{
     params ["_state","_id"];
-    _state params ["_cart","_actor","_phase"];
+    _state params ["_cart","_actor","_phase","_last"];
+    private _dt = ((diag_tickTime - _last) max 0) min 0.1;
+    _state set [3,diag_tickTime];
     private _stop = (_cart getVariable ["acme_cartParking",false]) || {isNull _cart} || {isNull _actor} || {!alive _actor}
         || {_actor getVariable ["ACE_isUnconscious",false]} || {!isNull objectParent _actor}
         || {_cart getVariable ["acme_cartOperator",objNull] != _actor}
@@ -16,7 +19,7 @@ params ["_cart","_actor"];
         _front set [2,0]; _front = vectorNormalized _front;
         private _ahead = (getPosASL _actor) vectorAdd (_front vectorMultiply 1.12);
         private _delta = _ahead vectorDiff _old; _delta set [2,0];
-        private _step = (vectorMagnitude _delta) min .18;
+        private _step = (vectorMagnitude _delta) min (4.5 * _dt);
         _pos = _old vectorAdd ((vectorNormalized _delta) vectorMultiply _step);
         private _side = _front vectorCrossProduct [0,0,1];
         private _litter = _cart getVariable ["acme_cartLitter",objNull];
@@ -58,4 +61,4 @@ params ["_cart","_actor"];
         };
         [_id] call CBA_fnc_removePerFrameHandler;
     };
-},.04,[_cart,_actor,_cart animationSourcePhase "travel"]] call CBA_fnc_addPerFrameHandler;
+},0,[_cart,_actor,_cart animationSourcePhase "travel",diag_tickTime]] call CBA_fnc_addPerFrameHandler;

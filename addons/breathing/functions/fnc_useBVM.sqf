@@ -109,7 +109,20 @@ if (_dpSamePatient) then {
 
     GVAR(SwapToCPR) = false;
 
+    private _nrbOn = _patient getVariable ["ACME_nrb_on", false];
+    private _nrbSession = "";
+    if (_nrbOn && {_patient getVariable ["ACME_nrb_hasO2", false]}) then {
+        _nrbSession = _patient getVariable ["ACME_nrb_session", ""];
+        if (_nrbSession != "") then {
+            _useOxygen = true;
+            _portableOxygen = false;
+            _extraArgs set [0, true];
+            _extraArgs set [1, false];
+        };
+    };
+    _extraArgs set [10, _nrbSession];
     GVAR(BVM_OxygenActive) = _useOxygen;
+    if (_useOxygen) then {["ACME_nrbSound", [_patient,true,true]] call CBA_fnc_serverEvent;};
     GVAR(BVM_PortableOxygen) = _portableOxygen;
 
     if (_extraArgs param [3,[]] isEqualTo []) then {_patient setVariable [QGVAR(BVM_ConnectedOxygen), _useOxygen, true];};
@@ -234,6 +247,10 @@ if (_dpSamePatient) then {
         [_patient, "activity", LSTRING(BVM_ActionLog_Start), [[_medic, false, true] call ACEFUNC(common,getName)]] call ACEFUNC(medical_treatment,addToLog);
     };
 
+    if (_nrbOn) exitWith {
+        EGVAR(circulation,SwapToBVM) = false;
+        ["Temporarily removing NRB to perform rescue breaths", 3, _medic] call ACEFUNC(common,displayTextStructured);
+    };
     if (EGVAR(circulation,SwapToBVM)) then {
         EGVAR(circulation,SwapToBVM) = false;
     } else {
@@ -280,6 +297,7 @@ if (_dpSamePatient) then {
     };
 
     if !([_medic, _patient, _epoch, _extraArgs param [3,[]]] call FUNC(bvmCleanupLocal)) exitWith {};
+    ["ACME_nrbSound", [_patient,false,true]] call CBA_fnc_serverEvent;
     // Death/respawn/locality loss releases ownership without reopening menus on the replacement player.
     if (isNull _medic || {isNull _patient} || {!local _medic} || {!alive _medic}
         || {!(_medic isEqualTo (call ACME_fnc_controlledProvider))} || {!([_medic] call ACEFUNC(common,isAwake))}) exitWith {};
@@ -405,6 +423,20 @@ if (_dpSamePatient) then {
         };
     };
 
+    private _nrbSession = _extraArgs param [10, ""];
+    private _nrbFeed = _nrbSession != "" && {_patient getVariable ["ACME_nrb_on", false]}
+        && {(_patient getVariable ["ACME_nrb_session", ""]) == _nrbSession}
+        && {_patient getVariable ["ACME_nrb_hasO2", false]};
+    if (_nrbSession != "" && {!_nrbFeed}) then {
+        _extraArgs set [10, ""];
+        _extraArgs set [0, false];
+        private _claim = _extraArgs param [3, []];
+        if (_claim isEqualTo []) then {
+            _patient setVariable [QGVAR(BVM_ConnectedOxygen), false, true];
+        } else {
+            [_patient,"resus",["oxygen","bvm",_medic,_claim select 1,_claim select 2,_claim select 3,_claim select 4,_claim select 5,serverTime,[false]]] call ACME_fnc_ownerDispatch;
+        };
+    };
     private _updateMouseHint = false;
     private _updateText = false;
 
@@ -417,6 +449,7 @@ if (_dpSamePatient) then {
     if ((_patient getVariable [QGVAR(BVM_ConnectedOxygen), false]) isNotEqualTo GVAR(BVM_OxygenActive)) then {
         GVAR(BVM_OxygenActive) = (_patient getVariable [QGVAR(BVM_ConnectedOxygen), false]);
         _updateText = true;
+        ["ACME_nrbSound", [_patient,GVAR(BVM_OxygenActive),true]] call CBA_fnc_serverEvent;
         [_medic, _patient, "oxygen", GVAR(BVM_OxygenActive)] call ACME_fnc_bvmPose;
     };
 
@@ -466,7 +499,11 @@ if (_dpSamePatient) then {
                 EGVAR(core,ContinuousAction_Active) = false;
             };
             GVAR(BVM_NextBreath) = CBA_missionTime + BVM_BREATH_COOLDOWN;
-            playSound3D [QPATHTO_R(sound\bvm_squeeze.wav), _patient, false, getPosASL _patient, 12, 1, 12];
+            private _visual = (missionNamespace getVariable ["ACME_bvmVisuals",createHashMap]) getOrDefault [hashValue _patient,[]];
+            private _mask = _visual param [1,objNull];
+            if (isNull _mask) then {_mask = _visual param [11,objNull];};
+            private _mouth = if (isNull _mask) then {eyePos _patient} else {_mask modelToWorldVisualWorld [0,0,0]};
+            playSound3D [QPATHTO_R(sound\bvm_squeeze.wav), _patient, false, _mouth, 12, 1, 12];
             GVAR(BVM_BreathCount) = GVAR(BVM_BreathCount) + 1;
             // hands, bag and reservoir squeeze once, on every machine
             [_medic, _patient, "breath", serverTime] call ACME_fnc_bvmPose;
@@ -478,7 +515,12 @@ if (_dpSamePatient) then {
             };
             private _connected = _patient getVariable [QGVAR(BVM_ConnectedOxygen), false];
             private _breathOxygen = false;
-            if (_connected) then {
+            if (_connected && {_nrbSession != ""}) then {
+                // The shared regulator keeps metering gas on the donor owner during this handoff.
+                private _draw = _patient getVariable ["ACME_nrb_drawPending", []];
+                _breathOxygen = _nrbFeed && {count _draw < 3 || {CBA_missionTime - (_draw select 2) <= 2}};
+            };
+            if (_connected && {_nrbSession == ""}) then {
                 _breathOxygen = if (GVAR(BVM_PortableOxygen)) then {
                     [_medic] call FUNC(useOxygenTankReserve)
                 } else {

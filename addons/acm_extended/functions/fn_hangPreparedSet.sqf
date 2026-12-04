@@ -27,6 +27,12 @@ private _setId = if (_explicitId != "") then {_explicitId} else {if (_row >= 0) 
 if (_setId isEqualTo "") exitWith {
     ["Select a prepared IV set first.", 2.5, ACE_player, 13] call ace_common_fnc_displayTextStructured;
 };
+if (_display getVariable ["ACME_cordPrep",false]) exitWith {
+    private _target = missionNamespace getVariable ["ACM_circulation_TransfusionMenu_Target",objNull];
+    private _clip = [_target,ACE_player,_setId] call ACME_ivRigFreeClip;
+    if (isNull _clip) exitWith {["No free clip within reach.",2] call ace_common_fnc_displayTextStructured;};
+    [_clip,_setId,0] call ACME_fnc_ivStandStage;
+};
 if ((_setId find "returned:") == 0) exitWith {
     [_setId select [9],call ACME_fnc_getSelectedIVLineContext] call ACME_fnc_rehangUsedBag;
 };

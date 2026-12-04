@@ -195,7 +195,7 @@ def test_exact_class_launcher_and_workspace_to_medic3_contract():
     assert '"chestSealWorkspace"' in read('feelSkinStart')
     assert 'feelSkinReturn' not in read('feelSkinTick')
     bridge=(ROOT/'addons/core/overrides/fnc_treatment.sqf').read_text()
-    assert 'if (_classname == "ACME_FeelSkin") exitWith {_this call ACME_fnc_feelSkinStart;};' in bridge
+    assert 'if (_classname in ["ACME_FeelSkin", "ACME_ReadCoreTemp"]) exitWith {_this call ACME_fnc_feelSkinStart;};' in bridge
     assert bridge.index('call ACME_fnc_feelSkinStop') < bridge.index('call ACM_core_fnc_treatmentNative')
 
 
@@ -234,4 +234,18 @@ def test_real_shared_pose_controller_freezes_unfreezes_and_rejects_old_packets(s
         [_medic,_pose select 0,"hold","AinvPknlMstpSnonWnonDr_medic3",0.375,7] call ACME_fnc_treatmentPoseSync;
         [_speed==1,"late hold packet revived retired freeze"] call _check;
         [_poseId in _removed && {_workspaceId in _removed},"actual shared pose worker not removed"] call _check;
+    ''')
+
+
+def test_thermometer_shares_contact_pose_and_measures_after_eight_seconds():
+    execute(setup()+'''
+        ACME_fnc_readCoreTemp={_results pushBack "core"};
+        _request set [3,"ACME_ReadCoreTemp"];
+        [_request call ACME_fnc_feelSkinStart,"thermometer rejected"] call _check;
+        call _hold;
+        private _contact=CBA_missionTime;
+        CBA_missionTime=_contact+7.99;call _frame;
+        [count _results==0,"measurement completed early"] call _check;
+        CBA_missionTime=_contact+8;call _frame;
+        [_results isEqualTo ["core"] && {count _poseStarts==2},"wrong observation or pose"] call _check;
     ''')

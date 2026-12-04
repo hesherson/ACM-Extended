@@ -42,6 +42,9 @@ def test_the_nrb_models_are_there_with_their_points():
         pts = np.array([p[:3] for p in bag[0]["pts"]])
         # from its neck at the origin along +z, flat: 27 cm long, 15 cm wide and a welded border
         assert abs(pts[:, 2].min()) < 1e-6 and abs(pts[:, 2].max() - N.BAG_LEN - N.BAG_SEAM) < 0.001
+        neck = pts[pts[:, 2] <= N.BAG_SHOULDER[0]]
+        assert np.linalg.norm(neck[:, :2], axis=1).max() < 0.0098
+        assert N.BAG_AT - N.H_COLLAR[1] > N.BAG_NECK_R
         assert abs(pts[:, 0].max() - N.BAG_HALF_W - N.BAG_SEAM) < 0.001
         assert (points_of(bag[2], "neck")[0], points_of(bag[2], "end")[0][2]) == ((0.0, 0.0, 0.0), np.float32(N.BAG_LEN))
     full = np.array([p[:3] for p in V.read(MODELS / "acme_nrb_bag.p3d")[0]["pts"]])
@@ -86,17 +89,18 @@ def test_the_nrb_is_drawn_on_who_wears_it():
     assert "createVehicleLocal" in tick and "createVehicle [" not in tick and "CBA_fnc_globalEvent" not in tick
     # not in a vehicle, not under the Pocket BVM's mask
     assert "if (!isNull objectParent _unit) then {continue;};" in tick
-    assert 'if ((_unit getVariable ["ACME_bvmVis", []]) isNotEqualTo []) then {continue;};' in tick
+    assert '[_provider,_unit] call ACM_breathing_fnc_bvmSessionValid' in tick
     # where the Pocket BVM's mask lies
     assert '_mask attachTo [_unit, missionNamespace getVariable ["ACME_nrbMaskAt", [0.010, 0.032, -0.072]], "pilot", true];' in tick
     assert '[0.010, 0.032, -0.072]' in read("addons/acm_extended/functions/fn_bvmVisualTick.sqf")
     # the bag: full with oxygen, flat without; it falls until something is under it, and a vest counts
     assert '(["ACME_NRB_BagLimp_Visual", "ACME_NRB_Bag_Visual"] select _oxygen) createVehicleLocal [0, 0, 0];' in tick
-    assert 'lineIntersectsSurfaces [_a, _b, objNull, objNull, true, 4, "FIRE", "GEOM"]' in tick
-    assert '+ ([0, 0.04] select ((vest _unit) != ""))' in tick
-    # the cylinder is the one the oxygen is drawn from, and the tubing runs from its barb to the mask's nipple
+    moving = read("addons/acm_extended/functions/fn_nrbMovingTube.sqf")
+    assert 'lineIntersectsSurfaces [_a, _b, objNull, objNull, true, 4, "FIRE", "GEOM"]' in moving
+    assert '+ ([0, 0.04] select ((vest _unit) != ""))' in moving
     assert 'select (([_source] call ACME_fnc_oxygenTankCarried) == "M9")' in tick
-    assert '_cyl selectionPosition ["o2_barb", "Memory"]' in tick and '_mask selectionPosition ["o2_inlet", "Memory"]' in tick
+    hose = read("addons/acm_extended/functions/fn_bvmTubeDraw.sqf")
+    assert '[_cylinder,"o2_barb"' in hose and '[_inlet,"o2_inlet"' in hose
     assert "call ACME_fnc_bvmTubeDraw" in tick
 
 

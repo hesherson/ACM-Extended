@@ -12,6 +12,8 @@ if (isNull _medic || {isNull _patient}) exitWith {};
 if (([_medic, _patient, "ACME_Thermometer"] call ACME_fnc_treatmentSupplyCount) <= 0) exitWith {};
 
 private _t = _patient getVariable ["ACME_hypo_temp", 37];
+_patient setVariable ["ACME_tempReading", _t, true];
+_patient setVariable ["ACME_tempReadingAt", serverTime, true];
 private _band = switch (true) do {
     case (_t < 28):   {"SEVERE hypothermia"};
     case (_t < 32):   {"moderate hypothermia"};

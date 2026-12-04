@@ -12,7 +12,6 @@ private _valid = _ok && {!isNull _dialog} && {!isNull _owner} && {_owner isEqual
     && {_owner isEqualTo (call ACME_fnc_controlledProvider)}
     && {!(_owner getVariable ["ACME_persistenceFrozen",false])}
     && {isNull _target || {!(_target getVariable ["ACME_persistenceFrozen",false])}}
-    && {!(uiNamespace getVariable ["ACME_preparedListMode",false])}
     && {(missionNamespace getVariable ["ACME_piggybackPending",[]]) isEqualTo []}
     && {(missionNamespace getVariable ["ACME_yBuildPending",[]]) isEqualTo []};
 if (_valid) then {

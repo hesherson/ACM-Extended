@@ -2,10 +2,7 @@
  *
  * placement: IO insertion establishes at least moderate pain.
  *
- * medication: a medication bolus may hurt through an IO, but it does NOT count as the fluid-pressure episode,
- * does not drive pain to maximum, and can never schedule IO syncope.
- *
- * fluid: the FIRST admitted fluid through this physical IO generation decides eligibility. If the casualty was
+ * fluid or medication: the FIRST admitted fluid through this physical IO generation decides eligibility. If the casualty was
  * already unconscious, that IO generation is permanently ineligible for fluid syncope even if they later wake
  * while the same bag keeps flowing. If initially conscious, the generation may schedule exactly one transient
  * syncope event. Removing/replacing the IO increments the line generation in fnc_setIVLocal and therefore creates
@@ -32,21 +29,7 @@ if (_mode == "placement") exitWith {
     };
 };
 
-// Medication through an IO can be painful, but medication mass is not the fluid-pressure event.
-// Keep a moderate floor only so analgesics delivered through the IO can subsequently reduce pain normally.
-if (_mode == "medication") exitWith {
-    private _floor = missionNamespace getVariable ["ACME_ioMedicationPainFloor", 0.45];
-    private _current = (_patient getVariable ["ace_medical_pain", 0]) max 0;
-    private _delta = (_floor - _current) max 0;
-    if (_delta > 0.001 && {!isNil "ace_medical_fnc_adjustPainLevel"}) then {
-        [_patient, _delta] call ace_medical_fnc_adjustPainLevel;
-    };
-    if (_delta > 0.10 && {!_isUncon} && {!isNil "ace_medical_feedback_fnc_playInjuredSound"}) then {
-        [_patient, "hit"] call ace_medical_feedback_fnc_playInjuredSound;
-    };
-};
-
-if (_mode != "fluid") exitWith {};
+if !(_mode in ["fluid", "medication"]) exitWith {};
 
 // Actual admitted IO fluid is the severe pressure-pain event.
 private _rawPain = (_patient getVariable ["ace_medical_pain", 0]) max 0;

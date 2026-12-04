@@ -36,8 +36,8 @@ def test_mouse_look_is_a_camera_that_turns_like_a_head():
     assert "class poseLookCam {};" in CONFIG
     assert "ACME_poseLookPFH = [{call ACME_fnc_poseLookCam}, 0, []] call CBA_fnc_addPerFrameHandler;" in REG
     assert '"ACME_pose_lookCam"' in SETTINGS
-    # only in a compression or bagging pose, and gone the frame he leaves it
-    assert 'private _posed = (_anim select [0, 8]) in ["acme_cpr", "acme_bvm"];' in LOOK
+    # Only compressions use the scripted camera. Bagging uses the player's eyes.
+    assert 'private _posed = (_anim select [0, 8]) == "acme_cpr" && {(_medic getVariable ["ACME_bvmPose", []]) isEqualTo []};' in LOOK
     assert "if (!_want) exitWith {" in LOOK and "[_cam, _medic] call _fnc_end;" in LOOK
     assert '_cam cameraEffect ["terminate", "back"];' in LOOK and "camDestroy _cam;" in LOOK
     # the mouse: the same input that aims him, scaled by what a real turn gave per unit of it
@@ -56,7 +56,7 @@ def test_poses_keep_the_arms_under_a_script_camera():
     base = MOVES[MOVES.index("class ACME_CPR_Base: Default {"):MOVES.index("class ACME_CPR_In: ACME_CPR_Base {")]
     assert "forceAim = 1;" in base and "forceAim = 0;" not in base
     bvm = BVM_MOVES[BVM_MOVES.index("class ACME_BVM_Base: Default {"):BVM_MOVES.index("class ACME_BVM_Head_In")]
-    assert "forceAim = 1;" in bvm and "forceAim = 0;" not in bvm
+    assert "forceAim = 0;" in bvm and "forceAim = 1;" not in bvm
     assert "ACME_Look" not in MOVES
 
 

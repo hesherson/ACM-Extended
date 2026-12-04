@@ -52,7 +52,9 @@ if (_class == "ACME_Vial_Propofol") exitWith {call ACME_fnc_spikePropofolBottle;
 // handed straight to ACM's native add bag, which hangs it to fill, and the removal is likewise handed to native
 // in fn_transfusionpullbag, so it returns the filled blood. native addbag reads the same right-list selection
 // this function does, so the pick carries over.
-if ((_class find "FieldBloodTransfusionKit") >= 0) exitWith { call ACME_fnc_fbtkHang; };
+if ((_class find "FieldBloodTransfusionKit") >= 0) exitWith {
+    if !(_display getVariable ["ACME_cordPrep",false]) then {call ACME_fnc_fbtkHang;};
+};
 
 // is it a cooler-sourced row? the available-list rows we add for cooler blood carry a trailing |COOLER
 // marker.

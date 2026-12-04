@@ -106,7 +106,7 @@ if (_idc in [86004,86129]) then {
         private _at = _sets findIf {(_x param [0,""]) == _setId};
         if (_at >= 0) then {
             private _set = _sets select _at;
-            _icon = getText (configFile >> "CfgWeapons" >> (_set param [1,""]) >> "picture");
+            // The native row already carries both resolved fluid pictures.
             _line = if ((_set param [8, ""]) == "bagOnly") then {"IV line required"} else {
                 ["IV line fitted","Y tubing fitted"] select ((_set param [8,""]) == "yset")
             };

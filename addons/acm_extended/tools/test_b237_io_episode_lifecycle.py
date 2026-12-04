@@ -89,3 +89,14 @@ def test_io_episode_is_saved_and_cleared_with_its_physical_line(part):
             [(_rows select 0 select 2) && {{(_rows select 0 param [3,true])}},"IO eligibility must reset on heal and persist with line"] call _check;
         }};
     ''')
+
+
+@pytest.mark.parametrize('first,second', [('medication','fluid'),('fluid','medication')])
+def test_io_bolus_and_bag_share_one_loss_of_consciousness(first,second):
+    execute(setup()+f'''
+        [_patient,"body","{first}"] call ACME_fnc_ioPainResponse;
+        [_patient,"body","{second}"] call ACME_fnc_ioPainResponse;
+        [count _waits==1,"same catheter scheduled two episodes"] call _check;
+        0 call _fire;
+        [_publicRequests isEqualTo [[_patient,true,3,true]],"missing transient loss of consciousness"] call _check;
+    ''')

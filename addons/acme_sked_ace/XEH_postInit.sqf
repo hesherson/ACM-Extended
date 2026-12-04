@@ -2,7 +2,7 @@
     params ["_body", "_target", "_pose"];
     if (isNull _body || {isNull _target} || {(_body getVariable ["ACME_hpmk_state",""]) in ["wrapped","exposed"]}
         || {(_target getVariable ["ACME_hpmk_state",""]) in ["wrapped","exposed"]}) exitWith {};
-    _body switchMove [_pose, 0, 0.04, false];
+    _body switchMove [_pose, 0, 0, false];
 }] call CBA_fnc_addEventHandler;
 ["acme_drag_poseOnly", {
     params ["_unit","_pose"];
@@ -13,11 +13,14 @@
     if (isNull _unit) exitWith {};
     if (_on) then {
         if (isNull _carrier || {isNull _body} || {isNull _target}) exitWith {};
-        if (hasInterface) then {[_unit,_carrier,_body,_target] call acme_sked_fnc_dragWebbingLocal;};
-        private _pose = ["ACME_CollarGrip","ACME_DragRifleGrip"] select (currentWeapon _unit != "" && {currentWeapon _unit == primaryWeapon _unit});
+        if (hasInterface && {_body isKindOf "CAManBase"}) then {[_unit,_carrier,_body,_target] call acme_sked_fnc_dragWebbingLocal;};
+        // (the hold for the weapon in hand and what the body does with it, as seen here: fn_dragGripPose.sqf)
+        private _pose = [_unit] call acme_sked_fnc_dragGripPose;
         _unit switchGesture [_pose,0,0.1,false];
     } else {
-        if (toLowerANSI gestureState _unit in ["acme_collargrip","acme_dragriflegrip"]) then {_unit switchGesture ["ACME_DragGripRelease",0,1,false];};
+        if (toLowerANSI gestureState _unit in ["acme_collargrip","acme_dragriflegrip"]) then {
+            _unit switchGesture ["ACME_DragHandOpen",0,0.05,false];
+        };
     };
 }] call CBA_fnc_addEventHandler;
 
@@ -25,6 +28,17 @@
 // a litter handle from other ACE actions. ACE's menu key asks canInteractWith with a fixed list of exceptions,
 // so that condition kept the whole ACE menu shut for him, "let go" included. A rescuer on a handle who starts an
 // ACE drag or carry lets go of the handle instead: fn_bearerLocal.sqf.)
+
+// Replace only the built-in tow selection. The litter retains its own patient
+// restraint sources. Existing objects are included for hosted play and JIP.
+{
+    [_x,"InitPost",{
+        params ["_litter"];
+        if (getNumber (configOf _litter >> "acmeDragStrap") <= 0) exitWith {};
+        if (local _litter) then {_litter animateSource ["tow_in_hand",1,true];};
+        if (hasInterface) then {[_litter] call acme_sked_fnc_towWebbingLocal;};
+    },true,[],true] call CBA_fnc_addClassEventHandler;
+} forEach ["ACME_SKED_Open","ACME_SKED_Wrapped"];
 
 // Packed items placed in Eden and items dropped from gear are inventory holders.
 if (hasInterface) then {
@@ -42,7 +56,7 @@ if (hasInterface) then {
         } forEach ["ACME_SKED_Item","ACME_TestZone_Talon","ACME_HPMK"];
         {
             _x params ["_request","_label","_item"];
-            private _action = [_request, _label, "", {
+            private _action = [_request, _label, "\acm_extended\ui\actions\unfold_ca.paa", {
                 params ["_target", "_player", "_params"];
                 _params params ["_item", "_request"];
                 if (_request == "deployGroundTalon") exitWith {
@@ -161,7 +175,7 @@ if (hasInterface) then {
     // On the vehicle itself: take a litter out that lies on its cabin floor.
     {
         if (isClass (configFile >> "CfgVehicles" >> _x)) then {
-            private _out = ["acme_sked_litterOut", "Unload litter", "\acme_sked\data\ui\icon_sked_ca.paa", {
+            private _out = ["acme_sked_litterOut", "Unload litter", "\acm_extended\ui\actions\vehicle_unload_ca.paa", {
                 private _litter = ((_target getVariable ["acme_sked_litters", []]) select {!isNull _x}) param [0, objNull];
                 if (!isNull _litter) then {[_player, _litter, _target, false] call acme_sked_fnc_vehicleLitter;};
             }, {((_target getVariable ["acme_sked_litters", []]) findIf {!isNull _x}) >= 0 && {isNull objectParent _player}}] call ace_interact_menu_fnc_createAction;

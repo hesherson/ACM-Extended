@@ -4,8 +4,8 @@
 The trunk stays exactly as it is in the lying pose, so the place of the casualty on a litter
 (fn_align.sqf) is the same in every pose. The head and feet rest on the bed:
 
-  side    legs straight and together, arms along the body, palms on the thighs: SKED, and any litter with the HPMK
-  cross   legs straight and together, forearms crossed on the chest, palms down: Talon II
+  side    legs together, relaxed arms along the body: Talon II and HPMK
+  sked    same support and elbow placement, hands between the thighs and shell walls: bare SKED
 
 For each pose one file is written to addons/acme_sked_ace/anim: acme_litter_<pose>.rtm, the pose, held.
 (between() can make a transition from one pose to another; the game does not use one: the casualty is put on the
@@ -270,7 +270,7 @@ CURL = {"index": (-6, 30, 14), "middle": (-8, 34, 16), "ring": (-8, 38, 18), "pi
 FINGERS = ("index", "middle", "ring", "pinky", "thumb")
 
 
-def relax_hand(pose, side, up, half_turn, sag, curl, aim):
+def relax_hand(pose, side, up, half_turn, sag, curl, aim, angles_by_finger=CURL):
     """Make a hand limp. It comes in as the lying pose has it: the palm down."""
     hand = side + "hand"
     # The fingers take the hand's own shape first (as the model is built: together, nearly straight). The lying
@@ -303,7 +303,7 @@ def relax_hand(pose, side, up, half_turn, sag, curl, aim):
         swing(pose, bone, point, R)
 
     # the fingers curl toward the palm, each about the line across its own knuckle
-    for finger, angles in CURL.items():
+    for finger, angles in angles_by_finger.items():
         along = unit(joint(pose, hand + finger + "2") - joint(pose, hand + finger + "1"))
         hinge = unit(np.cross(normal, along))
         for i, degrees in enumerate(angles):
@@ -338,6 +338,36 @@ def pose_cross(source):
     for side, sign, along, height in (("right", -1, chest - 0.115, 0.265), ("left", 1, chest - 0.050, 0.300)):
         wrist = origin + head * along - left * (sign * 0.075) + up * height
         elbow, wrist = limb(pose, side + "arm", side + "forearm", side + "hand", wrist, left * sign * 1.0 - head * 0.55 - up * 0.25)
+    return pose
+
+
+def pose_sked(source):
+    pose = pose_side(source)
+    _, head, left, up = body_frame(pose)
+    feet = -head
+    pitch_axis = np.cross(feet, up)
+    # The right thigh reaches farther out in the body scan. Pivot at each elbow
+    # to fit its wrist under the pelvic strap without moving the upper arm.
+    for side, outward, drop, yaw, roll, pitch in (
+        ("left", .022, .006, 14, 25, 13),
+        ("right", .033, .009, 13, 27, 16),
+    ):
+        outside = left if side == "left" else -left
+        elbow = joint(pose, side + "forearm")
+        hand = side + "hand"
+        forearm = joint(pose, hand) - elbow
+        swing(pose, side + "forearm", elbow, turn(forearm, forearm + outward * outside - drop * up))
+
+        wrist = joint(pose, hand)
+        yaw_axis = np.cross(feet, outside)
+        swing(pose, hand, wrist, spin(yaw_axis, math.radians(yaw)))
+        # Turn the thumb side up and lift the curled fingertips off the shell.
+        roll_axis = feet * np.sign(np.cross(feet, -outside) @ up)
+        swing(pose, hand, wrist, spin(roll_axis, math.radians(roll)))
+        thumb = hand + "thumb1"
+        swing(pose, thumb, joint(pose, thumb), spin(yaw_axis, math.radians(32)))
+        swing(pose, hand, wrist, spin(pitch_axis, math.radians(pitch)))
+        swing(pose, thumb, joint(pose, thumb), spin(pitch_axis, math.radians(-9)))
     return pose
 
 
@@ -434,7 +464,7 @@ def main():
     source = {b: mats[0, i] for i, b in enumerate(lower)}
     args.output.mkdir(parents=True, exist_ok=True)
     # pose_cross is not built: in the game its hands stood up off the chest (see hand_to).
-    for name, make in (("side", pose_side),):
+    for name, make in (("side", pose_side), ("sked", pose_sked)):
         pose = make(source)
         check(name, pose, source)
         held = np.array([[pose[b] for b in lower]] * 2)

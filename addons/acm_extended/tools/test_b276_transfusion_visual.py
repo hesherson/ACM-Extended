@@ -273,6 +273,7 @@ def test_native_button_tab_focus_keeps_visible_frame_and_no_treatment_action():
     # their own neutral skins; extracting the old inline RHS skipped that policy.
     skin = source[source.index('        private _selectedFrame ='):source.index('        private _enabled =')]
     skin = skin.replace('ctrlIDC _button', '_idc').replace('ctrlPosition _button', '[0,0,.2,.034]').replace('ctrlShown _button', 'true')
+    skin = skin.replace('ctrlEnabled _button', 'true').replace('ctrlText _button', '"Other"')
     focus = focus.replace('ctrlParent (_this select 0)', 'missionNamespace')
     blur = blur.replace('ctrlParent (_this select 0)', 'missionNamespace')
     execute(r'''

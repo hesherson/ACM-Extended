@@ -12,7 +12,7 @@ from test_b156_procedure_supplies import primitives
 from source_scan import lex, matching
 from b281_flight_fixture import ground_exposure_setup
 
-HELPERS = ("ventOxygenReserve", "ventOxygenSource", "ventOxygenState", "ventOxygenFiO2",
+HELPERS = ("oxygenTankTypes", "oxygenTankFamily", "oxygenTankCarried", "ventOxygenReserve", "ventOxygenSource", "ventOxygenState", "ventOxygenFiO2",
            "ventOxygenClear", "ventOxygenRequest", "ventOxygenCommit", "ventOxygenTick",
            "ventOxygenDraw", "ventOxygenAck", "ventOxygenUse", "ventEffectiveSettings")
 
@@ -29,9 +29,9 @@ def code(source):
         for name, index in (("uniformContainer", 0), ("vestContainer", 1), ("backpackContainer", 2)):
             source = source.replace(name + " " + var, f"[{var},{index}]")
     source = re.sub(r"\bmagazinesAmmoCargo (_\w+)", r"(\1 call _magazines)", source)
-    source = source.replace('_container addMagazineAmmoCargo ["ACM_OxygenTank_425", -1, _targetAmmoCount]',
-                            '[_container,-1,_targetAmmoCount] call _magazineCargo')
-    source = source.replace('_container addMagazineAmmoCargo ["ACM_OxygenTank_425", 1, _newCount]',
+    source = source.replace('_container addMagazineAmmoCargo [_fullClass, -1, _charge]',
+                            '[_container,-1,_charge] call _magazineCargo')
+    source = source.replace('_container addMagazineAmmoCargo [_fullClass, 1, _newCount]',
                             '[_container,1,_newCount] call _magazineCargo')
     ts = lex(source); pairs = matching(ts); edits = []
     for i, token in enumerate(ts[:-1]):
@@ -51,13 +51,14 @@ def function(name):
 def setup():
     native = (ROOT / "addons/breathing/functions/fnc_useOxygenTankReserve.sqf").read_text()
     return r'''
+      ACME_oxygenTankFamilyCache=createHashMapFromArray [["ACME_OxygenTank_425",1]];
       private _serverTime=100;private _liveEpoch=1;private _patientLocal=true;private _sourceLocal=true;private _medicLocal=true;
       private _sourceNear=true;private _medicNear=true;private _allowed=true;private _awake=true;
       private _events=[];private _debits=0;private _emptyReturns=0;private _kitDraws=0;
       private _linear={params ["_a","_b","_value","_lo","_hi",["_clamp",false]];private _fraction=(_value-_a)/(_b-_a);if (_clamp) then {_fraction=_fraction max 0 min 1;};_lo+(_hi-_lo)*_fraction};
       private _finite={_this isEqualType 0 && {_this > -1e30} && {_this < 1e30}};
       private _mapDefault={params ["_map","_args"];_args params ["_key","_default"];if (_key in _map) then {_map get _key} else {_default}};
-      private _magazines={params ["_u","_part"];private _bags=_u getVariable ["fixtureTanks",[[],[],[]]];(_bags select _part) apply {["ACM_OxygenTank_425",_x]}};
+      private _magazines={params ["_u","_part"];private _bags=_u getVariable ["fixtureTanks",[[],[],[]]];(_bags select _part) apply {["ACME_OxygenTank_425",_x]}};
       private _magazineCargo={params ["_container","_direction","_charge"];_container params ["_u","_part"];private _bags=+(_u getVariable ["fixtureTanks",[[],[],[]]]);private _row=+(_bags select _part);if (_direction<0) then {private _i=_row find _charge;if (_i>=0) then {_row deleteAt _i;_debits=_debits+1;};} else {_row pushBack _charge;};_bags set [_part,_row];_u setVariable ["fixtureTanks",_bags];};
       ACME_fnc_clinicalEpoch={_liveEpoch};
       ACME_fnc_ventRecoveryNear={params ["_u","_p"];if (_u isEqualTo _medic) then {_sourceNear && {_medicNear}} else {true}};
@@ -66,9 +67,9 @@ def setup():
       CBA_fnc_targetEvent={_events pushBack _this;};
       ACME_fnc_ownerDispatch={(_this select 2) call ACME_fnc_ventOxygenCommit;};
       ace_medical_treatment_allowSharedEquipment=0;ace_medical_treatment_fnc_isMedic={true};
-      ace_common_fnc_getCountOfItem={params ["_u","_class"];if (_class=="ACM_OxygenTank_425_Empty") exitWith {_u getVariable ["fixtureEmpty",0]};private _n=0;{_n=_n+({_x>0} count _x);} forEach (_u getVariable ["fixtureTanks",[[],[],[]]]);_n};
+      ace_common_fnc_getCountOfItem={params ["_u","_class"];if (_class=="ACME_OxygenTank_425_Empty") exitWith {_u getVariable ["fixtureEmpty",0]};private _n=0;{_n=_n+({_x>0} count _x);} forEach (_u getVariable ["fixtureTanks",[[],[],[]]]);_n};
       ACME_fnc_itemCount=ace_common_fnc_getCountOfItem;
-      ace_common_fnc_addToInventory={params ["_u","_class"];if (_class=="ACM_OxygenTank_425_Empty") then {_emptyReturns=_emptyReturns+1;_u setVariable ["fixtureEmpty",(_u getVariable ["fixtureEmpty",0])+1];};};
+      ace_common_fnc_addToInventory={params ["_u","_class"];if (_class=="ACME_OxygenTank_425_Empty") then {_emptyReturns=_emptyReturns+1;_u setVariable ["fixtureEmpty",(_u getVariable ["fixtureEmpty",0])+1];};};
       _patient setVariable ["fixtureTanks",[[],[],[]]];_medic setVariable ["fixtureTanks",[[283],[],[]]];
       _patient setVariable ["ACME_vent_custodyId","device"];
       _patient setVariable ["ACME_vent_onPatient",true];
@@ -195,8 +196,8 @@ def test_source_uses_native_donor_priority_and_skips_zero_charge(sharing, expect
 def test_efak_packed_charge_integration_attach_readonly_last_charge_once():
     execute(setup() + r'''
       _medic setVariable ["fixtureTanks",[[],[],[]]];_medic setVariable ["fixtureKitCharge",1];
-      ACME_fnc_itemCount={params ["_u","_class"];if (_class=="ACM_OxygenTank_425") exitWith {if ((_u getVariable ["fixtureKitCharge",0])>0) then {1} else {0}};[_u,_class] call ace_common_fnc_getCountOfItem};
-      efak_medical_fnc_drawCharge={params ["_u","_class"];private _charge=_u getVariable ["fixtureKitCharge",0];if (_charge<=0) exitWith {-1};_kitDraws=_kitDraws+1;_u setVariable ["fixtureKitCharge",_charge-1];_charge-1};
+      ACME_fnc_itemCount={params ["_u","_class"];if (_class=="ACME_OxygenTank_425") exitWith {if ((_u getVariable ["fixtureKitCharge",0])>0) then {1} else {0}};[_u,_class] call ace_common_fnc_getCountOfItem};
+      efak_medical_fnc_drawCharge={params ["_u","_class"];if (_class!="ACME_OxygenTank_425") exitWith {-1};private _charge=_u getVariable ["fixtureKitCharge",0];if (_charge<=0) exitWith {-1};_kitDraws=_kitDraws+1;_u setVariable ["fixtureKitCharge",_charge-1];_charge-1};
       call _attach;[_kitDraws==0,"packed tank consumed on attach"] call _check;
       call _prepay;private _draw=call _drawLast;_draw call ACME_fnc_ventOxygenDraw;call _ackLast call ACME_fnc_ventOxygenAck;
       [_kitDraws==1 && {_emptyReturns==1} && {(_patient getVariable "ACME_vent_o2Credit")>1.5},"packed final charge mishandled"] call _check;

@@ -56,13 +56,16 @@ def test_the_provider_at_the_head_keeps_to_the_mask_after_he_arrived():
     assert "CBA_fnc_globalEvent" not in fit and "switchMove" not in fit   # no animation is touched
 
 
-def test_the_view_turns_to_the_mask_once_when_the_hands_reach_the_bag():
-    cam = read("addons/acm_extended/functions/fn_poseLookCam.sqf")
-    aim = cam[cam.index("// Frame the equipment"):cam.index("// (a head turns")]
-    assert '_bagView && {!_third}' in aim
-    assert '((_bp select 3) select 3) in ["hold", "loop"]' in aim
-    assert '(_bp select 1) isNotEqualTo (missionNamespace getVariable ["ACME_lookAimBase", ""])' in aim
-    assert 'ACME_lookAimBase = _bp select 1;' in aim
-    assert 'getPosASLVisual _mask' in aim and 'getPosASLVisual _bag' in aim
-    assert 'ACME_lookAimBase = "";' in cam
-    assert 'LOOK_BVM_HAND_CLEARANCE' in cam and '(_pivot select 2) max (_eye select 2)' in cam
+def test_bvm_reaches_and_withdrawals_inherit_the_authored_head_motion():
+    import re
+
+    moves = read("addons/acm_extended/BvmMoves.hpp")
+    assert 'class ACME_BVM_Transition: ACME_BVM_Base { head = "headNo"; };' in moves
+    states = dict(re.findall(r"class (ACME_BVM_\w+): (ACME_BVM_\w+)", moves))
+    transitions = {name for name in states if name.endswith(("_In", "_Out"))}
+    assert {"ACME_BVM_Head_In", "ACME_BVM_Prone_Out", "ACME_BVM_Side_T_AW_L_In"} <= transitions
+    for name in transitions:
+        assert states[name] == "ACME_BVM_Transition"
+        grip = name.rsplit("_", 1)[0]
+        assert states[grip] == "ACME_BVM_Base"
+        assert states[grip + "_Hold"] == grip

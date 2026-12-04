@@ -64,13 +64,13 @@ def test_placement_keeps_existing_floor_without_scheduling_syncope(pain,unconsci
 
 @pytest.mark.parametrize('mode',['fluid','FLUID','medication','MEDICATION'])
 @pytest.mark.parametrize('unconscious',[False,True])
-def test_flow_and_medication_preserve_pain_but_only_awake_fluid_schedules(mode,unconscious):
-    schedule=mode.lower()=='fluid' and not unconscious
+def test_flow_and_medication_share_pain_and_only_schedule_when_awake(mode,unconscious):
+    schedule=not unconscious
     execute(setup()+f'_patient setVariable ["ACE_isUnconscious",{str(unconscious).lower()}];'+
         f'for "_i" from 1 to 5 do {{[_patient,"body","{mode}"] call ACME_fnc_ioPainResponse;}};'+'''
         [count _painWrites==1,"unchanged pain floor repeatedly written"] call _check;
-    '''+f'[abs ((_patient getVariable ["ace_medical_pain",0])-{1 if mode.lower()=="fluid" else .45})<0.000001,"fluid and medication pain floors conflated"] call _check;'+
-        f'[count _sounds=={int(mode.lower()=="medication" and not unconscious)},"one medication reaction repeated or suppressed"] call _check;'+
+    '''+f'[abs ((_patient getVariable ["ace_medical_pain",0])-1)<0.000001,"IO pressure pain missing"] call _check;'+
+        f'[count _sounds==0,"unexpected repeated pain sound"] call _check;'+
         f'[count _waits=={int(schedule)},"wrong number of syncope timers"] call _check;')
 
 

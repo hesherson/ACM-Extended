@@ -26,7 +26,7 @@ if (!isNull _medic && {local _medic}) then {
 
 
 // B217: a successor click preempts only the matching tactile exam. Never leave its held frame behind.
-if (!isNull _medic && {local _medic} && {_classname != "ACME_FeelSkin"}) then {
+if (!isNull _medic && {local _medic} && {!(_classname in ["ACME_FeelSkin", "ACME_ReadCoreTemp"])}) then {
     [_medic] call ACME_fnc_feelSkinStop;
 };
 
@@ -141,7 +141,7 @@ if ((toLowerANSI _classname) in ["recoveryposition", "acme_elevatehead"]
     false
 };
 
-if (_classname == "ACME_FeelSkin") exitWith {_this call ACME_fnc_feelSkinStart;};
+if (_classname in ["ACME_FeelSkin", "ACME_ReadCoreTemp"]) exitWith {_this call ACME_fnc_feelSkinStart;};
 
 // Manual carrier controls dispatch immediately without closing the menu or a progress timer.
 // The accepted owner transaction supplies its own theatre: removal uses chest access;

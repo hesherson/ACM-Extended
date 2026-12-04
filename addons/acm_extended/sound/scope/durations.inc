@@ -1,0 +1,23 @@
+[
+    ["ACM_Stethoscope_Breath_Fast_Normal",0.9613605],
+    ["ACM_Stethoscope_Breath_Fast_Shallow",1.0460998],
+    ["ACM_Stethoscope_Breath_Fast_Dull",1.0829932],
+    ["ACM_Stethoscope_Breath_Fast_Crackles",1.6250113],
+    ["ACM_Stethoscope_HeartBeat_Fast_1",0.6049206],
+    ["ACM_Stethoscope_HeartBeat_Fast_2",0.6049206],
+    ["ACM_Stethoscope_HeartBeat_Fast_3",0.5852381],
+    ["ACM_Stethoscope_Breath_Normal_Normal",1.8663039],
+    ["ACM_Stethoscope_Breath_Normal_Shallow",1.9804762],
+    ["ACM_Stethoscope_Breath_Normal_Dull",1.9179138],
+    ["ACM_Stethoscope_Breath_Normal_Crackles",2.3750113],
+    ["ACM_Stethoscope_HeartBeat_Normal_1",0.7210204],
+    ["ACM_Stethoscope_HeartBeat_Normal_2",0.6885488],
+    ["ACM_Stethoscope_HeartBeat_Normal_3",0.6755556],
+    ["ACM_Stethoscope_Breath_Slow_Normal",3.1897732],
+    ["ACM_Stethoscope_Breath_Slow_Shallow",2.4442857],
+    ["ACM_Stethoscope_Breath_Slow_Dull",2.5119955],
+    ["ACM_Stethoscope_Breath_Slow_Crackles",2.6875057],
+    ["ACM_Stethoscope_HeartBeat_Slow_1",0.8034921],
+    ["ACM_Stethoscope_HeartBeat_Slow_2",0.8034921],
+    ["ACM_Stethoscope_HeartBeat_Slow_3",0.7888435]
+]

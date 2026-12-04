@@ -15,7 +15,7 @@ from test_b279_inventory_ledger import setup as ledger_setup, adapted
 from test_b288_y_used_bags import setup as used_setup
 from test_b288_y_ui_workflow import selection_boundary, ui_setup, ui_boundary_warnings_are_failures
 from test_historical_medication_rows import iteration_scopes
-from test_menu_death_lifecycle import F, execute
+from test_menu_death_lifecycle import F, ROOT, adapt, execute
 
 
 def setup(used=False):
@@ -26,6 +26,10 @@ def setup(used=False):
     picker = re.sub(r'\b_sel\b', '_nativeRightSelection', picker)
     prefix = ledger_setup() + (used_setup() if used else stage_setup()) + picker
     prefix = selection_boundary(prefix)
+    convert = (ROOT / 'addons/circulation/functions/fnc_convertBloodType.sqf').read_text()
+    for index, name in enumerate(('O', 'ON', 'A', 'AN', 'B', 'BN', 'AB', 'ABN')):
+        convert = re.sub(r'\bACM_BLOODTYPE_' + name + r'\b', str(index), convert)
+    prefix += 'ACM_circulation_fnc_convertBloodType={' + adapt(convert, 'circulation') + '};'
     # This VM lacks continue. Preserve Arma's per-iteration exit semantics when
     # a second preparation publishes the unchanged existing Y payload too.
     prefix += 'ACME_fnc_inventoryLedgerCommit={' + adapted(iteration_scopes((F/'fn_inventoryLedgerCommit.sqf').read_text())) + '};'
@@ -111,6 +115,7 @@ def used_sources():
 ])
 def test_native_picker_build_funds_one_carrier_then_next_nonblood_uses_ordinary_spike(blood,action):
     execute(setup() + native_sources(blood,action) + r'''
+        [true] call ACME_fnc_togglePreparedSets;
         CBA_missionTime=CBA_missionTime+2.5;call _finishBuild;
         [count (_medic getVariable ["ACME_inventoryPending",createHashMap])==1
             && {count (_medic getVariable ["native",[]])==0},"accepted preparation skipped pending funding"] call _check;

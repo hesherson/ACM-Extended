@@ -43,6 +43,7 @@ if (_receipt isNotEqualTo []) then {
 if !(_accepted isEqualType true) exitWith {false};
 _escrows set [_id, [_request, true]];
 _medic setVariable ["ACME_lineWarmerEscrow", _escrows, true];
+if (_accepted && {alive _medic} && {missionNamespace getVariable ["ACME_interventionAnimations",true]}) then {_medic playActionNow "PutDown";};
 if (_receipt isNotEqualTo []) then {[_receipt, !_accepted] call ACME_fnc_treatmentSupplyRefund;};
 uiNamespace setVariable ["ACME_lineWarmerSupplyCache", []];
 if (hasInterface && {!isNull findDisplay 86000}

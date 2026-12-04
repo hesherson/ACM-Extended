@@ -18,6 +18,7 @@
     4: Rope length in meters; use -1 to calculate distance plus 0.12 m of slack <NUMBER>
     5: Segment count (engine default rope ignores this; kept for back-compat) <NUMBER>
     6: Optional rope class; empty string uses the engine-default fallback <STRING>
+    7: Enable endpoint reattachment and stale-rope recovery (default true) <BOOL>
 
     Returns:
     Rope object, or objNull on failure.
@@ -29,7 +30,8 @@ params [
     ["_toPoint", [0, 0, 0], [[], ""]],
     ["_length", -1, [0]],
     ["_segments", 32, [0]],
-    ["_ropeClass", "", [""]]
+    ["_ropeClass", "", [""]],
+    ["_recover", true, [true]]
 ];
 
 if (isNull _fromObject || {isNull _toObject}) exitWith {
@@ -78,7 +80,7 @@ if (_ropeClass isEqualTo "") then {
 
 // Walking the bag can pull the free end loose before the treatment's distance
 // check fires. Reconnect only a detached end that the existing line can reach.
-if (!isNull _rope) then {
+if (_recover && {!isNull _rope}) then {
     private _spec = [_fromObject, _fromPoint, _toObject, _toPoint, _length, _segments, _ropeClass];
     private _handler = [{
         params ["_args", "_handler"];

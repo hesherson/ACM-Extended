@@ -53,6 +53,7 @@ def test_press_three_claims_cooler_once_and_never_debits_projection():
 
 def test_success_resumes_existing_build_once_and_retains_cold_tag():
     execute(fixture()+r'''
+        uiNamespace setVariable ["ACME_preparedListMode",true];
         // A native list rebuild now includes a loose row. The selected source
         // remains the cooler whose canonical debit was acknowledged.
         _rowData pushBack "ACM_BloodBag_ON_500|BloodIV_ON_500";
@@ -82,7 +83,6 @@ def test_success_resumes_existing_build_once_and_retains_cold_tag():
     'missionNamespace setVariable ["ACME_yPendingSalineData","changed"];',
     'missionNamespace setVariable ["ACME_yPendingBloodUsedId","changed"];',
     'missionNamespace setVariable ["ACME_yPendingSalineUsedId","changed"];',
-    'uiNamespace setVariable ["ACME_preparedListMode",true];',
     'missionNamespace setVariable ["ACME_piggybackPending",["changed"]];',
     '_display=objNull;',
     '_alive=false;',

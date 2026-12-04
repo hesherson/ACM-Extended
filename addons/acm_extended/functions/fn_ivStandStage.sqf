@@ -13,8 +13,8 @@ if (_player getVariable ["ACME_persistenceFrozen", false]) exitWith {"Equipment 
 if ("prepared" in (_player getVariable ["ACME_inventoryIncomingKinds", []])) exitWith {"Your prepared sets are still being sorted. Try again in a moment." call _say; false};
 private _staged = _stand getVariable ["ACME_ivStand_staged", [[], []]];
 private _slots = _stand getVariable ["ACME_ivStand_slots", [objNull, objNull]];
-if (([0, 1] findIf {isNull (_slots select _x) && {(_staged select _x) isEqualTo []}}) < 0) exitWith {"Both hooks on this stand are in use." call _say; false};
-if (_hook in [0, 1] && {!isNull (_slots select _hook) || {(_staged select _hook) isNotEqualTo []}}) exitWith {"That hook is in use." call _say; false};
+if (((_stand getVariable ["ACME_ivStand_hookIndices",[0,1]]) findIf {isNull (_slots select _x) && {(_staged select _x) isEqualTo []}}) < 0) exitWith {"All hooks are in use." call _say; false};
+if (_hook in (_stand getVariable ["ACME_ivStand_hookIndices",[0,1]]) && {!isNull (_slots select _hook) || {(_staged select _hook) isNotEqualTo []}}) exitWith {"That hook is in use." call _say; false};
 private _set = (_player getVariable ["ACME_preparedIVSets", []]) param [(_player getVariable ["ACME_preparedIVSets", []]) findIf {(_x select 0) == _setId}, []];
 if (_set isEqualTo []) exitWith {false};
 // the magazine that carries this set: the held token whose ledger record is this set
@@ -31,6 +31,7 @@ _set params ["", ["_bagClass", ""], ["_action", ""], "", "", "", ["_label", ""]]
 private _cfg = configFile >> "ace_medical_treatment" >> "IV" >> _action;
 private _type = toLowerANSI (getText (_cfg >> "type") + " " + _action + " " + _bagClass);
 private _fluid = switch (true) do {
+    case (_bagClass == "ACME_Vial_Propofol"): {"propofol"};
     case ((_type find "blood") >= 0): {"blood"};
     case ((_type find "plasmalyte") >= 0): {"plasmalyte"};
     case ((_type find "plasma") >= 0): {"plasma"};

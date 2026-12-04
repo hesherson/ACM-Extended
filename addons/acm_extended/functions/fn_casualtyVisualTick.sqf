@@ -57,7 +57,15 @@ private _seen = [];
         && {alive _unit} && {lifeState _unit != "INCAPACITATED"} && {!(_unit getVariable ["ACE_isUnconscious",false])}
         && {isNull objectParent _unit} && {!((_unit getVariable ["ACME_hpmk_state",""]) in ["wrapped","exposed"])};
     private _still = _secured || {_seal} || {_drag};
-    if (_drag) then {
+    // The moving body poses already contain the neck and head. An additional resting
+    // gesture can reapply the skull in the previous pose's frame during a turn.
+    private _towTarget = if (_secured) then {_unit getVariable "acme_sked_litter"} else {_unit};
+    private _rescuer = _towTarget getVariable ["acme_drag_by",objNull];
+    if (!isNull _rescuer && {vectorMagnitude velocity _rescuer > 0.12}) then {
+        _unit setVariable ["ACME_dragHeadLastMove",diag_tickTime];
+    };
+    private _moving = !isNull _rescuer && {diag_tickTime - (_unit getVariable ["ACME_dragHeadLastMove",-10]) < 0.8};
+    if (_drag && {!_moving}) then {
         if (toLowerANSI gestureState _unit != "acme_dragheadrest") then {
             _unit switchGesture ["ACME_DragHeadRest",0,0.1,false];
             _unit setVariable ["ACME_dragHeadOwned",true];
@@ -68,9 +76,9 @@ private _seen = [];
     if (_oral || {_still}) then {
         private _awake = alive _unit && {lifeState _unit != "INCAPACITATED"} && {!(_unit getVariable ["ACE_isUnconscious", false])};
         private _mimic = if (_oral) then {
-            if (_awake) then {["acme_oralairway", "acme_oralresting"] select (_secured && {!_seal})} else {["dead", "acme_oralasleep"] select _secured}
+            if (_awake) then {["acme_oralairway", "acme_oralresting"] select (_secured && {!_seal} && {!_moving})} else {["dead", "acme_oralasleep"] select _secured}
         } else {
-            if (_awake) then {["neutral", "acme_litterawake"] select (_seal || {_drag})} else {"acme_litterasleep"}
+            if (_awake) then {["neutral", "acme_litterawake"] select (_seal || {_drag} || {_moving})} else {"acme_litterasleep"}
         };
         private _head = getText (configFile >> "CfgFaces" >> getText (configOf _unit >> "faceType") >> face _unit >> "head");
         if !(isClass (configFile >> "CfgHeads" >> _head >> "Grimaces" >> _mimic)) then {

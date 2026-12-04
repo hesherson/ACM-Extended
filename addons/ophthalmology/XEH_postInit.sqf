@@ -73,6 +73,11 @@ if (isNil QGVAR(structuralPFH)) then {
     GVAR(injuryEventsInstalled) = true;
     // Dust/rotor-wash effects are local presentation events.
     if (hasInterface) then {
+        ["ace_glassesChanged", {
+            params ["_unit"];
+            _unit setVariable [QGVAR(rotorExposure), nil];
+            _unit setVariable [QGVAR(dustExposure), nil];
+        }] call CBA_fnc_addEventHandler;
         [QACEGVAR(goggles,effect), LINKFUNC(handleDustInjury)] call CBA_fnc_addEventHandler;
     };
 

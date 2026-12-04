@@ -6,7 +6,7 @@
  * Arguments:
  * 0: Interaction Object <OBJECT>
  * 1: Spawn Reference Object <OBJECT>
- * 2: Fixed spawn-only terminal (optional, default false) <BOOL>
+ * 2: Fixed training terminal (optional, default false) <BOOL>
  *
  * Return Value:
  * None
@@ -67,8 +67,6 @@ _actions pushBack (["ACM_Training_SpawnPatients",
 },
 [_spawnLocation], [0,0,0], 5] call ACEFUNC(interact_menu,createAction));
 
-if (_spawnOnly) exitWith {call _register;};
-
 _actions pushBack (["ACM_Training_HealPatient",
 "Heal Patient(s)",
 "",
@@ -115,6 +113,8 @@ _actions pushBack (["ACM_Training_HealPatient",
     _actions;
 },
 [_spawnLocation], [0,0,0], 5] call ACEFUNC(interact_menu,createAction));
+
+if (_spawnOnly) exitWith {call _register;};
 
 _actions pushBack (["ACM_Training_ClearPatients",
 "Clear Patient(s)",

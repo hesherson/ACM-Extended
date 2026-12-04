@@ -60,12 +60,28 @@ _rec params [
     ["_tied", ""], ["_label", ""], ["_bloodCold", false], ["_kind", "yset"],
     ["_bloodExactVol", 0], ["_salineExactVol", 0]
 ];
+// This ID is read only after matching the inventory certificate to the set.
+private _device = _rec param [14,""];
+if (_device != "" && {[_patient,_part,_iv,_site] call ACME_fnc_lineWarmer}) exitWith {
+    [false,"This access already has a warmer. Remove one Quantum before connecting."] call _finish;
+};
+private _installStagedQuantum = {
+    if (_device == "") exitWith {};
+    private _key = toLowerANSI format ["%1#%2#%3",_part,_iv,_site];
+    private _custody = _patient getVariable ["ACME_lineWarmerCustody",createHashMap];
+    private _lines = _patient getVariable ["ACME_lineWarmers",createHashMap];
+    _custody set [_key,[_device,_medic,_epoch]];
+    _lines set [_key,true];
+    [_patient,"ACME_lineWarmerCustody",_custody] call ACME_fnc_setVarNet;
+    [_patient,"ACME_lineWarmers",_lines] call ACME_fnc_setVarNet;
+};
 if (_kind == "poleRecovered") exitWith {
     if (_tied != netId _patient || {(_rec select 11) isEqualTo ["freshMissingV1"]}) exitWith {
         [false,"This recovered set cannot be connected to this casualty."] call _finish
     };
     private _uid = [_patient,_part,_iv,_site,_rec,_requestId] call ACME_fnc_ivStandRestore;
     if (_uid == "") exitWith {[false,"Select a free access compatible with this set."] call _finish};
+    call _installStagedQuantum;
     [true,format ["Connected %1",_label],_uid] call _finish;
 };
 private _isSingle = _kind != "yset";
@@ -227,6 +243,7 @@ if (!_isSingle) then {
 };
 [_patient, _part, _iv, _site] call ACME_fnc_resumeSiteFlow;
 
+call _installStagedQuantum;
 if (_kind == "blood" || {!_isSingle} || {_kind == "bagOnly" && {_carrierType in ["Blood", "FreshBlood"]}}) then {
     _warmer = [_patient, _part, _iv, _site, _warmer, _medic] call ACME_fnc_lineWarmer;
     if (_warmer) then {

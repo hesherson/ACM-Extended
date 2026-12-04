@@ -1,4 +1,4 @@
-"""Exercise the server clock, shared blood Y warmer and physical IV kit."""
+"""Exercise the server clock, optional downstream Y warmer and physical IV kit."""
 import re
 
 import pytest
@@ -31,28 +31,30 @@ def test_server_clinical_clock_preserves_age_across_rate_changes():
     ''')
 
 
-def test_automatic_y_warmer_requires_blood_and_stays_for_the_saline_flush():
-    execute('''
-        ACME_fnc_isYLineAccess={(_this select 3)==0};
-        ACME_fnc_setVarNet={params ["_unit","_name","_value"];_unit setVariable [_name,_value];};
-        private _saline=["ACME_SalineY",100,1,0,true,-1,500,-1,"saline"];
-        private _blood=["Blood",300,1,0,true,0,500,-1,"blood"];
-        private _rows=createHashMapFromArray [["leftarm",[_saline]]];
-        _patient setVariable ["ACM_circulation_IV_Bags",_rows];
-        [!([_patient,"leftarm",true,0,true] call ACME_fnc_yAutoWarmer),"saline-only set installed automatic warmer"] call _check;
-        _rows set ["leftarm",[_saline,_blood]];
-        [!([_patient,"leftarm",true,1,true] call ACME_fnc_yAutoWarmer),"warmer appeared on a neighboring access"] call _check;
-        [[_patient,"leftarm",true,0,true] call ACME_fnc_yAutoWarmer,"blood Y did not install a warmer"] call _check;
-        _rows set ["leftarm",[_saline]];
-        [[_patient,"leftarm",true,0] call ACME_fnc_yAutoWarmer,"saline lost its shared warmer after the blood bag came out"] call _check;
-        ACME_fnc_isYLineAccess={false};
-        [!([_patient,"leftarm",true,0] call ACME_fnc_yAutoWarmer),"disconnected Y still warmed"] call _check;
-    ''')
+@pytest.mark.parametrize("fluid", ["Blood", "FreshBlood", "Plasma", "ACME_SalineY"])
+def test_y_set_on_io_requires_a_physical_warmer(fluid):
+    lookup = adapt(read("lineWarmer")).replace(
+        "_lines getOrDefault [_key, false]", "if (_key in _lines) then {_lines get _key} else {false}")
+    execute("private _warm={" + lookup + "};" + f'private _fluid="{fluid}";' + """
+        private _key="rightarm#false#0";
+        _patient setVariable ["ACME_yAutoWarmers",createHashMapFromArray [[_key,true]]];
+        _patient setVariable ["ACME_YLines",[_key]];
+        private _bags=createHashMapFromArray [["rightarm",[[_fluid,300,1,0,false],["ACME_SalineY",75,1,0,false]]]];
+        _patient setVariable ["ACM_circulation_IV_Bags",_bags];
+        private _io=[_patient,"rightarm",false,0];
+        [!(_io call _warm),"fresh or legacy Y set warmed without equipment"] call _check;
+        private _installed=createHashMapFromArray [[_key,true]];
+        _patient setVariable ["ACME_lineWarmers",_installed];
+        [_io call _warm,"fitted device missing"] call _check;
+        [!([_patient,"leftarm",false,0] call _warm),"other IO warmed"] call _check;
+        _installed deleteAt _key;
+        [!(_io call _warm),"saline or blood kept warming after removal"] call _check;
+    """)
 
 
 KIT = '"ACME_IVStartKit_18g"'
 NEEDLE = '"ACME_IV_18g"'
-CONTENTS = '["ACME_IV_18g","ACME_IV_18g","ACME_NARBOA","ACME_AlcoholPrepPad","ACME_Tegaderm","ACME_SalineLock","ACME_SalineFlush_10"]'
+CONTENTS = '["ACME_IV_18g","ACME_IV_18g","ACME_NARBOA","ACME_AlcoholPrepPad","ACME_Tegaderm","ACME_SalineLock","ACME_IVExtension","ACME_SalineFlush_10"]'
 
 
 def kit_runtime(stock):
@@ -120,7 +122,7 @@ def test_sealed_kit_counts_without_materializing_and_opens_once(gauge):
     ''')
 
 
-@pytest.mark.parametrize("class_name", ["ACME_Tegaderm", "ACME_SalineLock", "ACME_SalineFlush_10"])
+@pytest.mark.parametrize("class_name", ["ACME_Tegaderm", "ACME_SalineLock", "ACME_IVExtension", "ACME_SalineFlush_10"])
 def test_loose_supply_goes_first_and_rejected_attempt_returns_to_inventory(class_name):
     execute(kit_runtime(f'[{KIT}]') + f'''
         private _item="{class_name}";
@@ -172,3 +174,28 @@ def test_inventory_and_tray_selection_have_no_unpack_hook():
     assert read('ivMinigameInsertStart').index('treatmentSupplyTake') < read('ivMinigameInsertStart').index('ctrlCreate')
     assert 'ACME_IV_InsFunded' in read('ivMinigameSaveState')
     assert 'ACME_IV_InsFunded' in read('ivMinigameRestoreState')
+
+@pytest.mark.parametrize("fluid", ["Blood", "Plasma"])
+@pytest.mark.parametrize("add_row,remove_row", [("product","saline"), ("saline","product")])
+def test_y_io_warmer_round_trip(fluid, add_row, remove_row):
+    from test_b275_warmer_transactions import setup
+    execute(setup() + f'private _fluid="{fluid}";private _add="{add_row}";private _remove="{remove_row}";' + """
+        private _rows = [[_fluid,400,1,0,false,-1,500,-1,"product"],["ACME_SalineY",75,1,0,false,-1,100,-1,"saline"]];
+        _patient setVariable ["ACM_circulation_IV_Bags",createHashMapFromArray [["leftarm",_rows]]];
+        _patient setVariable ["ACME_yAutoWarmers",createHashMapFromArray [["leftarm#false#0",true]]];
+        missionNamespace setVariable ["ACM_circulation_TransfusionMenu_SelectIV",false];
+        private _io=[_patient,"leftarm",false,0];
+        [!(_io call ACME_fnc_lineWarmer),"free IO warmer"] call _check;
+        ["add",_add] call ACME_fnc_lineWarmerRequest;
+        ["yes",_add] call ACME_fnc_lineWarmerRequest;
+        call _send;call _send;(call _ack) call ACME_fnc_lineWarmerAck;
+        [(_io call ACME_fnc_lineWarmer) && {call _stock==0},"failed to fit exactly one warmer"] call _check;
+        private _ui=[_patient,"leftarm",false,0,_remove,_medic,true] call ACME_fnc_lineWarmerActionState;
+        [(_ui select 0) && {_ui select 1},"remove action hidden on second branch"] call _check;
+        ["remove",_remove] call ACME_fnc_lineWarmerRequest;call _send;call _send;
+        private _returns=call _returnEvents;
+        [count _returns==1,"incorrect number of return receipts"] call _check;
+        (_returns select 0 select 1) call ACME_fnc_lineWarmerReturn;
+        (_returns select 0 select 1) call ACME_fnc_lineWarmerReturn;
+        [!(_io call ACME_fnc_lineWarmer) && {call _stock==1},"warmer not recovered exactly once"] call _check;
+    """)

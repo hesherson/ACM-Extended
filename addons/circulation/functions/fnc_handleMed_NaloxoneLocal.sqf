@@ -23,7 +23,7 @@ private _mitigatedArray = _patient getVariable [QGVAR(MitigatedMedication), []];
 private _naloxoneEffect = 1;
 
 [_patient, "Overdose_Opioid"] call FUNC(removeMedicationAdjustment);
-private _removedAdjustments = [_patient, "Opioid", _naloxoneEffect] call FUNC(removeMedicationAdjustment);
+private _removedAdjustments = [_patient, "Opioid", _naloxoneEffect, true] call FUNC(removeMedicationAdjustment);
 
 {
     _mitigatedArray pushBack _x;

@@ -34,7 +34,7 @@ if (hasInterface) then {
         private _act = [
             "ACME_PickUpHPMK",
             "Pick Up HPMK",
-            "\acm_extended\ui\items\HPMK_ca.paa",
+            "\acm_extended\ui\actions\take_blanket_ca.paa",
             { [_target, _player] call ACME_fnc_hpmkPickUp; },
             { _target getVariable ["ACME_hpmk_dropped", false] }
         ] call ace_interact_menu_fnc_createAction;

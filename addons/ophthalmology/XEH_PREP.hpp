@@ -3,6 +3,7 @@ PREP(clearEyeInjury);
 PREP(effectEyeBlink);
 PREP(effectEyeInjury);
 PREP(effectHurtEye);
+PREP(eyeRotorWash);
 PREP(eyeShieldCondition);
 PREP(fullHealLocal);
 PREP(getEyeProtection);

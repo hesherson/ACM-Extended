@@ -55,6 +55,8 @@ class CfgMagazines {
 
     class ACME_Syringe_10_Epinephrine: ACME_Paracetamol {
         scope = 1;
+        scopeArsenal = 0;
+        ace_arsenal_hide = 1;
         picture = QPATHTOF(ui\syringe_10_ca.paa);
         displayName = __EVAL(call compile SYRINGE_FORMAT_DISPLAY(Epinephrine,10));
         descriptionShort = __EVAL(call compile SYRINGE_FORMAT_DESC(Epinephrine,10));

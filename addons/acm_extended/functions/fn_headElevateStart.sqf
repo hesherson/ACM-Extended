@@ -155,7 +155,9 @@ private _manual = !_hasBag && {!_hasCarrier} && {!_manualCarrierSupport};
 if (_manual && {_auto || {isNull _medic} || {!alive _medic}
     || {_medic getVariable ["ACE_isUnconscious", false]}
     || {([_medic, _patient] call ACME_fnc_patientInteractionDistance) > (missionNamespace getVariable ["ace_medical_gui_maxDistance", 3])
-        && {vehicle _medic != vehicle _patient}}}) exitWith {};
+        && {vehicle _medic != vehicle _patient}}}) exitWith {
+    if (!_auto && {!isNull _medic}) then {["No backpack or carrier to prop them up.", 2, _medic] call ACME_fnc_netNotice;};
+};
 
 // Each placement has a token. Deferred pose work must not affect a later placement.
 private _serial = (missionNamespace getVariable ["ACME_headElev_serial", 0]) + 1;
@@ -209,6 +211,7 @@ if (!_manual && {!_hasBag} && {!_manualCarrierSupport} && {!([_patient] call ACM
 
 if (!_manual && {!_hasBag} && {!_manualCarrierSupport} && {!([_patient] call ACME_fnc_animBlocked)}
     && {!(_patient getVariable ["ACME_headElev_vestRemoved", false])}) exitWith {
+    if (!_auto) then {["No backpack or carrier to prop them up.", 2, _medic] call ACME_fnc_netNotice;};
     _patient setVariable ["ACME_headElevated", false, true];
     _patient setVariable ["ACME_headElev_poseToken", "", true];
 };
@@ -233,6 +236,7 @@ if !(_tiltAccepted isEqualTo true) exitWith {
 };
 
 if (_manual) then {
+    ["No prop. Hold them upright.", 2, _medic] call ACME_fnc_netNotice;
     [_medic, "headElevHoldStart", [_medic, _patient, _bodyPart, _poseToken]] call ACME_fnc_ownerDispatch;
 } else {
     if (!isNull _medic) then {[_medic, _patient] call ACME_fnc_headElevMedicStart;};

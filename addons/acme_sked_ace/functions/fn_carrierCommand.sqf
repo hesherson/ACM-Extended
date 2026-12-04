@@ -12,7 +12,8 @@ if (typeOf _target == "ACME_WheelCase") exitWith {
         [{params ["_case","_open"]; if (!isNull _case) then {_case animateSource [["latches","lid"] select _open,[0,1] select _open]};},[_target,_opening],.8] call CBA_fnc_waitAndExecute;
     };
     if (_action == "frameOut") then {
-        private _pos = _target modelToWorldWorld [0,1.40,0];
+        // (B417: 1.80 m, was 1.40: the spread carrier's handles reached into the case's open lid)
+        private _pos = _target modelToWorldWorld [0,1.80,0];
         ([_pos,(_pos#2)+.25,_target,_actor] call acme_sked_fnc_dragSupport) params ["_ground","_up"];
         _pos set [2,_ground];
         _cart = createVehicle ["ACME_WheeledLitterCarrier",ASLToATL _pos,[],0,"CAN_COLLIDE"];

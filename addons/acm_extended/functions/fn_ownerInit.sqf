@@ -373,7 +373,9 @@ if (isServer) then {
             _entry params ["_patient", "_source", "_at"];
             if (isNull _patient || {!alive _patient} || {
                 CBA_missionTime > _at + 2 && {
-                    !(_patient getVariable ["ACME_nrb_on", false]) || {!(_patient getVariable ["ACME_nrb_hasO2", false])}
+                    !((_entry param [3,false]) && {_patient getVariable ["ACME_nrb_on",false]} && {_patient getVariable ["ACME_nrb_hasO2",false]})
+                    && {!(_patient getVariable ["ACM_breathing_BVM_ConnectedOxygen",false])
+                        || {!([_patient getVariable ["ACM_breathing_BVM_provider",objNull],_patient] call ACM_breathing_fnc_bvmSessionValid)}}
                 }
             }) then {
                 if (!isNull _source) then { deleteVehicle _source; };

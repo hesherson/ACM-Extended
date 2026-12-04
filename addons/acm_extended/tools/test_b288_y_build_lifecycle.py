@@ -78,7 +78,6 @@ def test_pending_build_remains_authoritative_when_diagnostic_clock_advances():
     '_medic setVariable ["ACME_equipmentKitEpoch",1];',
     '_medic setVariable ["ACME_providerLocalityEpoch",1];',
     'ACME_fnc_clinicalEpoch={2};',
-    'uiNamespace setVariable ["ACME_preparedListMode",true];',
     'missionNamespace setVariable ["ACME_piggybackPending",["other intent"]];',
     '_medic setVariable ["ACME_persistenceFrozen",true];',
     'ACME_fnc_controlledProvider={_patient};',
@@ -150,7 +149,6 @@ from test_b287_cooler_y_build import fixture as draw_setup, deliver
     '_medic setVariable ["ACME_equipmentKitEpoch",1];',
     '_medic setVariable ["ACME_providerLocalityEpoch",1];',
     '_clinicalEpoch=2;',
-    'uiNamespace setVariable ["ACME_preparedListMode",true];',
     '_medic setVariable ["ACME_persistenceFrozen",true];',
 ])
 def test_context_canceled_draw_clears_owned_recipe_and_keeps_the_delivered_bag(change):

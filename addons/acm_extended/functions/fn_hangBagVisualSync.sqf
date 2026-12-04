@@ -31,14 +31,14 @@ _medic setVariable ["ACME_hang_RemoteVisual", [_epoch, "hide", [], -1]];
 if (_operation != "show" || {!alive _medic} || {_medic getVariable ["ACE_isUnconscious", false]}
     || {!isNull objectParent _medic} || {_ownerChanged}) exitWith {};
 _data params ["_patient", "_bagModel", "_bagTexture", "_handOffset", "_handSel", "_bagEuler",
-    "_bone", "_lineEnd", "_bagOut", "_ropeClass", "_lineLength", "_segments", "_useRope"];
+    "_bone", "_lineEnd", "_bagOut", "_ropeClass", "_lineLength", "_segments", "_useRope", ["_part",""], ["_line",[]]];
 if (isNull _patient || {_bagModel == ""}) exitWith {};
 private _bag = createSimpleObject [_bagModel, [0,0,0], true];
 if (isNull _bag) exitWith {};
-_bag setObjectTexture [0, _bagTexture];  // (_bagModel is the bag class since B395, so the texture slot is known)
-_bag attachTo [_medic, _handOffset, _handSel, true];
-[_bag, _bagEuler] call BIS_fnc_setObjectRotation;
+if (_bagTexture != "") then {_bag setObjectTexture [0,_bagTexture];};
+[_bag,_medic,_handOffset,_handSel,_bagEuler,_bagModel] call ACME_fnc_hangBagGrip;
 private _anchor = if (_bone == "") then {objNull} else {[_patient, _lineEnd, _bone] call ACME_fnc_ivLineAnchor};
+_bagOut = [_bag,_bagModel,_ropeClass,_patient,_line param [2,""],_part,_line] call ACME_fnc_ivDripChamber;
 private _bagHelper = [_bag, _bagOut] call ACME_fnc_ivLineAnchor;
 if (!isNull _bagHelper) then {
     _bagHelper disableCollisionWith _medic;
@@ -46,7 +46,7 @@ if (!isNull _bagHelper) then {
 };
 private _rope = objNull;
 if (_useRope && {!isNull _anchor} && {!isNull _bagHelper}) then {
-    _rope = [_anchor, [0,0,0], _bagHelper, [0,0,0], _lineLength, _segments, _ropeClass] call ACME_fnc_ivLineCreate;
+    _rope = [_anchor,_bagHelper,_bag,_bagOut,_lineLength,_segments,_ropeClass] call ACME_fnc_ivSetLine;
 };
 private _objects = [_bag, _anchor, _bagHelper, _rope];
 if (!isNull _rope) then {_rope setVariable ["ACME_ivLineBinding", [_objects, 3]];};
@@ -72,8 +72,7 @@ private _pfh = [{
         if ((_placement param [0, -1]) == _epoch && {_placement isNotEqualTo _lastPlacement}) then {
             _placement params ["", "_handOffset", "_bagEuler", "_lineEnd"];
             _objects params ["_bag", "_anchor"];
-            _bag attachTo [_medic, _handOffset, _handSel, true];
-            [_bag, _bagEuler] call BIS_fnc_setObjectRotation;
+            [_bag,_medic,_handOffset,_handSel,_bagEuler] call ACME_fnc_hangBagGrip;
             if (!isNull _anchor) then {_anchor attachTo [_patient, _lineEnd, _bone, true];};
             _args set [7, _placement];
         };

@@ -209,6 +209,7 @@ if (_activeFlag isNotEqualTo _hasFluidBags) then {
 };
 
 if (_hasFluidBags) then {
+    private _dropRates = createHashMap;
     private _IVFlowMultiplier = 1;
     private _IOFlowMultiplier = 1;
 
@@ -247,7 +248,6 @@ if (_hasFluidBags) then {
             // because the hard requirement is that saline holds until flush line.
             private _bpLC = toLower _targetBodyPart;
             private _onYLine = [_unit, _targetBodyPart, _iv, _accessSite] call ACME_fnc_isYLineAccess;
-            if (_onYLine && {_type in ["Blood","FreshBlood"]}) then {[_unit,_targetBodyPart,_iv,_accessSite,true] call ACME_fnc_yAutoWarmer;};
             private _warmedFlag = [_unit, _targetBodyPart, _iv, _accessSite] call ACME_fnc_lineWarmer;
             private _serviceKey = toLowerANSI format ["%1#%2#%3", _targetBodyPart, _iv, _accessSite];
             private _needsPrime = _onYLine && {!((_unit getVariable ["ACME_YLinePrimed", createHashMap]) getOrDefault [_serviceKey, true])};
@@ -418,7 +418,7 @@ if (_hasFluidBags) then {
 
                 // Final perfusion gate after every fixed-rate override, including the blood warmer. No CPR means
                 // no forward circulation in arrest, therefore no bag volume may be consumed or credited.
-                if (!_fluidPerfusionOpen) then {_bagChange = 0;};
+                if (!_fluidPerfusionOpen || {_acmeControlledFlow && {_acmeBagClamp <= 0}}) then {_bagChange = 0;};
 
                 if (_iv && EGVAR(circulation,IVComplications)) then {
                     private _comp = (GET_IV_COMPLICATIONS_FLOW_X(_unit,_partIndex,_accessSite)) max 0 min 2;
@@ -443,6 +443,11 @@ if (_hasFluidBags) then {
                     _bagChange = _bagChange min _donorAvailableMl;
                 };
 
+                // Chamber cadence follows volume leaving this specific container, including infiltration.
+                if (_type != "FBTK" && {_bagChange > 0} && {_deltaT > 0} && {_bagVolumeRemaining - _bagChange >= 0.01}) then {
+                    private _factor = if (_acmeEI >= 0) then {(_acmeEntries select _acmeEI) param [20,20]} else {missionNamespace getVariable ["ACME_infusion_defaultDropSet",20]};
+                    _dropRates set [_bagUid,round (1000 * _bagChange * (_factor max 1) / _deltaT) / 1000];
+                };
                 private _admitted = _bagChange * _fluidPassRatio;
                 // One downstream device warms whichever connected fluid actually entered circulation.
                 // Held primary/reserve bags add no heat, and an infusion carrier is warmed only once.
@@ -663,6 +668,11 @@ if (_hasFluidBags) then {
         };
         _unit setVariable [QEGVAR(circulation,IV_Bags_FreshBloodEffect), _freshBloodEffectiveness, _syncValues];
     };
+    if (_dropRates isNotEqualTo (_unit getVariable ["ACME_ivDropRates",createHashMap])) then {
+        _unit setVariable ["ACME_ivDropRates",_dropRates,true];
+    };
+} else {
+    if (!isNil {_unit getVariable "ACME_ivDropRates"}) then {_unit setVariable ["ACME_ivDropRates",nil,true];};
 };
 
 // the blood warmer. fold the accumulated warmth of the tick into the hypothermia temp of the patient, capped at

@@ -6,14 +6,24 @@
 params ["_unit", ["_tell", true]];
 private _state = _unit getVariable ["acme_drag_state", []];
 _unit setVariable ["acme_drag_state", nil];
+private _drop = [];
 private _released = objNull;
 if (_state isNotEqualTo []) then {
     _state params ["_target", "_body", "_pfh", "_key", ["_carrier", objNull], ["_geometry", []], ["_motion",[]]];
     _released = _target;
+    if (!isNull _body && {getNumber (configOf _body >> "acmeDragStrap") > 0}
+        && {attachedTo _body isEqualTo _carrier} && {!isNull _carrier}) then {
+        private _grip = _body getVariable ["acme_sked_towHandle",objNull];
+        _drop = if (isNull _grip) then {[_unit] call acme_sked_fnc_dragHand} else {[getPosWorldVisual _grip,vectorDirVisual _grip]};
+        private _motionSample = _body getVariable ["acme_sked_towMotion",[]];
+        private _velocity = velocity _unit;
+        if (_motionSample isNotEqualTo [] && {_motionSample select 0 == _carrier} && {time-(_motionSample select 1) < 0.15}) then {
+            _velocity = _motionSample select 2;
+        };
+        _drop append [_velocity,serverTime];
+    };
     [_unit] call acme_sked_fnc_carryBandEnd;
     [_unit, "acme_drag", true] call acme_sked_fnc_dragPace;
-    // the strap of a SKED (fn_dragStrapAim.sqf) is laid flat again
-    if (!isNull _body && {getNumber (configOf _body >> "acmeDragStrap") > 0}) then {_body animateSource ["tow_in_hand",0,true];};
     if (toLowerANSI gestureState _unit in ["acme_collargrip","acme_dragriflegrip"]) then {["acme_drag_grip", [_unit,false]] call CBA_fnc_globalEvent;};
     [_pfh] call CBA_fnc_removePerFrameHandler;
     if (_key >= 0) then {[_key, "keydown"] call CBA_fnc_removeKeyHandler;};
@@ -63,7 +73,7 @@ if (_state isNotEqualTo []) then {
             private _back = ["AmovPpneMstpSnonWnonDnon", "unconscious"] select (_body getVariable ["ACE_isUnconscious", false]);
             if (_body getVariable ["ACM_core_Lying_State",false] && {!(_body getVariable ["ACE_isUnconscious",false])}) then {_back = "ACM_LyingState";};
             if ((_body getVariable ["ACME_hpmk_state", ""]) in ["wrapped", "exposed"]) then {_back = "ACME_Litter_Side";};
-            [_body, _back, 2] call ace_common_fnc_doAnimation;
+            ["ACME_poseMove", [_body, _back, 0]] call CBA_fnc_globalEvent;
         };
         if (_body isNotEqualTo _target) then {
             // a dead body was dragged as ACE's clone of it: the body is put where the clone lies
@@ -74,4 +84,4 @@ if (_state isNotEqualTo []) then {
     if (!isNull _carrier) then {deleteVehicle _carrier;};
     if (!isNull _target) then {["acme_drag_stopped", [_unit, _target]] call CBA_fnc_localEvent;};
 };
-if (_tell) then {[_unit,"dragEnd",_released] call acme_sked_fnc_request;};
+if (_tell) then {[_unit,"dragEnd",_released,objNull,objNull,_drop] call acme_sked_fnc_request;};

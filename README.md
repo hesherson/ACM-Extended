@@ -1,42 +1,24 @@
-# ACM-Extended
-A massive overhaul to ACM.
+# ACM Extended (ACM:E)
 
-## Branches and release builds
+ACM Extended is an Arma 3 medical mod built on Blue’s Advanced Combat Medicine (ACM). ACM expands ACE Medical with airway management, breathing, circulation and casualty evacuation. ACM:E gives medics more to do at each stage of care, from drawing up a dose to keeping an IV running during a litter carry.
 
-- `main` is the public 1.2.2 release source. The experimental drag handle has been removed; standard ACE dragging and carrying remain available.
-- `dev` retains the experimental drag handle for `hemtt dev` or `hemtt launch` testing. Its build/release packages exclude the handle too.
+**Requirements** · CBA_A3 and ACE3. ACM:E includes the ACM base. [Original ACM project](https://github.com/BlueTheKing/ACM)
 
-Run these commands in PowerShell from your repository folder:
+[Main Workshop download](https://steamcommunity.com/sharedfiles/filedetails/?id=3749759934) · [Dev Workshop download](https://steamcommunity.com/sharedfiles/filedetails/?id=3800798331)
 
-```powershell
-git switch main
-if ($LASTEXITCODE -ne 0) { throw 'Could not switch to main.' }
-git pull --ff-only origin main
-if ($LASTEXITCODE -ne 0) { throw 'Pull failed.' }
-hemtt release
-if ($LASTEXITCODE -ne 0) { throw 'HEMTT release failed.' }
-```
+## What ACM:E adds to ACM
 
-## Release builds and experimental actions
+* **CPR and breathing.** One medic can give compressions while a teammate delivers each rescue breath by hand, with a watch visible for timing. Airway devices show on the casualty, and D and M9 oxygen cylinders supply masks and breathing equipment.
+* **IVs and blood.** Medics can start and dress a line, build Y-tubing with a saline flush, and hold a bag overhead or hang it from a pole. A blood bag pulled from the line keeps the patient’s name, blood type and remaining volume for reuse on that casualty.
+* **Medication and clotting.** The Narc Box supports measured doses, slow IV pushes and infusions. Blood flow affects how medication reaches the patient. During cardiac arrest, compressions gradually circulate a new dose. TXA that has already reached a wound continues to act when compressions stop.
+* **Monitoring and assessment.** The Tempus Pro monitor, Tempus LS defibrillator and stethoscope give medics several ways to assess a casualty. Breath sounds vary across the chest, and casualty cards track findings such as burns, infection and eye injuries.
+* **Casualty transport.** The SKED and Talon II pack down into inventory items. A medic can drag a casualty in a SKED, two teammates can carry opposite ends of a Talon, and a raised CPR pose lets a medic work on a casualty who is still on the litter.
+* **Training and persistent missions.** The Testing Zone lets instructors spawn casualties, watch their vitals change and review the treatment timeline afterward. Mission persistence can carry patient records and equipment state across sessions.
 
-`hemtt release` and `hemtt build` exclude Attach Drag Handle and Release Drag Handle, including when run from `dev`. The build hook removes the patient interactions, self interaction, medical menu rows and startup call before packaging. A release build fails if one of those entry points escapes filtering.
+## Current version
 
-The experimental implementation remains on `dev`. Use `hemtt dev` or `hemtt launch` on that branch to test it. Standard ACE dragging and carrying remain available in release builds.
+**Development build** · v1.3.3 (B416)
 
-After rebuilding, replace the installed mod with the new release output and restart Arma. An existing installed 1.2.2 package is not changed by pulling source files.
+**Steam Workshop release** · v1.3.2 (B415) on both main and dev.
 
-## Patch notes
-
-- [Cumulative 1.2.2 patch notes](CHANGELOG.md)
-- [Discord posts and detailed patch records](docs/patch-notes/README.md)
-
-## UI development
-
-- [B294 React cards in the existing menu](docs/audits/B294-react-in-place.md): replaces the unnecessary B293 overview with an in-place fluid-card renderer; deployment and native acceptance.
-- [Shared React UI architecture for ACME, BATDOK and Tempus Pro](docs/design/react-medical-ui-architecture.md): device/source associations, waveform rendering and native action boundaries. Device interfaces remain future work.
-
-B296 restores the B294 UI surfaces, removes B295 glass/scene blur and ACE menu styling, and makes ACME action highlights steady. Existing in-place React transfusion cards remain experimental and off by default. See [recovery validation](docs/audits/B296-ui-recovery.md).
-
-[B297 transfusion stability and access markers](docs/audits/B297-transfusion-stability.md): stable browser geometry, native card sizing, first-paint handoff, icon contours and extended flag leaders.
-
-[B298 ACME Dusk material](docs/audits/B298-dusk-acme-material.md): scoped Hallmark tokens and smoked React card surfaces, with explicit browser/world blur limits.
+For the latest published changes, see the [main Workshop changelog](https://steamcommunity.com/sharedfiles/filedetails/changelog/3749759934) or the [dev Workshop changelog](https://steamcommunity.com/sharedfiles/filedetails/changelog/3800798331).

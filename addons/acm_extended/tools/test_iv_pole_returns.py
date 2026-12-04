@@ -39,7 +39,7 @@ def test_full_container_placement_and_repeated_delivery():
 def test_patient_owner_cuts_and_restores_exact_set_once():
     cut = adapt(source("ivStandTakeLocal"))
     cut = (cut.replace("alive _actor", "true")
-           .replace("_actor distance _stand", "_distance").replace("_patient distance _stand", "_distance")
+           .replace("[_actor,_stand] call ACME_fnc_ivStandInReach", "(_distance <= 3)").replace("_patient distance _stand", "_distance")
            .replace("[uniformContainer _actor,vestContainer _actor,backpackContainer _actor]", "_worn"))
     restore = adapt(source("ivStandRestore")).replace("_map getOrDefault [_part,[]]", "if (_part in _map) then {_map get _part} else {[]}")
     execute("private _cut={" + cut + "};private _restore={" + restore + "};"
@@ -91,7 +91,7 @@ def test_patient_owner_cuts_and_restores_exact_set_once():
 def test_staged_source_and_selection_bindings():
     server = source("ivStandServer").split('case "unstage":', 1)[1].split('case "watch":', 1)[0]
     assert server.index("_expected !=") < server.index("call ACME_fnc_ivStandPlace") < server.index("_cargo deleteAt _i")
-    assert "_stand distance _medic > 3" in server
+    assert "!([_medic,_stand] call ACME_fnc_ivStandInReach)" in server
     assert "GroundWeaponHolder" not in source("ivStandGive") + source("ivStandPlace")
     assert "ACME_fnc_inventoryLedgerMarkIncoming" not in source("ivStandGive")
     assert "ACME_fnc_ivStandRows" in source("hangPreparedSet")
@@ -100,11 +100,15 @@ def test_staged_source_and_selection_bindings():
 
 def test_nearby_rows_keep_hook_identity_and_skip_duplicates():
     rows = (adapt(source("ivStandRows"))
-            .replace('nearestObjects [_actor,["Land_IntravenStand_01_base_F"],3]', '(call _discover)')
-            .replace('_actor distance _stand', '1').replace('_stand distance _target', '_distance').replace('netId _target', '"casualty"')
+            .replace('nearestObjects [_actor,["Land_IntravenStand_01_base_F","ACME_IVCarabiner"],9]', '(call _discover)')
+            .replace('[_actor,_stand] call ACME_fnc_ivStandInReach', 'true').replace('_stand distance _target', '_distance').replace('netId _target', '"casualty"')
             .replace('name _patient', '"Patient"'))
     # Empty hooks use the same objNull identity as engine objects.
     execute("private _rows={" + rows + "};ACME_fnc_ivRunningBag={" + adapt(read("ivRunningBag")) + "};" + '''
+        ACM_circulation_fnc_formatFluidBagName={"ACE_bloodIV"};
+        ACME_fnc_ivPreparedContents={[[ "fluid",500,"fixture/bag.paa" ]]};
+        ACME_fnc_ivCompanionBag={[]};
+        ACME_fnc_ivCordReach={false};  // B417: this stand is a pole, not a 550 cord
         private _stand=parsingNamespace;private _target=_patient;
         private _scans=0;private _discover={_scans=_scans+1;[_stand,_stand]};
         _stand setVariable ["ACME_ivStand_slots",[_patient,objNull]];
@@ -118,6 +122,7 @@ def test_nearby_rows_keep_hook_identity_and_skip_duplicates():
         [_scans==1,"paint rescanned nearby objects"] call _check;
         private _found=call _list;
         [_scans==2,"action reused display discovery cache"] call _check;
+        [(_found apply {_x select 8}) isEqualTo [["fixture/bag.paa"],["fixture/bag.paa"]],"both row kinds retain their item artwork"] call _check;
         _nowTime=_nowTime+0.6;call _paint;
         [_scans==3,"discovery cache did not expire"] call _check;
         [count _found==2 && {(_found select 0 select 0)=="pole:active:run:1"}
@@ -138,7 +143,7 @@ def test_delayed_connection_checks_actor_display_patient_and_site():
     callback = give.split("}, {", 1)[1].split("}, [_actor,_setId", 1)[0]
     callback = adapt(callback.replace("findDisplay 86000", "_openDisplay")
                      .replace("local _actor", "true")
-                     .replace("_actor distance _stand", "_distance")
+                     .replace("[_actor,_stand] call ACME_fnc_ivStandInReach", "(_distance <= 3)")
                      .replace("_patient distance _stand", "_distance"))
     execute("private _finish={" + callback + "};" + '''
         private _openDisplay=parsingNamespace;private _controlled=_medic;private _hangs=[];
@@ -166,7 +171,7 @@ def test_delayed_connection_checks_actor_display_patient_and_site():
 def test_server_rejects_stale_unstage_and_replay_after_hook_reuse():
     server = source("ivStandServer")
     unstage = server.split('case "unstage": {', 1)[1].split('    };\n    case "watch":', 1)[0]
-    unstage = adapt(unstage.replace("_stand distance _medic", "_distance").replace("_stand distance _patient", "1")
+    unstage = adapt(unstage.replace("[_medic,_stand] call ACME_fnc_ivStandInReach", "(_distance <= 3)").replace("_stand distance _patient", "1")
                     .replace("netId _stand", '"stand"').replace("magazinesAmmoCargo _holder", "_contents")
                     .replace("clearMagazineCargoGlobal _holder", "_contents=[]")
                     .replace("_holder addMagazineAmmoCargo [_x select 0, 1, _x select 1]", "_contents pushBack _x"))

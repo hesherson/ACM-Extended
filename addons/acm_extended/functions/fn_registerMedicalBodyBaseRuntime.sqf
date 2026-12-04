@@ -5,11 +5,6 @@
  * sequencing and CBA registration order are preserved.
  */
 
-// HPMK unwrapped cutout overlay. it registers first so it is the lowest runtime control, and with the
-// transparent body cut-out it reads as sitting behind the body. it must come before the NRB, junctional and
-// wrapped handlers below.
-["ace_medical_gui_updateBodyImage", {_this call ACME_fnc_updateHpmkUnwrapped}] call CBA_fnc_addEventHandler;
-
 // body-image overlay. this shows the blue NRB mask icon on the medical body while the mask is on.
 // do not add a control to ACM's body-image group through config. re-opening ace_medical_gui_BodyImage or its
 // controls drops the inherited background-derived silhouette and blanks the whole body image. instead this

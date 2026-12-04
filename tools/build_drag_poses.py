@@ -77,6 +77,43 @@ def write_webbing(path):
     write(path, [model.level(1.0, RES_PROPS)])
 
 
+def close_drag_hand(pose, closure):
+    """Roll the four fingers around the sleeve, then lay the thumb over them."""
+    hand = "lefthand"
+    def joint(name):
+        return L.joint(pose, hand+name)
+    forward = L.unit(joint("middle1")-joint(""))
+    across = L.unit(joint("pinky1")-joint("index1"))
+    palm = -L.unit(np.cross(forward,across))
+    across = L.unit(np.cross(forward,palm))
+    # The fingertip keeps rotating in the same direction after the middle
+    # phalanx passes perpendicular. This brings the pads back to the palm.
+    for finger,bends in (("index",(78,92,52)),("middle",(82,95,54)),
+                         ("ring",(84,95,56)),("pinky",(86,94,57))):
+        along = L.unit(joint(finger+"2")-joint(finger+"1"))
+        hinge = L.unit(np.cross(along,palm))
+        for i,bend in enumerate(bends,1):
+            bone = finger+str(i)
+            L.swing(pose,hand+bone,joint(bone),L.spin(hinge,math.radians(bend*closure)))
+    # Reach across the folded index finger with the thumb pad. Its middle
+    # joint stays outboard, leaving the web space around the grip unobstructed.
+    if closure == 0:
+        return
+    root = joint("thumb1")
+    ip = joint("thumb3")
+    length = sum(np.linalg.norm(L.PIV[hand+"thumb"+str(i+1)]-L.PIV[hand+"thumb"+str(i)]) for i in (1,2))
+    goal = joint("index3") + across*.010 + palm*.014
+    goal = root + L.unit(goal-root)*min(np.linalg.norm(goal-root),length*.91)
+    open_hint = L.unit(joint("thumb2")-root)
+    hint = open_hint*(1-closure) + (-across+palm*.45)*closure
+    L.limb(pose,hand+"thumb1",hand+"thumb2",hand+"thumb3",ip+(goal-ip)*closure,hint)
+    # The thumbnail faces out and the distal pad lies over the first two
+    # fingers. Keep the original thumb orientation at the open endpoint.
+    direction = pose[hand+"thumb3"][:3,:3] @ L.unit(L.PIV[hand+"thumb3"]-L.PIV[hand+"thumb2"])
+    target = L.unit(joint("middle3")+palm*.010-joint("thumb3"))
+    L.swing(pose,hand+"thumb3",joint("thumb3"),L.turn(direction,L.unit(direction*(1-closure)+target*closure)))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--output", type=Path, default=L.OUTPUT)
@@ -97,12 +134,24 @@ def main():
     from build_bvm_poses import mirror
     arm_names, frames = L.read_rtm(L.ROOT / "addons/acm_extended/animations/acme_hangbag_arm_hold.rtm")
     arm = mirror({b.lower(): frames[0, i] for i, b in enumerate(arm_names)})
-    shoulder = L.joint(arm, "leftarm")
-    wrist = shoulder + np.array([0.05, 0.22, -0.58])
-    L.limb(arm, "leftarm", "leftforearm", "lefthand", wrist, np.array([0.9, 0.4, 0]))
-    L.relax_hand(arm, "left", np.array([0, 0, 1.0]), 38, 8, 2.2, np.array([0, 1.0, 0]))
-    L.write_rtm(args.output / "acme_drag_grip.rtm", arm_names,
-                np.array([[arm[b.lower()] for b in arm_names]] * 2))
+    # Start the pulling arm in its neutral pose relative to the chest. The
+    # source gesture carries an IV bag and has its own shoulder and wrist roll.
+    for bone in L.tree("leftshoulder"):
+        arm[bone] = arm["spine3"].copy()
+    chest_axes = arm["spine3"][:3, :3]
+    frames = []
+    for t in np.linspace(0, 1, 13):
+        pose = {b: m.copy() for b, m in arm.items()}
+        ease = t*t*(3-2*t)
+        shoulder = L.joint(pose, "leftarm")
+        # Keep a slight bend under load and let the elbow soften on release.
+        wrist = shoulder + chest_axes @ [0.065, 0.15 - 0.04*ease, -0.53 + 0.014*ease]
+        L.limb(pose, "leftarm", "leftforearm", "lefthand", wrist, chest_axes @ [0.2, 1.0, 0])
+        # The palm follows the forearm. Only the digits turn around the grip.
+        close_drag_hand(pose, 1-ease)
+        frames.append([pose[b.lower()] for b in arm_names])
+    L.write_rtm(args.output / "acme_drag_grip.rtm", arm_names, np.array([frames[0]] * 2))
+    L.write_rtm(args.output / "acme_drag_hand_open.rtm", arm_names, np.array(frames))
 
 
 if __name__ == "__main__":

@@ -78,6 +78,7 @@ private _releaseAnims = [
     "ainjppnemstpsnonwrfldnon",
     "acm_lyingstate",
     "acme_litter_side",
+    "acme_litter_side_sked",
     "unconscious",
     "deadstate",
     toLower (missionNamespace getVariable ["ACME_obtunded_fixedAnim", "ACME_ObtundedBack"]),

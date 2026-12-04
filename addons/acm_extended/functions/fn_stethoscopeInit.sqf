@@ -62,7 +62,7 @@ _display displayAddEventHandler ["MouseButtonUp",_up];
     _x ctrlAddEventHandler ["MouseButtonUp",_up];
 } forEach ((allControls _display) select {!(ctrlIDC _x in [81002,81006])});
 
-// Non-spatial UI voices bypass speech/radio and environmental mixers without changing any global volume.
+// Each diagnostic voice uses overlapping non-spatial Effects clips for smooth local gain changes.
 private _channels = [];
 // Right/left breath, heart A, right/left basal crackles, then heart B/C/D.
 for "_i" from 0 to 7 do {

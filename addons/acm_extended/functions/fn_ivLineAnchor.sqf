@@ -6,6 +6,11 @@ private _anchor = _class createVehicleLocal [0, 0, 0];
 if (!isNull _anchor) then {
     _anchor allowDamage false;
     _anchor hideObject true;
+    // B417: put it by its parent before it is attached (as fn_megacodeCableBuild.sqf does with its helpers).
+    // In the frame it is made, an attached helper can still be where it was made, at the map's corner, and
+    // the rope and the tube that are made in that same frame started from there.
+    private _spot = if (_bone == "") then {_offset} else {(_parent selectionPosition _bone) vectorAdd _offset};
+    _anchor setPosWorld (_parent modelToWorldVisualWorld _spot);
     if (_bone == "") then {
         _anchor attachTo [_parent, _offset];
     } else {

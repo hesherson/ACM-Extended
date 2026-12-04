@@ -313,8 +313,9 @@ if (!isNull _ctrlRightList) then {
 // rows. it is re-asserted every pass, so it holds through ACM's event-driven rebuilds.
 private _preparedMode = uiNamespace getVariable ["ACME_preparedListMode", false];
 private _targetPatient = missionNamespace getVariable ["ACM_circulation_TransfusionMenu_Target", objNull];
-private _poleRows = if (_selectingPiggyback || {isNull _targetPatient}) then {[]} else {[ACE_player,_targetPatient,_display] call ACME_fnc_ivStandRows};
-private _returnedBlood = if (_selectingPiggyback) then {[]} else {
+private _cordPrep = _display getVariable ["ACME_cordPrep",false];
+private _poleRows = if (_cordPrep || {_selectingPiggyback} || {isNull _targetPatient}) then {[]} else {[ACE_player,_targetPatient,_display] call ACME_fnc_ivStandRows};
+private _returnedBlood = if (_cordPrep || {_selectingPiggyback}) then {[]} else {
     (ACE_player getVariable ["ACME_usedBags",[]]) select {(_x param [1,""]) in ["Blood","FreshBlood"] && {(_x param [2,0]) > 0}}
 };
 private _preparedSetCountB50 = {(_x param [8, ""]) != "propofol"} count (ACE_player getVariable ["ACME_preparedIVSets", []]);
@@ -366,7 +367,7 @@ private _selCls0 = if (_selRow0 >= 0) then { ((_ctrlRightList lbData _selRow0) s
 // y-set building. it is a single collection bag handled natively. exclude it, so the "Spike Y tubing" button
 // never shows for it.
 private _selIsBlood0 = ((_selCls0 find "FieldBloodTransfusionKit") < 0) && {((toLowerANSI _selCls0) find "blood") >= 0};
-private _showY0 = (!_preparedMode) && {_selIsBlood0 || {(missionNamespace getVariable ["ACME_yPending", ""]) != ""} || {_yBusyUi}};
+private _showY0 = !_preparedMode && {!_selectingPiggyback} && {_selIsBlood0 || {(missionNamespace getVariable ["ACME_yPending", ""]) != ""} || {_yBusyUi}};
 _display setVariable ["ACME_txShowY",_showY0];
 private _ctrlSpikeBtn = _display displayCtrl 86141;
 private _ctrlYBtn = _display displayCtrl 86142;
@@ -915,7 +916,8 @@ if (!isNull _ctrlSpike) then {
         // prepared iv sets mode. the spike button hangs the selected stored set. it is enabled only when a real set row,
         // with non-empty lbdata, is selected in the overlay list.
         private _setSel = if (!isNull _ctrlSetsList) then { lbCurSel _ctrlSetsList } else { -1 };
-        private _setOk = _selectedAccessValid && {(_setSel >= 0)} && {!isNull _ctrlSetsList} && {(_ctrlSetsList lbData _setSel) != ""};
+        private _destinationReady = if (_cordPrep) then {!isNull ([_targetPatient,ACE_player,if (_setSel < 0) then {""} else {_ctrlSetsList lbData _setSel}] call ACME_ivRigFreeClip)} else {_selectedAccessValid};
+        private _setOk = _destinationReady && {(_setSel >= 0)} && {!isNull _ctrlSetsList} && {(_ctrlSetsList lbData _setSel) != ""};
         if (_setOk && {(_ctrlSetsList lbData _setSel) find "returned:" == 0}) then {
             private _id = (_ctrlSetsList lbData _setSel) select [9];
             private _index = _returnedBlood findIf {(_x select 0) == _id};
@@ -926,7 +928,7 @@ if (!isNull _ctrlSpike) then {
         };
         private _take = _setSel >= 0 && {((_ctrlSetsList lbData _setSel) find "pole:active:") == 0};
         if (_take) then {_setOk = true;};
-        _ctrlSpike ctrlSetText (if (_take) then {"Take down set"} else {["Hang Set","Add to Piggyback"] select _selectingPiggyback});
+        _ctrlSpike ctrlSetText (if (_cordPrep) then {"Stage on cord"} else {if (_take) then {"Take down set"} else {["Hang Set","Add to Piggyback"] select _selectingPiggyback}});
         [_ctrlSpike,"enable",_setOk] call ACME_fnc_transfusionUiSet;
     } else {
         // loose-bag mode. by default the spike button spikes the selected bag and stages it into the prepared iv sets.
@@ -1004,6 +1006,7 @@ if (!isNull _ctrlSpike) then {
                 && {!_needsBranchLine || {([ACE_player,_targetPatient,"ACME_IVLine"] call ACME_fnc_treatmentSupplyCount) > 0}};
             _ctrlSpike ctrlSetTooltip "Connect this fluid as the secondary. An unopened or bag-only fluid uses one IV line. Medication is optional.";
         };
+        if (_cordPrep && {_selIsFBTK}) then {_txt = "Requires patient"; _en = false;};
         _ctrlSpike ctrlSetText _txt;
         [_ctrlSpike,"enable",_en] call ACME_fnc_transfusionUiSet;
     };
@@ -1226,7 +1229,8 @@ if (!isNull _ctrlSetsList) then {
             private _label = _x param [6,""];
             if ([_x,"prepared","expired"] call ACME_fnc_bloodUseRow) then {_label=_label+" [SPOILED]";};
             if (_selectingPiggyback) then {_label = _label + " [PiB]";};
-            _shown pushBack [_x param [0,""],_label];
+            private _pics = ([_x] call ACME_fnc_ivPreparedContents) apply {_x select 2};
+            _shown pushBack [_x param [0,""],_label,false,_pics param [0,""],_pics param [1,""]];
         };
     } forEach _sets;
     {
@@ -1241,7 +1245,10 @@ if (!isNull _ctrlSetsList) then {
         if (_picture == "") then {_picture = getText (configFile >> "CfgWeapons" >> "ACE_bloodIV" >> "picture");};
         _shown pushBack ["returned:" + _id,_label,false,_picture];
     } forEach _returnedBlood;
-    {_shown pushBack [_x select 0,_x select 1,true];} forEach _poleRows;
+    {
+        private _pics = _x param [8,[]];
+        _shown pushBack [_x select 0,_x select 1,true,_pics param [0,""],_pics param [1,""]];
+    } forEach _poleRows;
     private _wantSig = str _shown;
     // rebuild on a signature change, or when the displayed row count does not match what should show. the row-count
     // fallback, the same guard the cooler and used-bag rows use, catches the intermittent case where sets do not
@@ -1258,11 +1265,12 @@ if (!isNull _ctrlSetsList) then {
             _ctrlSetsList lbSetColor [_i, [0.8, 0.8, 0.8, 0.6]];
         } else {
             {
-                _x params ["_sid", "_slabel", ["_pole",false], ["_picture",""]];
+                _x params ["_sid", "_slabel", ["_pole",false], ["_picture",""], ["_secondPicture",""]];
                 private _i = _ctrlSetsList lbAdd _slabel;
                 _ctrlSetsList lbSetData [_i, _sid];
                 _ctrlSetsList lbSetTooltip [_i, _slabel];
                 if (_picture != "") then {_ctrlSetsList lbSetPicture [_i,_picture];};
+                if (_secondPicture != "") then {_ctrlSetsList lbSetPictureRight [_i,_secondPicture];};
                 if ((_slabel find "[Cooled]") >= 0) then { _ctrlSetsList lbSetColor [_i, [0.45, 0.72, 1, 1]]; };
                 if (_selectingPiggyback) then {_ctrlSetsList lbSetColor [_i,[0.79,0.73,0.89,1]];};
                 if (_pole) then {_ctrlSetsList lbSetColor [_i,[0.38,0.91,0.64,1]];};

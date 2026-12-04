@@ -128,6 +128,6 @@ def test_the_cylinder_beside_the_casualty_is_the_one_in_use():
     model_cfg = (ROOT / "addons/acm_extended/models/model.cfg").read_text(encoding="utf-8")
     assert "class acme_o2_dcyl: Default {};" in model_cfg and "class acme_o2_m9: Default {};" in model_cfg
     tick = (ROOT / "addons/acm_extended/functions/fn_bvmVisualTick.sqf").read_text(encoding="utf-8")
-    assert '(["ACME_O2_DCyl_Visual", "ACME_O2_M9_Visual"] select (([_medic] call ACME_fnc_oxygenTankCarried) == "M9")) createVehicleLocal [0, 0, 0];' in tick
+    assert '(["ACME_O2_DCyl_Visual", "ACME_O2_M9_Visual"] select (([_donor] call ACME_fnc_oxygenTankCarried) == "M9")) createVehicleLocal [0, 0, 0];' in tick
     # ... and is changed when he goes on to his other tank
     assert 'if (_tank != "" && {(typeOf _cylNow) != (["ACME_O2_DCyl_Visual", "ACME_O2_M9_Visual"] select (_tank == "M9"))}) then {' in tick

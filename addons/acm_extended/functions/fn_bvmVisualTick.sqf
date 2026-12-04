@@ -14,8 +14,7 @@ ACME_bvmVisuals = _store;
 
 private _clearTube = {
     params ["_entry"];
-    {deleteVehicle _x} forEach (_entry select 4);
-    _entry set [4, []];
+    _entry set [4, [_entry select 4] call ACME_fnc_bvmTubeDraw];
     _entry set [6, []];
 };
 private _clear = {
@@ -107,23 +106,11 @@ if (diag_tickTime >= (missionNamespace getVariable ["ACME_bvmVisScanAt", 0])) th
                     _entry = [_unit, _mask, _bag, objNull, [], false, [], _airway, [], diag_tickTime + 0.25, 1, _frame];
                     _store set [_key, _entry];
                 };
-                // Hold only the awake casualty's head and neck while the medic has the mask or tube.
-                // The hold owns the head for this session and is released when bagging pauses or ends.
-                private _gesture = toLowerANSI gestureState _unit;
-                private _seal = !_resting && {!(_vis param [4, false])} && {alive _unit}
-                    && {!(_unit getVariable ["ACE_isUnconscious", false])}
-                    && {lifeState _unit != "INCAPACITATED"};
-                _unit setVariable ["ACME_bvmFaceSeal", _seal];
-                private _secured = !isNull (_unit getVariable ["acme_sked_litter",objNull]);
-                private _hold = ["ACME_BvmPatientSeal","ACME_BvmLitterSeal"] select _secured;
-                if (_seal && {_gesture != toLowerANSI _hold}) then {
-                    _unit switchGesture [_hold, 0, 0.1, false];
-                };
-                if (!_seal && {_gesture in ["acme_bvmpatientseal","acme_bvmlitterseal"]}) then {
-                    _unit switchGesture ["GestureEmpty", 0, 0.1, false];
-                };
                 // oxygen: the cylinder beside the head and the tubing
                 private _oxygen = _vis param [3, false];
+                private _donor = if (_unit getVariable ["ACME_nrb_on",false] && {_unit getVariable ["ACME_nrb_hasO2",false]}) then {
+                    _unit getVariable ["ACME_nrb_oxygenSource",_medic]
+                } else {_medic};
                 if (_oxygen && {isNull (_entry select 3)}) then {
                     private _head = _unit modelToWorldVisualWorld (_unit selectionPosition "head");
                     private _pelvis = _unit modelToWorldVisualWorld (_unit selectionPosition "pelvis");
@@ -141,7 +128,7 @@ if (diag_tickTime >= (missionNamespace getVariable ["ACME_bvmVisScanAt", 0])) th
                     if (_hits isNotEqualTo []) then {_at = (_hits select 0) select 0;} else {_at set [2, getTerrainHeightASL _at];};
                     // the cylinder he is drawing from: the M9 or the D (ACME_fnc_oxygenTankCarried; a D when the
                     // oxygen is not from a tank he carries)
-                    private _cyl = (["ACME_O2_DCyl_Visual", "ACME_O2_M9_Visual"] select (([_medic] call ACME_fnc_oxygenTankCarried) == "M9")) createVehicleLocal [0, 0, 0];
+                    private _cyl = (["ACME_O2_DCyl_Visual", "ACME_O2_M9_Visual"] select (([_donor] call ACME_fnc_oxygenTankCarried) == "M9")) createVehicleLocal [0, 0, 0];
                     _cyl setVariable ["ACME_o2CheckAt", diag_tickTime + 2];
                     _cyl setPosASL _at;
                     _cyl setVectorDirAndUp [_h, surfaceNormal _at];
@@ -153,7 +140,7 @@ if (diag_tickTime >= (missionNamespace getVariable ["ACME_bvmVisScanAt", 0])) th
                 if (_oxygen && {!isNull (_entry select 3)} && {diag_tickTime >= ((_entry select 3) getVariable ["ACME_o2CheckAt", 0])}) then {
                     private _cylNow = _entry select 3;
                     _cylNow setVariable ["ACME_o2CheckAt", diag_tickTime + 2];
-                    private _tank = [_medic] call ACME_fnc_oxygenTankCarried;
+                    private _tank = [_donor] call ACME_fnc_oxygenTankCarried;
                     if (_tank != "" && {(typeOf _cylNow) != (["ACME_O2_DCyl_Visual", "ACME_O2_M9_Visual"] select (_tank == "M9"))}) then {
                         [_entry] call _clearTube;
                         deleteVehicle _cylNow;
@@ -167,16 +154,18 @@ if (diag_tickTime >= (missionNamespace getVariable ["ACME_bvmVisScanAt", 0])) th
                 };
                 _entry set [5, _oxygen];
                 if (_oxygen && {!isNull (_entry select 2)} && {!isNull (_entry select 3)}) then {
-                    // the tubing, hanging from the regulator's barb onto the ground and up to the bag's inlet
-                    // (ACME_fnc_bvmTubeDraw), drawn again only when an end has moved
                     private _cyl = _entry select 3;
-                    private _bag = _entry select 2;
-                    private _from = _cyl modelToWorldVisualWorld (_cyl selectionPosition ["o2_barb", "Memory"]);
-                    private _to = _bag modelToWorldVisualWorld (_bag selectionPosition ["o2_inlet", "Memory"]);
-                    private _ends = _entry select 6;
-                    if (_ends isEqualTo [] || {((_ends select 0) distance _from) > 0.01} || {((_ends select 1) distance _to) > 0.01}) then {
-                        _entry set [6, [_from, _to]];
-                        _entry set [4, [_entry select 4, _from, _to, [_unit, _medic, _cyl]] call ACME_fnc_bvmTubeDraw];
+                    private _litter = _unit getVariable ["acme_sked_litter",objNull];
+                    if (!isNull _litter && {attachedTo _cyl isNotEqualTo _litter}) then {
+                        _cyl attachTo [_litter,[_litter,"oxygen",_cyl] call ACME_fnc_litterEquipmentSlot];
+                        _cyl setVectorDirAndUp [[0,0,1],[0,-1,0]];
+                    };
+                    if (isNull _litter && {!isNull attachedTo _cyl}) then {
+                        [_entry] call _clearTube;
+                        deleteVehicle _cyl;
+                        _entry set [3,objNull];
+                    } else {
+                        _entry set [4, [_entry select 4,_cyl,_entry select 2] call ACME_fnc_bvmTubeDraw];
                     };
                 };
             };
@@ -205,7 +194,6 @@ private _now = serverTime;
         private _t0 = _vis param [2, 1e9];
         private _paused = _vis param [4, false];
         private _q = 0;
-        private _dip = 0;
         if (!_paused && {_now >= _t0}) then {
             // The 6 s hand clip plays at 0.263889 cycles/s. Its first 1.9 authored seconds
             // match the compression and refill in the original recording.
@@ -213,9 +201,6 @@ private _now = serverTime;
             private _phase = _t * (6 * 0.263889);
             _q = if (_phase < 1) then {0.5 - 0.5 * cos (180 * _phase)} else {
                 if (_phase < 1.9) then {0.5 + 0.5 * cos (180 * (_phase - 1) / 0.9)} else {0}
-            };
-            _dip = if (_phase < 1) then {0} else {
-                if (_phase < 1.9) then {1 - _q} else {(1 - ((_t - 1.9 / (6 * 0.263889)) / 2.6)) max 0}
             };
         };
         // The swivel: the mask stays on the face; the bag turns about the mask's upright connector to lie the way the
@@ -226,8 +211,36 @@ private _now = serverTime;
         private _mask = _y select 1;
         if (isNull _mask) then {_mask = _y param [11, objNull];};      // (the airway's stand-in for the head's axes)
         private _medic = _vis param [0, objNull];
+        private _parts = if (isNull _medic) then {[]} else {(toLowerANSI animationState _medic) splitString "_"};
+        // A seal RTM contains a lying head pose. Apply it only against its matching torso
+        // once both the patient's pose and the provider's grip have finished blending.
+        private _hold = "";
+        if (!_paused && {!(_vis param [5, false])} && {alive _unit} && {alive _medic}
+            && {!(_unit getVariable ["ACE_isUnconscious", false])} && {lifeState _unit != "INCAPACITATED"}
+            && {(_medic getVariable ["ACM_breathing_BVM_patient", objNull]) isEqualTo _unit}
+            && {(_parts select [0, 2]) isEqualTo ["acme", "bvm"]} && {!("in" in _parts)} && {!("out" in _parts)}
+            && {CBA_missionTime >= (_unit getVariable ["ACME_CS_rollUntil", -1])}) then {
+            _hold = switch (toLowerANSI animationState _unit) do {
+                case "acm_lyingstate": {"acme_bvmpatientseal"};
+                case "acme_litter_side_sked";
+                case "acme_litter_side": {"acme_bvmlitterseal"};
+                default {""};
+            };
+        };
+        if (_hold != (_y param [12, ""])) then {
+            _y set [12, _hold];
+            _y set [13, diag_tickTime + 0.25];
+        };
+        private _seal = _hold != "" && {diag_tickTime >= (_y select 13)};
+        if (_seal != (_unit getVariable ["ACME_bvmFaceSeal", false])) then {
+            _unit setVariable ["ACME_bvmFaceSeal", _seal];
+        };
+        private _gesture = toLowerANSI gestureState _unit;
+        if (_seal && {_gesture != _hold}) then {_unit switchGesture [_hold, 0, 0.1, false];};
+        if (!_seal && {_gesture in ["acme_bvmpatientseal", "acme_bvmlitterseal"]}) then {
+            _unit switchGesture ["GestureEmpty", 0, 0.1, false];
+        };
         if (!isNull _mask && {!isNull _medic}) then {
-            private _parts = (toLowerANSI animationState _medic) splitString "_";
             if ((_parts select [0, 2]) isEqualTo ["acme", "bvm"]) then {
                 _y set [8, if ("side" in _parts) then {[[-0.781, -0.625, 0], [0.781, -0.625, 0]] select ("l" in _parts)} else {[0.940, -0.342, 0]}];
             };
@@ -261,6 +274,9 @@ private _now = serverTime;
             };
         };
         _bag animateSource ["squeeze", _q, true];
-        _bag animateSource ["reservoir", [0, 0.95 - 0.35 * _dip] select (_y select 5), true];
+        private _fill = if (_vis param [3, false]) then {
+            0.95 - ([_vis param [7, []], _now] call ACME_fnc_bvmReservoirDeficit)
+        } else {0};
+        _bag animateSource ["reservoir", _fill, true];
     };
 } forEach _store;

@@ -295,7 +295,7 @@ missionNamespace setVariable ["ACME_yBuildingActive", diag_tickTime + 2.5];
             missionNamespace getVariable ["ACME_yPendingBloodUsedId",""],missionNamespace getVariable ["ACME_yPendingSalineUsedId",""],
             if (isNull _currentTarget) then {-1} else {[_currentTarget] call ACME_fnc_clinicalEpoch}];
         if (_currentContext isNotEqualTo _buildContext || {isNull (findDisplay 86000)} || {_medic isNotEqualTo ACE_player}
-            || {uiNamespace getVariable ["ACME_preparedListMode",false]} || {(missionNamespace getVariable ["ACME_piggybackPending",[]]) isNotEqualTo []}) exitWith {};
+            || {(missionNamespace getVariable ["ACME_piggybackPending",[]]) isNotEqualTo []}) exitWith {};
         if (isNull _medic || {!local _medic} || {!alive _medic} || {_medic getVariable ["ACE_isUnconscious",false]}
             || {_medic isNotEqualTo (call ACME_fnc_controlledProvider)}
             || {!isNull _target && {([_medic,_target] call ACME_fnc_patientInteractionDistance) > 5}}) exitWith {};

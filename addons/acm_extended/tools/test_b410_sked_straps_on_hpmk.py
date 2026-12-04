@@ -344,23 +344,37 @@ def test_nothing_is_left_of_the_old_straps_and_nothing_floats_loose():
                 assert piece["band"] is None
 
 
-# the models over a bare casualty as B409 left them (sha1, first 16). sked_wrapped.p3d has two named selections
-# more since B410 (strap_u, strap_footcover: tools/build_sked_strap_hide.py), its points and faces as they were;
-# they are hidden only by own_u and own_footcover, which fn_strapArcs.sqf sets only with the HPMK set.
-BARE_SHA = {"sked_strap_belly_bare.p3d": "c3dc1e1dda09bd1b", "sked_strap_chest_bare.p3d": "808c3ac78e75dfa5",
-            "sked_strap_pelvis_bare.p3d": "11dd6b500bf13290", "sked_wrapped.p3d": "9f4337454e0f3a8c"}
-
-
-def test_a_casualty_without_the_hpmk_keeps_his_straps():
-    # The bare straps are the SKED's own moved by acmeStrapFitBare[] and the _bare models of
-    # tools/build_sked_strap_arcs.py; this change does not touch them. fn_strapFit.sqf picks the HPMK set by the
-    # vest (the four HPMK classes), which only "wrapped" and "exposed" wear.
-    cfg = (SKED / "config.cpp").read_text(encoding="utf-8")
-    assert 'acmeStrapFitBare[] = {-0.05, -0.12, -0.105, -0.105, -0.10};' in cfg
-    assert ('acmeStrapArcBare[] = {"\\acme_sked\\sked_strap_pelvis_bare.p3d", "\\acme_sked\\sked_strap_belly_bare.p3d", '
-            '"\\acme_sked\\sked_strap_chest_bare.p3d"};') in cfg
-    for name, sha in BARE_SHA.items():
-        assert hashlib.sha1((SKED / name).read_bytes()).hexdigest()[:16] == sha, name
+def test_exposed_sked_uses_one_fitted_assembly_per_restraint():
+    cfg = (SKED / "config.cpp").read_text()
+    entries = re.search(r"acmeStrapArcBare\[\] = \{([^}]+)", cfg)[1]
+    paths = re.findall(r'"([^"]+)"', entries)
+    groups = ["pelvis", "belly", "chest", "knee", "feet"]
+    assert [p.split(chr(92))[-1] for p in paths] == [
+        f"sked_strap_{group}_bare.p3d" for group in groups] + ["empty.p3d"] * 2
+    for group in groups:
+        points, faces = model(f"sked_strap_{group}_bare.p3d")
+        assert np.isfinite(points).all()
+        assert any(b"web" in f[2] for f in faces)
+        assert any(b"web" not in f[2] for f in faces)
+    assert hashlib.sha1((SKED / "sked_wrapped.p3d").read_bytes()).hexdigest()[:16] == "9f4337454e0f3a8c"
+    # Each thigh has two threaded lengths: one meets the native shell slot
+    # beside the hand, the other descends between the legs to the litter.
+    points, faces = model("sked_strap_pelvis_bare.p3d")
+    runs = [points[sorted({v[0] for f in piece for v in f[0]})]
+            for piece in H.components([f for f in faces if b"web" in f[2]])]
+    assert len(runs) == 4
+    for side in (-1, 1):
+        thigh = [run for run in runs if side * run[:, 0].mean() > 0]
+        assert len(thigh) == 2
+        assert all(np.min(side * run[:, 0]) > 0 for run in thigh)
+        outer, inner = sorted(thigh, key=lambda run: run[:, 1].min(), reverse=True)
+        assert np.any((side * outer[:, 0] > .27) & (outer[:, 1] < .06) & (abs(outer[:, 2] + .03) < .024))
+        assert np.any((side * inner[:, 0] < .01) & (inner[:, 1] < .035) & (inner[:, 2] < -.20))
+        # The inner run travels back under the thigh and up to the same sewn tab.
+        assert np.any((abs(inner[:, 0]) > .27) & (inner[:, 1] > .06) & (abs(inner[:, 2] + .03) < .024))
+        for x in (.04, .08, .12, .16, .20):
+            assert np.any((abs(side*inner[:, 0] - x) < .012) & (inner[:, 1] < .012))
+        assert min(inner[:, 1].max(), outer[:, 1].max()) > .16
     fit = (ROOT / "addons/acme_sked_ace/functions/fn_strapFit.sqf").read_text(encoding="utf-8")
     assert '(vest _patient) in ["ACME_HPMK_Worn", "ACME_HPMK_Worn_Sked", "ACME_HPMK_Worn_Open", "ACME_HPMK_Worn_Open_Sked"]' in fit
     # the builder of the HPMK straps writes only the five _hpmk models and its profiles

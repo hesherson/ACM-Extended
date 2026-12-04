@@ -45,7 +45,7 @@
             // Patient option and folding options in the middle", 2026-11-20).
             class acme_talon_head {
                 displayName = "Drag / Pick up";
-                icon = "\acme_sked\data\ui\icon_sked_ca.paa";
+                icon = "\acm_extended\ui\actions\drag_ca.paa";
                 position = "[_target, 'head'] call acme_sked_fnc_menuPos";
                 distance = 2.5;
                 condition = "([_player,_target] call acme_sked_fnc_dragCan || {[_player,_target] call acme_sked_fnc_carryCan})";
@@ -56,9 +56,11 @@
             };
             class ACE_MainActions: ACE_MainActions {
                 displayName = "Talon II";
+                icon = "\acm_extended\ui\actions\litter_ca.paa";
                 selection = "";
                 class acme_sked_rollUp: acme_sked_rollUp {
                     displayName = "Fold Talon II";
+                    icon = "\acm_extended\ui\actions\fold_ca.paa";
                     statement = "[_player, 'foldTalon', _target] call acme_sked_fnc_request";
                 };
             };
@@ -84,7 +86,7 @@
             // Patient option and folding options in the middle", 2026-11-20).
             class acme_talon_head {
                 displayName = "Drag / Pick up";
-                icon = "\acme_sked\data\ui\icon_sked_ca.paa";
+                icon = "\acm_extended\ui\actions\drag_ca.paa";
                 position = "[_target, 'head'] call acme_sked_fnc_menuPos";
                 distance = 2.5;
                 condition = "([_player,_target] call acme_sked_fnc_dragCan || {[_player,_target] call acme_sked_fnc_carryCan})";
@@ -95,6 +97,7 @@
             };
             class ACE_MainActions: ACE_MainActions {
                 displayName = "Talon II";
+                icon = "\acm_extended\ui\actions\litter_ca.paa";
                 selection = "";
                 // (the handles are taken at the ends)
                 class acme_sked_takeHandle: acme_sked_takeHandle {condition = "false";};
@@ -126,21 +129,25 @@
         class ACE_Actions {
             class ACE_MainActions {
                 displayName = "Talon II";
+                icon = "\acm_extended\ui\actions\litter_ca.paa";
                 selection = "center";
                 distance = 3;
                 condition = "true";
                 class acme_drag {
                     displayName = "Drag behind you";
+                    icon = "\acm_extended\ui\actions\drag_ca.paa";
                     condition = "[_player, _target] call acme_sked_fnc_dragCan";
                     statement = "[_player, _target] call acme_sked_fnc_dragStart";
                 };
                 class acme_talon_pack {
                     displayName = "Pick up folded Talon II";
+                    icon = "\acm_extended\ui\actions\pickup_ca.paa";
                     condition = "[_player, _target] call acme_sked_fnc_canHandleEmpty";
                     statement = "[_player, _target] call acme_sked_fnc_pickUp";
                 };
                 class acme_talon_unfold {
                     displayName = "Deploy Talon II";
+                    icon = "\acm_extended\ui\actions\unfold_ca.paa";
                     condition = "[_player, _target] call acme_sked_fnc_canHandleEmpty";
                     statement = "[_player, 'deployTalon', _target] call acme_sked_fnc_request";
                 };

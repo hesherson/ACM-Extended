@@ -14,7 +14,6 @@ from test_menu_death_lifecycle import ROOT, adapt, execute, read
 CONFIG = (ROOT / 'addons/acm_extended/config.cpp').read_text()
 ACTIONS = subtree(CONFIG, 'ace_medical_treatment_actions')['classes']
 CASES = {
-    'ACME_CheckTemperature': (['ACM_Thermometer'], ''),
     'ACME_ReadCoreTemp': (['ACM_Thermometer'], ''),
     'ACME_IntubateStart': (['ACME_Laryngoscope', 'ACME_ETTube'], ''),
     'ACME_ConnectETVent': (['ACME_Ventilator'], '_patient setVariable ["ACE_isUnconscious",true];_patient setVariable ["ACME_ETT_Inserted",true];_patient setVariable ["ACME_ETT_CuffInflated",true];'),

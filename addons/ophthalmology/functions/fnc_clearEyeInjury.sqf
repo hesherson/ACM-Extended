@@ -24,4 +24,7 @@ if (!local _patient) exitWith {
 if (_epoch != (_patient getVariable ["ACME_clinicalEpoch", 0]) || {!alive _patient}) exitWith {};
 
 _patient setVariable [QGVAR(dustInjuryLight), 0, true];
+_patient setVariable [QGVAR(rotorExposure), nil];
+_patient setVariable [QGVAR(dustExposure), nil];
+_patient setVariable [QGVAR(nextDustRoll), nil];
 _patient setVariable [QGVAR(dustInjuryHeavy), 0, true];

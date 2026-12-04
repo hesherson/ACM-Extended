@@ -281,7 +281,7 @@ def used_stage_setup():
     stage = stage.replace('isClass (configFile >> "CfgWeapons" >> _candidate)', '(_candidate in _itemClasses)')
     return request_chain_setup() + supply_setup() + r'''
         private _nativeReady=false;private _commitWorks=true;private _commits=0;
-        private _itemClasses=["saline100","saline500","plasma500","bloodON500","ACM_FreshBloodBag_250_7","ACM_FreshBloodBag_500_7","ACM_FreshBloodBag_250","ACM_FreshBloodBag_500"];
+        private _itemClasses=["saline100","saline500","plasma500","bloodON500","ACME_FreshBloodBag_250_7","ACME_FreshBloodBag_500_7","ACME_FreshBloodBag_250","ACME_FreshBloodBag_500"];
         private _definitions=createHashMapFromArray [
             ["SalineIV_100",["Saline",100]], ["SalineIV_500",["Saline",500]],
             ["PlasmaIV_500",["Plasma",500]], ["BloodIV_ON_500",["Blood",500,2]]];

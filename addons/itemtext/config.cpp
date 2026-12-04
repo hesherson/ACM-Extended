@@ -4,7 +4,7 @@
 class CfgPatches {
     class ACM_itemtext {
         ACME_BUILD_CONFIG("itemtext");
-        version = "1.3.2";
+        version = "1.3.3";
         name = "ACME Late Config Patches";
         units[] = {};
         weapons[] = {};

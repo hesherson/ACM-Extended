@@ -27,8 +27,7 @@ def execute(scenario):
         'hasInterface': '_interface',
         'createSimpleObject [_bagModel, [0,0,0], true]': '([_bagModel] call _create)',
         '_anchor attachTo [_patient, _lineEnd, _bone, true];': '_patientEnd = [_patient, _lineEnd, _bone];',
-        '_bag setObjectTexture [0, _bagTexture];': '_texture = _bagTexture;',
-        '_bag attachTo [_medic, _handOffset, _handSel, true];': '_hand = [_handOffset, _handSel];',
+        '_bag setObjectTexture [0,_bagTexture];': '_texture = _bagTexture;',
     }
     for a,b in replacements.items():
         s = s.replace(a,b)
@@ -67,13 +66,15 @@ def execute(scenario):
             ["helper"] call _create
         };
         private _data = [_patient, "bag_model.p3d", "blood_500.paa", [1,2,3], "RightHand", [4,5,6],
-            "RightHand", [0.018,0.018,0.015], [0.024348,0,0.148696], "ACME_IVLine_Rope_Blood", 3, 24, true];
+            "RightHand", [0.018,0.018,0.015], [0.024348,0,0.284696], "ACME_IVLine_Rope_Blood", 3, 24, true];
         _medic setVariable ["ACME_hang_VisualEpisode", [1, true]];
         CBA_fnc_addPerFrameHandler = {_handlers pushBack [_this select 0, _this select 2, true]; count _handlers - 1};
         CBA_fnc_removePerFrameHandler = {(_handlers select (_this select 0)) set [2, false];};
         CBA_fnc_waitUntilAndExecute = {_waits pushBack _this;};
         BIS_fnc_setObjectRotation = {_rotations pushBack _this;};
-        ACME_fnc_ivLineCreate = {_ropeArgs = _this; ["rope"] call _create};
+        ACME_fnc_hangBagGrip = {_hand = [_this#2,_this#3]; [_this#0,_this#4] call BIS_fnc_setObjectRotation;};
+        ACME_fnc_ivDripChamber = {[0.024348,0,0.284696]};
+        ACME_fnc_ivSetLine = {_ropeArgs = _this; ["rope"] call _create};
         ACME_fnc_ivLineDestroy = {_destroyedRopes pushBack (_this select 0);};
         private _tick = {
             params [["_id", 0]];
@@ -98,8 +99,8 @@ def test_observer_creates_matching_bag_and_custom_line_only_once():
         [count _created == 4 && {count _handlers == 1}, "missing or duplicate objects"] call _check;
         [_texture == "blood_500.paa" && {_hand isEqualTo [[1,2,3], "RightHand"]}, "bag presentation mismatch"] call _check;
         [_patientEnd isEqualTo [_patient, [0.018,0.018,0.015], "RightHand"], "wrong IV site"] call _check;
-        [_bagEnd isEqualTo [1, [0.024348,0,0.148696]], "wrong bag outlet"] call _check;
-        [(_ropeArgs select [0,4]) isEqualTo [2,[0,0,0],3,[0,0,0]], "rope did not join the helper origins"] call _check;
+        [_bagEnd isEqualTo [1, [0.024348,0,0.284696]], "wrong bag outlet"] call _check;
+        [(_ropeArgs select [0,4]) isEqualTo [2,3,1,[0.024348,0,0.284696]], "rope did not join the helper origins"] call _check;
         [(_ropeArgs select 6) == "ACME_IVLine_Rope_Blood", "rope class mismatch"] call _check;
     ''')
 

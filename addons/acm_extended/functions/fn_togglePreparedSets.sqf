@@ -16,7 +16,8 @@ private _on = if (_requested isEqualType true) then {_requested} else {
 uiNamespace setVariable ["ACME_preparedListMode", _on];
 
 // leaving a half-finished y build armed while flipping the list is confusing, so clear any pending pairing.
-if (_on) then {
+if (_on && {(missionNamespace getVariable ["ACME_yBuildPending", []]) isEqualTo []}
+    && {(missionNamespace getVariable ["ACME_yCoolerDrawPending", []]) isEqualTo []}) then {
     missionNamespace setVariable ["ACME_yPending", ""];
     missionNamespace setVariable ["ACME_yPendingData", ""];
     missionNamespace setVariable ["ACME_yPendingSaline", ""];

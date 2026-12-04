@@ -3,7 +3,7 @@
  * Seated care retains a 1.5-second clinical check without forcing an on-foot RTM through a vehicle seat.
  */
 params ["_medic", "_patient", "_part", "_class"];
-if (_class != "ACME_FeelSkin" || {isNull _medic} || {isNull _patient} || {!local _medic}
+if (!(_class in ["ACME_FeelSkin", "ACME_ReadCoreTemp"]) || {isNull _medic} || {isNull _patient} || {!local _medic}
     || {!alive _medic} || {!([_medic] call ace_common_fnc_isAwake)}) exitWith {false};
 if ((_medic getVariable ["ACME_feelSkinAction", []]) isNotEqualTo []) exitWith {false};
 if !(_this call ace_medical_treatment_fnc_canTreatCached) exitWith {false};
@@ -26,7 +26,7 @@ if (hasInterface && {_medic isEqualTo ACE_player}) then {_menu = uiNamespace get
 // 10 started with menu, 11 seat, 12 return observed, 13 return deadline, 14 clinical epoch.
 private _record = [_serial, +_this, _epoch, -1, -1, CBA_missionTime, -1,
     _medic getVariable ["ACME_providerLocalityEpoch", 0], _menu, [], !isNull _menu, _vehicle, false, -1,
-    [_patient] call ACME_fnc_clinicalEpoch];
+    [_patient] call ACME_fnc_clinicalEpoch, [1.5, 8] select (_class == "ACME_ReadCoreTemp")];
 if (!isNull _vehicle) then {_record set [3, 1]; _record set [4, CBA_missionTime];};
 _medic setVariable ["ACME_feelSkinAction", _record];
 if (!isNull _menu) then {

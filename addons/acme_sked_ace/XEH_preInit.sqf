@@ -51,7 +51,7 @@
 ] call CBA_fnc_addSetting;
 [
     "acme_drag_strapRope", "CHECKBOX",
-    ["Drag: SKED strap to the hip", "The strap of a dragged SKED runs from its head end up to the rescuer's left hip and swings after him. Off: it stays flat on the ground."],
+    ["Drag: lift SKED tow handle", "Pick up the tow handle with the left hand. When disabled, the webbing trails on the ground."],
     ["ACME", "SKED"], true, 1
 ] call CBA_fnc_addSetting;
 [

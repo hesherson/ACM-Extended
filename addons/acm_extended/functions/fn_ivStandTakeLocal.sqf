@@ -9,7 +9,7 @@ private _finish = {
     ["ACME_ivStandStaging",["cutResult",[_stamp,_token,_this]]] call CBA_fnc_serverEvent;
 };
 private _fail = {[false,_this] call _finish};
-if (isNull _stand || {isNull _actor} || {!alive _actor} || {_actor distance _stand > 3}
+if (isNull _stand || {isNull _actor} || {!alive _actor} || {!([_actor,_stand] call ACME_fnc_ivStandInReach)}
     || {_patient getVariable ["ACME_persistenceFrozen",false]} || {_actor getVariable ["ACME_persistenceFrozen",false]}
     || {_epoch != ([_patient] call ACME_fnc_clinicalEpoch)}
     || {((_stand getVariable ["ACME_ivStand_bound",[[],[]]]) select _slot) isNotEqualTo [_stamp,_part,_line]}) exitWith {"The hook or patient changed. Select the set again." call _fail};

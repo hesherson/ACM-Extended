@@ -2,7 +2,7 @@
    preventing duplicate reserve draws even when an acknowledgement is delayed >120 s.
    The ledger is replicated for normal locality transfer, not a crash-durable database. */
 params ["_patient", "_medic", "_session", "_sequence", ["_hops", 0], ["_source", objNull]];
-if (isNull _patient || {isNull _medic}) exitWith {};
+if (isNull _patient || {isNull _medic && {isNull _source}}) exitWith {};
 if (isNull _source) then {_source = _medic;};
 if (!local _source) exitWith {
     if (_hops < 4) then { ["ACME_nrbDraw", [_patient, _medic, _session, _sequence, _hops + 1, _source], _source] call CBA_fnc_targetEvent; };
@@ -27,7 +27,7 @@ if (_index >= 0 && {_sequence <= _highest}) then {
         && {count _pending >= 3} && {(_pending select 0) == _session}
         && {(_pending select 1) == _sequence}) then {
         // This request pays for gas already delivered. Continue flow only with a next charge.
-        _ok = alive _medic && {[_source] call ACM_breathing_fnc_useOxygenTankReserve}
+        _ok = alive _source && {[_source] call ACM_breathing_fnc_useOxygenTankReserve}
             && {([_source] call ACME_fnc_oxygenTankCarried) != ""};
         _known = true;
         if (_index >= 0) then { _ledger deleteAt _index; };

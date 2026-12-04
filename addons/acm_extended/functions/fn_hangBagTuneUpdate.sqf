@@ -33,14 +33,7 @@ missionNamespace setVariable [_offsetKey, _lineEnd];
 
 private _bag = _medic getVariable ["ACME_hang_Bag", objNull];
 if (!isNull _bag) then {
-    detach _bag;
-    _bag attachTo [
-        _medic,
-        _off,
-        missionNamespace getVariable ["ACME_hang_handSel", "RightHand"],
-        true
-    ];
-    [_bag, _rot] call BIS_fnc_setObjectRotation;
+    [_bag,_medic,_off,missionNamespace getVariable ["ACME_hang_handSel","RightHand"],_rot] call ACME_fnc_hangBagGrip;
 };
 
 private _patient = _medic getVariable ["ACME_hang_Patient", objNull];

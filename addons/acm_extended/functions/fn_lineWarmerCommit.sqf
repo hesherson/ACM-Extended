@@ -63,7 +63,7 @@ if (_operation == "remove") exitWith {
     [true, "Fluid warmer removed."] call _finish
 };
 if (!alive _patient) exitWith {[false, "A fluid warmer cannot be fitted to a dead patient."] call _finish};
-if (_fitted || {[_patient,_part,_iv,_site] call ACME_fnc_yAutoWarmer}) exitWith {[false, "A fluid warmer is already fitted downstream on this line."] call _finish};
+if (_fitted) exitWith {[false, "A fluid warmer is already fitted downstream on this line."] call _finish};
 if (count _receipt != 4 || {isNull (_receipt param [0, objNull])}
     || {(_receipt param [1, ""]) != "ACME_BloodWarmer"} || {(_receipt param [3, ""]) == ""}) exitWith {[false, "No reserved fluid warmer is available."] call _finish};
 private _bag = _bags select _index;

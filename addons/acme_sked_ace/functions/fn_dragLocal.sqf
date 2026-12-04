@@ -75,15 +75,19 @@ if (_body isKindOf "CAManBase") then {
     private _named = getText (_cfg >> "acmeDragPoint");
     (0 boundingBoxReal _body) params ["_min", "_max"];
     private _mid = (_min vectorAdd _max) vectorMultiply 0.5;
-    if (_named != "" && {(_body selectionPosition [_named, "Memory"]) isNotEqualTo [0, 0, 0]}) then {
-        _tow = _body selectionPosition [_named, "Memory"];
+    private _hasTow = getNumber (_cfg >> "acmeDragStrap") > 0;
+    private _point = if (_hasTow) then {getArray (_cfg >> "acmeTowRest")} else {
+        if (_named == "") then {[]} else {_body selectionPosition [_named,"Memory"]}
+    };
+    if (count _point == 3 && {_point isNotEqualTo [0,0,0]}) then {
+        _tow = _point;
         private _far = getText (_cfg >> "acmeDragRear");
         _rear = if (_far != "") then {_body selectionPosition [_far, "Memory"]} else {(_mid vectorMultiply 2) vectorDiff _tow};
         // A SKED whose strap is taken up to the hip (fn_dragStrapAim.sqf) is pulled by its head end, and the
         // rescuer walks a strap's reach in front of that.
-        if (getNumber (_cfg >> "acmeDragStrap") > 0 && {([] call acme_sked_fnc_dragStrapClass) != ""}) then {
-            private _from = _body selectionPosition [getText (_cfg >> "acmeDragStrapFrom"), "Memory"];
-            if (_from isNotEqualTo [0, 0, 0]) then {
+        if (_hasTow && {([] call acme_sked_fnc_dragStrapClass) != ""}) then {
+            private _from = getArray (_cfg >> "acmeTowRoot");
+            if (count _from == 3) then {
                 _tow = _from;
                 _rope = (getNumber (_cfg >> "acmeDragStrapReach")) max 0.5;
                 _strapped = true;
@@ -148,7 +152,6 @@ private _axle = _length min 1.0;
 _rearAt = [(_towAt select 0) + ((_rearAt select 0) - (_towAt select 0)) * _axle / _length,
     (_towAt select 1) + ((_rearAt select 1) - (_towAt select 1)) * _axle / _length];
 if (_body isNotEqualTo _target) then {_target setVariable ["acme_drag_clone", _body, true];};
-if (_strapped) then {_body animateSource ["tow_in_hand",1,true];};
 // how far apart two rescuers who carry it belong: its length and a reach at either end
 if (_lift > 0) then {_body setVariable ["acme_carry_span", _length + 2 * _rope, true];};
 
@@ -261,7 +264,7 @@ private _pfh = [{
         if (_want != _previous || {toLowerANSI animationState _body != toLowerANSI _want}) then {
             ["acme_drag_bodyPose", [_body, _target, _want]] call CBA_fnc_globalEvent;
             _unit setVariable ["acme_drag_bodyPose",_want];
-            _state set [12, diag_tickTime + 0.32];
+            _state set [12, diag_tickTime + 0.48];
         } else {_state set [12, diag_tickTime + 0.12];};
     };
 

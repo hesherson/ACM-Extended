@@ -94,12 +94,20 @@ private _targets = [
     _gains select 2,
     _gains select 2
 ];
+// Loss of contact or loss of a vital ends that finding. A bell moving across
+// an otherwise live chest keeps the same beat/breath and fades anatomically.
+if (!_pressed || {!alive _patient}) exitWith {
+    [_channels,true] call ACME_fnc_stethoscopeAudioStop;
+    _display setVariable ["ACME_stethNextBeat",-1];
+    _display setVariable ["ACME_stethNextBreath",-1];
+};
+if (_hr <= 0 || {_patient getVariable ["ace_medical_inCardiacArrest",false]}) then {
+    [[_channels#2,_channels#5,_channels#6,_channels#7],true] call ACME_fnc_stethoscopeAudioStop;
+};
+if (_rr < 1) then { [[_channels#0,_channels#1,_channels#3,_channels#4],true] call ACME_fnc_stethoscopeAudioStop; };
 private _requests = [];
 private _heartAudible = (_gains select 2) > 0.0001;
 private _breathAudible = ((_gains select 0) + (_gains select 1) + (_gains select 3) + (_gains select 4)) > 0.0001;
-// No-contact time does not consume diagnostic cadences. Re-entry starts a fresh audible cycle immediately.
-if (!_heartAudible) then {_display setVariable ["ACME_stethNextBeat",-1];};
-if (!_breathAudible) then {_display setVariable ["ACME_stethNextBreath",-1];};
 if (_heartAudible && {alive _patient} && {_hr > 0} && {!(_patient getVariable ["ace_medical_inCardiacArrest",false])}
     && {_now >= (_display getVariable ["ACME_stethNextBeat",-1])}) then {
     private _delay = 60 / (_hr max 1);

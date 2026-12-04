@@ -22,3 +22,38 @@ ACME_nrb_tankUnits      = 283;  // default unit size only: reserve units in a fu
 // about 28 min, an M9 about 17 min.
 // this sustains the o2 flow while the mask is on and tidies up the looping sfx on death or removal.
 [{call ACME_fnc_nrbTick}, 0.5, []] call CBA_fnc_addPerFrameHandler;
+
+["ACME_nrbBottle",{_this call ACME_fnc_nrbGiveBottle}] call CBA_fnc_addEventHandler;
+if (isServer) then {
+    ACME_nrb_handBottles = [];
+    [{
+        ACME_nrb_handBottles = ACME_nrb_handBottles select {
+            _x params ["_unit","_session","_holder"];
+            private _keep = !isNull _holder && {alive _unit} && {_unit getVariable ["ACME_nrb_on",false]}
+                && {_session == (_unit getVariable ["ACME_nrb_session",""])}
+                && {_holder isEqualTo (_unit getVariable ["ACME_nrb_handBottle",objNull])};
+            if (!_keep && {!isNull _holder}) then {
+                if (!isNull _unit && {(_unit getVariable ["ACME_nrb_handBottle",objNull]) isEqualTo _holder}) then {
+                    _unit setVariable ["ACME_nrb_handBottle",nil,true];
+                };
+                // Return the actual magazine, including its charge, or the empty cylinder. A full kit leaves it at the feet.
+                private _mag = (magazinesAmmoCargo _holder) param [0,[]];
+                private _empty = (itemCargo _holder) param [0,""];
+                private _class = _mag param [0,_empty];
+                private _gear = [uniformContainer _unit,vestContainer _unit,backpackContainer _unit] select {!isNull _x && {_x canAdd [_class,1]}};
+                if (_gear isNotEqualTo [] && {_class != ""}) then {
+                    if (_mag isEqualTo []) then {(_gear select 0) addItemCargoGlobal [_class,1];} else {
+                        (_gear select 0) addMagazineAmmoCargo [_class,1,_mag select 1];
+                    };
+                    deleteVehicle _holder;
+                } else {
+                    private _where = getPosATL _holder;
+                    detach _holder;
+                    _holder setPosATL [_where select 0,_where select 1,0 max (_where select 2)];
+                    _holder hideObjectGlobal false;
+                };
+            };
+            _keep
+        };
+    },0.5] call CBA_fnc_addPerFrameHandler;
+};

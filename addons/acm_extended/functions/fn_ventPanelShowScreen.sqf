@@ -816,10 +816,8 @@ if (count _rows > 0) then {
     // stops a single row becoming a full-screen highlight. no screen exceeds five rows.
     private _perPage = 5;
     private _n = (count _rows) min _perPage;
-    // two exemptions: VENT. MODE and the first layer of ADV. SETTINGS. both are short pick-lists rather than pages
-    // of settings, so they read better filling the window than sitting in the top three fifths of it. every other
-    // list screen keeps the fixed pitch.
-    private _fillScreens = ["mode", "advset", "interface"];
+    // ADV. SETTINGS fills the available window. Circuit and mode choices use standard list rows.
+    private _fillScreens = ["advset"];
     private _fillWindow = _screen in _fillScreens;
     // rows fill the real content window, measured from the inlay art. the white top bar ends at 0.132 and the white
     // bottom tray begins at 0.873. with equal padding of 0.018 each side, rows span 0.150 to 0.855, hard up against

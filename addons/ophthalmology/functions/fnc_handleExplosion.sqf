@@ -64,6 +64,7 @@ if ((random 100) < _heavyPercent) then {
     };
 } else {
     // Non-structural blast irritation remains eyewash-reversible.
+    if (goggles _unit != "") exitWith {};
     private _dust = _unit getVariable [QGVAR(dustInjuryLight),0];
     private _increase = (0.35 + (0.9 * _strength)) * (1 - (_eyeProtection * 0.75));
     if (_increase > 0.05) then {

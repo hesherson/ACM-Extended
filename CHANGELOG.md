@@ -1,5 +1,65 @@
 # ACM Extended patch notes
 
+## v1.3.3 hotfix (B418)
+
+### SKED
+
+* **(NEW!)** The SKED carries its maker's badge on the top face under the casualty's head, it replaces the black data label that lay there
+* The sheet is clean, the scratches and blotches are gone from the top face and the underside keeps only a few faint drag lines
+
+### Wheeled litter carrier transport case
+
+* The case has the same sprung handles and butterfly latches as the medical chests, the handles sit in pockets moulded into the walls
+* The shell is repainted as smooth charcoal plastic with soft wear on its edges
+
+## v1.3.3 hotfix (B417)
+
+### Wheeled litter carrier and transport case
+
+* **(NEW!)** The NAR wheeled litter carrier is remodelled to its real size and build, olive frame with four clamp posts, sprung rear tube, brake levers and 20 inch knobby wheels
+* **(NEW!)** Its transport case is remodelled, channelled lid, three latches, lift handles and grey foam that holds the folded frame with both wheels on top
+* The carrier rolls smoothly with whoever pushes it, push and park are now done at the handles
+* The unpacked carrier is set down clear of the open case lid
+
+### IV lines and 550 cord
+
+* Fixed the IV line swelling to a huge size for a moment when a bag is hung
+* Bags and clips on a 550 cord are offered to casualties within 4 m of any part of the cord, it was 3 m from one clip
+
+### Dragging
+
+* Changing weapons while dragging one handed now slings the rifle before the pistol comes out, the rifle no longer stays in your hand
+
+## v1.3.3 hotfix (B416)
+
+### NPC recovery and patient checks
+
+* **(NEW!)** Untreated NPCs wake into normal prone and can follow orders again, treated NPCs get up once their vitals are stable and their treatment pose ends
+* Casualties stay strapped in when they wake on a litter, players can still choose when to get up
+* Active seizures and the postictal phase now show in the medical overview and on every body part, you can see them without checking pupils first
+* Checking a wound on a septic patient now reads “The wound appears infected and is hot to the touch.”
+* Restored the No pain label in the medical menu
+
+### Brain injury meds and circulation
+
+* Hypertonic saline and mannitol use the selected IV or IO and take effect as they circulate, giving either drug in multiplayer preserves the patient's latest brain injury readings when ownership moves between machines
+* Losing access before the push finishes returns the unused medication, repeating the request can't deliver a second dose
+* Fixed medication timing after the last infusion ends, pending doses also clear when a patient dies
+
+### Oxygen and bagging
+
+* NRBs, BVMs and ventilators recognize compatible D and M9 tanks from other mods, including when applying an NRB to a conscious patient
+* Bagging switches to room air on the next squeeze if the oxygen source is lost, losing the bag ends the session
+
+### Blood bags and Y-tubing
+
+* Fixed busy multiplayer sessions forgetting recent blood bag pulls and rehangs, so repeating a request keeps the original result
+* Returned blood bags keep their original recipient through a save and restore, even if the bag was pulled before the patient's first save
+
+### Treatment sounds
+
+* Fixed missing crackles during lung checks and missing sounds for HPMK use, chest seals, stopping suction, exposing wounds, direct pressure and junctional wound care
+
 ## v1.3.2 hotfix (B415)
 
 * The SKED and Talon II now fit in your inventory and appear under Misc in the ACE Arsenal, you can deploy either one from your inventory or through ACE after dropping it

@@ -39,14 +39,11 @@ def test_exposed_hpmk_cpr_is_explicitly_body_targeted():
     assert '_this set [2, _bodyPart];' in block
 
 
-def test_io_medication_never_uses_fluid_syncope_path_or_max_pain():
+def test_io_bolus_and_first_fluid_share_one_syncope_episode():
     s = read("addons/acm_extended/functions/fn_ioPainResponse.sqf")
-    med = s.split('if (_mode == "medication") exitWith {', 1)[1].split('if (_mode != "fluid") exitWith {};', 1)[0]
-
-    assert 'ACME_ioMedicationPainFloor' in med
-    assert "ACME_ioFluidSyncopeEpisode_" not in med
-    assert "setUnconscious" not in med
-    assert '[["pain", 1, true]]' not in med
+    assert 'if !(_mode in ["fluid", "medication"]) exitWith {};' in s
+    assert 'if (_mode == "medication") exitWith' not in s
+    assert s.count("call ace_medical_fnc_setUnconscious") == 1
 
 
 def test_io_fluid_eligibility_is_latched_from_first_fluid_on_line_generation():

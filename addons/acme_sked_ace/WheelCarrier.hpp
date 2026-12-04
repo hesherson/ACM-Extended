@@ -39,7 +39,7 @@
             };
             class cartPush {
                 displayName = "Release brakes and push";
-                selection = "chest_actions";
+                selection = "handle_actions";
                 distance = 3;
                 icon = "\acm_extended\ui\actions\handle_ca.paa";
                 exceptions[] = {"isNotDragging","isNotCarrying","acme_sked_notBearing"};
@@ -48,7 +48,7 @@
             };
             class cartPark {
                 displayName = "Park and brake";
-                selection = "chest_actions";
+                selection = "handle_actions";
                 distance = 3;
                 icon = "\acm_extended\ui\actions\set_down_ca.paa";
                 exceptions[] = {"isNotDragging","isNotCarrying","acme_sked_notBearing"};

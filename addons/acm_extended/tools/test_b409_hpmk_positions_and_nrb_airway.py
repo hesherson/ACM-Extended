@@ -16,7 +16,7 @@ def read(path):
 def test_choosing_either_position_for_a_casualty_in_an_hpmk_starts_nothing_and_says_why():
     treat = read("addons/core/overrides/fnc_treatment.sqf")
     gate = treat.index('if ((toLowerANSI _classname) in ["recoveryposition", "acme_elevatehead"]')
-    block = treat[gate:treat.index('if (_classname == "ACME_FeelSkin")', gate)]
+    block = treat[gate:treat.index('if (_classname in ["ACME_FeelSkin", "ACME_ReadCoreTemp"])', gate)]
     assert IN_HPMK in block                                      # wrapped or chest opened, not merely prepped
     assert '"prepped"' not in block
     assert NOTICE + ", 2, _medic] call ace_common_fnc_displayTextStructured;" in block

@@ -26,6 +26,43 @@ private _devices=missionNamespace getVariable ["ACME_eqDevices",[]];
     private _o=_x;if (isNull _o) then {continue;};
     private _patient=_o getVariable ["ACME_eq_patient",objNull];
     if ((_o getVariable ["ACME_eq_kind",""]) in ["pro","ls"]) then {[_o] call ACME_fnc_equipmentMonitorTick;};
+    _patient = _o getVariable ["ACME_eq_patient",objNull];
+    private _kind = _o getVariable ["ACME_eq_kind",""];
+    private _litter = _patient getVariable ["acme_sked_litter",objNull];
+    private _old = _o getVariable ["ACME_eq_litterMount",objNull];
+    private _shelf = _kind == "accu" && {!isNull _litter} && {
+        _devices findIf {!isNull _x && {(_x getVariable ["ACME_eq_patient",objNull]) isEqualTo _patient}
+            && {(_x getVariable ["ACME_eq_kind",""]) in ["pro","ls"]}
+            && {!(_x getVariable ["ACME_eq_mounted",false])}} >= 0
+    };
+    if ((_litter isNotEqualTo _old || {_shelf != (!isNull (_o getVariable ["ACME_eq_litterShelf",objNull]))}) && {!(_o getVariable ["ACME_eq_mounted",false])}
+        && {isNull attachedTo _o || {attachedTo _o isEqualTo _old}}) then {
+        deleteVehicle (_o getVariable ["ACME_eq_litterShelf",objNull]);
+        if (isNull _litter) then {
+            private _side = _old modelToWorldWorld [0.65,-0.65,0.3];
+            detach _o;
+            private _hit = lineIntersectsSurfaces [_side,_side vectorDiff [0,0,3],_o,_old,true,1,"GEOM","NONE"];
+            private _floor = if (_hit isEqualTo []) then {AGLToASL [_side select 0,_side select 1,0]} else {(_hit select 0) select 0};
+            [_o,[_floor,vectorDir _old]] call ACME_fnc_equipmentSeat;
+        } else {
+            private _slot = [_litter,_kind,_o,_shelf] call ACME_fnc_litterEquipmentSlot;
+            if (_slot isNotEqualTo []) then {
+                _o attachTo [_litter,_slot];
+                _o setVectorDirAndUp [[ [0,1,0],[1,0,0] ] select (_kind in ["ls","pro","accu"]),[0,0,1]];
+                if (_shelf) then {
+                    private _rack = createSimpleObject ["acm_extended\models\litter_pump_shelf.p3d",getPosWorld _litter];
+                    _rack attachTo [_litter,[0,_slot#1,getNumber (configOf _litter >> "acmeLitterBedHeight")]];
+                    _o setVariable ["ACME_eq_litterShelf",_rack];
+                    if (isNil {_o getVariable "ACME_eq_shelfCleanup"}) then {
+                        _o setVariable ["ACME_eq_shelfCleanup",_o addEventHandler ["Deleted",{
+                            deleteVehicle ((_this#0) getVariable ["ACME_eq_litterShelf",objNull]);
+                        }]];
+                    };
+                };
+            };
+        };
+        _o setVariable ["ACME_eq_litterMount",_litter,true];
+    };
     if ((_o getVariable ["ACME_eq_kind",""])=="vent") then {
         if (isNull _patient || {!(_patient getVariable ["ACME_vent_onPatient",false])}) then {deleteVehicle _o;} else {
             private _oxygen=(_patient getVariable ["ACME_vent_o2Session",""])!="";
@@ -35,7 +72,7 @@ private _devices=missionNamespace getVariable ["ACME_eqDevices",[]];
             if ((_patient getVariable ["ACME_eq_vent",objNull]) isNotEqualTo _o) then {continue;};
             private _mounted=!isNull objectParent _patient;
             _o hideObjectGlobal _mounted;
-            if (!_mounted && {_o distance2D _patient>2}) then {
+            if (!_mounted && {isNull _litter} && {_o distance2D _patient>2}) then {
                 private _pose=[_patient,"vent"] call ACME_fnc_equipmentPose;
                 if (_pose isNotEqualTo []) then {[_o,[_pose select 0,vectorDir _o]] call ACME_fnc_equipmentSeat;};
             };

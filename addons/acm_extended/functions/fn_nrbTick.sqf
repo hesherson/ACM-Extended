@@ -78,10 +78,11 @@ private _fnc_stopSfx = {
     private _medic = _u getVariable ["ACME_nrb_medic", objNull];
 
     // the range tether, an AED-style yank.
-    private _yank = isNull _medic
-        || {!alive _medic}
-        || {(objectParent _medic) isNotEqualTo (objectParent _u)}
-        || {(_medic distance _u) > _maxDist};
+    private _tether = _u getVariable ["ACME_nrb_oxygenSource", _medic];
+    private _yank = isNull _tether
+        || {!alive _tether}
+        || {(objectParent _tether) isNotEqualTo (objectParent _u)}
+        || {(_tether distance _u) > _maxDist};
     if (_yank) then {
         [_u] call _fnc_stopSfx;
         [_u, false, false, -1, true, true] call ACME_fnc_nrbStateCommit;
@@ -107,7 +108,7 @@ private _fnc_stopSfx = {
         private _awaitingTooLong = count _request >= 3 && {_now - (_request select 2) > 2};
         private _pending = (_u getVariable ["ACME_nrb_o2Pending", 0]) + (if (_awaitingTooLong) then {0} else {_flowLPM / 60 * _dt});
         [_u, "ACME_nrb_o2Pending", _pending, 0.20, 1] call ACME_fnc_setVarNetApprox;
-        if (count _request == 0 && {_pending >= _unitL}) then {
+        if (count _request == 0 && {_pending >= _unitL} && {serverTime >= (_u getVariable ["ACME_nrb_handoffUntil",-1])}) then {
             private _sequence = (_u getVariable ["ACME_nrb_drawSeq", 0]) + 1;
             _u setVariable ["ACME_nrb_drawSeq", _sequence, true];
             _request = [_u getVariable ["ACME_nrb_session", ""], _sequence, _now, _unitL];
@@ -128,8 +129,11 @@ private _fnc_stopSfx = {
             _u setVariable ["ACME_nrb_sfxWanted", _flowing, false];
             ["ACME_nrbSound", [_u, _flowing]] call CBA_fnc_serverEvent;
         };
-        [_u, -1, -1, _flowing, true, true] call ACME_fnc_nrbStateCommit;
-        if (!_flowing) then { continue; };
+        private _provider = _u getVariable ["ACM_breathing_BVM_provider",objNull];
+        private _maskFlow = _flowing && {isNull _provider || {_provider isEqualTo _u}
+            || {!([_provider,_u] call ACM_breathing_fnc_bvmSessionValid)}};
+        [_u, -1, -1, _maskFlow, true, true] call ACME_fnc_nrbStateCommit;
+        if (!_maskFlow) then { continue; };
         // Metered gas raises FiO2; it cannot make a passive mask overcome
         // arbitrary ambient/cabin pressure. Use the same live ceiling as the
         // native oxygen writer, without attenuating its target a second time.

@@ -1,8 +1,10 @@
 # ACM Extended patch notes
 
+See the [current development and Workshop versions](../../README.md#current-version). The entries below document this branch’s patch history.
+
 The [cumulative 1.2.2 notes](../../CHANGELOG.md) combine all subsequent patches from 18–19 September 2026 through commit [8fd12c0](https://github.com/hesherson/ACM-Extended/commit/8fd12c016f17504b05781925f095d75f0fbe9424).
 
-Version 1.2.2 includes the release check corrections and the complete RC1 patch series and updates the public, debug and build versions. Public releases use `main`, which excludes the experimental drag handle. The handle remains on `dev` for further work. Use the cumulative notes for current behavior. The dated records below retain the implementation history and validation details; later corrections supersede earlier descriptions, particularly seizure speed/startup and the subsequent removal of the drag handle from the public release.
+Version 1.2.2 includes the release check corrections and the complete RC1 patch series and updates the public, debug and build versions. Public releases use `main`, which excludes the experimental drag handle. The handle remains on `dev` for further work. The dated records below retain the implementation history and validation details; later corrections supersede earlier descriptions, particularly seizure speed/startup and the subsequent removal of the drag handle from the public release.
 
 `hemtt release` and `hemtt build` omit drag handle options on both branches. Experimental actions require `hemtt dev` or `hemtt launch` on the dev branch. Replace the installed mod with the newly generated release before restarting Arma.
 

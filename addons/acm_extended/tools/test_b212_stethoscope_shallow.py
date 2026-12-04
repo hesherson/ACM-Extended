@@ -61,6 +61,9 @@ def tick_engine():
 
 def audio_engine(source):
     """Adapt only native UI voice commands; production ownership/phase code runs."""
+    source = source.replace("ACME_stethClipDurations getOrDefault [_class,_cadence]",
+                            "(if (_class in keys ACME_stethClipDurations) then {ACME_stethClipDurations get _class} else {_cadence})")
+    source = source.replace('#include "..\\sound\\scope\\durations.inc"', (ROOT / "addons/acm_extended/sound/scope/durations.inc").read_text())
     source = re.sub(r'\bsoundParams\s+(_\w+)', r'(\1 call _soundParams)', source)
     source = re.sub(r'\bstopSound\s+(\([^;]+?\)|_\w+);', r'[\1] call _stopSound;', source)
     tokens = lex(source)
@@ -215,7 +218,7 @@ def test_flipping_within_the_cached_interval_uses_the_new_view_immediately():
         private _frontCached=missionNamespace getVariable "ACME_stethBreathGains";
         private _rear=["back",25,1.5] call _mix;
         private _weights=[25,1.5,"back"] call ACME_fnc_stethoscopeWeights;
-        private _smooth=1-exp (-0.1/0.08);
+        private _smooth=1-exp (-0.1/0.11);
         [abs ((_rear select 0)/((_weights select 0)*_smooth)-0.7)<0.0001,
             "back view reused the anterior cached gain"] call _check;
         [(missionNamespace getVariable "ACME_stethBreathGains") isEqualTo _frontCached,

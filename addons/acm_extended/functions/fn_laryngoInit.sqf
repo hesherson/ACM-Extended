@@ -420,6 +420,22 @@ _display setVariable ["ACME_InputMousePriority", {
         || {(uiNamespace getVariable ["ACME_laryngo_held", ""]) == "suction"}
     }
 }];
+// The airway surface can receive the physical event before its parent display.
+_surface ctrlAddEventHandler ["MouseButtonDown", {
+    params ["_control", "_button", "_x", "_y"];
+    private _display = ctrlParent _control;
+    if !([_display, _button, "down"] call (_display getVariable "ACME_InputMousePriority")) exitWith {false};
+    uiNamespace setVariable ["ACME_laryngo_cur", [_x, _y]];
+    [_display, _button] call ACME_fnc_laryngoClick
+}];
+_surface ctrlAddEventHandler ["MouseButtonUp", {
+    params ["_control", "_button"];
+    if (_button != 2) exitWith {false};
+    private _display = ctrlParent _control;
+    private _owned = _display getVariable ["ACME_laryngo_saladPress", false];
+    _display setVariable ["ACME_laryngo_saladPress", false];
+    _owned
+}];
 _display displayAddEventHandler ["MouseButtonDown", {_this call ACME_fnc_laryngoClick}];
 // the middle button pins the suction. pressing it with the yankauer in hand parks it where it is and starts it
 // running, and pressing it again cancels instantly. that is what makes salad possible, because the tool stays

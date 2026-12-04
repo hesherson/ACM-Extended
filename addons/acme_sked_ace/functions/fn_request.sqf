@@ -3,6 +3,9 @@ params [["_actor", objNull, [objNull]], ["_action", "", [""]], ["_target", objNu
 if (isNull _actor || {!(_actor isKindOf "CAManBase")}) exitWith {};
 if (!isServer) exitWith {
     if (!isRemoteExecuted && {local _actor}) then {
+        if (_action == "dragEnd") exitWith {
+            [_actor,_action,_target,objNull,objNull,_this param [5,[],[[]]]] remoteExecCall ["acme_sked_fnc_request",2];
+        };
         [_actor, _action, _target, _extra, _selectedPatient] remoteExecCall ["acme_sked_fnc_request", 2];
     };
 };
@@ -19,7 +22,7 @@ if (_action in ["dragEnd","setDown"] && {!isNull _target} && {alive _actor} && {
 };
 if (_action == "dragEnd") exitWith {
     if (isNull _target || {_target isEqualTo (_actor getVariable ["acme_drag_target",objNull])}) then {
-        [_actor] call acme_sked_fnc_dragSrvEnd;
+        [_actor,_this param [5,[],[[]]]] call acme_sked_fnc_dragSrvEnd;
     };
 };
 if (_action == "carryRearEnd") exitWith {[_actor] call acme_sked_fnc_carrySrvEnd;};

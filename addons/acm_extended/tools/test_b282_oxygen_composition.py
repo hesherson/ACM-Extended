@@ -14,6 +14,8 @@ from test_menu_death_lifecycle import ROOT, adapt, read
 
 
 def oxygen_code(source):
+    source = source.replace("alive _tether", "_alive").replace("objectParent _tether", "objNull")
+    source = source.replace("_tether distance _u", "_fixtureReach")
     source = source.replace("local _u", "_patientLocal").replace("alive _u", "_patientAlive")
     source = source.replace("local _x", "_patientLocal").replace("alive _x", "_patientAlive")
     source = source.replace("objectParent _u", "objNull").replace("_medic distance _u", "1")
@@ -32,6 +34,8 @@ def setup():
       private _fixtureBvm=false;
       private _fixtureReach=1;
       ACME_nrb_activePatients=[_patient];ACME_preox_activePatients=[_patient];
+      ACME_fnc_bvmVentilating={_fixtureBvm};
+      ACME_fnc_oxygenTankCarried={["M9","","",-1,100,255,170]};
       ACME_fnc_nrbAirwayCompatible={true};ACME_fnc_netNotice={};
       ACM_airway_fnc_getAirwayState={1};ACM_breathing_fnc_getBreathingState={1};
       ACM_circulation_fnc_hasPulse={true};
@@ -366,4 +370,51 @@ def test_actual_cpap_recruitment_cannot_add_oxygen_above_live_or_unknown_model_c
       [_patient getVariable "ACME_vent_driving" && {{_patient getVariable "ACME_vent_vti">0}},"CPAP stopped breathing while model was limited or pending"] call _check;
       [_actualOxygenWrites==0 && {{_patient getVariable "ace_medical_spo2"==80}},"CPAP recruitment bypassed live/unknown oxygen ceiling"] call _check;
       [_patient getVariable "ACM_core_TargetVitals_OxygenSaturation"{('==72' if state == 'unknown' else '<10')},"CPAP lost prior target during defer or ignored altitude"] call _check;
+    ''')
+
+
+def test_live_regulator_handoff_and_manual_removal():
+    execute(setup() + r'''
+      ACM_breathing_fnc_bvmSessionValid={_fixtureBvm};
+      _patient setVariable ["ACME_nrb_session","original"];
+      _patient setVariable ["ace_medical_spo2",95];
+      _patient setVariable ["ACME_preox_reserve",0.42];
+      private _step={CBA_missionTime=CBA_missionTime+0.5; call ACME_fnc_nrbTick};
+      call _step;
+      [_patient getVariable ["ACME_nrb_delivering",false],"preoxygenation mask not flowing"] call _check;
+      private _before=_patient getVariable ["ACME_nrb_o2Pending",0];
+      _patient setVariable ["ACM_breathing_BVM_provider",_medic];
+      _fixtureBvm=true;call _step;
+      [!(_patient getVariable ["ACME_nrb_delivering",true]),"both interfaces delivered oxygen"] call _check;
+      [(_patient getVariable ["ACME_nrb_o2Pending",0])>_before,"shared regulator stopped metering"] call _check;
+      [(_patient getVariable ["ACME_preox_reserve",0])==0.42,"handoff erased reserve"] call _check;
+      _fixtureBvm=false;_patient setVariable ["ACM_breathing_BVM_provider",objNull];call _step;
+      [_patient getVariable ["ACME_nrb_delivering",false],"mask failed to resume"] call _check;
+      _fixtureBvm=true;_patient setVariable ["ACM_breathing_BVM_provider",_medic];call _step;
+      [_patient,false,false,false,true,true] call ACME_fnc_nrbStateCommit;
+      _fixtureBvm=false;_patient setVariable ["ACM_breathing_BVM_provider",objNull];call _step;
+      [!(_patient getVariable ["ACME_nrb_on",true]) && {!(_patient getVariable ["ACME_nrb_delivering",true])},"removed mask returned"] call _check;
+    ''')
+
+
+def test_bagging_adopts_the_mask_regulator_without_a_second_cylinder_draw():
+    use = (ROOT / "addons/breathing/functions/fnc_useBVM.sqf").read_text()
+    start = use[use.index("    private _nrbOn ="):use.index("    GVAR(BVM_OxygenActive) =")]
+    select_feed = use[use.index("    private _nrbSession = _extraArgs param"):use.index("    if (_nrbSession !=", use.index("    private _nrbSession = _extraArgs param"))]
+    breath = use[use.index("            if (_connected && {_nrbSession"):use.index("            if (GET_AIRWAYSTATE", use.index("            if (_connected && {_nrbSession"))]
+    execute(setup() + 'private _start={' + start + '};private _squeeze={' + select_feed
+            + ';private _breathOxygen=false;' + adapt(breath, "breathing") + '_breathOxygen};' + r'''
+        private _useOxygen=false;private _portableOxygen=false;private _extraArgs=[];
+        private _connected=true;ACM_breathing_BVM_PortableOxygen=false;
+        private _debits=0;ACM_breathing_fnc_useOxygenTankReserve={_debits=_debits+1;true};
+        _patient setVariable ["ACME_nrb_session","first"];
+        call _start;
+        [_useOxygen && {(_extraArgs select 10)=="first"},"ordinary bag failed to take the regulator"] call _check;
+        [call _squeeze,"charged regulator failed to oxygenate a squeeze"] call _check;
+        [_debits==0,"regulator was charged twice"] call _check;
+        _patient setVariable ["ACME_nrb_drawPending",["first",1,CBA_missionTime-3,1.5]];
+        [!(call _squeeze),"unconfirmed supply enriched a breath"] call _check;
+        _patient setVariable ["ACME_nrb_drawPending",[]];
+        _patient setVariable ["ACME_nrb_session","replacement"];
+        [!(call _squeeze),"orphaned BVM session took a replacement mask"] call _check;
     ''')

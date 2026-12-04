@@ -15,16 +15,19 @@
         class ACE_Actions { \
             class ACE_MainActions { \
                 displayName = "Medical Chest"; \
+                    icon = "\acm_extended\ui\actions\box_ca.paa"; \
                 distance = 4; \
                 selection = "chest_actions"; \
                 condition = "[_target,_player] call ACME_fnc_medicalChestCanUse"; \
                 class ACME_Inventory { \
                     displayName = "Inventory"; \
+                    icon = "\acm_extended\ui\actions\report_ca.paa"; \
                     condition = "[_target,_player] call ACME_fnc_medicalChestCanUse"; \
                     statement = "[_target,_player] call ACME_fnc_medicalChestInventory"; \
                 }; \
                 class LID_ACTION { \
                     displayName = LABEL; \
+                    icon = "\acm_extended\ui\actions\handle_ca.paa"; \
                     condition = CONDITION; \
                     statement = STATEMENT; \
                 }; \

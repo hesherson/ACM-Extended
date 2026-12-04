@@ -84,6 +84,7 @@ class CfgMovesMaleSdr: CfgMovesBasic {
         };
         // Entry: unarmed kneel to both knees, hands to the sternum. 37 frames, 1.2 s.
         class ACME_CPR_In: ACME_CPR_Base {
+            head = "headNo";
             file = QPATHTO_T(anim\acme_cpr_in.rtm);
             speed = 0.83333;
             looped = 0;
@@ -125,6 +126,7 @@ class CfgMovesMaleSdr: CfgMovesBasic {
         };
         // Exit: the entry in reverse. Ends on the unarmed kneel.
         class ACME_CPR_Out: ACME_CPR_Base {
+            head = "headNo";
             file = QPATHTO_T(anim\acme_cpr_out.rtm);
             speed = 0.83333;
             looped = 0;

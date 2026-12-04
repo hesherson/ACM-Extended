@@ -84,6 +84,8 @@ BLOODBAG_ENTRY(ABN,250,__EVAL(call compile BLOODBAG_NAME_FORMAT('AB- (250ml)')))
 class ACME_FreshBloodBag_500: ACE_bloodIV_500 {
     dlc = "ACM_Extended";
     scope = 1;
+    scopeArsenal = 0;
+    ace_arsenal_hide = 1;
     author = "mavis";
     picture = QPATHTOF(ui\fieldBloodTransfusionKit_Full_ca.paa);
     displayName = __EVAL(call compile FRESHBLOODBAG_NAME_FORMAT('(500ml) [0]'));
@@ -99,6 +101,8 @@ class ACME_FreshBloodBag_500: ACE_bloodIV_500 {
 class ACME_FreshBloodBag_250: ACE_bloodIV_250 {
     dlc = "ACM_Extended";
     scope = 1;
+    scopeArsenal = 0;
+    ace_arsenal_hide = 1;
     author = "mavis";
     picture = QPATHTOF(ui\fieldBloodTransfusionKit_Full_ca.paa);
     displayName = __EVAL(call compile FRESHBLOODBAG_NAME_FORMAT('(250ml) [0]'));

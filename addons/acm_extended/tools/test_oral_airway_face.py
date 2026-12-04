@@ -33,6 +33,7 @@ def observer_code():
         "toLowerANSI gestureState _unit": "_gestureState",
         '_unit switchGesture ["GestureEmpty",0,0.1,false]': '_gestureState = "gestureempty"',
         '_unit switchGesture ["ACME_DragHeadRest",0,0.1,false]': '_gestureState = "acme_dragheadrest"',
+        "vectorMagnitude velocity _rescuer": "_towSpeed",
         "alive _unit": "_patientAlive",
         "alive _patient": "_patientAlive",
         "lifeState _unit": "_lifeState",
@@ -80,6 +81,7 @@ def test_airway_lifecycle_and_litter_head_hold():
         private _inVehicle = false;
         private _supportedHead = true;
         private _lifeState = "HEALTHY";
+        private _towSpeed = 0;
         private _gestureState = "gestureempty";
         private _expression = "";
         private _enabled = true;
@@ -100,6 +102,13 @@ def test_airway_lifecycle_and_litter_head_hold():
         _unit setVariable ["acme_drag_by",_stretcher];
         call _visual;
         [_expression == "acme_litterawake" && {_gestureState == "acme_dragheadrest"},"awake drag"] call _check;
+        _towSpeed = 1;
+        call _visual;
+        [_gestureState == "gestureempty" && {_expression == "acme_litterawake"},"moving drag leaves head on body pose"] call _check;
+        _towSpeed = 0;
+        _unit setVariable ["ACME_dragHeadLastMove",-10];
+        call _visual;
+        [_gestureState == "acme_dragheadrest","resting drag resumes after movement"] call _check;
         _unit setVariable ["ACE_isUnconscious",true];
         call _visual;
         [_gestureState == "gestureempty","lost consciousness during drag"] call _check;

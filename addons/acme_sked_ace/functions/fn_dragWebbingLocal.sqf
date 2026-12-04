@@ -1,92 +1,67 @@
-// Cosmetic segments on each rendering client. No networked props or collision.
+// Cosmetic webbing on each rendering client. No networked props or collision.
 params ["_medic","_carrier","_body","_target"];
 if (_carrier getVariable ["acme_drag_webbingActive",false]) exitWith {};
 _carrier setVariable ["acme_drag_webbingActive",true];
 [{
     params ["_args","_handle"];
-    _args params ["_medic","_carrier","_body","_target","_parts","_sked"];
-    if (isNull _carrier || {isNull _medic} || {isNull _target} || {isNull _body}) exitWith {
-        {deleteVehicle _x} forEach _parts;
+    _args params ["_medic","_carrier","_body","_target","_pools","_lastGrip","_release","_tension","_socketSign","_heldAxis"];
+    private _clear = {{ {_x hideObject true; deleteVehicle _x} forEach _x; _x resize 0; } forEach _pools;};
+    private _detach = isNull _carrier || {attachedTo _body != _carrier};
+    if (isNull _body || {isNull _medic} || {isNull _target}
+        || {isNull _carrier && {_lastGrip isEqualTo []}}
+        || {_release >= 0 && {diag_tickTime - _release >= 0.38 || {!isNull attachedTo _body}}}) exitWith {
+        call _clear;
         [_handle] call CBA_fnc_removePerFrameHandler;
     };
-    if (attachedTo _body != _carrier || {positionCameraToWorld [0,0,0] distance _medic > 50}) exitWith {
-        {deleteVehicle _x} forEach _parts;
-        _parts resize 0;
+    if (positionCameraToWorld [0,0,0] distance _medic > 50 || {_detach && {_lastGrip isEqualTo []}}) exitWith {
+        call _clear;
+        if (_detach && {isNull _carrier}) then {[_handle] call CBA_fnc_removePerFrameHandler;};
     };
-    // Across the curled fingers, rather than across the rescuer's torso.
-    private _index = _medic selectionPosition ["lefthandindex2",1];
-    private _pinky = _medic selectionPosition ["lefthandpinky2",1];
-    private _axis = (vectorDirVisual _medic) vectorCrossProduct (vectorUpVisual _medic);
-    private _hold = _medic selectionPosition "lefthand";
-    if (_index isNotEqualTo [0,0,0] && {_pinky isNotEqualTo [0,0,0]} && {_index distance _pinky > 0.02}) then {
-        _axis = vectorNormalized (_medic vectorModelToWorldVisual (_pinky vectorDiff _index));
-        _hold = (_index vectorAdd _pinky) vectorMultiply 0.5;
-    } else {
-        // Vanilla uniforms expose the hand marker but no individual fingers.
-        // Offsets are in the marker's bind axes, fitted to the curled RTM hand.
-        (_medic selectionVectorDirAndUp ["lefthand","Memory"]) params ["_forward","_up"];
-        private _side = _forward vectorCrossProduct _up;
-        if (vectorMagnitude _side > 0.5) then {
-            _hold = ((_hold vectorAdd (_side vectorMultiply 0.038)) vectorDiff (_forward vectorMultiply 0.007)) vectorAdd (_up vectorMultiply 0.018);
-            private _across = ((_forward vectorMultiply 0.966) vectorDiff (_side vectorMultiply 0.245)) vectorAdd (_up vectorMultiply 0.078);
-            _axis = vectorNormalized (_medic vectorModelToWorldVisual _across);
-        };
-    };
-    private _hand = _medic modelToWorldVisualWorld _hold;
-    private _paths = [];
-    private _right = (vectorDirVisual _body) vectorCrossProduct (vectorUpVisual _body);
-    if (!_sked) then {
-        _right = vectorNormalized (_body vectorModelToWorldVisual ((_body selectionPosition "rightarm") vectorDiff (_body selectionPosition "leftarm")));
-    };
-    if ((_axis vectorDotProduct _right) < 0) then {_axis = _axis vectorMultiply -1;};
-    private _offset = _axis vectorMultiply 0.055;
-    private _leftGrip = _hand vectorDiff _offset;
-    private _rightGrip = _hand vectorAdd _offset;
-    // Slot zero is the rigid handle; both tow legs terminate inside its end collars.
-    _paths pushBack [_leftGrip,_rightGrip,2];
-    if (_sked) then {
-        // The sewn roots sit aft of head_end, lower on the curled occupied shell.
-        private _head = _body selectionPosition [getText (configOf _body >> "acmeDragStrapFrom"),"Memory"];
-        private _drop = [0.062,0.098] select (_body isKindOf "ACME_SKED_Wrapped");
-        private _root = _head vectorAdd [0,-0.047,-_drop];
-        _paths append [[_body modelToWorldVisualWorld (_root vectorAdd [-0.08,0,0]),_leftGrip,1],
-            [_body modelToWorldVisualWorld (_root vectorAdd [0.08,0,0]),_rightGrip,1]];
-    } else {
-        private _point = {_body modelToWorldVisualWorld (_body selectionPosition _this)};
-        private _neck = "neck" call _point;
-        private _chest = "spine3" call _point;
-        private _footward = vectorNormalized (_chest vectorDiff _neck);
-        private _left = "leftarm" call _point;
-        private _rightArm = "rightarm" call _point;
-        private _back = (vectorUpVisual _body) vectorMultiply -0.055;
-        private _nape = _neck vectorAdd _back;
-        {
-            _x params ["_arm","_sign"];
-            private _rim = _right vectorMultiply (0.045 * _sign);
-            private _under = (_arm vectorAdd (_footward vectorMultiply 0.105)) vectorAdd _rim;
-            private _behind = (_arm vectorAdd _back) vectorAdd _rim;
-            private _front = (_arm vectorAdd _rim) vectorAdd ((vectorUpVisual _body) vectorMultiply 0.065);
-            _paths append [[_nape,_behind,0],[_behind,_under,0],[_under,_front,0],
-                [_front,[_leftGrip,_rightGrip] select (_sign > 0),1]];
-        } forEach [[_left,-1],[_rightArm,1]];
-    };
+    ([_medic] call acme_sked_fnc_dragHand) params ["_hand","_axis"];
+    private _up = vectorUpVisual _body;
+    private _right = (vectorDirVisual _body) vectorCrossProduct _up;
+    private _roots = [];
+    private _wraps = [];
+    private _rest = [];
+    private _point = {_body modelToWorldVisualWorld (_body selectionPosition _this)};
+    private _left = "leftarm" call _point;
+    private _rightArm = "rightarm" call _point;
+    private _neck = "neck" call _point;
+    private _chest = "spine3" call _point;
+    _right = vectorNormalized (_rightArm vectorDiff _left);
+    private _foot = vectorNormalized (_chest vectorDiff _neck);
+    // Run across the upper back, around each posterior armpit and out
+    // beside the shoulder. The fabric stays lateral to the jaw.
+    private _back = ((_left vectorAdd _rightArm) vectorMultiply 0.5) vectorAdd (_foot vectorMultiply 0.065);
+    _back = _back vectorDiff (_up vectorMultiply 0.078);
     {
-        _x params ["_a","_b","_kind"];
-        private _part = _parts param [_forEachIndex,objNull];
-        if (isNull _part) then {
-            _part = createSimpleObject [["\acme_sked_ace\anim\drag_web_short.p3d","\acme_sked_ace\anim\drag_web_long.p3d","\acme_sked_ace\anim\drag_tow_handle.p3d"] select _kind,_a,true];
-            _parts set [_forEachIndex,_part];
-        };
-        private _v = _b vectorDiff _a;
-        private _len = vectorMagnitude _v max 0.001;
-        private _dir = _v vectorMultiply (1/_len);
-        private _normal = _right vectorCrossProduct _dir;
-        if (vectorMagnitude _normal < 0.01) then {_normal = (vectorUpVisual _body) vectorCrossProduct _dir;};
-        if (vectorMagnitude _normal < 0.01) then {_normal = (vectorDirVisual _body) vectorCrossProduct _dir;};
-        _part setVectorDirAndUp [_dir,vectorNormalized _normal];
-        _part setPosWorld (_a vectorAdd (_v vectorMultiply 0.5));
-        // Orientation resets simple-object scale. Size the closed strip last.
-        // Extend 3 mm into the adjacent strip at each bend to hide the mitre.
-        if (_kind != 2) then {_part setObjectScale ((_len + 0.006) / ([0.22,1] select _kind));};
-    } forEach _paths;
-},0,[_medic,_carrier,_body,_target,[],!(_body isKindOf "CAManBase")]] call CBA_fnc_addPerFrameHandler;
+        _x params ["_arm","_sign"];
+        private _out = _right vectorMultiply _sign;
+        private _curve = [_back];
+        {
+            _x params ["_lateral","_along","_height"];
+            _curve pushBack (((_arm vectorAdd (_out vectorMultiply _lateral)) vectorAdd (_foot vectorMultiply _along)) vectorAdd (_up vectorMultiply _height));
+        } forEach [[-0.045,0.085,-0.075],[0.005,0.122,-0.060],[0.048,0.130,-0.030],
+            [0.073,0.110,0.018],[0.078,0.073,0.049],[0.070,0.025,0.064],[0.061,-0.020,0.065]];
+        _wraps pushBack _curve;
+        _roots pushBack (_curve select (count _curve - 1));
+    } forEach [[_left,-1],[_rightArm,1]];
+    _rest = (_neck vectorDiff (_foot vectorMultiply 0.35)) vectorAdd (_right vectorMultiply 0.23);
+    if (_detach) then {
+        if (_release < 0) then {_release = diag_tickTime; _args set [6,_release];};
+        private _t = ((diag_tickTime - _release) / 0.38) min 1;
+        _hand = _lastGrip vectorAdd ((_rest vectorDiff _lastGrip) vectorMultiply (_t*_t*(3-2*_t)));
+    } else {
+        _args set [5,_hand];
+    };
+    // Choose which end feeds the left shoulder once, when the handle is
+    // picked up. The casualty can turn past the wrist during a drag.
+    if (_socketSign == 0) then {
+        _socketSign = [1,-1] select ((_axis vectorDotProduct _right) < 0);
+        _args set [8,_socketSign];
+    };
+    _axis = _axis vectorMultiply _socketSign;
+    if (_detach && {_heldAxis isNotEqualTo []}) then {_axis = _heldAxis} else {_args set [9,_axis];};
+    _tension = [_body,_hand,_axis,_roots,_wraps,_right,_pools,_detach,_tension] call acme_sked_fnc_dragDrawWebbing;
+    _args set [7,_tension];
+},0,[_medic,_carrier,_body,_target,[[],[],[]],[],-1,0,0,[]]] call CBA_fnc_addPerFrameHandler;

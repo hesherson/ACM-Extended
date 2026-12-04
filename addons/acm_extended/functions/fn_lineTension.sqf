@@ -72,7 +72,7 @@ private _poleLines = {
         case (_m isEqualTo _p): {
             if (_p getVariable ["ACME_hang_Active", false]) then {[_p, _p getVariable ["ACME_hang_Patient", objNull], _p, "held IV line"] call _addIV;};
             {
-                if ((_x getVariable ["ACME_nrb_medic", objNull]) isEqualTo _p && {_x getVariable ["ACME_nrb_on", false]}) then {[_p, _x, _nrbMax, "oxygen tubing"] call _add;};
+                if ((_x getVariable ["ACME_nrb_oxygenSource", _x getVariable ["ACME_nrb_medic", objNull]]) isEqualTo _p && {_x != _p} && {_x getVariable ["ACME_nrb_on", false]}) then {[_p, _x, _nrbMax, "oxygen tubing"] call _add;};
             } forEach (_p nearEntities ["CAManBase", _nrbMax + 2]);
         };
         case (_m isKindOf "CAManBase"): {
@@ -87,10 +87,10 @@ private _poleLines = {
                 if ((_x getVariable ["acme_tempus_pat", objNull]) isEqualTo _m) then {[_m, _x, _devMax, "monitor leads"] call _add;};
                 if ((_x getVariable ["acme_tempusls_pat", objNull]) isEqualTo _m) then {[_m, _x, _devMax, "AED pads"] call _add;};
             } forEach (_m nearObjects ["Items_base_F", _devMax + 2]);
-            private _nrbMedic = _m getVariable ["ACME_nrb_medic", objNull];
-            if (!isNull _nrbMedic && {_m getVariable ["ACME_nrb_on", false]}) then {[_m, _nrbMedic, _nrbMax, "oxygen tubing"] call _add;};
+            private _nrbMedic = _m getVariable ["ACME_nrb_oxygenSource", _m getVariable ["ACME_nrb_medic", objNull]];
+            if (!isNull _nrbMedic && {_nrbMedic != _m} && {_m getVariable ["ACME_nrb_on", false]}) then {[_m, _nrbMedic, _nrbMax, "oxygen tubing"] call _add;};
         };
-        case (_m isKindOf "Land_IntravenStand_01_base_F"): {
+        case (_m isKindOf "Land_IntravenStand_01_base_F" || {_m isKindOf "ACME_IVCarabiner"}): {
             [_m,_m] call _poleLines;
         };
         default {
@@ -119,11 +119,11 @@ private _connected = {
     private _pair = [_a, _b];
     switch (_kind) do {
         case "IV line": {
-            (_pair findIf {(_x isKindOf "Land_IntravenStand_01_base_F") && {((_pair - [_x]) select 0) in (_x getVariable ["ACME_ivStand_slots", []])}}) >= 0
+            (_pair findIf {(_x isKindOf "Land_IntravenStand_01_base_F" || {_x isKindOf "ACME_IVCarabiner"}) && {((_pair - [_x]) select 0) in (_x getVariable ["ACME_ivStand_slots", []])}}) >= 0
             || {(_pair findIf {(_x getVariable ["ACME_hang_Active", false]) && {((_pair - [_x]) select 0) isEqualTo (_x getVariable ["ACME_hang_Patient", objNull])}}) >= 0}
         };
         case "held IV line": {(_pair findIf {(_x getVariable ["ACME_hang_Active", false]) && {((_pair - [_x]) select 0) isEqualTo (_x getVariable ["ACME_hang_Patient", objNull])}}) >= 0};
-        case "oxygen tubing": {(_pair findIf {(_x getVariable ["ACME_nrb_on", false]) && {((_pair - [_x]) select 0) isEqualTo (_x getVariable ["ACME_nrb_medic", objNull])}}) >= 0};
+        case "oxygen tubing": {(_pair findIf {(_x getVariable ["ACME_nrb_on", false]) && {((_pair - [_x]) select 0) isEqualTo (_x getVariable ["ACME_nrb_oxygenSource", _x getVariable ["ACME_nrb_medic", objNull]])}}) >= 0};
         case "monitor leads": {(_pair findIf {((_pair - [_x]) select 0) isEqualTo (_x getVariable ["acme_tempus_pat", objNull])}) >= 0};
         case "AED pads": {(_pair findIf {((_pair - [_x]) select 0) isEqualTo (_x getVariable ["acme_tempusls_pat", objNull])}) >= 0};
         default {true};

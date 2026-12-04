@@ -45,4 +45,5 @@ if (_kind == "yset" && {_flush > 0}) then {_parts pushBack format ["%1 mL flush"
 if (_set param [7,false] && {(_name find "[Cooled]") < 0}) then {_parts pushBack "[Cooled]";};
 if ((_set param [5,""]) != "") then {_parts pushBack "Patient-specific";};
 if ([_set,"prepared","expired"] call ACME_fnc_bloodUseRow) then {_parts pushBack "[SPOILED]";};
+if ((_set param [14,""]) != "") then {_parts pushBack "LifeWarmer Quantum"};
 _parts joinString " | "

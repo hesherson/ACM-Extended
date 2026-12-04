@@ -17,7 +17,7 @@ private _display = findDisplay 86000;
 }, {
     params ["_actor","_setId","_patient","_stand","_route","_display"];
     if (!local _actor || {_actor isNotEqualTo (call ACME_fnc_controlledProvider)} || {!alive _patient}
-        || {_actor distance _stand > 3} || {_patient distance _stand > (missionNamespace getVariable ["ACME_hang_leash",3])}) exitWith {};
+        || {!([_actor,_stand] call ACME_fnc_ivStandInReach)} || {_patient distance _stand > (missionNamespace getVariable ["ACME_hang_leash",3]) && {!([_stand,_patient] call ACME_fnc_ivCordReach)}}) exitWith {};
     if (_route isNotEqualTo []) exitWith {
         private _current = [missionNamespace getVariable ["ACM_circulation_TransfusionMenu_Target",objNull],
             missionNamespace getVariable ["ACM_circulation_TransfusionMenu_Selected_BodyPart",""],

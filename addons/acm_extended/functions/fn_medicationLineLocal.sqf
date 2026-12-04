@@ -129,8 +129,7 @@ _receipts set [_id,[true,"accepted"]];
 if (_journal) then {[true,"accepted"] call _remember;};
 _patient setVariable ["ACME_medicationReceiptsB14",_receipts,true];
 _patient setVariable ["ACME_pendingFlush",_pending,true];
-// The exact IO line has route-specific pain behavior. Medication pushes cause the severe pressure-pain response
-// only; a saline flush is actual IO fluid flow and schedules the same configured delayed syncope as other IO fluid.
+// Admitted medication and saline share the pressure episode on this physical IO.
 if (_iv && {_site == -1}) then {
     [_patient, _bodyPart, if (_operation == "flush") then {"fluid"} else {"medication"}] call ACME_fnc_ioPainResponse;
 };
@@ -183,12 +182,22 @@ if (_operation == "flush") then {
     };
 } forEach _deliver;
 if (!_hcPush) then {
-    private _description = if (_operation == "flush") then {"Flushed selected catheter"} else {
-        (_doses apply {format ["%1: %2 %3",_x select 3,_x select 1,switch (_x select 0) do {case "Hyaluronidase": {"U"}; case "ACME_HTSBullet": {"mL"}; case "ACME_MannitolVial": {"g"}; default {"mg"}}]}) joinString "; "
+    ([_doses,_bodyPart,_site,_iv] call ACME_fnc_medicationLogText) params ["_doseText","_siteText"];
+    private _entry = if (_operation == "flush") then {format ["flushed %1",_siteText]} else {
+        format ["administered %1 to %2%3",_doseText,_siteText,[""," (flush required)"] select (count _deliver < count _doses)]
     };
-    [_patient,"activity","%1: %2; %3 component(s) delivered, %4 queued on selected catheter.",
-        [[_medic,false,true] call ace_common_fnc_getName,_description,count _deliver,count (_pending select {(_x select 0) == _bodyPart && {(_x select 5) == _site}})]] call ace_medical_treatment_fnc_addToLog;
-    [_patient,_description] call ace_medical_treatment_fnc_addToTriageCard;
+    private _provider = [_medic,false,true] call ace_common_fnc_getName;
+    private _words = _provider splitString " ";
+    if (count _words == 2) then {
+        _provider = format ["%1. %2",(_words select 0) select [0,1],_words select 1];
+    } else {
+        // A callsign such as H.Max already has its initial. Keep longer unit tags intact.
+        if (_provider find "." == 1 && {count _words == 1} && {count _provider > 2}) then {
+            _provider = (_provider select [0,2]) + " " + (_provider select [2]);
+        };
+    };
+    [_patient,"activity","%1 %2",[_provider,_entry]] call ace_medical_treatment_fnc_addToLog;
+    [_patient,if (_operation == "flush") then {_entry} else {_doseText}] call ace_medical_treatment_fnc_addToTriageCard;
 };
 [_patient] call ACME_fnc_ownerRegister;
 [true,"accepted"] call _reply;

@@ -19,6 +19,7 @@ def function(name):
     source = re.sub(r"objNull,\s*\[objNull\]", "objNull, [profileNamespace]", source)
     source = re.sub(r"\bfinite (_\w+)", r"(\1 call _finite)", source)
     source = re.sub(r"\bvalues (_\w+)", r"((keys \1) apply {\1 get _x})", source)
+    source = source.replace('_medic playActionNow "PutDown"', '_gestures pushBack _medic')
     # This VM fails typed param defaults on missing elements; preserve Arma defaults.
     source = re.sub(r'(\b_\w+) param \[(\d+), "", \[""\]\]', r'(if (count \1 <= \2) then {""} else {\1 param [\2,"",[""]]})', source)
     return f"ACME_fnc_{name}={{" + primitives(adapt(source)) + "};\n"
@@ -29,7 +30,7 @@ def setup():
     return supplies + r'''
       private _removeStock={params ["_u","_item"];private _stock=+(_u getVariable ["fixtureStock",[]]);private _i=_stock find _item;if (_i>=0) then {_stock deleteAt _i;_u setVariable ["fixtureStock",_stock];};};
       private _finite={_this isEqualType 0 && {_this > -1e30} && {_this < 1e30}};
-      private _serverTime=100;private _liveEpoch=1;private _patientLocal=true;private _medicLocal=true;
+      private _gestures=[];private _serverTime=100;private _liveEpoch=1;private _patientLocal=true;private _medicLocal=true;
       private _accessValid=true;private _menuOpen=true;private _sent=[];
       ACME_fnc_clinicalEpoch={_liveEpoch};
       ACME_fnc_patientInteractionDistance={_distance};
@@ -89,6 +90,7 @@ def test_add_from_reserve_owns_one_shared_device_and_remove_returns_once():
       [[_patient,"leftarm",true,0] call ACME_fnc_lineWarmer,"reserve member did not fit downstream"] call _check;
       [!([_patient,"leftarm",true,1] call ACME_fnc_lineWarmer),"warmer leaked to unrelated line"] call _check;
       (call _ack) call ACME_fnc_lineWarmerAck;(call _ack) call ACME_fnc_lineWarmerAck;
+      [_gestures isEqualTo [_medic],"played fitting gesture twice on ACK replay"] call _check;
       [call _stock==0,"accepted receipt returned a duplicate warmer"] call _check;
       ["remove","blood"] call ACME_fnc_lineWarmerRequest;call _send;call _send;
       private _returns=call _returnEvents;
@@ -96,6 +98,7 @@ def test_add_from_reserve_owns_one_shared_device_and_remove_returns_once():
       (_returns select 0 select 1) call ACME_fnc_lineWarmerReturn;
       (_returns select 0 select 1) call ACME_fnc_lineWarmerReturn;
       (call _ack) call ACME_fnc_lineWarmerAck;
+      [_gestures isEqualTo [_medic,_medic],"removal gesture"] call _check;
       [call _stock==1 && {count (_patient getVariable "ACME_lineWarmers")==0},"remove did not return exactly one warmer"] call _check;
     ''')
 

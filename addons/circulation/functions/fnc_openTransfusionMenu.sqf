@@ -20,6 +20,7 @@
  */
 
 params ["_medic", "_patient", "_bodyPart", ["_returnAccess", [], [[]]], ["_navigation", [], [[]]]];
+private _cordPrep = _patient isKindOf "ACME_IVRigAnchor";
 _bodyPart = toLowerANSI _bodyPart;
 // The existing native screen remains the entry point for either card renderer.
 ACEGVAR(medical_gui,pendingReopen) = false;
@@ -143,6 +144,8 @@ uiNamespace setVariable ["ACME_infusion_LayoutDisplay", displayNull];
 uiNamespace setVariable ["ACME_infusion_PreparedListSignature", ""];
 uiNamespace setVariable ["ACME_infusion_ActiveInfusionListSignature", ""];
 uiNamespace setVariable ["ACME_preparedRowSig", "__force__"];
+_display setVariable ["ACME_cordPrep",_cordPrep];
+if (_cordPrep) then {uiNamespace setVariable ["ACME_preparedListMode",false];};
 _display setVariable ["ACME_txInputTraceCount",0];
 _display setVariable ["ACME_txInputTraceLast",[]];
 
@@ -150,7 +153,7 @@ _display setVariable ["ACME_txInputTraceLast",[]];
 // input guard also checks this display, so it does not depend on engine EH ordering.
 {_display displayAddEventHandler [_x, {(_this param [1, -1]) == 1}];} forEach ["MouseButtonDown", "MouseButtonUp"];
 _display setVariable ["ACME_TX_CloseKey", _medicalMenuKeybind];
-_display setVariable ["ACME_TX_CloseTarget", _patient];
+_display setVariable ["ACME_TX_CloseTarget", [ _patient,objNull ] select _cordPrep];
 _display displayAddEventHandler ["KeyDown", {
     params ["_dialog", "_key", "_shift", "_ctrl", "_alt"];
     private _bound = _dialog getVariable ["ACME_TX_CloseKey", -1];
@@ -235,7 +238,7 @@ private _revealInitialLayout = {
 ];
 
 // ACME three-page navigation. Transfuse sits between Body Map (left) and Narc Box (right).
-if (!isNull _display && {!isNil "ACME_fnc_skPageNavigate"}) then {
+if (!_cordPrep && {!isNull _display} && {!isNil "ACME_fnc_skPageNavigate"}) then {
     private _canvas = call ACME_fnc_uiCanvas;
     _canvas params ["_uiX","_uiY","_uiW","_uiH"];
     private _w = (_uiW / 11) * 0.72;
@@ -279,7 +282,7 @@ call FUNC(TransfusionMenu_UpdateSelection);
 
 private _ctrlPatientName = _display displayCtrl IDC_TRANSFUSIONMENU_PATIENTNAME;
 
-_ctrlPatientName ctrlSetText ([_patient, false, true] call ACEFUNC(common,getName));
+_ctrlPatientName ctrlSetText (if (_cordPrep) then {"550 cord | Bag preparation"} else {[_patient, false, true] call ACEFUNC(common,getName)});
 
 // First-frame layout barrier. ACM's native controls and lists are now initialized, so run ACME's reflow in this
 // same scheduled script instead of waiting for the 0.25 s presentation PFH. If a platform/UI timing edge leaves a

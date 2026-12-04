@@ -13,6 +13,9 @@ if (_shield in ["ACME_EyeCover_Left","ACME_EyeCover_Right","ACME_EyeCover"]) the
 };
 
 _patient setVariable [QGVAR(dustInjuryLight),0,true];
+_patient setVariable [QGVAR(rotorExposure),nil];
+_patient setVariable [QGVAR(dustExposure),nil];
+_patient setVariable [QGVAR(nextDustRoll),nil];
 _patient setVariable [QGVAR(dustInjuryHeavy),0,true];
 _patient setVariable [QGVAR(eyeInjuries),[1,1],true];
 _patient setVariable [QGVAR(eyeInjurySevere),false,true];
