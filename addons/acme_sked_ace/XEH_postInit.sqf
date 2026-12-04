@@ -224,7 +224,7 @@ if (hasInterface) then {
     // "Drag behind you" on things, inside each thing's own menu (fn_dragAction.sqf says why). Not on the
     // litters (their classes have the action), on things with a menu root of their own (their addons add it
     // there) and on things nobody is to take away (parts of a medical chest, hanging bags, rope ends).
-    private _front = ["acme_frontLift","Lift in front","\acm_extended\ui\actions\drag_ca.paa",
+    private _front = ["acme_frontLift","Lift in front","\acm_extended\ui\actions\lift_ca.paa",
         {[_player,"frontLift",_target] call acme_sked_fnc_request},{[_player,_target] call acme_sked_fnc_frontCan}] call ace_interact_menu_fnc_createAction;
     ["ThingX",0,["ACE_MainActions"],_front,true] call ace_interact_menu_fnc_addActionToClass;
     private _place = ["acme_frontPlace","Set down here","",

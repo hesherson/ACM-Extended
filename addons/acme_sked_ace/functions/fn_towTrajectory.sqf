@@ -4,7 +4,7 @@ params ["_roots","_start","_axis","_velocity","_length","_support"];
 private _speed = vectorMagnitude _velocity;
 if (_speed > 3.5) then {_velocity = _velocity vectorMultiply (3.5/_speed);};
 private _path = [+_start];
-private _socket = _axis vectorMultiply 0.062;
+private _socket = _axis vectorMultiply 0.086;
 private _centres = [(_roots select 0) vectorAdd _socket,(_roots select 1) vectorDiff _socket];
 private _mid = ((_centres select 0) vectorAdd (_centres select 1)) vectorMultiply 0.5;
 private _half = (_centres select 1) vectorDiff _mid;
@@ -20,7 +20,7 @@ for "_frame" from 1 to 45 do {
     private _limit = sqrt ((_lengthSquared + _along^2) max 0) - _along;
     if (vectorMagnitude _offset > _limit) then {_pos = _mid vectorAdd (_radial vectorMultiply _limit);};
     ([_pos] call _support) params ["_floor","_normal"];
-    private _height = _floor + 0.017/((_normal select 2) max 0.3);
+    private _height = _floor + 0.011/((_normal select 2) max 0.3);
     private _hit = (_pos select 2) <= _height;
     if (_hit) then {
         _pos set [2,_height];

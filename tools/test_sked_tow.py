@@ -75,18 +75,18 @@ def test_release_motion_and_contact(tmp_path):
         {
             if ((_x select 0) distance _start > .0001) then {_ok=false};
             {
-                if (((_x vectorDiff [.062,0,0]) distance (_roots select 0)) > 1.5001 ||
-                    {((_x vectorAdd [.062,0,0]) distance (_roots select 1)) > 1.5001}) then {_ok=false};
+                if (((_x vectorDiff [.086,0,0]) distance (_roots select 0)) > 1.5001 ||
+                    {((_x vectorAdd [.086,0,0]) distance (_roots select 1)) > 1.5001}) then {_ok=false};
             } forEach _x;
         } forEach [_walk,_idle,_taut,_slope];
         if (((_ends select 0) distance2D _start) > .0001 ||
             {abs (((_ends select 1) select 0)-.52) > .05} ||
             {((_ends select 2) select 1) < 1.48}) then {_ok=false};
         {
-            if (abs ((_x select 2)-5.017) > .0001) then {_ok=false};
+            if (abs ((_x select 2)-5.011) > .0001) then {_ok=false};
         } forEach (_ends select [0,3]);
         private _p = _ends select 3;
-        if (abs ((_p select 2)-(5+.3*(_p select 0)+.017*sqrt 1.09)) > .0001) then {_ok=false};
+        if (abs ((_p select 2)-(5+.3*(_p select 0)+.011*sqrt 1.09)) > .0001) then {_ok=false};
         if (_ok) then {diag_log "TOW_PASS"};
     """)
 
@@ -156,7 +156,7 @@ def test_idle_pickup_release_retake_and_late_join(tmp_path):
         private _ok = true;
         [_body] call _init;
         1 call _frame;
-        if ((abs ((_seen select 2)-.017))>.001 || {_parts!=1}) then {_ok=false};
+        if ((abs ((_seen select 2)-.011))>.001 || {_parts!=1}) then {_ok=false};
         private _idle = +_seen;
         _holder = _carrier; _bearer = _medic;
         _carrier setVariable ["acme_drag_carrier",true];
@@ -172,7 +172,7 @@ def test_idle_pickup_release_retake_and_late_join(tmp_path):
         if ((_seen select 2)>.68 || {(_seen select 2)<.60}) then {_ok=false};
         3.6 call _frame;
         private _landing=+_seen;
-        if (_landing distance [0,.7,.017]>.001 || {_parts!=1}) then {_ok=false};
+        if (_landing distance [0,.7,.011]>.001 || {_parts!=1}) then {_ok=false};
         7 call _frame;
         if (_seen distance _landing>.001) then {_ok=false};
         _holder=_carrier;
@@ -180,16 +180,16 @@ def test_idle_pickup_release_retake_and_late_join(tmp_path):
         if (_seen distance _landing>.001) then {_ok=false};
         7.4 call _frame;
         if (_seen distance _fist>.001) then {_ok=false};
-        private _path=[_fist,[.1,.7,.75],[.2,.7,.017]];
-        _body setVariable ["acme_sked_towDrop",[[.2,.7,.017],[1,0,0],8,_path]];
+        private _path=[_fist,[.1,.7,.75],[.2,.7,.011]];
+        _body setVariable ["acme_sked_towDrop",[[.2,.7,.011],[1,0,0],8,_path]];
         8 call _frame;
         _holder=objNull;
         8.1 call _frame;
-        if (_seen distance [.2,.7,.017]>.001 || {_parts!=1}) then {_ok=false};
+        if (_seen distance [.2,.7,.011]>.001 || {_parts!=1}) then {_ok=false};
         _body setVariable ["acme_sked_towActive",false];
         [_body] call _init;
         9 call _frame;
-        if (_seen distance [.2,.7,.017]>.001 || {_parts!=2}) then {_ok=false};
+        if (_seen distance [.2,.7,.011]>.001 || {_parts!=2}) then {_ok=false};
         _deleted=true;
         10 call _frame;
         if (!_removed || {_erased!=1}) then {_ok=false};

@@ -2,7 +2,7 @@
 params ["_actor","_object"];
 if (!isServer || {!([_actor,_object] call acme_sked_fnc_frontCan)}) exitWith {};
 private _bounds = boundingBoxReal _object;
-private _litter = getText (configOf _object >> "acmeLitterOpen") != "";
+private _litter = _object isKindOf "ACME_SKED_Open" || {_object isKindOf "ACME_SKED_Wrapped"};
 private _halfWidth = if (_litter) then {.32} else {abs ((_bounds#0)#1) max abs ((_bounds#1)#1)};
 _object setVariable ["acme_frontHolder",_actor,true];
 _object setVariable ["ace_common_owner",_actor,true];
@@ -10,6 +10,7 @@ _actor setVariable ["acme_frontObject",_object,true];
 [_actor,"forceWalk","acme_frontCarry",true] call ace_common_fnc_statusEffect_set;
 _object attachTo [_actor,[0,.32+_halfWidth,.99-((_bounds#0)#2)]];
 [_object,"carrierHeading",[_object,_actor,[[0,1,0],[1,0,0]] select _litter]] call acme_sked_fnc_sendLocal;
+if (isPlayer _actor) then {[_actor,"frontControls",[_actor,_object]] call acme_sked_fnc_sendLocal};
 private _patient = _object getVariable ["acme_sked_patient",objNull];
 if (!isNull _patient) then {[_patient,"reattach",[_patient,_object]] call acme_sked_fnc_sendLocal};
 [{

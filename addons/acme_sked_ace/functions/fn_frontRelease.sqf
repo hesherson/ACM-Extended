@@ -10,7 +10,7 @@ if (!isNull _object && {!_docking}) then {
     private _ceiling = (_at#2)+_bottom+.10;
     ([_at,_ceiling,_object,_actor] call acme_sked_fnc_dragSupport) params ["_z","_normal"];
     _up = _normal;
-    private _litter = getText (configOf _object >> "acmeLitterOpen") != "";
+    private _litter = _object isKindOf "ACME_SKED_Open" || {_object isKindOf "ACME_SKED_Wrapped"};
     private _length = if (_litter) then {.55} else {(((_box#1)#1)-((_box#0)#1))*.30};
     private _width = if (_litter) then {.15} else {(((_box#1)#0)-((_box#0)#0))*.30};
     {

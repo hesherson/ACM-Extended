@@ -99,23 +99,49 @@ def rig(covered):
         return max([.008]+[h for g in grids if (h:=g.at(x,z)) is not None])
     # Each lifting strap cradles the underside. The two eyes from each
     # strap double around the same steel connector above the patient.
-    for z,half,height in [(.475,.285,.055),(-.60,.232,.056)]:
-        under=[(x,-.012-.004*(1-(x/half)**2),z) for x in np.linspace(-half+.04,half-.04,15)]
-        for s in (-1,1):
-            for i,(x,y) in enumerate([(.04,-.012),(.019,-.003),(.009,.011),(.003,.033),(0,height)]):
-                if i>0:
-                    pos=(s*(half-x),y,z)
-                    if s<0:under.insert(0,pos)
-                    else:under.append(pos)
-        ribbon(mesh,under,.040,OLIVE,np.array([0.,0.,1.]))
-        for s in (-1,1):
-            end=np.array([s*.012,.82,-.035+np.sign(z)*.014])
-            start=np.array([s*half,height,z])
-            line=list(np.linspace(start,end,22))
-            # Sewn return around the bottom of the carabiner.
-            line.extend([end+[0,.008,-np.sign(z)*.004],end+[0,.007,-np.sign(z)*.010],
-                         end+[0,0,-np.sign(z)*.012],end+.085*(start-end)+[0,0,-np.sign(z)*.008]])
-            ribbon(mesh,line,.040,OLIVE,np.array([1.,0.,0.]))
+    shell_pts, _, records, _, _ = lod((ROOT/"sked_wrapped.p3d").read_bytes(),12)
+    xyz = np.asarray(shell_pts)[:,:3]
+    fittings = [xyz[point_ids(part)] for part in fit.straps.components(records) if len(part)==144]
+    eye_centres = [(points.min(0)+points.max(0))*.5 for points in fittings]
+    for target_z, flat in ((.475,.218),(-.600,.154)):
+        # MLOD coordinates at the two large pairs of eyes. Climb the
+        # outside of the HDPE, then enter the bore from its outer mouth.
+        def sling_half(side):
+            eye, = [p for p in eye_centres if abs(p[2]-target_z)<.002 and side*p[0]>.1]
+            half, height, z = abs(eye[0]),eye[1],eye[2]
+            stations = [(0,-.003),(flat,-.003),(flat+.022,.001),
+                        (half-.024,.012),(half-.011,.025),(half+.001,.039),
+                        (half+.008,height-.009),(half+.010,height-.005),
+                        (half+.008,height-.003),(half,height),
+                        (half-.008,height+.003),(half-.014,height+.010)]
+            path = [np.array([side*x,y,z]) for x,y in stations]
+            # The eye folds around the long lower rail of the carabiner.
+            # Its short return lies against the standing web at the bar tacks.
+            layer = np.sign(z)*.002
+            centre = np.array([layer,.818,-.035])
+            end = centre+np.array([side*.005,-.001,0])
+            start = path[-1]
+            path.extend(np.linspace(start,end,25)[1:])
+            for angle in np.linspace(0,np.pi,13)[1:]:
+                path.append(centre+[side*.005*np.cos(angle),-.001+.005*np.sin(angle),0])
+            tail = path[-1]+.065*unit(start-end)
+            path.extend(np.linspace(path[-1],tail,10)[1:])
+            return path
+        left,right = sling_half(-1),sling_half(1)
+        ribbon(mesh,left[:0:-1]+right,.0254,OLIVE,np.array([0.,0.,1.]))
+        for half_path in (left,right):
+            end = half_path[-1]
+            along = unit(end-half_path[-2])
+            width = unit(np.array([0.,0.,1.])-along[2]*along)
+            normal = unit(np.cross(along,width))
+            for offset in (.009,.018,.027):
+                mid = end-offset*along
+                for sign in (-1,1):
+                    centre = mid+sign*.00125*normal
+                    points = [mesh.addf(centre+x*width+y*along) for x,y in
+                              ((-.011,-.0015),(.011,-.0015),(.011,.0015),(-.011,.0015))]
+                    mesh.quad(points,r"acme_sked\data\seam_ca.paa",sign*normal,False,
+                              [(.375,.5),(.5,.5),(.5,.625),(.375,.625)])
     # Closed oval with an offset gate and a knurled locking sleeve.
     metal=col(.24,.25,.25)
     for i in range(44):

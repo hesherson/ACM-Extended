@@ -63,6 +63,7 @@ def refine(data, eye_centres, model):
                     delta=(contact-start+[0,.002,0])*weight
                     xyz[idx]+=delta
                     pts[idx]=(*xyz[idx],pts[idx][3])
+    joint_faces = []
     appended=[]
     replacements={}
     eyes=np.asarray(eye_centres)
@@ -122,6 +123,41 @@ def refine(data, eye_centres, model):
                     panels.append(([(i,len(normals),*u) for i,u in zip(ids4,us)],flags,tex,mat))
                     normals.append(tuple(n))
                 replacements[id(face)]=panels
+        for station, cap in ((0,group[-2]),(len(r)-1,group[-1])):
+            if (station,0) not in rows:
+                continue
+            v,flags,tex,mat=cap
+            if set(x[0] for x in v) != set(ids[station]):
+                continue
+            top,bottom=rows[station,0],rows[station,3]
+            panels=[]
+            for q in range(6):
+                corners=[top[q],top[q+1],bottom[q+1],bottom[q]]
+                positions=np.asarray([pts[i][:3] for i in corners])
+                normal=np.cross(positions[1]-positions[0],positions[2]-positions[0])
+                if normal @ normals[v[0][1]] < 0:
+                    corners.reverse()
+                panels.append(([(i,*v[0][1:]) for i in corners],flags,tex,mat))
+            replacements[id(cap)]=panels
+    if model=="sked_open":
+        for group in (groups[10],groups[13]):
+            ids=np.array(point_ids(group)).reshape(-1,4)
+            # The stock two outer bar tacks frame the tab. Add the middle
+            # reinforcement on the exposed top of its overlap with the rail.
+            adjacent=xyz[ids[1:3,:2]]
+            lift=np.array([0.,.00024,0.])
+            vs=[]
+            for t,u in ((.1,0),(.1,1),(.6,1),(.6,0)):
+                edge=(1-t)*adjacent[0]+t*adjacent[1]
+                pos=edge[0]+(.06+.88*u)*(edge[1]-edge[0])+lift
+                vs.append((len(pts),group[4][0][0][1],.375+.125*u,.5+.125*(t>.2)))
+                parent=ids[1,u]
+                pts.append((*pos,pts[parent][3]))
+                appended.append(parent)
+            # Use the winding of the top face in this station.
+            if np.cross(adjacent[0,1]-adjacent[0,0],adjacent[1,0]-adjacent[0,0])[1]>0:
+                vs.reverse()
+            joint_faces.append(((vs,group[4][1],b"acme_sked\\data\\seam_ca.paa",group[4][3]),faces.index(group[4])))
     if not replacements:
         return data
     # Original vertices on the two short sidewalls still form the selvages.
@@ -129,6 +165,9 @@ def refine(data, eye_centres, model):
     for i,face in enumerate(faces):
         sub=replacements.get(id(face),[face])
         outfaces.extend(sub);parents.extend([i]*len(sub))
+    for seam,parent in joint_faces:
+        outfaces.append(seam)
+        parents.append(parent)
     nv=len(xyz)
     b=bytearray(data[12:40])
     from struct import pack_into

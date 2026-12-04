@@ -3,6 +3,28 @@ params [["_unit", objNull, [objNull]], ["_action", "", [""]], ["_args", [], [[]]
 if (if (isRemoteExecuted) then {remoteExecutedOwner != 2} else {!isServer}) exitWith {};
 if (isNull _unit || {!local _unit} || {(_args param [0, objNull]) isNotEqualTo _unit}) exitWith {};
 switch (_action) do {
+    case "frontControls": {
+        if (!hasInterface || {_unit != player}) exitWith {};
+        _args params ["_actor","_load"];
+        private _previous = _actor getVariable ["acme_frontAction",-1];
+        if (_previous >= 0) then {_actor removeAction _previous};
+        private _id = _actor addAction ["Set down here", {
+            params ["_actor","","","_load"];
+            [_actor,"frontPlace",_load] call acme_sked_fnc_request;
+        },_load,5,true,true,"","!isNull (_this getVariable ['acme_frontObject',objNull])"];
+        _actor setVariable ["acme_frontAction",_id];
+        [{
+            params ["_actor","_load","_id","_grace"];
+            isNull _actor || {!alive _actor} || {isNull _load} || {time > _grace && {(_actor getVariable ["acme_frontObject",objNull]) != _load}}
+            || {(_actor getVariable ["acme_frontAction",-1]) != _id}
+        },{
+            params ["_actor","","_id"];
+            if (!isNull _actor && {(_actor getVariable ["acme_frontAction",-1]) == _id}) then {
+                _actor removeAction _id;
+                _actor setVariable ["acme_frontAction",nil];
+            };
+        },[_actor,_load,_id,time+1]] call CBA_fnc_waitUntilAndExecute;
+    };
     case "frontSeat": {
         _args params ["_object","_at","_dir","_up"];
         if (isNull attachedTo _object) then {_object setVectorDirAndUp [_dir,_up]; _object setPosWorld _at; _object setVelocity [0,0,0]};

@@ -451,6 +451,29 @@ def emit_web(rings, ribbon, right, point_flags, vertices, normals, faces):
         faces.append(([(base+4*k+i, n, u, .5) for i in order], *native[0][1:]))
 
 
+def sew_thigh_tab(rings, point_flags, vertices, normals, faces):
+    """Three bar tacks across the overlap with the vertical harness."""
+    inward = -np.sign(rings[0,:,0].mean())
+    for k in range(3):
+        patch = []
+        for fraction, width_fraction in ((.30,.06),(.30,.94),(.65,.94),(.65,.06)):
+            cross = (1-fraction)*rings[k] + fraction*rings[k+1]
+            top = cross[:2] if inward*cross[0,0] > inward*cross[3,0] else cross[[3,2]]
+            point = top[0]+width_fraction*(top[1]-top[0])
+            point[0] += inward*.00025
+            patch.append(point)
+        normal = unit(straps.geometric(patch))
+        if normal[0]*inward < 0:
+            normal = -normal
+        base = len(vertices)
+        vertices.extend([(*p,point_flags) for p in patch])
+        # Arma front faces are wound clockwise against the supplied normal.
+        order = [0,1,2,3] if straps.geometric(patch) @ normal < 0 else [3,2,1,0]
+        uv = [(.375,.5),(.5,.5),(.5,.625),(.375,.625)]
+        faces.append(([(base+i,len(normals),*uv[i]) for i in order],0,rb"acme_sked\data\seam_ca.paa",b""))
+        normals.append(-normal)
+
+
 def seat_stitches(points, halves):
     """Place the native stitch decal on the exposed face of its threaded web."""
     mid = points.mean(0)
@@ -527,7 +550,10 @@ def build(selection, source, patient):
             if selection == "strap_pelvis" and abs(rings[0, :, 0].mean()) < .02:
                 tab = ribbon.rings[:3] if ribbon.centre[0, 0] < -.2 else ribbon.rings[:-4:-1]
                 rings = under_thigh(rings, tab, floor)
-            emit_web(rings, ribbon, right, points[ribbon.ids[0, 0]][3], vertices, axes, faces)
+            flags = points[ribbon.ids[0, 0]][3]
+            emit_web(rings, ribbon, right, flags, vertices, axes, faces)
+            if selection == "strap_pelvis" and abs(rings[0,:,0].mean()) > .20:
+                sew_thigh_tab(rings, flags, vertices, axes, faces)
         for piece in ribbon.attached:
             if b"web" in piece[0][2]:
                 continue  # already threaded round the actual axles
