@@ -8,6 +8,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from PIL import Image, ImageChops
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "tools"))
@@ -36,12 +37,13 @@ def test_print_is_on_the_top_face_under_the_head(maps):
     # between 0.79 and 1.10 m from the sheet's middle toward the head: where the casualty's head lies, clear of the end
     y = (rows / B.H - 0.5028) / 0.4024
     assert 0.79 < y.min() and y.max() < 1.10 < SHEET_HALF_LENGTH
-    # the badge is about 15 cm across and nearly as tall on the sheet, though a metre is 1225 texels across and 1648 along
+    # The approved wide badge is 15 cm across. Account for the unequal texel densities on the sheet.
     badge_rows = rows[y < 1.0]
     badge_cols = cols[y < 1.0]
     width = (badge_cols.max() - badge_cols.min()) / B.PX_X
     height = (badge_rows.max() - badge_rows.min()) / B.PX_Y
-    assert 0.140 < width < 0.155 and 0.115 < height < 0.150, (width, height)
+    assert 0.140 < width < 0.155
+    assert height / width == pytest.approx(167 / 238, abs=.025)
 
 
 def test_print_stands_with_its_top_toward_the_head_end(maps):
@@ -53,10 +55,19 @@ def test_print_stands_with_its_top_toward_the_head_end(maps):
     badge = rows[rows < B.ROW(1.0)]
     assert len(line) > 150 and len(badge) > 3000 and line.min() > badge.max()
     assert abs(B.ROW(B.LINE_AT) - (line.min() + line.max()) / 2) < 4
-    # the cap with the maker's name is a solid block of ink near the badge's head-end side
-    density = ink[:, int(B.COL(-0.020)):int(B.COL(0.020))].mean(1)
-    solid = np.nonzero(density > 0.55)[0]
-    assert len(solid) and solid.mean() > (badge.min() + badge.max()) / 2
+    # Recover the print in head-up orientation and compare the lettering,
+    # spear and frame with the approved artwork at the atlas resolution.
+    with Image.open(B.BADGE_ART) as source:
+        art = source.convert("RGB")
+        background = Image.new("RGB", art.size, art.getpixel((0, 0)))
+        reference = art.crop(ImageChops.difference(art, background).getbbox()).convert("L")
+    width = round(B.BADGE_WIDTH * B.PX_X)
+    height = round(B.BADGE_WIDTH * reference.height / reference.width * B.PX_Y)
+    x = round(B.COL(0) - width / 2)
+    y = round(B.ROW(B.BADGE_AT) - height / 2)
+    actual = maps["co"][y:y + height, x:x + width, 0][::-1]
+    expected = np.asarray(reference.resize((width, height), Image.Resampling.LANCZOS))
+    assert np.corrcoef(actual.ravel(), expected.ravel())[0, 1] > .96
 
 
 def test_sheet_is_clean(maps):

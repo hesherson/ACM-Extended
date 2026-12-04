@@ -58,57 +58,17 @@ def _centred(draw, at, text, font, fill=255):
     draw.text((at[0] - (box[0] + box[2]) / 2, at[1] - (box[1] + box[3]) / 2), text, font=font, fill=fill)
 
 
-def badge(size=1600):
-    """The maker's badge as on the user's sheet, ink 255 on 0: a long six-sided frame, the maker's name in a small
-    six-sided cap at its top, the town and state, the product's name across the middle over an arrowhead on a ribbed
-    shaft, and where it is made. Drawn large and reduced afterwards."""
-    s = size
-    im = Image.new("L", (s, int(s * 0.82)), 0)
-    d = ImageDraw.Draw(im)
-    cx, cy = s / 2, s * 0.435
-    at = lambda x, y: (cx + x * s, cy + y * s)                                             # noqa: E731
-    frame = [(-0.485, -0.125), (-0.485, 0.125), (0.0, 0.365), (0.485, 0.125), (0.485, -0.125), (0.0, -0.405)]
-    d.polygon([at(*p) for p in frame], fill=255)
-    inner = [(-0.452, -0.112), (-0.452, 0.106), (0.0, 0.328), (0.452, 0.106), (0.452, -0.112), (0.0, -0.376)]
-    d.polygon([at(*p) for p in inner], fill=0)
-    # (the upper two sides are a double line, the lower two one heavy band)
-    line = [(-0.425, -0.097), (-0.425, 0.093), (0.0, 0.300), (0.425, 0.093), (0.425, -0.097), (0.0, -0.350)]
-    d.line([at(*p) for p in line] + [at(*line[0])], fill=255, width=max(2, int(s * 0.007)))
-    # the arrowhead, hatched, on its ribbed shaft
-    head = [(0.0, -0.205), (0.115, 0.075), (0.050, 0.060), (0.028, 0.105), (-0.028, 0.105), (-0.050, 0.060), (-0.115, 0.075)]
-    mask = Image.new("L", im.size, 0)
-    ImageDraw.Draw(mask).polygon([at(*p) for p in head], fill=255)
-    hatch = Image.new("L", im.size, 0)
-    hd = ImageDraw.Draw(hatch)
-    for k in range(-14, 15):
-        x = cx + k * s * 0.0115
-        hd.line([(x, cy - 0.21 * s), (x, cy + 0.11 * s)], fill=255, width=max(2, int(s * 0.0048)))
-    im.paste(255, (0, 0), Image.composite(hatch, Image.new("L", im.size, 0), mask))
-    d.line([at(*p) for p in head] + [at(*head[0])], fill=255, width=max(2, int(s * 0.006)))
-    d.rectangle([at(-0.026, 0.105), at(0.026, 0.249)], outline=255, width=max(2, int(s * 0.006)))
-    for k in range(1, 9):
-        y = 0.105 + 0.144 * k / 9
-        d.line([at(-0.026, y), at(0.026, y)], fill=255, width=max(2, int(s * 0.005)))
-    d.rectangle([at(-0.040, 0.249), at(0.040, 0.265)], fill=255)
-    # the product's name across the middle, on a cleared band
-    name = _font("timesbd.ttf", int(s * 0.084))
-    box = d.textbbox((0, 0), "LOW PROFILE", font=name)
-    half = (box[2] - box[0]) / 2 / s + 0.012
-    d.rectangle([at(-half, -0.054), at(half, 0.035)], fill=0)
-    _centred(d, at(0.0, -0.010), "LOW PROFILE", name)
-    small = _font("arialbd.ttf", int(s * 0.036))
-    _centred(d, at(-0.190, -0.104), "PORTLAND", small)
-    _centred(d, at(0.190, -0.104), "OREGON", small)
-    _centred(d, at(-0.125, 0.150), "MADE", small)
-    _centred(d, at(0.130, 0.150), "IN USA", small)
-    # the maker's name in the cap: sheet colour on a dark six-sided field with a frame round it
-    cap = [(-0.150, -0.335), (-0.092, -0.412), (0.092, -0.412), (0.150, -0.335), (0.092, -0.258), (-0.092, -0.258)]
-    grown = [(x * 1.16, -0.335 + (y + 0.335) * 1.22) for x, y in cap]
-    d.polygon([at(*p) for p in grown], fill=0)
-    d.line([at(*p) for p in grown] + [at(*grown[0])], fill=255, width=max(2, int(s * 0.008)))
-    d.polygon([at(*p) for p in cap], fill=255)
-    _centred(d, at(0.0, -0.337), "SKEDCO", _font("impact.ttf", int(s * 0.080)), fill=0)
-    return im
+BADGE_ART = Path(__file__).resolve().parent / "assets/sked_low_profile_badge.png"
+
+
+def badge():
+    """Recover the printed ink from the approved two-colour artwork."""
+    with Image.open(BADGE_ART) as source:
+        red = np.asarray(source.convert("RGB"), dtype=np.float32)[:, :, 0]
+    sheet, ink = red[0, 0], 23.0
+    coverage = np.clip((sheet - red) / (sheet - ink), 0, 1)
+    mask = Image.fromarray(np.rint(255 * coverage).astype(np.uint8))
+    return mask.crop(mask.getbbox())
 
 
 def print_line(size=1600):
