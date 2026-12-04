@@ -8,7 +8,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from PIL import Image, ImageChops
+from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "tools"))
@@ -46,6 +46,23 @@ def test_print_is_on_the_top_face_under_the_head(maps):
     assert height / width == pytest.approx(167 / 238, abs=.025)
 
 
+@pytest.mark.parametrize("model", B.LABEL_MODELS)
+def test_badge_centred_on_model(maps, model):
+    from build_sked_folds import lod
+
+    points, _, faces, _, _ = lod((B.OUT.parent / model).read_bytes(), 12)
+    # Read the actual UVs at the centre seam on the top of this shell.
+    centre_u = [u for vertices, _, texture, _ in faces if texture.endswith(b"sked_hdpe_co.paa")
+                and all(abs(points[corner[0]][1] - .0025) < 1e-5 for corner in vertices)
+                for i, _, u, _ in vertices if abs(points[i][0]) < 1e-6
+                and .65 < points[i][2] < .91]
+    assert centre_u and np.ptp(centre_u) < 1e-6
+    rows, cols = np.nonzero(ink_mask(maps))
+    badge_cols = cols[rows < B.ROW(1.0)]
+    ink_centre = (badge_cols.min() + badge_cols.max() + 1) / 2
+    assert abs(ink_centre - np.median(centre_u) * B.W) <= 1
+
+
 def test_print_stands_with_its_top_toward_the_head_end(maps):
     """The line of small print is over the badge, toward the head end (higher rows: the head end is the picture's
     foot), and the maker's name is at that side of the badge."""
@@ -59,8 +76,7 @@ def test_print_stands_with_its_top_toward_the_head_end(maps):
     # spear and frame with the approved artwork at the atlas resolution.
     with Image.open(B.BADGE_ART) as source:
         art = source.convert("RGB")
-        background = Image.new("RGB", art.size, art.getpixel((0, 0)))
-        reference = art.crop(ImageChops.difference(art, background).getbbox()).convert("L")
+        reference = art.crop((52, 3, 288, 171)).convert("L")
     width = round(B.BADGE_WIDTH * B.PX_X)
     height = round(B.BADGE_WIDTH * reference.height / reference.width * B.PX_Y)
     x = round(B.COL(0) - width / 2)

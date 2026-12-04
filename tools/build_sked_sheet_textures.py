@@ -4,8 +4,8 @@
 the head. you should also clean up the SKED texture so there are minimal scratches and it looks cleaner".
 
 The sheet is laid out once over the picture: its top face in the left half, its bottom face in the right half; the
-head end is at the picture's foot (measured off sked_open.p3d: column = (0.2573 + 0.5984 x) * 2048 for the top face,
-row = (0.5028 + 0.4024 y) * 4096, x across and y toward the head in metres from the sheet's middle; a metre is 1225
+head end is at the picture's foot (measured off sked_open.p3d: column = (0.2500 + 0.6390 x) * 2048 for the top face,
+row = (0.5028 + 0.4024 y) * 4096, x across and y toward the head in metres from the sheet's middle; a metre is 1309
 texels across and 1648 along, so anything drawn is made that much taller). The old pictures held nothing but wear:
 dense scratches, gouges and blotches on the bottom face, a few on the top. They are painted anew:
   colour   one even olive (the old pictures' own), a single step of grain so that the picture format does not band;
@@ -35,9 +35,9 @@ OLIVE = np.array((90.5, 97.1, 60.5))                  # the old pictures' colour
 INK = np.array((27.0, 30.0, 40.0))                    # the print: nearly black, a little blue
 SPEC, GLOSS = 152.0, 180.0                            # the old top face's specular and gloss
 # the top face: texels from metres
-COL = lambda x: (0.2573 + 0.5984 * x) * W             # noqa: E731
+COL = lambda x: (0.2500 + 0.6390 * x) * W             # noqa: E731
 ROW = lambda y: (0.5028 + 0.4024 * y) * H             # noqa: E731
-PX_X, PX_Y = 0.5984 * W, 0.4024 * H                   # texels to a metre, across and along
+PX_X, PX_Y = 0.6390 * W, 0.4024 * H                   # texels to a metre, across and along
 # The badge's middle (metres toward the head; the sheet ends at 1.214) and width. It lies where the made-up black
 # data label lay (0.85 to 0.915), in the gap between the two head straps: wide below, its cap in the narrow of the V.
 BADGE_AT, BADGE_WIDTH = 0.872, 0.150
@@ -68,7 +68,9 @@ def badge():
     sheet, ink = red[0, 0], 23.0
     coverage = np.clip((sheet - red) / (sheet - ink), 0, 1)
     mask = Image.fromarray(np.rint(255 * coverage).astype(np.uint8))
-    return mask.crop(mask.getbbox())
+    # Centre on the visible border. Faint antialiasing extends farther to its left.
+    left, top, right, bottom = mask.point(lambda value: 255 if value >= 128 else 0).getbbox()
+    return mask.crop((left - 1, top - 1, right + 1, bottom + 1))
 
 
 def print_line(size=1600):
