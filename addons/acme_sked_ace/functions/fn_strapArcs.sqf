@@ -11,6 +11,7 @@
  */
 params ["_litter", "_wrapped", ["_count", -1]];
 if (!isServer || {isNull _litter}) exitWith {};
+if (!isNull (_litter getVariable ["acme_hoistHook",objNull])) exitWith {};
 private _cfg = configOf _litter;
 if (_wrapped isEqualType true) then {_wrapped = [0, 1] select _wrapped;};
 if (_wrapped == 2 && {(getArray (_cfg >> "acmeStrapArcHpmkOpen")) isEqualTo []}) then {_wrapped = 1;};

@@ -107,3 +107,5 @@ if (isServer) then {
     };
     _laptop setPosWorld (_center vectorAdd [0,0,(_surface select 2) - (_base select 2)]);
 };
+
+if (isServer) then {[] execVM "stageRescueHoist.sqf"};

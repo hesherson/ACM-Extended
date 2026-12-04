@@ -5,6 +5,7 @@
  */
 params ["_player", "_litter"];
 !isNull _litter
+&& {isNull (_litter getVariable ["acme_hoistHook",objNull])}
 && {!isNull (_litter getVariable ["acme_sked_patient", objNull])}
 && {isNull (_litter getVariable ["acme_sked_inVehicle",objNull])}
 && {!((_litter getVariable "acme_sked_patient") getVariable ["acme_sked_loading",false])}

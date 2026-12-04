@@ -186,3 +186,36 @@ def test_all_web_clears_the_sheet_and_side_handle_seams_close(model):
                     for hits in crossing_points(first, second):
                         assert len(hits) == 0, (model, level, hits[:1])
         assert handles == 4
+
+def test_staged_webbing_preserves_each_loaded_length_and_lies_beside_the_board():
+    import json
+    config = (ROOT.parent/"acme_sked_ace/hoistPaths.hpp").read_text().splitlines()
+    tables = {line.split("[]")[0]: np.array(json.loads(line.split(" = ")[1][:-1]
+              .replace("{", "[").replace("}", "]"))) for line in config[1:]}
+    for state in ("bare", "covered"):
+        for path, socket in zip(tables[state], tables["sockets"]):
+            taut = np.linalg.norm(tables["loadedPin"]+socket-path[0])
+            assert abs(np.linalg.norm(np.diff(path,axis=0),axis=1).sum()-taut)<.002
+            assert path[:,2].max()<.32 and path[:,0].max()>.38
+    assert tables["restPin"][0]>.50 and tables["restPin"][2]<.03
+
+
+def test_loaded_standing_parts_remain_straight_until_the_bearing():
+    points,_,faces,_,_=lod((ROOT/"sked_slings_bare.p3d").read_bytes(),12)
+    xyz=np.asarray(points)[:,:3]
+    for group in components(faces):
+        if not group[0][2].endswith(b"drag_nylon_co.paa"):
+            continue
+        path=xyz[point_ids(group)].reshape(-1,4,3).mean(1)
+        mid=len(path)//2
+        for half in (path[mid::-1],path[mid:]):
+            # After the under-board routing, the web rises from the last
+            # eyelet station to the lower rail. Its sewn return is at the end.
+            start=np.flatnonzero(half[:,1]>.05)
+            start=start[np.argmax(np.diff(half[start,1])>.009)]
+            peak=half[:,1].argmax()
+            standing=half[start:peak]
+            standing=standing[standing[:,1]<half[peak,1]-.04]
+            assert np.ptp(standing[:,1])>.95
+            axis=standing[-1]-standing[0]
+            assert np.linalg.norm(np.cross(standing-standing[0],axis),axis=1).max()/np.linalg.norm(axis)<.001

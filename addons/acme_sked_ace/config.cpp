@@ -16,6 +16,10 @@ class CfgPatches {
     };
 };
 
+class ACME_HoistPaths {
+#include "hoistPaths.hpp"
+};
+
 class CfgFunctions {
     class acme_sked {
         tag = "acme_sked";
@@ -33,6 +37,12 @@ class CfgFunctions {
             class carrierParked {};
             class carrierHeld {};
             class hoistRig {};
+            class hoistNear {};
+            class hoistVisual {};
+            class hoistLink {};
+            class hoistDraw {};
+            class hoistSwing {};
+            class hoistSlack {};
             class skedWaist {};
             class carrierCan {};
             class carrierCommand {};
@@ -473,6 +483,30 @@ class CfgVehicles {
                 condition = "[_player, _target] call acme_sked_fnc_dragCan";
                 statement = "[_player, _target] call acme_sked_fnc_dragStart";
             };
+            class acme_hoistSlings {
+                displayName = "Hoist slings";
+                icon = "\acm_extended\ui\actions\handle_ca.paa";
+                distance = 3;
+                position = "private _hook = _target getVariable ['acme_hoistHook',objNull]; if (isNull _hook) then {getArray (configFile >> 'ACME_HoistPaths' >> 'restPin')} else {_target worldToModelVisual (_hook modelToWorldVisual (getArray (configFile >> 'ACME_HoistPaths' >> 'hookPoint')))}";
+                condition = "_target getVariable ['acme_hoistRigged',false] && {isNull attachedTo _target}";
+                class acme_hookHorizontal {
+                    displayName = "Clip to rescue hoist";
+                    icon = "\acm_extended\ui\actions\handle_ca.paa";
+                    condition = "_target getVariable ['acme_hoistRigged',false] && {isNull (_target getVariable ['acme_hoistHook',objNull])} && {!isNull ([_target] call acme_sked_fnc_hoistNear)}";
+                    statement = "[_player,'hookSlings',_target,[_target] call acme_sked_fnc_hoistNear] call acme_sked_fnc_request";
+                };
+                class acme_unrigHorizontal {
+                    displayName = "Put slings away";
+                    icon = "\acm_extended\ui\actions\handle_ca.paa";
+                    condition = "_target getVariable ['acme_hoistRigged',false] && {isNull (_target getVariable ['acme_hoistHook',objNull])} && {isNull attachedTo _target}";
+                    statement = "[_player,'unrigSlings',_target] call acme_sked_fnc_request";
+                };
+                class acme_unhookHorizontal {
+                    displayName = "Unclip rescue hoist";
+                    condition = "!isNull (_target getVariable ['acme_hoistHook',objNull]) && {isNull attachedTo _target}";
+                    statement = "[_player,'unhookSlings',_target] call acme_sked_fnc_request";
+                };
+            };
             class ACE_MainActions {
                 displayName = "SKED";
                 icon = "\acm_extended\ui\actions\sled_ca.paa";
@@ -494,15 +528,10 @@ class CfgVehicles {
                     statement = "[_player,'releaseWaist',_target] call acme_sked_fnc_request";
                 };
                 class acme_rigHorizontal {
-                    displayName = "Rig horizontal lift slings";
+                    displayName = "Stage lift slings";
                     icon = "\acm_extended\ui\actions\handle_ca.paa";
                     condition = "typeOf _target == 'ACME_SKED_Wrapped' && {!(_target getVariable ['acme_hoistRigged',false])} && {[_player,_target] call acme_sked_fnc_canUnstrapLitter} && {isNull attachedTo _target} && {count (_target getVariable ['acme_strap_arcs',[]]) >= 5} && {((_target getVariable ['acme_sked_patient',objNull]) getVariable ['ACME_hpmk_state','']) != 'exposed'}";
                     statement = "[_player,'rigSlings',_target] call acme_sked_fnc_request";
-                };
-                class acme_unrigHorizontal {
-                    displayName = "Remove lift slings";
-                    condition = "_target getVariable ['acme_hoistRigged',false] && {isNull attachedTo _target}";
-                    statement = "[_player,'unrigSlings',_target] call acme_sked_fnc_request";
                 };
                 class acme_sked_transfer {
                     displayName = "Transfer to...";

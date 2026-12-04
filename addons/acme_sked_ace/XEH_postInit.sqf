@@ -467,3 +467,40 @@ if (hasInterface) then {
         true
     }] call CBA_fnc_addDisplayHandler;
 };
+
+if (hasInterface) then {
+    ["ACME_SKED_Wrapped","InitPost",{[_this#0] call acme_sked_fnc_hoistDraw},true,[],true] call CBA_fnc_addClassEventHandler;
+};
+
+// Hatchet assigns its rope-end physics body to the machine flying the aircraft.
+["acme_sked_hoistMass",{
+    params ["_helper","_load"];
+    if (isNull _helper || {!local _helper} || {typeOf _helper != "vtx_hook_helper"}) exitWith {};
+    private _empty = _helper getVariable ["acme_sked_emptyHookMass",getMass _helper];
+    if (_load > 0) then {
+        _helper setVariable ["acme_sked_emptyHookMass",_empty,true];
+        _helper setMass (_empty+(_load min 180));
+        // An occupied bridle resists the bare hook's free spin. Damp only
+        // angular velocity on the rope owner; PhysX retains all translation.
+        _helper setAngularVelocity [0,0,0];
+        if (isNil {_helper getVariable "acme_sked_swivelPFH"}) then {
+            private _id = [{
+                params ["_helper","_id"];
+                if (isNull _helper || {!local _helper} || {isNil {_helper getVariable "acme_sked_emptyHookMass"}}) exitWith {
+                    _helper setVariable ["acme_sked_swivelPFH",nil];
+                    [_id] call CBA_fnc_removePerFrameHandler;
+                };
+                private _spin = angularVelocity _helper;
+                private _speed = vectorMagnitude _spin;
+                if (_speed>.012) then {
+                    _helper setAngularVelocity (_spin vectorMultiply ((.12 min (_speed*exp(-8*diag_deltaTime)))/_speed));
+                };
+            },0,_helper] call CBA_fnc_addPerFrameHandler;
+            _helper setVariable ["acme_sked_swivelPFH",_id];
+        };
+    } else {
+        _helper setMass _empty;
+        _helper setVariable ["acme_sked_emptyHookMass",nil,true];
+    };
+    _helper awake true;
+}] call CBA_fnc_addEventHandler;
