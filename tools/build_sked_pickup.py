@@ -33,12 +33,39 @@ def frame(t, crouch):
     return pose
 
 
+def write_pickup(name, poses, names, grip):
+    # The towing gesture owns the left shoulder through the fingertips. Match
+    # that whole chain in the moving chest frame during the last part of the rise.
+    arm = rig.tree("leftshoulder")
+    chest_inverse = np.linalg.inv(grip["spine3"])
+    frames = []
+    for t, pose in zip(np.linspace(0, 1, len(poses)), poses):
+        weight = smooth((t-.60)/.32)
+        if weight > 0:
+            chest = pose["spine3"] @ chest_inverse
+            target = {**pose, **{b: chest @ grip[b] for b in arm}}
+            if 0 < weight < 1 and name == "prone":
+                # Draw the sleeve back along the rescuer's side. Rotating this
+                # long reach around the shoulder would swing it out sideways.
+                wrist = (1-weight)*rig.joint(pose,"lefthand") + weight*rig.joint(target,"lefthand")
+                pose = rig.between(pose, target, weight)
+                palm = pose["lefthand"][:3,:3].copy()
+                elbow = rig.joint(pose,"leftforearm") - rig.joint(pose,"leftarm")
+                rig.limb(pose,"leftarm","leftforearm","lefthand",wrist,elbow)
+                rig.swing(pose,"lefthand",rig.joint(pose,"lefthand"),palm @ pose["lefthand"][:3,:3].T)
+            else:
+                pose = rig.between(pose, target, weight) if weight < 1 else target
+        frames.append([pose[b.lower()] for b in names])
+    # Eight extra samples hold the last pose while the controller changes masks.
+    rig.write_rtm(rig.OUTPUT/f"sked_pickup_{name}.rtm", names, frames + [frames[-1]]*8)
+
+
 if __name__ == "__main__":
-    names,_ = rig.read_rtm(rig.OUTPUT/"acme_drag_grip.rtm")
+    names, grip_frames = rig.read_rtm(rig.OUTPUT/"acme_drag_grip.rtm")
+    grip = dict(zip(map(str.lower,names),grip_frames[0]))
     for name,crouch in (("standing",False),("crouched",True)):
         poses = [frame(t,crouch) for t in np.linspace(0,1,31)]
-        frames = [[pose[b.lower()] for b in names] for pose in poses]
-        rig.write_rtm(rig.OUTPUT/f"sked_pickup_{name}.rtm",names,frames)
+        write_pickup(name, poses, names, grip)
     # Already lying flat: reach along the ground with the left arm alone.
     prone = []
     for t in np.linspace(0,1,31):
@@ -48,6 +75,6 @@ if __name__ == "__main__":
         wrist = shoulder + [.08, .05-.24*reach, -.50+.96*reach]
         rig.limb(pose,"leftarm","leftforearm","lefthand",wrist,np.array([1.,0.,0.]))
         close_drag_hand(pose,smooth((t-.38)/.14))
-        prone.append([pose[b.lower()] for b in names])
-    rig.write_rtm(rig.OUTPUT/"sked_pickup_prone.rtm",names,prone)
+        prone.append(pose)
+    write_pickup("prone", prone, names, grip)
 

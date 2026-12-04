@@ -185,7 +185,12 @@ class Extended_PostInit_EventHandlers {
 
 // Poses of a casualty on a litter (tools/build_litter_poses.py). The trunk and head are those of ACM_LyingState;
 // only the limbs differ.
-class CfgMovesBasic;
+class CfgMovesBasic {
+    class ManActions {
+        ACME_CollarGrip[] = {"ACME_CollarGrip", "Gesture"};
+        ACME_DragRifleGrip[] = {"ACME_DragRifleGrip", "Gesture"};
+    };
+};
 class CfgMovesMaleSdr: CfgMovesBasic {
     class States {
         class ainjppnemstpsnonwrfldnon;
@@ -324,9 +329,9 @@ class CfgGesturesMale {
             file = "\acme_sked_ace\anim\sked_pickup_standing.rtm";
             mask = "ACME_TowPickup";
             looped = 0;
-            speed = -1;
+            speed = -1.266667; // 30 moving intervals and 8 held at 30 Hz
             canPullTrigger = 0;
-            interpolateTo[] = {};
+            interpolateTo[] = {"ACME_CollarGrip",0.18,"ACME_DragRifleGrip",0.18};
         };
         class ACME_TowPickupKneel: ACME_TowPickupStand {
             file = "\acme_sked_ace\anim\sked_pickup_crouched.rtm";

@@ -167,6 +167,8 @@ def test_every_one_handed_drag_and_carry_asks_every_frame():
 def test_receivers_show_the_hold_and_choose_it_by_the_same_rule():
     init = read(ADDON / "XEH_postInit.sqf")
     receiver = init[init.index('["acme_drag_poseOnly", {'):init.index('["acme_drag_grip", {')]
+    assert '(toLowerANSI gestureState _unit) find "acme_towpickup" == 0' in receiver
+    assert "_unit playActionNow _pose;" in receiver
     assert "_unit switchGesture [_pose,0,0.1,false];" in receiver
     grip = init[init.index('["acme_drag_grip", {'):]
     grip = grip[:grip.index("}] call CBA_fnc_addEventHandler;")]

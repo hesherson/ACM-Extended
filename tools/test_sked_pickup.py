@@ -3,7 +3,7 @@ import struct
 import numpy as np
 import pytest
 
-from build_litter_poses import OUTPUT, joint, read_rtm
+from build_litter_poses import OUTPUT, joint, read_rtm, tree
 from build_sked_folds import ROOT, lod
 from build_sked_head_stitching import THREAD
 
@@ -42,3 +42,29 @@ def test_ground_pickup_reaches_then_rises_on_planted_feet(stance):
     for bone in ("leftfoot","rightfoot"):
         assert np.max(np.ptp(position(bone),axis=0)) < .003
 
+
+@pytest.mark.parametrize("stance", ["standing", "crouched", "prone"])
+@pytest.mark.parametrize("hold", ["acme_drag_grip", "acme_drag_rifle_grip"])
+def test_pickup_hands_off_the_entire_arm_in_the_towing_pose(stance, hold):
+    names, frames = read_rtm(OUTPUT / f"sked_pickup_{stance}.rtm")
+    grip_names, grip_frames = read_rtm(OUTPUT / f"{hold}.rtm")
+
+    def arm_relative_to_chest(names, frame):
+        pose = dict(zip(map(str.lower, names), frame))
+        chest_inverse = np.linalg.inv(pose["spine3"])
+        return [chest_inverse @ pose[bone] for bone in tree("leftshoulder")]
+
+    grip = arm_relative_to_chest(grip_names, grip_frames[0])
+    # At 30 Hz, the grip must already be stable before the scheduled 1 s handoff
+    # and stay there through the grace period for a late controller update.
+    assert len(frames) == 39
+    for frame in frames[28:]:
+        np.testing.assert_allclose(arm_relative_to_chest(names, frame), grip, atol=1e-5)
+
+
+def test_prone_return_draws_the_wrist_back_along_the_side():
+    names, frames = read_rtm(OUTPUT / "sked_pickup_prone.rtm")
+    wrists = np.array([joint(dict(zip(map(str.lower, names), frame)), "lefthand")
+                       for frame in frames[16:29]])
+    assert np.ptp(wrists[:, 0]) < .035
+    assert np.all(np.diff(wrists[:, 2]) < 0)

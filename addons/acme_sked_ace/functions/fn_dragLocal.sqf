@@ -205,7 +205,7 @@ if (_body isKindOf "CAManBase" || {_strapped}) then {
 };
 private _pfh = [{
     params ["_args", "_handle"];
-    _args params ["_unit", "_target", "_body", "_tow", "_rear", "_length", "_modelAngle", "_rope", "_rise", "_towAt", "_rearAt", "_state", "_axle", "_carrier", "_limp", "_lift", "_strapped", "_pickupAt"];
+    _args params ["_unit", "_target", "_body", "_tow", "_rear", "_length", "_modelAngle", "_rope", "_rise", "_towAt", "_rearAt", "_state", "_axle", "_carrier", "_limp", "_lift", "_strapped", "_pickupStart"];
     if (isNull _unit || {!alive _unit} || {!local _unit} || {_unit getVariable ["ACE_isUnconscious", false]}
         || {!isNull objectParent _unit} || {isNull _body} || {!isNull objectParent _body}
         // he began to drag or carry something with ACE: one thing at a time
@@ -221,7 +221,7 @@ private _pfh = [{
     };
     // Leave the tube on its support while the hand descends. Normal cancellation
     // above remains live even before the sled attaches to the drag carrier.
-    private _pickupTime = serverTime - _pickupAt;
+    private _pickupTime = time - _pickupStart;
     if (_pickupTime < .42) exitWith {};
     // A second rescuer at the foot end? Then it is carried: it lies between the two, and each is held to the
     // other's pace (fn_carryBand.sqf). It never rides then: where it lies depends on both of them.
@@ -539,7 +539,7 @@ private _pfh = [{
     } else {
         _state set [1, -1];
     };
-}, 0, [_unit, _target, _body, _tow, _rear, _length, _modelAngle, _rope, _rise, _towAt, _rearAt, _state, _axle, _carrier, _limp, _lift, _strapped, _pickupAt]] call CBA_fnc_addPerFrameHandler;
+}, 0, [_unit, _target, _body, _tow, _rear, _length, _modelAngle, _rope, _rise, _towAt, _rearAt, _state, _axle, _carrier, _limp, _lift, _strapped, [-2,time] select _strapped]] call CBA_fnc_addPerFrameHandler;
 
 _unit setVariable ["acme_drag_state", [_target, _body, _pfh, -1, _carrier, [_tow, _rear, _rise, _length, _lift],_state]];
 ["acme_drag_started", [_unit, _target]] call CBA_fnc_localEvent;

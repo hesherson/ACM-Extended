@@ -6,7 +6,14 @@
 }] call CBA_fnc_addEventHandler;
 ["acme_drag_poseOnly", {
     params ["_unit","_pose"];
-    if (!isNull _unit) then {_unit switchGesture [_pose,0,0.1,false];};
+    if (isNull _unit || {gestureState _unit == toLowerANSI _pose}) exitWith {};
+    // Let the animation graph blend the pickup's torso and legs back to the
+    // current stance while the shared arm stays on the grip. Actions replicate
+    // from the owner. Weapon changes during towing still use the direct switch.
+    if ((toLowerANSI gestureState _unit) find "acme_towpickup" == 0) exitWith {
+        if (local _unit) then {_unit playActionNow _pose;};
+    };
+    _unit switchGesture [_pose,0,0.1,false];
 }] call CBA_fnc_addEventHandler;
 ["acme_drag_grip", {
     params ["_unit", "_on", ["_carrier",objNull], ["_body",objNull], ["_target",objNull], ["_pickupAt",-2], ["_pickupPose",""]];
@@ -16,7 +23,7 @@
         if (hasInterface && {_body isKindOf "CAManBase"}) then {[_unit,_carrier,_body,_target] call acme_sked_fnc_dragWebbingLocal;};
         private _phase = serverTime - _pickupAt;
         if (_pickupPose != "" && {_phase < 1}) exitWith {
-            _unit switchGesture [_pickupPose,_phase max 0,.10,false];
+            _unit switchGesture [_pickupPose,(_phase max 0)/1.266667,.10,false];
         };
         // (the hold for the weapon in hand and what the body does with it, as seen here: fn_dragGripPose.sqf)
         private _pose = [_unit] call acme_sked_fnc_dragGripPose;
