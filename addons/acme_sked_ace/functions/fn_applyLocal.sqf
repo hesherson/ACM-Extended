@@ -7,7 +7,10 @@ switch (_action) do {
         if (!hasInterface || {_unit != player}) exitWith {};
         _args params ["_actor","_load"];
         private _previous = _actor getVariable ["acme_frontAction",-1];
-        if (_previous >= 0) then {_actor removeAction _previous};
+        if (_previous >= 0) then {
+            _actor removeAction _previous;
+            [_actor,"acme_frontCarry",true] call acme_sked_fnc_dragPace;
+        };
         private _id = _actor addAction ["Set down here", {
             params ["_actor","","","_load"];
             [_actor,"frontPlace",_load] call acme_sked_fnc_request;
@@ -15,11 +18,18 @@ switch (_action) do {
         _actor setVariable ["acme_frontAction",_id];
         [{
             params ["_actor","_load","_id","_grace"];
+            if (!isNull _load && {(_actor getVariable ["acme_frontAction",-1]) == _id}
+                && {(_actor getVariable ["acme_frontObject",objNull]) == _load}
+                && {getText (configOf _load >> "acmeLitterOpen") != ""}) then {
+                [_actor,"acme_frontCarry"] call acme_sked_fnc_dragPace;
+            };
             isNull _actor || {!alive _actor} || {isNull _load} || {time > _grace && {(_actor getVariable ["acme_frontObject",objNull]) != _load}}
             || {(_actor getVariable ["acme_frontAction",-1]) != _id}
         },{
             params ["_actor","","_id"];
             if (!isNull _actor && {(_actor getVariable ["acme_frontAction",-1]) == _id}) then {
+                [_actor,"acme_frontCarry",true] call acme_sked_fnc_dragPace;
+                [_actor,"blockSprint","acme_frontCarry",false] call ace_common_fnc_statusEffect_set;
                 _actor removeAction _id;
                 _actor setVariable ["acme_frontAction",nil];
             };

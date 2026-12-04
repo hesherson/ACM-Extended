@@ -24,7 +24,10 @@ if (_state isNotEqualTo []) then {
     };
     [_unit] call acme_sked_fnc_carryBandEnd;
     [_unit, "acme_drag", true] call acme_sked_fnc_dragPace;
-    if (toLowerANSI gestureState _unit in ["acme_collargrip","acme_dragriflegrip"]) then {["acme_drag_grip", [_unit,false]] call CBA_fnc_globalEvent;};
+    private _gesture = toLowerANSI gestureState _unit;
+    if (_gesture in ["acme_collargrip","acme_dragriflegrip"] || {_gesture find "acme_towpickup" == 0}) then {
+        ["acme_drag_grip", [_unit,false]] call CBA_fnc_globalEvent;
+    };
     [_pfh] call CBA_fnc_removePerFrameHandler;
     if (_key >= 0) then {[_key, "keydown"] call CBA_fnc_removeKeyHandler;};
     if (_unit isEqualTo (call ace_common_fnc_player)) then {[] call ace_interaction_fnc_hideMouseHint;};

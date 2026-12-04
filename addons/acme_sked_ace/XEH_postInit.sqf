@@ -9,15 +9,22 @@
     if (!isNull _unit) then {_unit switchGesture [_pose,0,0.1,false];};
 }] call CBA_fnc_addEventHandler;
 ["acme_drag_grip", {
-    params ["_unit", "_on", ["_carrier",objNull], ["_body",objNull], ["_target",objNull]];
+    params ["_unit", "_on", ["_carrier",objNull], ["_body",objNull], ["_target",objNull], ["_pickupAt",-2], ["_pickupPose",""]];
     if (isNull _unit) exitWith {};
     if (_on) then {
         if (isNull _carrier || {isNull _body} || {isNull _target}) exitWith {};
         if (hasInterface && {_body isKindOf "CAManBase"}) then {[_unit,_carrier,_body,_target] call acme_sked_fnc_dragWebbingLocal;};
+        private _phase = serverTime - _pickupAt;
+        if (_pickupPose != "" && {_phase < 1}) exitWith {
+            _unit switchGesture [_pickupPose,_phase max 0,.10,false];
+        };
         // (the hold for the weapon in hand and what the body does with it, as seen here: fn_dragGripPose.sqf)
         private _pose = [_unit] call acme_sked_fnc_dragGripPose;
         _unit switchGesture [_pose,0,0.1,false];
     } else {
+        if ((toLowerANSI gestureState _unit) find "acme_towpickup" == 0) exitWith {
+            _unit switchGesture ["ACME_DragGripRelease",0,.12,false];
+        };
         if (toLowerANSI gestureState _unit in ["acme_collargrip","acme_dragriflegrip"]) then {
             _unit switchGesture ["ACME_DragHandOpen",0,0.05,false];
         };

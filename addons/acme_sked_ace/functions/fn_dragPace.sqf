@@ -1,8 +1,7 @@
 /*
  * Where a rescuer is local, every frame while he drags or carries: may he jog? While he holds the sprint key
- * (or has doubled the forward key) his forced walk is lifted. Sprinting itself stays blocked, so what he gets is
- * a jog, and that is held to a fixed share of its speed (setting acme_drag_jogPace), so it is one steady pace
- * whatever he carries. With ACE's fatigue on, jogging with a load costs several times the effort (the duty
+ * (or has doubled the forward key) lift this transport's walk restriction. A SKED or Talon can use the engine's
+ * sprint at reduced speed. Other targets retain their jog. With ACE's fatigue on, jogging with a load costs several times the effort (the duty
  * factor in XEH_postInit.sqf, setting acme_drag_jogDuty), and ACE's own forced walk of an exhausted man stays in
  * force: only this mod's reason for walking is lifted.
  * Arguments: 0: rescuer, 1: the reason his walk is forced under ("acme_drag", "acme_carry"), 2: he has let go
@@ -15,13 +14,27 @@ private _jog = !_end && {missionNamespace getVariable ["acme_drag_jog", true]}
         (missionNamespace getVariable ["acme_drag_jogTest", false])
         || {hasInterface && {_unit isEqualTo (call ace_common_fnc_player)} && {(inputAction "turbo") > 0 || {(inputAction "MoveFastForward") > 0}}}
     };
-if (_jog isEqualTo (_unit getVariable ["acme_drag_jogging", false])) exitWith {};
+private _owner = _unit getVariable ["acme_pace_reason",""];
+if (_end && {_owner != _reason}) exitWith {};
+if (_jog isEqualTo (_owner == _reason)) exitWith {};
+_unit setVariable ["acme_pace_reason",["",_reason] select _jog];
 _unit setVariable ["acme_drag_jogging", [nil, true] select _jog];
 if (!_end) then {[_unit, "forceWalk", _reason, !_jog] call ace_common_fnc_statusEffect_set;};
 private _pace = missionNamespace getVariable ["acme_drag_jogPace",0.72];
-// The ordinary run blocks rifle fire. Use the engine's weapon-ready movement while sprint is held.
-private _target = _unit getVariable ["acme_drag_target",objNull];
-if (_reason == "acme_drag" && {_target isKindOf "CAManBase" || {getNumber (configOf _target >> "acmeDragStrap") > 0}}) then {
+private _slot = switch (_reason) do {
+    case "acme_frontCarry": {"acme_frontObject"};
+    case "acme_carry": {"acme_carry_litter"};
+    case "acme_sked": {"acme_sked_bearing"};
+    default {"acme_drag_target"};
+};
+private _target = _unit getVariable [_slot,objNull];
+private _litter = getNumber (configOf _target >> "acmeDragStrap") > 0 || {getNumber (configOf _target >> "acmeDragLift") > 0};
+if (_litter && {!_end}) then {
+    [_unit,"blockSprint",_reason,!_jog] call ace_common_fnc_statusEffect_set;
+    _pace = _pace min .80;
+};
+// Keep a casualty's collar pull in the existing weapon-ready jog.
+if (_reason == "acme_drag" && {_target isKindOf "CAManBase"}) then {
     _pace = _pace / 0.72 * 1.24;
     if (_jog && {hasInterface} && {_unit isEqualTo player} && {(_unit combatPace []) != "Toggle"}) then {
         _unit combatPace [true];

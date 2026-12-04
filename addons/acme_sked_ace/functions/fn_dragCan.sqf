@@ -33,7 +33,8 @@ isNull (_unit getVariable ["acme_cartInHand",objNull]) && {typeOf _target != "AC
     } else {
         alive _target
         && {_front || {getNumber (configOf _target >> "acmeDragStrap") <= 0 || {
-            _unit distance (_target modelToWorld ([_target] call acme_sked_fnc_towRest)) <= 2.5
+            private _reach = [0.85,2.5] select (([] call acme_sked_fnc_dragStrapClass) == "");
+            _unit distance (_target modelToWorld ([_target] call acme_sked_fnc_towRest)) <= _reach
         }}}
         // A medical chest only while it is shut: open, its drawer unit, lid and hidden cargo are separate
         // things that would be left behind. (A shut chest that was moved seats itself where it is put down:

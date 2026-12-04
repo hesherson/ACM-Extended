@@ -36,12 +36,12 @@
 ] call CBA_fnc_addSetting;
 [
     "acme_drag_jog", "CHECKBOX",
-    ["Drag: jog with the sprint key", "A rescuer who drags or carries can jog while he holds the sprint key: one fixed pace, and with ACE's fatigue on it costs him several times the effort. Off: he can only walk."],
+    ["Transport: faster pace with the sprint key", "Hold sprint for a slowed sprint with a SKED or Talon, or a jog with other dragged loads. ACE fatigue still applies. Disable for walking pace."],
     ["ACME", "SKED"], true, 1
 ] call CBA_fnc_addSetting;
 [
     "acme_drag_jogPace", "SLIDER",
-    ["Drag: jog pace", "The pace of that jog, as a share of an unladen jog."],
+    ["Transport: faster pace", "Fraction of normal movement speed while holding sprint. SKED and Talon sprints are capped at 80%."],
     ["ACME", "SKED"], [0.5, 1, 0.72, 2], 1
 ] call CBA_fnc_addSetting;
 [

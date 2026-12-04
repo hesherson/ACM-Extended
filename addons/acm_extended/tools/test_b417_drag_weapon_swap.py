@@ -154,7 +154,7 @@ def test_hold_is_checked_every_frame_and_follows_the_rule():
 def test_every_one_handed_drag_and_carry_asks_every_frame():
     drag = code(read(F / "fn_dragLocal.sqf"))
     # a casualty by the collar, a SKED by its strap, a litter (Talon) by its handles
-    assert ('if (_body isKindOf "CAManBase" || {_strapped} || {_lift > 0}) then '
+    assert ('if (_pickupTime >= 1 && {_body isKindOf "CAManBase" || {_strapped} || {_lift > 0}}) then '
             "{[_unit] call acme_sked_fnc_updateDragGrip;};") in drag
     frame = drag[drag.index("private _pfh = [{"):]
     assert "acme_sked_fnc_updateDragGrip" in frame
@@ -206,7 +206,11 @@ def test_changing_weapons_does_not_end_the_drag():
 @pytest.mark.parametrize("name", ["fn_dragStop.sqf", "fn_carryRearStop.sqf", "fn_dragSrvEnd.sqf"])
 def test_release_opens_the_hand_from_either_hold(name):
     source = code(read(F / name))
-    assert 'if (toLowerANSI gestureState _unit in ["acme_collargrip","acme_dragriflegrip"]) then' in source
+    if name == "fn_carryRearStop.sqf":
+        assert 'toLowerANSI gestureState _unit in ["acme_collargrip","acme_dragriflegrip"]' in source
+    else:
+        assert '_gesture = toLowerANSI gestureState _unit' in source
+        assert '_gesture in ["acme_collargrip","acme_dragriflegrip"] || {_gesture find "acme_towpickup" == 0}' in source
     assert re.search(r'\["acme_drag_grip", ?\[_unit,false\]\] call CBA_fnc_globalEvent;', source)
 
 

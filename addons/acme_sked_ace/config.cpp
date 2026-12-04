@@ -261,6 +261,13 @@ class CfgSounds {
 };
 class CfgGesturesMale {
     class BlendAnims {
+        ACME_TowPickup[] = {"Pelvis",1,"Spine",1,"Spine1",1,"Spine2",1,"Spine3",1,"Neck",1,"Neck1",1,
+            "LeftUpLeg",1,"LeftUpLegRoll",1,"LeftLeg",1,"LeftLegRoll",1,"LeftFoot",1,"LeftToeBase",1,
+            "RightUpLeg",1,"RightUpLegRoll",1,"RightLeg",1,"RightLegRoll",1,"RightFoot",1,"RightToeBase",1,
+            "LeftShoulder",1,"LeftArm",1,"LeftArmRoll",1,"LeftForeArm",1,"LeftForeArmRoll",1,"LeftHand",1,
+            "LeftHandThumb1",1,"LeftHandThumb2",1,"LeftHandThumb3",1,"LeftHandIndex1",1,"LeftHandIndex2",1,"LeftHandIndex3",1,
+            "LeftHandMiddle1",1,"LeftHandMiddle2",1,"LeftHandMiddle3",1,"LeftHandRing1",1,"LeftHandRing2",1,
+            "LeftHandRing3",1,"LeftHandPinky1",1,"LeftHandPinky2",1,"LeftHandPinky3",1};
         ACME_DragRifleHand[] = {"LeftShoulder",1,"LeftArm",1,"LeftArmRoll",1,"LeftForeArm",1,"LeftForeArmRoll",1,"LeftHand",1,
             "LeftHandThumb1",1,"LeftHandThumb2",1,"LeftHandThumb3",1,"LeftHandIndex1",1,"LeftHandIndex2",1,"LeftHandIndex3",1,
             "LeftHandMiddle1",1,"LeftHandMiddle2",1,"LeftHandMiddle3",1,"LeftHandRing1",1,"LeftHandRing2",1,
@@ -312,6 +319,21 @@ class CfgGesturesMale {
             enableOptics = 1;
             rightHandIKCurve[] = {1};
             interpolateTo[] = {"ACME_DragGripRelease",0.15};
+        };
+        class ACME_TowPickupStand: ACME_CollarGrip {
+            file = "\acme_sked_ace\anim\sked_pickup_standing.rtm";
+            mask = "ACME_TowPickup";
+            looped = 0;
+            speed = -1;
+            canPullTrigger = 0;
+            interpolateTo[] = {};
+        };
+        class ACME_TowPickupKneel: ACME_TowPickupStand {
+            file = "\acme_sked_ace\anim\sked_pickup_crouched.rtm";
+        };
+        class ACME_TowPickupProne: ACME_TowPickupStand {
+            file = "\acme_sked_ace\anim\sked_pickup_prone.rtm";
+            mask = "ACME_CollarHand";
         };
         class ACME_O2Carry: ACME_CollarGrip {
             file = "\acme_sked_ace\anim\acme_o2_carry.rtm";

@@ -14,8 +14,14 @@ if ((_target getVariable ["acme_drag_by", objNull]) isNotEqualTo _unit) exitWith
 private _rear = _target getVariable ["acme_carry_rear", objNull];
 if (!isNull _rear) then {[_rear] call acme_sked_fnc_carrySrvEnd;};
 _target setVariable ["acme_carry_rear", nil, true];
-if (toLowerANSI gestureState _unit in ["acme_collargrip","acme_dragriflegrip"]) then {["acme_drag_grip", [_unit,false]] call CBA_fnc_globalEvent;};
-[_target,_unit,_drop] call acme_sked_fnc_towSaveDrop;
+private _gesture = toLowerANSI gestureState _unit;
+if (_gesture in ["acme_collargrip","acme_dragriflegrip"] || {_gesture find "acme_towpickup" == 0}) then {
+    ["acme_drag_grip", [_unit,false]] call CBA_fnc_globalEvent;
+};
+// Before the grasp, neither the handle nor its previous resting pose has moved.
+if (_drop isNotEqualTo [] || {!isNull attachedTo _target}) then {
+    [_target,_unit,_drop] call acme_sked_fnc_towSaveDrop;
+};
 [_target, _unit] call acme_sked_fnc_dragFree;
 private _clone = _target getVariable ["acme_drag_clone", objNull];
 if (!isNull _clone) then {
