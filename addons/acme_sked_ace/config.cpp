@@ -32,6 +32,7 @@ class CfgFunctions {
             class gearShow {};
             class carrierParked {};
             class carrierHeld {};
+            class hoistRig {};
             class carrierCan {};
             class carrierCommand {};
             class carrierRoll {};
@@ -47,6 +48,9 @@ class CfgFunctions {
             class carrySrvEnd {};
             class dragAction {};
             class dragCan {};
+            class frontCan {};
+            class frontCarry {};
+            class frontRelease {};
             class dragCasualtyDown {};
             class dragDustLocal {};
             class dragSoundLocal {};
@@ -244,6 +248,11 @@ class CfgWeapons {
     };
 };
 class CfgSounds {
+    class ACME_EmptyLitterGravel {
+        name = "ACME_EmptyLitterGravel";
+        sound[] = {"\A3\Sounds_F\vehicles2\armor\shared\tires01\Tires_Gravel_Slow_EXT.wss",0.15,0.9,18};
+        titles[] = {};
+    };
     class ACME_TalonGravel {
         name = "ACME_TalonGravel";
         sound[] = {"\A3\Sounds_F\vehicles2\armor\shared\tires01\Tires_Gravel_Slow_EXT.wss",0.5,0.9,35};
@@ -440,6 +449,17 @@ class CfgVehicles {
                     icon = "\acm_extended\ui\actions\handle_ca.paa";
                     condition = "[_player, _target] call acme_sked_fnc_canTakeHandle";
                     statement = "[_player, _target] call acme_sked_fnc_takeHandle";
+                };
+                class acme_rigHorizontal {
+                    displayName = "Rig horizontal lift slings";
+                    icon = "\acm_extended\ui\actions\handle_ca.paa";
+                    condition = "typeOf _target == 'ACME_SKED_Wrapped' && {!(_target getVariable ['acme_hoistRigged',false])} && {[_player,_target] call acme_sked_fnc_canUnstrapLitter} && {isNull attachedTo _target} && {count (_target getVariable ['acme_strap_arcs',[]]) >= 5}";
+                    statement = "[_player,'rigSlings',_target] call acme_sked_fnc_request";
+                };
+                class acme_unrigHorizontal {
+                    displayName = "Remove lift slings";
+                    condition = "_target getVariable ['acme_hoistRigged',false] && {isNull attachedTo _target}";
+                    statement = "[_player,'unrigSlings',_target] call acme_sked_fnc_request";
                 };
                 class acme_sked_transfer {
                     displayName = "Transfer to...";

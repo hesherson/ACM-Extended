@@ -253,7 +253,7 @@ def under_thigh(rings, tab, floor):
     return np.concatenate((added[::-1], rings))
 
 
-def thigh_ribbons(piece, xyz, patient, panel):
+def thigh_ribbons(piece, xyz, patient, side_rail):
     # Split the native tan belt into the two thigh loops. Keep the shell slots
     # at their true height, and turn the two inner ends down into the scanned gap.
     ids = point_ids(piece).reshape(-1, 4)
@@ -266,25 +266,18 @@ def thigh_ribbons(piece, xyz, patient, panel):
         ribbon = Ribbon(faces, xyz, 6 if side < 0 else 5, -6 if side < 0 else -7)
         outer = 0 if side < 0 else -1
         seat = ribbon.rings[outer].mean(0)
-        contact = tab_contact(seat, panel)
-        ribbon.rings[outer] += contact-seat + .0012*unit(seat-contact)
-        # The source thigh belt stops just inside the lip. Bring its fold over
-        # the actual HDPE crest while retaining the native stitch rows below it.
-        rim = ribbon.first if side < 0 else ribbon.last
-        edge = ribbon.rings[rim].mean(0)
-        strip = panel[(np.sign(panel[:, :, 0]) == side).all(1)
-                      & (panel[:, :, 2].min(1) <= edge[2])
-                      & (panel[:, :, 2].max(1) >= edge[2])]
-        rim_points = []
-        for tri in strip:
-            for a, b in zip(tri, np.roll(tri, -1, axis=0)):
-                if (a[2] <= edge[2] < b[2]) or (b[2] <= edge[2] < a[2]):
-                    rim_points.append(a + (edge[2]-a[2])/(b[2]-a[2])*(b-a))
-        crest = max(rim_points, key=lambda point: point[1])
-        shift = crest + [0., .0016, 0.] - edge
-        for j, weight in enumerate((.25, .60, .85, 1.)):
-            index = rim + side*(3-j)
-            ribbon.rings[index] += weight*shift
+        # The load-bearing joint is sewn to the longitudinal harness inside the shell.
+        # Seat the whole overlap against its inward face, staying within the selvages.
+        rail = side_rail[np.sign(side_rail.mean(1)[:,0]) == side]
+        station = rail[np.argmin(abs(rail.mean(1)[:,2]-seat[2]))]
+        inside = sorted(station, key=lambda p: side*p[0])[:2]
+        lower, upper = sorted(inside, key=lambda p: p[1])
+        for j, fraction in enumerate((.12,.40,.70,.90)):
+            k = j if side < 0 else len(stations)-1-j
+            contact = lower + fraction*(upper-lower)
+            contact[0] -= side*.0010
+            contact[2] = seat[2]
+            ribbon.rings[k] += contact-ribbon.rings[k].mean(0)
         widths = [.034, .022, .014, .008, .003, .0025]
         heights = []
         for x in widths[:-1]:
@@ -508,7 +501,9 @@ def build(selection, source, patient):
         band = pieces[name][component]
         if name == "strap_pelvis":
             panel, floor = shell_surfaces(xyz, records)
-            ribbons.extend(thigh_ribbons(band, xyz, patient, panel))
+            rail_faces = [f for f in records if all(v[0] in selections["strap_u"] for v in f[0])]
+            rail = max(straps.components(rail_faces),key=len)
+            ribbons.extend(thigh_ribbons(band, xyz, patient, xyz[point_ids(rail)].reshape(-1,4,3)))
         else:
             ribbons.append(Ribbon(band, xyz, first, last))
     web = {id(pieces[name][i]) for name, i, _, _ in SPANS[selection]}
@@ -557,7 +552,7 @@ def build(selection, source, patient):
 
 
 def main():
-    source = straps.talon.read_lod0(straps.SOURCE)
+    source = straps.talon.read_lod0(straps.SOURCE, pattern=True)
     surface = patient_surface()
     for selection in SPANS:
         vertices, axes, faces = build(selection, source, patient_surface(separate_thighs=True) if selection == "strap_pelvis" else surface)

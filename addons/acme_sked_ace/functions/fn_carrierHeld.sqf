@@ -1,6 +1,7 @@
 // Both the front and rear bearer can lower the same deployed Talon.
 params ["_actor"];
 private _litter = _actor getVariable ["acme_drag_target",objNull];
+if (isNull _litter) then {_litter = _actor getVariable ["acme_frontObject",objNull]};
 if (isNull _litter) then {_litter = _actor getVariable ["acme_carry_litter",objNull]};
 if (isNull _litter) then {
     _litter = _actor getVariable ["acme_sked_bearing",objNull];

@@ -33,7 +33,7 @@ if (diag_tickTime > (missionNamespace getVariable ["acme_drag_soundNext", 0])) t
 };
 {
     private _thing = _x;
-    if (!isNull _thing) then {
+    if (!isNull _thing && {isNull (_thing getVariable ["acme_frontHolder",objNull])}) then {
         private _at = getPosWorldVisual _thing;
         private _last = _thing getVariable ["acme_sound_at", _at];
         private _since = _thing getVariable ["acme_sound_time", diag_tickTime - 1];
@@ -50,7 +50,10 @@ if (diag_tickTime > (missionNamespace getVariable ["acme_drag_soundNext", 0])) t
                 private _idx = _previous findIf {(_x select 0) isEqualTo _thing};
                 private _voice = objNull;
                 if (_idx >= 0) then {_voice = (_previous deleteAt _idx) select 1;};
-                if (isNull _voice) then {_voice = _thing say3D ["ACME_TalonGravel",35,0.9];};
+                private _empty = !_person && {isNull (_thing getVariable ["acme_sked_patient",objNull])};
+                if (isNull _voice) then {
+                    _voice = _thing say3D ([["ACME_TalonGravel",35,0.9],["ACME_EmptyLitterGravel",18,0.9]] select _empty);
+                };
                 _voices pushBack [_thing,_voice];
             };
         };

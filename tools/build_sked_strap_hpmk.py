@@ -954,7 +954,7 @@ def digest(path):
 
 
 def main(write=True):
-    pts, nrm, recs, sels = talon.read_lod0(SOURCE)
+    pts, nrm, recs, sels = talon.read_lod0(SOURCE, pattern=True)
     V, T = read_obj(BAGS["closed"])
     bag = Grid.of_mesh(V, T, -0.35, 0.35, -1.10, 1.00)
     Vo, To = read_obj(BAGS["open"])

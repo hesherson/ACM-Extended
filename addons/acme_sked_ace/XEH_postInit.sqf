@@ -224,6 +224,13 @@ if (hasInterface) then {
     // "Drag behind you" on things, inside each thing's own menu (fn_dragAction.sqf says why). Not on the
     // litters (their classes have the action), on things with a menu root of their own (their addons add it
     // there) and on things nobody is to take away (parts of a medical chest, hanging bags, rope ends).
+    private _front = ["acme_frontLift","Lift in front","\acm_extended\ui\actions\drag_ca.paa",
+        {[_player,"frontLift",_target] call acme_sked_fnc_request},{[_player,_target] call acme_sked_fnc_frontCan}] call ace_interact_menu_fnc_createAction;
+    ["ThingX",0,["ACE_MainActions"],_front,true] call ace_interact_menu_fnc_addActionToClass;
+    private _place = ["acme_frontPlace","Set down here","",
+        {[_player,"frontPlace",_player getVariable ["acme_frontObject",objNull]] call acme_sked_fnc_request},
+        {!isNull (_player getVariable ["acme_frontObject",objNull])}] call ace_interact_menu_fnc_createAction;
+    ["CAManBase",1,["ACE_SelfActions"],_place,true] call ace_interact_menu_fnc_addActionToClass;
     ["ThingX", 0, ["ACE_MainActions"], call acme_sked_fnc_dragAction, true,
         ["ACME_SKED_Base", "ACME_AccuvacRescue", "ACME_MedicalChestCargo", "ACME_MedicalChestLid", "ACME_MedicalChest8Drawers",
             "ACME_IVBagObject", "ACME_RopeHelper"]] call ace_interact_menu_fnc_addActionToClass;

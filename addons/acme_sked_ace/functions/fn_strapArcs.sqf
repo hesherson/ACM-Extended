@@ -22,6 +22,7 @@ if (_wasWrapped isEqualType true) then {_wasWrapped = [0, 1] select _wasWrapped;
 private _straps = (_litter getVariable ["acme_strap_arcs", []]) select {!isNull _x};
 if (_wasWrapped isEqualTo _wrapped && {_wasCount == _count} && {count _straps == _count}) exitWith {};
 _litter setVariable ["acme_strap_arcsFor", [_wrapped, _count]];
+if (_litter getVariable ["acme_hoistRigged",false]) then {[_litter,false] call acme_sked_fnc_hoistRig};
 // straps of the other fit, and straps that are open again
 if (_wasWrapped isNotEqualTo _wrapped) then {
     {deleteVehicle _x} forEach _straps;

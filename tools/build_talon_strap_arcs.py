@@ -50,9 +50,12 @@ FITS = {"bare": ({"legs": THIGH, "chest": BELLY}, 3.2),
 PARTS = "abcdefght"
 
 
-def read_lod0(path):
+def read_lod0(path, *, pattern=False):
     data = path.read_bytes()
     cursor = 12
+    if pattern and b"lp_detail\0" in data:
+        from build_sked_folds import lod
+        cursor = lod(data, cursor)[-1]
     points, normals, faces = unpack_from("<3I", data, cursor + 12)
     p0 = cursor + 28
     pts = [unpack_from("<3fI", data, p0 + 16 * i) for i in range(points)]

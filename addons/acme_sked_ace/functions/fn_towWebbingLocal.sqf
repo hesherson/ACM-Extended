@@ -8,7 +8,7 @@ private _length = (getNumber (configOf _body >> "acmeDragStrap")) max (_root dis
 [{
     params ["_args","_pfh"];
     _args params ["_body","_root","_home","_pools","_state","_groundCache","_length"];
-    if (isNull _body || {isObjectHidden _body} || {positionCameraToWorld [0,0,0] distance _body > 75}) exitWith {
+    if (isNull _body || {_body getVariable ["acme_hoistRigged",false]} || {isObjectHidden _body} || {positionCameraToWorld [0,0,0] distance _body > 75}) exitWith {
         if ((_pools select 2) isNotEqualTo []) then {
             {{deleteVehicle _x} forEach _x; _x resize 0;} forEach _pools;
             _state resize 0;
@@ -107,7 +107,7 @@ private _length = (getNumber (configOf _body >> "acmeDragStrap")) max (_root dis
         };
         ([_at,34] call _floorAt) params ["_floor","_normal"];
         _floorUp = _normal;
-        private _radius = 0.017 / ((_normal select 2) max 0.3);
+        private _radius = 0.011 / ((_normal select 2) max 0.3);
         private _hanging = _deckZ - sqrt (0 max (_length^2 - (_at distance2D _rootASL)^2));
         private _stop = _floor + _radius;
         if (_rootASL distance [_at select 0,_at select 1,_stop] > _length+0.005) then {_stop = _stop max _hanging;};
@@ -120,4 +120,4 @@ private _length = (getNumber (configOf _body >> "acmeDragStrap")) max (_root dis
     };
     _tension = [_body,_at,_axis,_roots,[],_right,_pools,!_held,_tension,true,_floorUp,_contact,_floorAt,_groundCache] call acme_sked_fnc_dragDrawWebbing;
     _args set [4,[_held,_at,_axis,_start,_since,_sign,_tension,_pose,time+0.2,_flight,_landed]];
-},0,[_body,_root,_home,[[],[],[]],[],[],_length]] call CBA_fnc_addPerFrameHandler;
+},0,[_body,_root,_home,[[],[],[],[]],[],[],_length]] call CBA_fnc_addPerFrameHandler;

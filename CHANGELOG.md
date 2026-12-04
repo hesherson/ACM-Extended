@@ -1,5 +1,11 @@
 # ACM Extended patch notes
 
+## v1.3.3 hotfix (B419)
+
+- Reworked the Low Profile SKED tow web and metal grip, sling preparation, thigh harness attachments, stitching and sheet finish.
+- Added front lifting and surface placement for litters, the packed wheel case and portable ACE equipment. A Talon can be lowered onto the wheeled carrier and lifted back off.
+- Reduced the ground-drag volume for empty SKEDs and Talons.
+
 ## v1.3.3 hotfix (B418)
 
 ### SKED

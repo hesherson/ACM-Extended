@@ -14,7 +14,7 @@ private _bearing = _actor getVariable ["acme_sked_bearing", objNull];
 if (_action == "letGo") exitWith {
     if (!isNull _bearing) then {[_actor] call acme_sked_fnc_srvLetGo;};
 };
-if (_action in ["dragEnd","setDown"] && {!isNull _target} && {alive _actor} && {!(_actor getVariable ["ACE_isUnconscious",false])}
+if (_action in ["frontPlace","dragEnd","setDown"] && {!isNull _target} && {alive _actor} && {!(_actor getVariable ["ACE_isUnconscious",false])}
     && {_target isEqualTo ([_actor] call acme_sked_fnc_carrierHeld)}) then {
     private _carts = nearestObjects [_target,["ACME_WheeledLitterCarrier"],1.6,true];
     private _near = _carts findIf {_target distance2D _x <= .70 && {[_actor,"cartDock",_x] call acme_sked_fnc_carrierCan}};
@@ -32,6 +32,17 @@ if (!alive _actor || {_actor getVariable ["ACE_isUnconscious", false]} || {!isNu
 
 if (_action in ["cartPark","cartDock","cartPush","cartLift","caseOpen","caseClose","frameOut","frameIn","spreadFrame","foldFrame","wheelLOut","wheelLIn","wheelROut","wheelRIn"]) exitWith {
     [_actor,_action,_target] call acme_sked_fnc_carrierCommand;
+};
+if (_action in ["rigSlings","unrigSlings"]) exitWith {
+    if (typeOf _target == "ACME_SKED_Wrapped" && {_actor distance _target <= 3} && {isNull attachedTo _target}
+        && {[_actor,_target] call acme_sked_fnc_canUnstrapLitter}
+        && {_action == "unrigSlings" || {((_target getVariable ["acme_strap_arcsFor",[0,0]])#1) >= 5}}) then {
+        [_target,_action == "rigSlings"] call acme_sked_fnc_hoistRig;
+    };
+};
+if (_action == "frontLift") exitWith {[_actor,_target] call acme_sked_fnc_frontCarry};
+if (_action == "frontPlace") exitWith {
+    if (_target isEqualTo (_actor getVariable ["acme_frontObject",objNull])) then {[_actor,_target] call acme_sked_fnc_frontRelease};
 };
 if (_action == "transfer") exitWith {
     private _patient = _target getVariable ["acme_sked_patient",objNull];

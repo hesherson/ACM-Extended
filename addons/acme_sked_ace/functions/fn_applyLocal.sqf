@@ -3,6 +3,10 @@ params [["_unit", objNull, [objNull]], ["_action", "", [""]], ["_args", [], [[]]
 if (if (isRemoteExecuted) then {remoteExecutedOwner != 2} else {!isServer}) exitWith {};
 if (isNull _unit || {!local _unit} || {(_args param [0, objNull]) isNotEqualTo _unit}) exitWith {};
 switch (_action) do {
+    case "frontSeat": {
+        _args params ["_object","_at","_dir","_up"];
+        if (isNull attachedTo _object) then {_object setVectorDirAndUp [_dir,_up]; _object setPosWorld _at; _object setVelocity [0,0,0]};
+    };
     case "carrierHeading": {
         _args params ["_litter","_cart","_dir"];
         if (attachedTo _litter isEqualTo _cart) then {_litter setVectorDirAndUp [_dir,[0,0,1]]};

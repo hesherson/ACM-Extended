@@ -2,7 +2,7 @@
 params ["_body","_hand","_axis","_roots","_wraps","_right","_pools","_detach","_tension",
     ["_sked",false],["_floorUp",[0,0,1]],["_contact",0],["_floorAt",{}],["_groundCache",[]]];
 private _up = vectorUpVisual _body;
-private _counts = [0,0,0];
+private _counts = [0,0,0,0];
 private _take = {
     params ["_kind","_model","_origin"];
     private _pool = _pools select _kind;
@@ -30,6 +30,7 @@ private _draw = {
     _normal = vectorNormalized _normal;
     private _width = _forward vectorCrossProduct _normal;
     private _model = ["\acme_sked_ace\anim\webbing\drag_span.p3d","\acme_sked_ace\anim\webbing\drag_tail.p3d"] select _kind;
+    if (_sked && {_kind == 1}) then {_model = "\acme_sked_ace\anim\webbing\sked_tow_tail.p3d"};
     private _part = [_kind,_model,_origin] call _take;
     _part setVectorDirAndUp [_forward,_normal];
     _part setPosWorld _origin;
@@ -75,7 +76,7 @@ private _draw = {
         _previousWidth = _edge;
         {
             private _side = _x*.016;
-            private _widthScale = if (_kind == 1 && {_i > 12}) then {[.98,.87,.66,.56] select (_i-13)} else {1};
+            private _widthScale = if (!_sked && {_kind == 1} && {_i > 12}) then {[.98,.87,.66,.56] select (_i-13)} else {1};
             private _point = _centre vectorAdd (_edge vectorMultiply (_side*_widthScale));
             if (_sked && {_i > 0} && {_i < 16}) then {
                 // Keep both selvages above the local support plane, including
@@ -114,10 +115,16 @@ if (_sked) then {
         _across = _axis vectorCrossProduct _outletDir;
     };
 };
-private _grip = [2,"\acme_sked_ace\anim\drag_tow_handle.p3d",_hand] call _take;
+private _gripModel = ["\acme_sked_ace\anim\drag_tow_handle.p3d","\acme_sked_ace\anim\sked_tow_tube.p3d"] select _sked;
+private _grip = [2,_gripModel,_hand] call _take;
 _grip setVectorDirAndUp [_axis,_outletDir];
 _grip setPosWorld _hand;
-if (_sked) then {_body setVariable ["acme_sked_towHandle",_grip];};
+if (_sked) then {
+    _body setVariable ["acme_sked_towHandle",_grip];
+    private _knots = [3,"\acme_sked_ace\anim\sked_tow_stoppers.p3d",_middle] call _take;
+    _knots setVectorDirAndUp [vectorDirVisual _body,_up];
+    _knots setPosWorld _middle;
+};
 {[_x,0,vectorDirVisual _body] call _draw;} forEach _wraps;
 private _reach = [0.95,getNumber (configOf _body >> "acmeDragStrapReach") max 0.5] select _sked;
 private _load = linearConversion [0.52,1.0,(_middle distance2D _hand)/_reach,0,1,true];
@@ -150,7 +157,18 @@ private _radius = 0.014 + 0.024*_relaxed;
         private _bell = sin (180*_t);
         private _slack = _relaxed*(1-_t*_t);
         private _pt = _x vectorAdd (_delta vectorMultiply _t);
-        _pt = _pt vectorAdd (_right vectorMultiply (_sign*_bell*_slack*(0.105 + 0.060*sin (540*_t))));
+        if (_sked) then {
+            // Two plies converge beyond the nose and split again at the grip.
+            private _endCentre = _hand vectorAdd (_pull vectorMultiply (2*_radius));
+            private _rootSpread = (1-linearConversion [0,.18,_t,0,1,true])^2;
+            private _handSpread = linearConversion [.62,1,_t,0,1,true];
+            private _centre = _middle vectorAdd ((_endCentre vectorDiff _middle) vectorMultiply _t);
+            _pt = (_centre vectorAdd ((_x vectorDiff _middle) vectorMultiply _rootSpread)) vectorAdd ((_bendEnd vectorDiff _endCentre) vectorMultiply _handSpread);
+            _pt = _pt vectorAdd (_right vectorMultiply (_bell*_slack*.050));
+            _pt = _pt vectorAdd (_right vectorMultiply (_sign*.017*(1-_rootSpread)*(1-_handSpread)));
+        } else {
+            _pt = _pt vectorAdd (_right vectorMultiply (_sign*_bell*_slack*(0.105 + 0.060*sin (540*_t))));
+        };
         _pt set [2, ((_pt select 2) - _bell*_slack*(0.26 + 0.055*sin (540*_t))) max ([_floor,-1e6] select _sked)];
         if (_sked && {_k > 0}) then {
             private _surface = [_pt,_leg*17+_k] call _floorAt;

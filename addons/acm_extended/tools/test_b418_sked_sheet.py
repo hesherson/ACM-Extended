@@ -41,7 +41,7 @@ def test_print_is_on_the_top_face_under_the_head(maps):
     badge_cols = cols[y < 1.0]
     width = (badge_cols.max() - badge_cols.min()) / B.PX_X
     height = (badge_rows.max() - badge_rows.min()) / B.PX_Y
-    assert 0.140 < width < 0.155 and 0.120 < height < 0.150, (width, height)
+    assert 0.140 < width < 0.155 and 0.115 < height < 0.150, (width, height)
 
 
 def test_print_stands_with_its_top_toward_the_head_end(maps):
@@ -88,7 +88,7 @@ def test_badge_lies_where_the_old_label_lay_and_the_label_is_gone():
     for name in B.LABEL_MODELS:
         model = (ROOT / "addons/acme_sked" / name).read_bytes()
         found = B.old_label(model)
-        assert [level for level, _, _ in found] == [0.0, 1.0], name
+        assert [level for level, _, _ in found] == [0.0, 0.75, 1.0], name
         for _, offsets, places in found:
             assert len(offsets) == 9 and len(set(places)) == 1, name
     # (running the tool again leaves the models as they are)

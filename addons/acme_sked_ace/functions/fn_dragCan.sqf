@@ -5,9 +5,11 @@
  * a litter must not have anybody on its handles.
  * Arguments: 0: rescuer, 1: target. Returns: bool.
  */
-params ["_unit", "_target"];
+params ["_unit", "_target", ["_front",false]];
 isNull (_unit getVariable ["acme_cartInHand",objNull]) && {typeOf _target != "ACME_WheeledLitterCarrier"}
 && {typeOf _target != "ACME_WheelCase" || {!(_target getVariable ["acme_caseOpen",false])}}
+&& {isNull (_unit getVariable ["acme_frontObject",objNull])}
+&& {!(_target getVariable ["acme_hoistRigged",false])}
 && alive _unit && {!isNull _target} && {simulationEnabled _target} && {_target isNotEqualTo _unit}
 && {isNull objectParent _unit} && {!(_unit getVariable ["ACE_isUnconscious", false])}
 && {isNull (_unit getVariable ["acme_drag_target", objNull])}
@@ -30,9 +32,9 @@ isNull (_unit getVariable ["acme_cartInHand",objNull]) && {typeOf _target != "AC
         && {isNil "ACM_circulation_fnc_cprSessionValid" || {!([_target getVariable ["ACM_circulation_CPR_Medic",objNull],_target] call ACM_circulation_fnc_cprSessionValid)}}
     } else {
         alive _target
-        && {getNumber (configOf _target >> "acmeDragStrap") <= 0 || {
+        && {_front || {getNumber (configOf _target >> "acmeDragStrap") <= 0 || {
             _unit distance (_target modelToWorld ([_target] call acme_sked_fnc_towRest)) <= 2.5
-        }}
+        }}}
         // A medical chest only while it is shut: open, its drawer unit, lid and hidden cargo are separate
         // things that would be left behind. (A shut chest that was moved seats itself where it is put down:
         // acm_extended, fn_medicalChestInit.sqf.)

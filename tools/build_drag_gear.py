@@ -95,7 +95,7 @@ def ribbon(name, length, width):
     write_tow_piece(name,mesh)
 
 
-def flexible_span(tail=False):
+def flexible_span(tail=False, sked=False):
     """A single closed cloth surface. Both selvages have movable control points."""
     directory = OUT / "webbing"
     directory.mkdir(exist_ok=True)
@@ -103,6 +103,7 @@ def flexible_span(tail=False):
     profile = [(-.016,0),(-.015,-.0016),(-.013,-.002),(.013,-.002),
                (.015,-.0016),(.016,0),(.015,.0016),(.013,.002),
                (-.013,.002),(-.015,.0016)]
+    texture = r"acme_sked_ace\anim\sked_tow_co.paa" if sked else NYLON
     if tail:
         # The visible corner is part of the same skin as the shoulder span.
         # Extra vertices across each face carry the shallow cup at the mouth.
@@ -122,6 +123,13 @@ def flexible_span(tail=False):
         angle = min(1, turn)*math.radians(80)
         ring = []
         for x, h in profile:
+            if sked:
+                # Bend the full width into a U at each bore. Arc length is constant.
+                curl = 2.35 * max(0, 1-i/2, (i-12)/4)
+                if curl > 0:
+                    radius = .016/curl
+                    h += radius*(1-math.cos(curl*x/.016))
+                    x = radius*math.sin(curl*x/.016)
             relief = h + .0035*min(1, turn)**2*(x/.016)**2
             ring.append(mesh.addf((x, relief*math.cos(angle), z+relief*math.sin(angle))))
         rings.append(ring)
@@ -141,12 +149,14 @@ def flexible_span(tail=False):
             k = (j+1)%len(profile)
             xx,hh = profile[k]
             uv = [(v/.032+.5,cloth_length[s]/.035) for v,s in ((x,i),(xx,i),(xx,i+1),(x,i+1))]
-            mesh.quad([a[j],a[k],b[k],b[j]], NYLON,(hh-h,x-xx,0),False,uv,
+            mesh.quad([a[j],a[k],b[k],b[j]], texture,(hh-h,x-xx,0),False,uv,
                       r"acme_sked_ace\anim\drag_nylon.rvmat")
     for ring,sign in ((rings[0],-1),(rings[-1],1)):
         for j in range(1,len(profile)-1):
             mesh.quad([ring[0],ring[j],ring[j+1]],EDGE,(0,0,sign),False)
     name = "drag_tail" if tail else "drag_span"
+    if sked:
+        name = "sked_tow_tail"
     write(directory/(name+".p3d"),[mesh.level(1,TOW_PROPS),memory(markers,marker_bones)])
     if tail:
         return
@@ -169,6 +179,7 @@ CONTROLS
         };
     };
     class drag_tail: drag_span {};
+    class sked_tow_tail: drag_span {};
 };
 """
     (directory/"model.cfg").write_text(config.replace("BONES",", ".join(bones))
@@ -296,4 +307,7 @@ if __name__ == "__main__":
     tow_handle()
     flexible_span()
     flexible_span(tail=True)
+    flexible_span(tail=True, sked=True)
+    from build_sked_tow import build as build_sked_tow
+    build_sked_tow()
     packed()

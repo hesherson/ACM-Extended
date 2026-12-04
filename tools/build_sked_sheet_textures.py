@@ -33,7 +33,7 @@ OUT = Path(__file__).resolve().parents[1] / "addons/acme_sked/data"
 W, H = 2048, 4096
 OLIVE = np.array((90.5, 97.1, 60.5))                  # the old pictures' colour (their median), kept
 INK = np.array((27.0, 30.0, 40.0))                    # the print: nearly black, a little blue
-SPEC, GLOSS = 170.0, 208.0                            # the old top face's specular and gloss, kept
+SPEC, GLOSS = 152.0, 180.0                            # the old top face's specular and gloss
 # the top face: texels from metres
 COL = lambda x: (0.2573 + 0.5984 * x) * W             # noqa: E731
 ROW = lambda y: (0.5028 + 0.4024 * y) * H             # noqa: E731
@@ -63,16 +63,16 @@ def badge(size=1600):
     six-sided cap at its top, the town and state, the product's name across the middle over an arrowhead on a ribbed
     shaft, and where it is made. Drawn large and reduced afterwards."""
     s = size
-    im = Image.new("L", (s, int(s * 0.96)), 0)
+    im = Image.new("L", (s, int(s * 0.82)), 0)
     d = ImageDraw.Draw(im)
-    cx, cy = s / 2, s * 0.47
+    cx, cy = s / 2, s * 0.435
     at = lambda x, y: (cx + x * s, cy + y * s)                                             # noqa: E731
-    frame = [(-0.485, -0.045), (-0.485, 0.045), (0.0, 0.455), (0.485, 0.045), (0.485, -0.045), (0.0, -0.405)]
+    frame = [(-0.485, -0.125), (-0.485, 0.125), (0.0, 0.365), (0.485, 0.125), (0.485, -0.125), (0.0, -0.405)]
     d.polygon([at(*p) for p in frame], fill=255)
-    inner = [(-0.452, -0.036), (-0.452, 0.030), (0.0, 0.408), (0.452, 0.030), (0.452, -0.036), (0.0, -0.376)]
+    inner = [(-0.452, -0.112), (-0.452, 0.106), (0.0, 0.328), (0.452, 0.106), (0.452, -0.112), (0.0, -0.376)]
     d.polygon([at(*p) for p in inner], fill=0)
     # (the upper two sides are a double line, the lower two one heavy band)
-    line = [(-0.425, -0.030), (-0.425, 0.022), (0.0, 0.374), (0.425, 0.022), (0.425, -0.030), (0.0, -0.350)]
+    line = [(-0.425, -0.097), (-0.425, 0.093), (0.0, 0.300), (0.425, 0.093), (0.425, -0.097), (0.0, -0.350)]
     d.line([at(*p) for p in line] + [at(*line[0])], fill=255, width=max(2, int(s * 0.007)))
     # the arrowhead, hatched, on its ribbed shaft
     head = [(0.0, -0.205), (0.115, 0.075), (0.050, 0.060), (0.028, 0.105), (-0.028, 0.105), (-0.050, 0.060), (-0.115, 0.075)]
@@ -85,17 +85,17 @@ def badge(size=1600):
         hd.line([(x, cy - 0.21 * s), (x, cy + 0.11 * s)], fill=255, width=max(2, int(s * 0.0048)))
     im.paste(255, (0, 0), Image.composite(hatch, Image.new("L", im.size, 0), mask))
     d.line([at(*p) for p in head] + [at(*head[0])], fill=255, width=max(2, int(s * 0.006)))
-    d.rectangle([at(-0.026, 0.105), at(0.026, 0.325)], outline=255, width=max(2, int(s * 0.006)))
+    d.rectangle([at(-0.026, 0.105), at(0.026, 0.249)], outline=255, width=max(2, int(s * 0.006)))
     for k in range(1, 9):
-        y = 0.105 + 0.22 * k / 9
+        y = 0.105 + 0.144 * k / 9
         d.line([at(-0.026, y), at(0.026, y)], fill=255, width=max(2, int(s * 0.005)))
-    d.rectangle([at(-0.040, 0.325), at(0.040, 0.343)], fill=255)
+    d.rectangle([at(-0.040, 0.249), at(0.040, 0.265)], fill=255)
     # the product's name across the middle, on a cleared band
-    name = _font("timesbd.ttf", int(s * 0.062))
-    box = d.textbbox((0, 0), "TACTICAL SKED STRETCHER", font=name)
+    name = _font("timesbd.ttf", int(s * 0.084))
+    box = d.textbbox((0, 0), "LOW PROFILE", font=name)
     half = (box[2] - box[0]) / 2 / s + 0.012
-    d.rectangle([at(-half, -0.048), at(half, 0.030)], fill=0)
-    _centred(d, at(0.0, -0.010), "TACTICAL SKED STRETCHER", name)
+    d.rectangle([at(-half, -0.054), at(half, 0.035)], fill=0)
+    _centred(d, at(0.0, -0.010), "LOW PROFILE", name)
     small = _font("arialbd.ttf", int(s * 0.036))
     _centred(d, at(-0.190, -0.104), "PORTLAND", small)
     _centred(d, at(0.190, -0.104), "OREGON", small)

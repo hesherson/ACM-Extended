@@ -7,6 +7,8 @@
 params ["_player", "_litter", ["_end", -1]];
 private _bearers = _litter getVariable ["acme_sked_bearers", [objNull, objNull, objNull, objNull]];
 !isNull (_litter getVariable ["acme_sked_patient", objNull])
+&& {isNull (_player getVariable ["acme_frontObject",objNull])}
+&& {!(_litter getVariable ["acme_hoistRigged",false])}
 && {isNull attachedTo _litter}
 && {isNull (_litter getVariable ["ace_common_owner", objNull])}
 && {!(_litter getVariable ["acme_sked_lifted", false])}

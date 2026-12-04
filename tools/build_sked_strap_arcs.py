@@ -96,7 +96,7 @@ def tight_line(fit, lo, hi, anchor_x, anchor_z):
 
 
 def main(fit="bare"):
-    pts, nrm, recs, sels = talon.read_lod0(SOURCE)
+    pts, nrm, recs, sels = talon.read_lod0(SOURCE, pattern=True)
     for name, moved in (STRAPS if fit == "bare" else STRAPS_HPMK).items():
         ids = sels[name]
         # from here outward the strap is left as it is (a strap that does not reach that far: its own end)
@@ -149,7 +149,7 @@ def main(fit="bare"):
 
 
 def harness(fit="bare"):
-    pts, nrm, recs, sels = talon.read_lod0(SOURCE)
+    pts, nrm, recs, sels = talon.read_lod0(SOURCE, pattern=True)
     for name, moved in (HARNESS if fit == "bare" else HARNESS_HPMK).items():
         ids = sorted(sels[name])
         # the line pulled tight across him, at every 2 cm along
@@ -228,7 +228,7 @@ def harness(fit="bare"):
 def leg_loops():
     import json
     import math
-    pts, nrm, recs, sels = talon.read_lod0(SOURCE)
+    pts, nrm, recs, sels = talon.read_lod0(SOURCE, pattern=True)
     scan = json.loads(litter_body.SCAN.read_text())
     first, step = scan["across_first"], scan["across_step"]
 

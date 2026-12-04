@@ -30,5 +30,5 @@ if (_action == "cartDock") exitWith {
     isNull _litter && {!isNull _held} && {_held distance2D _target < 1.35} && {abs ((getPosASL _held select 2)-(getPosASL _target select 2)) < 1.65}
 };
 if (!isNull _litter && {serverTime - ((_litter getVariable ["acme_sked_placer",[]]) param [1,-100]) < 30}) exitWith {false};
-private _free = isNull ([_actor] call acme_sked_fnc_carrierHeld) && {isNull (_actor getVariable ["acme_drag_target",objNull])} && {isNull (_actor getVariable ["acme_sked_bearing",objNull])} && {isNull (_actor getVariable ["acme_cartInHand",objNull])} && {!(_actor getVariable ["ace_dragging_isCarrying",false])} && {!(_actor getVariable ["ace_dragging_isDragging",false])};
-_free && {(_action == "cartPush" && {_actor distance2D (_target modelToWorld [0,-.77,.64]) < 1.7}) || {_action == "cartLift" && {!isNull _litter}}}
+private _free = isNull (_actor getVariable ["acme_frontObject",objNull]) && {isNull (_actor getVariable ["acme_carry_litter",objNull])} && isNull ([_actor] call acme_sked_fnc_carrierHeld) && {isNull (_actor getVariable ["acme_drag_target",objNull])} && {isNull (_actor getVariable ["acme_sked_bearing",objNull])} && {isNull (_actor getVariable ["acme_cartInHand",objNull])} && {!(_actor getVariable ["ace_dragging_isCarrying",false])} && {!(_actor getVariable ["ace_dragging_isDragging",false])};
+_free && {(_action == "cartPush" && {_actor distance2D (_target modelToWorld [0,-.77,.64]) < 1.7}) || {_action == "cartLift" && {!isNull _litter} && {_actor distance _litter <= 2.5}}}

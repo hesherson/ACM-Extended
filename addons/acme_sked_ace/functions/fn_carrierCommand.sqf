@@ -37,6 +37,7 @@ switch (_action) do {
     case "cartDock": {
         private _litter = [_actor] call acme_sked_fnc_carrierHeld;
         private _reverse = (vectorDir _litter vectorDotProduct vectorDir _target)<0;
+        if (_litter isEqualTo (_actor getVariable ["acme_frontObject",objNull])) then {[_actor,_litter,true] call acme_sked_fnc_frontRelease};
         private _lead = _litter getVariable ["acme_drag_by",objNull];
         if (!isNull _lead) then {[_lead] call acme_sked_fnc_dragSrvEnd};
         if (_litter getVariable ["acme_sked_lifted",false]) then {
@@ -60,7 +61,7 @@ switch (_action) do {
         detach _litter;
         _litter setPosWorld _at;
         ["ace_common_setDir",[_litter,_dir],_litter] call CBA_fnc_targetEvent;
-        [_actor,_litter] call acme_sked_fnc_dragSrvBegin;
+        [_actor,_litter] call acme_sked_fnc_frontCarry;
         private _patient = _litter getVariable ["acme_sked_patient",objNull];
         if (!isNull _patient) then {[_patient,"reattach",[_patient,_litter]] call acme_sked_fnc_sendLocal};
     };
