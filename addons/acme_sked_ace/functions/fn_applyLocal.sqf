@@ -3,6 +3,10 @@ params [["_unit", objNull, [objNull]], ["_action", "", [""]], ["_args", [], [[]]
 if (if (isRemoteExecuted) then {remoteExecutedOwner != 2} else {!isServer}) exitWith {};
 if (isNull _unit || {!local _unit} || {(_args param [0, objNull]) isNotEqualTo _unit}) exitWith {};
 switch (_action) do {
+    case "carrierHeading": {
+        _args params ["_litter","_cart","_dir"];
+        if (attachedTo _litter isEqualTo _cart) then {_litter setVectorDirAndUp [_dir,[0,0,1]]};
+    };
     case "cotSeatGear": {
         if (!isNull objectParent _unit && {!((_unit getVariable ["ACME_hpmk_state",""]) in ["wrapped","exposed"])}) then {[_unit] call acme_sked_fnc_gearShow;};
     };

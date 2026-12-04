@@ -11,7 +11,7 @@ class CfgPatches {
         requiredVersion = 2.0;
         requiredAddons[] = {"acme_sked", "acme_talon", "cba_main", "ace_common", "ace_interact_menu", "ace_interaction", "ace_dragging", "ace_medical_treatment", "A3_Structures_F_Mil_Helipads"};
         skipWhenMissingDependencies = 1;
-        units[] = {"ACME_Talon_Open", "ACME_Talon_Folded"};
+        units[] = {"ACME_Talon_Open", "ACME_Talon_Folded", "ACME_WheeledLitterCarrier", "ACME_WheelCase"};
         weapons[] = {"ACME_DragStraps", "ACME_TestZone_Talon"};
     };
 };
@@ -30,6 +30,11 @@ class CfgFunctions {
             class gearDrop {};
             class gearHide {};
             class gearShow {};
+            class carrierParked {};
+            class carrierHeld {};
+            class carrierCan {};
+            class carrierCommand {};
+            class carrierRoll {};
             class carryBand {};
             class carryBandEnd {};
             class carryCan {};
@@ -442,6 +447,7 @@ class CfgVehicles {
     };
 
     #include "Talon.hpp"
+    #include "WheelCarrier.hpp"
 
     // Self actions: lay out a SKED from the inventory; for a rescuer on a handle, lift, set down, let go.
     class Man;
@@ -503,6 +509,12 @@ class CfgVehicles {
                     condition = "[_player] call acme_sked_fnc_canLayOutItem";
                     statement = "[_player] call acme_sked_fnc_layOutItem";
                 };
+            };
+            class acme_cart_park {
+                displayName = "Park wheeled carrier";
+                icon = "\acm_extended\ui\actions\set_down_ca.paa";
+                condition = "!isNull (_player getVariable ['acme_cartInHand',objNull])";
+                statement = "[_player,'cartPark',_player getVariable ['acme_cartInHand',objNull]] call acme_sked_fnc_request";
             };
             class acme_drag_letGo {
                 displayName = "Let go";

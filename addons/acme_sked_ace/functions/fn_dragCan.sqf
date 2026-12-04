@@ -6,7 +6,9 @@
  * Arguments: 0: rescuer, 1: target. Returns: bool.
  */
 params ["_unit", "_target"];
-alive _unit && {!isNull _target} && {simulationEnabled _target} && {_target isNotEqualTo _unit}
+isNull (_unit getVariable ["acme_cartInHand",objNull]) && {typeOf _target != "ACME_WheeledLitterCarrier"}
+&& {typeOf _target != "ACME_WheelCase" || {!(_target getVariable ["acme_caseOpen",false])}}
+&& alive _unit && {!isNull _target} && {simulationEnabled _target} && {_target isNotEqualTo _unit}
 && {isNull objectParent _unit} && {!(_unit getVariable ["ACE_isUnconscious", false])}
 && {isNull (_unit getVariable ["acme_drag_target", objNull])}
 && {!(_unit getVariable ["ace_dragging_isDragging", false])} && {!(_unit getVariable ["ace_dragging_isCarrying", false])}

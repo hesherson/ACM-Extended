@@ -6,8 +6,10 @@
 params ["_unit", ["_tell", true]];
 private _state = _unit getVariable ["acme_drag_state", []];
 _unit setVariable ["acme_drag_state", nil];
+private _released = objNull;
 if (_state isNotEqualTo []) then {
     _state params ["_target", "_body", "_pfh", "_key", ["_carrier", objNull], ["_geometry", []], ["_motion",[]]];
+    _released = _target;
     [_unit] call acme_sked_fnc_carryBandEnd;
     [_unit, "acme_drag", true] call acme_sked_fnc_dragPace;
     // the strap of a SKED (fn_dragStrapAim.sqf) is laid flat again
@@ -72,4 +74,4 @@ if (_state isNotEqualTo []) then {
     if (!isNull _carrier) then {deleteVehicle _carrier;};
     if (!isNull _target) then {["acme_drag_stopped", [_unit, _target]] call CBA_fnc_localEvent;};
 };
-if (_tell) then {[_unit, "dragEnd"] call acme_sked_fnc_request;};
+if (_tell) then {[_unit,"dragEnd",_released] call acme_sked_fnc_request;};

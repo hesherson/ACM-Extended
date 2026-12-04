@@ -4,5 +4,6 @@ params ["_litter"];
 // stays attached to the litter itself and goes where it goes.
 if (!isNull (_litter getVariable ["acme_drag_by", objNull])) exitWith {_litter};
 private _root = attachedTo _litter;
+if (typeOf _root == "ACME_WheeledLitterCarrier") exitWith {_litter};
 if (isNull _root) exitWith {_litter};
 _root

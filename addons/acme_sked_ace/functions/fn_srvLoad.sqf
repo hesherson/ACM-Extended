@@ -8,8 +8,9 @@
  */
 params ["_rescuer", "_patient", "_open", ["_restoring",false], ["_from",objNull]];
 if (!isServer) exitWith {objNull};
+private _cart = if ([_open] call acme_sked_fnc_carrierParked) then {attachedTo _open} else {objNull};
 private _cot = !isNull _from && {[_open] call acme_sked_fnc_isFieldCot};
-if (isNull _open || {!_cot && {!(_open isKindOf "ACME_SKED_Open")}} || {!isNull attachedTo _open}
+if (isNull _open || {!_cot && {!(_open isKindOf "ACME_SKED_Open")}} || {!isNull attachedTo _open && {isNull _cart}}
     || {_open getVariable ["acme_talon_busy", false]}
     || {!isNull (_open getVariable ["ace_common_owner", objNull])} || {isNull _from && {!([_patient,_restoring] call acme_sked_fnc_validCasualty)}}
     // another casualty is being laid on this litter
@@ -72,6 +73,11 @@ if (!_cot) then {
     _litter setDir _dir;
     _litter setPosASL _posASL;
     _litter setVectorUp _up;
+};
+if (!isNull _cart) then {
+    _litter attachTo [_cart,[0,0,-.1226],"rail_seat"];
+    _litter setDir (_dir - getDir _cart);
+    _cart setVariable ["acme_cartLitter",_litter,true];
 };
 _litter setVariable ["acme_sked_patient", _patient, true];
 _litter setVariable ["acme_sked_bearers", [objNull, objNull, objNull, objNull], true];

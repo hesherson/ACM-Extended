@@ -3,10 +3,11 @@
  * give back the unsqueezed HPMK-I shell (dead or alive).
  * Arguments: 0: casualty.
  */
-params ["_patient", "_released", ["_gear", []], ["_getUp",false]];
+params ["_patient", "_released", ["_gear", []], ["_getUp",false],["_beside",[]]];
 private _current = _patient getVariable ["acme_sked_litter", objNull];
 if (!local _patient || {!isNull _current && {_current isNotEqualTo _released}}) exitWith {};
 detach _patient;
+if (_beside isNotEqualTo []) then {_patient setPosASL _beside};
 [_patient] call acme_sked_fnc_resumeFall;
 if (_patient getVariable ["acme_sked_diedSecured", false]) then {
     _patient setVariable ["acme_sked_diedSecured", nil, true];

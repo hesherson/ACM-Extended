@@ -6,7 +6,7 @@ params ["_player", "_litter", ["_patient", objNull]];
 if (uiNamespace getVariable ["ace_interact_menu_cursorMenuOpened", false]) exitWith {
     [acme_sked_fnc_strapNearest, _this] call CBA_fnc_execNextFrame;
 };
-if (isNull _litter || {!([_player, _litter] call acme_sked_fnc_canHandleEmpty)}) exitWith {};
+if (isNull _litter || {!([_player, _litter,true] call acme_sked_fnc_canHandleEmpty)}) exitWith {};
 if (isNull _patient) then {_patient = [_litter, _player] call acme_sked_fnc_findCasualty;};
 if (isNull _patient || {_player distance _patient > 3.5} || {_patient distance _litter > 3.5}
     || {!([_patient] call acme_sked_fnc_validCasualty)}) exitWith {};
@@ -42,7 +42,7 @@ private _finishMove = {
     (_this select 0) params ["_player", "_patient", "_litter", "_move"];
     // his animation lasts as long as the timer (fn_strapAnim.sqf)
     if (_move != "") then {[_player, _move] call acme_sked_fnc_strapAnim;};
-    !isNull _litter && {[_player, _litter] call acme_sked_fnc_canHandleEmpty}
+    !isNull _litter && {[_player, _litter,true] call acme_sked_fnc_canHandleEmpty}
         && {_player distance _patient <= 4} && {_patient distance _litter <= 3.5}
         && {[_patient] call acme_sked_fnc_validCasualty}
 }] call ace_common_fnc_progressBar;

@@ -11,12 +11,25 @@ private _bearing = _actor getVariable ["acme_sked_bearing", objNull];
 if (_action == "letGo") exitWith {
     if (!isNull _bearing) then {[_actor] call acme_sked_fnc_srvLetGo;};
 };
-if (_action == "dragEnd") exitWith {[_actor] call acme_sked_fnc_dragSrvEnd;};
+if (_action in ["dragEnd","setDown"] && {!isNull _target} && {alive _actor} && {!(_actor getVariable ["ACE_isUnconscious",false])}
+    && {_target isEqualTo ([_actor] call acme_sked_fnc_carrierHeld)}) then {
+    private _carts = nearestObjects [_target,["ACME_WheeledLitterCarrier"],1.6,true];
+    private _near = _carts findIf {_target distance2D _x <= .70 && {[_actor,"cartDock",_x] call acme_sked_fnc_carrierCan}};
+    if (_near >= 0) then {[_actor,"cartDock",_carts#_near] call acme_sked_fnc_carrierCommand};
+};
+if (_action == "dragEnd") exitWith {
+    if (isNull _target || {_target isEqualTo (_actor getVariable ["acme_drag_target",objNull])}) then {
+        [_actor] call acme_sked_fnc_dragSrvEnd;
+    };
+};
 if (_action == "carryRearEnd") exitWith {[_actor] call acme_sked_fnc_carrySrvEnd;};
 if (_action == "stow") exitWith {[_actor] call acme_sked_fnc_srvStow;};
 if (_action == "restore") exitWith {[_actor] call acme_sked_fnc_srvRestore;};
 if (!alive _actor || {_actor getVariable ["ACE_isUnconscious", false]} || {!isNull objectParent _actor}) exitWith {};
 
+if (_action in ["cartPark","cartDock","cartPush","cartLift","caseOpen","caseClose","frameOut","frameIn","spreadFrame","foldFrame","wheelLOut","wheelLIn","wheelROut","wheelRIn"]) exitWith {
+    [_actor,_action,_target] call acme_sked_fnc_carrierCommand;
+};
 if (_action == "transfer") exitWith {
     private _patient = _target getVariable ["acme_sked_patient",objNull];
     if (!isNull _selectedPatient && {_selectedPatient != _patient}) exitWith {};
@@ -121,7 +134,7 @@ if (_action in ["strapBegin", "strapAbort"]) exitWith {
     // is farther off gets the old behaviour (the casualty is put on the litter when the timer ends).
     if (_actor distance _target > 3.5 || {_target distance _extra > 3.5} || {_actor distance _extra > 3}
         || {_actor isEqualTo _target}
-        || {!([_actor, _extra] call acme_sked_fnc_canHandleEmpty)} || {!([_target] call acme_sked_fnc_validCasualty)}
+        || {!([_actor, _extra,true] call acme_sked_fnc_canHandleEmpty)} || {!([_target] call acme_sked_fnc_validCasualty)}
         || {!isNull attachedTo _target}
         || {!isNull _holder && {_holder isNotEqualTo _actor} && {serverTime - _since < 30}}) exitWith {};
     _extra setVariable ["acme_sked_placer", [_actor, serverTime], true];

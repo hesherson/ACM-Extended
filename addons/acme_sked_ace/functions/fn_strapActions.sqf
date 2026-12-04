@@ -7,7 +7,7 @@ params ["_litter", "_player"];
         [_player, _target, _patient] call acme_sked_fnc_strapNearest;
     }, {
         params ["_target", "_player", "_patient"];
-        [_player, _target] call acme_sked_fnc_canHandleEmpty && {[_patient] call acme_sked_fnc_validCasualty}
+        [_player, _target,true] call acme_sked_fnc_canHandleEmpty && {[_patient] call acme_sked_fnc_validCasualty}
     }, {}, _x] call ace_interact_menu_fnc_createAction;
     [_action, [], _litter]
 }

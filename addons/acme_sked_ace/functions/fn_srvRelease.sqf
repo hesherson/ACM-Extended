@@ -24,5 +24,5 @@ if (_stow) exitWith {
 ["unstrapped", _litter, _patient] call acme_sked_fnc_traceTransport;
 // The server's own copy of what they wore goes with the order, in case the copy on the casualty is gone.
 private _gear = if (isNil "acme_sked_gearKept") then {[]} else {acme_sked_gearKept getVariable [netId _patient, []]};
-[_patient, "releaseLocal", [_patient, _litter, _gear, _getUp]] call acme_sked_fnc_sendLocal;
+[_patient, "releaseLocal", [_patient, _litter, _gear, _getUp, if (typeOf attachedTo _litter=="ACME_WheeledLitterCarrier") then {(attachedTo _litter) modelToWorldWorld [.80,0,0]} else {[]}]] call acme_sked_fnc_sendLocal;
 [_patient] call acme_sked_fnc_srvDragOn;

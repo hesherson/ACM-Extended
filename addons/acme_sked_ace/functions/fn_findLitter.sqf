@@ -4,7 +4,7 @@
  */
 params ["_unit", ["_skedOnly", false], ["_all",false]];
 private _near = (nearestObjects [_unit, ["ACME_SKED_Open"], 3.5]) select {
-    (!_skedOnly || {typeOf _x == "ACME_SKED_Open"}) && {isNull attachedTo _x}
+    (!_skedOnly || {typeOf _x == "ACME_SKED_Open"}) && {isNull attachedTo _x || {[_x] call acme_sked_fnc_carrierParked}}
         && {!(_x getVariable ["acme_talon_busy", false])}
         && {isNull (_x getVariable ["ace_common_owner", objNull])}
     && {isNull (_x getVariable ["acme_drag_by", objNull])}
