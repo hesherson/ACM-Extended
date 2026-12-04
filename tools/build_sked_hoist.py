@@ -67,7 +67,7 @@ def hood():
     write(ROOT/"sked_hoist_shell.p3d",levels)
 
 
-def ribbon(mesh,path,width,tex,across,fold_height=None):
+def ribbon(mesh,path,width,tex,across):
     path=np.asarray(path)
     uv=0
     prev=None
@@ -75,16 +75,7 @@ def ribbon(mesh,path,width,tex,across,fold_height=None):
         tangent=unit(path[min(i+1,len(path)-1)]-path[max(i-1,0)])
         side=unit(across-np.dot(across,tangent)*tangent)
         up=unit(np.cross(tangent,side))
-        if fold_height is None:
-            outline=[(-width/2,-.001),(width/2,-.001),(width/2,.001),(-width/2,.001)]
-        else:
-            # Cup the selvages outward in the basket. Each half retains its
-            # original cloth width along the fold, including around the bend.
-            t=np.clip((centre[1]-fold_height)/.035,0,1)
-            extent=width*(1-.58*t*t*(3-2*t))/2
-            rise=math.sqrt(max(0.,(width/2)**2-extent**2))
-            outline=[(-extent,rise-.001),(0,-.001),(extent,rise-.001),
-                     (extent,rise+.001),(0,.001),(-extent,rise+.001)]
+        outline=[(-width/2,-.001),(width/2,-.001),(width/2,.001),(-width/2,.001)]
         row=[mesh.addf(centre+side*x+up*z) for x,z in outline]
         if prev is not None:
             length=np.linalg.norm(centre-path[i-1])/.06
@@ -125,6 +116,13 @@ def rig():
         hits=np.sort((a[:,1]+u*e[:,1]+v*f[:,1])[(u>=0)&(v>=0)&(u+v<=1)])
         lower,upper=np.unique(hits.round(7))[:2]
         return (lower+upper)/2,(upper-lower)/2
+    # All four one-inch eyes share the middle of the basket. Size the innermost
+    # bend to clear the entire steel cross section under its two selvages.
+    basket_z = -.052
+    basket_height = rail(basket_z)[0]
+    inner_z = basket_z - 1.5*.0034
+    section = [rail(z) for z in np.linspace(inner_z-.0127, inner_z+.0127, 33)]
+    inner_radius = max(abs(mid-basket_height)+r for mid,r in section) + .0032
     for target_z, flat in ((.475,.218),(-.600,.154)):
         # MLOD coordinates at the two large pairs of eyes. Climb the
         # outside of the HDPE, then enter the bore from its outer mouth.
@@ -137,29 +135,45 @@ def rig():
                         (half+.008,height-.003),(half,height),
                         (half-.008,height+.003),(half-.014,height+.010)]
             path = [np.array([side*x,y,z]) for x,y in stations]
-            # The eye folds around the long lower rail of the carabiner.
-            # Its short return lies against the standing web at the bar tacks.
-            station = -.050 + np.sign(z)*(.014 + side*.007)
-            height,radius = rail(station)
-            centre = np.array([0.,height,station])
-            # Allow for the slope of the rail across the full width of the eye.
-            radius = max(radius, *(abs(rail(station+w)[0]-height)+rail(station+w)[1]
-                                     for w in (-.0054,.0054))) + .0016
+            # Nest the eyes like four layers of flat webbing. Carry both leaves
+            # down parallel to the steel until they have fanned into separate
+            # lanes, then sew each short end back onto its own standing strap.
+            layer = (2 if z > 0 else 0) + (1 if side > 0 else 0)
+            radius = inner_radius + .0029*layer
+            crown_z = basket_z + .0034*(layer-1.5)
+            lane_z = basket_z + .032*(layer-1.5)
+            crown = np.array([0., basket_height, crown_z])
+            bottom = np.array([side*(radius+.017), basket_height-.135, lane_z])
+            neck = np.array([side*radius, basket_height-.069, lane_z])
             start = path[-1]
-            outside = centre+[side*radius,0.,0.]
-            lower = outside+[side*.022,-.075,np.sign(z)*.030]
-            path.extend(np.linspace(start,lower,21)[1:])
-            path.extend(np.linspace(lower,outside,10)[1:])
-            for angle in np.linspace(0,np.pi,17)[1:]:
-                path.append(centre+[side*radius*np.cos(angle),radius*np.sin(angle),0.])
-            # The inner leaf returns against the back of its own standing part.
-            # Close the opening below the bar, then sew through the double layer.
-            contact = .35*outside+.65*lower - [side*.003,0.,0.]
-            path.extend(np.linspace(path[-1],contact,10)[1:])
-            path.extend(np.linspace(contact,lower-[side*.003,0.,0.],8)[1:])
+            # The loaded span is straight. Round only the transition into
+            # the doubled, sewn length below the eye.
+            corner = bottom + .022*unit(bottom-neck)
+            approach = corner + .032*unit(start-corner)
+            path.extend(np.linspace(start, approach, 30)[1:])
+            for t in np.linspace(0,1,12)[1:]:
+                path.append((1-t)**2*approach + 2*t*(1-t)*corner + t*t*bottom)
+            path.extend(np.linspace(bottom, neck, 13)[1:])
+
+            def fan(t, sign):
+                blend = t*t*(3-2*t)
+                return crown + [sign*radius, -.069*t, (lane_z-crown_z)*blend]
+
+            path.extend(fan(t, side) for t in np.linspace(1,0,17)[1:])
+            for angle in np.linspace(0,np.pi,25)[1:]:
+                path.append(crown+[side*radius*np.cos(angle), radius*np.sin(angle), 0])
+            path.extend(fan(t, -side) for t in np.linspace(0,1,17)[1:])
+
+            seam = neck + .61*(bottom-neck) - [side*.0028, 0, 0]
+            first = path[-1]
+            ctrl1 = first + [0, -.018, 0]
+            ctrl2 = seam - .18*(bottom-neck)
+            for t in np.linspace(0,1,17)[1:]:
+                path.append((1-t)**3*first+3*(1-t)**2*t*ctrl1+3*(1-t)*t*t*ctrl2+t**3*seam)
+            path.extend(np.linspace(seam, bottom-[side*.0028,0,0], 9)[1:])
             return path
         left,right = sling_half(-1),sling_half(1)
-        ribbon(mesh,left[:0:-1]+right,.0254,OLIVE,np.array([0.,0.,1.]),fold_height=.813)
+        ribbon(mesh,left[:0:-1]+right,.0254,OLIVE,np.array([0.,0.,1.]))
         for half_path in (left,right):
             end = half_path[-1]
             along = unit(end-half_path[-2])

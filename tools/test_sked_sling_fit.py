@@ -15,10 +15,10 @@ def test_two_continuous_one_inch_slings_through_four_eyes():
     fittings = [shell[point_ids(part)] for part in components(records) if len(part)==144]
     eyes = [(points.min(0)+points.max(0))*.5 for points in fittings]
     for part in slings:
-        rings = xyz[point_ids(part)].reshape(-1,6,3)
-        centres = (rings[:,1]+rings[:,4])/2
-        np.testing.assert_allclose(np.linalg.norm(rings[:,1]-rings[:,0],axis=1)+np.linalg.norm(rings[:,2]-rings[:,1],axis=1), .0254, atol=2e-6)
-        assert centres[0,1] > .74 and centres[-1,1] > .74
+        rings = xyz[point_ids(part)].reshape(-1,4,3)
+        centres = rings.mean(1)
+        np.testing.assert_allclose(np.linalg.norm(rings[:,1]-rings[:,0],axis=1), .0254, atol=2e-6)
+        assert centres[0,1] > .72 and centres[-1,1] > .72
         middle = centres[np.argmin(centres[:,1])]
         for side in (-1,1):
             eye, = [p for p in eyes if abs(p[2]-middle[2])<.001 and side*p[0]>.1]
@@ -26,7 +26,7 @@ def test_two_continuous_one_inch_slings_through_four_eyes():
             assert np.linalg.norm(centres[nearest]-eye)<.001
             outside = centres[nearest-3:nearest+4,0]*side-eye[0]*side
             assert min(outside)<-.005 and max(outside)>.005
-        assert len(part) == 6*(len(rings)-1)
+        assert len(part) == 4*(len(rings)-1)
 
 
 def test_four_distinct_stitched_eyes_share_the_550_cord_connector():
@@ -96,6 +96,58 @@ def crossing_points(first,second):
         along=(ac*q).sum(1)/det
         hit=(u>0)&(v>0)&(u+v<1)&(along>.0001)&(along<.9999)
         yield first[hit,j]+edge[hit]*along[hit,None]
+
+
+def test_hoist_eyes_overlap_flat_and_clear_the_clip_and_other_layers():
+    points, _, faces, _, _ = lod((ROOT/"sked_slings_bare.p3d").read_bytes(), 12)
+    xyz = np.asarray(points)[:, :3]
+    groups = components(faces)
+    crowns, eyes, stitch_panels, hardware = [], [], [], []
+    for group in groups:
+        material = group[0][2]
+        triangles = triangle_vertices(xyz, [group])
+        if material.endswith(b"head_stitch_ca.paa"):
+            stitch_panels.append(triangles)
+        elif material.endswith(b"drag_nylon_co.paa"):
+            rings = xyz[point_ids(group)].reshape(-1, 4, 3)
+            # Each continuous sling runs from one sewn eye, under the sheet,
+            # to the other eye. The midpoint is on the underside.
+            for half in (rings[:len(rings)//2], rings[len(rings)//2:]):
+                crowns.append(half[half.mean(1)[:, 1].argmax()])
+            for half in np.split(triangles, 2):
+                eyes.append(half[half[:, :, 1].max(1) > .24])
+        else:
+            hardware.append(triangles)
+
+    assert len(crowns) == 4 and len(stitch_panels) == 8
+    # All four flat eyes overlap across at least 14 mm of the same bearing rail.
+    common = min(r[:, 2].max() for r in crowns) - max(r[:, 2].min() for r in crowns)
+    assert common > .014
+    highest = sorted(crowns, key=lambda r: r.mean(0)[1])
+    for inner, outer in zip(highest, highest[1:]):
+        assert .0006 < outer[:, 1].min() - inner[:, 1].max() < .0013
+
+    def check(a, b, same_eye=False):
+        low, high = b.min(1), b.max(1)
+        for start in range(0, len(a), 64):
+            batch = a[start:start+64]
+            i, j = np.where(((batch.min(1)[:, None] <= high) &
+                             (batch.max(1)[:, None] >= low)).all(2))
+            if same_eye:
+                # Adjacent rings intentionally share vertices and edges.
+                keep = abs((start+i)//8 - j//8) > 1
+                i, j = i[keep], j[keep]
+            for first, second in ((batch[i], b[j]), (b[j], batch[i])):
+                assert all(len(hit) == 0 for hit in crossing_points(first, second))
+
+    clip = np.concatenate(hardware)
+    for i, eye in enumerate(eyes):
+        check(eye, clip)
+        check(eye, eye, same_eye=True)
+        for other in eyes[:i]:
+            check(eye, other)
+        for stitch in stitch_panels:
+            check(stitch, eye)
 
 
 @pytest.mark.parametrize("model", ["open", "wrapped"])
