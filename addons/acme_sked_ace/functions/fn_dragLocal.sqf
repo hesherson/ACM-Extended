@@ -189,23 +189,15 @@ private _state = [false, -1, 0, false, getDir _unit, -1, 0, 0, 999, 1e9, 1e9, 0,
 private _carrier = createVehicle ["ACME_DragCarrier", ASLToAGL getPosASL _unit, [], 0, "CAN_COLLIDE"];
 _carrier setVariable ["acme_drag_carrier", true, true];
 ["acme_drag_carrierMade", [_carrier]] call CBA_fnc_serverEvent;
-private _pickupAt = -2;
-private _pickupPose = "";
-if (_strapped) then {
-    _pickupAt = serverTime;
-    _pickupPose = switch (stance _unit) do {
-        case "PRONE": {"ACME_TowPickupProne"};
-        case "CROUCH": {"ACME_TowPickupKneel"};
-        default {"ACME_TowPickupStand"};
-    };
-};
-if (_body isKindOf "CAManBase" || {_strapped}) then {
-    private _grip = ["acme_drag_grip", [_unit,true,_carrier,_body,_target,_pickupAt,_pickupPose], "acme_drag_grip_" + netId _carrier] call CBA_fnc_globalEventJIP;
+private _pickup = [];
+if (_strapped) then {_pickup = [0,time,stance _unit,0,false,time];};
+if (_body isKindOf "CAManBase") then {
+    private _grip = ["acme_drag_grip", [_unit,true,_carrier,_body,_target], "acme_drag_grip_" + netId _carrier] call CBA_fnc_globalEventJIP;
     [_grip,_carrier] call CBA_fnc_removeGlobalEventJIP;
 };
 private _pfh = [{
     params ["_args", "_handle"];
-    _args params ["_unit", "_target", "_body", "_tow", "_rear", "_length", "_modelAngle", "_rope", "_rise", "_towAt", "_rearAt", "_state", "_axle", "_carrier", "_limp", "_lift", "_strapped", "_pickupStart"];
+    _args params ["_unit", "_target", "_body", "_tow", "_rear", "_length", "_modelAngle", "_rope", "_rise", "_towAt", "_rearAt", "_state", "_axle", "_carrier", "_limp", "_lift", "_strapped", "_pickup"];
     if (isNull _unit || {!alive _unit} || {!local _unit} || {_unit getVariable ["ACE_isUnconscious", false]}
         || {!isNull objectParent _unit} || {isNull _body} || {!isNull objectParent _body}
         // he began to drag or carry something with ACE: one thing at a time
@@ -215,14 +207,24 @@ private _pfh = [{
         || {(_state select 3) && {(attachedTo _body) isNotEqualTo _carrier || {(attachedTo _carrier) isNotEqualTo _unit}}}
         // a casualty who has come round walks by himself; one who has died is let go (and can be dragged again)
         || {_body isEqualTo _target && {_body isKindOf "CAManBase"} && {!alive _body || {!([_body] call acme_sked_fnc_dragCasualtyDown)}}}
-        || {_strapped && {!(_state select 3)} && {_unit distance (_body modelToWorld ([_body] call acme_sked_fnc_towRest)) > 1.0}}
+        || {_strapped && {!(_state select 3)} && {_unit distance (_body modelToWorld ([_body] call acme_sked_fnc_towRest)) > 1.15}}
         || {(getPosASL _unit) distance2D _towAt > 6}) exitWith {
         [_unit, true] call acme_sked_fnc_dragStop;
     };
     // Leave the tube on its support while the hand descends. Normal cancellation
     // above remains live even before the sled attaches to the drag carrier.
-    private _pickupTime = time - _pickupStart;
+    private _pickupTime = if (_strapped) then {[_unit,_body,_carrier,_pickup] call acme_sked_fnc_towPickup} else {2};
     if (_pickupTime < .42) exitWith {};
+    if (_strapped && {!(_state select 3)} && {
+        private _hand = ([_unit] call acme_sked_fnc_dragHand) select 0;
+        private _sleeve = _body modelToWorldVisualWorld ([_body] call acme_sked_fnc_towRest);
+        private _tube = _body getVariable ["acme_sked_towHandle",objNull];
+        private _axis = if (isNull _tube) then {[0,0,0]} else {vectorDirVisual _tube};
+        private _along = (((_hand vectorDiff _sleeve) vectorDotProduct _axis) max -.055) min .055;
+        _hand distance (_sleeve vectorAdd (_axis vectorMultiply _along)) > .08
+    }) exitWith {
+        if (_pickupTime > .65) then {[_unit,true] call acme_sked_fnc_dragStop;};
+    };
     // A second rescuer at the foot end? Then it is carried: it lies between the two, and each is held to the
     // other's pace (fn_carryBand.sqf). It never rides then: where it lies depends on both of them.
     private _mate = if (_lift > 0) then {_body getVariable ["acme_carry_rear", objNull]} else {objNull};
@@ -539,7 +541,7 @@ private _pfh = [{
     } else {
         _state set [1, -1];
     };
-}, 0, [_unit, _target, _body, _tow, _rear, _length, _modelAngle, _rope, _rise, _towAt, _rearAt, _state, _axle, _carrier, _limp, _lift, _strapped, [-2,time] select _strapped]] call CBA_fnc_addPerFrameHandler;
+}, 0, [_unit, _target, _body, _tow, _rear, _length, _modelAngle, _rope, _rise, _towAt, _rearAt, _state, _axle, _carrier, _limp, _lift, _strapped, _pickup]] call CBA_fnc_addPerFrameHandler;
 
-_unit setVariable ["acme_drag_state", [_target, _body, _pfh, -1, _carrier, [_tow, _rear, _rise, _length, _lift],_state]];
+_unit setVariable ["acme_drag_state", [_target, _body, _pfh, -1, _carrier, [_tow, _rear, _rise, _length, _lift],_state,_pickup]];
 ["acme_drag_started", [_unit, _target]] call CBA_fnc_localEvent;

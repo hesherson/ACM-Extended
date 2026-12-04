@@ -9,7 +9,7 @@ _unit setVariable ["acme_drag_state", nil];
 private _drop = [];
 private _released = objNull;
 if (_state isNotEqualTo []) then {
-    _state params ["_target", "_body", "_pfh", "_key", ["_carrier", objNull], ["_geometry", []], ["_motion",[]]];
+    _state params ["_target", "_body", "_pfh", "_key", ["_carrier", objNull], ["_geometry", []], ["_motion",[]],["_pickup",[]]];
     _released = _target;
     if (!isNull _body && {getNumber (configOf _body >> "acmeDragStrap") > 0}
         && {attachedTo _body isEqualTo _carrier} && {!isNull _carrier}) then {
@@ -29,6 +29,8 @@ if (_state isNotEqualTo []) then {
         ["acme_drag_grip", [_unit,false]] call CBA_fnc_globalEvent;
     };
     [_pfh] call CBA_fnc_removePerFrameHandler;
+    if (_pickup param [4,false] && {alive _unit} && {isNull objectParent _unit} && {stance _unit in ["STAND","CROUCH"]}
+        && {!(_unit getVariable ["ACE_isUnconscious",false])}) then {_unit playActionNow "PlayerStand";};
     if (_key >= 0) then {[_key, "keydown"] call CBA_fnc_removeKeyHandler;};
     if (_unit isEqualTo (call ace_common_fnc_player)) then {[] call ace_interaction_fnc_hideMouseHint;};
     [_unit, "forceWalk", "acme_drag", false] call ace_common_fnc_statusEffect_set;

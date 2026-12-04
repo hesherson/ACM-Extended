@@ -16,14 +16,17 @@
     _unit switchGesture [_pose,0,0.1,false];
 }] call CBA_fnc_addEventHandler;
 ["acme_drag_grip", {
-    params ["_unit", "_on", ["_carrier",objNull], ["_body",objNull], ["_target",objNull], ["_pickupAt",-2], ["_pickupPose",""]];
+    params ["_unit", "_on", ["_carrier",objNull], ["_body",objNull], ["_target",objNull], ["_pickupAt",-2], ["_pickupPose",""], ["_slot",0]];
     if (isNull _unit) exitWith {};
     if (_on) then {
         if (isNull _carrier || {isNull _body} || {isNull _target}) exitWith {};
         if (hasInterface && {_body isKindOf "CAManBase"}) then {[_unit,_carrier,_body,_target] call acme_sked_fnc_dragWebbingLocal;};
         private _phase = serverTime - _pickupAt;
         if (_pickupPose != "" && {_phase < 1}) exitWith {
-            _unit switchGesture [_pickupPose,(_phase max 0)/1.266667,.10,false];
+            private _clip = configFile >> "CfgGesturesMale" >> "States" >> _pickupPose;
+            private _offset = _slot * getNumber (_clip >> "acmeSlotDuration");
+            private _duration = abs getNumber (_clip >> "speed");
+            _unit switchGesture [_pickupPose,(_offset + (_phase max 0)) / _duration,.10,false];
         };
         // (the hold for the weapon in hand and what the body does with it, as seen here: fn_dragGripPose.sqf)
         private _pose = [_unit] call acme_sked_fnc_dragGripPose;

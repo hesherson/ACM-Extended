@@ -1,9 +1,11 @@
+import re
 import struct
 
 import numpy as np
 import pytest
 
-from build_litter_poses import OUTPUT, joint, read_rtm, tree
+from build_litter_poses import OUTPUT, read_rtm, tree
+from build_sked_pickup import FLIP, MARKER_OFFSET, PALM, SAMPLE_TIMES, pelvis_basis
 from build_sked_folds import ROOT, lod
 from build_sked_head_stitching import THREAD
 
@@ -30,41 +32,35 @@ def test_four_reinforced_overlaps_in_each_visible_head_mesh(model):
     assert levels == [0,.75,1]
 
 
-@pytest.mark.parametrize("stance", ["standing","crouched"])
-def test_ground_pickup_reaches_then_rises_on_planted_feet(stance):
-    names, frames = read_rtm(OUTPUT / ("sked_pickup_"+stance+".rtm"))
-    def position(bone):
-        return np.array([joint(dict(zip((n.lower() for n in names),frame)),bone) for frame in frames])
-    hand = position("lefthand")
-    assert hand[14,2] < .105
-    assert hand[0,2] - hand[14,2] > .55
-    assert hand[-1,2] - hand[14,2] > .55
-    for bone in ("leftfoot","rightfoot"):
-        assert np.max(np.ptp(position(bone),axis=0)) < .003
+@pytest.fixture(scope="module", params=[("Kneel","crouched"),("Prone","prone")])
+def bank(request):
+    tag, suffix = request.param
+    names, frames = read_rtm(OUTPUT / f"sked_pickup_{suffix}.rtm")
+    cfg = (OUTPUT.parent / f"TowPickup{tag}.hpp").read_text()
+    points = np.array([[float(v) for v in row.split(",")]
+                       for row in re.findall(r"\{([-\d.,]+)\}",cfg)])
+    assert len(frames) == len(points)*len(SAMPLE_TIMES)
+    return tag, list(map(str.lower,names)), frames.reshape(len(points),len(SAMPLE_TIMES),len(names),4,4), points
 
 
-@pytest.mark.parametrize("stance", ["standing", "crouched", "prone"])
-@pytest.mark.parametrize("hold", ["acme_drag_grip", "acme_drag_rifle_grip"])
-def test_pickup_hands_off_the_entire_arm_in_the_towing_pose(stance, hold):
-    names, frames = read_rtm(OUTPUT / f"sked_pickup_{stance}.rtm")
-    grip_names, grip_frames = read_rtm(OUTPUT / f"{hold}.rtm")
-
-    def arm_relative_to_chest(names, frame):
-        pose = dict(zip(map(str.lower, names), frame))
-        chest_inverse = np.linalg.inv(pose["spine3"])
-        return [chest_inverse @ pose[bone] for bone in tree("leftshoulder")]
-
-    grip = arm_relative_to_chest(grip_names, grip_frames[0])
-    # At 30 Hz, the grip must already be stable before the scheduled 1 s handoff
-    # and stay there through the grace period for a late controller update.
-    assert len(frames) == 39
-    for frame in frames[28:]:
-        np.testing.assert_allclose(arm_relative_to_chest(names, frame), grip, atol=1e-5)
+def test_reach_uses_native_feet_and_a_real_contact_in_every_slot(bank):
+    tag,names,slots,points = bank
+    assert all("leg" not in n and "foot" not in n and "toe" not in n for n in names)
+    hand = slots[:,SAMPLE_TIMES.index(.45),names.index("lefthand")]
+    palm = hand[:,:3,:3] @ PALM + hand[:,:3,3]
+    basis,origin = pelvis_basis(tag)
+    expected = (palm @ FLIP.T-origin) @ basis + MARKER_OFFSET
+    np.testing.assert_allclose(points,expected,atol=.00001)
+    assert np.ptp(expected,axis=0).min() > .18
 
 
-def test_prone_return_draws_the_wrist_back_along_the_side():
-    names, frames = read_rtm(OUTPUT / "sked_pickup_prone.rtm")
-    wrists = np.array([joint(dict(zip(map(str.lower, names), frame)), "lefthand")
-                       for frame in frames[16:29]])
-    assert np.ptp(wrists[:, 0]) < .035
-    assert np.all(np.diff(wrists[:, 2]) < 0)
+@pytest.mark.parametrize("hold", ["acme_drag_grip","acme_drag_rifle_grip"])
+def test_all_reaches_hand_off_the_entire_arm_in_the_towing_grip(bank,hold):
+    _,names,slots,_ = bank
+    grip_names,frames = read_rtm(OUTPUT/f"{hold}.rtm")
+    grip = dict(zip(map(str.lower,grip_names),frames[0]))
+    for bone in tree("leftshoulder"):
+        chest = slots[:,SAMPLE_TIMES.index(.92):,names.index("spine3")]
+        held = slots[:,SAMPLE_TIMES.index(.92):,names.index(bone)]
+        expected = chest @ np.linalg.inv(grip["spine3"]) @ grip[bone]
+        np.testing.assert_allclose(held,expected,atol=.00001)

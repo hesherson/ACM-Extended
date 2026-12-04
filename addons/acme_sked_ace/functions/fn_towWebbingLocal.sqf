@@ -23,7 +23,7 @@ private _length = (getNumber (configOf _body >> "acmeDragStrap")) max (_root dis
     private _held = !isNull _medic;
     private _drop = _body getVariable ["acme_sked_towDrop",[]];
     _state params [["_wasHeld",false],["_last",[]],["_axis",[1,0,0]],["_start",[]],["_since",0],
-        ["_sign",0],["_tension",0],["_stamp",[]],["_next",0],["_flight",[]],["_landed",[]]];
+        ["_sign",0],["_tension",0],["_stamp",[]],["_next",0],["_flight",[]],["_landed",[]],["_startAxis",[]]];
     private _revision = _drop param [2,-1];
     private _pose = [getPosWorldVisual _body,vectorDirVisual _body,vectorUpVisual _body,_revision];
     // Stationary hardware still samples moving platforms at five Hz.
@@ -51,15 +51,18 @@ private _length = (getNumber (configOf _body >> "acmeDragStrap")) max (_root dis
         if (!_wasHeld) then {
             _flight = [];
             _landed = [];
-            _start = +_last;
+            _start = if (_last isEqualTo []) then {[]} else {_last vectorDiff _fist};
+            _startAxis = +_axis;
             _since = time;
-            _sign = [1,-1] select ((_across vectorDotProduct _right) < 0);
+            _sign = [1,-1] select ((_across vectorDotProduct _startAxis) < 0);
         };
         _axis = _across vectorMultiply _sign;
         _at = _fist;
         if (_start isNotEqualTo []) then {
             private _t = ((time-_since)/0.22) min 1;
-            _at = _start vectorAdd ((_fist vectorDiff _start) vectorMultiply (_t*_t*(3-2*_t)));
+            private _mix = _t*_t*(3-2*_t);
+            _at = _fist vectorAdd (_start vectorMultiply (1-_mix));
+            _axis = vectorNormalized ((_startAxis vectorMultiply (1-_mix)) vectorAdd (_axis vectorMultiply _mix));
             if (_t >= 1) then {_start = [];};
         };
         private _sample = _body getVariable ["acme_sked_towMotion",[]];
@@ -119,5 +122,5 @@ private _length = (getNumber (configOf _body >> "acmeDragStrap")) max (_root dis
         _axis = vectorNormalized ((_axis vectorMultiply (1-_mix)) vectorAdd (_flat vectorMultiply _mix));
     };
     _tension = [_body,_at,_axis,_roots,[],_right,_pools,!_held,_tension,true,_floorUp,_contact,_floorAt,_groundCache] call acme_sked_fnc_dragDrawWebbing;
-    _args set [4,[_held,_at,_axis,_start,_since,_sign,_tension,_pose,time+0.2,_flight,_landed]];
+    _args set [4,[_held,_at,_axis,_start,_since,_sign,_tension,_pose,time+0.2,_flight,_landed,_startAxis]];
 },0,[_body,_root,_home,[[],[],[],[]],[],[],_length]] call CBA_fnc_addPerFrameHandler;

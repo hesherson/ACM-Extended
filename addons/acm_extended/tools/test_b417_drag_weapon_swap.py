@@ -187,6 +187,10 @@ def test_drag_never_sets_a_state_or_a_weapon_on_the_rescuer(name):
     source = code(read(F / name))
     # (the one move in the drag is the lying pose of ACE's clone of a dead casualty)
     source = source.replace('["ace_common_switchMove", [_body, _lying]] call CBA_fnc_globalEvent;', "")
+    # Cancelling a ground pickup can restore the stance the pickup requested.
+    if name == "fn_dragStop.sqf":
+        assert '_pickup param [4,false]' in source
+        source = source.replace('_unit playActionNow "PlayerStand";', "")
     for word in ("switchMove", "playMove", "playMoveNow", "playAction", "playActionNow", "switchAction",
                  "selectWeapon", "SwitchWeapon", "removeWeapon", "addWeapon", "doAnimation", "disableWeapons"):
         assert word not in source, (name, word)
