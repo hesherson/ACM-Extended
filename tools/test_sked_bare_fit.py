@@ -75,3 +75,26 @@ def test_lower_runs_pass_through_both_shell_eyelets():
                 eye, = [p for p in eyes if abs(p[2]-z) < .001 and side*p[0] > .05]
                 assert min(np.linalg.norm(run-eye, axis=1).min() for run in runs) < .0006
 
+
+@pytest.mark.parametrize("covered", [False, True])
+def test_head_web_clears_the_temple_without_a_kink(covered):
+    from build_sked_bare_fit import patient_surface
+    surface = patient_surface()
+    if covered:
+        verts, tris = straps.read_obj(straps.BAGS["closed"])
+        bag = straps.Grid.of_mesh(verts, tris, -.35, .35, -1.10, 1.0)
+        surface.top = np.fmax(surface.top, bag.top)
+    name = "covered" if covered else "bare"
+    points, _, faces, _ = straps.talon.read_lod0(straps.ROOT / f"sked_waist_{name}.p3d")
+    runs = [component_points(np.array(points)[:,:3], part).reshape(-1,4,3)
+            for part in straps.components(faces) if len(part)>400]
+    assert len(runs) == 2
+    for run in runs:
+        centre = run.mean(1)
+        tangent = np.diff(centre, axis=0)
+        tangent /= np.linalg.norm(tangent,axis=1)[:,None]
+        head = centre[1:-1,2] > .54
+        assert (tangent[:-1]*tangent[1:]).sum(1)[head].min() > np.cos(np.deg2rad(4))
+        clearance = [p[1]-h for ring in run for p in ring if p[2]>.54
+                     and (h:=surface.at(p[0],p[2])) is not None]
+        assert min(clearance) > .003

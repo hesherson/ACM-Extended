@@ -34,12 +34,8 @@ for "_i" from 0 to 16 do {
     _args set [6,getPosWorldVisual _litter];
     _args set [7,vectorDirVisual _litter];
     private _cfg = configFile >> "ACME_HoistPaths";
-    private _rest = getArray (_cfg >> "restPin");
     private _loaded = getArray (_cfg >> "loadedPin");
-    private _u = linearConversion [_rest#2,_loaded#2,_at#2,0,1,true];
-    private _angle = 100*(1-_u);
-    private _roll = [sin _angle,0,cos _angle];
-    private _side = [cos _angle,0,-sin _angle];
+    private _u = linearConversion [.015,_loaded#2,_at#2,0,1,true];
     if (_pool isEqualTo []) then {
         private _crown = createSimpleObject ["acme_sked\sked_sling_eyes.p3d",_contact,true];
         _crown attachTo [_hook,_pin];
@@ -50,14 +46,14 @@ for "_i" from 0 to 16 do {
     };
     private _crown = _pool#0;
     _crown setVectorDirAndUp [_hook vectorWorldToModelVisual (vectorDirVisual _litter),
-        _hook vectorWorldToModelVisual (_litter vectorModelToWorldVisual _roll)];
+        _hook vectorWorldToModelVisual (vectorUpVisual _litter)];
     private _covered = _litter getVariable ["acme_hoistCovered",false];
     private _curves = (_args#11)#([0,1] select _covered);
     private _surface = (_args#12)#([0,1] select _covered);
     {
         private _span = _pool#(_forEachIndex+1);
         private _socket = _sockets#_forEachIndex;
-        private _end = ((_at vectorAdd (_side vectorMultiply (_socket#0))) vectorAdd [0,_socket#1,0]) vectorAdd (_roll vectorMultiply (_socket#2));
+        private _end = _at vectorAdd _socket;
         private _root = _x#0;
         if (_forEachIndex >= count _chains) then {_chains pushBack []};
         private _curve = [_x,_end,_u,_surface,_chains#_forEachIndex,_dt] call acme_sked_fnc_hoistSlack;

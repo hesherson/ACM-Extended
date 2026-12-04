@@ -473,6 +473,28 @@ if (hasInterface) then {
 };
 
 // Hatchet assigns its rope-end physics body to the machine flying the aircraft.
+["acme_sked_seatHook",{
+    params ["_hook","_litter"];
+    if (!local _hook || {typeOf _hook != "vtx_hook"} || {isNull _litter}) exitWith {};
+    private _bearing = attachedTo _hook;
+    if (isNull _bearing) exitWith {};
+    private _rest = [_bearing vectorWorldToModel vectorDir _hook,_bearing vectorWorldToModel vectorUp _hook];
+    [{
+        params ["_args","_id"];
+        _args params ["_hook","_litter","_bearing","_rest"];
+        if (isNull _hook || {isNull _litter} || {!local _hook} || {attachedTo _hook != _bearing}
+            || {(_hook getVariable ["vtx_attachedUnit",objNull]) != _litter}) exitWith {
+            if (!isNull _hook && {local _hook} && {attachedTo _hook == _bearing}) then {_hook setVectorDirAndUp _rest};
+            [_id] call CBA_fnc_removePerFrameHandler;
+        };
+        private _across = _bearing vectorWorldToModel (vectorDir _litter);
+        private _forward = vectorNormalized [-(_across#1),_across#0,0];
+        if (vectorMagnitude _forward > .9 && {(_bearing vectorWorldToModel vectorDir _hook) distance _forward > .002}) then {
+            _hook setVectorDirAndUp [_forward,[0,0,1]];
+        };
+    },0,[_hook,_litter,_bearing,_rest]] call CBA_fnc_addPerFrameHandler;
+}] call CBA_fnc_addEventHandler;
+
 ["acme_sked_hoistMass",{
     params ["_helper","_load"];
     if (isNull _helper || {!local _helper} || {typeOf _helper != "vtx_hook_helper"}) exitWith {};

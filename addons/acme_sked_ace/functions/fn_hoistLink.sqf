@@ -49,6 +49,12 @@ private _handler = [{
         [_litter,objNull] call acme_sked_fnc_hoistLink;
         if (_held) then {_litter setVelocity _speed; _litter awake true};
     };
+    // Turn the rescue swivel crosswise to the clip, around the cable axis.
+    // The clip is integral to the sewn eyes and stays aligned with the bridle.
+    if (_args#9 != owner _hook) then {
+        ["acme_sked_seatHook",[_hook,_litter],_hook] call CBA_fnc_targetEvent;
+        _args set [9,owner _hook];
+    };
     private _pin = _hook modelToWorldWorld (getArray (configFile >> "ACME_HoistPaths" >> "hookPoint"));
     private _dir = [sin _yaw,cos _yaw,0];
     private _base = (_pin vectorDiff (_dir vectorMultiply (_apex#1))) vectorDiff [0,0,_apex#2];
@@ -56,14 +62,10 @@ private _handler = [{
     // toward the cable as that leg runs out, before the whole load lifts.
     if (!_held) then {
         private _at = _litter worldToModel (ASLToAGL _pin);
-        private _u = linearConversion [.015,_apex#2,_at#2,0,1,true];
-        private _angle = 100*(1-_u);
-        private _across = [cos _angle,0,-sin _angle];
-        private _up = [sin _angle,0,cos _angle];
         private _stretch = 0;
         {
             _x params ["_root","_socket","_length"];
-            private _end = ((_at vectorAdd (_across vectorMultiply (_socket#0))) vectorAdd [0,_socket#1,0]) vectorAdd (_up vectorMultiply (_socket#2));
+            private _end = _at vectorAdd _socket;
             _stretch = _stretch max ((_root distance _end)-_length);
         } forEach (_args#7);
         if (_stretch>.006) then {
@@ -129,5 +131,5 @@ private _handler = [{
             [_litter,"linked"] call acme_sked_fnc_hoistVisual;
         };
     };
-},0,[_litter,_hook,_heli,_apex,_yaw,_ground,[],_legs,-1]] call CBA_fnc_addPerFrameHandler;
+},0,[_litter,_hook,_heli,_apex,_yaw,_ground,[],_legs,-1,-1]] call CBA_fnc_addPerFrameHandler;
 _litter setVariable ["acme_hoistPFH",_handler];

@@ -174,6 +174,47 @@ class Ribbon:
         self.fit_span(self.first, lo, surface)
         self.fit_span(hi, self.last, surface)
 
+    def fit_shoulder(self, surface):
+        # The standing end comes from behind the shoulder blade, turns over
+        # the deltoid and runs diagonally into the opposite chest buckle.
+        a, b = 4, self.lo
+        start, buckle = self.rings[[a,b]].mean(1)
+        side = np.sign(start[0])
+        shoulder = np.array([side*.137,.173,.562])
+        top = taut_span(shoulder,buckle,self.width,np.linspace(0,1,90),surface)
+        shoulder = top[0]
+        tangent = unit(top[1]-shoulder)
+        def curve(a,b,c,d):
+            t = np.linspace(0,1,32)[:,None]
+            return (1-t)**3*a+3*(1-t)**2*t*b+3*(1-t)*t*t*c+t**3*d
+        edge = np.array([side*.171,.068,.615])
+        along = np.array([0.,1.,.10])
+        lower = curve(start, start+[side*.057,0,.004], edge-.067*along, edge)
+        turn = curve(edge,edge+.062*along,shoulder-.043*tangent,shoulder)
+        line = np.vstack((lower,turn[1:],top[1:]))
+        arc = lengths(line)
+        t = np.linspace(0,arc[-1],b-a+1)
+        centres = np.column_stack([np.interp(t,arc,col) for col in line.T])
+        # Transport the native cross section around the bend. Twist gradually
+        # towards the actual web direction at the rigid buckle.
+        widths = [unit(self.rings[a,1]-self.rings[a,0])]
+        tangents = np.array([unit(v) for v in np.gradient(centres,axis=0)])
+        for direction in tangents[1:]:
+            widths.append(unit(widths[-1] - direction*(widths[-1] @ direction)))
+        dest = unit(self.rings[b,1]-self.rings[b,0])
+        target = unit(dest-tangents[-1]*(dest@tangents[-1]))
+        twist = np.arctan2(tangents[-1] @ np.cross(widths[-1],target), widths[-1] @ target)
+        for j in range(1,b-a):
+            k = a+j
+            tangent, width = tangents[j], widths[j]
+            u = j/(b-a)
+            angle = twist*u*u*(3-2*u)
+            across = width*np.cos(angle)+np.cross(tangent,width)*np.sin(angle)
+            before = frame(self.centre[k+1]-self.centre[k-1],self.original[k,1]-self.original[k,0])
+            rotation = frame(tangent,across) @ before.T
+            self.turns[k] = rotation
+            self.rings[k] = centres[j]+(self.original[k]-self.centre[k]) @ rotation.T
+
     def attached_geometry(self, piece, coords):
         new = self.rings.mean(1)
         ids = point_ids(piece)
@@ -544,6 +585,8 @@ def build(selection, source, patient):
 
     for ribbon in ribbons:
         ribbon.fit(xyz, surface)
+        if selection == "strap_chest" and ribbon.first == 28:
+            ribbon.fit_shoulder(surface)
         first_face = len(faces)
         halves = list(threaded_halves(ribbon, xyz))
         for rings, right in halves:
