@@ -98,30 +98,39 @@ def crossing_points(first,second):
         yield first[hit,j]+edge[hit]*along[hit,None]
 
 
-@pytest.mark.parametrize("model",["open","wrapped"])
-def test_no_strap_crosses_the_sheet_at_any_eyelet(model):
-    data=(ROOT/f"sked_{model}.p3d").read_bytes()
-    cursor=12
+@pytest.mark.parametrize("model", ["open", "wrapped"])
+def test_all_web_clears_the_sheet_and_side_handle_seams_close(model):
+    data = (ROOT/f"sked_{model}.p3d").read_bytes()
+    cursor = 12
     for level in range(4):
-        points,_,faces,_,cursor=lod(data,cursor)
-        xyz=np.asarray(points)[:,:3]
-        groups=components(faces)
-        if level==0:
-            eyes=[xyz[point_ids(g)].mean(0) for g in groups
-                  if g[0][2].endswith(b"eyes_co.paa") and len(g)==144]
-            assert len(eyes)==34
-        sheet=triangle_vertices(xyz,[g for g in groups if b"hdpe" in g[0][2]])
-        web=triangle_vertices(xyz,[g for g in groups if b"web_co" in g[0][2]])
-        sl,sh=sheet.min(1),sheet.max(1)
-        wl,wh=web.min(1),web.max(1)
-        for eye in eyes:
-            local_sheet=sheet[((sl<eye+.04)&(sh>eye-.04)).all(1)]
-            local_web=web[((wl<eye+.04)&(wh>eye-.04)).all(1)]
-            if not len(local_sheet) or not len(local_web):
+        points, _, faces, _, cursor = lod(data, cursor)
+        xyz = np.asarray(points)[:, :3]
+        groups = components(faces)
+        if level == 0:
+            assert sum(g[0][2].endswith(b"eyes_co.paa") and len(g)==144 for g in groups) == 34
+        sheet = triangle_vertices(xyz, [g for g in groups if b"hdpe" in g[0][2]])
+        lower, upper = sheet.min(1), sheet.max(1)
+        handles = 0
+        for group in groups:
+            if b"web_co" not in group[0][2]:
                 continue
-            wi,si=np.where(((local_web.min(1)[:,None]<=local_sheet.max(1))&
-                            (local_web.max(1)[:,None]>=local_sheet.min(1))).all(2))
-            a,b=local_web[wi],local_sheet[si]
-            for first,second in [(a,b),(b,a)]:
-                for points in crossing_points(first,second):
-                    assert not (np.linalg.norm(points-eye,axis=1)<.04).any(), (model,level,eye)
+            vertices = xyz[point_ids(group)]
+            if (np.ptp(vertices[:, 0]) > .09 and np.ptp(vertices[:, 2]) > .09
+                    and abs(vertices[:, 0]).max() > .39 and abs(vertices[:, 2]).max() < .51):
+                ends = [xyz[[v[0] for v in face[0]]] for face in group[-2:]]
+                distance = np.linalg.norm(ends[0][:, None]-ends[1], axis=2)
+                assert distance.min(1).max() < 1e-6, (model, level)
+                handles += 1
+            web = triangle_vertices(xyz, [group])
+            lo, hi = web.min(1), web.max(1)
+            nearby = ((lower <= hi.max(0)) & (upper >= lo.min(0))).all(1)
+            local, low, high = sheet[nearby], lower[nearby], upper[nearby]
+            for start in range(0, len(web), 64):
+                wl, wh = lo[start:start+64], hi[start:start+64]
+                cells = np.flatnonzero(((low <= wh.max(0)) & (high >= wl.min(0))).all(1))
+                wi, si = np.where(((wl[:, None] <= high[cells]) & (wh[:, None] >= low[cells])).all(2))
+                a, b = web[start+wi], local[cells[si]]
+                for first, second in ((a,b), (b,a)):
+                    for hits in crossing_points(first, second):
+                        assert len(hits) == 0, (model, level, hits[:1])
+        assert handles == 4

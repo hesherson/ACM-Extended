@@ -465,13 +465,101 @@ def distant_web(data):
         result.extend(b+data[end-4:end]);start=end
     return bytes(result)
 
+def soft_band(values, start, stop, feather):
+    """The plateau follows a run of webbing. Feather the offset into the next station."""
+    t = np.clip(1 - np.maximum(start - values, values - stop) / feather, 0, 1)
+    return t*t*(3 - 2*t)
+
+
+def clear_web_spans(data, wrapped):
+    """Fit the web between the bores, including the two sides of each sheet return."""
+    from struct import pack_into
+    points, _, faces, tags, cage_start = lod(data, 12)
+    if any(name == b"lp_web_fit" for _, name, _ in tags):
+        return data
+    cage, _, cage_faces, _, _ = lod(data, cage_start)
+    rows = np.asarray(point_ids(components(cage_faces)[1])).reshape(-1, 4)
+    # Only the outside leaf of the doubled shoulder rail travels around this lip.
+    outer_ids = rows[np.r_[70:74, len(rows)-74:len(rows)-70]].ravel()
+    outer_points = {tuple(cage[i][:3]) for i in outer_ids}
+    output = bytearray(data[:12])
+    cursor = 12
+    while cursor < len(data):
+        points, _, faces, _, end = lod(data, cursor)
+        resolution = unpack_from("<f", data, end-4)[0]
+        if resolution > 2:
+            output.extend(data[cursor:])
+            break
+        section = bytearray(data[cursor:end])
+        original = np.asarray(points)[:, :3]
+        xyz = original.copy()
+        sewn = np.zeros(len(xyz), dtype=bool)
+        for group in components(faces):
+            ids = point_ids(group)
+            fabric = group[0][2]
+            vertices = xyz[ids]
+            if (b"web_co" in fabric and np.ptp(vertices[:, 0]) > .09
+                    and np.ptp(vertices[:, 2]) > .09 and abs(vertices[:, 0]).max() > .39
+                    and abs(vertices[:, 2]).max() < .51):
+                # Each side handle is one continuous loop. Align its cut ends across
+                # the full 28 mm width even when their approach tangents differ.
+                first, last = [np.array([v[0] for v in face[0]]) for face in group[-2:]]
+                assert np.linalg.norm(xyz[first].mean(0)-xyz[last].mean(0)) < .0001
+                matching = np.linalg.norm(xyz[first, None]-xyz[last], axis=2).argmin(1)
+                assert len(set(matching)) == 4
+                xyz[first] = xyz[last[matching]] = (xyz[first]+xyz[last[matching]])*.5
+            is_eye = len(group) == 144 and fabric.endswith((b"eyes_co.paa", b"sked_co.paa"))
+            if not is_eye and not any(name in fabric for name in (b"hdpe", b"badge", b"logo")):
+                sewn[ids] = True
+
+        # Apply each small fitting adjustment to the cloth, its seams and hardware
+        # together. Axes in the source mesh are across (x), height (y), and length (z).
+        fitted = xyz[sewn].copy()
+        x, y, z = fitted.T.copy()
+        across, side = abs(x), np.sign(x)
+        if wrapped:
+            hip = soft_band(z, -.14, .05, .10)*soft_band(across, .26, .30, .026)*soft_band(y, .035, .112, .04)
+            shoulder = soft_band(z, .55, .67, .039)*soft_band(across, .20, .284, .04)*soft_band(y, .012, .085, .026)
+            lip = (soft_band(z, .449, .492, .021)*soft_band(across, .281, .306, .014)
+                   * soft_band(y, .085, .115, .012) * np.array([tuple(p) in outer_points for p in fitted]))
+            grip = ((soft_band(z, .24, .25, .047) + soft_band(z, -.30, -.26, .046))
+                    * soft_band(across, .237, .282, .019)*soft_band(y, .012, .05, .02))
+            fitted[:, 0] += side*(-.006*hip - .006*shoulder + .009*lip - .006*grip)
+            fitted[:, 1] += .003*hip + .0035*shoulder + .004*grip + .004*lip
+            fitted[:, 1] += .015*soft_band(z, -.944, -.925, .035)*soft_band(across, .07, .12, .025)*soft_band(y, .345, .37, .025)
+            fitted[:, 1] += .004*soft_band(z, 1.035, 1.059, .032)*soft_band(across, .06, .10, .015)
+            if resolution >= 1:
+                fitted[:, 1] += .008*soft_band(z, .54, .63, .05)*soft_band(across, 0, .27, .025)*soft_band(y, 0, .07, .03)
+                fitted[:, 0] -= side*.007*soft_band(z, .22, .335, .055)*soft_band(across, .26, .295, .015)*soft_band(y, .05, .09, .025)
+            nose = .86
+        else:
+            hip = soft_band(z, .045, .21, .065)*soft_band(across, .278, .35, .034)
+            shin = soft_band(z, -.35, -.32, .035)*soft_band(across, .26, .30, .03)
+            fitted[:, 1] += .0045*hip + .002*shin
+            fitted[:, 1] += .007*soft_band(z, -1.22, -1.202, .025)*soft_band(across, .07, .12, .025)
+            if resolution >= 1:
+                fitted[:, 1] += .007*soft_band(z, .706, .86, .049)*soft_band(across, .18, .31, .04) + .003*shin
+            nose = 1.031
+        fitted[:, 1] += .004*soft_band(z, nose-.016, nose+.012, .029)*soft_band(across, 0, .035, .018)
+        xyz[sewn] = fitted
+        for i in np.flatnonzero(np.any(xyz != original, axis=1)):
+            pack_into("<3f", section, 28+16*i, *xyz[i])
+        if cursor == 12:
+            pos = section.rindex(b"\x01#EndOfFile#\0")
+            size = len(points) + len(faces)
+            section[pos:pos] = b"\x01lp_web_fit\0" + pack("<I", size) + bytes(size)
+        output.extend(section)
+        cursor = end
+    return bytes(output)
+
+
 def main():
     for state in ("open","wrapped"):
         path=ROOT/f"sked_{state}.p3d"
         data=path.read_bytes()
         p,_,faces,tags,_=lod(data,12)
         if any(name==b"lp_eyelets" for _,name,_ in tags):
-            path.write_bytes(distant_web(data))
+            path.write_bytes(clear_web_spans(distant_web(data), state == 'wrapped'))
             continue
         if any(name==b"lp_detail" for _,name,_ in tags):
             # The .75 LOD is the unmodified cage with the same selections.
@@ -494,7 +582,7 @@ def main():
                 cursor=end
             data=bytes(raw)
             p,_,faces,_,_=lod(data,12)
-        path.write_bytes(distant_web(refine(data,path.stem)))
+        path.write_bytes(clear_web_spans(distant_web(refine(data,path.stem)), state == 'wrapped'))
 
 
 if __name__=="__main__":
