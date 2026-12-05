@@ -1,0 +1,17 @@
+author			= "mavis";
+briefingName	= "ACME Testing Zone - Wheeled Litter Hospital";
+onLoadName		= "ACME Testing Zone - Wheeled Litter Hospital";
+onLoadMission	= "";
+overviewPicture = "\acm_extended\ui\ACME_logo.paa";
+loadScreen = "\acm_extended\ui\ACME_logo.paa";
+
+briefing = 0;
+debriefing = 0;
+enableDebugConsoleSP = 1;
+
+class Header
+{
+	gameType = "Coop";
+	minPlayers = 1;
+	maxPlayers = 4;
+};

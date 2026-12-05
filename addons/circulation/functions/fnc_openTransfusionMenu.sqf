@@ -19,8 +19,9 @@
  * Public: No
  */
 
-params ["_medic", "_patient", "_bodyPart", ["_returnAccess", [], [[]]], ["_navigation", [], [[]]]];
-private _cordPrep = _patient isKindOf "ACME_IVRigAnchor";
+params ["_medic", "_patient", "_bodyPart", ["_returnAccess", [], [[]]], ["_navigation", [], [[]]], ["_prepHook",-1,[0]]];
+private _polePrep = _patient isKindOf "Land_IntravenStand_01_base_F";
+private _cordPrep = _polePrep || {_patient isKindOf "ACME_IVRigAnchor"};
 _bodyPart = toLowerANSI _bodyPart;
 // The existing native screen remains the entry point for either card renderer.
 ACEGVAR(medical_gui,pendingReopen) = false;
@@ -145,6 +146,8 @@ uiNamespace setVariable ["ACME_infusion_PreparedListSignature", ""];
 uiNamespace setVariable ["ACME_infusion_ActiveInfusionListSignature", ""];
 uiNamespace setVariable ["ACME_preparedRowSig", "__force__"];
 _display setVariable ["ACME_cordPrep",_cordPrep];
+_display setVariable ["ACME_polePrep",_polePrep];
+_display setVariable ["ACME_prepHook",_prepHook];
 if (_cordPrep) then {uiNamespace setVariable ["ACME_preparedListMode",false];};
 _display setVariable ["ACME_txInputTraceCount",0];
 _display setVariable ["ACME_txInputTraceLast",[]];
@@ -282,7 +285,7 @@ call FUNC(TransfusionMenu_UpdateSelection);
 
 private _ctrlPatientName = _display displayCtrl IDC_TRANSFUSIONMENU_PATIENTNAME;
 
-_ctrlPatientName ctrlSetText (if (_cordPrep) then {"550 cord | Bag preparation"} else {[_patient, false, true] call ACEFUNC(common,getName)});
+_ctrlPatientName ctrlSetText (if (_cordPrep) then {["550 cord | Bag preparation","IV pole | Bag preparation"] select _polePrep} else {[_patient, false, true] call ACEFUNC(common,getName)});
 
 // First-frame layout barrier. ACM's native controls and lists are now initialized, so run ACME's reflow in this
 // same scheduled script instead of waiting for the 0.25 s presentation PFH. If a platform/UI timing edge leaves a

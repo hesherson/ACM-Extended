@@ -27,8 +27,8 @@ if (_mode == "down") exitWith {
     } forEach _slots;
     _out
 };
-private _stagedNow = _stand getVariable ["ACME_ivStand_staged", [[], []]];
-if (((_stand getVariable ["ACME_ivStand_hookIndices",[0,1]]) findIf {isNull (_slots select _x) && {(_stagedNow select _x) isEqualTo []}}) < 0) exitWith {[]};
+private _free = [_stand] call ACME_fnc_ivStandFreeSlots;
+if (_free isEqualTo []) exitWith {[]};
 private _leash = ((missionNamespace getVariable ["ACME_hang_lineLength", 3]) max 3) + 2;
 private _out = [];
 {
@@ -46,6 +46,8 @@ private _out = [];
                 private _row = _match select 1;
                 private _line = [_row param [3, -1], _row param [4, true], _row param [8, ""]];
                 private _fluid = [_patient, _part, _line select 0, _row] call ACME_fnc_hangBagFluidType;
+                if (count _free < 2 && {_stand isKindOf "Land_IntravenStand_01_base_F"} &&
+                    {_fluid == "blood" || {([_patient,_part,_line] call ACME_fnc_ivCompanionBag) isNotEqualTo []}}) then {continue};
                 private _held = _mine && {(toLowerANSI (_player getVariable ["ACME_hang_Part", ""])) in ["", _part]};
                 _out pushBack [_patient, format [["%1, %2 (%3)", "%1, %2 (%3, the bag you hold)"] select _held,
                     [_patient, false, true] call ace_common_fnc_getName, _limbs getOrDefault [_part, _part], _fluid call _fluidLabel],

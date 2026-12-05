@@ -916,7 +916,16 @@ if (!isNull _ctrlSpike) then {
         // prepared iv sets mode. the spike button hangs the selected stored set. it is enabled only when a real set row,
         // with non-empty lbdata, is selected in the overlay list.
         private _setSel = if (!isNull _ctrlSetsList) then { lbCurSel _ctrlSetsList } else { -1 };
-        private _destinationReady = if (_cordPrep) then {!isNull ([_targetPatient,ACE_player,if (_setSel < 0) then {""} else {_ctrlSetsList lbData _setSel}] call ACME_ivRigFreeClip)} else {_selectedAccessValid};
+        private _polePrep = _display getVariable ["ACME_polePrep",false];
+        private _selectedId = if (_setSel >= 0) then {_ctrlSetsList lbData _setSel} else {""};
+        private _destinationReady = switch (true) do {
+            case (!_cordPrep): {_selectedAccessValid};
+            case (_selectedId == ""): {false};
+            case _polePrep: {
+                (([_targetPatient,ACE_player,_display getVariable ["ACME_prepHook",-1]] call ACME_ivStand_availableSets) findIf {_x#0 == _selectedId}) >= 0
+            };
+            default {!isNull ([_targetPatient,ACE_player,_selectedId] call ACME_ivRigFreeClip)};
+        };
         private _setOk = _destinationReady && {(_setSel >= 0)} && {!isNull _ctrlSetsList} && {(_ctrlSetsList lbData _setSel) != ""};
         if (_setOk && {(_ctrlSetsList lbData _setSel) find "returned:" == 0}) then {
             private _id = (_ctrlSetsList lbData _setSel) select [9];
@@ -928,7 +937,7 @@ if (!isNull _ctrlSpike) then {
         };
         private _take = _setSel >= 0 && {((_ctrlSetsList lbData _setSel) find "pole:active:") == 0};
         if (_take) then {_setOk = true;};
-        _ctrlSpike ctrlSetText (if (_cordPrep) then {"Stage on cord"} else {if (_take) then {"Take down set"} else {["Hang Set","Add to Piggyback"] select _selectingPiggyback}});
+        _ctrlSpike ctrlSetText (if (_cordPrep) then {["Stage on cord","Stage on pole"] select _polePrep} else {if (_take) then {"Take down set"} else {["Hang Set","Add to Piggyback"] select _selectingPiggyback}});
         [_ctrlSpike,"enable",_setOk] call ACME_fnc_transfusionUiSet;
     } else {
         // loose-bag mode. by default the spike button spikes the selected bag and stages it into the prepared iv sets.

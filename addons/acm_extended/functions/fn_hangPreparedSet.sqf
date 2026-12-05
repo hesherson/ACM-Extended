@@ -29,6 +29,9 @@ if (_setId isEqualTo "") exitWith {
 };
 if (_display getVariable ["ACME_cordPrep",false]) exitWith {
     private _target = missionNamespace getVariable ["ACM_circulation_TransfusionMenu_Target",objNull];
+    if (_target isKindOf "Land_IntravenStand_01_base_F") exitWith {
+        [_target,_setId,_display getVariable ["ACME_prepHook",-1]] call ACME_fnc_ivStandStage;
+    };
     private _clip = [_target,ACE_player,_setId] call ACME_ivRigFreeClip;
     if (isNull _clip) exitWith {["No free clip within reach.",2] call ace_common_fnc_displayTextStructured;};
     [_clip,_setId,0] call ACME_fnc_ivStandStage;

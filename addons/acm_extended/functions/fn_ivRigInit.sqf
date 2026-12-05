@@ -100,8 +100,11 @@ private _prep = ["ACME_IVCordPrep","Set up IV bag", "\acm_extended\ui\actions\iv
     [_player,_target,"leftarm"] call ACM_circulation_fnc_openTransfusionMenu;
 },{
     !dialog && {missionNamespace getVariable ["ACME_sys_hang",true]} &&
-    {!isNull ([_target,_player] call ACME_ivRigFreeClip)}
+    {(if (_target isKindOf "Land_IntravenStand_01_base_F") then {
+            ([_target] call ACME_fnc_ivStandFreeSlots) isNotEqualTo []
+        } else {!isNull ([_target,_player] call ACME_ivRigFreeClip)})}
 }] call ace_interact_menu_fnc_createAction;
+ACME_ivStand_prepareAction = _prep;
 {[_x,0,["ACE_MainActions"],_prep] call ace_interact_menu_fnc_addActionToClass;} forEach ["ACME_IVRigAnchor","ACME_IVCarabiner"];
 private _stage = ["ACME_IVCordStage","Stage IV bag on cord","\acm_extended\ui\actions\iv_stage_ca.paa",{},{
     private _root = _target getVariable ["ACME_ivRigRoot",objNull];
@@ -129,31 +132,38 @@ ACME_ivRigQuantumRows = {
     params ["_target","_medic"];
     private _rows = [];
     private _root = _target getVariable ["ACME_ivRigRoot",objNull];
+    private _locations = if (_target isKindOf "Land_IntravenStand_01_base_F") then {
+        [[_target,0,1],[_target,1,2]]
+    } else {
+        (_root getVariable ["ACME_ivRigNodes",[]]) apply {[_x,0,_forEachIndex]}
+    };
     {
-        private _clip = _x;
-        private _entry = (_clip getVariable ["ACME_ivStand_staged",[[]]])#0;
+        _x params ["_clip","_slot","_number"];
+        private _entry = (_clip getVariable ["ACME_ivStand_staged",[[],[]]]) param [_slot,[]];
         if (_entry isEqualTo [] || {!([_medic,_clip] call ACME_fnc_ivStandInReach)}) then {continue};
         private _record = missionNamespace getVariable [format ["ACME_inventoryToken_%1",_entry#2],[]];
         private _set = (_record param [2,[]]) param [1,[]];
         if ([_set] call ACME_ivRigQuantumCompatible) then {
-            _rows pushBack [_clip,_entry#6,_record#6,(_set param [14,""]) == "",_entry#3,_forEachIndex];
+            _rows pushBack [_clip,_entry#6,_record#6,(_set param [14,""]) == "",_entry#3,_number,_slot];
         };
-    } forEach (_root getVariable ["ACME_ivRigNodes",[]]);
+    } forEach _locations;
     _rows
 };
 private _quantum = ["ACME_IVCordQuantum","LifeWarmer Quantum","\acm_extended\ui\actions\quantum_ca.paa",{},{
     ([_target,_player] call ACME_ivRigQuantumRows) isNotEqualTo []
 },{
     ([_target,_player] call ACME_ivRigQuantumRows) apply {
-        _x params ["_clip","_stamp","_revision","_install","_label","_index"];
-        private _text = format ["%1 %2 (clip %3)",["Remove from","Fit to"] select _install,_label,_index];
+        _x params ["_clip","_stamp","_revision","_install","_label","_index","_slot"];
+        private _location = ["clip","hook"] select (_clip isKindOf "Land_IntravenStand_01_base_F");
+        private _text = format ["%1 %2 (%4 %3)",["Remove from","Fit to"] select _install,_label,_index,_location];
         [[format ["ACME_IVCordQuantum_%1",_index],_text,"\acm_extended\ui\actions\quantum_ca.paa",{
             params ["","_medic","_args"];
-            _args params ["_clip","_stamp","_revision","_install"];
-            ["ACME_ivStandStaging",["quantum",[_clip,_medic,_stamp,_revision,_install]]] call CBA_fnc_serverEvent;
-        },{true},{},[_clip,_stamp,_revision,_install]] call ace_interact_menu_fnc_createAction,[],_target]
+            _args params ["_clip","_stamp","_revision","_install","_slot"];
+            ["ACME_ivStandStaging",["quantum",[_clip,_medic,_stamp,_revision,_install,_slot]]] call CBA_fnc_serverEvent;
+        },{true},{},[_clip,_stamp,_revision,_install,_slot]] call ace_interact_menu_fnc_createAction,[],_target]
     }
 }] call ace_interact_menu_fnc_createAction;
+ACME_ivStand_quantumAction = _quantum;
 {[_x,0,["ACE_MainActions"],_quantum] call ace_interact_menu_fnc_addActionToClass;} forEach ["ACME_IVRigAnchor","ACME_IVCarabiner"];
 private _remove = ["ACME_IVRigRemove","Take down hanging rig","\acm_extended\ui\actions\rig_remove_ca.paa",{
     ["ACME_ivRigCommand",["remove",_player,[],[],_target]] call CBA_fnc_serverEvent;

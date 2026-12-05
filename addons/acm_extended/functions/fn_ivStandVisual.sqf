@@ -23,7 +23,6 @@ private _drop = [];
 {ACME_ivStand_local deleteAt _x;} forEach _drop;
 if (!_show || {isNull _stand} || {isNull _patient} || {_model == ""}) exitWith {};
 
-private _hook = (missionNamespace getVariable ["ACME_ivStand_hooks", [[0, 0.13, 0.76], [0, -0.13, 0.76]]]) param [_slot, [0, 0.13, 0.76]];
 private _onCord = _stand isKindOf "ACME_IVCarabiner";
 private _bag = createSimpleObject [_model, [0, 0, 0], true];
 // B417: by its hook before it is attached, so the chamber, the tail and the line's helper that are made on
@@ -33,9 +32,7 @@ if (_tex != "") then {_bag setObjectTexture [0,_tex];};
 if (_onCord) then {
     [_stand,_bag,_model] call ACME_fnc_ivRigBag;
 } else {
-    _bag attachTo [_stand, _hook];
-    (missionNamespace getVariable ["ACME_ivStand_bagVectors", [[0, 1, 0], [0, 0, -1]]]) params ["_dir", "_up"];
-    _bag setVectorDirAndUp [_dir, _up];
+    [_stand,_bag,_model,_slot] call ACME_fnc_ivPoleBag;
 };
 
 private _endpoint = [_part, _site, _iv] call ACME_fnc_ivPatientEndpoint;

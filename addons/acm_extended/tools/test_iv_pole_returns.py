@@ -11,6 +11,35 @@ def source(name):
     return (FUNCTIONS / f"fn_{name}.sqf").read_text(encoding="utf-8-sig")
 
 
+def test_pole_capacity_and_release_from_either_hook():
+    pole_class = '_stand isKindOf "Land_IntravenStand_01_base_F"'
+    free = adapt(source("ivStandFreeSlots")).replace(pole_class, "true")
+    pair = adapt(source("ivRigPair")).replace(pole_class, "true")
+    execute("ACME_fnc_ivStandFreeSlots={" + free + "};private _pair={" + pair + "};" + '''
+        private _stand=parsingNamespace;
+        {
+            private _slot=_x;
+            private _other=1-_slot;
+            [([_stand,true] call ACME_fnc_ivStandFreeSlots) isEqualTo [0,1],"empty pole"] call _check;
+            private _staged=[[],[]];_staged set [_other,["saline"]];
+            _stand setVariable ["ACME_ivStand_staged",_staged];
+            [([_stand] call ACME_fnc_ivStandFreeSlots) isEqualTo [_slot],"one free hook"] call _check;
+            [([_stand,true] call ACME_fnc_ivStandFreeSlots) isEqualTo [],"no space for blood"] call _check;
+            [!([_stand,true,true,_slot] call _pair),"occupied companion"] call _check;
+            _stand setVariable ["ACME_ivStand_staged",[[],[]]];
+            [[_stand,true,false,_slot] call _pair,"reserve both hooks"] call _check;
+            _staged=[[],[]];_staged set [_slot,["blood"]];
+            _stand setVariable ["ACME_ivStand_staged",_staged];
+            [([_stand] call ACME_fnc_ivStandFreeSlots) isEqualTo [],"blood occupies whole pole"] call _check;
+            [_stand,false,false,_other] call _pair;
+            [(_stand getVariable "ACME_ivStand_hookIndices") isEqualTo [_slot],"only owner can release"] call _check;
+            [_stand,false,false,_slot] call _pair;
+            _stand setVariable ["ACME_ivStand_staged",[[],[]]];
+        } forEach [0,1];
+        [([_stand,true] call ACME_fnc_ivStandFreeSlots) isEqualTo [0,1],"both hooks restored"] call _check;
+    ''')
+
+
 def test_full_container_placement_and_repeated_delivery():
     code = adapt(source("ivStandPlace"))
     for name in ("uniform", "vest", "backpack"):

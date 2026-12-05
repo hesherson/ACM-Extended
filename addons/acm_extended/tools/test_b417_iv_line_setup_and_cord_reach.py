@@ -336,7 +336,8 @@ def test_the_helper_and_the_pole_bag_are_put_by_their_parent_before_they_are_att
     visual = fn("ivStandVisual")
     made = visual.index("private _bag = createSimpleObject [_model, [0, 0, 0], true];")
     assert made < visual.index("_bag setPosWorld (getPosWorld _stand);") < visual.index("[_stand,_bag,_model] call ACME_fnc_ivRigBag;") \
-        < visual.index("_bag attachTo [_stand, _hook];") < visual.index("call ACME_fnc_ivDripChamber")
+        < visual.index("call ACME_fnc_ivPoleBag") < visual.index("call ACME_fnc_ivDripChamber")
+    assert "_bag attachTo [_stand,_hook];" in fn("ivPoleBag")
     # everything hung on the bag is made where the bag is
     hardware = fn("ivSetHardware")
     assert "private _object = createSimpleObject [_path,getPosWorld _bag,true];" in hardware

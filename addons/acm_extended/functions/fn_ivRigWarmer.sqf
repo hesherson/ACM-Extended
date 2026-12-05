@@ -1,7 +1,10 @@
 // Hang the battery from the primary clip and dress its lead to the moving controller.
-params ["_slot","_tail","_bag","_size","_port"];
+params ["_slot","_tail","_bag","_size","_port",["_poleSlot",-1]];
 private _battery = objNull;
 private _bearing = ACME_ivRigClipOffset vectorAdd [0,0,-0.029948];
+if (_poleSlot >= 0) then {
+    _bearing = (ACME_ivStand_hooks#_poleSlot) vectorAdd [0,0,.122698];
+};
 if (!isNull _slot) then {
     _battery = createSimpleObject ["acm_extended\models\qtts_hanging_pack.p3d",getPosWorld _slot,true];
 } else {
@@ -24,6 +27,7 @@ private _pose = {
         // even when a client reconstructs the slot attachment on a tilted cord.
         private _seat = _slot modelToWorldVisualWorld _bearing;
         private _facing = vectorDirVisual _slot;
+        if ((_state#8) == 0) then {_facing = _facing vectorMultiply -1};
         _facing set [2,0];
         _pack setVectorDirAndUp [vectorNormalized _facing,[0,0,1]];
         _pack setPosWorld _seat;
@@ -50,7 +54,7 @@ private _pose = {
         _cable animateSource [_x,(1+(_correction#_forEachIndex))*.5,true];
     } forEach ["reachX","reachY","reachZ"];
 };
-private _state = [_battery,_tail,_out,_in,_cable,[],_slot,_bearing];
+private _state = [_battery,_tail,_out,_in,_cable,[],_slot,_bearing,_poleSlot];
 [_state,-1] call _pose;
 [_pose,0,_state] call CBA_fnc_addPerFrameHandler;
 [_battery,_cable]

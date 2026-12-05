@@ -26,6 +26,7 @@ private _tick = {
     };
     private _clip = attachedTo _bag;
     private _onCord = _clip isKindOf "ACME_IVCarabiner";
+    private _poleSlot = _bag getVariable ["ACME_ivPoleSlot",-1];
     private _mate = if (_onCord) then {_clip getVariable ["ACME_ivRigMate",objNull]} else {objNull};
     private _paired = _branch isNotEqualTo [];
     _bag setVariable ["ACME_ivThermalTube",_warm || _paired];
@@ -53,7 +54,7 @@ private _tick = {
         {deleteVehicle _x} forEach _warmerProps;
         _warmerProps resize 0;
         if (_warm) then {
-            _warmerProps append ([[objNull,_clip] select _onCord,_new,_bag,_size,_port] call ACME_fnc_ivRigWarmer);
+            _warmerProps append ([[objNull,_clip] select (_onCord || {_poleSlot >= 0}),_new,_bag,_size,_port,_poleSlot] call ACME_fnc_ivRigWarmer);
         };
         private _outlet = if (_warm || _paired) then {_new selectionPosition ["fluid_out","Memory"]} else {[0,0,.136]};
         _new setVariable ["ACME_ivTailOutlet",_outlet];
@@ -92,18 +93,20 @@ private _tick = {
     if (_tex != "") then {_second setObjectTexture [0,_tex]};
     _bag setVariable ["ACME_ivSecondaryBag",_second];
     _branchProps pushBack _second;
-    if (_onCord) then {
-        [_mate,_second,_secondModel] call ACME_fnc_ivRigBag;
-    } else {
-        private _left = [0,0,-_primaryHeight];
-        private _right = _offset vectorAdd [0,0,-_secondHeight];
-        private _delta = _right vectorDiff _left;
-        private _sling = ["\acm_extended\models\iv_double_hanger.p3d",_left] call _mount;
-        private _dir = vectorNormalized _delta;
-        _sling setVectorDirAndUp [_dir,vectorNormalized ((_dir vectorCrossProduct [0,0,1]) vectorCrossProduct _dir)];
-        // B417: the sling is 19 cm between two bags hung 21 cm apart; kept within half to twice its size
-        _sling setObjectScale ((vectorMagnitude _delta / .19) max 0.5 min 2);
-        _branchProps pushBack _sling;
+    switch (true) do {
+        case _onCord: {[_mate,_second,_secondModel] call ACME_fnc_ivRigBag};
+        case (_poleSlot >= 0): {[_clip,_second,_secondModel,1-_poleSlot] call ACME_fnc_ivPoleBag};
+        default {
+            private _left = [0,0,-_primaryHeight];
+            private _right = _offset vectorAdd [0,0,-_secondHeight];
+            private _delta = _right vectorDiff _left;
+            private _sling = ["\acm_extended\models\iv_double_hanger.p3d",_left] call _mount;
+            private _dir = vectorNormalized _delta;
+            _sling setVectorDirAndUp [_dir,vectorNormalized ((_dir vectorCrossProduct [0,0,1]) vectorCrossProduct _dir)];
+            // B417: the sling is 19 cm between two bags hung 21 cm apart; kept within half to twice its size
+            _sling setObjectScale ((vectorMagnitude _delta / .19) max 0.5 min 2);
+            _branchProps pushBack _sling;
+        };
     };
     [_bag,_second,_port,_secondPort,_branchProps] call ACME_fnc_ivYLeads;
 };

@@ -51,6 +51,7 @@ class CfgFunctions {
             class skedWaist {};
             class carrierCan {};
             class carrierCommand {};
+            class carrierMount {};
             class carrierRoll {};
             class carryBand {};
             class carryBandEnd {};

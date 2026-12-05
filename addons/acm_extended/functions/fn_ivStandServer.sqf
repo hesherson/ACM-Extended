@@ -39,7 +39,7 @@ private _fnc_clear = {
     if (!isNull _stand) then {
         private _slots = +(_stand getVariable ["ACME_ivStand_slots", [objNull, objNull]]);
         private _parts = +(_stand getVariable ["ACME_ivStand_parts", ["", ""]]);
-        [_stand,false] call ACME_fnc_ivRigPair;
+        [_stand,false,false,_slot] call ACME_fnc_ivRigPair;
         _slots set [_slot, objNull];
         _parts set [_slot, ""];
         private _bound = +(_stand getVariable ["ACME_ivStand_bound",[[],[]]]);
@@ -155,12 +155,6 @@ switch (_mode) do {
         // B417: a 550 cord is one thing to hang on. The bag goes on the clip that was asked for when its line
         // reaches from there, otherwise on the free clip of that cord that needs the least line (fn_ivCordClip.sqf).
         _stand = [_stand, _patient, _part, (_match select 1) param [3, -1], (_match select 1) param [4, true], _requester] call ACME_fnc_ivCordClip;
-        private _slots = _stand getVariable ["ACME_ivStand_slots", [objNull, objNull]];
-        // (a hook with a staged set on it is not free: B397)
-        private _stagedNow = _stand getVariable ["ACME_ivStand_staged", [[], []]];
-        private _slot = (_stand getVariable ["ACME_ivStand_hookIndices",[0,1]]) findIf {isNull (_slots select _x) && {(_stagedNow select _x) isEqualTo []}};
-        if (_slot < 0) exitWith {"All hooks are in use." call _say;};
-
         // the bag art: that limb's running bag, its fluid and size, as for a bag held up by hand
         private _row = _match select 1;
         _line = [_row param [3, -1], _row param [4, true], _row param [8, ""]];
@@ -170,6 +164,11 @@ switch (_mode) do {
         };
         private _volume = _row param [6, _row select 1];
         private _fluid = [_patient, _part, _line select 0, _row] call ACME_fnc_hangBagFluidType;
+        private _paired = ([_patient,_part,_line] call ACME_fnc_ivCompanionBag) isNotEqualTo [];
+        private _wholePole = _paired || {_fluid == "blood" && {_stand isKindOf "Land_IntravenStand_01_base_F"}};
+        private _slot = ([_stand,_wholePole] call ACME_fnc_ivStandFreeSlots) param [0,-1];
+        if (_slot < 0) exitWith {"There are not enough free hooks for this set." call _say};
+        private _slots = _stand getVariable ["ACME_ivStand_slots", [objNull, objNull]];
         ([_fluid,_volume] call ACME_fnc_ivBagAppearance) params ["_modelClass","_tex","_vol"];
         private _ropeClass = switch (_fluid) do {
             case "propofol": {"ACME_IVLine_Rope_Propofol"};
@@ -188,7 +187,7 @@ switch (_mode) do {
             [_stand, _slot, _patient, false, _jip] call ACME_fnc_ivStandVisual;
             "The line doesn't reach that stand." call _say;
         };
-        if (([_patient,_part,_line] call ACME_fnc_ivCompanionBag) isNotEqualTo [] && {!([_stand,true] call ACME_fnc_ivRigPair)}) exitWith {
+        if (_wholePole && {!([_stand,true,false,_slot] call ACME_fnc_ivRigPair)}) exitWith {
             [_stand,_slot,_patient,false,_jip] call ACME_fnc_ivStandVisual;
             "A Y set needs two adjacent free cord hooks." call _say;
         };
@@ -218,11 +217,12 @@ switch (_mode) do {
     // ledger tokens, and on its hooks: ACME_ivStand_staged [[set id, magazine, token, label, fluid, volume] or [], x2]
     // (public). The holder goes with the stand; when the stand is gone its sets lie on the ground there.
     case "quantum": {
-        _args params ["_stand","_medic","_stamp","_revision","_install"];
-        if (!(_stand isKindOf "ACME_IVCarabiner") || {isNull (_stand getVariable ["ACME_ivRigRoot",objNull])}
+        _args params ["_stand","_medic","_stamp","_revision","_install",["_slot",0]];
+        private _pole = _stand isKindOf "Land_IntravenStand_01_base_F";
+        if (!(_slot in [0,1]) || {!_pole && {!(_stand isKindOf "ACME_IVCarabiner") || {_slot != 0} || {isNull (_stand getVariable ["ACME_ivRigRoot",objNull])}}}
             || {!alive _medic} || {_medic getVariable ["ACE_isUnconscious",false]}
             || {_medic getVariable ["ACME_persistenceFrozen",false]} || {!([_medic,_stand] call ACME_fnc_ivStandInReach)}) exitWith {};
-        private _entry = (_stand getVariable ["ACME_ivStand_staged",[[]]])#0;
+        private _entry = (_stand getVariable ["ACME_ivStand_staged",[[],[]]])#_slot;
         if (_entry isEqualTo [] || {_entry#6 != _stamp}) exitWith {};
         private _token = _entry#2;
         private _holder = _stand getVariable ["ACME_ivStand_holder",objNull];
@@ -250,7 +250,7 @@ switch (_mode) do {
         _payload set [1,_set];
         _record set [2,_payload];
         [_token,_record,_holder] call _custody;
-        [_stand,0,_entry,_set] call _showStaged;
+        [_stand,_slot,_entry,_set] call _showStaged;
         [_medic,["Quantum returned to your gear.","Quantum fitted to the staged set."] select _install] call _message;
     };
     case "stage": {
@@ -268,22 +268,19 @@ switch (_mode) do {
             ACME_ivStand_refunds set [_token,[_medic,_class,_token,_setId]];
             [_medic,_this] call _message;
         };
-        if (isNull _stand || {!([_medic,_stand] call ACME_fnc_ivStandInReach)} || {!alive _medic} || {_medic getVariable ["ACME_persistenceFrozen",false]}) exitWith {
+        if (isNull _stand || {!(_stand isKindOf "Land_IntravenStand_01_base_F" || {_stand isKindOf "ACME_IVCarabiner"})}
+            || {!([_medic,_stand] call ACME_fnc_ivStandInReach)} || {!alive _medic} || {_medic getVariable ["ACME_persistenceFrozen",false]}) exitWith {
             "The stand is no longer available. Returning the set to your gear." call _back
         };
-        private _slots = _stand getVariable ["ACME_ivStand_slots", [objNull, objNull]];
-        private _staged = +(_stand getVariable ["ACME_ivStand_staged", [[], []]]);
-        private _slot = (_stand getVariable ["ACME_ivStand_hookIndices",[0,1]]) findIf {isNull (_slots select _x) && {(_staged select _x) isEqualTo []}};
-        // a hook chosen at the hook itself (B398): that hook or none (someone may have taken it meanwhile)
-        if (_hook >= 0 && {!(_hook in (_stand getVariable ["ACME_ivStand_hookIndices",[0,1]]))}) exitWith {"That hook does not exist." call _back;};
-        if (_hook in (_stand getVariable ["ACME_ivStand_hookIndices",[0,1]])) then {
-            _slot = [-2, _hook] select (isNull (_slots select _hook) && {(_staged select _hook) isEqualTo []});
-        };
-        if (_slot == -2) exitWith {"That hook is in use." call _back;};
-        if (_slot < 0) exitWith {"All hooks are in use." call _back;};
         private _set = (_record select 2) param [1,[]];
-        if ((_set param [3,""]) != "" && {!([_stand,true] call ACME_fnc_ivRigPair)}) exitWith {
-            "A Y set needs two adjacent free cord hooks. Returning the set to your gear." call _back;
+        private _contents = [_set] call ACME_fnc_ivPreparedContents;
+        private _paired = count _contents > 1;
+        private _wholePole = _paired || {_stand isKindOf "Land_IntravenStand_01_base_F" && {(_contents findIf {_x#0 == "blood"}) >= 0}};
+        private _free = [_stand,_wholePole] call ACME_fnc_ivStandFreeSlots;
+        private _slot = if (_hook == -1) then {_free param [0,-1]} else {_hook};
+        if !(_slot in _free) exitWith {"There are not enough free hooks for this set. Returning it to your gear." call _back};
+        if (_wholePole && {!([_stand,true,false,_slot] call ACME_fnc_ivRigPair)}) exitWith {
+            "This set needs two free hooks. Returning it to your gear." call _back
         };
         private _stamp = format ["stage:%1:%2",_token,_revision];
         [_stand,_slot,_class,_token,_setId,_label,_fluid,_volume,_stamp] call _stage;
@@ -326,7 +323,7 @@ switch (_mode) do {
         private _i = _cargo findIf {(_x select 0) == _class && {(_x select 1) == _token}};
         if (_i < 0) exitWith {
             // (gone from the holder: drop the stale hook entry)
-            [_stand,false] call ACME_fnc_ivRigPair;
+            [_stand,false,false,_slot] call ACME_fnc_ivRigPair;
             _staged set [_slot, []];
             _stand setVariable ["ACME_ivStand_staged", _staged, true];
             ["ACME_ivStandStagedVisual", [_stand, _slot, false], format ["ACME_ivStandStaged_%1_%2", netId _stand, _slot]] call CBA_fnc_globalEventJIP;
@@ -337,7 +334,7 @@ switch (_mode) do {
         _cargo deleteAt _i;
         clearMagazineCargoGlobal _holder;
         {_holder addMagazineAmmoCargo [_x select 0, 1, _x select 1];} forEach _cargo;
-        [_stand,false] call ACME_fnc_ivRigPair;
+        [_stand,false,false,_slot] call ACME_fnc_ivRigPair;
             _staged set [_slot, []];
         _stand setVariable ["ACME_ivStand_staged", _staged, true];
         private _phases = _stand getVariable ["ACME_ivStand_decor", []];
@@ -385,7 +382,9 @@ switch (_mode) do {
                 if (_placed) then {
                     ["ACME_ivStandGive",[_actor,objNull,_stand,_sid,[]],_actor] call CBA_fnc_targetEvent;
                 } else {
-                    [_stand,(_set param [3,""]) != ""] call ACME_fnc_ivRigPair;
+                    private _contents = [_set] call ACME_fnc_ivPreparedContents;
+                    private _need = count _contents > 1 || {_stand isKindOf "Land_IntravenStand_01_base_F" && {(_contents findIf {_x#0 == "blood"}) >= 0}};
+                    [_stand,_need,false,_slot] call ACME_fnc_ivRigPair;
                     private _main = ((_set select 13) select 0) select 0;
                     [_stand,_slot,_class,_token,_sid,_set select 6,toLowerANSI (_main select 0),_main select 4,_sid] call _stage;
                     [_actor,"The recovered set is on its original hook. Move within reach with a worn container to take it."] call _message;
@@ -425,11 +424,15 @@ switch (_mode) do {
             if (_why != "") then {
                 [_stand, _slot, _patient, _why, _jip] call _fnc_clear;
             } else {
-                if (_stand isKindOf "ACME_IVCarabiner") then {
-                    private _need = ([_patient,_part,_line] call ACME_fnc_ivCompanionBag) isNotEqualTo [];
-                    if (_need != !isNull (_stand getVariable ["ACME_ivRigMate",objNull])) then {
-                        if !([_stand,_need] call ACME_fnc_ivRigPair) then {[_stand,_slot,_patient,"no adjacent hook for Y set",_jip] call _fnc_clear;};
-                    };
+                private _need = ([_patient,_part,_line] call ACME_fnc_ivCompanionBag) isNotEqualTo [];
+                private _reserved = !isNull (_stand getVariable ["ACME_ivRigMate",objNull]);
+                if (_stand isKindOf "Land_IntravenStand_01_base_F") then {
+                    private _row = ([_patient,_part,_line] call ACME_fnc_ivRunningBag)#1;
+                    _need = _need || {([_patient,_part,_line#0,_row] call ACME_fnc_hangBagFluidType) == "blood"};
+                    _reserved = (_stand getVariable ["ACME_ivStand_hookIndices",[0,1]]) isEqualTo [_slot];
+                };
+                if (_need != _reserved && {!([_stand,_need,false,_slot] call ACME_fnc_ivRigPair)}) then {
+                    [_stand,_slot,_patient,"second hook unavailable",_jip] call _fnc_clear;
                 };
                 if (!(_part in (_patient getVariable ["ACME_hang_StandParts",[]]))) then {continue};
                 if ((_patient getVariable ["ACME_hang_flowMult", 1]) != _boost) then {_patient setVariable ["ACME_hang_flowMult", _boost, true];};

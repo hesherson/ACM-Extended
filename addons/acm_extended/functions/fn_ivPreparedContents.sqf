@@ -1,4 +1,4 @@
-// Presentation data only. Preserve capacity when a partially used physical set returns to a hook.
+// Identify the bags in a prepared set, including the original capacity of a recovered bag.
 params ["_set"];
 private _contents = [];
 private _packed = if ((_set param [8,""]) == "poleRecovered") then {(_set param [13,[]]) param [0,[]]} else {[]};

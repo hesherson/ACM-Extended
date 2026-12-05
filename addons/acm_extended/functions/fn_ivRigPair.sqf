@@ -1,5 +1,18 @@
-// The server reserves the adjacent slot for the other limb of a physical Y set.
-params ["_stand","_need",["_probe",false]];
+// Reserve or release the companion hook for a Y set or a pole-mounted blood bag.
+params ["_stand","_need",["_probe",false],["_slot",0]];
+if (_stand isKindOf "Land_IntravenStand_01_base_F") exitWith {
+    private _indices = _stand getVariable ["ACME_ivStand_hookIndices",[0,1]];
+    if (!_need) exitWith {
+        if (!_probe && {isServer} && {_indices isEqualTo [_slot]}) then {
+            _stand setVariable ["ACME_ivStand_hookIndices",[0,1],true];
+        };
+        true
+    };
+    if (_indices isEqualTo [_slot]) exitWith {true};
+    if !((1-_slot) in ([_stand] call ACME_fnc_ivStandFreeSlots)) exitWith {false};
+    if (!_probe && {isServer}) then {_stand setVariable ["ACME_ivStand_hookIndices",[_slot],true]};
+    true
+};
 if !(_stand isKindOf "ACME_IVCarabiner") exitWith {true};
 if (!isServer && {!_probe}) exitWith {false};
 private _mate = _stand getVariable ["ACME_ivRigMate",objNull];

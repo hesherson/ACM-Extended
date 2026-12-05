@@ -41,6 +41,10 @@ class CfgMissions {
             overviewPicture = "\acm_extended\ui\ACME_logo.paa";
             overviewText = "#1 Malpractice Simulator™";
         };
+        class ACM_TestZone_Carriers: ACM_TestZone {
+            directory = "x\ACM\addons\mission\ACM_TestZone_Carriers.VR";
+            overviewText = "Train in a field hospital equipped with six wheeled Talon litters and IV poles.";
+        };
     };
     class MPMissions
     {
@@ -50,6 +54,10 @@ class CfgMissions {
             author = "mavis";
             overviewPicture = "\acm_extended\ui\ACME_logo.paa";
             overviewText = "#1 Malpractice Simulator™";
+        };
+        class ACM_TestZone_Carriers: ACM_TestZone {
+            directory = "x\ACM\addons\mission\ACM_TestZone_Carriers.VR";
+            overviewText = "Train in a field hospital equipped with six wheeled Talon litters and IV poles.";
         };
     };
 };

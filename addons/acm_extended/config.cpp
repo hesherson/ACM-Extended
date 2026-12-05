@@ -3693,6 +3693,8 @@ class CfgFunctions {
             class ivRigWarmer {};
             class ivCompanionBag {};
             class ivRigPair {};
+            class ivStandFreeSlots {};
+            class ivPoleBag {};
             class ivYLeads {};
             class ivPreparedContents {};
             class ivSetLine {};

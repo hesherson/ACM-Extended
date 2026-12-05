@@ -51,10 +51,9 @@ switch (_targetInventory) do {
     };
 };
 
-if (GVAR(TransfusionMenu_Target) isKindOf "ACME_IVRigAnchor") then {_targetInventory = 0;};
-GVAR(TransfusionMenu_Selected_Inventory) = _targetInventory;
-
 private _display = uiNamespace getVariable [QGVAR(TransfusionMenu_DLG), displayNull];
+if (_display getVariable ["ACME_cordPrep",false]) then {_targetInventory = 0};
+GVAR(TransfusionMenu_Selected_Inventory) = _targetInventory;
 
 private _inventoryButton = _display displayCtrl 86214;
 

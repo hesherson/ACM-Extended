@@ -62,6 +62,9 @@ if (isServer) then {
 // moving pole; a pole that is put down tilted (a slope, a drop) stands upright again on the machine that owns it.
 ["Land_IntravenStand_01_base_F", "init", {
     params ["_stand"];
+    if (isServer) then {
+        {_stand animateSource [_x,1,true]} forEach ["Bag1_Hide","Bag2_Hide"];
+    };
     [_stand, true, [0.45, 0.75, 0], 0, true] call ace_dragging_fnc_setDraggable;
 }, true, [], true] call CBA_fnc_addClassEventHandler;
 ["ace_dragging_stoppedDrag", {
@@ -121,11 +124,18 @@ private _down = ["ACME_IVStandDown", "Take down bag", "\acm_extended\ui\actions\
 // reach who has an IV or IO; once it runs, it goes back up on the stand. "Take down staged set": back into the gear.
 private _freeHook = {
     params ["_stand"];
-    private _slots = _stand getVariable ["ACME_ivStand_slots", [objNull, objNull]];
-    private _staged = _stand getVariable ["ACME_ivStand_staged", [[], []]];
-    ((_stand getVariable ["ACME_ivStand_hookIndices",[0,1]]) findIf {isNull (_slots select _x) && {(_staged select _x) isEqualTo []}}) >= 0
+    ([_stand] call ACME_fnc_ivStandFreeSlots) isNotEqualTo []
 };
 missionNamespace setVariable ["ACME_ivStand_freeHookCode", _freeHook];
+ACME_ivStand_availableSets = {
+    params ["_stand","_player",["_slot",-1]];
+    (_player getVariable ["ACME_preparedIVSets",[]]) select {
+        private _contents = [_x] call ACME_fnc_ivPreparedContents;
+        private _both = count _contents > 1 || {(_contents findIf {_x#0 == "blood"}) >= 0};
+        private _free = [_stand,_both] call ACME_fnc_ivStandFreeSlots;
+        _free isNotEqualTo [] && {_slot < 0 || {_slot in _free}}
+    }
+};
 private _setLabel = {
     params ["_set"];
     private _label = _set param [6, ""];
@@ -135,10 +145,9 @@ private _setLabel = {
 };
 missionNamespace setVariable ["ACME_ivStand_setLabelCode", _setLabel];
 private _stage = ["ACME_IVStandStage", "Stage IV set", "\acm_extended\ui\actions\iv_stage_ca.paa", {}, {
-    (missionNamespace getVariable ["ACME_sys_hang", true]) && {(_player getVariable ["ACME_preparedIVSets", []]) isNotEqualTo []}
-        && {[_target] call ACME_ivStand_freeHookCode}
+    (missionNamespace getVariable ["ACME_sys_hang", true]) && {([_target,_player] call ACME_ivStand_availableSets) isNotEqualTo []}
 }, {
-    (_player getVariable ["ACME_preparedIVSets", []]) apply {
+    ([_target,_player] call ACME_ivStand_availableSets) apply {
         private _id = _x select 0;
         [["ACME_IVStandStage_" + _id, [_x] call ACME_ivStand_setLabelCode, "\acm_extended\ui\actions\iv_stage_ca.paa", {
             params ["_target", "_player", "_args"];
@@ -198,11 +207,7 @@ private _hookActions = [0, 1] apply {
     [format ["ACME_IVStandHook%1", _slot + 1], format ["Hook %1", _slot + 1], "\acm_extended\ui\actions\hook_ca.paa", {}, {
         params ["_target", "_player", "_args"];
         private _slot = _args select 0;
-        (missionNamespace getVariable ["ACME_sys_hang", true]) && {
-            private _patient = (_target getVariable ["ACME_ivStand_slots", [objNull, objNull]]) select _slot;
-            private _staged = (_target getVariable ["ACME_ivStand_staged", [[], []]]) select _slot;
-            !isNull _patient || {_staged isNotEqualTo []} || {(_player getVariable ["ACME_preparedIVSets", []]) isNotEqualTo []}
-        }
+        (missionNamespace getVariable ["ACME_sys_hang",true]) && {_slot in (_target getVariable ["ACME_ivStand_hookIndices",[0,1]])}
     }, {
         params ["_target", "_player", "_args"];
         private _slot = _args select 0;
@@ -236,13 +241,17 @@ private _hookActions = [0, 1] apply {
                 }, {true}, {}, [_slot,_staged param [6,_staged select 0]]] call ace_interact_menu_fnc_createAction, [], _stand];
             };
             default {
+                _out pushBack [[format ["ACME_IVStandHookPrep_%1",_slot],"Set up IV bag","\acm_extended\ui\actions\iv_prepare_ca.paa",{
+                    params ["_stand","_medic","_args"];
+                    [_medic,_stand,"leftarm",[],[],_args#0] call ACM_circulation_fnc_openTransfusionMenu;
+                },{!dialog},{},[_slot]] call ace_interact_menu_fnc_createAction,[],_stand];
                 {
                     private _id = _x select 0;
                     _out pushBack [[format ["ACME_IVStandHookHang_%1_%2", _slot, _id], "Hang " + ([_x] call ACME_ivStand_setLabelCode), "\acm_extended\ui\actions\iv_hang_ca.paa", {
                         params ["_target", "_player", "_args"];
                         [_target, _args select 0, _args select 1] call ACME_fnc_ivStandStage;
                     }, {true}, {}, [_id, _slot]] call ace_interact_menu_fnc_createAction, [], _stand];
-                } forEach (_player getVariable ["ACME_preparedIVSets", []]);
+                } forEach ([_stand,_player,_slot] call ACME_ivStand_availableSets);
             };
         };
         _out
@@ -255,6 +264,8 @@ private _classes = ("configName _x isKindOf ['Land_IntravenStand_01_base_F', con
     [_x, 0, ["ACE_MainActions"], _hang] call ace_interact_menu_fnc_addActionToClass;
     [_x, 0, ["ACE_MainActions"], _down] call ace_interact_menu_fnc_addActionToClass;
     if (_x != "ACME_IVCarabiner") then {
+        [_x, 0, ["ACE_MainActions"], ACME_ivStand_prepareAction] call ace_interact_menu_fnc_addActionToClass;
+        [_x, 0, ["ACE_MainActions"], ACME_ivStand_quantumAction] call ace_interact_menu_fnc_addActionToClass;
         [_x, 0, ["ACE_MainActions"], _stage] call ace_interact_menu_fnc_addActionToClass;
     };
     [_x, 0, ["ACE_MainActions"], _connect] call ace_interact_menu_fnc_addActionToClass;

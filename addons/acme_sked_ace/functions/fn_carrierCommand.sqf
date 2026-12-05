@@ -44,11 +44,7 @@ switch (_action) do {
             [_litter] call acme_sked_fnc_srvSetDown;
             {if (!isNull _x) then {[_x] call acme_sked_fnc_srvLetGo}} forEach +(_litter getVariable ["acme_sked_bearers",[]]);
         };
-        _target setVariable ["acme_cartLitter",_litter,true];
-        _litter attachTo [_target,[0,0,-.1226],"rail_seat"];
-        private _dir = [[0,1,0],[0,-1,0]] select _reverse;
-        [_litter,"carrierHeading",[_litter,_target,_dir]] call acme_sked_fnc_sendLocal;
-        _target animateSource ["locked",1];
+        [_target,_litter,_reverse] call acme_sked_fnc_carrierMount;
         private _patient = _litter getVariable ["acme_sked_patient",objNull];
         if (!isNull _patient) then {[_patient,"reattach",[_patient,_litter]] call acme_sked_fnc_sendLocal};
     };
