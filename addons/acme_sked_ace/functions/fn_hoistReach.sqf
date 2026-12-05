@@ -40,9 +40,10 @@ if (local _actor && {stance _actor != "CROUCH"}) then {_actor playActionNow "Pla
             [_id] call CBA_fnc_removePerFrameHandler;
         };
     };
-    if (_t < .65) exitWith {
+    private _turnTime = .44 + .32*(abs _angle/180);
+    if (_t < _turnTime) exitWith {
         if (local _actor && {abs _angle>.5}) then {
-            private _turn = linearConversion [0,.6,_t,0,1,true];
+            private _turn = linearConversion [0,_turnTime,_t,0,1,true];
             _actor setDir (_startDir+_angle*_turn*_turn*(3-2*_turn));
         };
     };
@@ -55,11 +56,21 @@ if (local _actor && {stance _actor != "CROUCH"}) then {_actor playActionNow "Pla
     private _rightGap = _rightHand distance _upper;
     private _braceAt = _litter getVariable ["acme_slingBraceTime",-1];
     private _held = (_litter getVariable ["acme_hoistVisual",""]) == "held";
-    private _phase = linearConversion [.65,1.40,_t,0,1,true];
-    if (_braceAt >= 0) then {_phase = linearConversion [.10,1.15,_now-_braceAt,1,3,true]};
-    if (_held) then {
-        _phase = linearConversion [.18,1.95,_now-(_litter getVariable ["acme_slingGripTime",_now]),3,7,true];
+    private _reachTime = _t-_turnTime;
+    private _u = linearConversion [0,.58,_reachTime,0,1,true];
+    private _first = 0;
+    private _span = 1;
+    if (_braceAt >= 0) then {
+        _u = linearConversion [0,.80,_now-_braceAt,0,1,true];
+        _first = 1;
+        _span = 2;
     };
+    if (_held) then {
+        _u = linearConversion [.045,1.74,_now-(_litter getVariable ["acme_slingGripTime",_now]),0,1,true];
+        _first = 3;
+        _span = 4;
+    };
+    private _phase = _first + _span*_u*_u*(3-2*_u);
     // The authored pose library is in the neutral kneeling pelvis frame.
     // Remap the live pelvis basis (equipment, stance blend, and terrain).
     private _relative = (_actor worldToModelVisual (ASLToAGL _goal)) vectorDiff (_actor selectionPosition ["pelvis","Memory"]);
@@ -84,7 +95,7 @@ if (local _actor && {stance _actor != "CROUCH"}) then {_actor playActionNow "Pla
     _motion set [1,_key-_phase];
     _motion set [3,_phase];
     _motion set [4,_last];
-    private _entry = linearConversion [.65,1.10,_t,0,1,true];
+    private _entry = linearConversion [0,.38,_reachTime,0,1,true];
     _actor switchGesture ["ACME_HoistReach",_key/_last,_entry*_entry*(3-2*_entry),false];
     if (!local _actor) exitWith {};
     // Only the animated hands follow the rope. If it moves away, let go.

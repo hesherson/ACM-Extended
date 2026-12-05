@@ -13,26 +13,39 @@ SIZE = (5, 6, 9)
 GROUND = (.35, .425, .50, .575, .65, .725)
 PHASES = 10
 LEFT = rig.tree("leftshoulder")
-TORSO = ["pelvis","spine","spine1","spine2","spine3","neck","neck1"]
+TORSO = ["pelvis","spine","spine1","spine2","spine3","neck","neck1","head"]
 MIRROR = np.diag([-1.,1.,1.,1.])
 
 
 @lru_cache(maxsize=8192)
-def arm_at(x,y,z,bend_height,closure,brace=False):
+def arm_at(x,y,z,phase,closure,brace=False):
     target = np.array([x,y,z])
     basis, origin = pickup.pelvis_basis("Kneel")
     pose = {bone: np.eye(4) for bone, _ in rig.H}
     for m in pose.values():
         m[:3, 3] = pickup.FLIP @ origin
-    pitch = 68 - 13 * pickup.smooth((bend_height-.015)/.67)
-    # Lean away from the cable so the helmet clears the hook. The
-    # bracing arm is solved in the mirrored frame with the same torso pose.
-    lean = math.radians(18 if brace else -18)
-    rig.swing(pose,"spine",rig.joint(pose,"spine"),rig.spin([0,1,0],lean))
-    rig.swing(pose, "spine", rig.joint(pose,"spine"), rig.spin([1,0,0], math.radians(pitch)))
-    rig.swing(pose,"neck",rig.joint(pose,"neck"),rig.spin([0,1,0],lean))
-    rig.swing(pose, "neck", rig.joint(pose,"neck"), rig.spin([1,0,0], math.radians(-.20*pitch)))
-    rig.swing(pose, "leftshoulder", rig.joint(pose,"leftshoulder"), rig.spin([0,1,0], math.radians(.10*pitch)))
+    # Eyes find the connector before the reaching shoulder drops. By the
+    # time the clip is clear of the floor, the gaze is already on the hook.
+    # Both arm solves use the same moving rib cage in mirrored coordinates.
+    side = -1 if brace else 1
+    pitch = (48,53,65,75,69,59,54,53,51,48)[phase]
+    bank = (-14,-16,-17,-18,-18,-17,-18,-18,-17,-14)[phase]
+    twist = (0,2,5,7,6,3,0,-1,-1,0)[phase]
+    gaze = (-16,-4,6,3,-7,-17,-19,-18,-15,-14)[phase]
+    glance = (-5,1,9,9,2,-6,-8,-8,-5,-2)[phase]
+
+    def rotate(bone, axis, degrees):
+        rig.swing(pose,bone,rig.joint(pose,bone),rig.spin(axis,math.radians(degrees)))
+
+    rotate("spine",[0,1,0],side*bank)
+    for bone, share in (("spine",.78),("spine1",.14),("spine2",.08)):
+        rotate(bone,[1,0,0],share*pitch)
+    rotate("spine3",[0,0,1],side*twist)
+    rotate("neck",[0,1,0],side*bank*.65)
+    rotate("neck",[1,0,0],gaze*.65)
+    rotate("neck1",[1,0,0],gaze*.35)
+    rotate("head",[0,0,1],side*glance)
+    rotate("leftshoulder",[0,1,0],.10*pitch)
     goal = pickup.FLIP @ (target - basis @ pickup.MARKER_OFFSET)
     wrist = goal + [.024,0,.065]
     for _ in range(5):
@@ -52,7 +65,7 @@ def frame(gate, floor_y, phase):
     idle = np.array([-.095,.39,.51])
     seat = np.array(gate)
     left = [idle,idle,(idle+floor)*.5+[0,.025,.045],floor,
-            floor*.83+seat*.17, (floor+seat)*.5, seat+[0,-.020,.027], seat, seat+[-.055,-.06,.005], idle][phase]
+            floor*.76+seat*.24+[0,-.013,.018], (floor+seat)*.5+[0,-.026,.032], seat+[0,-.020,.027], seat, seat+[-.055,-.06,.005], idle][phase]
     # The second glove encloses the upper hook body, leaving the bowl clear.
     right = np.array([x+.032,y-.012,z+.166]) if phase else np.array([.18,.38,.49])
     if phase == 9:
@@ -61,8 +74,8 @@ def frame(gate, floor_y, phase):
     # before the right lets go of the swivel.
     left_curl = (.24,.24,.32,.70,.89,.89,.89,.89,.34,.22)[phase]
     right_curl = (.22,.76,.80,.80,.80,.80,.80,.80,.66,.22)[phase]
-    l = arm_at(*np.round(left,4), round(left[2],4),left_curl)
-    r = arm_at(*np.round(right*[-1,1,1],4), round(left[2],4),right_curl,brace=True)
+    l = arm_at(*np.round(left,4), phase,left_curl)
+    r = arm_at(*np.round(right*[-1,1,1],4), phase,right_curl,brace=True)
     return l + [MIRROR @ m @ MIRROR for m in r[len(TORSO):]]
 
 

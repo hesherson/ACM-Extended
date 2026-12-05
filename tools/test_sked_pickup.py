@@ -89,17 +89,25 @@ def test_hook_is_grasped_before_the_clip_and_the_boots_stay_planted():
         assert not any("foot" in n or "leg" in n for n in names)
         start = bank.tell()
 
-        def palm(slot, phase, bone):
+        def transform(slot, phase, bone):
             key = slot*PHASES+phase
             bank.seek(start+key*(4+bones*80)+4+names.index(bone)*80+32)
             flat = np.array(struct.unpack("<12f",bank.read(48))).reshape(4,3)[:,[0,2,1]]
-            xyz = flat[[0,2,1]].T @ (PALM*([-1,1,1] if bone=="righthand" else [1,1,1])) + flat[3]
+            return flat[[0,2,1]].T, flat[3]
+
+        def palm(slot, phase, bone):
+            rotation, offset = transform(slot, phase, bone)
+            xyz = rotation @ (PALM*([-1,1,1] if bone=="righthand" else [1,1,1])) + offset
             return FLIP @ xyz + pelvis_basis("Kneel")[0] @ MARKER_OFFSET
 
         cell = (2,3,3)
         seat = np.array(START)+np.array(STEP)*cell
         slot = np.ravel_multi_index(cell,SIZE)*len(GROUND)+3
-        np.testing.assert_allclose(palm(slot,0,"lefthand"),palm(slot,1,"lefthand"))
+        # The gaze shifts while the pickup glove is still resting by the knee.
+        head0 = transform(slot,0,"head")[0]
+        head1 = transform(slot,1,"head")[0]
+        assert np.linalg.norm(head1-head0) > .15
+        assert np.linalg.norm(palm(slot,0,"lefthand")-palm(slot,1,"lefthand")) < .003
         assert np.linalg.norm(palm(slot,0,"righthand")-palm(slot,1,"righthand"))>.15
         for k in range(1,8):
             assert np.linalg.norm(palm(slot,k,"righthand")-(seat+[.032,-.012,.166]))<.035
