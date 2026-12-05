@@ -42,17 +42,17 @@ if (_action == "releaseWaist") exitWith {
         [_target,_actor,[_release,vectorDirVisual _target,[0,0,0],serverTime]] call acme_sked_fnc_towSaveDrop;
     };
 };
-if (_action in ["hookSlings","unhookSlings"]) exitWith {
-    if (typeOf _target != "ACME_SKED_Wrapped" || {_actor distance _target > 3}
-        || {!(_target getVariable ["acme_hoistRigged",false])} || {!isNull attachedTo _target}) exitWith {};
-    if (_action == "unhookSlings") exitWith {[_target,objNull] call acme_sked_fnc_hoistLink};
-    if (!isNull _extra && {isNull (_target getVariable ["acme_hoistHook",objNull])}
-        && {([_target] call acme_sked_fnc_hoistNear) isEqualTo _extra}) then {
-        [_target,_extra] call acme_sked_fnc_hoistLink;
+if (_action in ["hookSlings","slingGrip","slingLatch","slingAbort"]) exitWith {
+    [_actor,_action,_target,_extra] call acme_sked_fnc_hoistHandle;
+};
+if (_action == "unhookSlings") exitWith {
+    if (typeOf _target == "ACME_SKED_Wrapped" && {_actor distance _target <= 3}
+        && {isNull attachedTo _target} && {!isNull (_target getVariable ["acme_hoistHook",objNull])}) then {
+        [_target,objNull] call acme_sked_fnc_hoistLink;
     };
 };
 if (_action in ["rigSlings","unrigSlings"]) exitWith {
-    if (typeOf _target == "ACME_SKED_Wrapped" && {_actor distance _target <= 3} && {isNull attachedTo _target}
+    if (typeOf _target == "ACME_SKED_Wrapped" && {_actor distance _target <= 3} && {(_target getVariable ["acme_slingWork",[]]) isEqualTo []} && {isNull attachedTo _target}
         && {[_actor,_target] call acme_sked_fnc_canUnstrapLitter}
         && {isNull (_target getVariable ["acme_hoistHook",objNull])} && {_action == "unrigSlings" || {((_target getVariable ["acme_strap_arcsFor",[0,0]])#1) >= 5 && {((_target getVariable ["acme_strap_arcsFor",[0,0]])#0) != 2}}}) then {
         [_target,_action == "rigSlings"] call acme_sked_fnc_hoistRig;

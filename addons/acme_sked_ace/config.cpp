@@ -41,6 +41,8 @@ class CfgFunctions {
             class hoistVisual {};
             class hoistLink {};
             class hoistDraw {};
+            class hoistReach {};
+            class hoistHandle {};
             class hoistSwing {};
             class hoistSlack {};
             class skedWaist {};
@@ -342,6 +344,14 @@ class CfgGesturesMale {
             rightHandIKCurve[] = {1};
             interpolateTo[] = {"ACME_DragGripRelease",0.15};
         };
+        class ACME_HoistReach: ACME_CollarGrip {
+            file = "\acme_sked_ace\anim\sked_hoist_reach.rtm";
+            mask = "ACME_TowReach";
+            speed = -100000;
+            looped = 0;
+            canPullTrigger = 0;
+            #include "HoistReach.hpp"
+        };
         class ACME_TowPickupStand: ACME_CollarGrip {
             file = "\acme_sked_ace\anim\sked_pickup_standing.rtm";
             mask = "ACME_TowPickup";
@@ -488,7 +498,7 @@ class CfgVehicles {
                 icon = "\acm_extended\ui\actions\handle_ca.paa";
                 distance = 3;
                 position = "private _hook = _target getVariable ['acme_hoistHook',objNull]; if (isNull _hook) then {getArray (configFile >> 'ACME_HoistPaths' >> 'restPin')} else {_target worldToModelVisual (_hook modelToWorldVisual (getArray (configFile >> 'ACME_HoistPaths' >> 'hookPoint')))}";
-                condition = "_target getVariable ['acme_hoistRigged',false] && {isNull attachedTo _target}";
+                condition = "_target getVariable ['acme_hoistRigged',false] && {isNull attachedTo _target} && {(_target getVariable ['acme_slingWork',[]]) isEqualTo []}";
                 class acme_hookHorizontal {
                     displayName = "Clip to rescue hoist";
                     icon = "\acm_extended\ui\actions\handle_ca.paa";

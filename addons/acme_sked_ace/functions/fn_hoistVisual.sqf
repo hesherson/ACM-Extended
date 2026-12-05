@@ -2,6 +2,7 @@ params ["_litter","_pose"];
 if (_pose == (_litter getVariable ["acme_hoistVisual",""])) exitWith {};
 private _path = switch (_pose) do {
     case "loaded": {"acme_sked\sked_slings_bare.p3d"};
+    case "held";
     case "linked": {"acme_sked\sked_sling_roots.p3d"};
     default {["acme_sked\sked_slings_staged_bare.p3d","acme_sked\sked_slings_staged_covered.p3d"] select ((_litter getVariable ["acme_waistFit",0]) == 1)};
 };

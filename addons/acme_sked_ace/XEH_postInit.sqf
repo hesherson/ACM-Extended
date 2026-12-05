@@ -473,26 +473,52 @@ if (hasInterface) then {
 };
 
 // Hatchet assigns its rope-end physics body to the machine flying the aircraft.
+["acme_sked_slingReach",acme_sked_fnc_hoistReach] call CBA_fnc_addEventHandler;
+if (isClass (configFile >> "CfgVehicles" >> "vtx_hook_helper")) then {
+    ["vtx_hook_helper","InitPost",{
+        [{
+            params ["_helper","_id"];
+            if (isNull _helper) exitWith {[_id] call CBA_fnc_removePerFrameHandler};
+            if (!local _helper || {!isNil {_helper getVariable "acme_sked_emptyHookMass"}}) exitWith {};
+            // The empty rope end can accumulate torsion even in a still hover.
+            // Remove twist about the vertical while keeping pitch, roll and translation.
+            private _spin = angularVelocity _helper;
+            private _yawRate = _spin#2;
+            if (abs _yawRate > .015) then {
+                _spin set [2,((_yawRate*exp(-5*diag_deltaTime)) max -.25) min .25];
+                _helper setAngularVelocity _spin;
+            };
+        },0,_this#0] call CBA_fnc_addPerFrameHandler;
+    },true,[],true] call CBA_fnc_addClassEventHandler;
+};
 ["acme_sked_seatHook",{
-    params ["_hook","_litter"];
+    params ["_hook","_litter","_yaw"];
     if (!local _hook || {typeOf _hook != "vtx_hook"} || {isNull _litter}) exitWith {};
     private _bearing = attachedTo _hook;
-    if (isNull _bearing) exitWith {};
-    private _rest = [_bearing vectorWorldToModel vectorDir _hook,_bearing vectorWorldToModel vectorUp _hook];
+    if (isNull _bearing || {_hook getVariable ["acme_sked_seating",false]}) exitWith {};
+    _hook setVariable ["acme_sked_seating",true];
+    private _targetYaw = _yaw-90;
+    if (abs ((_targetYaw-getDir _hook+540) mod 360-180) > 90) then {_targetYaw = _targetYaw+180};
     [{
         params ["_args","_id"];
-        _args params ["_hook","_litter","_bearing","_rest"];
+        _args params ["_hook","_litter","_bearing","_targetYaw","_lastTime"];
         if (isNull _hook || {isNull _litter} || {!local _hook} || {attachedTo _hook != _bearing}
-            || {(_hook getVariable ["vtx_attachedUnit",objNull]) != _litter}) exitWith {
-            if (!isNull _hook && {local _hook} && {attachedTo _hook == _bearing}) then {_hook setVectorDirAndUp _rest};
+            || {!(_litter in [_hook getVariable ["acme_slingReserved",objNull],_hook getVariable ["vtx_attachedUnit",objNull]])}) exitWith {
+            // A free swivel retains the bearing at which the rescuer released it.
+            _hook setVariable ["acme_sked_seating",nil];
             [_id] call CBA_fnc_removePerFrameHandler;
         };
-        private _across = _bearing vectorWorldToModel (vectorDir _litter);
-        private _forward = vectorNormalized [-(_across#1),_across#0,0];
-        if (vectorMagnitude _forward > .9 && {(_bearing vectorWorldToModel vectorDir _hook) distance _forward > .002}) then {
-            _hook setVectorDirAndUp [_forward,[0,0,1]];
-        };
-    },0,[_hook,_litter,_bearing,_rest]] call CBA_fnc_addPerFrameHandler;
+        // Use a fixed world bearing. Reading the heading from the suspended
+        // board feeds the swivel's own rotation back through its child pivot.
+        private _yaw = getDir _hook;
+        private _error = (_targetYaw-_yaw+540) mod 360-180;
+        private _limit = 40*((time-_lastTime) max 0 min .10);
+        _args set [4,time];
+        _yaw = _yaw + ((_error max (-_limit)) min _limit);
+        private _forward = _bearing vectorWorldToModel [sin _yaw,cos _yaw,0];
+        private _up = _bearing vectorWorldToModel [0,0,1];
+        _hook setVectorDirAndUp [_forward,_up];
+    },0,[_hook,_litter,_bearing,_targetYaw,time]] call CBA_fnc_addPerFrameHandler;
 }] call CBA_fnc_addEventHandler;
 
 ["acme_sked_hoistMass",{

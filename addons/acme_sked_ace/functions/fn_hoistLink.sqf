@@ -52,7 +52,7 @@ private _handler = [{
     // Turn the rescue swivel crosswise to the clip, around the cable axis.
     // The clip is integral to the sewn eyes and stays aligned with the bridle.
     if (_args#9 != owner _hook) then {
-        ["acme_sked_seatHook",[_hook,_litter],_hook] call CBA_fnc_targetEvent;
+        ["acme_sked_seatHook",[_hook,_litter,_yaw],_hook] call CBA_fnc_targetEvent;
         _args set [9,owner _hook];
     };
     private _pin = _hook modelToWorldWorld (getArray (configFile >> "ACME_HoistPaths" >> "hookPoint"));

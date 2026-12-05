@@ -75,3 +75,23 @@ def test_all_reaches_hand_off_the_entire_arm_in_the_towing_grip(bank,hold):
         held = slots[:,SAMPLE_TIMES.index(.92):,names.index(bone)]
         expected = chest @ np.linalg.inv(grip["spine3"]) @ grip[bone]
         np.testing.assert_allclose(held,expected,atol=.00001)
+
+
+def test_hook_reach_interpolates_from_ground_to_gate_without_moving_the_boots():
+    from build_sked_hook_reach import SIZE, START, STEP
+
+    names, frames = read_rtm(OUTPUT/"sked_hoist_reach.rtm")
+    assert all("foot" not in name and "leg" not in name and "toe" not in name for name in names)
+    assert len(frames) == int(np.prod(SIZE))
+    hands = frames[:,names.index("lefthand")]
+    palms = (hands[:,:3,:3] @ PALM + hands[:,:3,3]) @ FLIP.T + pelvis_basis("Kneel")[0] @ MARKER_OFFSET
+    grid = palms.reshape((*SIZE,3))
+    # Two reachable columns, beside the knee and farther forward. Height is
+    # the continuous RTM phase between keys in the same vertical column.
+    for ix, iy in [(3,4),(5,6)]:
+        for height in [.023,.12,.29,.48,.61]:
+            z = (height-START[2])/STEP[2]
+            lo = int(z)
+            palm = grid[ix,iy,lo]*(1-(z-lo)) + grid[ix,iy,lo+1]*(z-lo)
+            target = START + STEP*np.array([ix,iy,z])
+            assert np.linalg.norm(palm-target) < .018

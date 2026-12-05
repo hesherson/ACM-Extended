@@ -1,0 +1,58 @@
+// The server reserves both ends while the rescuer's hand moves between them.
+params ["_actor","_action","_litter","_hook"];
+if (!isServer || {typeOf _litter != "ACME_SKED_Wrapped"}) exitWith {};
+private _now = [time,serverTime] select isMultiplayer;
+private _job = _litter getVariable ["acme_slingWork",[]];
+if (_action == "hookSlings") exitWith {
+    if (_job isNotEqualTo [] || {!isNull (_actor getVariable ["acme_slingWorkLitter",objNull])} || {isNull _hook} || {!isNull (_hook getVariable ["acme_slingReserved",objNull])}
+        || {!(_litter getVariable ["acme_hoistRigged",false])} || {!isNull attachedTo _litter}
+        || {([_litter] call acme_sked_fnc_hoistNear) != _hook}
+        || {(_litter getVariable ["acme_hoistVisual",""]) != "staged"}) exitWith {};
+    private _pin = _litter modelToWorld (getArray (configFile >> "ACME_HoistPaths" >> "restPin"));
+    if (_actor distance2D _pin > .95 || {_actor distance _hook > 1.5}) exitWith {
+        ["ace_common_displayText",["Move beside the staged carabiner and lowered hook.",2],_actor] call CBA_fnc_targetEvent;
+    };
+    _job = [_actor,_hook,_now];
+    _litter setVariable ["acme_slingWork",_job,true];
+    _actor setVariable ["acme_slingWorkLitter",_litter];
+    _hook setVariable ["acme_slingReserved",_litter,true];
+    ["acme_sked_seatHook",[_hook,_litter,getDir _litter],_hook] call CBA_fnc_targetEvent;
+    ["acme_sked_slingReach",[_actor,_litter,_hook,_job#2]] call CBA_fnc_globalEvent;
+    [{
+        params ["_args","_id"];
+        _args params ["_litter","_job"];
+        private _now = [time,serverTime] select isMultiplayer;
+        _job params ["_actor","_hook","_start"];
+        if (isNull _litter || {(_litter getVariable ["acme_slingWork",[]]) isNotEqualTo _job}) exitWith {
+            if (isNull _litter && {!isNull _hook} && {(_hook getVariable ["acme_slingReserved",objNull]) isEqualTo _litter}) then {
+                _hook setVariable ["acme_slingReserved",nil,true];
+            };
+            [_id] call CBA_fnc_removePerFrameHandler;
+        };
+        if (isNull _hook || {!alive _actor} || {_actor distance _litter > 2.2} || {!isNull objectParent _actor}
+            || {_actor getVariable ["ACE_isUnconscious",false]} || {_now-_start > 8}
+            || {!(_litter getVariable ["acme_hoistRigged",false])} || {!isNull attachedTo _litter}) then {
+            if (isPlayer _actor && {_now-_start > 8}) then {
+                ["ace_common_displayText",["Bring the hook within reach of the staged carabiner.",2],_actor] call CBA_fnc_targetEvent;
+            };
+            [_actor,"slingAbort",_litter,_hook] call acme_sked_fnc_hoistHandle;
+        };
+    },.2,[_litter,_job]] call CBA_fnc_addPerFrameHandler;
+};
+if (_job isEqualTo [] || {_job#0 != _actor} || {_job#1 != _hook}) exitWith {};
+if (_action == "slingGrip") exitWith {
+    if ((_litter getVariable ["acme_hoistVisual",""]) == "staged") then {
+        _litter setVariable ["acme_slingGripTime",_now,true];
+        [_litter,"held"] call acme_sked_fnc_hoistVisual;
+    };
+};
+if (_action == "slingLatch" && {(_litter getVariable ["acme_hoistVisual",""]) == "held"}
+    && {!isNull _hook} && {([_litter] call acme_sked_fnc_hoistNear) == _hook}
+    && {_actor distance _hook < 1.4} && {isNull attachedTo _litter}) then {
+    [_litter,_hook] call acme_sked_fnc_hoistLink;
+} else {
+    if (_litter getVariable ["acme_hoistRigged",false]) then {[_litter,"staged"] call acme_sked_fnc_hoistVisual};
+};
+_litter setVariable ["acme_slingWork",nil,true];
+if (!isNull _actor) then {_actor setVariable ["acme_slingWorkLitter",nil]};
+if (!isNull _hook) then {_hook setVariable ["acme_slingReserved",nil,true]};
