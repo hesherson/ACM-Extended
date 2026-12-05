@@ -78,8 +78,8 @@ def test_lower_runs_pass_through_both_shell_eyelets():
 
 @pytest.mark.parametrize("covered", [False, True])
 def test_head_web_clears_the_temple_without_a_kink(covered):
-    from build_sked_bare_fit import patient_surface
-    surface = patient_surface()
+    from build_sked_bare_fit import patient_surface, secured_surface
+    surface = patient_surface() if covered else secured_surface()
     if covered:
         verts, tris = straps.read_obj(straps.BAGS["closed"])
         bag = straps.Grid.of_mesh(verts, tris, -.35, .35, -1.10, 1.0)
@@ -124,3 +124,26 @@ def test_tan_chest_webbing_clears_both_rendered_arms():
                             gaps.append(abs(x) - outer)
         assert min(gaps) > .001, (root, min(gaps))
     assert sides == {-1, 1}
+
+
+@pytest.mark.parametrize(("band", "station", "min_x", "max_x", "limit"), [
+    ("belly", .140, 0., .10, .006),
+    ("knee", -.407, .05, .14, .009),
+    ("feet", -.782, .06, .14, .009),
+    ("feet", -.660, .06, .14, .009),
+])
+def test_secured_bands_bear_on_the_rendered_patient(band, station, min_x, max_x, limit):
+    from build_sked_bare_fit import secured_surface
+    skin = secured_surface()
+    points, _, faces, _ = straps.talon.read_lod0(straps.ROOT / f"sked_strap_{band}_bare.p3d")
+    gaps = []
+    for part in straps.components(faces):
+        if b"web" not in part[0][2]:
+            continue
+        rings = component_points(np.asarray(points)[:, :3], part).reshape(-1, 4, 3)
+        for x, y, z in rings.mean(1):
+            if min_x <= abs(x) <= max_x and abs(z-station) < .005 and y > .10:
+                height = skin.at(x,z)
+                if height is not None:
+                    gaps.append(y-height)
+    assert gaps and 0 < min(gaps) < limit

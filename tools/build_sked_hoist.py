@@ -351,7 +351,7 @@ def build_resting_slings(pieces, steel, normals, hardware):
             out.write(key+"[] = "+json.dumps(value).replace("[","{").replace("]","}")+";\n")
 
 
-def head_web_path(origin, tie, width, surface, side):
+def head_web_path(origin, tie, width, surface, side, clearance):
     # Support the inner selvage around the temple. Fit one continuous envelope
     # from the waist to the head eye, including the full width of the webbing.
     z = np.linspace(tie[2], origin[2], 161)
@@ -372,7 +372,7 @@ def head_web_path(origin, tie, width, surface, side):
             radius = .087 * math.sqrt(max(0, 1-((station-.742)/.095)**2))
             lateral[i] = max(lateral[i], radius+width/2+.004)
     x = side*envelope(lateral)
-    y = [max(surface(px,station) for px in np.linspace(cx-width/2,cx+width/2,11))+.012
+    y = [max(surface(px,station) for px in np.linspace(cx-width/2,cx+width/2,11))+clearance
          for cx,station in zip(x,z)]
     y[0], y[-1] = tie[1], origin[1]
     return np.column_stack((x,envelope(y),z))[::-1]
@@ -380,7 +380,7 @@ def head_web_path(origin, tie, width, surface, side):
 
 def waist(covered):
     mesh=PModel()
-    body=fit.patient_surface()
+    body=fit.patient_surface() if covered else fit.secured_surface()
     grids=[body]
     if covered:
         verts,tris=fit.straps.read_obj(fit.straps.BAGS["closed"])
@@ -390,10 +390,17 @@ def waist(covered):
     # Same black drag strap as the deployed tow, secured at belt number two.
     grip_z=.140
     tied_height=top(0,grip_z)+.026
+    if not covered:
+        # The tow loop seats on the waist belt and crosses the chest harness.
+        for name in ("belly", "chest"):
+            points, _, faces, _ = fit.straps.talon.read_lod0(ROOT / f"sked_strap_{name}_bare.p3d")
+            triangles = [[v[0][0], v[j][0], v[j+1][0]] for v, *_ in faces for j in range(1,len(v)-1)]
+            grids.append(fit.straps.Grid.of_mesh(np.array(points)[:,:3], np.array(triangles), -.35,.35,-1.10,1.0))
+        tied_height = top(0,grip_z) + .006
     for side in (-1,1):
         origin=curl(np.array([[side*.08,.002,.998]]))[0][0]
         tie=np.array([side*.007,tied_height,grip_z])
-        path=head_web_path(origin,tie,.029,top,side)
+        path=head_web_path(origin,tie,.029,top,side,.012 if covered else .006)
         ribbon(mesh,path,.029,BLACK,np.array([1.,0.,0.]))
     t=np.linspace(-.5,math.tau+.8,32)
     knot=[(.017*math.sin(q),tied_height+.009*math.cos(q),grip_z+.016*math.sin(2*q)) for q in t]

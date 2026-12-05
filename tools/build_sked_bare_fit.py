@@ -51,6 +51,18 @@ def patient_surface(*, separate_thighs=False):
     return grid
 
 
+def secured_surface():
+    """Top of the visible casualty in the loaded pose, sampled in Arma.
+
+    The 5 mm deck grid stores the upper bound of each 4 mm depth slice.
+    Zero means open space, including between the thighs.
+    """
+    with np.load(straps.ASSETS / "sked_secured_profile.npz") as profile:
+        height = profile["top_mm"] / 1000.
+    height[height == 0] = np.nan
+    return straps.Grid(-.35, -1.10, *height.shape, top=height)
+
+
 class ArmSurface:
     """Visible skin of the secured character, measured from both sides in Arma.
 
@@ -152,7 +164,7 @@ def taut_span(start, end, width, fractions, surface):
                    (centre + w * across for w in np.linspace(-width / 2, width / 2, 9))]
         hits = [h for h in heights if h is not None]
         if hits:
-            samples.append((d, max(hits) + .004))
+            samples.append((d, max(hits) + .0025))
     hull = np.array(litter_body.hull(samples))
     path = start + hull[:, :1] * along
     path[:, 1] = hull[:, 1]
@@ -235,7 +247,10 @@ class Ribbon:
         a, b = 4, self.lo
         start, buckle = self.rings[[a,b]].mean(1)
         side = np.sign(start[0])
-        shoulder = np.array([side*.137,.173+straps.sked_rise_at(.562),.562])
+        shoulder_x, station = side * .137, .562
+        heights = [surface(x, station) for x in np.linspace(
+            shoulder_x - self.width / 2, shoulder_x + self.width / 2, 11)]
+        shoulder = np.array([shoulder_x, max(h for h in heights if h is not None) + .0025, station])
         top = taut_span(shoulder,buckle,self.width,np.linspace(0,1,90),surface)
         shoulder = top[0]
         tangent = unit(top[1]-shoulder)
@@ -618,6 +633,12 @@ def seat_stitches(points, halves):
     return np.array(samples)
 
 
+def chest_lead(height):
+    """Let the band leave the fixed side eyes on an incline towards the head."""
+    t = np.clip((height - .030) / .165, 0., 1.)
+    return .076 * (1. - (1. - t)**2)
+
+
 def build(selection, source, patient):
     points, normals, records, selections = source
     xyz = np.asarray(points)[:, :3]
@@ -654,7 +675,13 @@ def build(selection, source, patient):
     for ribbon in ribbons:
         chest_band = selection == "strap_chest" and ribbon.first == 9
         def support(x, z):
-            return surface(x, z + straps.chest_sweep(x) if chest_band else z)
+            height = surface(x, z)
+            if selection == "strap_pelvis" and height is not None:
+                # Preserve finger clearance where the thigh loop passes the hand.
+                height += .002 * np.clip((abs(x) - .17) / .035, 0., 1.)
+            if chest_band and height is not None:
+                height = surface(x, z + chest_lead(height))
+            return height
         ribbon.fit(xyz, support)
         if selection == "strap_chest" and ribbon.first == 28:
             ribbon.fit_shoulder(surface)
@@ -664,7 +691,7 @@ def build(selection, source, patient):
             # Route both leaves and the rigid clip in the same frame before
             # measuring the UV length round the buckle.
             for rings, _ in halves:
-                rings[:, :, 2] += straps.chest_sweep(rings.mean(1)[:, 0])[:, None]
+                rings[:, :, 2] += chest_lead(rings.mean(1)[:, 1])[:, None]
         for rings, right in halves:
             if arms is not None:
                 arms.fit_outer_run(rings)
@@ -681,7 +708,7 @@ def build(selection, source, patient):
             mapped = {}
             ids, new, rotation = ribbon.attached_geometry(piece, xyz)
             if chest_band:
-                new[:, 2] += straps.chest_sweep(new[:, 0].mean())
+                new[:, 2] += chest_lead(new[:, 1].mean())
             if len(piece) == 1:
                 new = seat_stitches(new, halves)
             for i, pos in zip(ids, new):
@@ -702,9 +729,9 @@ def build(selection, source, patient):
 
 def main():
     source = straps.talon.read_lod0(straps.SOURCE, pattern=True)
-    surface = patient_surface()
+    surface = secured_surface()
     for selection in SPANS:
-        vertices, axes, faces = build(selection, source, patient_surface(separate_thighs=True) if selection == "strap_pelvis" else surface)
+        vertices, axes, faces = build(selection, source, surface)
         path = straps.ROOT / f"sked_{selection}_bare.p3d"
         straps.talon.write(path, vertices, axes, faces)
         print(path.name, len(vertices), "points,", len(faces), "faces")
