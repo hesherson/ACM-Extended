@@ -501,7 +501,7 @@ if (isClass (configFile >> "CfgVehicles" >> "vtx_hook_helper")) then {
     if (abs ((_targetYaw-getDir _hook+540) mod 360-180) > 90) then {_targetYaw = _targetYaw+180};
     [{
         params ["_args","_id"];
-        _args params ["_hook","_litter","_bearing","_targetYaw","_lastTime"];
+        _args params ["_hook","_litter","_bearing","_targetYaw","_lastTime","_axis","_pin"];
         if (isNull _hook || {isNull _litter} || {!local _hook} || {attachedTo _hook != _bearing}
             || {!(_litter in [_hook getVariable ["acme_slingReserved",objNull],_hook getVariable ["vtx_attachedUnit",objNull]])}) exitWith {
             // A free swivel retains the bearing at which the rescuer released it.
@@ -517,8 +517,28 @@ if (isClass (configFile >> "CfgVehicles" >> "vtx_hook_helper")) then {
         _yaw = _yaw + ((_error max (-_limit)) min _limit);
         private _forward = _bearing vectorWorldToModel [sin _yaw,cos _yaw,0];
         private _up = _bearing vectorWorldToModel [0,0,1];
+        if ((_litter getVariable ["acme_hoistVisual",""]) == "loaded") then {
+            // Swivel around the line from the hook origin to the occupied saddle.
+            // This keeps that point fixed in cable-helper space as the cable tilts.
+            if (_axis isEqualTo []) then {
+                _axis = vectorNormalized (_bearing vectorWorldToModel (_hook vectorModelToWorld _pin));
+                _args set [5,_axis];
+            };
+            private _across = _axis vectorCrossProduct _forward;
+            if (vectorMagnitude _across < .01) then {
+                _across = _axis vectorCrossProduct (_bearing vectorWorldToModel vectorDir _hook);
+            };
+            private _radial = (vectorNormalized _across) vectorCrossProduct _axis;
+            // hookPoint lies in the model Y/Z plane. Rebuild both axes so
+            // forward*pinY + up*pinZ always lands on the same bearing.
+            private _unitPin = vectorNormalized _pin;
+            _forward = (_radial vectorMultiply (_unitPin#2)) vectorAdd (_axis vectorMultiply (_unitPin#1));
+            _up = (_axis vectorMultiply (_unitPin#2)) vectorDiff (_radial vectorMultiply (_unitPin#1));
+        } else {
+            if (_axis isNotEqualTo []) then {_args set [5,[]]};
+        };
         _hook setVectorDirAndUp [_forward,_up];
-    },0,[_hook,_litter,_bearing,_targetYaw,time]] call CBA_fnc_addPerFrameHandler;
+    },0,[_hook,_litter,_bearing,_targetYaw,time,[],getArray (configFile >> "ACME_HoistPaths" >> "hookPoint")]] call CBA_fnc_addPerFrameHandler;
 }] call CBA_fnc_addEventHandler;
 
 ["acme_sked_hoistMass",{

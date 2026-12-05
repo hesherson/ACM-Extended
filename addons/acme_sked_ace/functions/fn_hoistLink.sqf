@@ -98,7 +98,9 @@ private _handler = [{
         _pivot hideObjectGlobal true;
         _litter setVariable ["acme_hoistPivot",_pivot];
     };
-    if (attachedTo _pivot != _bearing || {_offset distance (_args#10) > .001}) then {
+    // Reattaching an airborne object restarts its render interpolation.
+    // Cache the seated offset for the duration of the lift.
+    if (attachedTo _pivot != _bearing || {!_held && {_offset distance (_args#10) > .001}}) then {
         _pivot attachTo [_bearing,_offset];
         _pivot setVectorDirAndUp [_bearing vectorWorldToModel _dir,_bearing vectorWorldToModel [0,0,1]];
         _args set [10,_offset];
@@ -120,7 +122,7 @@ private _handler = [{
             _litter setVectorDirAndUp [[0,1,0],[0,0,1]];
             [_litter,"loaded"] call acme_sked_fnc_hoistVisual;
             _swing resize 0;
-            _swing append [diag_tickTime,+_pin,velocity _hook,_lean,[0,0,0]];
+            _swing append [time,+_pin,velocity _bearing,_lean,[0,0,0],[0,0,0]];
         };
         private _helper = _litter getVariable ["acme_hoistHelper",objNull];
         if (_args#8 != owner _helper) then {
