@@ -373,6 +373,33 @@ def pose_sked(source):
     return pose
 
 
+# The engine animation origin lies inside the pelvis. Raise the occupied pose
+# enough to clear the shell, then rest both heels and the occiput back on it.
+SKED_RISE = .084
+SKED_LEG_SLOPE = .084
+SKED_BACK_SLOPE = .028
+SKED_NECK_SLOPE = .19
+
+
+def sked_rise_at(station):
+    """Change in support height along the litter (metres, positive headward)."""
+    return (SKED_RISE + SKED_LEG_SLOPE * min(0., station + .008)
+            - SKED_BACK_SLOPE * max(0., station - .056)
+            - SKED_NECK_SLOPE * max(0., station - .599))
+
+
+def support_sked(pose):
+    _, head, _, up = body_frame(pose)
+    for side in ("left", "right"):
+        bone = side + "upleg"
+        swing(pose, bone, joint(pose,bone), turn(-head, -head-SKED_LEG_SLOPE*up))
+    for bone, slope in (("spine", SKED_BACK_SLOPE), ("neck", SKED_NECK_SLOPE)):
+        swing(pose, bone, joint(pose,bone), turn(head, head-slope*up))
+    for m in pose.values():
+        m[2,3] += SKED_RISE
+    return pose
+
+
 # ---------------------------------------------------------------- from one pose to another
 def quaternion(R):
     # The nearest true rotation first (the matrices of the source are a little off), then the largest term first.
@@ -466,9 +493,19 @@ def main():
     source = {b: mats[0, i] for i, b in enumerate(lower)}
     args.output.mkdir(parents=True, exist_ok=True)
     # pose_cross is not built: in the game its hands stood up off the chest (see hand_to).
-    for name, make in (("side", pose_side), ("sked", pose_sked)):
+    for name, make in (("side", pose_side), ("sked", pose_sked), ("sked_covered", pose_side)):
         pose = make(source)
         check(name, pose, source)
+        if name.startswith("sked"):
+            support_sked(pose)
+        if name == "sked":
+            # Let the forearms settle beside the thighs under the pelvic band.
+            _, _, left, up = body_frame(pose)
+            for side, sign in (("left", 1), ("right", -1)):
+                bone = side + "forearm"
+                elbow = joint(pose, bone)
+                arm = joint(pose, side + "hand") - elbow
+                swing(pose, bone, elbow, turn(arm, arm - .040 * up + sign * .003 * left))
         held = np.array([[pose[b] for b in lower]] * 2)
         write_rtm(args.output / f"acme_litter_{name}.rtm", names, held)
         print("   wrote", name)

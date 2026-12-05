@@ -21,8 +21,8 @@ def read_pose(name):
     return dict(zip(map(str.lower, bones), frames[0]))
 
 
-def test_export_preserves_all_bones_above_the_elbows_and_below_the_waist():
-    shared, sked = read_pose("side"), read_pose("sked")
+def test_both_sked_fits_share_the_supported_torso_and_leg_pose():
+    shared, sked = read_pose("sked_covered"), read_pose("sked")
     movable = set(poses.tree("leftforearm") + poses.tree("rightforearm"))
     assert shared.keys() == sked.keys()
     for bone in shared.keys() - movable:
@@ -30,6 +30,17 @@ def test_export_preserves_all_bones_above_the_elbows_and_below_the_waist():
     for side in ("left", "right"):
         bone = side + "forearm"
         np.testing.assert_allclose(poses.joint(sked, bone), poses.joint(shared, bone), atol=1e-6)
+
+
+@pytest.mark.parametrize("name", ["sked", "sked_covered"])
+def test_loaded_pelvis_and_heel_heights(name):
+    old, fitted = read_pose("side"), read_pose(name)
+    def rise(bone):
+        return poses.joint(fitted,bone)[2]-poses.joint(old,bone)[2]
+    # At +65 mm the underside capture still showed the pelvis through the sheet.
+    assert .075 < rise("pelvis") < .095
+    for side in ("left","right"):
+        assert abs(rise(side+"foot")) < .018
 
 
 def hand_samples(pose, side):
@@ -117,11 +128,12 @@ def test_sked_pose_assignment():
     assert configured(talon) == "ACME_Litter_Side"
     assert r'class ACME_Litter_Side_SKED: ACME_Litter_Side { file = "\acme_sked_ace\anim\acme_litter_sked.rtm";' in (sked / "config.cpp").read_text()
     code = (sked / "functions/fn_patientPose.sqf").read_text()
-    code = code.replace('vest _patient', '_vest').replace('getText (configOf _litter >> "acmeLitterPose")', '_configured')
+    code = code.replace('vest _patient', '_vest').replace('getText (configOf _litter >> (["acmeLitterPose","acmeLitterCoveredPose"] select _wrapped))', '([_configured,_covered] select _wrapped)')
     code = code.replace('isClass (_states >> _pose)', '(_pose in _available)')
     execute('private _resolve = {' + adapt(code) + '};' + f'''
         private _configured = "{configured(config)}";
-        private _available = [_configured, "{configured(talon)}", "Custom", "ACM_LyingState", "unconsciousfaceup"];
+        private _covered = "ACME_Litter_Side_SKED_Covered";
+        private _available = [_covered, _configured, "{configured(talon)}", "Custom", "ACM_LyingState", "unconsciousfaceup"];
         private _vest = "";
         private _litter = uiNamespace;
         [([_patient, _litter] call _resolve) == _configured, "bare placement"] call _check;
@@ -129,18 +141,18 @@ def test_sked_pose_assignment():
         [([_patient] call _resolve) == _configured, "secured guard"] call _check;
         {{
             _vest = _x;
-            [([_patient] call _resolve) == "ACME_Litter_Side", "HPMK vest"] call _check;
+            [([_patient] call _resolve) == _covered, "HPMK vest"] call _check;
         }} forEach ["ACME_HPMK_Worn", "ACME_HPMK_Worn_Sked", "ACME_HPMK_Worn_Open", "ACME_HPMK_Worn_Open_Sked"];
         _vest = "";
         {{
             _patient setVariable ["ACME_hpmk_state", _x];
-            [([_patient] call _resolve) == "ACME_Litter_Side", "HPMK state"] call _check;
+            [([_patient] call _resolve) == _covered, "HPMK state"] call _check;
         }} forEach ["wrapped", "exposed"];
         _patient setVariable ["ACME_hpmk_state", ""];
         acme_sked_patientAnim = "Custom";
         [([_patient] call _resolve) == "Custom", "mission override"] call _check;
         acme_sked_patientAnim = "";
-        _configured = "{configured(talon)}";
+        _configured = "{configured(talon)}"; _covered = "";
         [([_patient] call _resolve) == _configured, "Talon"] call _check;
         _patient setVariable ["acme_sked_litter", objNull];
         [([_patient] call _resolve) == "ACME_Litter_Side", "unassigned fallback"] call _check;

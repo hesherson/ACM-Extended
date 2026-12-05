@@ -236,6 +236,7 @@ class CfgMovesMaleSdr: CfgMovesBasic {
             InterpolateTo[] = {};
         };
         class ACME_Litter_Side_SKED: ACME_Litter_Side { file = "\acme_sked_ace\anim\acme_litter_sked.rtm"; };
+        class ACME_Litter_Side_SKED_Covered: ACME_Litter_Side { file = "\acme_sked_ace\anim\acme_litter_sked_covered.rtm"; };
         class ACME_Drag_Rest: ACME_Litter_Side { interpolationSpeed = 2.4; file = "\acme_sked_ace\anim\acme_drag_rest.rtm"; };
         class ACME_Drag_Limp: ACME_Drag_Rest { file = "\acme_sked_ace\anim\acme_drag_limp.rtm"; };
         class ACME_Drag_Trail_Left: ACME_Drag_Rest { file = "\acme_sked_ace\anim\acme_drag_trail_left.rtm"; };

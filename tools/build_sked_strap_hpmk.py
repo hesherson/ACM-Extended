@@ -45,6 +45,7 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import build_talon_strap_arcs as talon  # noqa: E402  (read_lod0, write)
+from build_litter_poses import sked_rise_at
 import litter_body  # noqa: E402
 
 ROOT = HERE.parent / "addons/acme_sked"
@@ -96,7 +97,8 @@ def read_obj(path):
             continue
         if t[0] == "v":
             x, along, up = (float(a) for a in t[1:4])
-            v.append((x, up + FLOOR, along - THERE))
+            station = along - THERE
+            v.append((x, up + FLOOR + sked_rise_at(station), station))
         elif t[0] == "f":
             f = [int(a) - 1 for a in t[1:]]
             for k in range(1, len(f) - 1):
@@ -452,7 +454,7 @@ def lay(band, base, bag, report, free=None, clear=CLEAR):
     # followed closely, not kinked at every crease: the most within 2.5 mm, then the mean over 2 SMOOTH, and
     # where that is still under the cloth, raised by what is missing
     mean = smooth_mean(smooth_max(need, 1), int(round(SMOOTH / SAMPLE)))
-    mean = mean + smooth_max(np.maximum(need - mean, 0), 1)
+    mean = np.maximum(mean, need)
     slope = np.gradient(mean, A)
     nrm = 1 / np.sqrt(1 + slope ** 2)
     qa, qy = A - clear * slope * nrm, mean + clear * nrm

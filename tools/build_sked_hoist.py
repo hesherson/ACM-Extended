@@ -217,10 +217,13 @@ def drape(start, end, side, surface, length):
     sense = np.sign(z)
     if side < 0:
         # The far end crosses the occupied surface, then falls over the near lip.
-        knots = [start, [-.235,.17,z-.045*sense], [-.10,.17,z-.100*sense],
-                 [.09,.12,z-.19*sense], [.23,.13,z-.25*sense],
-                 [.285,.154,z-.27*sense], [.33,.088,z-.28*sense],
-                 [.365,.023,z-.29*sense], [.40,.008,end[2]+.040*sense], end]
+        run = end - start
+        def cross(x, height):
+            t = (x - start[0]) / run[0]
+            return [x, height, start[2] + t * run[2]]
+        knots = [start, cross(start[0]+.032,.17), cross(-.10,.17),
+                 cross(.09,.12), cross(.23,.13), cross(.285,.154),
+                 cross(.33,.115), cross(.365,.080), cross(.39,.065), end]
     else:
         # A return over the lip and a loose bight laid out on the ground.
         knots = [start, [start[0]-.016,start[1]+.047,z+.026*sense],
@@ -242,6 +245,21 @@ def drape(start, end, side, surface, length):
                 q[1]=max([q[1]]+[h+.012 for h in heights if h is not None])
             dense.append(q)
     dense=np.array(dense+[end])
+    if side < 0:
+        # Bridge narrow hollows between limbs. A strap supported at either
+        # side of a hollow follows the chord until it meets the body again.
+        distance = np.r_[0., np.cumsum(np.linalg.norm(np.diff(dense[:,[0,2]],axis=0),axis=1))]
+        lip = np.flatnonzero(dense[:,0] >= .32)[0]
+        supports = []
+        for i in range(lip+1):
+            while len(supports) >= 2:
+                a,b = supports[-2:]
+                if ((dense[b,1]-dense[a,1])*(distance[i]-distance[b]) >=
+                        (dense[i,1]-dense[b,1])*(distance[b]-distance[a])):
+                    break
+                supports.pop()
+            supports.append(i)
+        dense[:lip+1,1] = np.interp(distance[:lip+1], distance[supports], dense[supports,1])
     # Lay any spare length in the bight outside the rim. Both poses use
     # exactly the same length between the grommet and the sewn return.
     free=np.flatnonzero(dense[:,0]>.34)[0]

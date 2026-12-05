@@ -92,6 +92,7 @@ class CfgVehicles {
         acmeLitterChest[] = {0, 0.479};
         acmeLitterBedHeight = 0.006;
         acmeLitterPose = "ACME_Litter_Side_SKED";
+        acmeLitterCoveredPose = "ACME_Litter_Side_SKED_Covered";
         // where the casualty's pack lies while they are on the litter: on their shins, at this height
         acmeLitterBag[] = {0, -0.42, 0.0};
         acmeLitterHandles[] = {"handle_lh", "handle_rh", "handle_lf", "handle_rf"};

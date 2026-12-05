@@ -29,7 +29,8 @@ def patient_surface(*, separate_thighs=False):
         contour = []
         for x,h in zip(cross, heights[valid]):
             upper = litter_body.skin(x,h)
-            top = straps.FLOOR + (1-lower_leg)*upper + lower_leg*(h+.004)
+            top = (straps.FLOOR + straps.sked_rise_at(station["along"] + straps.PELVIS)
+                   + (1-lower_leg)*upper + lower_leg*(h+.004))
             contour.extend([(x-.005,top),(x+.005,top)])
         if separate_thighs:
             # A strap descending between the thighs must see the open crotch.
@@ -180,7 +181,7 @@ class Ribbon:
         a, b = 4, self.lo
         start, buckle = self.rings[[a,b]].mean(1)
         side = np.sign(start[0])
-        shoulder = np.array([side*.137,.173,.562])
+        shoulder = np.array([side*.137,.173+straps.sked_rise_at(.562),.562])
         top = taut_span(shoulder,buckle,self.width,np.linspace(0,1,90),surface)
         shoulder = top[0]
         tangent = unit(top[1]-shoulder)
@@ -339,7 +340,7 @@ def thigh_ribbons(piece, xyz, patient, side_rail):
     return ribbons
 
 
-def unfold_stock(rings, pins):
+def unfold_stock(rings):
     # The source folds some rings in place while turning into a slot. A wide
     # edge then doubles back through the previous face. Span that turn from the
     # adjacent rings; keep the ends of the fixing and of the feed exactly seated.
@@ -356,8 +357,7 @@ def unfold_stock(rings, pins):
         if not len(bad):
             break
         i = bad[0]
-        candidates = [j for j in (i, i+1) if 0 < j < len(stock)-1 and
-                      all(np.linalg.norm(q[j].mean(0)-pin) > .00001 for pin in pins)]
+        candidates = [j for j in (i, i+1) if 0 < j < len(stock)-1]
 
         def cost(j):
             previous, current, following = q[j-1:j+2].mean(1)
@@ -426,8 +426,18 @@ def threaded_halves(ribbon, xyz):
         prefix = ribbon.rings[feed:, order, :][::-1] if right else ribbon.rings[:feed+1, order, :]
         # The long shin strap turns through two eyelets before continuing
         # along the sides. Keep the actual stock ring in each eyelet.
-        pins = ribbon.centre[[166, 233]] if len(ribbon.centre) == 400 else []
-        prefix = unfold_stock(prefix, pins)
+        if len(ribbon.centre) == 400:
+            # Keep the finished side rails, including their sewn ends and all
+            # four eyelets. Only the span from the sidewall to the shin refits.
+            with np.load(straps.ASSETS / "sked_sewn_rails.npz") as rails:
+                rail = rails["right" if right else "left"]
+            station = np.linalg.norm(prefix.mean(1)-rail[-1].mean(0), axis=1).argmin()
+            if np.linalg.norm(prefix[station].mean(0)-rail[-1].mean(0)) > .001:
+                raise ValueError("Shin strap missed the end of the sewn rail")
+            join = np.concatenate((rail[-1:], prefix[station+1:]))
+            prefix = np.concatenate((rail[:-1], unfold_stock(join)))
+        else:
+            prefix = unfold_stock(prefix)
         rings = list(prefix)
         inlet = bar_centre - radius * up
         start = prefix[-1].mean(0)
