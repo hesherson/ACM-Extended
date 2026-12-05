@@ -40,24 +40,41 @@ for "_i" from 0 to 16 do {
             _boots pushBack [_ankle,_forward];
         } forEach ["leftfoot","rightfoot"];
     };
-    private _roll = 0;
+    // The clip lies in the longitudinal plane of the litter while staged.
+    // As it enters the bowl, turn its plane across the actual hook swivel.
+    private _hardware = if (_held) then {_job#1} else {_hook};
+    private _crossHook = (vectorDirVisual _hardware) vectorCrossProduct (vectorUpVisual _hardware);
+    private _sign = [1,-1] select (_crossHook vectorDotProduct vectorDirVisual _litter < 0);
+    private _cross = _litter vectorWorldToModelVisual (_crossHook vectorMultiply _sign);
+    private _hookUp = _litter vectorWorldToModelVisual (vectorUpVisual _hardware);
+    private _forward = _cross;
+    private _up = _hookUp;
     private _at = if (_held) then {
         private _palm = _litter worldToModelVisual (ASLToAGL (([_job#0] call acme_sked_fnc_dragHand)#0));
-        _roll = linearConversion [.032,.26,_palm#2,100,0,true];
-        private _pinAtHand = _palm vectorDiff [-.055*sin _roll,-.034,-.055*cos _roll];
+        private _roll = linearConversion [.032,.26,_palm#2,100,0,true];
+
         private _now = [time,serverTime] select isMultiplayer;
         private _age = _now-(_litter getVariable ["acme_slingGripTime",_now]);
         private _rest = getArray (configFile >> "ACME_HoistPaths" >> "restPin");
+        private _turn = linearConversion [1.15,1.80,_age,0,1,true];
+        _turn = _turn*_turn*(3-2*_turn);
+        _forward = vectorNormalized ([0,1,0] vectorAdd ((_cross vectorDiff [0,1,0]) vectorMultiply _turn));
+        private _up0 = [sin _roll,0,cos _roll];
+        _up = vectorNormalized (_up0 vectorAdd ((_hookUp vectorDiff _up0) vectorMultiply _turn));
+        _up = vectorNormalized (_up vectorDiff (_forward vectorMultiply (_up vectorDotProduct _forward)));
+        private _pinAtHand = (_palm vectorAdd (_forward vectorMultiply .034)) vectorAdd (_up vectorMultiply .055);
         private _grasp = linearConversion [0,.14,_age,0,1,true];
         private _point = _rest vectorAdd ((_pinAtHand vectorDiff _rest) vectorMultiply _grasp);
         private _gate = _litter worldToModelVisual ((_job#1) modelToWorldVisual _pin);
         // Final wrist rotation seats the bearing while the glove is still on the spine.
         private _seat = linearConversion [1.68,1.94,_age,0,1,true];
-        if (_point distance _gate < .085) then {_point = _point vectorAdd ((_gate vectorDiff _point) vectorMultiply _seat)};
+        private _capture = linearConversion [.10,.05,_point distance _gate,0,1,true];
+        _point = _point vectorAdd ((_gate vectorDiff _point) vectorMultiply (_capture*_seat*_seat*(3-2*_seat)));
         _point
     } else {_litter worldToModelVisual (_hook modelToWorldVisual _pin)};
     private _contact = _litter modelToWorldVisualWorld _at;
-    private _moved = _pool isEqualTo [] || {_at distance _last >= .0015}
+    private _moved = _pool isEqualTo [] || {!_held && {attachedTo (_pool#0) != _hook}}
+        || {_at distance _last >= .0015}
         || {getPosWorldVisual _litter distance _oldPos >= .0015} || {vectorDirVisual _litter distance _oldDir >= .001};
     if (!_moved && {diag_tickTime > _activeUntil}) exitWith {};
     if (_moved) then {_args set [9,diag_tickTime+1.5]};
@@ -78,15 +95,22 @@ for "_i" from 0 to 16 do {
         };
     };
     private _crown = _pool#0;
-    _crown setVectorDirAndUp [vectorDirVisual _litter,_litter vectorModelToWorldVisual [sin _roll,0,cos _roll]];
-    _crown setPosWorld _contact;
+    if (_held) then {
+        _crown setVectorDirAndUp [_litter vectorModelToWorldVisual _forward,_litter vectorModelToWorldVisual _up];
+        _crown setPosWorld _contact;
+    } else {
+        if (attachedTo _crown != _hook) then {
+            _crown attachTo [_hook,_pin];
+            _crown setVectorDirAndUp [[_sign,0,0],[0,0,1]];
+        };
+    };
     private _covered = _litter getVariable ["acme_hoistCovered",false];
     private _curves = (_args#11)#([0,1] select _covered);
     private _surface = (_args#12)#([0,1] select _covered);
     {
         private _span = _pool#(_forEachIndex+1);
         private _socket = _sockets#_forEachIndex;
-        private _end = _at vectorAdd [(_socket#0)*cos _roll+(_socket#2)*sin _roll,_socket#1,(_socket#2)*cos _roll-(_socket#0)*sin _roll];
+        private _end = _litter worldToModelVisual (_crown modelToWorldVisual _socket);
         private _root = _x#0;
         if (_forEachIndex >= count _chains) then {_chains pushBack []};
         private _curve = [_x,_end,_u,_surface,_chains#_forEachIndex,_dt,_boots] call acme_sked_fnc_hoistSlack;

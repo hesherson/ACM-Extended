@@ -101,7 +101,10 @@ def test_hook_is_grasped_before_the_clip_and_the_boots_stay_planted():
         slot = np.ravel_multi_index(cell,SIZE)*len(GROUND)+3
         np.testing.assert_allclose(palm(slot,0,"lefthand"),palm(slot,1,"lefthand"))
         assert np.linalg.norm(palm(slot,0,"righthand")-palm(slot,1,"righthand"))>.15
-        for k in range(1,PHASES):
+        for k in range(1,8):
             assert np.linalg.norm(palm(slot,k,"righthand")-(seat+[.032,-.012,.166]))<.035
         assert np.linalg.norm(palm(slot,3,"lefthand")-[0,GROUND[3],.015])<.045
         assert np.linalg.norm(palm(slot,7,"lefthand")-seat)<.025
+        assert np.linalg.norm(palm(slot,8,"lefthand")-seat)>.05
+        assert np.linalg.norm(palm(slot,8,"righthand")-palm(slot,7,"righthand"))<.035
+        assert np.linalg.norm(palm(slot,9,"righthand")-palm(slot,7,"righthand"))>.15

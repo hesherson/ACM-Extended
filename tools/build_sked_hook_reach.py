@@ -11,14 +11,14 @@ START = (-.16, .33, .26)
 STEP = (.08, .076, .08)
 SIZE = (5, 6, 9)
 GROUND = (.35, .425, .50, .575, .65, .725)
-PHASES = 8
+PHASES = 10
 LEFT = rig.tree("leftshoulder")
 TORSO = ["pelvis","spine","spine1","spine2","spine3","neck","neck1"]
 MIRROR = np.diag([-1.,1.,1.,1.])
 
 
 @lru_cache(maxsize=8192)
-def arm_at(x,y,z,bend_height,brace=False):
+def arm_at(x,y,z,bend_height,closure,brace=False):
     target = np.array([x,y,z])
     basis, origin = pickup.pelvis_basis("Kneel")
     pose = {bone: np.eye(4) for bone, _ in rig.H}
@@ -36,11 +36,11 @@ def arm_at(x,y,z,bend_height,brace=False):
     goal = pickup.FLIP @ (target - basis @ pickup.MARKER_OFFSET)
     wrist = goal + [.024,0,.065]
     for _ in range(5):
-        rig.limb(pose,"leftarm","leftforearm","lefthand",wrist,np.array([.75,.16,-1.] if brace else [1.,.18,.12]))
+        rig.limb(pose,"leftarm","leftforearm","lefthand",wrist,np.array([.75,.16,-1.] if brace else [.68,.20,-.85]))
         hand = pose["lefthand"]
         palm = hand[:3,:3] @ pickup.PALM + hand[:3,3]
         wrist = rig.joint(pose,"lefthand") + goal-palm
-    pickup.close_drag_hand(pose,.85)
+    pickup.close_drag_hand(pose,closure)
     pose["pelvis"][:3,:3] = pickup.FLIP @ basis @ pickup.FLIP
     return [pose[name] for name in TORSO+LEFT]
 
@@ -52,11 +52,17 @@ def frame(gate, floor_y, phase):
     idle = np.array([-.095,.39,.51])
     seat = np.array(gate)
     left = [idle,idle,(idle+floor)*.5+[0,.025,.045],floor,
-            floor*.83+seat*.17, (floor+seat)*.5, floor*.15+seat*.85,seat][phase]
+            floor*.83+seat*.17, (floor+seat)*.5, seat+[0,-.020,.027], seat, seat+[-.055,-.06,.005], idle][phase]
     # The second glove encloses the upper hook body, leaving the bowl clear.
     right = np.array([x+.032,y-.012,z+.166]) if phase else np.array([.18,.38,.49])
-    l = arm_at(*np.round(left,4), round(left[2],4))
-    r = arm_at(*np.round(right*[-1,1,1],4), round(left[2],4),brace=True)
+    if phase == 9:
+        right = np.array([.18,.38,.49])
+    # Open the fingers during approach. Peel the left hand off the clip
+    # before the right lets go of the swivel.
+    left_curl = (.24,.24,.32,.70,.89,.89,.89,.89,.34,.22)[phase]
+    right_curl = (.22,.76,.80,.80,.80,.80,.80,.80,.66,.22)[phase]
+    l = arm_at(*np.round(left,4), round(left[2],4),left_curl)
+    r = arm_at(*np.round(right*[-1,1,1],4), round(left[2],4),right_curl,brace=True)
     return l + [MIRROR @ m @ MIRROR for m in r[len(TORSO):]]
 
 

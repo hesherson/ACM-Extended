@@ -5,9 +5,24 @@ import pytest
 from build_sked_folds import ROOT, components, lod, point_ids
 
 
-def test_two_continuous_one_inch_slings_through_four_eyes():
+def loaded_in_shell_frame():
+    from build_sked_hoist import PIN
     points, _, faces, _, _ = lod((ROOT/"sked_slings_bare.p3d").read_bytes(), 12)
-    xyz = np.array(points)[:,:3]
+    return np.asarray(points)[:,:3] + PIN, faces
+
+
+def test_crown_has_same_pivot_on_ground_and_under_load():
+    clip, *_ = lod((ROOT.parent/"acm_extended/models/iv_carabiner.p3d").read_bytes(), 12)
+    vertices = []
+    for model in ("sked_sling_eyes", "sked_slings_bare"):
+        points, *_ = lod((ROOT/(model+".p3d")).read_bytes(), 12)
+        vertices.append(np.asarray(points)[-len(clip):,:3])
+    np.testing.assert_allclose(*vertices, atol=1e-6)
+    assert -.01 < vertices[0][:,1].max() < .012
+
+
+def test_two_continuous_one_inch_slings_through_four_eyes():
+    xyz, faces = loaded_in_shell_frame()
     slings = [part for part in components(faces) if part[0][2].endswith(b"drag_nylon_co.paa")]
     assert len(slings) == 2
     shell, _, records, _, _ = lod((ROOT/"sked_wrapped.p3d").read_bytes(), 12)
@@ -30,8 +45,7 @@ def test_two_continuous_one_inch_slings_through_four_eyes():
 
 
 def test_four_distinct_stitched_eyes_share_the_550_cord_connector():
-    points,_,faces,_,_ = lod((ROOT/"sked_slings_bare.p3d").read_bytes(),12)
-    xyz = np.asarray(points)[:,:3]
+    xyz, faces = loaded_in_shell_frame()
     clip = ROOT.parent/"acm_extended/models/iv_carabiner.p3d"
     native,_,hardware,_,_ = lod(clip.read_bytes(),12)
     source=np.asarray(native)[:,:3]
@@ -99,8 +113,7 @@ def crossing_points(first,second):
 
 
 def test_hoist_eyes_overlap_flat_and_clear_the_clip_and_other_layers():
-    points, _, faces, _, _ = lod((ROOT/"sked_slings_bare.p3d").read_bytes(), 12)
-    xyz = np.asarray(points)[:, :3]
+    xyz, faces = loaded_in_shell_frame()
     groups = components(faces)
     crowns, eyes, stitch_panels, hardware = [], [], [], []
     for group in groups:
@@ -201,8 +214,7 @@ def test_staged_webbing_preserves_each_loaded_length_and_lies_beside_the_board()
 
 
 def test_loaded_standing_parts_remain_straight_until_the_bearing():
-    points,_,faces,_,_=lod((ROOT/"sked_slings_bare.p3d").read_bytes(),12)
-    xyz=np.asarray(points)[:,:3]
+    xyz, faces = loaded_in_shell_frame()
     for group in components(faces):
         if not group[0][2].endswith(b"drag_nylon_co.paa"):
             continue

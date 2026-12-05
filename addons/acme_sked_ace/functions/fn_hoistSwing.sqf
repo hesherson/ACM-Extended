@@ -1,8 +1,8 @@
 // A suspended, tensioned four-leg bridle is a rigid pyramid with its hinge
 // at the hook. Integrate its damped angular response in the moving hook frame.
-params ["_pivot","_hook","_pin","_heading","_height","_state"];
-if (_state isEqualTo []) exitWith {_state append [diag_tickTime,+_pin,[0,0,0],[0,0,0],[0,0,0],[0,0,1]]};
-_state params ["_last","_oldPin","_oldSpeed","_angle","_rate","_oldUp"];
+params ["_pivot","_pin","_heading","_height","_state"];
+if (_state isEqualTo []) exitWith {_state append [diag_tickTime,+_pin,[0,0,0],[0,0,0],[0,0,0]]};
+_state params ["_last","_oldPin","_oldSpeed","_angle","_rate"];
 private _dt = (diag_tickTime-_last) max .004 min .12;
 private _speed = (_pin vectorDiff _oldPin) vectorMultiply (1/_dt);
 private _smooth = 1-exp(-_dt/.11);
@@ -31,13 +31,13 @@ private _up = [-(_angle#0),-(_angle#1),sqrt (1-(_angle vectorDotProduct _angle))
 private _forward = vectorNormalized (_heading vectorDiff (_up vectorMultiply (_up vectorDotProduct _heading)));
 // The native attachment pins the bearing even between server frames. Express
 // the bridle orientation in swivel axes while the cable carries its mass.
-private _upLocal = _hook vectorWorldToModel _up;
-if (_upLocal distance _oldUp > .0003 || {vectorDir _pivot distance _forward > .0006}) then {
-    _pivot setVectorDirAndUp [_hook vectorWorldToModel _forward,_upLocal];
+private _bearing = attachedTo _pivot;
+private _upLocal = _bearing vectorWorldToModel _up;
+if (vectorUp _pivot distance _up > .0003 || {vectorDir _pivot distance _forward > .0006}) then {
+    _pivot setVectorDirAndUp [_bearing vectorWorldToModel _forward,_upLocal];
 };
 _state set [0,diag_tickTime];
 _state set [1,+_pin];
 _state set [2,_speed];
 _state set [3,_angle];
 _state set [4,_rate];
-_state set [5,_upLocal];

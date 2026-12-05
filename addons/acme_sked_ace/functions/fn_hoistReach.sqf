@@ -4,6 +4,7 @@ params ["_actor","_litter","_hook","_start"];
 if (isNull _actor || {isNull _litter} || {isNull _hook} || {!local _actor && {!hasInterface || {positionCameraToWorld [0,0,0] distance _litter > 100}}}) exitWith {};
 if ((_litter getVariable ["acme_slingReachAt",-10]) == _start) exitWith {};
 _litter setVariable ["acme_slingReachAt",_start];
+_actor setVariable ["acme_slingGesture",[_litter,_start]];
 private _cfg = configFile >> "CfgGesturesMale" >> "States" >> "ACME_HoistReach";
 private _paths = configFile >> "ACME_HoistPaths";
 private _rest = getArray (_paths >> "restPin");
@@ -16,15 +17,28 @@ if (local _actor && {stance _actor != "CROUCH"}) then {_actor playActionNow "Pla
 [{
     params ["_args","_id"];
     _args params ["_actor","_litter","_hook","_start","_ground","_grip","_pin","_origin","_spacing","_counts","_startDir","_angle","_floorDistances","_phases"];
+    private _motion = _args#19;
+    _motion params ["_previousCell","_baseKey","_releaseAt","_lastPhase","_lastKey"];
     private _now = [time,serverTime] select isMultiplayer;
     private _t = _now-_start;
     private _job = _litter getVariable ["acme_slingWork",[]];
-    if (isNull _actor || {isNull _litter} || {isNull _hook} || {!alive _actor} || {_t>8.5}
-        || {_t>.40 && {(_job param [2,-1]) != _start}}) exitWith {
-        if (!isNull _actor && {toLowerANSI gestureState _actor == "acme_hoistreach"}) then {
-            _actor switchGesture ["ACME_DragHandOpen",0,.08,false];
-        };
+    if (isNull _actor || {!alive _actor} || {(_actor getVariable ["acme_slingGesture",[]]) isNotEqualTo [_litter,_start]} || {_job isNotEqualTo [] && {(_job#2) != _start}}) exitWith {
         [_id] call CBA_fnc_removePerFrameHandler;
+    };
+    if (isNull _litter || {isNull _hook} || {_t>8.5} || {_t>.40 && {_job isEqualTo []}}) exitWith {
+        if (_baseKey < 0 || {toLowerANSI gestureState _actor != "acme_hoistreach"}) exitWith {
+            [_id] call CBA_fnc_removePerFrameHandler;
+        };
+        if (_releaseAt < 0) then {_releaseAt = _now; _motion set [2,_now]};
+        private _u = linearConversion [0,.55,_now-_releaseAt,0,1,true];
+        private _seat = (_litter getVariable ["acme_hoistVisual",""]) in ["linked","loaded"];
+        private _phase = if (_seat) then {7+2*_u} else {_lastPhase};
+        private _weight = 1 - _u*_u*(3-2*_u);
+        _actor switchGesture ["ACME_HoistReach",(_baseKey+_phase)/_lastKey,_weight,false];
+        if (_u >= 1) then {
+            _actor switchGesture ["ACME_DragGripRelease",0,0,false];
+            [_id] call CBA_fnc_removePerFrameHandler;
+        };
     };
     if (_t < .65) exitWith {
         if (local _actor && {abs _angle>.5}) then {
@@ -55,13 +69,23 @@ if (local _actor && {stance _actor != "CROUCH"}) then {_actor playActionNow "Pla
     _neutral = _neutral vectorAdd ([.220,-.231,.948] vectorMultiply (_relative vectorDotProduct _up));
     _neutral = _neutral vectorAdd (([.332,.931,.150] vectorCrossProduct [.220,-.231,.948]) vectorMultiply (_relative vectorDotProduct _right));
     private _p = _neutral vectorDiff _origin;
-    private _cell = [0,1,2] apply {(round ((_p#_x)/(_spacing#_x))) max 0 min ((_counts#_x)-1)};
+    // Keep the current pose while the hook sways around a grid boundary.
+    private _cell = [0,1,2] apply {
+        private _coord = (_p#_x)/(_spacing#_x);
+        if (_previousCell isNotEqualTo [] && {abs (_coord-(_previousCell#_x)) < .64}) then {_previousCell#_x}
+        else {(round _coord) max 0 min ((_counts#_x)-1)}
+    };
+    _motion set [0,_cell];
     private _distance = _actor distance2D (ASLToAGL _pickup);
     private _floor = (round ((_distance-(_floorDistances#0))/((_floorDistances#1)-(_floorDistances#0)))) max 0 min (count _floorDistances-1);
     private _column = ((_cell#0)*(_counts#1)+(_cell#1))*(_counts#2)+(_cell#2);
     private _key = (_column*count _floorDistances+_floor)*_phases+_phase;
     private _last = (_counts#0)*(_counts#1)*(_counts#2)*count _floorDistances*_phases-1;
-    _actor switchGesture ["ACME_HoistReach",_key/_last,1,false];
+    _motion set [1,_key-_phase];
+    _motion set [3,_phase];
+    _motion set [4,_last];
+    private _entry = linearConversion [.65,1.10,_t,0,1,true];
+    _actor switchGesture ["ACME_HoistReach",_key/_last,_entry*_entry*(3-2*_entry),false];
     if (!local _actor) exitWith {};
     // Only the animated hands follow the rope. If it moves away, let go.
     private _hookLocal = _actor worldToModelVisual (ASLToAGL _upper);
@@ -83,4 +107,4 @@ if (local _actor && {stance _actor != "CROUCH"}) then {_actor playActionNow "Pla
     };
 },0,[_actor,_litter,_hook,_start,_ground,_grip,getArray (_paths >> "hookPoint"),
      getArray (_cfg >> "origin"),getArray (_cfg >> "spacing"),getArray (_cfg >> "counts"),
-     _startDir,_angle,getArray (_cfg >> "floorDistances"),getNumber (_cfg >> "phases"),false,false,false,false,[]]] call CBA_fnc_addPerFrameHandler;
+     _startDir,_angle,getArray (_cfg >> "floorDistances"),getNumber (_cfg >> "phases"),false,false,false,false,[],[[],-1,-1,0,1]]] call CBA_fnc_addPerFrameHandler;

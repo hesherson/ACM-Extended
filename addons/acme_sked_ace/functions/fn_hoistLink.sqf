@@ -86,6 +86,23 @@ private _handler = [{
     private _support = [_base,(_base#2) max (_ground#2),_litter,_heli] call acme_sked_fnc_dragSupport;
     private _floor = (_support#0)+.012;
     private _pivot = _litter getVariable ["acme_hoistPivot",objNull];
+    private _bearing = attachedTo _hook;
+    private _offset = getArray (configFile >> "ACME_HoistPaths" >> "hookPoint");
+    if (isNull _bearing) then {_bearing = _hook} else {
+        // Hatchet mounts the hook at -sling_point on the cable helper.
+        _offset = (_bearing vectorWorldToModel (_hook vectorModelToWorld _offset)) vectorDiff (_hook selectionPosition "sling_point");
+    };
+    if (isNull _pivot) then {
+        // Give Arma time to interpolate both siblings before showing the taut rig.
+        _pivot = createSimpleObject ["acme_sked\sked_slings_bare.p3d",_pin];
+        _pivot hideObjectGlobal true;
+        _litter setVariable ["acme_hoistPivot",_pivot];
+    };
+    if (attachedTo _pivot != _bearing || {_offset distance (_args#10) > .001}) then {
+        _pivot attachTo [_bearing,_offset];
+        _pivot setVectorDirAndUp [_bearing vectorWorldToModel _dir,_bearing vectorWorldToModel [0,0,1]];
+        _args set [10,_offset];
+    };
     private _lowest = _base#2;
     if (_held) then {
         // An inclined nose or corner can touch down before the centre.
@@ -98,15 +115,12 @@ private _handler = [{
             _lean set [2,0];
             _lean = _lean vectorMultiply (1/(_apex#2-.14));
             if (vectorMagnitude _lean > .25) then {_lean = vectorNormalized _lean vectorMultiply .25};
-            _pivot = createVehicle ["Land_HelipadEmpty_F",ASLToATL _pin,[],0,"CAN_COLLIDE"];
-            _pivot attachTo [_hook,getArray (configFile >> "ACME_HoistPaths" >> "hookPoint")];
-            _litter setVariable ["acme_hoistPivot",_pivot];
-            _pivot setVectorDirAndUp [_hook vectorWorldToModel _dir,_hook vectorWorldToModel [0,0,1]];
+            _pivot hideObjectGlobal false;
             _litter attachTo [_pivot,_apex vectorMultiply -1];
             _litter setVectorDirAndUp [[0,1,0],[0,0,1]];
             [_litter,"loaded"] call acme_sked_fnc_hoistVisual;
             _swing resize 0;
-            _swing append [diag_tickTime,+_pin,velocity _hook,_lean,[0,0,0],[0,0,0]];
+            _swing append [diag_tickTime,+_pin,velocity _hook,_lean,[0,0,0]];
         };
         private _helper = _litter getVariable ["acme_hoistHelper",objNull];
         if (_args#8 != owner _helper) then {
@@ -114,12 +128,11 @@ private _handler = [{
             ["acme_sked_hoistMass",[_helper,_mass],_helper] call CBA_fnc_targetEvent;
             _args set [8,owner _helper];
         };
-        [_pivot,_hook,_pin,_dir,_apex#2,_swing] call acme_sked_fnc_hoistSwing;
+        [_pivot,_pin,_dir,_apex#2,_swing] call acme_sked_fnc_hoistSwing;
     } else {
         if (_held) then {
             detach _litter;
-            deleteVehicle _pivot;
-            _litter setVariable ["acme_hoistPivot",nil];
+            _pivot hideObjectGlobal true;
             private _helper = _litter getVariable ["acme_hoistHelper",objNull];
             ["acme_sked_hoistMass",[_helper,0],_helper] call CBA_fnc_targetEvent;
             _args set [8,-1];
@@ -131,5 +144,5 @@ private _handler = [{
             [_litter,"linked"] call acme_sked_fnc_hoistVisual;
         };
     };
-},0,[_litter,_hook,_heli,_apex,_yaw,_ground,[],_legs,-1,-1]] call CBA_fnc_addPerFrameHandler;
+},0,[_litter,_hook,_heli,_apex,_yaw,_ground,[],_legs,-1,-1,[0,0,0]]] call CBA_fnc_addPerFrameHandler;
 _litter setVariable ["acme_hoistPFH",_handler];
