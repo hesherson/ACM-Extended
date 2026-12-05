@@ -28,6 +28,18 @@ for "_i" from 0 to 16 do {
         _chains resize 0;
         if (isNull _litter) then {[_id] call CBA_fnc_removePerFrameHandler};
     };
+    if (_held) then {_args set [13,_job#0]};
+    private _rescuer = _args#13;
+    private _boots = [];
+    if (!isNull _rescuer && {_rescuer distance2D _litter < 2}) then {
+        private _forward = _litter vectorWorldToModelVisual (vectorDirVisual _rescuer);
+        _forward set [2,0];
+        _forward = vectorNormalized _forward;
+        {
+            private _ankle = _litter worldToModelVisual (_rescuer modelToWorldVisual (_rescuer selectionPosition [_x,"Memory"]));
+            _boots pushBack [_ankle,_forward];
+        } forEach ["leftfoot","rightfoot"];
+    };
     private _roll = 0;
     private _at = if (_held) then {
         private _palm = _litter worldToModelVisual (ASLToAGL (([_job#0] call acme_sked_fnc_dragHand)#0));
@@ -77,7 +89,7 @@ for "_i" from 0 to 16 do {
         private _end = _at vectorAdd [(_socket#0)*cos _roll+(_socket#2)*sin _roll,_socket#1,(_socket#2)*cos _roll-(_socket#0)*sin _roll];
         private _root = _x#0;
         if (_forEachIndex >= count _chains) then {_chains pushBack []};
-        private _curve = [_x,_end,_u,_surface,_chains#_forEachIndex,_dt] call acme_sked_fnc_hoistSlack;
+        private _curve = [_x,_end,_u,_surface,_chains#_forEachIndex,_dt,_boots] call acme_sked_fnc_hoistSlack;
         _span setVectorDirAndUp [vectorDirVisual _litter,vectorUpVisual _litter];
         _span setPosWorld (_litter modelToWorldVisualWorld _root);
         private _prev = [];
@@ -96,4 +108,4 @@ for "_i" from 0 to 16 do {
         };
     } forEach _curves;
 },.04,[_litter,_sockets,_pin,_channels,[],[0,0,0],[0,0,0],[0,0,0],[],0,0,
-    ["bare","covered"] apply {getArray (_cfg >> _x)},["bareSurface","coveredSurface"] apply {getArray (_cfg >> _x)}]] call CBA_fnc_addPerFrameHandler;
+    ["bare","covered"] apply {getArray (_cfg >> _x)},["bareSurface","coveredSurface"] apply {getArray (_cfg >> _x)},objNull]] call CBA_fnc_addPerFrameHandler;

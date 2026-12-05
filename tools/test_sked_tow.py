@@ -195,3 +195,24 @@ def test_idle_pickup_release_retake_and_late_join(tmp_path):
         if (!_removed || {_erased!=1}) then {_ok=false};
         if (_ok) then {diag_log "TOW_PASS"};
     """)
+
+
+def test_loose_sling_keeps_its_anchors_and_clears_a_planted_boot(tmp_path):
+    solver = (ADDON / "functions/fn_hoistSlack.sqf").read_text()
+    run_sqf(tmp_path, "private _solve = {" + solver + "};" + r"""
+        private _rest = [];
+        for "_j" from 0 to 16 do {_rest pushBack [.96,-.4+_j*.05,.01]};
+        private _end = [.96,.4,.085];
+        private _boot = [[1,0,.01],[0,1,0]];
+        private _state = [];
+        private _curve = [];
+        for "_frame" from 1 to 12 do {
+            _curve = [_rest,_end,0,[],_state,.03,[_boot]] call _solve;
+        };
+        private _ok = (_curve#0) distance (_rest#0) < .0001 && {(_curve#16) distance _end < .0001};
+        {
+            private _along = ((_x#1) max -.075) min .205;
+            if (_x distance2D [1,_along,0] < .108) then {_ok = false};
+        } forEach _curve;
+        if (_ok) then {diag_log "TOW_PASS"};
+    """)

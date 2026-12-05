@@ -1,6 +1,6 @@
 // Board-space Verlet chain. Segment lengths come from the same sewn sling as
 // the loaded mesh. The eyelet and the connector socket are pinned endpoints.
-params ["_rest","_end","_u","_surface","_state","_dt"];
+params ["_rest","_end","_u","_surface","_state","_dt",["_boots",[]]];
 private _root = _rest#0;
 private _n = count _rest-1;
 if (_state isEqualTo []) then {
@@ -51,6 +51,23 @@ for "_pass" from 0 to 7 do {
             _floor = .007 + (1-_fx)*((1-_fy)*(_s#_y0)+_fy*(_s#(_y0+1)))
                 + _fx*((1-_fy)*(_t#_y0)+_fy*(_t#(_y0+1)));
         };
+        // A moving fold can otherwise sweep underneath a planted boot. Project
+        // the centreline outside the heel-to-toe capsule, including the web edge.
+        {
+            _x params ["_ankle","_forward"];
+            if (abs ((_a#2)-(_ankle#2)) < .17 && {_a distance2D _ankle < .37}) then {
+                private _flat = _a vectorDiff _ankle;
+                _flat set [2,0];
+                private _along = ((_flat vectorDotProduct _forward) max -.075) min .205;
+                private _outside = _flat vectorDiff (_forward vectorMultiply _along);
+                private _gap = vectorMagnitude _outside;
+                if (_gap < .109) then {
+                    private _normal = if (_gap>.0001) then {_outside vectorMultiply (1/_gap)} else {_forward vectorCrossProduct [0,0,1]};
+                    _a = _a vectorAdd (_normal vectorMultiply (.109-_gap));
+                    _p set [_i,_a];
+                };
+            };
+        } forEach _boots;
         if ((_a#2)<_floor) then {
             _a set [2,_floor];
             if (_pass==7) then {_old set [_i,(_old#_i) vectorAdd ((_a vectorDiff (_old#_i)) vectorMultiply .6)]};
