@@ -35,7 +35,7 @@ private _litters = if (missionNamespace getVariable ["acme_sked_orientKeep", tru
             };
         };
         private _root = attachedTo _patient;
-        if (_root isEqualTo _litter) then {
+        if (_root isEqualTo _litter || {!isNull _root && {_root isEqualTo (_litter getVariable ["acme_hoistRoot",objNull])}}) then {
             _patient setVectorDirAndUp [_dir, _up];
         } else {
             if (!isNull _root && {(attachedTo _litter) isEqualTo _root}) then {

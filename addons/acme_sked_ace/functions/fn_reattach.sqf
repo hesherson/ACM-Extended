@@ -13,9 +13,15 @@ if (_off isEqualTo []) exitWith {};
 private _root = [_litter] call acme_sked_fnc_patientRoot;
 // (the pose guard sends the turn again every few seconds: that is not written to the log)
 if (!_quiet) then {["patient reattach", _litter, _patient, [attachedTo _patient, _root]] call acme_sked_fnc_traceTransport;};
-if (_root isEqualTo _litter) exitWith {
-    _patient attachTo [_litter, _off];
-    _patient setVectorDirAndUp [_dir, _up];
+private _hoistRoot = _litter getVariable ["acme_hoistRoot",objNull];
+private _bag = _litter getVariable ["acme_sked_bag",objNull];
+private _bagRoot = if (isNull _hoistRoot) then {_litter} else {_hoistRoot};
+if (!isNull _bag && {attachedTo _bag != _bagRoot}) then {
+    private _offset = _bag getVariable ["acme_sked_bagOffset",[]];
+    if (_offset isNotEqualTo []) then {[_bag,_litter,_offset,[0,0,1],[0,1,0]] call acme_sked_fnc_attachInLitterFrame};
+};
+if (_root isEqualTo _litter || {_root isEqualTo _hoistRoot}) exitWith {
+    [_patient,_litter,_off,_dir,_up] call acme_sked_fnc_attachInLitterFrame;
 };
 // A parked or distant litter can retain its pre-load visual transform. Compose the
 // server's installed station with the saved patient pose, entirely in vehicle axes.

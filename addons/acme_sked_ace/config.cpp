@@ -40,6 +40,8 @@ class CfgFunctions {
             class hoistNear {};
             class hoistVisual {};
             class hoistLink {};
+            class hoistFrame {};
+            class attachInLitterFrame {};
             class hoistDraw {};
             class hoistReach {};
             class hoistHandle {};

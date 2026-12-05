@@ -51,8 +51,9 @@ private _dir = [0, 0, 1];
 private _up = [0, 1, 0];
 private _side = _dir vectorCrossProduct _up;
 private _turned = ((_side vectorMultiply (_mid select 0)) vectorAdd (_dir vectorMultiply (_mid select 1))) vectorAdd (_up vectorMultiply (_mid select 2));
-_bag attachTo [_litter, (_place vectorAdd [0, 0, _depth]) vectorDiff _turned];
-_bag setVectorDirAndUp [_dir, _up];
+private _offset = (_place vectorAdd [0, 0, _depth]) vectorDiff _turned;
+_bag setVariable ["acme_sked_bagOffset",_offset,true];
+[_bag,_litter,_offset,_dir,_up] call acme_sked_fnc_attachInLitterFrame;
 // (again a frame later: on an object attached in the same frame the first call does not always take)
 [{
     params ["_bag", "_dir", "_up"];

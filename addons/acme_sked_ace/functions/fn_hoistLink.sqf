@@ -17,6 +17,7 @@ if (!isNull _previous && {(_previous getVariable ["vtx_attachedUnit",objNull]) i
 _litter setVariable ["acme_hoistHook",_hook,true];
 if (isNull _hook) exitWith {
     if (!isNull attachedTo _litter) then {detach _litter};
+    [_litter,objNull] call acme_sked_fnc_hoistFrame;
     deleteVehicle _pivot;
     _litter setVariable ["acme_hoistPivot",nil];
     [_litter,"staged"] call acme_sked_fnc_hoistVisual;
@@ -120,6 +121,7 @@ private _handler = [{
             _pivot hideObjectGlobal false;
             _litter attachTo [_pivot,_apex vectorMultiply -1];
             _litter setVectorDirAndUp [[0,1,0],[0,0,1]];
+            [_litter,_pivot] call acme_sked_fnc_hoistFrame;
             [_litter,"loaded"] call acme_sked_fnc_hoistVisual;
             _swing resize 0;
             _swing append [time,+_pin,velocity _bearing,_lean,[0,0,0],[0,0,0]];
@@ -143,6 +145,7 @@ private _handler = [{
             _litter setVectorUp (_support#1);
             _litter setPosWorld _base;
             _args set [5,_base];
+            [_litter,objNull] call acme_sked_fnc_hoistFrame;
             [_litter,"linked"] call acme_sked_fnc_hoistVisual;
         };
     };
