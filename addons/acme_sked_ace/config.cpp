@@ -44,6 +44,7 @@ class CfgFunctions {
             class attachInLitterFrame {};
             class hoistDraw {};
             class hoistReach {};
+            class seatCarabiner {};
             class hoistHandle {};
             class hoistSwing {};
             class hoistSlack {};

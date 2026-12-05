@@ -116,8 +116,26 @@ if (local _actor && {stance _actor != "CROUCH"}) then {_actor playActionNow "Pla
     if (!_held && {_phase >= 2.98} && {_rightGap < .085} && {_hand distance _pickup < .065} && {!(_args#14)}) then {
         _args set [14,true]; [_actor,"slingGrip",_litter,_hook] call acme_sked_fnc_request;
     };
-    if (_held && {_phase >= 6.98} && {_rightGap < .085} && {_hand distance _goal < .054} && {!(_args#15)}) then {
-        _args set [15,true]; [_actor,"slingLatch",_litter,_hook] call acme_sked_fnc_request;
+    if (_held && {_phase >= 6.95} && {!(_args#15)} && {!(_args#17)}) then {
+        // The right hand has already braced the swivel. Test the metal bearing
+        // against the bowl using the same final grip and wrist motion as the mesh.
+        private _age = _now-(_litter getVariable ["acme_slingGripTime",_now]);
+        private _up = vectorUpVisual _hook;
+        private _along = vectorNormalized ((vectorDirVisual _hook) vectorCrossProduct _up);
+        if (_along vectorDotProduct (vectorDirVisual _litter) < 0) then {_along = _along vectorMultiply -1};
+        private _bearing = (_hand vectorAdd (_along vectorMultiply .034)) vectorAdd (_up vectorMultiply .055);
+        private _seated = [_bearing,_gate,_age] call acme_sked_fnc_seatCarabiner;
+        if (_rightGap <= .125 && {_seated distance _gate <= .004}) then {
+            _args set [15,true];
+            [_actor,"slingLatch",_litter,_hook] call acme_sked_fnc_request;
+        } else {
+            // A hook outside the finished pose needs repositioning. Release the
+            // reservation promptly so the rescuer can lower it and try again.
+            if (_age > 2.1) then {
+                _args set [17,true];
+                [_actor,"slingAbort",_litter,_hook] call acme_sked_fnc_request;
+            };
+        };
     };
 },0,[_actor,_litter,_hook,_start,_ground,_grip,getArray (_paths >> "hookPoint"),
      getArray (_cfg >> "origin"),getArray (_cfg >> "spacing"),getArray (_cfg >> "counts"),

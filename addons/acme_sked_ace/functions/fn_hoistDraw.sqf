@@ -67,10 +67,7 @@ for "_i" from 0 to 16 do {
         private _point = _rest vectorAdd ((_pinAtHand vectorDiff _rest) vectorMultiply _grasp);
         private _gate = _litter worldToModelVisual ((_job#1) modelToWorldVisual _pin);
         // Final wrist rotation seats the bearing while the glove is still on the spine.
-        private _seat = linearConversion [.90,1.23,_age,0,1,true];
-        private _capture = linearConversion [.10,.05,_point distance _gate,0,1,true];
-        _point = _point vectorAdd ((_gate vectorDiff _point) vectorMultiply (_capture*_seat*_seat*(3-2*_seat)));
-        _point
+        [_point,_gate,_age] call acme_sked_fnc_seatCarabiner
     } else {_litter worldToModelVisual (_hook modelToWorldVisual _pin)};
     private _contact = _litter modelToWorldVisualWorld _at;
     private _moved = _pool isEqualTo [] || {!_held && {attachedTo (_pool#0) != _hook}}
