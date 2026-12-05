@@ -13881,8 +13881,8 @@ class Mission {
                                         class Item12 {
                                             dataType = "Object";
                                             class PositionInfo {
-                                                position[] = {1461.8298, 5.0, 3598.15};
-                                                angles[] = {0, 0, 0};
+                                                position[] = {1461.8298, 5.0, 3597.8076};
+                                                angles[] = {0, 0.60759295, 0};
                                             };
                                             side = "Empty";
                                             flags = 4;
@@ -13896,8 +13896,8 @@ class Mission {
                                         class Item13 {
                                             dataType = "Object";
                                             class PositionInfo {
-                                                position[] = {1459.1614, 5.0, 3598.15};
-                                                angles[] = {0, 0, 0};
+                                                position[] = {1459.1614, 5.0, 3597.7874};
+                                                angles[] = {0, 0.60755505, 0};
                                             };
                                             side = "Empty";
                                             flags = 4;
@@ -13911,8 +13911,8 @@ class Mission {
                                         class Item14 {
                                             dataType = "Object";
                                             class PositionInfo {
-                                                position[] = {1456.1024, 5.0, 3598.15};
-                                                angles[] = {0, 0, 0};
+                                                position[] = {1456.1024, 5.0, 3597.79};
+                                                angles[] = {0, 0.60754785, 0};
                                             };
                                             side = "Empty";
                                             flags = 4;
@@ -13926,8 +13926,8 @@ class Mission {
                                         class Item15 {
                                             dataType = "Object";
                                             class PositionInfo {
-                                                position[] = {1456.3938, 5.0, 3601.85};
-                                                angles[] = {0, 3.1415927, 0};
+                                                position[] = {1456.3938, 5.0, 3602.0012};
+                                                angles[] = {0, 2.33464985, 0};
                                             };
                                             side = "Empty";
                                             flags = 4;
@@ -13941,8 +13941,8 @@ class Mission {
                                         class Item16 {
                                             dataType = "Object";
                                             class PositionInfo {
-                                                position[] = {1459.3671, 5.0, 3601.85};
-                                                angles[] = {0, 3.1415927, 0};
+                                                position[] = {1459.3671, 5.0, 3602.0593};
+                                                angles[] = {0, 2.66858080, 0};
                                             };
                                             side = "Empty";
                                             flags = 4;
@@ -13956,8 +13956,8 @@ class Mission {
                                         class Item17 {
                                             dataType = "Object";
                                             class PositionInfo {
-                                                position[] = {1461.725, 5.0, 3601.85};
-                                                angles[] = {0, 3.1415927, 0};
+                                                position[] = {1461.725, 5.0, 3602.1548};
+                                                angles[] = {0, 2.57397035, 0};
                                             };
                                             side = "Empty";
                                             flags = 4;
