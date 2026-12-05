@@ -36,7 +36,6 @@ if (typeOf _target == "ACME_WheelCase") exitWith {
 switch (_action) do {
     case "cartDock": {
         private _litter = [_actor] call acme_sked_fnc_carrierHeld;
-        private _reverse = (vectorDir _litter vectorDotProduct vectorDir _target)<0;
         if (_litter isEqualTo (_actor getVariable ["acme_frontObject",objNull])) then {[_actor,_litter,true] call acme_sked_fnc_frontRelease};
         private _lead = _litter getVariable ["acme_drag_by",objNull];
         if (!isNull _lead) then {[_lead] call acme_sked_fnc_dragSrvEnd};
@@ -44,7 +43,7 @@ switch (_action) do {
             [_litter] call acme_sked_fnc_srvSetDown;
             {if (!isNull _x) then {[_x] call acme_sked_fnc_srvLetGo}} forEach +(_litter getVariable ["acme_sked_bearers",[]]);
         };
-        [_target,_litter,_reverse] call acme_sked_fnc_carrierMount;
+        [_target,_litter] call acme_sked_fnc_carrierMount;
         private _patient = _litter getVariable ["acme_sked_patient",objNull];
         if (!isNull _patient) then {[_patient,"reattach",[_patient,_litter]] call acme_sked_fnc_sendLocal};
     };

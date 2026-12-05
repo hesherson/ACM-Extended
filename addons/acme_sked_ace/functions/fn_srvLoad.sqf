@@ -75,9 +75,7 @@ if (!_cot) then {
     _litter setVectorUp _up;
 };
 if (!isNull _cart) then {
-    _litter attachTo [_cart,[0,0,-.1226],"rail_seat"];
-    _litter setDir (_dir - getDir _cart);
-    _cart setVariable ["acme_cartLitter",_litter,true];
+    [_cart,_litter] call acme_sked_fnc_carrierMount;
 };
 _litter setVariable ["acme_sked_patient", _patient, true];
 _litter setVariable ["acme_sked_bearers", [objNull, objNull, objNull, objNull], true];
