@@ -16,7 +16,7 @@ if (_action == "hookSlings") exitWith {
     _litter setVariable ["acme_slingWork",_job,true];
     _actor setVariable ["acme_slingWorkLitter",_litter];
     _hook setVariable ["acme_slingReserved",_litter,true];
-    ["acme_sked_slingReach",[_actor,_litter,_hook,_job#2]] call CBA_fnc_globalEvent;
+    ["acme_sked_slingReach",[_actor,_litter,_hook,_job#2,stance _actor == "STAND"]] call CBA_fnc_globalEvent;
     [{
         params ["_args","_id"];
         _args params ["_litter","_job"];

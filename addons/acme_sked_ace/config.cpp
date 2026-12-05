@@ -289,7 +289,10 @@ class CfgGesturesMale {
             "LeftHandThumb1",1,"LeftHandThumb2",1,"LeftHandThumb3",1,"LeftHandIndex1",1,"LeftHandIndex2",1,"LeftHandIndex3",1,
             "LeftHandMiddle1",1,"LeftHandMiddle2",1,"LeftHandMiddle3",1,"LeftHandRing1",1,"LeftHandRing2",1,
             "LeftHandRing3",1,"LeftHandPinky1",1,"LeftHandPinky2",1,"LeftHandPinky3",1};
-        ACME_HoistHands[] = {"Spine",1,"Spine1",1,"Spine2",1,"Spine3",1,"Neck",1,"Neck1",1,"Head",1,
+        ACME_HoistHands[] = {"Pelvis",1,
+            "LeftUpLeg",1,"LeftUpLegRoll",1,"LeftLeg",1,"LeftLegRoll",1,"LeftFoot",1,"LeftToeBase",1,
+            "RightUpLeg",1,"RightUpLegRoll",1,"RightLeg",1,"RightLegRoll",1,"RightFoot",1,"RightToeBase",1,
+            "Spine",1,"Spine1",1,"Spine2",1,"Spine3",1,"Neck",1,"Neck1",1,"Head",1,
             "LeftShoulder",1,"LeftArm",1,"LeftArmRoll",1,"LeftForeArm",1,"LeftForeArmRoll",1,"LeftHand",1,
             "LeftHandThumb1",1,"LeftHandThumb2",1,"LeftHandThumb3",1,"LeftHandIndex1",1,"LeftHandIndex2",1,"LeftHandIndex3",1,
             "LeftHandMiddle1",1,"LeftHandMiddle2",1,"LeftHandMiddle3",1,"LeftHandRing1",1,"LeftHandRing2",1,
@@ -366,6 +369,9 @@ class CfgGesturesMale {
             looped = 0;
             canPullTrigger = 0;
             #include "HoistReach.hpp"
+        };
+        class ACME_HoistReachStand: ACME_HoistReach {
+            file = "\acme_sked_ace\anim\sked_hoist_reach_stand.rtm";
         };
         class ACME_TowPickupStand: ACME_CollarGrip {
             file = "\acme_sked_ace\anim\sked_pickup_standing.rtm";

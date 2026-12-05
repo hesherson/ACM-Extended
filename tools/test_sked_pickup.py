@@ -77,16 +77,18 @@ def test_all_reaches_hand_off_the_entire_arm_in_the_towing_grip(bank,hold):
         np.testing.assert_allclose(held,expected,atol=.00001)
 
 
-def test_hook_is_grasped_before_the_clip_and_the_boots_stay_planted():
+@pytest.mark.parametrize("standing", [False, True])
+def test_hook_is_grasped_before_the_clip_and_the_boots_stay_planted(standing):
     import struct
     from build_sked_hook_reach import SIZE, START, STEP, GROUND, PHASES
 
-    with (OUTPUT/"sked_hoist_reach.rtm").open("rb") as bank:
+    filename = "sked_hoist_reach_stand.rtm" if standing else "sked_hoist_reach.rtm"
+    with (OUTPUT/filename).open("rb") as bank:
         bank.seek(20)
         count, bones = struct.unpack("<II",bank.read(8))
         names = [bank.read(32).rstrip(b"\0").decode() for _ in range(bones)]
         assert count == np.prod(SIZE)*len(GROUND)*PHASES
-        assert not any("foot" in n or "leg" in n for n in names)
+        assert {"pelvis","rightfoot","leftfoot"}.issubset(names)
         start = bank.tell()
 
         def transform(slot, phase, bone):
@@ -98,11 +100,18 @@ def test_hook_is_grasped_before_the_clip_and_the_boots_stay_planted():
         def palm(slot, phase, bone):
             rotation, offset = transform(slot, phase, bone)
             xyz = rotation @ (PALM*([-1,1,1] if bone=="righthand" else [1,1,1])) + offset
-            return FLIP @ xyz + pelvis_basis("Kneel")[0] @ MARKER_OFFSET
+            return FLIP @ xyz + MARKER_OFFSET
 
         cell = (2,3,3)
         seat = np.array(START)+np.array(STEP)*cell
         slot = np.ravel_multi_index(cell,SIZE)*len(GROUND)+3
+        for bone in ("rightfoot", "leftfoot"):
+            transforms = [transform(slot, k, bone) for k in range(PHASES)]
+            ankles = [r @ PIV[bone] + t for r,t in transforms]
+            np.testing.assert_allclose(ankles, np.broadcast_to(ankles[0], (PHASES,3)), atol=.001)
+        hip_before = transform(slot,0,"pelvis")[0]
+        hip_reach = transform(slot,3,"pelvis")[0]
+        assert np.linalg.norm(hip_reach-hip_before) > .2
         # The gaze shifts while the pickup glove is still resting by the knee.
         head0 = transform(slot,0,"head")[0]
         head1 = transform(slot,1,"head")[0]
