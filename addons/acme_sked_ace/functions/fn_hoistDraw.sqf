@@ -56,18 +56,18 @@ for "_i" from 0 to 16 do {
         private _now = [time,serverTime] select isMultiplayer;
         private _age = _now-(_litter getVariable ["acme_slingGripTime",_now]);
         private _rest = getArray (configFile >> "ACME_HoistPaths" >> "restPin");
-        private _turn = linearConversion [.91,1.48,_age,0,1,true];
+        private _turn = linearConversion [.44,.91,_age,0,1,true];
         _turn = _turn*_turn*(3-2*_turn);
         _forward = vectorNormalized ([0,1,0] vectorAdd ((_cross vectorDiff [0,1,0]) vectorMultiply _turn));
         private _up0 = [sin _roll,0,cos _roll];
         _up = vectorNormalized (_up0 vectorAdd ((_hookUp vectorDiff _up0) vectorMultiply _turn));
         _up = vectorNormalized (_up vectorDiff (_forward vectorMultiply (_up vectorDotProduct _forward)));
         private _pinAtHand = (_palm vectorAdd (_forward vectorMultiply .034)) vectorAdd (_up vectorMultiply .055);
-        private _grasp = linearConversion [0,.085,_age,0,1,true];
+        private _grasp = linearConversion [0,.06,_age,0,1,true];
         private _point = _rest vectorAdd ((_pinAtHand vectorDiff _rest) vectorMultiply _grasp);
         private _gate = _litter worldToModelVisual ((_job#1) modelToWorldVisual _pin);
         // Final wrist rotation seats the bearing while the glove is still on the spine.
-        private _seat = linearConversion [1.40,1.65,_age,0,1,true];
+        private _seat = linearConversion [.90,1.23,_age,0,1,true];
         private _capture = linearConversion [.10,.05,_point distance _gate,0,1,true];
         _point = _point vectorAdd ((_gate vectorDiff _point) vectorMultiply (_capture*_seat*_seat*(3-2*_seat)));
         _point

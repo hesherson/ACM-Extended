@@ -40,7 +40,8 @@ if (local _actor && {stance _actor != "CROUCH"}) then {_actor playActionNow "Pla
             [_id] call CBA_fnc_removePerFrameHandler;
         };
     };
-    private _turnTime = .44 + .32*(abs _angle/180);
+    // An aligned, kneeling medic can reach immediately. Allow time for a larger turn.
+    private _turnTime = .055 + .68*(abs _angle/180);
     if (_t < _turnTime) exitWith {
         if (local _actor && {abs _angle>.5}) then {
             private _turn = linearConversion [0,_turnTime,_t,0,1,true];
@@ -57,16 +58,18 @@ if (local _actor && {stance _actor != "CROUCH"}) then {_actor playActionNow "Pla
     private _braceAt = _litter getVariable ["acme_slingBraceTime",-1];
     private _held = (_litter getVariable ["acme_hoistVisual",""]) == "held";
     private _reachTime = _t-_turnTime;
-    private _u = linearConversion [0,.58,_reachTime,0,1,true];
+    private _u = linearConversion [0,.41,_reachTime,0,1,true];
     private _first = 0;
     private _span = 1;
     if (_braceAt >= 0) then {
-        _u = linearConversion [0,.80,_now-_braceAt,0,1,true];
+        _u = linearConversion [0,.50,_now-_braceAt,0,1,true];
         _first = 1;
         _span = 2;
     };
     if (_held) then {
-        _u = linearConversion [.045,1.74,_now-(_litter getVariable ["acme_slingGripTime",_now]),0,1,true];
+        _u = linearConversion [0,1.51,_now-(_litter getVariable ["acme_slingGripTime",_now]),0,1,true];
+        // Accelerate the scoop off the floor and leave time for the precise gate entry.
+        _u = _u*(2-_u);
         _first = 3;
         _span = 4;
     };
@@ -95,7 +98,7 @@ if (local _actor && {stance _actor != "CROUCH"}) then {_actor playActionNow "Pla
     _motion set [1,_key-_phase];
     _motion set [3,_phase];
     _motion set [4,_last];
-    private _entry = linearConversion [0,.38,_reachTime,0,1,true];
+    private _entry = linearConversion [0,.29,_reachTime,0,1,true];
     _actor switchGesture ["ACME_HoistReach",_key/_last,_entry*_entry*(3-2*_entry),false];
     if (!local _actor) exitWith {};
     // Only the animated hands follow the rope. If it moves away, let go.
