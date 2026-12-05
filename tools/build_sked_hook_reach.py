@@ -18,20 +18,25 @@ MIRROR = np.diag([-1.,1.,1.,1.])
 
 
 @lru_cache(maxsize=8192)
-def arm_at(x,y,z,bend_height):
+def arm_at(x,y,z,bend_height,brace=False):
     target = np.array([x,y,z])
     basis, origin = pickup.pelvis_basis("Kneel")
     pose = {bone: np.eye(4) for bone, _ in rig.H}
     for m in pose.values():
         m[:3, 3] = pickup.FLIP @ origin
     pitch = 68 - 13 * pickup.smooth((bend_height-.015)/.67)
+    # Lean away from the cable so the helmet clears the hook. The
+    # bracing arm is solved in the mirrored frame with the same torso pose.
+    lean = math.radians(18 if brace else -18)
+    rig.swing(pose,"spine",rig.joint(pose,"spine"),rig.spin([0,1,0],lean))
     rig.swing(pose, "spine", rig.joint(pose,"spine"), rig.spin([1,0,0], math.radians(pitch)))
+    rig.swing(pose,"neck",rig.joint(pose,"neck"),rig.spin([0,1,0],lean))
     rig.swing(pose, "neck", rig.joint(pose,"neck"), rig.spin([1,0,0], math.radians(-.20*pitch)))
     rig.swing(pose, "leftshoulder", rig.joint(pose,"leftshoulder"), rig.spin([0,1,0], math.radians(.10*pitch)))
     goal = pickup.FLIP @ (target - basis @ pickup.MARKER_OFFSET)
     wrist = goal + [.024,0,.065]
     for _ in range(5):
-        rig.limb(pose,"leftarm","leftforearm","lefthand",wrist,np.array([1.,.18,.12]))
+        rig.limb(pose,"leftarm","leftforearm","lefthand",wrist,np.array([.75,.16,-1.] if brace else [1.,.18,.12]))
         hand = pose["lefthand"]
         palm = hand[:3,:3] @ pickup.PALM + hand[:3,3]
         wrist = rig.joint(pose,"lefthand") + goal-palm
@@ -51,7 +56,7 @@ def frame(gate, floor_y, phase):
     # The second glove encloses the upper hook body, leaving the bowl clear.
     right = np.array([x+.032,y-.012,z+.166]) if phase else np.array([.18,.38,.49])
     l = arm_at(*np.round(left,4), round(left[2],4))
-    r = arm_at(*np.round(right*[-1,1,1],4), round(left[2],4))
+    r = arm_at(*np.round(right*[-1,1,1],4), round(left[2],4),brace=True)
     return l + [MIRROR @ m @ MIRROR for m in r[len(TORSO):]]
 
 

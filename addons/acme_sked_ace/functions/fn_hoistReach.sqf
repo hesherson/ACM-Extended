@@ -64,8 +64,12 @@ if (local _actor && {stance _actor != "CROUCH"}) then {_actor playActionNow "Pla
     _actor switchGesture ["ACME_HoistReach",_key/_last,1,false];
     if (!local _actor) exitWith {};
     // Only the animated hands follow the rope. If it moves away, let go.
-    if (_rightGap <= .14) then {_args set [18,_now]};
-    if (_braceAt >= 0 && {_rightGap > .24 || {_rightGap > .14 && {_now-(_args#18) > .16}}}) exitWith {
+    private _hookLocal = _actor worldToModelVisual (ASLToAGL _upper);
+    if (_rightGap <= .085) then {_args set [18,_hookLocal]};
+    // A pose transition can briefly displace the rendered glove while the
+    // hook is still. Break away when the hook itself leaves the last grip.
+    if (_braceAt >= 0 && {_rightGap > .14} && {(_args#18) isNotEqualTo []}
+        && {_hookLocal distance (_args#18) > .15}) exitWith {
         if !(_args#17) then {_args set [17,true]; [_actor,"slingAbort",_litter,_hook] call acme_sked_fnc_request};
     };
     if (_braceAt < 0 && {_phase >= .99} && {_rightGap < .075} && {!(_args#16)}) then {
@@ -79,4 +83,4 @@ if (local _actor && {stance _actor != "CROUCH"}) then {_actor playActionNow "Pla
     };
 },0,[_actor,_litter,_hook,_start,_ground,_grip,getArray (_paths >> "hookPoint"),
      getArray (_cfg >> "origin"),getArray (_cfg >> "spacing"),getArray (_cfg >> "counts"),
-     _startDir,_angle,getArray (_cfg >> "floorDistances"),getNumber (_cfg >> "phases"),false,false,false,false,_start]] call CBA_fnc_addPerFrameHandler;
+     _startDir,_angle,getArray (_cfg >> "floorDistances"),getNumber (_cfg >> "phases"),false,false,false,false,[]]] call CBA_fnc_addPerFrameHandler;
