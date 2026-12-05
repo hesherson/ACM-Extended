@@ -112,6 +112,29 @@ def crossing_points(first,second):
         yield first[hit,j]+edge[hit]*along[hit,None]
 
 
+def assert_disjoint(a, b, same_eye=False):
+    low, high = b.min(1), b.max(1)
+    for start in range(0, len(a), 64):
+        batch = a[start:start+64]
+        i, j = np.where(((batch.min(1)[:, None] <= high) &
+                         (batch.max(1)[:, None] >= low)).all(2))
+        if same_eye:
+            # Adjacent rings intentionally share vertices and edges.
+            keep = abs((start+i)//8 - j//8) > 1
+            i, j = i[keep], j[keep]
+        for first, second in ((batch[i], b[j]), (b[j], batch[i])):
+            assert all(len(hit) == 0 for hit in crossing_points(first, second))
+
+@pytest.mark.parametrize("fit", ["bare", "hpmk"])
+def test_loaded_slings_clear_the_occupied_chest_restraints(fit):
+    xyz, faces = loaded_in_shell_frame()
+    sling = triangle_vertices(xyz, [g for g in components(faces) if g[0][2].endswith(b"drag_nylon_co.paa")])
+    for name in (f"sked_strap_chest_{fit}", "sked_waist_" + ("bare" if fit == "bare" else "covered")):
+        points, _, records, _, _ = lod((ROOT / (name + ".p3d")).read_bytes(), 12)
+        restraint = triangle_vertices(np.asarray(points)[:, :3], [records])
+        assert_disjoint(sling, restraint)
+
+
 def test_hoist_eyes_overlap_flat_and_clear_the_clip_and_other_layers():
     xyz, faces = loaded_in_shell_frame()
     groups = components(faces)
@@ -140,27 +163,14 @@ def test_hoist_eyes_overlap_flat_and_clear_the_clip_and_other_layers():
     for inner, outer in zip(highest, highest[1:]):
         assert .0006 < outer[:, 1].min() - inner[:, 1].max() < .0013
 
-    def check(a, b, same_eye=False):
-        low, high = b.min(1), b.max(1)
-        for start in range(0, len(a), 64):
-            batch = a[start:start+64]
-            i, j = np.where(((batch.min(1)[:, None] <= high) &
-                             (batch.max(1)[:, None] >= low)).all(2))
-            if same_eye:
-                # Adjacent rings intentionally share vertices and edges.
-                keep = abs((start+i)//8 - j//8) > 1
-                i, j = i[keep], j[keep]
-            for first, second in ((batch[i], b[j]), (b[j], batch[i])):
-                assert all(len(hit) == 0 for hit in crossing_points(first, second))
-
     clip = np.concatenate(hardware)
     for i, eye in enumerate(eyes):
-        check(eye, clip)
-        check(eye, eye, same_eye=True)
+        assert_disjoint(eye, clip)
+        assert_disjoint(eye, eye, same_eye=True)
         for other in eyes[:i]:
-            check(eye, other)
+            assert_disjoint(eye, other)
         for stitch in stitch_panels:
-            check(stitch, eye)
+            assert_disjoint(stitch, eye)
 
 
 @pytest.mark.parametrize("model", ["open", "wrapped"])

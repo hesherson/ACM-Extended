@@ -51,6 +51,60 @@ def patient_surface(*, separate_thighs=False):
     return grid
 
 
+class ArmSurface:
+    """Visible skin of the secured character, measured from both sides in Arma.
+
+    Each cell records the last 2 mm slice that still exposed the character.
+    Coordinates are relative to the SKED. Rows run headward, columns upward.
+    """
+    def __init__(self):
+        profile = json.loads((straps.ASSETS / "sked_arm_profile.json").read_text())
+        self.skin = np.array(profile["outer_mm"]) / 1000
+        self.step = profile["slice_step"]
+        self.z0, self.dz = profile["first_station"], profile["station_step"]
+        self.y0, self.dy = profile["first_height"], profile["height_step"]
+
+    def outside(self, side, y, z):
+        j = int(round((z - self.z0) / self.dz))
+        i = int(round((y - self.y0) / self.dy))
+        rows = self.skin[int(side > 0)]
+        if 0 <= j < len(rows) and 0 <= i < rows.shape[1]:
+            return rows[j, i] + self.step
+        return 0.
+
+    def at(self, x, z):
+        if abs(x) < .20:
+            return None
+        j = int(round((z - self.z0) / self.dz))
+        rows = self.skin[int(x > 0)]
+        if not 0 <= j < len(rows):
+            return None
+        hits = np.flatnonzero(rows[j] + self.step >= abs(x))
+        return self.y0 + (hits[-1] + .5) * self.dy if len(hits) else None
+
+    def fit_outer_run(self, rings):
+        # A top-down fit cannot see the outer edge of an elbow on a nearly
+        # vertical length of web. Sample both faces across the entire ribbon.
+        centres = rings.mean(1)
+        side = np.sign(centres[0, 0])
+        if side == 0 or abs(centres[0, 0]) < .20:
+            return
+        shift = np.zeros(len(rings))
+        for i, (centre, ring) in enumerate(zip(centres, rings)):
+            if side * centre[0] < .20:
+                continue
+            for a,b in ((ring[0],ring[1]), (ring[3],ring[2])):
+                for x,y,z in np.linspace(a,b,7):
+                    shift[i] = max(shift[i], self.outside(side,y,z) + .003 - side*x)
+        # Bridge local hollows, keeping the sewn end seated at the shell.
+        arc = lengths(centres)
+        required = shift.copy()
+        for i in np.flatnonzero(required):
+            spread = np.maximum(0., 1. - abs(arc - arc[i])/.030)
+            shift = np.maximum(shift, required[i]*spread*spread)
+        rings[:, :, 0] += (side * shift)[:, None]
+
+
 # Native ribbon rings where the webbing leaves each shell slot (inclusive).
 # The U runs all the way around the shell. Only its crosspiece over the shins moves.
 # Ordering follows the original layers, from the patient outwards at crossings.
@@ -593,13 +647,27 @@ def build(selection, source, patient):
     def surface(x, z):
         return max((h for g in grids if (h := g.at(x, z)) is not None), default=None)
 
+    arms = ArmSurface() if selection in ("strap_chest", "strap_belly") else None
+    if arms is not None:
+        grids.append(arms)
+
     for ribbon in ribbons:
-        ribbon.fit(xyz, surface)
+        chest_band = selection == "strap_chest" and ribbon.first == 9
+        def support(x, z):
+            return surface(x, z + straps.chest_sweep(x) if chest_band else z)
+        ribbon.fit(xyz, support)
         if selection == "strap_chest" and ribbon.first == 28:
             ribbon.fit_shoulder(surface)
         first_face = len(faces)
         halves = list(threaded_halves(ribbon, xyz))
+        if chest_band:
+            # Route both leaves and the rigid clip in the same frame before
+            # measuring the UV length round the buckle.
+            for rings, _ in halves:
+                rings[:, :, 2] += straps.chest_sweep(rings.mean(1)[:, 0])[:, None]
         for rings, right in halves:
+            if arms is not None:
+                arms.fit_outer_run(rings)
             if selection == "strap_pelvis" and abs(rings[0, :, 0].mean()) < .02:
                 tab = ribbon.rings[:3] if ribbon.centre[0, 0] < -.2 else ribbon.rings[:-4:-1]
                 rings = under_thigh(rings, tab, floor)
@@ -612,6 +680,8 @@ def build(selection, source, patient):
                 continue  # already threaded round the actual axles
             mapped = {}
             ids, new, rotation = ribbon.attached_geometry(piece, xyz)
+            if chest_band:
+                new[:, 2] += straps.chest_sweep(new[:, 0].mean())
             if len(piece) == 1:
                 new = seat_stitches(new, halves)
             for i, pos in zip(ids, new):

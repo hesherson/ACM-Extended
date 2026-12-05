@@ -98,3 +98,29 @@ def test_head_web_clears_the_temple_without_a_kink(covered):
         clearance = [p[1]-h for ring in run for p in ring if p[2]>.54
                      and (h:=surface.at(p[0],p[2])) is not None]
         assert min(clearance) > .003
+
+
+def test_tan_chest_webbing_clears_both_rendered_arms():
+    from build_sked_bare_fit import ArmSurface
+    arm = ArmSurface()
+    xyz, _, faces, _ = straps.talon.read_lod0(straps.ROOT / "sked_strap_chest_bare.p3d")
+    sides = set()
+    for part in straps.components(faces):
+        if b"web" not in part[0][2]:
+            continue
+        rings = component_points(np.asarray(xyz)[:, :3], part).reshape(-1, 4, 3)
+        root = rings[0].mean(0)
+        if abs(root[2] - .245) > .002 or abs(root[0]) < .26:
+            continue
+        sides.add(np.sign(root[0]))
+        gaps = []
+        for ring in np.concatenate((rings, .5 * (rings[:-1] + rings[1:]))):
+            x, y, z = ring.mean(0)
+            if .20 < abs(x) and .205 < z < .33 and .085 < y < .215:
+                for a, b in ((ring[0], ring[1]), (ring[3], ring[2])):
+                    for x, y, z in np.linspace(a, b, 9):
+                        outer = arm.outside(x, y, z)
+                        if outer > .21:
+                            gaps.append(abs(x) - outer)
+        assert min(gaps) > .001, (root, min(gaps))
+    assert sides == {-1, 1}

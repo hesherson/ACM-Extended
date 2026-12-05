@@ -89,6 +89,13 @@ ROWS = 5             # lines across a band, each laid at its own height
 UNDER = 0.03         # webbing lower than this lies on the SKED's floor, under the casualty and the bag
 
 
+def chest_sweep(x):
+    # Lead the chest band headward as it leaves each fixed side eye.
+    # The head sling then has its own straight run past the outside of the arm.
+    t = np.clip((.272 - np.abs(x)) / .041, 0., 1.)
+    return .050 * t * t * (3. - 2. * t)
+
+
 def read_obj(path):
     v, tris = [], []
     for line in open(path):
@@ -311,6 +318,7 @@ class Band:
         self.top = Laid()
         self.quads = []
         self.shift = 0.0
+        self.chest_band = False
         self.v_anchor = float(R[near, 4] - self.vsign * self.dens * 0.0)
         kinds = [(f[1], f[2], f[3]) for f in faces]
         self.flags, self.tex, self.mat = max(set(kinds), key=kinds.count)
@@ -331,7 +339,9 @@ class Band:
     def world(self, a, b, y, moved=True):
         """moved: where the band is laid (moved across by `shift` from where the SKED's model has it)."""
         b = b + np.polyval(self.bend, a) + (self.shift if moved else 0.0)
-        return (a * self.d[0] + b * self.e[0], y, a * self.d[1] + b * self.e[1])
+        x = a * self.d[0] + b * self.e[0]
+        z = a * self.d[1] + b * self.e[1]
+        return (x, y, z + (chest_sweep(x) if moved and self.chest_band else 0.))
 
     def plan_vec(self, x, z):
         return x * self.d[0] + z * self.d[1], x * self.e[0] + z * self.e[1]
@@ -878,6 +888,7 @@ def build(selection, pts, nrm, recs, sels, bag, report, keep_lines, placed):
         report.append("  band: along (%+.2f, %+.2f) in plan, %.1f cm wide, %.1f mm thick, %.2f m as modelled" % (
             bd.d[0], bd.d[1], bd.width * 100, bd.thick * 1000, bd.a_hi - bd.a_lo))
         # (a strap the bag is too steep under where the SKED has it is laid a little way along: SHIFT)
+        bd.chest_band = selection == "strap_chest" and abs(bd.d[0]) > .98
         bd.shift = SHIFT.get(selection, 0.0) if bd.own else 0.0
         if bd.shift:
             report.append("   laid %+.0f cm along the SKED from where its model has it: the bag is too steep there" % (bd.shift * 100))
@@ -901,6 +912,7 @@ def build(selection, pts, nrm, recs, sels, bag, report, keep_lines, placed):
             off = 0.5 * (tb.min() + tb.max())
             tail.bend = bd.bend + np.array([0.0, 0.0, off])
             tail.shift = bd.shift
+            tail.chest_band = bd.chest_band
             tail.anchor = 0.5 * (ends[0] + ends[1])
             report.append("  its free end, %.1f cm, on it" % ((tail.a_hi - tail.a_lo) * 100))
             t_rows, t_len, t_under, t_mid = lay(tail, base, bag, report, free=(min(ends), max(ends)), clear=TAIL_CLEAR)
