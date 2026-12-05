@@ -42,7 +42,7 @@ if (_action == "releaseWaist") exitWith {
         [_target,_actor,[_release,vectorDirVisual _target,[0,0,0],serverTime]] call acme_sked_fnc_towSaveDrop;
     };
 };
-if (_action in ["hookSlings","slingGrip","slingLatch","slingAbort"]) exitWith {
+if (_action in ["hookSlings","slingBrace","slingGrip","slingLatch","slingAbort"]) exitWith {
     [_actor,_action,_target,_extra] call acme_sked_fnc_hoistHandle;
 };
 if (_action == "unhookSlings") exitWith {

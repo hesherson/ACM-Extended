@@ -15,7 +15,7 @@ private _angle = ((_actor getDir (_litter modelToWorld _ground))-_startDir+540) 
 if (local _actor && {stance _actor != "CROUCH"}) then {_actor playActionNow "PlayerCrouch"};
 [{
     params ["_args","_id"];
-    _args params ["_actor","_litter","_hook","_start","_ground","_grip","_pin","_origin","_spacing","_counts","_startDir","_angle","_initial","_bias"];
+    _args params ["_actor","_litter","_hook","_start","_ground","_grip","_pin","_origin","_spacing","_counts","_startDir","_angle","_floorDistances","_phases"];
     private _now = [time,serverTime] select isMultiplayer;
     private _t = _now-_start;
     private _job = _litter getVariable ["acme_slingWork",[]];
@@ -27,28 +27,25 @@ if (local _actor && {stance _actor != "CROUCH"}) then {_actor playActionNow "Pla
         [_id] call CBA_fnc_removePerFrameHandler;
     };
     if (_t < .65) exitWith {
-        if (local _actor && {abs _angle>22}) then {
+        if (local _actor && {abs _angle>.5}) then {
             private _turn = linearConversion [0,.6,_t,0,1,true];
             _actor setDir (_startDir+_angle*_turn*_turn*(3-2*_turn));
         };
     };
     private _hand = ([_actor] call acme_sked_fnc_dragHand)#0;
-    if (_initial isEqualTo []) then {_initial append _hand};
     private _pickup = _litter modelToWorldVisualWorld _ground;
     private _gate = _hook modelToWorldVisualWorld _pin;
-    private _seated = _gate vectorAdd (_litter vectorModelToWorldVisual _grip);
+    private _goal = _gate vectorAdd (_litter vectorModelToWorldVisual _grip);
+    private _upper = _hook modelToWorldVisualWorld (_pin vectorAdd [0,0,.111]);
+    private _rightHand = ([_actor,"righthand"] call acme_sked_fnc_dragHand)#0;
+    private _rightGap = _rightHand distance _upper;
+    private _braceAt = _litter getVariable ["acme_slingBraceTime",-1];
     private _held = (_litter getVariable ["acme_hoistVisual",""]) == "held";
-    private _from = _initial;
-    private _to = _pickup;
-    private _u = linearConversion [.65,1.65,_t,0,1,true];
+    private _phase = linearConversion [.65,1.40,_t,0,1,true];
+    if (_braceAt >= 0) then {_phase = linearConversion [.10,1.15,_now-_braceAt,1,3,true]};
     if (_held) then {
-        _from = _pickup;
-        _to = _seated;
-        _u = linearConversion [.18,1.95,_now-(_litter getVariable ["acme_slingGripTime",_now]),0,1,true];
+        _phase = linearConversion [.18,1.95,_now-(_litter getVariable ["acme_slingGripTime",_now]),3,7,true];
     };
-    private _ease = _u*_u*(3-2*_u);
-    private _goal = _from vectorAdd ((_to vectorDiff _from) vectorMultiply _ease);
-    _goal = _goal vectorAdd (_litter vectorModelToWorldVisual [([.015,.075] select _held) * sin (180*_u),0,.055*sin (180*_u)]);
     // The authored pose library is in the neutral kneeling pelvis frame.
     // Remap the live pelvis basis (equipment, stance blend, and terrain).
     private _relative = (_actor worldToModelVisual (ASLToAGL _goal)) vectorDiff (_actor selectionPosition ["pelvis","Memory"]);
@@ -57,23 +54,29 @@ if (local _actor && {stance _actor != "CROUCH"}) then {_actor playActionNow "Pla
     private _neutral = [0,0,.427] vectorAdd ([.332,.931,.150] vectorMultiply (_relative vectorDotProduct _forward));
     _neutral = _neutral vectorAdd ([.220,-.231,.948] vectorMultiply (_relative vectorDotProduct _up));
     _neutral = _neutral vectorAdd (([.332,.931,.150] vectorCrossProduct [.220,-.231,.948]) vectorMultiply (_relative vectorDotProduct _right));
-    if (_u >= .98) then {
-        private _error = _actor vectorWorldToModelVisual (_goal vectorDiff _hand);
-        _bias = _bias vectorAdd (_error vectorMultiply .23);
-        if (vectorMagnitude _bias > .11) then {_bias = vectorNormalized _bias vectorMultiply .11};
-        _args set [13,_bias];
-    } else {_args set [13,[0,0,0]]};
-    private _p = (_neutral vectorAdd _bias) vectorDiff _origin;
-    private _cell = [0,1,2] apply {((_p#_x)/(_spacing#_x)) max 0 min ((_counts#_x)-1)};
-    private _key = ((round (_cell#0)*(_counts#1)+round (_cell#1))*(_counts#2))+(_cell#2);
-    _actor switchGesture ["ACME_HoistReach",_key/((_counts#0)*(_counts#1)*(_counts#2)-1),1,false];
+    private _p = _neutral vectorDiff _origin;
+    private _cell = [0,1,2] apply {(round ((_p#_x)/(_spacing#_x))) max 0 min ((_counts#_x)-1)};
+    private _distance = _actor distance2D (ASLToAGL _pickup);
+    private _floor = (round ((_distance-(_floorDistances#0))/((_floorDistances#1)-(_floorDistances#0)))) max 0 min (count _floorDistances-1);
+    private _column = ((_cell#0)*(_counts#1)+(_cell#1))*(_counts#2)+(_cell#2);
+    private _key = (_column*count _floorDistances+_floor)*_phases+_phase;
+    private _last = (_counts#0)*(_counts#1)*(_counts#2)*count _floorDistances*_phases-1;
+    _actor switchGesture ["ACME_HoistReach",_key/_last,1,false];
     if (!local _actor) exitWith {};
-    if (!_held && {_t>1.30} && {_hand distance _pickup < .058} && {!(_args#14)}) then {
-        _args set [14,true];[_actor,"slingGrip",_litter,_hook] call acme_sked_fnc_request;
+    // Only the animated hands follow the rope. If it moves away, let go.
+    if (_rightGap <= .14) then {_args set [18,_now]};
+    if (_braceAt >= 0 && {_rightGap > .24 || {_rightGap > .14 && {_now-(_args#18) > .16}}}) exitWith {
+        if !(_args#17) then {_args set [17,true]; [_actor,"slingAbort",_litter,_hook] call acme_sked_fnc_request};
     };
-    if (_held && {_u>=.98} && {_hand distance _seated < .054} && {!(_args#15)}) then {
-        _args set [15,true];[_actor,"slingLatch",_litter,_hook] call acme_sked_fnc_request;
+    if (_braceAt < 0 && {_phase >= .99} && {_rightGap < .075} && {!(_args#16)}) then {
+        _args set [16,true]; [_actor,"slingBrace",_litter,_hook] call acme_sked_fnc_request;
+    };
+    if (!_held && {_phase >= 2.98} && {_rightGap < .085} && {_hand distance _pickup < .065} && {!(_args#14)}) then {
+        _args set [14,true]; [_actor,"slingGrip",_litter,_hook] call acme_sked_fnc_request;
+    };
+    if (_held && {_phase >= 6.98} && {_rightGap < .085} && {_hand distance _goal < .054} && {!(_args#15)}) then {
+        _args set [15,true]; [_actor,"slingLatch",_litter,_hook] call acme_sked_fnc_request;
     };
 },0,[_actor,_litter,_hook,_start,_ground,_grip,getArray (_paths >> "hookPoint"),
      getArray (_cfg >> "origin"),getArray (_cfg >> "spacing"),getArray (_cfg >> "counts"),
-     _startDir,_angle,[],[0,0,0],false,false]] call CBA_fnc_addPerFrameHandler;
+     _startDir,_angle,getArray (_cfg >> "floorDistances"),getNumber (_cfg >> "phases"),false,false,false,false,_start]] call CBA_fnc_addPerFrameHandler;

@@ -65,18 +65,18 @@ def read_rtm(path):
     return names, mats
 
 
-def write_rtm(path, names, mats):
-    out = io.BytesIO()
-    out.write(b"RTM_0101" + struct.pack("<3f", 0, 0, 0) + struct.pack("<2I", len(mats), len(names)))
-    for name in names:
-        out.write(name.encode().ljust(32, b"\0"))
-    for i, frame in enumerate(mats):
-        out.write(struct.pack("<f", i / max(1, len(mats) - 1)))
-        for name, m in zip(names, frame):
+def write_rtm(path, names, mats, count=None):
+    count = len(mats) if count is None else count
+    with Path(path).open("wb") as out:
+        out.write(b"RTM_0101" + struct.pack("<3f", 0, 0, 0) + struct.pack("<2I", count, len(names)))
+        for name in names:
             out.write(name.encode().ljust(32, b"\0"))
-            out.write(struct.pack("<12f", m[0, 0], m[2, 0], m[1, 0], m[0, 2], m[2, 2], m[1, 2],
-                                  m[0, 1], m[2, 1], m[1, 1], m[0, 3], m[2, 3], m[1, 3]))
-    Path(path).write_bytes(out.getvalue())
+        for i, frame in enumerate(mats):
+            out.write(struct.pack("<f", i / max(1, count - 1)))
+            for name, m in zip(names, frame):
+                out.write(name.encode().ljust(32, b"\0"))
+                out.write(struct.pack("<12f", m[0, 0], m[2, 0], m[1, 0], m[0, 2], m[2, 2], m[1, 2],
+                                      m[0, 1], m[2, 1], m[1, 1], m[0, 3], m[2, 3], m[1, 3]))
 
 
 # ---------------------------------------------------------------- small geometry

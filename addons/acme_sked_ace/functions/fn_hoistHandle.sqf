@@ -16,7 +16,6 @@ if (_action == "hookSlings") exitWith {
     _litter setVariable ["acme_slingWork",_job,true];
     _actor setVariable ["acme_slingWorkLitter",_litter];
     _hook setVariable ["acme_slingReserved",_litter,true];
-    ["acme_sked_seatHook",[_hook,_litter,getDir _litter],_hook] call CBA_fnc_targetEvent;
     ["acme_sked_slingReach",[_actor,_litter,_hook,_job#2]] call CBA_fnc_globalEvent;
     [{
         params ["_args","_id"];
@@ -29,7 +28,7 @@ if (_action == "hookSlings") exitWith {
             };
             [_id] call CBA_fnc_removePerFrameHandler;
         };
-        if (isNull _hook || {!alive _actor} || {_actor distance _litter > 2.2} || {!isNull objectParent _actor}
+        if (isNull _hook || {([_litter] call acme_sked_fnc_hoistNear) != _hook} || {!alive _actor} || {_actor distance _litter > 2.2} || {!isNull objectParent _actor}
             || {_actor getVariable ["ACE_isUnconscious",false]} || {_now-_start > 8}
             || {!(_litter getVariable ["acme_hoistRigged",false])} || {!isNull attachedTo _litter}) then {
             if (isPlayer _actor && {_now-_start > 8}) then {
@@ -40,8 +39,14 @@ if (_action == "hookSlings") exitWith {
     },.2,[_litter,_job]] call CBA_fnc_addPerFrameHandler;
 };
 if (_job isEqualTo [] || {_job#0 != _actor} || {_job#1 != _hook}) exitWith {};
+if (_action == "slingBrace") exitWith {
+    if (isNil {_litter getVariable "acme_slingBraceTime"} && {([_litter] call acme_sked_fnc_hoistNear) == _hook}) then {
+        _litter setVariable ["acme_slingBraceTime",_now,true];
+        ["acme_sked_seatHook",[_hook,_litter,getDir _litter],_hook] call CBA_fnc_targetEvent;
+    };
+};
 if (_action == "slingGrip") exitWith {
-    if ((_litter getVariable ["acme_hoistVisual",""]) == "staged") then {
+    if (!isNil {_litter getVariable "acme_slingBraceTime"} && {(_litter getVariable ["acme_hoistVisual",""]) == "staged"}) then {
         _litter setVariable ["acme_slingGripTime",_now,true];
         [_litter,"held"] call acme_sked_fnc_hoistVisual;
     };
@@ -53,6 +58,7 @@ if (_action == "slingLatch" && {(_litter getVariable ["acme_hoistVisual",""]) ==
 } else {
     if (_litter getVariable ["acme_hoistRigged",false]) then {[_litter,"staged"] call acme_sked_fnc_hoistVisual};
 };
+_litter setVariable ["acme_slingBraceTime",nil,true];
 _litter setVariable ["acme_slingWork",nil,true];
 if (!isNull _actor) then {_actor setVariable ["acme_slingWorkLitter",nil]};
 if (!isNull _hook) then {_hook setVariable ["acme_slingReserved",nil,true]};

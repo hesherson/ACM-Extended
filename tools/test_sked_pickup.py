@@ -77,21 +77,31 @@ def test_all_reaches_hand_off_the_entire_arm_in_the_towing_grip(bank,hold):
         np.testing.assert_allclose(held,expected,atol=.00001)
 
 
-def test_hook_reach_interpolates_from_ground_to_gate_without_moving_the_boots():
-    from build_sked_hook_reach import SIZE, START, STEP
+def test_hook_is_grasped_before_the_clip_and_the_boots_stay_planted():
+    import struct
+    from build_sked_hook_reach import SIZE, START, STEP, GROUND, PHASES
 
-    names, frames = read_rtm(OUTPUT/"sked_hoist_reach.rtm")
-    assert all("foot" not in name and "leg" not in name and "toe" not in name for name in names)
-    assert len(frames) == int(np.prod(SIZE))
-    hands = frames[:,names.index("lefthand")]
-    palms = (hands[:,:3,:3] @ PALM + hands[:,:3,3]) @ FLIP.T + pelvis_basis("Kneel")[0] @ MARKER_OFFSET
-    grid = palms.reshape((*SIZE,3))
-    # Two reachable columns, beside the knee and farther forward. Height is
-    # the continuous RTM phase between keys in the same vertical column.
-    for ix, iy in [(3,4),(5,6)]:
-        for height in [.023,.12,.29,.48,.61]:
-            z = (height-START[2])/STEP[2]
-            lo = int(z)
-            palm = grid[ix,iy,lo]*(1-(z-lo)) + grid[ix,iy,lo+1]*(z-lo)
-            target = START + STEP*np.array([ix,iy,z])
-            assert np.linalg.norm(palm-target) < .018
+    with (OUTPUT/"sked_hoist_reach.rtm").open("rb") as bank:
+        bank.seek(20)
+        count, bones = struct.unpack("<II",bank.read(8))
+        names = [bank.read(32).rstrip(b"\0").decode() for _ in range(bones)]
+        assert count == np.prod(SIZE)*len(GROUND)*PHASES
+        assert not any("foot" in n or "leg" in n for n in names)
+        start = bank.tell()
+
+        def palm(slot, phase, bone):
+            key = slot*PHASES+phase
+            bank.seek(start+key*(4+bones*80)+4+names.index(bone)*80+32)
+            flat = np.array(struct.unpack("<12f",bank.read(48))).reshape(4,3)[:,[0,2,1]]
+            xyz = flat[[0,2,1]].T @ (PALM*([-1,1,1] if bone=="righthand" else [1,1,1])) + flat[3]
+            return FLIP @ xyz + pelvis_basis("Kneel")[0] @ MARKER_OFFSET
+
+        cell = (2,3,3)
+        seat = np.array(START)+np.array(STEP)*cell
+        slot = np.ravel_multi_index(cell,SIZE)*len(GROUND)+3
+        np.testing.assert_allclose(palm(slot,0,"lefthand"),palm(slot,1,"lefthand"))
+        assert np.linalg.norm(palm(slot,0,"righthand")-palm(slot,1,"righthand"))>.15
+        for k in range(1,PHASES):
+            assert np.linalg.norm(palm(slot,k,"righthand")-(seat+[.032,-.012,.166]))<.035
+        assert np.linalg.norm(palm(slot,3,"lefthand")-[0,GROUND[3],.015])<.045
+        assert np.linalg.norm(palm(slot,7,"lefthand")-seat)<.025
