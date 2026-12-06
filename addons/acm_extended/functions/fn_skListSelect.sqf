@@ -11,7 +11,7 @@ if (_kind == "medication") then {
         _available = (_pv param [3, 0]) > 0.000001;
     };
 };
-if (!_available) exitWith {_back setVariable ["ACME_SK_FlashAt", diag_tickTime];};
+if (!_available) exitWith {};
 
 private _stage = uiNamespace getVariable ["ACME_SK_WasteStage", ""];
 private _nativeMoving = missionNamespace getVariable ["ACM_circulation_SyringeDraw_Moving", false];
@@ -30,17 +30,15 @@ if (_kind == "medication" && {
 
 // An infusion syringe may never be relabeled while it contains solution. In compound mode use
 // WasteFill; in the native Prep Infusion path use the actual ACM DrawnAmount.
-if (_kind == "medication" && {_infusionMode}) then {
+if (_kind == "medication" && {_infusionMode} && {
     private _fill = if (_stage in ["compound","draw"]) then {
         uiNamespace getVariable ["ACME_SK_WasteFill", 0]
     } else {
         missionNamespace getVariable ["ACM_circulation_SyringeDraw_DrawnAmount", 0]
     };
     private _currentMed = missionNamespace getVariable ["ACM_circulation_SyringeDraw_Medication", ""];
-    if (_fill > 0.0005 && {_currentMed != ""} && {_data != _currentMed}) exitWith {
-        _back setVariable ["ACME_SK_FlashAt", diag_tickTime];
-    };
-};
+    _fill > 0.0005 && {_currentMed != ""} && {_data != _currentMed}
+}) exitWith {};
 
 private _index = -1;
 if (_kind == "medication") then {
@@ -68,7 +66,7 @@ if (_index < 0 && {_kind == "medication"} && {_data == "EpinephrineCardiac"}) th
         if ((_list lbData _i) == _data) exitWith {_index = _i;};
     };
 };
-if (_index < 0) exitWith {_back setVariable ["ACME_SK_FlashAt", diag_tickTime];};
+if (_index < 0) exitWith {};
 
 if (_kind == "size"
     && {_value == (uiNamespace getVariable ["ACME_SK_CurSize", 10])}

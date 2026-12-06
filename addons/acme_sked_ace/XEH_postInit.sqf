@@ -1,0 +1,574 @@
+["acme_drag_bodyPose", {
+    params ["_body", "_target", "_pose"];
+    if (isNull _body || {isNull _target} || {(_body getVariable ["ACME_hpmk_state",""]) in ["wrapped","exposed"]}
+        || {(_target getVariable ["ACME_hpmk_state",""]) in ["wrapped","exposed"]}) exitWith {};
+    _body switchMove [_pose, 0, 0, false];
+}] call CBA_fnc_addEventHandler;
+["acme_drag_poseOnly", {
+    params ["_unit","_pose"];
+    if (isNull _unit || {gestureState _unit == toLowerANSI _pose}) exitWith {};
+    // Let the animation graph blend the pickup's torso and legs back to the
+    // current stance while the shared arm stays on the grip. Actions replicate
+    // from the owner. Weapon changes during towing still use the direct switch.
+    if ((toLowerANSI gestureState _unit) find "acme_towpickup" == 0) exitWith {
+        if (local _unit) then {_unit playActionNow _pose;};
+    };
+    _unit switchGesture [_pose,0,0.1,false];
+}] call CBA_fnc_addEventHandler;
+["acme_drag_grip", {
+    params ["_unit", "_on", ["_carrier",objNull], ["_body",objNull], ["_target",objNull], ["_pickupAt",-2], ["_pickupPose",""], ["_slot",0]];
+    if (isNull _unit) exitWith {};
+    if (_on) then {
+        if (isNull _carrier || {isNull _body} || {isNull _target}) exitWith {};
+        if (hasInterface && {_body isKindOf "CAManBase"}) then {[_unit,_carrier,_body,_target] call acme_sked_fnc_dragWebbingLocal;};
+        private _phase = serverTime - _pickupAt;
+        if (_pickupPose != "" && {_phase < 1}) exitWith {
+            private _clip = configFile >> "CfgGesturesMale" >> "States" >> _pickupPose;
+            private _offset = _slot * getNumber (_clip >> "acmeSlotDuration");
+            private _duration = abs getNumber (_clip >> "speed");
+            _unit switchGesture [_pickupPose,(_offset + (_phase max 0)) / _duration,.10,false];
+        };
+        // (the hold for the weapon in hand and what the body does with it, as seen here: fn_dragGripPose.sqf)
+        private _pose = [_unit] call acme_sked_fnc_dragGripPose;
+        _unit switchGesture [_pose,0,0.1,false];
+    } else {
+        if ((toLowerANSI gestureState _unit) find "acme_towpickup" == 0) exitWith {
+            _unit switchGesture ["ACME_DragGripRelease",0,.12,false];
+        };
+        if (toLowerANSI gestureState _unit in ["acme_collargrip","acme_dragriflegrip"]) then {
+            _unit switchGesture ["ACME_DragHandOpen",0,0.05,false];
+        };
+    };
+}] call CBA_fnc_addEventHandler;
+
+// (Until B377 a condition of the mod's own was registered here with ACE's canInteractWith, to keep a rescuer on
+// a litter handle from other ACE actions. ACE's menu key asks canInteractWith with a fixed list of exceptions,
+// so that condition kept the whole ACE menu shut for him, "let go" included. A rescuer on a handle who starts an
+// ACE drag or carry lets go of the handle instead: fn_bearerLocal.sqf.)
+
+// Replace only the built-in tow selection. The litter retains its own patient
+// restraint sources. Existing objects are included for hosted play and JIP.
+{
+    [_x,"InitPost",{
+        params ["_litter"];
+        if (getNumber (configOf _litter >> "acmeDragStrap") <= 0) exitWith {};
+        if (local _litter) then {_litter animateSource ["tow_in_hand",1,true];};
+        if (hasInterface) then {[_litter] call acme_sked_fnc_towWebbingLocal;};
+    },true,[],true] call CBA_fnc_addClassEventHandler;
+} forEach ["ACME_SKED_Open","ACME_SKED_Wrapped"];
+
+// Packed items placed in Eden and items dropped from gear are inventory holders.
+if (hasInterface) then {
+    private _addPickup = {
+        params ["_holder"];
+        if (_holder getVariable ["acme_sked_pickupActions",false]) exitWith {};
+        _holder setVariable ["acme_sked_pickupActions",true];
+        {
+            private _name = getText (configFile >> "CfgWeapons" >> _x >> "displayName");
+            _holder addAction [format ["Pick up %1",_name], {
+                params ["_holder","_actor","","_item"];
+                if !(_actor canAdd _item) exitWith {["No room in your inventory."] call ace_common_fnc_displayTextStructured;};
+                [_actor,_item,_holder] call acme_sked_fnc_request;
+            },_x,2,true,true,"",format ["'%1' in itemCargo _target",_x],2.5];
+        } forEach ["ACME_SKED_Item","ACME_TestZone_Talon","ACME_HPMK"];
+        {
+            _x params ["_request","_label","_item"];
+            private _action = [_request, _label, "\acm_extended\ui\actions\unfold_ca.paa", {
+                params ["_target", "_player", "_params"];
+                _params params ["_item", "_request"];
+                if (_request == "deployGroundTalon") exitWith {
+                    [_player, _request, _target] call acme_sked_fnc_request;
+                };
+                [6, [_target, _player, _item, _request], {
+                    (_this select 0) params ["_target","_player","_item","_request"];
+                    [_player, _request, _target] call acme_sked_fnc_request;
+                }, {}, "Laying out SKED...", {
+                    (_this select 0) params ["_target","_player","_item"];
+                    !isNull _target && {_player distance _target <= 3} && {_item in itemCargo _target}
+                }] call ace_common_fnc_progressBar;
+            }, {
+                params ["_target", "_player", "_params"];
+                isNull objectParent _player && {_player distance _target <= 3} && {(_params select 0) in itemCargo _target}
+            }, {}, [_item, _request], [0,0,0], 3] call ace_interact_menu_fnc_createAction;
+            [_holder, 0, ["ACE_MainActions"], _action] call ace_interact_menu_fnc_addActionToObject;
+        } forEach [
+            ["deployGroundSked", "Lay out SKED", "ACME_SKED_Item"],
+            ["deployGroundTalon", "Deploy Talon II", "ACME_TestZone_Talon"]
+        ];
+    };
+    {[_x,"InitPost",_addPickup,true,[],true] call CBA_fnc_addClassEventHandler;}
+        forEach ["GroundWeaponHolder","WeaponHolderSimulated","Item_Base_F"];
+};
+
+// The server owns the litter state: who is strapped in, who holds which handle, lifted or not.
+if (isServer) then {
+    // The server's copy of what an undressed casualty wore (fn_gearHide.sqf), by the casualty's network id.
+    acme_sked_gearKept = [] call CBA_fnc_createNamespace;
+    ["acme_sked_gearKeep", {
+        params ["_patient", "_kept"];
+        if (!isNull _patient) then {acme_sked_gearKept setVariable [netId _patient, _kept];};
+    }] call CBA_fnc_addEventHandler;
+    ["acme_sked_gearGone", {
+        params ["_patient"];
+        if (!isNull _patient) then {acme_sked_gearKept setVariable [netId _patient, nil];};
+    }] call CBA_fnc_addEventHandler;
+
+    // The SKED is deleted (Zeus, cleanup): free the casualty and the rescuers.
+    // the straps buckled over the casualty of a Talon (fn_strapFit.sqf asks, fn_strapArcs.sqf hangs them on it)
+    ["acme_sked_strapArcs", {_this call acme_sked_fnc_strapArcs}] call CBA_fnc_addEventHandler;
+    ["ACME_SKED_Wrapped", "Deleted", {
+        params ["_litter"];
+        {deleteVehicle _x} forEach (_litter getVariable ["acme_strap_arcs", []]);
+        [_litter, false] call acme_sked_fnc_srvRelease;
+    }] call CBA_fnc_addClassEventHandler;
+    // (a laid out litter that was deleted while a casualty was being strapped in)
+    ["ACME_SKED_Open", "Deleted", {
+        params ["_litter"];
+        {deleteVehicle _x} forEach (_litter getVariable ["acme_strap_arcs", []]);
+        // an HPMK laid out ready on it (fn_stageHpmk.sqf) that was not used: the kit stays behind on the ground
+        deleteVehicle (_litter getVariable ["acme_sked_hpmkSheet", objNull]);
+        if (isServer && {_litter getVariable ["acme_sked_hpmkStaged", false]}) then {
+            private _holder = createVehicle ["GroundWeaponHolder", getPosATL _litter, [], 0, "CAN_COLLIDE"];
+            _holder addItemCargoGlobal ["ACME_HPMK", 1];
+        };
+    }] call CBA_fnc_addClassEventHandler;
+
+    // A strapped casualty is deleted (body cleanup, disconnect): the SKED goes back to laid out, empty.
+    // A rescuer is deleted: they let go.
+    ["CAManBase", "Deleted", {
+        params ["_unit"];
+        private _litter = _unit getVariable ["acme_sked_litter", objNull];
+        if (!isNull _litter) then {
+            _litter setVariable ["acme_sked_patient", objNull, true];
+            [_litter] call acme_sked_fnc_srvUnstrap;
+        };
+        if (!isNull (_unit getVariable ["acme_sked_bearing", objNull])) then {[_unit] call acme_sked_fnc_srvLetGo};
+    }] call CBA_fnc_addClassEventHandler;
+
+    addMissionEventHandler ["HandleDisconnect", {
+        params ["_unit"];
+        if (!isNull (_unit getVariable ["acme_sked_bearing", objNull])) then {[_unit] call acme_sked_fnc_srvLetGo};
+        false
+    }];
+};
+
+// ACME drag (fn_dragLocal.sqf): anything with physics, and any casualty. The litters and people have the action
+// in their config; every other thing gets it here, on a point of its own in its middle.
+// How a dragged thing's carrier is turned on its rescuer (fn_dragLocal.sqf sends it): every machine turns it
+// itself, because the engine does not reliably pass that on for a thing that hangs on something.
+["acme_drag_pose", {
+    params ["_carrier", "_dir", "_up"];
+    if (!isNull _carrier && {!local _carrier}) then {_carrier setVectorDirAndUp [_dir, _up];};
+}] call CBA_fnc_addEventHandler;
+// A dragged thing is set down where it is local (fn_dragStop.sqf asks): only there can it be turned.
+["acme_drag_setDown", {
+    params ["_body", "_at", "_dir", "_up"];
+    if (isNull _body || {!isNull attachedTo _body} || {!isNull objectParent _body}) exitWith {};
+    _body setPosWorld _at;
+    _body setVectorDirAndUp [_dir, _up];
+    _body setVelocity [0, 0, 0];
+}] call CBA_fnc_addEventHandler;
+// How a thing that hangs on another is turned is set where it is local (a litter in a helicopter).
+["acme_sked_turnAttached", {
+    params ["_thing", "_dir", "_up"];
+    if (!isNull _thing && {!isNull attachedTo _thing}) then {_thing setVectorDirAndUp [_dir, _up];};
+}] call CBA_fnc_addEventHandler;
+if (isServer) then {
+    // Litters that lie in vehicles (fn_srvVehicleLitter.sqf): when a vehicle is lost, its litters come out
+    // where they are.
+    acme_sked_vehicleLitters = [];
+    [{
+        {
+            if (isNull _x) then {
+                acme_sked_vehicleLitters = acme_sked_vehicleLitters - [_x];
+            } else {
+                private _vehicle = _x getVariable ["acme_sked_inVehicle", objNull];
+                if (isNull _vehicle || {!alive _vehicle}) then {[objNull, _x, _vehicle, false] call acme_sked_fnc_srvVehicleLitter;};
+            };
+        } forEach +acme_sked_vehicleLitters;
+    }, 2] call CBA_fnc_addPerFrameHandler;
+};
+if (hasInterface) then {
+    // On the vehicle itself: take a litter out that lies on its cabin floor.
+    {
+        if (isClass (configFile >> "CfgVehicles" >> _x)) then {
+            private _out = ["acme_sked_litterOut", "Unload litter", "\acm_extended\ui\actions\vehicle_unload_ca.paa", {
+                private _litter = ((_target getVariable ["acme_sked_litters", []]) select {!isNull _x}) param [0, objNull];
+                if (!isNull _litter) then {[_player, _litter, _target, false] call acme_sked_fnc_vehicleLitter;};
+            }, {((_target getVariable ["acme_sked_litters", []]) findIf {!isNull _x}) >= 0 && {isNull objectParent _player}}] call ace_interact_menu_fnc_createAction;
+            [_x, 0, ["ACE_MainActions"], _out, true] call ace_interact_menu_fnc_addActionToClass;
+        };
+    } forEach (missionNamespace getVariable ["acme_sked_vehicleLitterKinds", ["vtx_H60_base"]]);
+};
+// A casualty lies the right way round on his litter on every machine (fn_orientLocal.sqf).
+[{call acme_sked_fnc_orientLocal}, 0.5] call CBA_fnc_addPerFrameHandler;
+// (while he is being strapped in he lies on the laid out litter: fn_placeLocal.sqf sends his turn)
+["acme_sked_laidTurn", {
+    params ["_patient", "_litter", "_dir", "_up"];
+    if (isNull _patient || {isNull _litter}) exitWith {};
+    if ((attachedTo _patient) isEqualTo _litter) then {_patient setVectorDirAndUp [_dir, _up];};
+    [{
+        params ["_patient", "_litter", "_dir", "_up"];
+        if (!isNull _patient && {!isNull _litter} && {(attachedTo _patient) isEqualTo _litter}) then {_patient setVectorDirAndUp [_dir, _up];};
+    }, _this, 1] call CBA_fnc_waitAndExecute;
+}] call CBA_fnc_addEventHandler;
+// Casualties and occupied litters that were left on a steep slope slide down it (fn_slideLocal.sqf): on every
+// machine, for what is local to it.
+acme_slide_list = [];
+acme_slide_scanAt = 0;
+[{call acme_sked_fnc_slideLocal}, 0] call CBA_fnc_addPerFrameHandler;
+if (hasInterface) then {
+    // The same with ACE's own drag: a casualty the player drags onto a laid out litter is put into it.
+    [{
+        private _unit = call ace_common_fnc_player;
+        if (_unit getVariable ["ace_dragging_isDragging", false]) then {
+            [_unit, _unit getVariable ["ace_dragging_draggedObject", objNull], true] call acme_sked_fnc_dragOnto;
+        };
+    }, 0.25] call CBA_fnc_addPerFrameHandler;
+    // Jogging with what he drags or carries (fn_dragPace.sqf) costs a man several times the effort, with ACE's
+    // fatigue on.
+    if (!isNil "ace_advanced_fatigue_fnc_addDutyFactor") then {
+        ["acme_drag_jog", {
+            [1, missionNamespace getVariable ["acme_drag_jogDuty", 3.5]] select (ACE_player getVariable ["acme_drag_jogging", false])
+        }] call ace_advanced_fatigue_fnc_addDutyFactor;
+    };
+    // dust under what is dragged, on this machine for itself (fn_dragDustLocal.sqf)
+    acme_drag_dustNear = [];
+    [{call acme_sked_fnc_dragDustLocal}, 0.12] call CBA_fnc_addPerFrameHandler;
+    // and its sound, on this machine for itself (fn_dragSoundLocal.sqf)
+    acme_drag_soundNear = [];
+    [{call acme_sked_fnc_dragSoundLocal}, 0.12] call CBA_fnc_addPerFrameHandler;
+    // "Drag behind you" on things, inside each thing's own menu (fn_dragAction.sqf says why). Not on the
+    // litters (their classes have the action), on things with a menu root of their own (their addons add it
+    // there) and on things nobody is to take away (parts of a medical chest, hanging bags, rope ends).
+    private _front = ["acme_frontLift","Lift in front","\acm_extended\ui\actions\lift_ca.paa",
+        {[_player,"frontLift",_target] call acme_sked_fnc_request},{[_player,_target] call acme_sked_fnc_frontCan}] call ace_interact_menu_fnc_createAction;
+    ["ThingX",0,["ACE_MainActions"],_front,true] call ace_interact_menu_fnc_addActionToClass;
+    private _place = ["acme_frontPlace","Set down here","",
+        {[_player,"frontPlace",_player getVariable ["acme_frontObject",objNull]] call acme_sked_fnc_request},
+        {!isNull (_player getVariable ["acme_frontObject",objNull])}] call ace_interact_menu_fnc_createAction;
+    ["CAManBase",1,["ACE_SelfActions"],_place,true] call ace_interact_menu_fnc_addActionToClass;
+    ["ThingX", 0, ["ACE_MainActions"], call acme_sked_fnc_dragAction, true,
+        ["ACME_SKED_Base", "ACME_AccuvacRescue", "ACME_MedicalChestCargo", "ACME_MedicalChestLid", "ACME_MedicalChest8Drawers",
+            "ACME_IVBagObject", "ACME_RopeHelper"]] call ace_interact_menu_fnc_addActionToClass;
+};
+if (isServer) then {
+    // Every drag [rescuer, target, since when] is watched, so that nothing stays marked as dragged, and claimed,
+    // when the rescuer's machine did not end it itself: it never started, it crashed, or some mod moved or
+    // removed a unit in a way that raises none of the events below.
+    acme_drag_active = [];
+    // every carrier ever made [carrier, when]: one that hangs on nothing ten seconds on is a leftover
+    acme_drag_carriers = [];
+    ["acme_drag_carrierMade", {
+        params ["_carrier"];
+        if (!isNull _carrier) then {acme_drag_carriers pushBack [_carrier, serverTime];};
+    }] call CBA_fnc_addEventHandler;
+    [{
+        acme_drag_carriers = acme_drag_carriers select {
+            _x params ["_carrier", "_made"];
+            if (isNull _carrier) then {false} else {
+                if (isNull attachedTo _carrier && {serverTime - _made > 10}) then {
+                    {[_x, objNull] call acme_sked_fnc_dragFree;} forEach (attachedObjects _carrier);
+                    if (!isNull _carrier) then {deleteVehicle _carrier;};
+                    false
+                } else {true}
+            }
+        };
+        acme_drag_active = acme_drag_active select {
+            _x params ["_unit", "_target", "_since"];
+            if (isNull _target) then {
+                if (!isNull _unit && {isNull (_unit getVariable ["acme_drag_target", objNull])}) then {_unit setVariable ["acme_drag_target", nil, true];};
+                false
+            } else {
+                if (isNull _unit) then {
+                    // the rescuer no longer exists: free what he had
+                    if (isNull (_target getVariable ["acme_drag_by", objNull])) then {
+                        [_target, objNull] call acme_sked_fnc_dragFree;
+                        private _clone = _target getVariable ["acme_drag_clone", objNull];
+                        if (!isNull _clone) then {
+                            [_clone, objNull] call acme_sked_fnc_dragFree;
+                            [objNull, _clone, false] call ace_dragging_fnc_deleteClone;
+                            _target setVariable ["acme_drag_clone", nil, true];
+                        };
+                        _target setVariable ["acme_drag_by", nil, true];
+                        [objNull, _target, true] call ace_common_fnc_claim;
+                        ["drag ended by the watch (rescuer gone)", _target, objNull, []] call acme_sked_fnc_traceTransport;
+                    };
+                    false
+                } else {
+                    if ((_unit getVariable ["acme_drag_target", objNull]) isNotEqualTo _target) then {
+                        false       // ended in the ordinary way
+                    } else {
+                        private _body = _target getVariable ["acme_drag_clone", objNull];
+                        if (isNull _body) then {_body = _target;};
+                        // a second rescuer at its foot end who cannot go on lets go
+                        private _rear = _target getVariable ["acme_carry_rear", objNull];
+                        if (!isNull _rear && {!alive _rear || {_rear getVariable ["ACE_isUnconscious", false]} || {!isNull objectParent _rear}}) then {
+                            [_rear] call acme_sked_fnc_carrySrvEnd;
+                        };
+                        // (it hangs on its carrier, and the carrier on him)
+                        private _holder = attachedTo _body;
+                        if (_holder getVariable ["acme_drag_carrier", false]) then {_holder = attachedTo _holder;};
+                        private _over = !alive _unit || {_unit getVariable ["ACE_isUnconscious", false]} || {!isNull objectParent _unit}
+                            || {serverTime - _since > 8 && {_holder isNotEqualTo _unit}};
+                        if (_over) then {
+                            ["drag ended by the watch", _target, _unit, []] call acme_sked_fnc_traceTransport;
+                            [_unit] call acme_sked_fnc_dragSrvEnd;
+                        };
+                        !_over
+                    }
+                }
+            }
+        };
+    }, 2] call CBA_fnc_addPerFrameHandler;
+    // A rescuer who dies, goes down, gets into a vehicle or leaves lets go; a dragged thing that is deleted frees them.
+    ["CAManBase", "Killed", {
+        params ["_unit"];
+        if (!isNull (_unit getVariable ["acme_drag_target", objNull])) then {[_unit] call acme_sked_fnc_dragSrvEnd;};
+    }] call CBA_fnc_addClassEventHandler;
+    ["CAManBase", "Deleted", {
+        params ["_unit"];
+        if (!isNull (_unit getVariable ["acme_drag_target", objNull])) then {[_unit] call acme_sked_fnc_dragSrvEnd;};
+    }] call CBA_fnc_addClassEventHandler;
+    addMissionEventHandler ["HandleDisconnect", {
+        params ["_unit"];
+        if (!isNull (_unit getVariable ["acme_drag_target", objNull])) then {[_unit] call acme_sked_fnc_dragSrvEnd;};
+        false
+    }];
+};
+["CAManBase", "GetInMan", {
+    params ["_unit"];
+    if (local _unit && {!isNil {_unit getVariable "acme_drag_state"}}) then {[_unit, true] call acme_sked_fnc_dragStop;};
+}] call CBA_fnc_addClassEventHandler;
+
+// ACE drag of a loaded SKED (on the dragger's machine): the casualty rides with the dragger while the SKED
+// is attached to them, and goes back onto the SKED when it is put down. The re-attach reads what the SKED
+// is attached to when it runs, so the order of these calls does not matter.
+{
+    [_x, {
+        params ["_unit", "_target"];
+        if !(_target isKindOf "ACME_SKED_Wrapped") exitWith {};
+        private _patient = _target getVariable ["acme_sked_patient", objNull];
+        if (isNull _patient) exitWith {};
+        ["ACE drag changed", _target, _unit, [attachedTo _target, attachedTo _patient]] call acme_sked_fnc_traceTransport;
+        [_unit, "reposition", _target] call acme_sked_fnc_request;
+        [{[_this select 0, "reposition", _this select 1] call acme_sked_fnc_request}, [_unit, _target], 0.8] call CBA_fnc_waitAndExecute;
+    }] call CBA_fnc_addEventHandler;
+} forEach ["ace_dragging_startedDrag", "ace_dragging_stoppedDrag"];
+
+// Vehicles. A strapped casualty put into a vehicle (by "Load into vehicle" or ACE "Load Patient") goes in
+// without the SKED, which is stowed with them; when they are unloaded, the SKED comes back round them.
+// A rescuer holding a handle who gets into a vehicle lets go first.
+["CAManBase", "GetInMan", {
+    params ["_unit"];
+    if (!local _unit) exitWith {};
+    if (!isNull (_unit getVariable ["acme_sked_bearing", objNull])) then {[_unit, "letGo"] call acme_sked_fnc_request};
+    if (isNull (_unit getVariable ["acme_sked_litter", objNull])) exitWith {};
+    [_unit] call acme_sked_fnc_resumeFall;
+    [_unit, "stow"] call acme_sked_fnc_request;
+    // The server can see the seat change after the first request from the casualty owner.
+    [{[_this, "stow"] call acme_sked_fnc_request}, _unit, 0.8] call CBA_fnc_waitAndExecute;
+}] call CBA_fnc_addClassEventHandler;
+["CAManBase", "GetOutMan", {
+    params ["_unit"];
+    if (!local _unit || {!(_unit getVariable ["acme_sked_stowed", false])}) exitWith {};
+    // ACE moves the unloaded casualty to its unload position just after they leave the seat.
+    [{[_this, "restore"] call acme_sked_fnc_request}, _unit, 1.5] call CBA_fnc_waitAndExecute;
+}] call CBA_fnc_addClassEventHandler;
+
+// Corpse physics are local to each machine. Keep the existing litter-relative attachment.
+["acme_sked_securedDeath", {
+    params ["_unit", "_litter", "_pose"];
+    if (isNull _unit || {isNull _litter} || {!isNull objectParent _unit}
+        || {(_unit getVariable ["acme_sked_litter",objNull]) isNotEqualTo _litter}) exitWith {};
+    _unit switchMove _pose;
+    _unit awake false;
+}] call CBA_fnc_addEventHandler;
+
+// A rescuer on a handle who is killed or knocked out lets go.
+["CAManBase", "Killed", {
+    params ["_unit"];
+    if (local _unit) then {
+        private _pose = [_unit] call acme_sked_fnc_securedPose;
+        if (_pose != "") then {
+            _unit setVariable ["acme_sked_diedSecured",true,true];
+            if (_unit getVariable ["acme_sked_deferredFall",false]) then {_unit setVariable ["acme_sked_deferredFall",nil,true];};
+            ["acme_sked_securedDeath", [_unit, _unit getVariable "acme_sked_litter", _pose]] call CBA_fnc_globalEvent;
+        };
+    };
+    if (local _unit && {!isNull (_unit getVariable ["acme_sked_bearing", objNull])}) then {
+        [_unit, "letGo"] call acme_sked_fnc_request;
+    };
+}] call CBA_fnc_addClassEventHandler;
+["ace_unconscious", {
+    params ["_unit", "_active"];
+    // Moving the simulation origin during the initial fall can leave the rendered
+    // ragdoll on the ground even after the patient is attached to a flying aircraft.
+    _unit setVariable ["acme_sked_fallUntil", [0, serverTime + 9] select (_active && {isNull (_unit getVariable ["acme_sked_litter", objNull])}), isServer];
+    if (_active && {local _unit} && {!isNull (_unit getVariable ["acme_sked_bearing", objNull])}) then {
+        [_unit, "letGo"] call acme_sked_fnc_request;
+    };
+}] call CBA_fnc_addEventHandler;
+
+["ace_medical_FullHeal", {
+    params ["_patient"];
+    private _litter = _patient getVariable ["acme_sked_litter",objNull];
+    if (!local _patient || {isNull _litter}) exitWith {};
+    [{
+        params ["_patient","_litter"];
+        if (!isNull _litter && {(_patient getVariable ["acme_sked_litter",objNull]) isEqualTo _litter}) then {
+            [_patient] call acme_sked_fnc_holdWake;
+        };
+    },[_patient,_litter]] call CBA_fnc_execNextFrame;
+}] call CBA_fnc_addEventHandler;
+
+// A strapped casualty who changes owner (player leaves, AI takes over) keeps the pose guard.
+["CAManBase", "Local", {
+    params ["_unit", "_isLocal"];
+    private _litter = _unit getVariable ["acme_sked_litter", objNull];
+    if (_isLocal && {!isNull _litter}) then {
+        if ((_litter getVariable ["acme_sked_attach",[]]) isEqualTo []) then {
+            [_unit,_litter] call acme_sked_fnc_attachLocal;
+        } else {[_unit] call acme_sked_fnc_poseGuard;};
+    };
+}] call CBA_fnc_addClassEventHandler;
+
+// Joining in progress: ACE makes every dead body draggable on this machine when it starts, which can come
+// after the JIP "not draggable" for a body strapped in a SKED. Turn it off again here, locally.
+if (hasInterface) then {
+    [{
+        {
+            if (!isNull (_x getVariable ["acme_sked_litter", objNull])) then {
+                [_x, false] call ace_dragging_fnc_setDraggable;
+                [_x, false] call ace_dragging_fnc_setCarryable;
+            };
+        } forEach (allDeadMen + allUnits);
+    }, [], 2] call CBA_fnc_waitAndExecute;
+};
+
+if (isServer && {(missionNamespace getVariable ["acme_sked_debug", false]) || (!isNil "ACME_fnc_debugEnabled" && {call ACME_fnc_debugEnabled})}) then {diag_log "[ACME] SKED assets and ACE transport actions registered";};
+
+if (hasInterface) then {
+    ["MouseZChanged", {
+        params ["_display","_delta"];
+        if (dialog || {visibleMap} || {_delta == 0}) exitWith {false};
+        [[-0.1,0.1] select (_delta > 0)] call acme_sked_fnc_adjustCarryHeight
+    }] call CBA_fnc_addDisplayHandler;
+
+    ["MouseButtonDown", {
+        params ["_display","_button"];
+        if (_button != 1 || {dialog} || {visibleMap}) exitWith {false};
+        private _unit = call ace_common_fnc_player;
+        private _lead = !isNil {_unit getVariable "acme_drag_state"};
+        private _rear = (_unit getVariable ["acme_carry_pfh",-1]) >= 0;
+        if (!_lead && {!_rear}) exitWith {false};
+        _display setVariable ["ACME_cancelMouseUp",true];
+        if (_lead) then {[_unit,true] call acme_sked_fnc_dragStop;} else {[_unit,true] call acme_sked_fnc_carryRearStop;};
+        true
+    }] call CBA_fnc_addDisplayHandler;
+};
+
+if (hasInterface) then {
+    ["ACME_SKED_Wrapped","InitPost",{[_this#0] call acme_sked_fnc_hoistDraw},true,[],true] call CBA_fnc_addClassEventHandler;
+};
+
+// Hatchet assigns its rope-end physics body to the machine flying the aircraft.
+["acme_sked_slingReach",acme_sked_fnc_hoistReach] call CBA_fnc_addEventHandler;
+if (isClass (configFile >> "CfgVehicles" >> "vtx_hook_helper")) then {
+    ["vtx_hook_helper","InitPost",{
+        [{
+            params ["_helper","_id"];
+            if (isNull _helper) exitWith {[_id] call CBA_fnc_removePerFrameHandler};
+            if (!local _helper || {!isNil {_helper getVariable "acme_sked_emptyHookMass"}}) exitWith {};
+            // The empty rope end can accumulate torsion even in a still hover.
+            // Remove twist about the vertical while keeping pitch, roll and translation.
+            private _spin = angularVelocity _helper;
+            private _yawRate = _spin#2;
+            if (abs _yawRate > .015) then {
+                _spin set [2,((_yawRate*exp(-5*diag_deltaTime)) max -.25) min .25];
+                _helper setAngularVelocity _spin;
+            };
+        },0,_this#0] call CBA_fnc_addPerFrameHandler;
+    },true,[],true] call CBA_fnc_addClassEventHandler;
+};
+["acme_sked_seatHook",{
+    params ["_hook","_litter","_yaw"];
+    if (!local _hook || {typeOf _hook != "vtx_hook"} || {isNull _litter}) exitWith {};
+    private _bearing = attachedTo _hook;
+    if (isNull _bearing || {_hook getVariable ["acme_sked_seating",false]}) exitWith {};
+    _hook setVariable ["acme_sked_seating",true];
+    private _targetYaw = _yaw-90;
+    if (abs ((_targetYaw-getDir _hook+540) mod 360-180) > 90) then {_targetYaw = _targetYaw+180};
+    [{
+        params ["_args","_id"];
+        _args params ["_hook","_litter","_bearing","_targetYaw","_lastTime","_axis","_pin"];
+        if (isNull _hook || {isNull _litter} || {!local _hook} || {attachedTo _hook != _bearing}
+            || {!(_litter in [_hook getVariable ["acme_slingReserved",objNull],_hook getVariable ["vtx_attachedUnit",objNull]])}) exitWith {
+            // A free swivel retains the bearing at which the rescuer released it.
+            _hook setVariable ["acme_sked_seating",nil];
+            [_id] call CBA_fnc_removePerFrameHandler;
+        };
+        // Use a fixed world bearing. Reading the heading from the suspended
+        // board feeds the swivel's own rotation back through its child pivot.
+        private _yaw = getDir _hook;
+        private _error = (_targetYaw-_yaw+540) mod 360-180;
+        private _limit = 40*((time-_lastTime) max 0 min .10);
+        _args set [4,time];
+        _yaw = _yaw + ((_error max (-_limit)) min _limit);
+        private _forward = _bearing vectorWorldToModel [sin _yaw,cos _yaw,0];
+        private _up = _bearing vectorWorldToModel [0,0,1];
+        if ((_litter getVariable ["acme_hoistVisual",""]) == "loaded") then {
+            // Swivel around the line from the hook origin to the occupied saddle.
+            // This keeps that point fixed in cable-helper space as the cable tilts.
+            if (_axis isEqualTo []) then {
+                _axis = vectorNormalized (_bearing vectorWorldToModel (_hook vectorModelToWorld _pin));
+                _args set [5,_axis];
+            };
+            private _across = _axis vectorCrossProduct _forward;
+            if (vectorMagnitude _across < .01) then {
+                _across = _axis vectorCrossProduct (_bearing vectorWorldToModel vectorDir _hook);
+            };
+            private _radial = (vectorNormalized _across) vectorCrossProduct _axis;
+            // hookPoint lies in the model Y/Z plane. Rebuild both axes so
+            // forward*pinY + up*pinZ always lands on the same bearing.
+            private _unitPin = vectorNormalized _pin;
+            _forward = (_radial vectorMultiply (_unitPin#2)) vectorAdd (_axis vectorMultiply (_unitPin#1));
+            _up = (_axis vectorMultiply (_unitPin#2)) vectorDiff (_radial vectorMultiply (_unitPin#1));
+        } else {
+            if (_axis isNotEqualTo []) then {_args set [5,[]]};
+        };
+        _hook setVectorDirAndUp [_forward,_up];
+    },0,[_hook,_litter,_bearing,_targetYaw,time,[],getArray (configFile >> "ACME_HoistPaths" >> "hookPoint")]] call CBA_fnc_addPerFrameHandler;
+}] call CBA_fnc_addEventHandler;
+
+["acme_sked_hoistMass",{
+    params ["_helper","_load"];
+    if (isNull _helper || {!local _helper} || {typeOf _helper != "vtx_hook_helper"}) exitWith {};
+    private _empty = _helper getVariable ["acme_sked_emptyHookMass",getMass _helper];
+    if (_load > 0) then {
+        _helper setVariable ["acme_sked_emptyHookMass",_empty,true];
+        _helper setMass (_empty+(_load min 180));
+        // An occupied bridle resists the bare hook's free spin. Damp only
+        // angular velocity on the rope owner; PhysX retains all translation.
+        _helper setAngularVelocity [0,0,0];
+        if (isNil {_helper getVariable "acme_sked_swivelPFH"}) then {
+            private _id = [{
+                params ["_helper","_id"];
+                if (isNull _helper || {!local _helper} || {isNil {_helper getVariable "acme_sked_emptyHookMass"}}) exitWith {
+                    _helper setVariable ["acme_sked_swivelPFH",nil];
+                    [_id] call CBA_fnc_removePerFrameHandler;
+                };
+                private _spin = angularVelocity _helper;
+                private _speed = vectorMagnitude _spin;
+                if (_speed>.012) then {
+                    _helper setAngularVelocity (_spin vectorMultiply ((.12 min (_speed*exp(-8*diag_deltaTime)))/_speed));
+                };
+            },0,_helper] call CBA_fnc_addPerFrameHandler;
+            _helper setVariable ["acme_sked_swivelPFH",_id];
+        };
+    } else {
+        _helper setMass _empty;
+        _helper setVariable ["acme_sked_emptyHookMass",nil,true];
+    };
+    _helper awake true;
+}] call CBA_fnc_addEventHandler;

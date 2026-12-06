@@ -9,7 +9,9 @@ if (_nvg && {cameraView == "GUNNER"}) then {
     if (currentWeapon _medic == binocular _medic && {binocular _medic != ""}) then {_nvg = false;};
     if (!isNull objectParent _medic && {!([_medic] call CBA_fnc_canUseWeapon)}) then {_nvg = false;};
 };
-if (!_nvg) exitWith {[_display] call ACME_fnc_minigameVisionClear;};
+if (!_nvg) exitWith {
+    if (_display getVariable ["ACME_NV_Active", false]) then {[_display] call ACME_fnc_minigameVisionClear;};
+};
 if !(_display getVariable ["ACME_NV_UnloadHook", false]) then {
     _display displayAddEventHandler ["Unload", {[_this select 0] call ACME_fnc_minigameVisionClear;}];
     _display setVariable ["ACME_NV_UnloadHook", true];

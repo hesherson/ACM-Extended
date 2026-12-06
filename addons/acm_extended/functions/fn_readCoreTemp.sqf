@@ -1,4 +1,4 @@
-// the core-temperature readout for the ACM_Thermometer tool. it fires after the roughly 8 s active-use action
+// the core-temperature readout for the ACME_Thermometer tool. it fires after the roughly 8 s active-use action
 // completes.
 // it reads the core temp of the patient, ACME_hypo_temp, the source of truth of the hypothermia system and the same
 // value fn_circhandle and fn_togglehypothermia use, and reports it to the medic with a clinical band.
@@ -9,9 +9,11 @@ params ["_medic", "_patient"];
 if (isNull _medic || {isNull _patient}) exitWith {};
 // B33: the alternate exact-temperature action uses the same reusable device.
 // The action condition alone cannot cover a tool dropped during treatment.
-if (([_medic, _patient, "ACM_Thermometer"] call ACME_fnc_treatmentSupplyCount) <= 0) exitWith {};
+if (([_medic, _patient, "ACME_Thermometer"] call ACME_fnc_treatmentSupplyCount) <= 0) exitWith {};
 
 private _t = _patient getVariable ["ACME_hypo_temp", 37];
+_patient setVariable ["ACME_tempReading", _t, true];
+_patient setVariable ["ACME_tempReadingAt", serverTime, true];
 private _band = switch (true) do {
     case (_t < 28):   {"SEVERE hypothermia"};
     case (_t < 32):   {"moderate hypothermia"};
@@ -24,4 +26,5 @@ private _band = switch (true) do {
 
 if (!isNil "ace_medical_treatment_fnc_addToLog") then {
     [_patient, "activity", "Core temperature measured: %1 C (%2)", "Core temp %1 C, %2", [_t toFixed 1, _band]] call ACME_fnc_medLog;
+    [_patient, "quick_view", "Core temperature measured: %1 C (%2)", "Core temp %1 C, %2", [_t toFixed 1, _band]] call ACME_fnc_medLog;
 };

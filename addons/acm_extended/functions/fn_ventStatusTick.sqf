@@ -17,6 +17,9 @@ params ["_patient"];
 if !(missionNamespace getVariable ["ACME_sys_vent", true]) exitWith {};  // the system toggle. fully off means this stops.
 if (isNull _patient || {!alive _patient} || {!(_patient isKindOf "CAManBase")}) exitWith {};
 
+// Idle: no configured+connected vent and the status is already published as "".
+if ((!(_patient getVariable ["ACME_vent_configured", false]) || {!(_patient getVariable ["ACME_vent_connected", false])})
+    && {(_patient getVariable ["ACME_vent_status", 0]) isEqualTo ""}) exitWith {};
 if (!(_patient getVariable ["ACME_vent_configured", false]) || {!(_patient getVariable ["ACME_vent_connected", false])}) exitWith {
     [_patient, "ACME_vent_status", ""] call ACME_fnc_setVarNet;
 };

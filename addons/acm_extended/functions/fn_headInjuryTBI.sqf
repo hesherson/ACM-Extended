@@ -44,7 +44,7 @@ if (_headDelta > 0 && {_head >= _bluntTrigger}) then {
 private _sev = _penSev max _bluntSev;
 if (_sev < 0) exitWith {};  // neither a penetrating head wound nor significant blunt head trauma.
 
-private _state = _unit getVariable ["ACME_tbi_State", createHashMap];
+private _state = [_unit] call ACME_fnc_tbiStateRead;
 if (count _state == 0) then {
     [_unit, _sev, false] call ACME_fnc_tbiInit;
 } else {

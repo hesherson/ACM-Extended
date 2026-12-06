@@ -1,3 +1,4 @@
+#include "\x\acm\addons\main\ui_theme.hpp"
 // populate the cooler manager. the left side is a slot-bay grid built at runtime to exactly match the unit capacity
 // of the cooler, where 1u gives 1 bay, 2u gives 2 and 4u gives 4, so the carry count is unmistakable at a glance.
 // each bay is either filled, with blood-bag art and a unit label in warm red, or an empty outline, a cold-blue
@@ -7,33 +8,49 @@
 // lbdata on 87410 to know which unit is selected, keeps working unchanged: clicking a bay selects the matching
 // mirror row.
 private _dlg = uiNamespace getVariable ["ACME_CLR_DLG", displayNull];
-private _class = uiNamespace getVariable ["ACME_CLR_Class", ""];
-// self-heal: if the open path did not leave a class in uinamespace, from a timing problem or the wrong entry point,
-// resolve the cooler the player is actually carrying, so the panel still populates instead of going blank.
-if (_class == "" || {(_class find "ACME_BloodCooler_") != 0}) then {
-    private _carried = items ACE_player;
-    {
-        if (_x in _carried) exitWith { _class = _x; };
-    } forEach ["ACME_BloodCooler_CSWB1U", "ACME_BloodCooler_CSWB2U", "ACME_BloodCooler_CSWB4U"];
-    if (_class != "") then { uiNamespace setVariable ["ACME_CLR_Class", _class]; };
+if (isNull _dlg) exitWith {};
+private _world=uiNamespace getVariable ["ACME_CLR_Box",objNull];
+private _rows=if (isNull _world) then {[ACE_player] call ACME_fnc_coolerRows} else {[["world",_world getVariable ["ACME_boxCoolerState",[]]]]};
+if (!isNull _world && {count ((_rows select 0) select 1)!=4}) exitWith {};
+private _sid=uiNamespace getVariable ["ACME_CLR_Id",""];
+private _hit=_rows findIf {(_x select 0)==_sid};
+private _ready=_hit>=0;
+private _deploy = _dlg displayCtrl 87423;
+private _patient = _dlg getVariable ["ACME_CLR_PlacementPatient",objNull];
+_deploy ctrlShow (isNull _world && {!isNull _patient});
+_deploy ctrlEnable (_ready && {!isNull _patient} && {ACE_player distance _patient <= 4});
+(_dlg displayCtrl 87412) ctrlEnable _ready;
+(_dlg displayCtrl 87413) ctrlEnable _ready;
+if (!_ready) exitWith {(_dlg displayCtrl 87403) ctrlSetText "Waiting for cooler inventory synchronization...";};
+private _state=[(_rows select _hit) select 1] call ACME_fnc_coolerAdvance;
+private _class=_state select 0;
+uiNamespace setVariable ["ACME_CLR_Class",_class];
+private _contents=_state select 2;
+_dlg setVariable ["ACME_CLR_RenderState",[_sid,_state]];
+private _capacity=getNumber(configFile >> "CfgWeapons" >> _class >> "ACME_coolerCapacityMl");
+private _used=0;{_used=_used+([_x select 0] call ACME_fnc_coolerBagVolume);} forEach _contents;
+private _cap=(ceil (_capacity/500)) max count _contents;
+private _selector=_dlg displayCtrl 87422;
+_selector ctrlEnable (isNull _world);
+_selector setVariable ["ACME_filling",true];
+lbClear _selector;
+{
+    private _i=_selector lbAdd format ["%1 (%2)",getText(configFile >> "CfgWeapons" >> ((_x select 1) select 0) >> "displayName"),_forEachIndex+1];
+    _selector lbSetData [_i,_x select 0];
+} forEach _rows;
+_selector lbSetCurSel _hit;
+_selector setVariable ["ACME_filling",false];
+(_dlg displayCtrl 87402) ctrlSetText getText(configFile >> "CfgWeapons" >> _class >> "displayName");
+(_dlg displayCtrl 87421) ctrlSetText format ["%1 mL",_capacity];
+private _start=_state select 1;
+private _chain=([_class] call ACME_fnc_coolerColdChainTime);
+private _remaining=if (_chain<=0) then {-1} else {(_chain-(([] call ACME_fnc_clinicalClock)-_start)) max 0};
+private _coldStr=if (_remaining<0) then {"coolant: stable"} else {
+    if (_remaining>0) then {
+        if ((["real"] call ACME_fnc_bloodTiming)) then {format ["cooling: %1 h %2 min",floor(_remaining/3600),floor((_remaining mod 3600)/60)]} else {format ["coolant: %1 min left",ceil(_remaining/60)]}
+    } else {"COOLANT EXPIRED - contents warming"}
 };
-
-private _cap   = floor ((getNumber (configFile >> "CfgWeapons" >> _class >> "ACME_coolerCapacityMl")) / 500);
-private _store = ACE_player getVariable ["ACME_coolerStore", createHashMap];
-private _contents = _store getOrDefault [_class, []];
-
-(_dlg displayCtrl 87402) ctrlSetText (getText (configFile >> "CfgWeapons" >> _class >> "displayName"));
-(_dlg displayCtrl 87421) ctrlSetText (format ["x%1 UNIT%2", _cap, ["S",""] select (_cap == 1)]);
-
-// the coolant remaining.
-private _coolant = ACE_player getVariable ["ACME_coolerCoolant", createHashMap];
-private _start   = _coolant getOrDefault [_class, time];
-private _chain   = getNumber (configFile >> "CfgWeapons" >> _class >> "ACME_coolerColdChainTime");
-private _rem     = if (_chain <= 0) then { -1 } else { (_chain - (time - _start)) max 0 };
-private _coldStr = if (_rem < 0) then { "coolant: stable" } else {
-    if (_rem > 0) then { format ["coolant: %1 min left", ceil (_rem / 60)] } else { "COOLANT EXPIRED - contents warming" };
-};
-(_dlg displayCtrl 87403) ctrlSetText format ["%1 of %2 bays filled    -    %3", count _contents, _cap, _coldStr];
+(_dlg displayCtrl 87403) ctrlSetText format ["%1 / %2 mL   -   %3",_used,_capacity,_coldStr];
 
 // the mirror list, off-screen, which drives the selection and the existing load and unload code.
 private _lin = _dlg displayCtrl 87410;
@@ -64,7 +81,7 @@ private _added = 0;
     private _it = _x;
     if !(_it in _seen) then {
         _seen pushBack _it;
-        if ((_it find "ACM_BloodBag_") == 0 || {(_it find "ACM_FreshBloodBag_") == 0}) then {
+        if ((_it find "ACME_BloodBag_") == 0 || {(_it find "ACME_FreshBloodBag_") == 0}) then {
             private _i = _lout lbAdd (getText (configFile >> "CfgWeapons" >> _it >> "displayName"));
             _lout lbSetData [_i, _it];
             private _pic = getText (configFile >> "CfgWeapons" >> _it >> "picture");
@@ -134,7 +151,7 @@ for "_s" from 0 to (_cap - 1) do {
     private _num = _dlg ctrlCreate ["RscText", -1, _grp];
     _num ctrlSetPosition [_bx - _gx + (_cellW * 0.03), _by - _gy + (_cellH * 0.03), _cellW * 0.3, _cellH * 0.18];
     _num ctrlSetText format ["%1", _s + 1];
-    _num ctrlSetFont "PuristaBold";
+    _num ctrlSetFont ACM_UI_FONT;
     _num ctrlSetTextColor (if (_filled) then { ["blood", 1] call ACME_fnc_a11yColor } else { ["cool", 1] call ACME_fnc_a11yColor });
     _num ctrlSetFontHeight (_cellH * 0.16);
     _num ctrlCommit 0;

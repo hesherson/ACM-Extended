@@ -1,0 +1,960 @@
+"""The NAR Wheeled Litter Carrier (item 60-0041) and its transport case (with the case: 60-0063), B417.
+
+2026-12-04: "either remodel, or heavily overhaul the textures, look and function of the wheeled carrier. the crate
+also needs some serious work too ... do your absolute best to make it as realistic as possible, looking at all of the
+real dimensions and spec sheets". Modelled on the user's ten reference photographs and the published figures:
+
+  deployed   56.29 x 27.5 x 36.2 in   (1.430 x 0.6985 x 0.9195 m), 42 lb (19.05 kg), 550 lb (250 kg) payload
+  folded     42.1 x 27.5 x 9.84 in    (1.069 x 0.6985 x 0.250 m)
+  case       48 x 29.5 x 12.5 in      (1.2192 x 0.7493 x 0.3175 m), 98 lb with the carrier in it
+  wheels     20 in over the tyre (not published: measured off the photographs against the 36.2 in height)
+
+Writes addons/acme_talon/carrier/wheel_carrier.p3d and wheel_case.p3d (and, unless --no-pictures, their pictures:
+tools/wheeled_carrier_textures.py). Units are metres; file axes x right, y up, z forward. The carrier stands on the
+ground (y 0) with its wheels at the +z end and its handles at -z; the litter's poles lie at x +/-0.24725, their
+middle at y 0.894 ("rail_seat"), as before.
+
+What the game drives (addons/acme_talon/carrier/model.cfg, acme_sked_fnc_carrierCommand) is kept by name:
+  carrier  selections working_frame, folded_frame, wheel_l/r, brake_l/r, jaw_lf/lb/rf/rb; memory points chest_actions,
+           frame_point, rail_seat, handle_actions (between the handles: push and park), axle_*, brake_axis_*, pivot_*
+  case     selections lid, latch_1..3, packed_frame, packed_l/r; memory points chest_actions, frame_point,
+           wheel_l_point, wheel_r_point, hinge0/1, latch1a/b .. latch3a/b
+
+    python tools/build_wheeled_carrier.py [--no-pictures]
+"""
+import math
+import sys
+from pathlib import Path
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import build_o2_tanks as T                                                     # noqa: E402  (rev: turned parts)
+import wheeled_carrier_textures as P                                           # noqa: E402
+from build_pocket_bvm import PModel, R, RES_PROPS, memory, unit, write         # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[1]
+OUT = ROOT / "addons/acme_talon/carrier"
+PREFIX = "acme_talon\\carrier\\data\\"
+TEX, MAT = PREFIX + "wlc_co.paa", PREFIX + "wlc.rvmat"
+CTEX, CMAT = PREFIX + "wlc_case_co.paa", PREFIX + "wlc_case.rvmat"
+X, Y, Z = np.eye(3)
+INCH = 0.0254
+
+# ---- the carrier's measures --------------------------------------------------------------------------------------
+LENGTH, WIDTH, HEIGHT = 56.29 * INCH, 27.5 * INCH, 36.2 * INCH
+WHEEL_R = 10 * INCH                    # 20 in over the tyre
+TYRE_HALF = 0.027                      # a 2.125 in tyre
+RAIL = 0.24725                         # the litter's poles (the open Talon II)
+SEAT_Y = 0.894                         # the middle of a pole lying in the clamps
+AXLE_Z = 0.400                         # the wheels' axle; the front clamps stand over it
+REAR_Z = -0.500                        # the rear legs and clamps
+HANDLE_Z = AXLE_Z + WHEEL_R - LENGTH   # the handles' ends: the carrier's whole length behind the tyres' front
+AXLE_END = 0.042                       # the axle's nut and end stand this far out of a wheel's middle
+WHEEL_X = WIDTH / 2 - AXLE_END         # the wheels' middle: the axles' ends are the carrier's width
+POST = 0.025                           # the square posts: 50 mm
+POST_FOOT = 0.165                      # the front posts end a hand under the axle
+CHEEK = 0.0255                         # the clamps' cheeks stand this far each side of a pole
+POST_TOP = 0.842
+LEG_R = 0.016                          # the round tube of the legs and rails: 32 mm
+BRAKE_Y, BRAKE_Z = 0.510, 0.370        # the brake levers' pivot (model.cfg brake_axis_*)
+HANDLE_Y = 0.610
+FOLD_Z = AXLE_Z + 0.075                # folded: the rear posts stand here, against the front ones
+FOLD_TOP = 42.1 * INCH                 # folded: as long as its rails
+FOLD_POST = POST_TOP                   # folded: the front posts stay as they stand, for the wheels are fitted to them folded
+
+# ---- the case's measures -----------------------------------------------------------------------------------------
+CASE_L, CASE_W, CASE_H = 48 * INCH, 29.5 * INCH, 12.5 * INCH
+PART_Y = 0.155                         # where lid and base meet: the wheels lie half in the lid
+CASE_R = 0.045                         # the shell's corners
+WALL = 0.012
+assert all(abs(P.CASE[k] - v) < 1e-9 for k, v in (("L", CASE_L), ("W", CASE_W), ("H", CASE_H), ("part", PART_Y), ("r", CASE_R))), "the case's picture is laid out for other measures"
+PACK_X = 0.262                         # the packed wheels' middles, each side of the case's middle
+PACK_FLOOR = 0.030                     # the foam the folded frame lies on
+PACK_WHEEL_Y = 0.195                   # the packed wheels' middle height
+LATCH_X = (-0.490, 0.0, 0.490)
+
+
+def uv(region, fu, fv, margin=6):
+    x0, y0, x1, y1 = P.REGIONS[region]
+    return ((x0 + margin + min(max(fu, 0.0), 1.0) * (x1 - x0 - 2 * margin)) / P.ATLAS,
+            (y0 + margin + min(max(fv, 0.0), 1.0) * (y1 - y0 - 2 * margin)) / P.ATLAS)
+
+
+def axes(axis, hint=None):
+    a = unit(axis)
+    h = np.asarray(hint, float) if hint is not None else (Y if abs(a @ Y) < 0.9 else Z)
+    u = unit(h - a * (h @ a))
+    return a, u, np.cross(a, u)
+
+
+def select(m, name, start):
+    m.weights.setdefault(name, {}).update(dict.fromkeys(range(start, len(m.pts)), 1.0))
+
+
+def move(m, start, fn):
+    """Points from `start` on are put where fn (file axes -> file axes) says; fn must not mirror."""
+    for i in range(start, len(m.pts)):
+        m.pts[i] = R(np.asarray(fn(R(m.pts[i])), float))
+
+
+# ==== shapes =====================================================================================================
+def tube(m, pts, r, sides, region="paint", caps=(True, True), along=0.6, tex=TEX, mat=MAT, v0=0.0):
+    """A round tube along a line of points (bends are mitred). u goes round it, v along it: `along` metres a picture."""
+    pts = [np.asarray(p, float) for p in pts]
+    n = len(pts)
+    tang = [unit(pts[min(i + 1, n - 1)] - pts[max(i - 1, 0)]) for i in range(n)]
+    a, u, w = axes(tang[0])
+    rings, cen = [], []
+    for i in range(n):
+        if i:
+            # carry the frame on without twisting it
+            a2 = tang[i]
+            ax = np.cross(a, a2)
+            s, c = np.linalg.norm(ax), a @ a2
+            if s > 1e-9:
+                ax = ax / s
+                rot = lambda v: v * c + np.cross(ax, v) * s + ax * (ax @ v) * (1 - c)     # noqa: E731
+                u, w = rot(u), rot(w)
+            a = a2
+        # a mitred ring is wider along the bend: scale across the bisector
+        k = 1.0
+        if 0 < i < n - 1:
+            k = 1.0 / max(0.5, float(unit(pts[i] - pts[i - 1]) @ tang[i]))
+        ring = []
+        for j in range(sides):
+            t = 2 * math.pi * j / sides
+            d = math.cos(t) * u + math.sin(t) * w
+            if k != 1.0:
+                b = unit(unit(pts[i + 1] - pts[i]) - unit(pts[i] - pts[i - 1]))
+                d = d + b * (b @ d) * (k - 1)
+            ring.append(m.addf(pts[i] + d * r))
+        rings.append(ring)
+        cen.append(pts[i])
+    run = v0
+    for i in range(n - 1):
+        seg = np.linalg.norm(pts[i + 1] - pts[i]) / along
+        va = run % 1.0
+        if va + seg > 1.0:
+            va = 0.0
+        vb = min(va + seg, 1.0)
+        run = vb
+        for j in range(sides):
+            jj = (j + 1) % sides
+            t = 2 * math.pi * (j + 0.5) / sides
+            out = m.filept(rings[i][j]) + m.filept(rings[i][jj]) - 2 * cen[i]
+            m.quad([rings[i][j], rings[i][jj], rings[i + 1][jj], rings[i + 1][j]], tex, out, True,
+                   [uv(region, j / sides, va), uv(region, (j + 1) / sides, va), uv(region, (j + 1) / sides, vb), uv(region, j / sides, vb)], mat)
+    for end, s in ((0, -1), (n - 1, 1)):
+        if caps[0 if end == 0 else 1]:
+            c = m.addf(pts[end])
+            for j in range(sides):
+                m.quad([c, rings[end][j], rings[end][(j + 1) % sides]], tex, tang[end] * s, False,
+                       [uv(region, 0.5, 0.5), uv(region, 0.45, 0.45), uv(region, 0.55, 0.45)], mat)
+
+
+def bar(m, a, b, hw, hd, region="paint", side=None, cham=0.0035, caps=(True, True), along=0.6, tex=TEX, mat=MAT):
+    """A bar of rectangular section from a to b: hw half across (`side`), hd half the other way; its long edges cut."""
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    ax, u, w = axes(b - a, side)
+    c = min(cham, hw * 0.45, hd * 0.45)
+    sec = [(hw - c, hd), (hw, hd - c), (hw, -hd + c), (hw - c, -hd), (-hw + c, -hd), (-hw, -hd + c), (-hw, hd - c), (-hw + c, hd)]
+    if c <= 0:
+        sec = [(hw, hd), (hw, -hd), (-hw, -hd), (-hw, hd)]
+    k = len(sec)
+    ra = [m.addf(a + u * su + w * sw) for su, sw in sec]
+    rb = [m.addf(b + u * su + w * sw) for su, sw in sec]
+    ln = min(np.linalg.norm(b - a) / along, 1.0)
+    for j in range(k):
+        jj = (j + 1) % k
+        out = u * (sec[j][0] + sec[jj][0]) + w * (sec[j][1] + sec[jj][1])
+        m.quad([ra[j], ra[jj], rb[jj], rb[j]], tex, out, False,
+               [uv(region, j / k, 0), uv(region, (j + 1) / k, 0), uv(region, (j + 1) / k, ln), uv(region, j / k, ln)], mat)
+    for ids, s, on in ((ra, -1, caps[0]), (rb, 1, caps[1])):
+        if on:
+            for j in range(1, k - 1):
+                m.quad([ids[0], ids[j], ids[j + 1]], tex, ax * s, False,
+                       [uv(region, 0.3, 0.3), uv(region, 0.5, 0.3), uv(region, 0.5, 0.5)], mat)
+
+
+def block(m, c, hx, hy, hz, region="black", cham=0.003, ax=(X, Y, Z)):
+    """A block about c with half sizes along the axes given."""
+    c = np.asarray(c, float)
+    bar(m, c - ax[1] * hy, c + ax[1] * hy, hx, hz, region, side=ax[0], cham=cham)
+
+
+def turned(m, prof, origin, axis, sides, region, up=None, smooth=True):
+    """A turned part: prof [(radius, height)] with its outside on the right; u round it, v along the profile."""
+    n = max(len(prof) - 1, 1)
+    a, u, _ = axes(axis, up)
+    T.rev(m, prof, np.asarray(origin, float), a, u, sides, TEX, MAT, uv=lambda i, f: uv(region, f, i / n), smooth=smooth)
+
+
+def bolt(m, p, axis, r=0.0065, h=0.0045, washer=True):
+    """A plated hex head standing on p along axis, on its washer."""
+    p = np.asarray(p, float)
+    if washer:
+        turned(m, [(0.0, 0.0), (r * 1.6, 0.0), (r * 1.6, 0.0012), (0.0, 0.0012)], p, axis, 10, "steel", smooth=False)
+    turned(m, [(r, 0.0012), (r, 0.0012 + h), (r * 0.8, 0.0012 + h * 1.15), (0.0, 0.0012 + h * 1.15)], p, axis, 6, "steel", smooth=False)
+
+
+def plate(m, c, upv, hw, hh, part, out, lift=0.0012):
+    """A flat label: `part` is (u0, v0, u1, v1) of the label region; upv is where its writing's top points."""
+    out, upv = np.asarray(out, float), np.asarray(upv, float)
+    across = np.cross(out, upv)             # (x right, y up, z forward: read from outside, never mirrored)
+    c = np.asarray(c, float) + out * lift
+    u0, v0, u1, v1 = part
+    ids = [m.addf(c + across * sx * hw + upv * sy * hh) for sx, sy in ((-1, 1), (1, 1), (1, -1), (-1, -1))]
+    m.quad(ids, TEX, out, False, [uv("label", u0, v0, 0), uv("label", u1, v0, 0), uv("label", u1, v1, 0), uv("label", u0, v1, 0)], MAT)
+
+
+# ==== the wheel ==================================================================================================
+def wheel(m, c, detail, axis=X):
+    """A 20 in moulded wheel about c, its axle along `axis`: knobbed solid tyre, five twin spokes, plated axle nut."""
+    c = np.asarray(c, float)
+    a, u, w = axes(axis, Y)
+    sides = 48 if detail else 24
+    rep = P.TREAD_REPEAT
+    rw = WHEEL_R
+    # the tyre's section, from one bead over the crown to the other: (radius, along the axle, picture, v)
+    sec = [(0.203, -0.0190, "wall", 0.0), (0.215, -0.0250, "wall", 0.3), (0.232, -0.0270, "wall", 0.7), (0.245, -0.0245, "wall", 1.0),
+           (0.2495, -0.0200, "tread", 0.0), (0.2520, -0.0100, "tread", 0.27), (0.2525, 0.0, "tread", 0.5), (0.2520, 0.0100, "tread", 0.73),
+           (0.2495, 0.0200, "tread", 1.0), (0.245, 0.0245, "wall", 1.0), (0.232, 0.0270, "wall", 0.7), (0.215, 0.0250, "wall", 0.3),
+           (0.203, 0.0190, "wall", 0.0)]
+    rings = []
+    for r, x, _, _ in sec:
+        rings.append([m.addf(c + a * x + (math.cos(2 * math.pi * j / sides) * u + math.sin(2 * math.pi * j / sides) * w) * r) for j in range(sides)])
+    per = sides // rep
+    for i in range(len(sec) - 1):
+        reg = "tread" if (sec[i][2] == "tread" and sec[i + 1][2] == "tread") else "wall"
+        va = sec[i][3] if sec[i][2] == reg else (1.0 if reg == "wall" else 0.0)
+        vb = sec[i + 1][3] if sec[i + 1][2] == reg else (1.0 if reg == "wall" else 0.0)
+        for j in range(sides):
+            jj = (j + 1) % sides
+            ua, ub = (j % per) / per, (j % per + 1) / per
+            out = m.filept(rings[i][j]) + m.filept(rings[i + 1][jj]) - 2 * (c + a * (sec[i][1] + sec[i + 1][1]) / 2) \
+                - (math.cos(2 * math.pi * (j + 0.5) / sides) * u + math.sin(2 * math.pi * (j + 0.5) / sides) * w) * 2 * 0.225
+            m.quad([rings[i][j], rings[i][jj], rings[i + 1][jj], rings[i + 1][j]], TEX, out, True,
+                   [uv(reg, ua, va), uv(reg, ub, va), uv(reg, ub, vb), uv(reg, ua, vb)], MAT)
+    if detail:
+        # the tread's blocks, where the picture has them: three rows, the middle one half a block on
+        n = 6 * rep
+        for row, (x0, x1, shift) in enumerate(((-0.0185, -0.0075, 0.0), (-0.0052, 0.0052, 0.5), (0.0075, 0.0185, 0.0))):
+            for k in range(n):
+                th = 2 * math.pi * (k + 0.5 - shift) / n
+                rad = math.cos(th) * u + math.sin(th) * w
+                tan = np.cross(a, rad)
+                xm = (x0 + x1) / 2
+                drop = 0.0030 * (abs(xm) / 0.0185) ** 2
+                base = c + a * xm + rad * (rw - 0.0035 - drop)
+                top = base + rad * 0.0048
+                hw = 0.0060
+                sq = [(-hw, x0 - xm), (hw, x0 - xm), (hw, x1 - xm), (-hw, x1 - xm)]
+                lo = [m.addf(base + tan * s * 1.15 + a * t) for s, t in sq]
+                hi = [m.addf(top + tan * s + a * t * 0.9) for s, t in sq]
+                tu = (k % 6 + 0.5 - shift * 0) / 6
+                tv = (0.175, 0.5, 0.825)[row]
+                face = [uv("tread", tu - 0.03, tv - 0.06), uv("tread", tu + 0.03, tv - 0.06), uv("tread", tu + 0.03, tv + 0.06), uv("tread", tu - 0.03, tv + 0.06)]
+                m.quad(hi, TEX, rad, False, face, MAT)
+                for q in range(4):
+                    qq = (q + 1) % 4
+                    out = (m.filept(hi[q]) + m.filept(hi[qq])) / 2 - top
+                    m.quad([lo[q], lo[qq], hi[qq], hi[q]], TEX, out, False, face, MAT)
+    # the rim: a moulded hoop under the tyre, flanged each side
+    rim = [(0.186, -0.0150), (0.190, -0.0200), (0.2045, -0.0205), (0.2060, -0.0160), (0.2030, -0.0120), (0.2030, 0.0120),
+           (0.2060, 0.0160), (0.2045, 0.0205), (0.190, 0.0200), (0.186, 0.0150), (0.186, -0.0150)]
+    # (turned() takes (radius, height) with the outside on the right: reversed so that it faces out)
+    turned(m, rim, c, a, sides, "black", up=u)
+    # the hub: a drum with a cap each side
+    turned(m, [(0.0, -0.026), (0.030, -0.026), (0.036, -0.020), (0.052, -0.017), (0.060, -0.013), (0.060, 0.013), (0.052, 0.017),
+               (0.036, 0.020), (0.030, 0.026), (0.0, 0.026)], c, a, max(sides // 2, 12), "black", up=u)
+    # five arms, each of two spokes that spread to the rim
+    for k in range(5):
+        base = 2 * math.pi * k / 5 + math.pi / 2
+        for s in (-1, 1):
+            t0, t1 = base + s * 0.26, base + s * 0.185
+            p0 = c + (math.cos(t0) * u + math.sin(t0) * w) * 0.054
+            p1 = c + (math.cos(t1) * u + math.sin(t1) * w) * 0.190
+            bar(m, p0, p1, 0.0100, 0.0125, "black", side=a, cham=0.003, caps=(False, False))
+            if detail:
+                # the raised rib along each spoke's face
+                for xs in (-1, 1):
+                    bar(m, p0 + a * xs * 0.0102, p1 + a * xs * 0.0102, 0.0022, 0.0040, "black", side=a, cham=0.0012, caps=(False, False))
+        if detail:
+            # the web between the two spokes at the hub
+            t = base
+            bar(m, c + (math.cos(t) * u + math.sin(t) * w) * 0.050, c + (math.cos(t) * u + math.sin(t) * w) * 0.074, 0.0050, 0.0105, "black", side=a, cham=0.002)
+            # and the rim's lip between one arm and the next
+            t = base + math.pi / 5
+            bar(m, c + (math.cos(t) * u + math.sin(t) * w) * 0.176, c + (math.cos(t) * u + math.sin(t) * w) * 0.190, 0.0060, 0.020, "black", side=a, cham=0.002)
+    # the axle's nut and washer on the outer face, and the axle's end
+    turned(m, [(0.0, 0.026), (0.0150, 0.026), (0.0150, 0.0285), (0.0, 0.0285)], c, a, 12, "steel", up=u, smooth=False)
+    turned(m, [(0.0105, 0.0285), (0.0105, 0.0375), (0.0, 0.0375)], c, a, 6, "steel", up=u, smooth=False)
+    turned(m, [(0.0060, 0.0375), (0.0060, 0.0420), (0.0, 0.0420)], c, a, 8, "steel", up=u)
+
+
+# ==== the clamps =================================================================================================
+def clamp(m, x, z, sign, detail, jaw=None, top=POST_TOP):
+    """The black cradle on a post's top and its wire bail. `jaw`: the bail's selection (None: drawn shut, fixed)."""
+    seat = top + SEAT_Y - POST_TOP
+    # the cradle: a base on the post, a cheek each side of the pole, the seat between them
+    block(m, [x, top + 0.014, z], 0.030, 0.014, 0.034, "black")
+    for e in (-1, 1):
+        block(m, [x + e * CHEEK, top + 0.045, z], 0.0045, 0.019, 0.034, "black", cham=0.002)
+    # the seat's rubber pad, hollowed to the pole
+    for k in range(5):
+        t = math.pi * (k + 0.5) / 5
+        cx, cy = x - math.cos(t) * 0.0185, seat - math.sin(t) * 0.0185
+        block(m, [cx, cy - 0.0018, z], 0.0062, 0.0020, 0.031, "grip", cham=0.0, ax=(unit(np.array((math.sin(t), -math.cos(t), 0))), unit(np.array((math.cos(t), math.sin(t), 0))), Z))
+    # the bail's hinge pin through the outer cheek, plated
+    tube(m, [[x + sign * CHEEK, top + 0.050, z - 0.036], [x + sign * CHEEK, top + 0.050, z + 0.036]], 0.0032, 8, "steel")
+    start = len(m.pts)
+    # the bail: a wire from the hinge at the outer cheek over the pole and down to its catch on the inner cheek,
+    # with the finger loop it is pulled open by standing out from the outer side
+    for dz in (-0.026, 0.026):
+        tube(m, [[x + sign * CHEEK, top + 0.050, z + dz], [x + sign * 0.022, seat + 0.0205, z + dz], [x + sign * 0.010, seat + 0.0245, z + dz],
+                 [x - sign * 0.010, seat + 0.0245, z + dz], [x - sign * 0.022, seat + 0.0205, z + dz], [x - sign * 0.0310, top + 0.044, z + dz]],
+             0.0035, 8 if detail else 6, "black", caps=(True, True))
+    tube(m, [[x - sign * 0.0310, top + 0.044, z - 0.026], [x - sign * 0.0310, top + 0.044, z + 0.026]], 0.0035, 8 if detail else 6, "black")
+    loop = [[x + sign * CHEEK, top + 0.050, z - 0.018], [x + sign * 0.046, top + 0.040, z - 0.020], [x + sign * 0.064, top + 0.022, z - 0.016],
+            [x + sign * 0.068, top + 0.012, z], [x + sign * 0.064, top + 0.022, z + 0.016], [x + sign * 0.046, top + 0.040, z + 0.020],
+            [x + sign * CHEEK, top + 0.050, z + 0.018]]
+    tube(m, loop, 0.0038, 8 if detail else 6, "black")
+    if jaw:
+        select(m, jaw, start)
+    # the catch on the inner cheek
+    block(m, [x - sign * 0.0325, top + 0.036, z], 0.0030, 0.006, 0.012, "steel", cham=0.001)
+    if detail:
+        for dz in (-0.018, 0.018):
+            bolt(m, [x + sign * 0.0302, top + 0.014, z + dz], X * sign, 0.0048, 0.0032)
+
+
+# ==== the frame ==================================================================================================
+def spring(m, x0, x1, y, z, detail):
+    """The plated spring wound on the rear cross tube."""
+    turns = 16
+    n = turns * (10 if detail else 5)
+    pts = [[x0 + (x1 - x0) * i / n, y + 0.0195 * math.cos(2 * math.pi * turns * i / n), z + 0.0195 * math.sin(2 * math.pi * turns * i / n)] for i in range(n + 1)]
+    tube(m, pts, 0.0026, 6 if detail else 4, "steel", along=0.08)
+
+
+def strap(m, x, y, z, detail):
+    """The olive webbing looped round the upper cross tube and hanging from it."""
+    hw = 0.0125
+    n = 10
+    pts = []
+    for i in range(n + 1):                                   # round the tube
+        t = -0.4 + (math.pi + 0.8) * i / n
+        pts.append((y + 0.0175 * math.sin(t), z - 0.0175 * math.cos(t)))
+    pts += [(y - 0.060, z + 0.020), (y - 0.115, z + 0.022), (y - 0.140, z + 0.010), (y - 0.115, z - 0.006), (y - 0.060, z - 0.014), pts[0]]
+    run = 0.0
+    for (ya, za), (yb, zb) in zip(pts, pts[1:]):
+        d = math.hypot(yb - ya, zb - za)
+        nrm = np.array((0.0, zb - za, -(yb - ya)))
+        nrm = nrm / (np.linalg.norm(nrm) or 1.0)
+        ids = [m.addf([x - hw, ya, za]), m.addf([x + hw, ya, za]), m.addf([x + hw, yb, zb]), m.addf([x - hw, yb, zb])]
+        va, vb = (run / 0.10) % 1.0, min((run / 0.10) % 1.0 + d / 0.10, 1.0)
+        run += d
+        for s in (1, -1):
+            m.quad(ids, TEX, nrm * s, False, [uv("web", 0.0, va), uv("web", 0.25, va), uv("web", 0.25, vb), uv("web", 0.0, vb)], MAT)
+
+
+def side_frame(m, sign, detail, rear_z, folded):
+    """One side: the front post by its wheel, the rear post on its leg, the rail and the brace between, the handle."""
+    x = sign * RAIL
+    xb = sign * (RAIL - 0.034)                      # the brace runs inboard of the rail
+    sides = 14 if detail else 8
+    thin = 8 if detail else 6
+    if folded:
+        # ---- folded: the rail stands, the posts and the telescoped brace lie along it, the handle is turned in
+        zm = (AXLE_Z + rear_z) / 2
+        bar(m, [x, POST_FOOT, AXLE_Z], [x, FOLD_POST, AXLE_Z], POST, POST, "paint", side=X, cham=0.005)
+        block(m, [x, POST_FOOT - 0.003, AXLE_Z], POST - 0.002, 0.003, POST - 0.002, "black", cham=0.002)
+        block(m, [x + sign * (POST + 0.003), WHEEL_R, AXLE_Z], 0.003, 0.028, 0.022, "paint", cham=0.0015)
+        tube(m, [[x + sign * POST, WHEEL_R, AXLE_Z], [sign * (WHEEL_X - 0.026), WHEEL_R, AXLE_Z]], 0.0085, 10 if detail else 6, "steel", caps=(False, True))
+        tube(m, [[x, 0.012, rear_z], [x, 0.640, rear_z]], LEG_R, sides, "paint")
+        turned(m, [(0.0, 0.0), (0.0185, 0.0), (0.0190, 0.003), (0.0190, 0.016), (0.0, 0.016)], [x, 0.0, rear_z], Y, 10, "grip", up=Z)
+        bar(m, [x, 0.600, rear_z], [x, POST_TOP, rear_z], POST, POST, "paint", side=X, cham=0.005)
+        tube(m, [[x - sign * 0.034, 0.004, zm], [x - sign * 0.034, FOLD_TOP, zm]], 0.0150, sides, "paint")
+        bar(m, [xb - sign * 0.034, 0.200, zm], [xb - sign * 0.034, 0.740, zm], 0.0160, 0.0160, "paint", side=X, cham=0.003)
+        bar(m, [xb - sign * 0.034, 0.700, zm], [xb - sign * 0.034, 0.800, zm], 0.0130, 0.0130, "paint", side=X, cham=0.003)
+        tube(m, [[x - sign * 0.105, 0.640, rear_z], [x - sign * 0.105, 0.640 + 0.290, rear_z]], 0.0145, sides, "paint")
+        block(m, [x - sign * 0.060, 0.625, rear_z], 0.060, 0.016, 0.010, "paint", cham=0.002)
+        if detail:
+            for yy in (0.330, 0.505, 0.577):
+                bolt(m, [x + sign * POST, yy, AXLE_Z], X * sign)
+            bolt(m, [x + sign * POST, 0.790, rear_z], X * sign)
+        return
+    # ---- the front post: 50 mm square tube from a hand under the axle to the clamp, a plug in its foot
+    bar(m, [x, POST_FOOT, AXLE_Z], [x, POST_TOP, AXLE_Z], POST, POST, "paint", side=X, cham=0.005)
+    block(m, [x, POST_FOOT - 0.003, AXLE_Z], POST - 0.002, 0.003, POST - 0.002, "black", cham=0.002)
+    # the stub axle: its boss on the post, the axle out to the wheel, the spacer
+    block(m, [x + sign * (POST + 0.003), WHEEL_R, AXLE_Z], 0.003, 0.028, 0.022, "paint", cham=0.0015)
+    tube(m, [[x + sign * POST, WHEEL_R, AXLE_Z], [sign * (WHEEL_X - 0.026), WHEEL_R, AXLE_Z]], 0.0085, 10 if detail else 6, "steel", caps=(False, False))
+    turned(m, [(0.0085, 0.0), (0.0150, 0.0), (0.0150, 0.010), (0.0085, 0.010)], [x + sign * (POST + 0.006), WHEEL_R, AXLE_Z], X * sign, 10, "steel", smooth=False)
+    bolt(m, [x - sign * POST, WHEEL_R, AXLE_Z], -X * sign, 0.0095, 0.007)
+    # ---- the rear post: a round leg on its plug, the square clamp post over its top
+    tube(m, [[x, 0.012, rear_z], [x, 0.640, rear_z]], LEG_R, sides, "paint")
+    turned(m, [(0.0, 0.0), (0.0185, 0.0), (0.0190, 0.003), (0.0190, 0.016), (0.0, 0.016)], [x, 0.0, rear_z], Y, 10, "grip", up=Z)
+    bar(m, [x, 0.600, rear_z], [x, POST_TOP, rear_z], POST, POST, "paint", side=X, cham=0.005)
+    # ---- the rail: round tube from the rear post's head down to the front post's foot, pinned there
+    a0, a1 = np.array([x, 0.790, rear_z]), np.array([x, POST_FOOT + 0.040, AXLE_Z])
+    tube(m, [a0, a1], 0.0150, sides, "paint")
+    turned(m, [(0.0, 0.0), (0.0050, 0.0), (0.0050, 0.010), (0.0090, 0.010), (0.0090, 0.018), (0.0, 0.018)], [x + sign * POST, POST_FOOT + 0.040, AXLE_Z], X * sign, 8,
+           "black", smooth=False)
+    # ---- the brace: square tube from the front post's cross tube down to the rear leg, sliding in its sleeve
+    b0, b1 = np.array([xb, 0.140, rear_z]), np.array([xb, 0.560, AXLE_Z - 0.020])
+    bar(m, b0, b0 + (b1 - b0) * 0.50, 0.0160, 0.0160, "paint", side=X, cham=0.003)
+    bar(m, b0 + (b1 - b0) * 0.44, b1, 0.0130, 0.0130, "paint", side=X, cham=0.003)
+    tube(m, [[xb - sign * 0.020, 0.140, rear_z], [x + sign * 0.020, 0.140, rear_z]], 0.0050, thin, "steel")
+    # where the two cross, the pin they scissor on
+    da, db = (a1 - a0) / (a1[2] - a0[2]), (b1 - b0) / (b1[2] - b0[2])
+    d = (a0[1] - b0[1]) / (db[1] - da[1])
+    cross = np.array([x, a0[1] + da[1] * d, rear_z + d])
+    tube(m, [[xb - sign * 0.020, cross[1], cross[2]], [x + sign * 0.019, cross[1], cross[2]]], 0.0050, thin, "steel")
+    bd = unit(b1 - b0)
+    up = np.cross(X, bd)
+    up = unit(up * (1 if up[1] > 0 else -1))
+    if detail:
+        bolt(m, [x + sign * 0.0150, cross[1], cross[2]], X * sign, 0.0075, 0.005)
+        bolt(m, [x + sign * LEG_R, 0.140, rear_z], X * sign)
+        bolt(m, [x + sign * POST, 0.790, rear_z], X * sign)
+        for yy in (0.577, 0.505, 0.330):
+            bolt(m, [x + sign * POST, yy, AXLE_Z], X * sign)
+        # the screw that holds the brace in its sleeve
+        bolt(m, b0 + (b1 - b0) * 0.47 + up * 0.0160, up, 0.0045, 0.003, washer=False)
+    # ---- the grab loop welded on the brace under the front post
+    g0, g1 = b0 + (b1 - b0) * 0.66, b0 + (b1 - b0) * 0.86
+    tube(m, [g0 + up * 0.010, g0 + up * 0.052, g0 + up * 0.062 + bd * 0.012, g1 + up * 0.062 - bd * 0.012, g1 + up * 0.052, g1 + up * 0.010], 0.0045, thin, "paint")
+    # ---- the handle: a bare tube back from the rear leg, splayed a little, on its hinge block
+    h0 = np.array([x, HANDLE_Y, rear_z])
+    h1 = np.array([x + sign * 0.045, HANDLE_Y + 0.030, HANDLE_Z])
+    hd = unit(h1 - h0)
+    tube(m, [h0 - hd * 0.020, h1], 0.0145, sides, "paint")
+    turned(m, [(0.0, 0.0), (0.0125, 0.0), (0.0125, 0.003), (0.0, 0.003)], h1, hd, 10, "black", smooth=False)
+    block(m, [x, HANDLE_Y, rear_z - 0.024], 0.021, 0.022, 0.010, "paint", cham=0.002)
+    tube(m, [[x, HANDLE_Y - 0.080, rear_z - 0.004], h0 + hd * 0.090], 0.0075, thin, "paint")
+    if detail:
+        bolt(m, [x + sign * 0.021, HANDLE_Y, rear_z - 0.024], X * sign, 0.0055, 0.004)
+
+
+def brake(m, sign, detail):
+    """The brake on a front post: a black bracket out over the tyre, and the lever with its shoe (selection)."""
+    x = sign * RAIL
+    xo = sign * WHEEL_X
+    block(m, [(x + sign * POST + xo) / 2 + sign * 0.006, BRAKE_Y + 0.004, AXLE_Z - 0.036], abs(xo - x - sign * POST) / 2 + 0.008, 0.010, 0.006, "black", cham=0.002)
+    block(m, [x + sign * (POST + 0.003), BRAKE_Y + 0.004, AXLE_Z - 0.014], 0.003, 0.026, 0.028, "black", cham=0.0015)
+    for dx in (-0.021, 0.021):
+        block(m, [xo + dx, BRAKE_Y + 0.004, BRAKE_Z - 0.002], 0.0025, 0.013, 0.016, "black", cham=0.001)
+    tube(m, [[xo - 0.025, BRAKE_Y, BRAKE_Z], [xo + 0.025, BRAKE_Y, BRAKE_Z]], 0.0045, 8, "steel")
+    if detail:
+        bolt(m, [x + sign * (POST + 0.006), BRAKE_Y + 0.020, AXLE_Z - 0.014], X * sign, 0.0048, 0.0032)
+        bolt(m, [x + sign * (POST + 0.006), BRAKE_Y - 0.012, AXLE_Z - 0.014], X * sign, 0.0048, 0.0032)
+    start = len(m.pts)
+    # the shoe on the tyre's top, the arm back and up from the pivot, the cross handle
+    block(m, [xo, BRAKE_Y - 0.0030, BRAKE_Z + 0.024], 0.017, 0.0045, 0.020, "grip", cham=0.0015)
+    bar(m, [xo, BRAKE_Y + 0.002, BRAKE_Z + 0.042], [xo, BRAKE_Y + 0.004, BRAKE_Z - 0.010], 0.0075, 0.0050, "black", side=X, cham=0.002)
+    bar(m, [xo, BRAKE_Y + 0.004, BRAKE_Z - 0.008], [xo, BRAKE_Y + 0.056, BRAKE_Z - 0.088], 0.0065, 0.0045, "black", side=X, cham=0.002)
+    tube(m, [[xo - 0.038, BRAKE_Y + 0.057, BRAKE_Z - 0.089], [xo + 0.038, BRAKE_Y + 0.057, BRAKE_Z - 0.089]], 0.0075, 10 if detail else 6, "black")
+    select(m, "brake_" + ("l" if sign < 0 else "r"), start)
+
+
+def cross_members(m, detail, rear_z, folded):
+    sides = 14 if detail else 8
+    thin = 10 if detail else 6
+    fy = (FOLD_POST - (POST_TOP - 0.577)) if folded else 0.577
+    # the tube between the front posts, sleeved at each end; the webbing hangs from it
+    tube(m, [[-RAIL + POST, fy, AXLE_Z], [RAIL - POST, fy, AXLE_Z]], 0.0130, sides, "paint", caps=(False, False))
+    for s in (-1, 1):
+        tube(m, [[s * (RAIL - POST), fy, AXLE_Z], [s * (RAIL - POST - 0.085), fy, AXLE_Z]], 0.0160, sides, "paint", caps=(False, True))
+    strap(m, 0.105, fy, AXLE_Z, detail)
+    # the tube between the rear posts and the two springs wound on it
+    tube(m, [[-RAIL + POST, 0.700, rear_z], [RAIL - POST, 0.700, rear_z]], 0.0140, sides, "paint", caps=(False, False))
+    for s in (-1, 1):
+        spring(m, s * 0.028, s * 0.150, 0.700, rear_z, detail)
+        turned(m, [(0.014, 0.0), (0.0235, 0.0), (0.0235, 0.004), (0.014, 0.004)], [s * 0.152, 0.700, rear_z], X * s, 12, "steel", smooth=False)
+    turned(m, [(0.014, -0.014), (0.0190, -0.014), (0.0190, 0.014), (0.014, 0.014)], [0.0, 0.700, rear_z], X, 12, "paint", smooth=False)
+    # the rear legs' cross brace: two thin tubes pinned where they meet
+    tube(m, [[-RAIL, 0.150, rear_z], [RAIL, 0.540, rear_z]], 0.0090, thin, "paint")
+    tube(m, [[RAIL, 0.150, rear_z - 0.019], [-RAIL, 0.540, rear_z - 0.019]], 0.0090, thin, "paint")
+    tube(m, [[0.0, 0.345, rear_z - 0.030], [0.0, 0.345, rear_z + 0.012]], 0.0045, 8, "steel")
+    if folded:
+        return
+    # the two braces under the bed, from each rear leg to the far front sleeve
+    for s in (-1, 1):
+        tube(m, [[s * (RAIL - 0.070), 0.150, rear_z + 0.004], [-s * (RAIL - 0.100), 0.560, AXLE_Z - 0.022]], 0.0100, thin, "paint")
+        tube(m, [[s * RAIL, 0.150, rear_z + 0.004], [s * (RAIL - 0.074), 0.150, rear_z + 0.004]], 0.0100, thin, "paint")
+
+
+def frame(m, detail):
+    # ---- what stands when the carrier is spread
+    for sign in (-1, 1):
+        side_frame(m, sign, detail, REAR_Z, False)
+        k = "l" if sign < 0 else "r"
+        clamp(m, sign * RAIL, AXLE_Z, sign, detail, "jaw_" + k + "f")
+        clamp(m, sign * RAIL, REAR_Z, sign, detail, "jaw_" + k + "b")
+        brake(m, sign, detail)
+        start = len(m.pts)
+        wheel(m, [sign * WHEEL_X, WHEEL_R, AXLE_Z], detail, X * sign)
+        select(m, "wheel_" + k, start)
+    cross_members(m, detail, REAR_Z, False)
+    # the maker's plate on the left rear post, read along it
+    plate(m, [-RAIL - POST, 0.735, REAR_Z], np.cross(Y, -X), 0.036, 0.0165, (0.014, 0.034, 0.486, 0.463), -X)
+    moving = set().union(*(set(w) for w in m.weights.values()))
+    m.weights["working_frame"] = dict.fromkeys(set(range(len(m.pts))) - moving, 1.0)
+    # ---- the same carrier folded, wheels off: a flat bundle as long as its rails
+    start = len(m.pts)
+    for sign in (-1, 1):
+        side_frame(m, sign, detail, FOLD_Z, True)
+        clamp(m, sign * RAIL, AXLE_Z, sign, detail, top=FOLD_POST)
+        clamp(m, sign * RAIL, FOLD_Z, sign, detail)
+    cross_members(m, detail, FOLD_Z, True)
+    select(m, "folded_frame", start)
+
+
+# ==== the case ===================================================================================================
+def case_uv(p, n):
+    """The shell's picture: lid and base seen from above in its upper part, the walls in a strip below."""
+    p = np.asarray(p, float)
+    if abs(n[1]) >= max(abs(n[0]), abs(n[2])):
+        return (0.01 + (p[0] + CASE_L / 2) / 1.26, 0.01 + (p[2] + CASE_W / 2) / 1.26)
+    along = p[0] + CASE_L / 2 if abs(n[2]) >= abs(n[0]) else p[2] + CASE_W / 2 + P.CASE["end_shift"]
+    return (0.01 + along / P.CASE["span"], P.CASE["wall_v"] + p[1] / P.CASE["span"])
+
+
+def shell_quad(m, pts, out, smooth=False):
+    out = np.asarray(out, float)
+    ids = [m.addf(p) for p in pts]
+    m.quad(ids, CTEX, out, smooth, [case_uv(p, out) for p in pts], CMAT)
+
+
+def round_rect(hx, hz, r, per):
+    """A rectangle (x, z) with rounded corners, clockwise from above, starting on the +z side at the +x corner."""
+    out = []
+    for cx, cz, a0 in ((hx - r, hz - r, 0), (hx - r, -hz + r, 90), (-hx + r, -hz + r, 180), (-hx + r, hz - r, 270)):
+        for a in np.linspace(a0, a0 + 90, per + 1):
+            out.append((cx + r * math.sin(math.radians(a)), cz + r * math.cos(math.radians(a))))
+    return out
+
+
+def shell_ring(m, y0, y1, grow0=0.0, grow1=0.0, per=4, closed_bottom=False, inside=False, holes=None):
+    """A band of the shell's wall between two heights (each may stand out by `grow`), with a floor if asked."""
+    hx, hz = CASE_L / 2, CASE_W / 2
+    lo = round_rect(hx + grow0, hz + grow0, CASE_R + grow0, per)
+    hi = round_rect(hx + grow1, hz + grow1, CASE_R + grow1, per)
+    n = len(lo)
+    for k in range(n):
+        kk = (k + 1) % n
+        if abs(lo[k][0] - lo[kk][0]) + abs(lo[k][1] - lo[kk][1]) < 1e-9:
+            continue
+        side = None
+        if holes and grow0 == grow1 == 0.0:                  # a straight run of an upright wall may have pockets
+            if abs(lo[k][1] - lo[kk][1]) < 1e-9 and lo[k][1] < 0:
+                side = "front"
+            elif abs(lo[k][0] - lo[kk][0]) < 1e-9:
+                side = "right" if lo[k][0] > 0 else "left"
+        if side in (holes or {}):
+            holed_wall(m, lo[k], lo[kk], y0, y1, {"front": -Z, "right": X, "left": -X}[side], holes[side], POCKET_DEPTH)
+            continue
+        pts = [(lo[k][0], y0, lo[k][1]), (lo[kk][0], y0, lo[kk][1]), (hi[kk][0], y1, hi[kk][1]), (hi[k][0], y1, hi[k][1])]
+        mid = np.array(((lo[k][0] + lo[kk][0]) / 2, 0.0, (lo[k][1] + lo[kk][1]) / 2))
+        cx = np.sign(mid[0]) * (hx - CASE_R) if abs(mid[0]) > hx - CASE_R else mid[0]
+        cz = np.sign(mid[2]) * (hz - CASE_R) if abs(mid[2]) > hz - CASE_R else mid[2]
+        nrm = unit(np.array((mid[0] - cx, 0.0, mid[2] - cz)) + 1e-9 * mid)
+        nrm = unit(nrm + Y * (grow0 - grow1) / max(y1 - y0, 1e-6) * 0.5)
+        shell_quad(m, pts, -nrm if inside else nrm, smooth=True)
+    if closed_bottom:
+        for k in range(n):
+            kk = (k + 1) % n
+            pts = [(0.0, y0, 0.0), (lo[k][0], y0, lo[k][1]), (lo[kk][0], y0, lo[kk][1])]
+            ids = [m.addf(p) for p in pts]
+            m.quad(ids, CTEX, -Y, False, [case_uv(p, -Y) for p in pts], CMAT)
+
+
+def shell_box(m, c, hx, hy, hz, cham=0.004, ax=(X, Y, Z)):
+    """A moulded lump standing out of the shell along ax[1] (a rib, a lug): its top and four drafted sides."""
+    c = np.asarray(c, float)
+    ux, uy, uz = ax
+    k = min(cham, hx * 0.45, hz * 0.45)
+    top = [(hx - k, hz - k), (hx - k, -hz + k), (-hx + k, -hz + k), (-hx + k, hz - k)]
+    bot = [(hx, hz), (hx, -hz), (-hx, -hz), (-hx, hz)]
+    at = lambda a, h, b: c + ux * a + uy * h + uz * b                                    # noqa: E731
+    shell_quad(m, [at(a, hy, b) for a, b in top], uy)
+    for q in range(4):
+        qq = (q + 1) % 4
+        out = ux * (bot[q][0] + bot[qq][0]) + uz * (bot[q][1] + bot[qq][1]) + uy * 0.4 * hy
+        shell_quad(m, [at(bot[q][0], -hy, bot[q][1]), at(bot[qq][0], -hy, bot[qq][1]), at(top[qq][0], hy, top[qq][1]), at(top[q][0], hy, top[q][1])], unit(out))
+
+
+def lid_top(m, y, per):
+    """The lid's top: flat, with eight moulded channels (three long ones each side, two short ones each way of the
+    placard in the middle), as on the case photographed."""
+    r = CASE_R - 0.014
+    hx, hz = CASE_L / 2 - 0.014, CASE_W / 2 - 0.014
+    rx, rz = hx - r, hz - r
+    outline = round_rect(hx, hz, r, per)
+    clampf = lambda p: (min(max(p[0], -rx), rx), min(max(p[1], -rz), rz))                 # noqa: E731
+    n = len(outline)
+    for k in range(n):
+        a, b = outline[k], outline[(k + 1) % n]
+        if abs(a[0] - b[0]) + abs(a[1] - b[1]) < 1e-9:
+            continue
+        pa, pb = clampf(a), clampf(b)
+        pts = [(a[0], y, a[1]), (b[0], y, b[1]), (pb[0], y, pb[1])] + ([(pa[0], y, pa[1])] if pa != pb else [])
+        shell_quad(m, pts, Y)
+    ze = rz - 0.030
+    troughs = P.lid_troughs()                   # (the picture's wear follows the same channels)
+    xs = sorted({-rx, rx} | {t[0] for t in troughs} | {t[1] for t in troughs})
+    zs = sorted({-rz, rz, -ze, ze, -0.105, 0.105})
+    for x0, x1 in zip(xs, xs[1:]):
+        for z0, z1 in zip(zs, zs[1:]):
+            cx, cz = (x0 + x1) / 2, (z0 + z1) / 2
+            if any(t[0] < cx < t[1] and t[2] < cz < t[3] for t in troughs):
+                continue
+            shell_quad(m, [(x0, y, z0), (x1, y, z0), (x1, y, z1), (x0, y, z1)], Y)
+    depth, b = 0.011, 0.009
+    for x0, x1, z0, z1 in troughs:
+        top = [(x0, z0), (x1, z0), (x1, z1), (x0, z1)]
+        bot = [(x0 + b, z0 + b), (x1 - b, z0 + b), (x1 - b, z1 - b), (x0 + b, z1 - b)]
+        shell_quad(m, [(p[0], y - depth, p[1]) for p in bot], Y)
+        for q in range(4):
+            qq = (q + 1) % 4
+            mid = np.array(((top[q][0] + top[qq][0]) / 2 - (x0 + x1) / 2, 0.0, (top[q][1] + top[qq][1]) / 2 - (z0 + z1) / 2))
+            mid = np.array((mid[0] if q in (1, 3) else 0.0, 0.0, mid[2] if q in (0, 2) else 0.0))
+            shell_quad(m, [(top[q][0], y, top[q][1]), (top[qq][0], y, top[qq][1]), (bot[qq][0], y - depth, bot[qq][1]), (bot[q][0], y - depth, bot[q][1])],
+                       unit(-unit(mid) + Y))
+    # the placard's recess between the short channels
+    shell_box(m, [0.0, y + 0.0008, 0.0], 0.085, 0.0008, 0.070, cham=0.002)
+
+
+def foam_quad(m, pts, out):
+    out = np.asarray(out, float)
+    ids = [m.addf(p) for p in pts]
+
+    def f(p):
+        p = np.asarray(p, float)
+        a, b = (p[0], p[2]) if abs(out[1]) > 0.5 else ((p[0], p[1] * 2) if abs(out[2]) > 0.5 else (p[2], p[1] * 2))
+        return uv("foam", min(max(a / 1.3 + 0.5, 0.0), 1.0), min(max(b / 0.8 + 0.5, 0.0), 1.0))
+    m.quad(ids, TEX, out, False, [f(p) for p in pts], MAT)
+
+
+def foam_slab(m, x0, x1, y0, y1, z0, z1, faces="tsnewb"):
+    """A block of foam; `faces` says which sides are drawn: top, south (-z), north, east (+x), west, bottom."""
+    if "t" in faces:
+        foam_quad(m, [(x0, y1, z0), (x1, y1, z0), (x1, y1, z1), (x0, y1, z1)], Y)
+    if "b" in faces:
+        foam_quad(m, [(x0, y0, z0), (x1, y0, z0), (x1, y0, z1), (x0, y0, z1)], -Y)
+    if "s" in faces:
+        foam_quad(m, [(x0, y0, z0), (x1, y0, z0), (x1, y1, z0), (x0, y1, z0)], -Z)
+    if "n" in faces:
+        foam_quad(m, [(x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1)], Z)
+    if "e" in faces:
+        foam_quad(m, [(x1, y0, z0), (x1, y0, z1), (x1, y1, z1), (x1, y1, z0)], X)
+    if "w" in faces:
+        foam_quad(m, [(x0, y0, z0), (x0, y0, z1), (x0, y1, z1), (x0, y1, z0)], -X)
+
+
+def lid_foam(m, y, ix, iz, detail):
+    """The lid's foam, seen from below: a sheet with the two wheels' round impressions pressed into it."""
+    half, r, deep = PACK_X, 0.258, 0.012
+    n = 32 if detail else 16
+    for s in (-1, 1):
+        cx = s * PACK_X
+        for k in range(n):
+            t0, t1 = 2 * math.pi * k / n, 2 * math.pi * (k + 1) / n
+
+            def sq(t):
+                c, q = math.cos(t), math.sin(t)
+                f = half / max(abs(c), abs(q))
+                return (cx + c * f, y, q * f)
+            ring = lambda t, rr, yy: (cx + rr * math.cos(t), yy, rr * math.sin(t))        # noqa: E731
+            foam_quad(m, [ring(t0, r, y), ring(t1, r, y), sq(t1), sq(t0)], -Y)
+            foam_quad(m, [ring(t0, r - 0.014, y + deep), ring(t1, r - 0.014, y + deep), ring(t1, r, y), ring(t0, r, y)],
+                      -np.array((math.cos((t0 + t1) / 2), 0.0, math.sin((t0 + t1) / 2))) * 0.65 - Y)
+            foam_quad(m, [(cx, y + deep, 0.0), ring(t1, r - 0.014, y + deep), ring(t0, r - 0.014, y + deep)], -Y)
+    for x0, x1, z0, z1 in ((-ix, -2 * half, -iz, iz), (2 * half, ix, -iz, iz), (-2 * half, 2 * half, -iz, -half), (-2 * half, 2 * half, half, iz)):
+        foam_quad(m, [(x0, y, z0), (x1, y, z0), (x1, y, z1), (x0, y, z1)], -Y)
+
+
+# ---- the Hardigg chests' own fittings (2026-12-04: "this hardigg case should share the same characteristics of the
+# existing hardiggs we have, mostlly the handles"). The sprung handle in its moulded pocket and the butterfly latch
+# are built by the code that builds the chests' (tools/build_hardigg_fittings.py, with the modelling kit of the
+# chest's source package) and wear the chests' fittings picture and material.
+HARDIGG_SOURCE = Path(r"C:\Users\heshers\Documents\ChatGPT\ACM Extended\B364-hardigg-work\acme_medchest_b2")
+HARDIGG_PREFIX = "acm_extended\\data\\medical_chest\\hardigg\\"
+FTEX, FMAT = HARDIGG_PREFIX + "fittings_co.paa", HARDIGG_PREFIX + "fittings.rvmat"
+POCKET_DEPTH = 0.022                   # the chests' side handles lie in pockets this deep (POCKET)
+POCKET_HALF = 0.066
+HANDLE_X = (-0.245, 0.245)             # the two handles of the front wall; one more in the middle of each end
+HANDLE_AT_Y = 0.078                    # a handle's frame: its hinge block above, its grip hanging below
+_KIT = []
+
+
+def hardigg():
+    """(build_hardigg_fittings, the chest's modelling kit)."""
+    if not _KIT:
+        if not (HARDIGG_SOURCE / "acme_medchest_src/build/mc_kit.py").exists():
+            raise SystemExit("The Hardigg chest's source package is needed for the case's handles and latches: %s" % HARDIGG_SOURCE)
+        import build_hardigg_fittings as fittings
+        from build_medical_chest_inserts import load_source
+        _io, kit, _geo = load_source(HARDIGG_SOURCE)
+        _KIT.extend((fittings, kit))
+    return _KIT
+
+
+def fitting_frame(origin, normal):
+    """(origin, across, along, out) of a fitting on an upright wall: along is up, and across x along = out as numbers,
+    so that a part comes out wound as the kit made it."""
+    n = np.asarray(normal, float)
+    return (tuple(np.asarray(origin, float)), tuple(np.cross(Y, n)), tuple(Y), tuple(n))
+
+
+def fitting(m, inst, parts, wanted=lambda role: True):
+    """The parts of one fitting [(part, material, role, smoothing angle)] set in its frame, each face with the UV the
+    chests give it on their fittings atlas (build_hardigg_fittings.fit)."""
+    F, K = hardigg()
+    frame = inst["frame"]
+    for part, stem, role, smooth in parts:
+        if not wanted(role):
+            continue
+        part.place(*frame)
+        mesh = K.Mesh()
+        mesh.add(part, stem, "", smooth=smooth)
+        verts, normals, faces, _sharp = K.bake(mesh)
+        verts = np.asarray(verts, float)
+        for f in faces:
+            pts = verts[f["v"]]
+            out = np.mean([normals[i] for i in f["n"]], axis=0)
+            local = F._local(frame, pts)
+            nl = F._local((np.zeros(3),) + tuple(frame[1:]), out[None])[0]
+            # (the game's axes are left-handed: seen from outside, a part made in these frames is the mirror of the
+            # kit's. Its picture is turned with it, as the chests do for their mirrored fittings, so the moulded
+            # lettering reads: seen in game 2026-12-04, it was back to front)
+            local, nl = local * (-1, 1, 1), nl * (-1, 1, 1)
+            if inst["cls"] == "latch" and stem == "blackmetal" and nl[2] < 0.3:
+                x, y, w, h = F.PLAIN
+                uvs = [((x + F.PAD + min(max(a / F.PLAIN_SPAN + 0.5, 0), 1) * (w - 2 * F.PAD)) / F.ATLAS,
+                        (y + F.PAD + min(max(b / F.PLAIN_SPAN + 0.5, 0), 1) * (h - 2 * F.PAD)) / F.ATLAS)
+                       for a, b in (local[:, :2] + local[:, 2:3] * (0.5, 0.5))]
+            else:
+                if inst["cls"] == "handle" and abs(nl[0]) > 0.8 and abs(local[:, 0].mean()) > 0.036:
+                    theirs = F.tile_uv("handle_side", "handle_side", np.stack([local[:, 1], local[:, 2] - inst["floor"]], 1))
+                else:
+                    theirs = F.plan_uv(inst, local, nl)
+                uvs = [(a, 1 - b) for a, b in theirs]        # (theirs count v from the picture's foot)
+            ids = [m.addf(p) for p in pts]
+            m.quad(ids, FTEX, out, smooth > 40, uvs, FMAT)
+
+
+def handle_spots():
+    hx, hz = CASE_L / 2, CASE_W / 2
+    return [((x, HANDLE_AT_Y, -hz), -Z) for x in HANDLE_X] + [((s * hx, HANDLE_AT_Y, 0.0), X * s) for s in (-1, 1)]
+
+
+def handle_pockets():
+    """The pockets moulded into the base's walls for the handles: for shell_ring, by side, (from, to, y0, y1) along
+    each wall's straight run as round_rect walks it."""
+    hx, hz = CASE_L / 2, CASE_W / 2
+    box = lambda a: (a - POCKET_HALF, a + POCKET_HALF, 0.012, PART_Y - 0.0305)           # noqa: E731
+    return {"front": [box(hx - CASE_R - x) for x in HANDLE_X], "right": [box(hz - CASE_R)], "left": [box(hz - CASE_R)]}
+
+
+def hardigg_handles(m, detail):
+    F, K = hardigg()
+    level = 1 if detail else 3
+    floor = F.HANDLE_SINK[0] - F.POCKET[0]
+    for i, (at, n) in enumerate(handle_spots()):
+        origin = np.asarray(at, float) - F.HANDLE_SINK[0] * np.asarray(n, float)
+        inst = dict(cls="handle", tile="handle_%d" % (i % 2), frame=fitting_frame(origin, n), floor=floor)
+        parts = [(p, "blackplastic", "", s) for p, s in F.handle_parts(K, level, floor)]
+        if detail:                                           # the backing plate on the pocket's floor
+            u0, v0, u1, v1 = F.PLATE
+            parts.append((K.box((u0, v0, floor - 0.0004), (u1, v1, floor + 0.0016), omit=("-z",)), "blackmetal", "", 35.0))
+        fitting(m, inst, parts)
+
+
+def hardigg_latches(m, detail, which):
+    """The three butterfly latches over the seam of the front wall. which: "lid" (the strike, which rides on the
+    lid), "base" (what is fixed to the base) or "moving" (the rest: selections latch_1..3, turned down to open)."""
+    F, K = hardigg()
+    level = 1 if detail else 3
+    for i, x in enumerate(LATCH_X):
+        inst = dict(cls="latch", tile="latch_%d" % (i % 2), frame=fitting_frame((x, PART_Y, -CASE_W / 2 - 0.010), -Z))
+        start = len(m.pts)
+        fitting(m, inst, F.latch_parts(K, level), lambda role: role == which if which in ("lid", "base") else role not in ("lid", "base"))
+        if which == "moving":
+            select(m, "latch_%d" % (i + 1), start)
+
+
+def holed_wall(m, p0, p1, y0, y1, nrm, holes, depth):
+    """A straight run of wall from p0 to p1 (x, z) between two heights, with rectangular pockets sunk into it."""
+    a, b = np.array((p0[0], 0.0, p0[1])), np.array((p1[0], 0.0, p1[1]))
+    length = float(np.linalg.norm(b - a))
+    along = (b - a) / length
+    at = lambda s, h, d=0.0: a + along * s + Y * h - nrm * d                             # noqa: E731
+    cuts = sorted({0.0, length} | {s for hole in holes for s in hole[:2]})
+    rows = sorted({y0, y1} | {min(max(h, y0), y1) for hole in holes for h in hole[2:]})
+    for s0, s1 in zip(cuts, cuts[1:]):
+        for h0, h1 in zip(rows, rows[1:]):
+            if s1 - s0 < 1e-9 or h1 - h0 < 1e-9:
+                continue
+            cs, ch = (s0 + s1) / 2, (h0 + h1) / 2
+            if any(hole[0] < cs < hole[1] and hole[2] < ch < hole[3] for hole in holes):
+                continue
+            shell_quad(m, [at(s0, h0), at(s1, h0), at(s1, h1), at(s0, h1)], nrm)
+    for s0, s1, h0, h1 in holes:
+        h0, h1 = max(h0, y0), min(h1, y1)
+        shell_quad(m, [at(s0, h0, depth), at(s1, h0, depth), at(s1, h1, depth), at(s0, h1, depth)], nrm)
+        shell_quad(m, [at(s0, h0), at(s1, h0), at(s1, h0, depth), at(s0, h0, depth)], Y)
+        shell_quad(m, [at(s0, h1), at(s1, h1), at(s1, h1, depth), at(s0, h1, depth)], -Y)
+        shell_quad(m, [at(s0, h0), at(s0, h1), at(s0, h1, depth), at(s0, h0, depth)], along)
+        shell_quad(m, [at(s1, h0), at(s1, h1), at(s1, h1, depth), at(s1, h0, depth)], -along)
+
+
+def packed(m, detail):
+    """What lies in the case: the folded frame flat on the foam, the two wheels side by side on it (three selections)."""
+    start = len(m.pts)
+    for sign in (-1, 1):
+        side_frame(m, sign, detail, FOLD_Z, True)
+        clamp(m, sign * RAIL, AXLE_Z, sign, False, top=FOLD_POST)
+        clamp(m, sign * RAIL, FOLD_Z, sign, False)
+    cross_members(m, detail, FOLD_Z, True)
+    # standing folded it is x across, y up, z thick: laid down, its length runs along the case
+    move(m, start, lambda p: (p[1] - FOLD_TOP / 2, PACK_FLOOR + 0.027 + (p[2] - AXLE_Z), p[0]))
+    select(m, "packed_frame", start)
+    for sign, name in ((-1, "packed_l"), (1, "packed_r")):
+        start = len(m.pts)
+        wheel(m, [0.0, 0.0, 0.0], detail, X)
+        move(m, start, lambda p, s=sign: (s * PACK_X + p[2], PACK_WHEEL_Y + p[0], p[1]))
+        select(m, name, start)
+
+
+def carrying_case(m, detail):
+    per = 5 if detail else 3
+    hx, hz = CASE_L / 2, CASE_W / 2
+    ix, iz = hx - WALL, hz - WALL
+    front = (X, -Z, Y)                                  # a lump on the front wall: across, out, up
+    # ---- the base: floor, wall, the thick rim it closes on
+    shell_ring(m, 0.0, 0.012, -0.014, 0.0, per, closed_bottom=True)
+    shell_ring(m, 0.012, PART_Y - 0.030, 0.0, 0.0, per, holes=handle_pockets())
+    shell_ring(m, PART_Y - 0.030, PART_Y - 0.024, 0.0, 0.010, per)
+    shell_ring(m, PART_Y - 0.024, PART_Y - 0.002, 0.010, 0.010, per)
+    shell_ring(m, PART_Y - 0.002, PART_Y, 0.010, 0.006, per)
+    rim_o, rim_i = round_rect(hx + 0.006, hz + 0.006, CASE_R + 0.006, per), round_rect(ix, iz, CASE_R - WALL, per)
+    for k in range(len(rim_o)):
+        kk = (k + 1) % len(rim_o)
+        shell_quad(m, [(rim_o[k][0], PART_Y, rim_o[k][1]), (rim_o[kk][0], PART_Y, rim_o[kk][1]), (rim_i[kk][0], PART_Y, rim_i[kk][1]), (rim_i[k][0], PART_Y, rim_i[k][1])], Y)
+    # the foam: a floor, and a border cut to the folded frame
+    top = PART_Y - 0.010
+    wx, wz = FOLD_TOP / 2 + 0.018, RAIL + 0.078
+    for k in range(len(rim_i)):
+        kk = (k + 1) % len(rim_i)
+        mid = np.array(((rim_i[k][0] + rim_i[kk][0]) / 2, 0.0, (rim_i[k][1] + rim_i[kk][1]) / 2))
+        shell_quad(m, [(rim_i[k][0], top, rim_i[k][1]), (rim_i[kk][0], top, rim_i[kk][1]), (rim_i[kk][0], PART_Y, rim_i[kk][1]), (rim_i[k][0], PART_Y, rim_i[k][1])], -unit(mid))
+    foam_slab(m, -ix, ix, 0.012, PACK_FLOOR, -iz, iz, "t")
+    foam_slab(m, -ix, -wx, PACK_FLOOR, top, -iz, iz, "te")
+    foam_slab(m, wx, ix, PACK_FLOOR, top, -iz, iz, "tw")
+    foam_slab(m, -wx, wx, PACK_FLOOR, top, -iz, -wz, "tn")
+    foam_slab(m, -wx, wx, PACK_FLOOR, top, wz, iz, "ts")
+    # the moulded ribs each side of a latch, the two handles and the valve on the front wall, a handle at each end
+    for x in LATCH_X:
+        for e in (-1, 1):
+            shell_box(m, [x + e * 0.046, (0.020 + PART_Y - 0.036) / 2, -hz - 0.004], 0.011, 0.005, (PART_Y - 0.056) / 2, cham=0.004, ax=front)
+        shell_box(m, [x, PART_Y - 0.040, -hz - 0.005], 0.030, 0.005, 0.016, cham=0.003, ax=front)     # the latch's pad
+    hardigg_handles(m, detail)
+    hardigg_latches(m, detail, "base")
+    turned(m, [(0.0, 0.0), (0.017, 0.0), (0.017, 0.004), (0.012, 0.007), (0.0, 0.007)], [0.0, 0.046, -hz], -Z, 12, "black", up=Y)
+    turned(m, [(0.0, 0.007), (0.004, 0.007), (0.004, 0.0085), (0.0, 0.0085)], [0.0, 0.046, -hz], -Z, 8, "steel", up=Y)
+    packed(m, detail)
+    # ---- the lid (one selection: it swings on the hinges at the back)
+    start = len(m.pts)
+    lt = CASE_H
+    shell_ring(m, PART_Y, PART_Y + 0.002, 0.006, 0.010, per)
+    shell_ring(m, PART_Y + 0.002, PART_Y + 0.024, 0.010, 0.010, per)
+    shell_ring(m, PART_Y + 0.024, PART_Y + 0.030, 0.010, 0.0, per)
+    shell_ring(m, PART_Y + 0.030, lt - 0.014, 0.0, 0.0, per)
+    shell_ring(m, lt - 0.014, lt, 0.0, -0.014, per)
+    lid_top(m, lt, per)
+    # the stacking lugs on the lid's front and back edges, the ribs each side of a latch, the label
+    for x in (-0.300, 0.300):
+        for sz in (-1, 1):
+            shell_box(m, [x, lt + 0.005, sz * (hz - 0.040)], 0.085, 0.005, 0.022, cham=0.012)
+    for x in LATCH_X:
+        for e in (-1, 1):
+            shell_box(m, [x + e * 0.046, (PART_Y + 0.036 + lt - 0.024) / 2, -hz - 0.004], 0.011, 0.005, (lt - PART_Y - 0.060) / 2, cham=0.004, ax=front)
+    plate(m, [-0.245, (PART_Y + lt) / 2 + 0.012, -hz], Y, 0.150, 0.017, (0.014, 0.766, 0.986, 0.986), -Z, lift=0.0015)
+    # the lid's foam with the wheels' impressions, its inner wall and the rim's underside
+    fy = PACK_WHEEL_Y + 0.018                       # (the tyres press a few millimetres into it)
+    lid_foam(m, fy, ix, iz, detail)
+    lid_i = round_rect(ix, iz, CASE_R - WALL, per)
+    for k in range(len(lid_i)):
+        kk = (k + 1) % len(lid_i)
+        mid = np.array(((lid_i[k][0] + lid_i[kk][0]) / 2, 0.0, (lid_i[k][1] + lid_i[kk][1]) / 2))
+        shell_quad(m, [(lid_i[k][0], PART_Y, lid_i[k][1]), (lid_i[kk][0], PART_Y, lid_i[kk][1]), (lid_i[kk][0], fy, lid_i[kk][1]), (lid_i[k][0], fy, lid_i[k][1])], -unit(mid))
+        shell_quad(m, [(rim_o[k][0], PART_Y, rim_o[k][1]), (rim_o[kk][0], PART_Y, rim_o[kk][1]), (lid_i[kk][0], PART_Y, lid_i[kk][1]), (lid_i[k][0], PART_Y, lid_i[k][1])], -Y)
+    # the latches' keepers and the hinges ride on the lid
+    for x in LATCH_X:
+        shell_box(m, [x, PART_Y + 0.041, -hz - 0.005], 0.030, 0.005, 0.017, cham=0.003, ax=front)
+    hardigg_latches(m, detail, "lid")
+    for x in (-0.400, 0.0, 0.400):
+        tube(m, [[x - 0.045, PART_Y + 0.004, hz + 0.013], [x + 0.045, PART_Y + 0.004, hz + 0.013]], 0.0065, 8, "black")
+    select(m, "lid", start)
+    hardigg_latches(m, detail, "moving")
+
+
+# ==== writing ====================================================================================================
+def build(name, draw):
+    levels = []
+    for res, detail in ((1, True), (3, False)):
+        m = PModel()
+        draw(m, detail)
+        levels.append(m.level(res, RES_PROPS))
+    geom = PModel()
+    if name == "wheel_carrier":
+        blocks = [([s * RAIL, 0.44, z], [0.025, 0.43, 0.029]) for s in (-1, 1) for z in (REAR_Z, AXLE_Z)]
+        blocks += [([s * WHEEL_X, WHEEL_R, AXLE_Z], [0.024, WHEEL_R - 0.001, 0.18]) for s in (-1, 1)]
+        blocks += [([0, 0.55, AXLE_Z], [0.24, 0.02, 0.02])]
+        mem = {"chest_actions": [0, 0.56, 0], "frame_point": [0, 0.56, 0], "rail_seat": [0, SEAT_Y, 0], "handle_actions": [0, HANDLE_Y + 0.02, HANDLE_Z + 0.08]}
+        for s, k in ((-1, "l"), (1, "r")):
+            mem["axle_" + k + "0"] = [s * 0.30, WHEEL_R, AXLE_Z]
+            mem["axle_" + k + "1"] = [s * 0.35, WHEEL_R, AXLE_Z]
+            mem["brake_axis_" + k + "0"] = [-0.01, BRAKE_Y, BRAKE_Z]
+            mem["brake_axis_" + k + "1"] = [0.01, BRAKE_Y, BRAKE_Z]
+            for z, j in ((AXLE_Z, "f"), (REAR_Z, "b")):
+                for dz, h in ((-0.03, "0"), (0.03, "1")):
+                    mem["pivot_" + k + j + h] = [s * (RAIL + CHEEK), POST_TOP + 0.050, z + dz]
+        mass = 19.05
+    else:
+        blocks = [([0, CASE_H / 2, 0], [CASE_L / 2, CASE_H / 2, CASE_W / 2])]
+        mem = {"chest_actions": [0, PART_Y + 0.03, -CASE_W / 2 + 0.015], "frame_point": [0, 0.13, -0.10], "wheel_l_point": [-PACK_X, PACK_WHEEL_Y, 0],
+               "wheel_r_point": [PACK_X, PACK_WHEEL_Y, 0], "hinge0": [-0.52, PART_Y + 0.004, CASE_W / 2 + 0.013], "hinge1": [0.52, PART_Y + 0.004, CASE_W / 2 + 0.013]}
+        for i, x in enumerate(LATCH_X):
+            mem["latch%da" % (i + 1)] = [x - 0.02, PART_Y - 0.034, -CASE_W / 2 - 0.016]
+            mem["latch%db" % (i + 1)] = [x + 0.02, PART_Y - 0.034, -CASE_W / 2 - 0.016]
+        mass = 25.4
+    for i, (c, h) in enumerate(blocks):
+        start = len(geom.pts)
+        geom.roundbox(np.array(c, float), Z, Y, h[2], h[0], h[1], "", 12)
+        select(geom, "Component%02d" % (i + 1), start)
+    levels.append(geom.level(1e13, {"autocenter": "0"}, [mass / len(geom.pts)] * len(geom.pts)))
+    points = memory(mem)
+    for key in mem:
+        if key.endswith(("0", "a")):
+            end = key[:-1] + ("1" if key.endswith("0") else "b")
+            if end in mem:
+                points["weights"][key[:-1]] = points["weights"][key] | points["weights"][end]
+    levels.append(points)
+    write(OUT / (name + ".p3d"), levels)
+    print("wrote %s.p3d: %d / %d faces" % (name, len(levels[0]["faces"]), len(levels[1]["faces"])))
+
+
+def main():
+    OUT.mkdir(exist_ok=True)
+    if "--no-pictures" not in sys.argv:
+        P.build(OUT / "data", PREFIX)
+    build("wheel_carrier", frame)
+    build("wheel_case", carrying_case)
+
+
+if __name__ == "__main__":
+    main()

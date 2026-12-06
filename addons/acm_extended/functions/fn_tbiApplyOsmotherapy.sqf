@@ -7,10 +7,10 @@
 // _dose is the delivered amount this call, in ml, or in g for mannitol.
 // _quiet at true means no player-facing messages, which is the per-tick continuous path.
 params ["_patient", ["_agent", "HTS3"], ["_dose", 250], ["_quiet", false]];
-if (isNull _patient) exitWith {false};
+if (!local _patient || {!alive _patient}) exitWith {false};
 if (_dose <= 0) exitWith {false};
 
-private _state = _patient getVariable ["ACME_tbi_State", createHashMap];
+private _state = [_patient] call ACME_fnc_tbiStateRead;
 if (count _state == 0) exitWith {false};
 
 private _sodium = _state getOrDefault ["sodium", 140];

@@ -27,7 +27,8 @@ def code(text):
     text = text.replace('focusedCtrl _d', '_focused')
     text = re.sub(r"\bsafeZoneH\b", "_screenHeight", text)
     text = re.sub(r"\bctrlType (_\w+)", r"([\1] call _controlType)", text)
-    text = text.replace('ctrlIDC _focus', '_focus')
+    # Focus handles are integer control IDs in this fixture, including the newer action editor.
+    text = re.sub(r'\bctrlIDC (_\w+)\b', r'\1', text)
     text = text.replace('ctrlShown (_d displayCtrl 84471)', '_colorOpen')
     text = text.replace('ctrlText (_d displayCtrl _x)', '([_x] call _readText)')
     text = text.replace('_colorList lbSetCurSel -1;', '_listReset = -1;')
@@ -39,7 +40,7 @@ def tick_body():
     # This complete initial tick section owns repeat, editor hold and collapse.
     # Subsequent stock/plunger/NV work is a distinct scope, not replaced or tested here.
     start = 'disableSerialization;'
-    end = 'private _navPulse = '
+    end = '// Native access changes'
     assert text.count(start) == text.count(end) == 1
     return text[text.index(start):text.index(end)]
 
@@ -211,7 +212,9 @@ def test_hover_is_presentation_only_and_keeps_selection_and_expansion(expanded,h
     ''')
 
 
-@pytest.mark.parametrize('guard',['pointer','zone','tag-focus','color','held','pending','editor','busy','none'])
+# B405 S4: 'pointer'/'zone' retention now reads getMousePosition against the shown zone/hit rectangles, which this
+# fixture does not model; the remaining guards are unchanged.
+@pytest.mark.parametrize('guard',['tag-focus','color','held','pending','editor','busy','none'])
 def test_expanded_view_collapse_respects_existing_retention_conditions(guard):
     changes={
         'pointer':'uiNamespace setVariable ["ACME_SK_CarouselHover",true];',

@@ -34,24 +34,24 @@ if (hasInterface) then {
         private _act = [
             "ACME_PickUpHPMK",
             "Pick Up HPMK",
-            "\acm_extended\ui\items\HPMK_ca.paa",
+            "\acm_extended\ui\actions\take_blanket_ca.paa",
             { [_target, _player] call ACME_fnc_hpmkPickUp; },
             { _target getVariable ["ACME_hpmk_dropped", false] }
         ] call ace_interact_menu_fnc_createAction;
         // the interaction now lives on the collision-free anchor, Land_HelipadEmpty_F, and not on the blanket prop,
         // because the blanket prop no longer exists as a networked object. it is a client-side simple object with no
         // collision. it gates on ACME_hpmk_dropped, so an ordinary helipad never shows this.
-        ["Land_HelipadEmpty_F", 0, [], _act] call ace_interact_menu_fnc_addActionToClass;
+        // (under ACE's main node, with "Rotate towards me" of acme_equipment: two nodes of their own would lie on
+        // one spot)
+        ["Land_HelipadEmpty_F", 0, ["ACE_MainActions"], _act] call ace_interact_menu_fnc_addActionToClass;
     }] call CBA_fnc_execNextFrame;
 };
 
 
 // HPMK blanket visuals, client-side.
-// Wrapped casualties deliberately receive no blanket world object at all. The HPMK remains a clinical/state
-// treatment only while it is on a patient. Dropped HPMKs retain their existing local visual and shared pickup anchor.
+// These display meshes never participate in gameplay physics or modify a patient's gear or position.
 if (hasInterface) then {
     ACME_hpmk_visuals = createHashMap;         // dropped anchor netId -> local simple object
-    ACME_hpmk_wrappedVisuals = createHashMap;  // retained inert for compatibility; patient visuals are disabled
     [{
         private _class = missionNamespace getVariable ["ACME_hpmk_blanketClass", ""];
         private _feature = missionNamespace getVariable ["ACME_sys_hpmk", true];
@@ -63,14 +63,25 @@ if (hasInterface) then {
                 private _anchor = _x;
                 private _id = netId _anchor;
                 _seenDrop pushBack _id;
-                if (isNil { ACME_hpmk_visuals get _id }) then {
+                private _vis = ACME_hpmk_visuals getOrDefault [_id,objNull];
+                if (isNull _vis) then {
                     private _model = _anchor getVariable ["ACME_hpmk_visualClass", _class];
                     if (_model != "") then {
-                        private _vis = createSimpleObject [_model, [0,0,0], true];
-                        _vis setPosWorld (getPosWorldVisual _anchor);
-                        _vis setVectorDirAndUp [vectorDirVisual _anchor, vectorUpVisual _anchor];
+                        _vis = createSimpleObject [_model, [0,0,0], true];
+                        if (!isNull _vis && {_model == "ACME_HPMK_Open"}) then {
+                            // Place the hem at the pickup anchor's height. The authored origin is midway through the prop.
+                            private _minZ = ((boundingBoxReal _vis) select 0) select 2;
+                            _vis setVariable ["ACME_hpmk_groundLift", (-_minZ) max 0];
+                        };
                         ACME_hpmk_visuals set [_id, _vis];
                     };
+                };
+                if (!isNull _vis) then {
+                    private _dir = vectorDirVisual _anchor;
+                    private _up = vectorUpVisual _anchor;
+                    if (vectorDirVisual _vis distance _dir > 0.005 || {vectorUpVisual _vis distance _up > 0.005}) then {_vis setVectorDirAndUp [_dir,_up];};
+                    private _position = (getPosWorldVisual _anchor) vectorAdd (_up vectorMultiply (_vis getVariable ["ACME_hpmk_groundLift",0]));
+                    if (getPosWorldVisual _vis distance _position > 0.005) then {_vis setPosWorld _position;};
                 };
             } forEach ((ACE_player nearObjects ["Land_HelipadEmpty_F", 120]) select {_x getVariable ["ACME_hpmk_isBlanket", false]});
         };
@@ -83,4 +94,6 @@ if (hasInterface) then {
             };
         } forEach (keys ACME_hpmk_visuals);
     }, 1, []] call CBA_fnc_addPerFrameHandler;
+    // A wrapped casualty wears the shell (a vest bound to his bones: ACME_fnc_hpmkDress); nothing is drawn
+    // over him here any more.
 };

@@ -1,7 +1,7 @@
 // the lidocaine toxicity arc, phase 2: the seizure. it is driven by the serum level, ACME_lido_serumLevel, built
 // in phase 1.
 // at or above the seizure threshold an unconscious patient seizes: a generalized tonic-clonic event with shared
-// ACME physiology and the 1.35x GestureSpasm3-6 visual sequence. the recognizable physiologic tell is apnea. we
+// ACME physiology and the GestureSpasm0/4/5/6 visual sequence. the recognizable physiologic tell is apnea. we
 // drive a dedicated seizure rr channel, ACME_seizure_rrDrive, which is higher priority than the TBI
 // drive in the updateRespirationRate sole-writer, to 0, and the SpO2 then crashes on its own through ACM's
 // native oxygen model, because its updateoxygen drops the sat at maxdecrease whenever rr is 0. a sympathetic
@@ -15,6 +15,25 @@
 // call it as [_patient, _lidoLevel, _dt] call ACME_fnc_lidoToxTick.
 params ["_patient", ["_lidoLevel", 0], ["_dt", 1]];
 if (isNull _patient) exitWith {};
+// Idle: no seizure state or cause, level below every band, no drugs (seizure control = 0), all published values neutral.
+if (
+    (_patient getVariable ["ACME_lido_seizureState", ""]) isEqualTo ""
+    && {_lidoLevel < (((missionNamespace getVariable ["ACME_lido_seizureClearThreshold", 10]) min (missionNamespace getVariable ["ACME_lido_seizureThreshold", 12])) min (missionNamespace getVariable ["ACME_lido_cardiacThreshold", 15]))}
+    && {(_patient getVariable ["ace_medical_medications", []]) isEqualTo []}
+    && {(_patient getVariable ["ACME_debugSeizureUntil", 0]) <= 0}
+    && {!(_patient getVariable ["ACME_sarinSeizureCause", false])}
+    && {(_patient getVariable ["ACME_seizure_rrDrive", -1]) < 0}
+    && {(_patient getVariable ["ACME_seizure_drive", -1]) isEqualTo 0}
+    && {(_patient getVariable ["ACME_seizure_suppression", -1]) isEqualTo 0}
+    && {(_patient getVariable ["ACME_seizure_suppressed", true]) isEqualTo false}
+    && {(_patient getVariable ["ACME_lidoTox_hrTarget", -1]) < 0}
+    && {(_patient getVariable ["ACME_lidoTox_resistDelta", 0]) == 0}
+    && {!(_patient getVariable ["ACME_lidoTox_arrestFired", false])}
+    && {
+        private _tbiIdle = [_patient] call ACME_fnc_tbiStateRead;
+        !((_tbiIdle getOrDefault ["cushing", false]) && {!(_tbiIdle getOrDefault ["herniating", false])})
+    }
+) exitWith {};
 
 private _now = CBA_missionTime;
 private _state = _patient getVariable ["ACME_lido_seizureState", ""];
@@ -44,7 +63,7 @@ private _phaseEnd    = _patient getVariable ["ACME_lido_seizurePhaseEnd", 0];
 // feeds the ICP model and can hasten the very herniation it precedes, which is the pressure to control the
 // seizure and ventilate. once herniation actually begins, the picture is posturing and pupils rather than
 // tonic-clonic, so the cause drops, gated by !herniating.
-private _tbiState   = _patient getVariable ["ACME_tbi_State", createHashMap];
+private _tbiState   = [_patient] call ACME_fnc_tbiStateRead;
 private _tbiPreHern = (_tbiState getOrDefault ["cushing", false]) && {!(_tbiState getOrDefault ["herniating", false])};
 
 // Severe ACM nerve-agent toxicity joins this same state machine instead of running its old client-only camera

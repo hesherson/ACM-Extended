@@ -1,3 +1,4 @@
+if ((uiNamespace getVariable ["ACME_IV_DLG",displayNull]) getVariable ["ACME_IV_FinishBusy",false]) exitWith {};
 // Keep the active catheter in control until it is completed or this face is suspended.
 if ((uiNamespace getVariable ["ACME_IV_InsStage", ""]) in ["advance", "thread", "retract"]) exitWith {};
 // pick up or put down the constricting band, on a single click, and click again to return it. a grab is a no-op if
@@ -12,7 +13,7 @@ if (uiNamespace getVariable ["ACME_IV_Held", "none"] == "band") exitWith {
 if (uiNamespace getVariable ["ACME_IV_BandOn", false]) exitWith {};
 // it requires an actual NAR BOA constricting band in the kit to pick one up.
 private _medic = uiNamespace getVariable ["ACME_IV_Medic", objNull];
-if (isNull _medic || {([_medic, uiNamespace getVariable ["ACME_IV_Patient", objNull], "ACME_NARBOA"] call ACME_fnc_treatmentSupplyCount) < 1}) exitWith {
+if (isNull _medic || {([_medic, "ACME_NARBOA"] call ACME_fnc_itemCount) < 1}) exitWith {
     ["No NAR BOA constricting band available.", 2, ACE_player] call ace_common_fnc_displayTextStructured;
     [] call ACME_fnc_ivMinigameRefreshBandSlot;
 };

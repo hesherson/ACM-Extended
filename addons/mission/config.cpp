@@ -1,12 +1,15 @@
+#include "..\main\script_build.hpp"
 #include "script_component.hpp"
 
 class CfgPatches {
     class ADDON {
+        ACME_BUILD_CONFIG("mission");
         name = COMPONENT_NAME;
         units[] = {
             QGVAR(TrainingPatient),
-            QGVAR(Eden_FullHealFacility),
-            QGVAR(Eden_ElevationOverride)
+            QGVAR(TrainingCivilian),
+            "ACME_ModuleFullHealFacility",
+            "ACME_ModuleElevationOverride"
         };
         weapons[] = {};
         requiredVersion = REQUIRED_VERSION;
@@ -15,7 +18,8 @@ class CfgPatches {
             "cba_main",
             "ace_main",
             "ace_medical_treatment",
-            "ACM_main"
+            "ACM_main",
+            "acme_sked_ace"
         };
         author = AUTHOR;
         VERSION_CONFIG;
@@ -33,8 +37,13 @@ class CfgMissions {
         class ACM_TestZone
         {
             directory = "x\ACM\addons\mission\ACM_TestZone.VR";
-            overviewPicture = "x\ACM\addons\main\logo.paa";
+            author = "mavis";
+            overviewPicture = "\acm_extended\ui\ACME_logo.paa";
             overviewText = "#1 Malpractice Simulator™";
+        };
+        class ACM_TestZone_Carriers: ACM_TestZone {
+            directory = "x\ACM\addons\mission\ACM_TestZone_Carriers.VR";
+            overviewText = "Train in a field hospital equipped with six wheeled Talon litters and IV poles.";
         };
     };
     class MPMissions
@@ -42,8 +51,13 @@ class CfgMissions {
         class ACM_TestZone
         {
             directory = "x\ACM\addons\mission\ACM_TestZone.VR";
-            overviewPicture = "x\ACM\addons\main\logo.paa";
+            author = "mavis";
+            overviewPicture = "\acm_extended\ui\ACME_logo.paa";
             overviewText = "#1 Malpractice Simulator™";
+        };
+        class ACM_TestZone_Carriers: ACM_TestZone {
+            directory = "x\ACM\addons\mission\ACM_TestZone_Carriers.VR";
+            overviewText = "Train in a field hospital equipped with six wheeled Talon litters and IV poles.";
         };
     };
 };

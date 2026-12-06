@@ -6,14 +6,14 @@ class RscDisplayMain: RscStandardDisplay {
             class Controls;
         };
         class GroupTutorials: GroupSingleplayer {
-            h = "(6 *   1.5) *  (pixelH * pixelGrid * 2)";
+            h = "(7 * 1.5) * (pixelH * pixelGrid * 2)";
 
             class Controls: Controls {
                 class Bootcamp;
                 class Arsenal;
                 class GVAR(mission): Arsenal {
                     idc = -1;
-                    text = "ACM Testing Zone";
+                    text = "ACME Testing Zone";
                     tooltip = "#1 Malpractice Simulator™";
                     y = "(4 *   1.5) *  (pixelH * pixelGrid * 2) +  (pixelH)";
                     onbuttonclick = QUOTE(playMission [ARR_2('','PATHTOF(ACM_TestZone.VR)')]);

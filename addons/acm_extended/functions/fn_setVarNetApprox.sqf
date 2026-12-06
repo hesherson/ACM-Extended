@@ -57,8 +57,23 @@ if (!_publish) then {
     } else {
         _value != _lastValue
     };
-    private _aged = _maxAge > 0 && {_lastAt < 0 || {_now - _lastAt >= _maxAge}};
+    // B407: the max-age republish exists to flush a drift smaller than epsilon. It used to resend an unchanged
+    // value every _maxAge seconds as well: with 100 casualties the idle zeros of the drug and suction channels
+    // alone were 1800 public variable messages a second. An unchanged value is now only resent as a slow
+    // keep-alive (ACME_net_keepAliveSec, default 120 s), which still repairs a value a non-owner overwrote.
+    private _aged = _maxAge > 0 && {_lastAt < 0 || {_now - _lastAt >= _maxAge}}
+        && {_value != _lastValue || {_lastAt < 0} || {_now - _lastAt >= ((missionNamespace getVariable ["ACME_net_keepAliveSec", 120]) max _maxAge)}};
     _publish = _moved || _aged;
+    // B407: an AI casualty with no player near (see ACME_fnc_sliceHotSweep) publishes a moving approximate value
+    // at most every ACME_net_coldMinInterval seconds (default 4). The owner keeps the exact value below, an exact
+    // call (epsilon 0, which is how every neutral end value is written) is never held back, and the first tick
+    // after a player comes near sends whatever is pending.
+    if (_publish && {_epsilon > 0} && {_lastAt >= 0} && {!isPlayer _obj}
+        && {(_obj getVariable ["ACME_perf_hotUntil", 0]) <= CBA_missionTime}
+        && {missionNamespace getVariable ["ACME_perf_aiLod", true]}
+        && {_now - _lastAt < (missionNamespace getVariable ["ACME_net_coldMinInterval", 4])}) then {
+        _publish = false;
+    };
 };
 
 // Exact physiology stays owner-local even when a packet is suppressed.
@@ -76,6 +91,16 @@ if (!_publish) exitWith {
 _obj setVariable [_name, _value, true];
 _cache set [_key, [_value, _now]];
 _obj setVariable ["ACME_net_approxCache", _cache, false];
+// Share the last-publication fingerprint with the exact helper. A caller may update its local value before
+// requesting an exact reset; the exact helper must not mistake its own older packet for the current one.
+private _exact = _obj getVariable ["ACME_net_scalarCache", createHashMap];
+if !(_exact isEqualType createHashMap) then {_exact = createHashMap;};
+if !((_obj getVariable ["ACME_net_cacheOwner", []]) isEqualTo _stamp) then {
+    _exact = createHashMap;
+    _obj setVariable ["ACME_net_cacheOwner", _stamp, false];
+};
+_exact set [_key, ["SCALAR", _value]];
+_obj setVariable ["ACME_net_scalarCache", _exact, false];
 if (_counting) then {
     private _sent = missionNamespace getVariable ["ACME_net_sent", createHashMap];
     _sent set [_name, (_sent getOrDefault [_name, 0]) + 1];

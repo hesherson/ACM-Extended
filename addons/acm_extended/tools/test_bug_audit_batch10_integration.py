@@ -18,20 +18,31 @@ def source(name: str) -> str:
     return read(F / f"fn_{name}.sqf")
 
 
-def test_removed_acre_babel_runtime_does_not_reappear():
-    needles = (
-        "acreBabble",
-        "AcreBabble",
-        "ACME_acre_",
-        "ACME_Common",
-        "acre_api_fnc_babel",
-        "acre_sys_core_languages",
-    )
+def test_retired_acre_babel_runtime_does_not_reappear():
+    # The retired synthetic Babel runtime (acreBabble*, ACME_acre_*, ACME_Common) stays gone. B391 garbled speech for
+    # confused/obtunded players lives in fn_babelEnsure / fn_conscSpeech only, and never replaces a mission's languages.
+    needles = ("acreBabble", "AcreBabble", "ACME_acre_", "ACME_Common")
     runtime = [ROOT / "config.cpp", *F.glob("*.sqf")]
     for path in runtime:
         text = read(path)
         for needle in needles:
             assert needle not in text, f"{needle} survived in {path.relative_to(ROOT)}"
+    allowed = {"fn_babelEnsure.sqf", "fn_conscSpeech.sqf", "fn_babelEnsureRequest.sqf", "fn_babelOrder.sqf"}
+    for path in F.glob("*.sqf"):
+        if path.name in allowed:
+            continue
+        text = read(path)
+        assert "acre_api_fnc_babel" not in text, f"Babel call outside the speech runtime: {path.name}"
+    ensure = source("babelEnsure")
+    assert 'if !("acme_garbled" in _keys)' in ensure
+    assert "if (!_missionHasLanguages && {" in ensure  # spoken languages are only set when the mission has none
+    order = source("babelOrder")
+    # B392: ACME's languages always end the list, in a fixed order, so every client numbers them alike
+    assert '_want = _mission + (_mine apply' in order
+    assert 'call ACME_fnc_babelOrder' in ensure
+    speech = source("conscSpeech")
+    assert '["acme_garbled"] call acre_api_fnc_babelSetSpeakingLanguage' in speech
+    assert 'ACME_babelSaved' in speech
 
 
 def test_debug_circulation_reads_authoritative_state_hashmap():
@@ -53,8 +64,15 @@ def test_debug_aed_visual_matches_real_monitor_precedence():
 
 
 def test_all_acme_function_references_resolve_to_cfgfunctions_registration():
-    rows = tagcheck.parse_config(ROOT / "config.cpp")
-    registered = {row["resolved"].lower() for row in rows}
+    # ACME functions are registered by several addons (acm_extended, acme_atak, acme_equipment, acme_tempus,
+    # acme_tempusls, ...), each in its own config.cpp CfgFunctions; a name registered by any shipped addon resolves.
+    registered = set()
+    for cfg in sorted(ADDONS.glob("*/config.cpp")):
+        try:
+            rows = tagcheck.parse_config(cfg)
+        except ValueError:  # this addon declares no CfgFunctions
+            continue
+        registered |= {row["resolved"].lower() for row in rows}
     refs = {}
     for addon in ADDONS.iterdir():
         if not addon.is_dir():

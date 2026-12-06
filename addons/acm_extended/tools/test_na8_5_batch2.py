@@ -4,7 +4,7 @@ from pathlib import Path
 import itertools
 import re
 import unittest
-from source_scan import lex
+from source_scan import lex, matching, split_args
 R = Path(__file__).resolve().parents[1]
 
 def read(name):
@@ -55,9 +55,9 @@ class SuctionSource(unittest.TestCase):
     def test_selection_uses_treating_provider(self):
         s=sqf('suctionSelectDevice')
         self.assertIn('ACME_laryngo_medic',s)
-        self.assertIn('[_medic, _patient, "ACM_ACCUVAC"] call ACME_fnc_treatmentSupplyCount',s)
-        self.assertIn('[_medic, _patient, "ACM_SuctionBag"] call ACME_fnc_treatmentSupplyCount',s)
-        self.assertNotIn('[_patient, "ACM_ACCUVAC"]',s)
+        self.assertIn('[_medic,_patient] call ACME_fnc_equipmentUseAccuvac',s)
+        self.assertIn('[_medic, _patient, "ACME_SuctionBag"] call ACME_fnc_treatmentSupplyCount',s)
+        self.assertNotIn('[_patient, "ACME_ACCUVAC"]',s)
     def test_accuvac_precedes_bag(self):
         s=sqf('suctionSelectDevice')
         self.assertIn('if (_accuN > 0) then {_type = 1;} else',s)
@@ -80,7 +80,7 @@ class SuctionSource(unittest.TestCase):
     def test_last_bag_is_not_consumed_by_action(self):
         block=read('config.cpp').split('class UseSuctionBag: CheckAirway {',1)[1].split('class UseAccuvac:',1)[0]
         self.assertIn('consumeItem = 0;',block)
-        self.assertIn('[_medic, _pat, ["ACM_SuctionBag"]] call ACME_fnc_treatmentSupplyTake',sqf('suctionBulb'))
+        self.assertIn('[_medic, _pat, ["ACME_SuctionBag"]] call ACME_fnc_treatmentSupplyTake',sqf('suctionBulb'))
     def test_consumption_is_verified_and_session_bound(self):
         s=sqf('suctionBulb')
         self.assertIn('!local _medic',s)
@@ -136,27 +136,57 @@ class SuctionModel(unittest.TestCase):
         self.assertEqual(device(0,0,True),0)
 
 class FlushSource(unittest.TestCase):
-    def test_flush_reopens_native_dialog_with_ten(self):
+    def test_flush_switches_existing_native_dialog_to_ten_in_place(self):
         s=sqf('skPickFlush')
-        self.assertIn('[10, _patient, _bodyPart, _flushClass]',s)
-        self.assertLess(s.index('_display closeDisplay 0'),s.index('call ACME_fnc_skOpenDraw'))
-        self.assertIn('ACME_SK_RestoreMouse',s)
+        self.assertIn('[10, _flushClass] call ACME_fnc_skApplySize',s)
+        self.assertIn('[_flushClass] call ACME_fnc_skWasteBegin',s)
+        self.assertNotIn('closeDisplay',s)
+        self.assertNotIn('ACME_fnc_skOpenDraw',s)
     def test_flush_forces_size_before_native_closure_capture(self):
         s=sqf('skOpenDraw')
         self.assertLess(s.index('if (_flushClass != "") then {_size = 10;}'),s.index('call ACM_circulation_fnc_Syringe_Draw'))
-        self.assertIn('0, [0, _flushClass]',s)
-    def test_every_previous_size_opens_ten(self):
+        # B305 adds a fifth native-ready hook argument (_ready); the forced flush size is still the fourth.
+        self.assertIn('[ACE_player, if (_infusion) then {objNull} else {_patient}, _bodyPart, _size, _ready] call ACM_circulation_fnc_Syringe_Draw;',s)
+        # The injector now also captures its launch ownership and cleanup.
+        # Inspect the actual CBA arguments so extra lifecycle fields cannot
+        # weaken the original guarantee that the selected flush is captured.
+        ts=lex(s); pairs=matching(ts); reverse={end:start for start,end in pairs.items()}
+        calls=[i for i,t in enumerate(ts) if t.value=='CBA_fnc_addPerFrameHandler' and i>1 and ts[i-1].value=='call']
+        self.assertEqual(len(calls),1)
+        closing=calls[0]-2; opening=reverse[closing]
+        args=split_args(ts,opening+1,closing,pairs)
+        self.assertEqual(len(args),3)
+        self.assertEqual([t.value for t in args[1]],['0'])
+        capture=args[2]; capture_pairs=matching(capture)
+        fields=split_args(capture,1,len(capture)-1,capture_pairs)
+        self.assertEqual([[t.value for t in field] for field in fields],
+                         [['0'],['_flushClass'],['_launch'],['_abort'],['_beforeDisplay'],['diag_tickTime','+','5']])
+        self.assertLess(s.index('call ACM_circulation_fnc_Syringe_Draw'),ts[opening].offset)
+        self.assertIn('_args params ["_tries", "_flushClass", "_launch", "_abort", "_beforeDisplay", "_deadline"];',s)
+    def test_every_previous_size_switches_to_ten(self):
         s=sqf('skPickFlush')
-        target=int(re.search(r'\}, \[(\d+), _patient, _bodyPart, _flushClass\]',s).group(1))
+        target=int(re.search(r'\[(\d+), _flushClass\] call ACME_fnc_skApplySize',s).group(1))
         for previous in [1,3,5,10]:
             with self.subTest(previous=previous):self.assertEqual(target,10)
+    def test_every_previous_size_opens_ten(self):
+        # Historical B235 identity: opening was replaced by an in-place switch.
+        self.test_every_previous_size_switches_to_ten()
+    def test_flush_reopens_native_dialog_with_ten(self):
+        # Historical identity retained against the current no-reopen behavior.
+        self.test_flush_switches_existing_native_dialog_to_ten_in_place()
     def test_does_not_require_empty_ten_ml_syringe(self):
         for f in ['skPickFlush','skWasteBegin','skOpenDraw']:
             self.assertNotIn('ACM_Syringe_10',tokens(f))
+    def test_pending_compound_is_committed_before_in_place_size_switch(self):
+        s=sqf('skApplySize')
+        self.assertIn('private _hadPendingCompound = _stageBefore == "compound"',s)
+        self.assertIn('if (_hadPendingCompound) then {_autoSaved = call ACME_fnc_skCompoundCommit;};',s)
+        self.assertIn('if (_hadPendingCompound && {!_autoSaved}) exitWith {false};',s)
+        self.assertLess(s.index('call ACME_fnc_skCompoundCommit'),s.index('uiNamespace setVariable ["ACME_SK_CurSize",_size]'))
     def test_pending_compound_is_committed_before_close(self):
-        s=sqf('skPickFlush')
-        self.assertLess(s.index('ACME_fnc_skCompoundCommit'),s.index('_display closeDisplay 0'))
-        self.assertIn('if (_saveFailed) exitWith',s)
+        # Historical identity: the old close/reopen flow is now an in-place
+        # size switch, but the compound must still settle before that transition.
+        self.test_pending_compound_is_committed_before_in_place_size_switch()
     def test_flush_full_state_initialized_at_entry(self):
         s=sqf('skWasteBegin')
         for part in ['private _cap = 10;', '["ACME_SK_WasteFill", _cap]',
@@ -169,8 +199,9 @@ class FlushSource(unittest.TestCase):
                      'Saline flush (10 mL)','SyringeDraw_Ctrl_LimitBottom']:
             self.assertIn(part,s)
     def test_flush_picker_does_not_run_in_bag_prep(self):
-        self.assertIn('_display getVariable ["ACME_SK_Return", []]',sqf('skPickFlush'))
-        self.assertIn('if (dialog) exitWith',sqf('skPickFlush'))
+        s=sqf('skPickFlush')
+        self.assertIn('_display getVariable ["ACME_SK_Return", []]',s)
+        self.assertIn('if !((_display getVariable ["ACME_SK_Return", []]) isEqualTo []) exitWith {};',s)
 
 class EmmaSource(unittest.TestCase):
     def test_airway_kind_prioritizes_et_tube(self):

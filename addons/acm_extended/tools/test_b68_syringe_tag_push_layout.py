@@ -64,11 +64,14 @@ def test_tag_text_is_lower_larger_and_edit_mode_uses_native_draw_position_withou
 
 def test_done_pulses_green_only_when_tag_has_text_but_is_not_required():
     tick = txt('functions/fn_skUiTick.sqf')
+    # Historical ID retained; B296 replaces pulsing with a steady acknowledgement.
+    assert 'ACME_SK_DoneColor' in tick
+    assert 'sin (' not in tick
     assert 'private _done = _d displayCtrl 84472;' in tick
     assert 'private _typed = false;' in tick
     assert 'findIf {_x > 32}' in tick
-    assert '["success", _a] call ACME_fnc_a11yColor' in tick
-    assert '_done ctrlSetBackgroundColor [0.05,0.05,0.05,0.65];' in tick
+    assert '["success", 0.60] call ACME_fnc_a11yColor' in tick
+    assert 'else {[0.05,0.05,0.05,0.65]}' in tick
 
 
 def test_saving_syringe_stays_on_main_draw_page():

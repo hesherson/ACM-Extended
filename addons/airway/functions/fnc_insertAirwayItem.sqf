@@ -26,18 +26,18 @@ if ((_patient getVariable ["ACME_lido_seizureState", ""]) == "active") exitWith 
 };
 
 private _item = LLSTRING(OPA);
-private _classname = "ACM_OPA";
+private _classname = "ACME_OPA";
 private _airwayItem = _patient getVariable [QGVAR(AirwayItem_Oral), ""];
 
 switch (_type) do {
     case "NPA": {
         _item = LLSTRING(NPA);
-        _classname = "ACM_NPA";
+        _classname = "ACME_NPA";
         _airwayItem = _patient getVariable [QGVAR(AirwayItem_Nasal), ""];
     };
     case "SGA": {
         _item = LLSTRING(IGel);
-        _classname = "ACM_IGel";
+        _classname = "ACME_IGel";
     };
     default {};
 };
@@ -66,7 +66,12 @@ if ((_patient getVariable [QGVAR(AirwayObstructionVomit_State), 0]) + (_patient 
     [_medic, _classname] call ACEFUNC(common,addToInventory);
 };
 
-if (_type == "SGA" && GET_AIRWAY_INFLAMMATION(_patient) > AIRWAY_INFLAMMATION_THRESHOLD_SERIOUS) exitWith {
+private _effectiveInflammation = (
+    GET_AIRWAY_INFLAMMATION(_patient) +
+    (_patient getVariable ["ACM_burns_AirwayInflammation",0])
+) min 100;
+if (_type == "SGA" && {_effectiveInflammation > AIRWAY_INFLAMMATION_THRESHOLD_SERIOUS}) exitWith {
+
     private _hint = format [LLSTRING(Adjunct_Failed), _item];
     [format ["%1<br />%2", _hint, LLSTRING(Adjunct_Failed_Inflammation)], 2, _medic] call ACEFUNC(common,displayTextStructured);
     [_medic, _classname] call ACEFUNC(common,addToInventory);

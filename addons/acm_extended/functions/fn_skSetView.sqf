@@ -44,7 +44,9 @@ if (!_infusion) then {
         _rightPage ctrlSetText "Body Map >";
         _rightPage ctrlSetTooltip "Open the body injection map";
     };
-    { _x ctrlShow true; _x ctrlEnable true; } forEach [_leftPage,_rightPage];
+    private _showNav = !(_body && {uiNamespace getVariable ["ACME_SK_TagEditMode",false]});
+    { _x ctrlShow _showNav; _x ctrlEnable (_showNav && {!(uiNamespace getVariable ["ACME_SK_InjectionBusy",false])}); } forEach [_leftPage,_rightPage];
+    {(_display displayCtrl _x) ctrlShow _showNav;} forEach [84153,84157];
 } else {
     {(_display displayCtrl _x) ctrlShow false;} forEach [84150,84152,84153,84157];
 };

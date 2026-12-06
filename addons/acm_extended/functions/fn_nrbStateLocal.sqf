@@ -4,7 +4,7 @@ if (_on && {_patient getVariable ["ACME_nrb_on", false]}) exitWith {
     ["NRB is already on this patient.", 2, _medic] call ACME_fnc_netNotice;
 };
 if (_on && {!([_patient] call ACME_fnc_nrbAirwayCompatible)}) exitWith {
-    ["Cannot apply NRB with an advanced airway in place. Use BVM or ventilator support.", 3, _medic] call ACME_fnc_netNotice;
+    [format ["NRB not placed: %1 in place.", [_patient, true] call ACME_fnc_nrbAirwayCompatible], 2.5, _medic] call ACME_fnc_netNotice;
 };
 if (!_on && {!(_patient getVariable ["ACME_nrb_on", false])}) exitWith {};
 [_patient, _on, (_on && _hasO2), false, true, false] call ACME_fnc_nrbStateCommit;

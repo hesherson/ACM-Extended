@@ -19,9 +19,10 @@
 
 params ["_patient", "_active", ["_cameraChange", false]];
 
-if (ACE_player != _patient) exitWith {};
+if (!hasInterface || {ACE_player != _patient}) exitWith {};
 
-if (_active && (GVAR(blindnessEffectActive) || ACEGVAR(common,OldIsCamera))) exitWith {};
+private _shown = missionNamespace getVariable [QGVAR(blindnessEffectActive), false];
+if (_active isEqualTo _shown || {_active && {missionNamespace getVariable [QACEGVAR(common,OldIsCamera), false]}}) exitWith {};
 
 if (_active) then {
     GVAR(blindnessEffectActive) = true;

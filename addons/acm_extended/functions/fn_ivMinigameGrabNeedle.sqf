@@ -1,3 +1,4 @@
+if ((uiNamespace getVariable ["ACME_IV_DLG",displayNull]) getVariable ["ACME_IV_FinishBusy",false]) exitWith {};
 // pick up or put down a needle of the given gauge, on a single click, and click again, or click another gauge, to
 // switch. it recomputes the stick difficulty for the gauge, and grabbing plays the catheter uncap and peel sfx,
 // ACME_IVUncap.
@@ -6,10 +7,11 @@ params [["_gauge", 16]];
 // Keep the active catheter in control until it is completed or this face is suspended.
 if ((uiNamespace getVariable ["ACME_IV_InsStage", ""]) in ["advance", "thread", "retract"]) exitWith {};
 private _dlg = uiNamespace getVariable ["ACME_IV_DLG", displayNull];
-if (uiNamespace getVariable ["ACME_IV_Held", "none"] == "needle") exitWith {
+if (uiNamespace getVariable ["ACME_IV_Held", "none"] == "needle"
+    && {(uiNamespace getVariable ["ACME_IV_Gauge",16]) == _gauge}) exitWith {
     uiNamespace setVariable ["ACME_IV_Held", "none"];
     (_dlg displayCtrl 86506) ctrlShow false;
-    playSound "ACME_IVCap";  // cap click. placing the catheter BACK in its slot
+    playSound "ACME_IVCap";  // cap click. placing the same catheter BACK in its slot
     [] call ACME_fnc_ivMinigameRefreshBandSlot;
 };
 uiNamespace setVariable ["ACME_IV_PullIdx", -1];  // any pull in progress is abandoned here.
@@ -20,7 +22,7 @@ uiNamespace setVariable ["ACME_IV_NeedleTipUV", []];
 // only allow grabbing a gauge available under ACE equipment sharing. any size works, 14, 16, 18 or 20, and you simply need at
 // least one of that size on hand. putting a needle down, handled above, is always allowed.
 private _grabMedic = uiNamespace getVariable ["ACME_IV_Medic", objNull];
-if (isNull _grabMedic || {([_grabMedic, uiNamespace getVariable ["ACME_IV_Patient", objNull], format ["ACM_IV_%1g", _gauge]] call ACME_fnc_treatmentSupplyCount) < 1}) exitWith {
+if (isNull _grabMedic || {([_grabMedic, format ["ACME_IV_%1g", _gauge]] call ACME_fnc_itemCount) < 1}) exitWith {
     [format ["No %1g catheter on hand.", _gauge], 2, ACE_player] call ace_common_fnc_displayTextStructured;
 };
 

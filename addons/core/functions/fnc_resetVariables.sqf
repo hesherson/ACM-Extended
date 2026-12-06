@@ -22,11 +22,12 @@ _patient setVariable ["ACM_core_CriticalVitals_Passed", false, true];
 [_patient] call ACM_core_fnc_generateTargetVitals;
 
 // Critical B39 change: reset the bookkeeping only. Do not call ACM_core_fnc_getUp here.
-_patient setVariable ["ACM_core_Lying_State", false, true];
+_patient setVariable ["ACM_core_Lying_State", !isNull (_patient getVariable ["acme_sked_litter",objNull]), true];
 _patient setVariable ["ACM_core_Sitting_State", false, true];
 
 // A reset/respawn also invalidates any local provider-roll theatre left from the previous unit state.
 if (local _patient) then {
+    if (!isNil "ACME_fnc_aiProtectionSync") then {[_patient, "reset"] call ACME_fnc_aiProtectionSync;};
     _patient setVariable ["ACME_rollProviderActive", false];
     _patient setVariable ["ACME_rollProviderToken", ""];
 };

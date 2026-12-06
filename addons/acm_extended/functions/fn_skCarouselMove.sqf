@@ -1,7 +1,8 @@
-/* Phase 121: prepared-syringe carousel navigation.
-   Carousel changes are now instantaneous. The previous 220 ms multi-control interpolation committed dozens of
-   controls for every A/D/click step and produced client-side frame hitches on some systems. Selection semantics are
-   unchanged; only decorative movement interpolation/nudging is removed. */
+/* Phase 121 / B405: prepared-syringe carousel navigation.
+   Selection changes at once (one transaction); the cards then glide by engine-side control interpolation over
+   ACME_SK_CarouselAnimSecs (default 0.12 s, 0 = the old instant behaviour). A step only re-lays the Body Map when the
+   expanded state actually changes; otherwise it repaints the carousel alone and lets the UI tick refresh the body
+   hotspots on its next pass. No per-frame SQF and no deferred second step. */
 disableSerialization;
 params [["_dir", 1, [0]], ["_steps", 1, [0]]];
 if (_dir == 0) exitWith {};
@@ -18,6 +19,8 @@ private _n = count _store;
 if (_n < 1) exitWith {};
 
 // Preserve the old navigation presentation/selection policy, but commit the result immediately.
+// A selected flush owns different geometry and hotspots; leaving it needs the full pass like an expansion.
+private _wasExpanded = (uiNamespace getVariable ["ACME_SK_CarouselExpanded", false]) && {(uiNamespace getVariable ["ACME_SK_SelFlush", ""]) == ""};
 uiNamespace setVariable ["ACME_SK_CarouselExpanded", true];
 uiNamespace setVariable ["ACME_SK_CarouselHover", false];
 uiNamespace setVariable ["ACME_SK_CarouselCollapseAt", diag_tickTime + 1.35];
@@ -26,14 +29,21 @@ uiNamespace setVariable ["ACME_SK_CarouselBusy", false];
 
 private _idx = [_store] call ACME_fnc_skSelectedIndex;
 if (_idx < 0) then {_idx = 0;};
+private _moved = 0;
 if (_n > 1) then {
     private _new = ((_idx + (_dir * _steps)) mod _n);
     if (_new < 0) then {_new = _new + _n;};
     [_new, _store] call ACME_fnc_skSelectStored;
+    if (_new != _idx) then {_moved = _dir * _steps;};
 };
+// The render consumes this once and turns it into the slide's start offset.
+uiNamespace setVariable ["ACME_SK_CarouselSlideSteps", _moved];
 uiNamespace setVariable ["ACME_SK_EpiDoseChoice", 0];
 uiNamespace setVariable ["ACME_SK_SelFlush", ""];
 uiNamespace setVariable ["ACME_SK_SiteIdx", -1];
-[0] call ACME_fnc_skDynamicLayout;
+// The [0] argument keeps callers' "no explicit request" meaning; a step asks for its glide through this one-shot
+// flag (layout reads it, render consumes it) and through ACME_SK_CarouselSlideSteps above.
+if (!_wasExpanded) then {uiNamespace setVariable ["ACME_SK_CarouselAnimOnce", true];};
+if (!_wasExpanded) then {[0] call ACME_fnc_skDynamicLayout;};
 [0] call ACME_fnc_skCarouselRender;
-call ACME_fnc_skBuildHotspots;
+if (!_wasExpanded) then {call ACME_fnc_skBuildHotspots;} else {_d setVariable ["ACME_SK_NextHotspots", 0];};

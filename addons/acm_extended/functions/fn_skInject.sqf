@@ -7,6 +7,10 @@ _acmeCanvas params ["_uiX", "_uiY", "_uiW", "_uiH"];
 // reopen.
 private _display = findDisplay 84000;
 if (isNull _display) exitWith {};
+private _medic = missionNamespace getVariable ["ACM_circulation_SyringeDraw_Medic", objNull];
+if (isNull _medic) then {_medic = call ACME_fnc_controlledProvider;};
+if (isNull _medic || {_medic isNotEqualTo (call ACME_fnc_controlledProvider)}) exitWith {};
+_display setVariable ["ACME_SK_Provider", _medic];
 if (!isNull (_display displayCtrl 84130)) exitWith {};  // already injected on this instance.
 
 // A fresh injected workspace replaces any display-bound normal push before it takes
@@ -95,7 +99,7 @@ _flushList ctrlSetPosition [_leftX, _flushTopY, _listW, _flushListH];
 _flushList ctrlCommit 0;
 lbClear _flushList;
 private _fi = _flushList lbAdd "Saline Flush (10 mL)";
-_flushList lbSetData [_fi, "ACM_SalineFlush_10"];
+_flushList lbSetData [_fi, "ACME_SalineFlush_10"];
 _flushList ctrlAddEventHandler ["LBSelChanged", {_this call ACME_fnc_skPickFlush}];
 
 // B60: the old Drawn list stays retired. The persistent carousel now shares the center of the dialog with the
@@ -204,11 +208,11 @@ private _navLeftX = (_uiX + (_uiW/2)) - (_navGap/2) - _navW;
 private _navRightX = (_uiX + (_uiW/2)) + (_navGap/2);
 private _pulseBack = _display ctrlCreate ["RscText", 84153];
 _pulseBack ctrlSetPosition [_navLeftX, _viewY, _navW, _th];
-_pulseBack ctrlSetBackgroundColor (["info", 0.45] call ACME_fnc_a11yColor);
+_pulseBack ctrlSetBackgroundColor (["info", 0.52] call ACME_fnc_a11yColor);
 _pulseBack ctrlCommit 0;
 private _pulseBackR = _display ctrlCreate ["RscText", 84157];
 _pulseBackR ctrlSetPosition [_navRightX, _viewY, _navW, _th];
-_pulseBackR ctrlSetBackgroundColor (["info", 0.45] call ACME_fnc_a11yColor);
+_pulseBackR ctrlSetBackgroundColor (["info", 0.52] call ACME_fnc_a11yColor);
 _pulseBackR ctrlCommit 0;
 
 private _toggleBtn = _display ctrlCreate ["ACME_SK_PulseButton", 84150];
@@ -409,10 +413,40 @@ _display displayAddEventHandler ["KeyDown", {
     private _dir = switch (_key) do {case 30: {-1}; case 32: {1}; default {0};};
     if (_dir == 0) exitWith {false};
     // Engine key-repeat differs between clients. Own the hold cadence so carousel motion stays deterministic.
+    // Every engine repeat only proves the key is still down (B405 S5: the tick ends a hold whose repeats stop).
+    uiNamespace setVariable ["ACME_SK_CarouselHeldSeen", diag_tickTime];
     if ((uiNamespace getVariable ["ACME_SK_CarouselHeldDir", 0]) != _dir) then {
         uiNamespace setVariable ["ACME_SK_CarouselHeldDir", _dir];
         uiNamespace setVariable ["ACME_SK_CarouselRepeatAt", diag_tickTime + 0.22];
         [_dir] call ACME_fnc_skCarouselMove;
+    };
+    true
+}];
+// B405 S7: one wheel notch over the carousel is one step. Notches queue (bounded) and the UI tick drains them at a
+// fixed cadence; the first notch of a spin moves at once.
+_display displayAddEventHandler ["MouseZChanged", {
+    params ["_d", "_z"];
+    if (_z == 0) exitWith {false};
+    if ((uiNamespace getVariable ["ACME_SK_View", "syringe"]) != "body") exitWith {false};
+    if (uiNamespace getVariable ["ACME_SK_TagEditMode", false]) exitWith {false};
+    if (uiNamespace getVariable ["ACME_SK_InjectionBusy", false]) exitWith {false};
+    getMousePosition params ["_mx", "_my"];
+    private _over = false;
+    {
+        private _zc = _d displayCtrl _x;
+        if (!isNull _zc && {ctrlShown _zc}) then {
+            (ctrlPosition _zc) params ["_zx", "_zy", "_zw", "_zh"];
+            if (_mx >= _zx && {_mx <= _zx + _zw} && {_my >= _zy} && {_my <= _zy + _zh}) then {_over = true;};
+        };
+    } forEach [84481, 84480, 84408, 84418, 84438, 84448];
+    if (!_over) exitWith {false};
+    private _step = if (_z > 0) then {-1} else {1};
+    private _queue = uiNamespace getVariable ["ACME_SK_CarouselWheelQueue", 0];
+    if (_queue == 0 && {diag_tickTime >= (uiNamespace getVariable ["ACME_SK_CarouselWheelAt", 0])}) then {
+        uiNamespace setVariable ["ACME_SK_CarouselWheelAt", diag_tickTime + 0.08];
+        [_step] call ACME_fnc_skCarouselMove;
+    } else {
+        uiNamespace setVariable ["ACME_SK_CarouselWheelQueue", ((_queue + _step) max -6) min 6];
     };
     true
 }];
@@ -511,6 +545,15 @@ private _openStoredId = uiNamespace getVariable ["ACME_SK_OpenCarouselId", ""];
 // A closed display may never receive its final KeyUp. A new display owns a fresh hold.
 uiNamespace setVariable ["ACME_SK_CarouselHeldDir", 0];
 uiNamespace setVariable ["ACME_SK_CarouselRepeatAt", 0];
+// B405: a reopened display starts at rest: no inherited slide, wheel queue or store snapshot, and the native
+// inventory import runs on the first read of this display.
+uiNamespace setVariable ["ACME_SK_CarouselSlideSteps", 0];
+uiNamespace setVariable ["ACME_SK_CarouselAnim", [0, 0, 0]];
+uiNamespace setVariable ["ACME_SK_CarouselAnimUntil", diag_tickTime];
+uiNamespace setVariable ["ACME_SK_CarouselWheelQueue", 0];
+uiNamespace setVariable ["ACME_SK_CarouselWheelAt", 0];
+uiNamespace setVariable ["ACME_SK_StoreCache", []];
+_medic setVariable ["ACME_SK_NextNativeImport", 0];
 uiNamespace setVariable ["ACME_SK_CarouselExpanded", false];
 uiNamespace setVariable ["ACME_SK_CarouselHover", false];
 uiNamespace setVariable ["ACME_SK_CarouselHoverOffset", 99];

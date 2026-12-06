@@ -5,6 +5,12 @@
  * original registration point so CBA handler/PFH order is unchanged.
  */
 
-[{call ACME_fnc_tbiHandle}, 0.25, []] call CBA_fnc_addPerFrameHandler;
+[{["tbi", {call ACME_fnc_tbiHandle}] call ACME_fnc_sliceRun}, 0, []] call CBA_fnc_addPerFrameHandler;  // B407: sliced, see ACME_fnc_sliceDue
 [{call ACME_fnc_cheyneStokesTick}, 0.10, []] call CBA_fnc_addPerFrameHandler;
-if (hasInterface) then { call ACME_fnc_installRmbCancelGuard; };
+if (hasInterface) then {
+    [] call ACME_fnc_installRmbCancelGuard;
+    ["ace_medicalMenuOpened", {
+        params ["_medic", "_patient", "_display"];
+        [_display] call ACME_fnc_installRmbCancelGuard;
+    }] call CBA_fnc_addEventHandler;
+};

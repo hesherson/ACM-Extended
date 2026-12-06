@@ -1,29 +1,26 @@
-// the HPMK body overlays, on top of the stack: the fully-wrapped image, shown in the wrapped state, and the
-// partially-exposed-chest image, shown in the exposed state, where the chest and left arm are open and the right
-// arm and legs are wrapped.
-// both clone the rect of torso_io, and the per-limb icons sit under them. the prepped cutout is handled
-// separately.
-params ["_ctrlGroup", "_target"];
-if (isNull _ctrlGroup) exitWith {};
-private _ref = _ctrlGroup controlsGroupCtrl 70113;
-private _state = if (isNull _target) then {""} else {_target getVariable ["ACME_hpmk_state", ""]};
-
-// the fully-wrapped overlay.
-private _c = _ctrlGroup controlsGroupCtrl 7291001;
-if (isNull _c) then {
-    _c = (ctrlParent _ctrlGroup) ctrlCreate ["RscPicture", 7291001, _ctrlGroup];
-    if (!isNull _ref) then { _c ctrlSetPosition (ctrlPosition _ref); };
-    _c ctrlSetText "\acm_extended\ui\items\body_background_wrapped.paa";
-    _c ctrlCommit 0;
+// Use the existing silhouette layer so ACE and addon device markers keep their own draw order.
+params ["_group","_target"];
+if (isNull _group) exitWith {};
+private _state = _target getVariable ["ACME_hpmk_state",""];
+private _wasActive = _group getVariable ["ACME_hpmkBackgroundActive",false];
+private _active = _state in ["prepped","wrapped","exposed"];
+if (!_active && {!_wasActive}) exitWith {};
+private _background = _group getVariable ["ACME_hpmkBackground",controlNull];
+if (isNull _background) then {
+    private _children = allControls _group;
+    private _index = _children findIf {toLowerANSI (ctrlClassName _x) == "background"};
+    if (_index >= 0) then {
+        _background = _children select _index;
+        _group setVariable ["ACME_hpmkBackground",_background];
+    };
 };
-_c ctrlShow (_state == "wrapped");
-
-// the partially-exposed-chest overlay.
-private _ce = _ctrlGroup controlsGroupCtrl 7291002;
-if (isNull _ce) then {
-    _ce = (ctrlParent _ctrlGroup) ctrlCreate ["RscPicture", 7291002, _ctrlGroup];
-    if (!isNull _ref) then { _ce ctrlSetPosition (ctrlPosition _ref); };
-    _ce ctrlSetText "\acm_extended\ui\items\body_background_exposed.paa";
-    _ce ctrlCommit 0;
+if (isNull _background) exitWith {};
+if (!_wasActive) then {_group setVariable ["ACME_hpmkBaseTexture",ctrlText _background];};
+_group setVariable ["ACME_hpmkBackgroundActive",_active];
+private _texture = switch (_state) do {
+    case "prepped": {"\acm_extended\ui\items\body_background_prepped.paa"};
+    case "wrapped": {"\acm_extended\ui\items\body_background_wrapped.paa"};
+    case "exposed": {"\acm_extended\ui\items\body_background_exposed.paa"};
+    default {_group getVariable "ACME_hpmkBaseTexture"};
 };
-_ce ctrlShow (_state == "exposed");
+if (ctrlText _background != _texture) then {_background ctrlSetText _texture;};

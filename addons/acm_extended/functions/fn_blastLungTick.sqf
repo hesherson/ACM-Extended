@@ -29,7 +29,8 @@ private _ventilated = _driving && {_mvAdeq > 0.6} && {_fio2 >= (missionNamespace
 
 // treatment tier detection, best to worst.
 private _bvmProvider = _patient getVariable ["ACM_breathing_BVM_provider", objNull];
-private _bvmActive   = (alive _bvmProvider) && {!(_bvmProvider isEqualTo _patient)};  // a real medic bagging, rather than the vent driving through the BVM slot.
+private _bvmActive   = (alive _bvmProvider) && {!(_bvmProvider isEqualTo _patient)}
+    && {(serverTime - (_patient getVariable ["ACME_bvm_lastBreathServer", -1e9])) < (missionNamespace getVariable ["ACME_bvm_manualFreshSec", 10])};      // (manual breaths: only while he squeezes)  // a real medic bagging, rather than the vent driving through the BVM slot.
 private _bvmO2       = _patient getVariable ["ACM_breathing_BVM_ConnectedOxygen", false];
 private _o2Assist    = (_driving && {_fio2 >= (missionNamespace getVariable ["ACME_blastLung_fio2Needed", 50])}) || {_patient getVariable ["ACME_nrb_delivering", false]};  // supplemental o2 is present.
 private _mildThresh  = missionNamespace getVariable ["ACME_blastLung_mildThreshold", 0.30];

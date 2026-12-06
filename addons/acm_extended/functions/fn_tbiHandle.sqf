@@ -9,13 +9,18 @@
 // all clinical numbers are placeholder tunables, in postinit and CBA, marked todo[ref]. drop in real ACM
 // cardiology and pharmacology reference values.
 if !(missionNamespace getVariable ["ACME_sys_tbi", true]) exitWith {};
-ACME_tbi_activePatients = ACME_tbi_activePatients select {!isNull _x && {local _x} && {alive _x} && {(_x getVariable ["ACME_tbi_HasTBI", false])}};
+// B407: ticks only the patients that are due in this frame (ACME_fnc_sliceDue); the step is each patient's own elapsed time.
+private _tbiDue = ["tbi", 0.25, missionNamespace getVariable ["ACME_perf_coldPeriodTbi", 1], {
+    ACME_tbi_activePatients = ACME_tbi_activePatients select {!isNull _x && {local _x} && {alive _x} && {(_x getVariable ["ACME_tbi_HasTBI", false])}};
+    ACME_tbi_activePatients
+}, 0.0004] call ACME_fnc_sliceDue;
+if (_tbiDue isEqualTo []) exitWith {};
 
 {
     private _patient = _x;
     if !(local _patient) then {continue};
 
-    private _state = _patient getVariable ["ACME_tbi_State", createHashMap];
+    private _state = [_patient] call ACME_fnc_tbiStateRead;
     if (count _state == 0) then {continue};
 
     private _now = CBA_missionTime;
@@ -635,7 +640,13 @@ ACME_tbi_activePatients = ACME_tbi_activePatients select {!isNull _x && {local _
         if (_maxStage >= 1) then {
             private _recovered = (!_herniatingNow) && {_stage <= 0} && {_severity <= (_severityFloor + 0.02)};
             if (_recovered) then {
-                if (_patient getVariable ["ACME_requiresEvac", false]) then { [_patient, false, true, true, true] call ACME_fnc_evacuationRequirementCommit; };
+                // TBI recovery cannot clear another latched, field-unresolved injury.
+                private _otherPermanent = _patient getVariable ["ACM_burns_PermanentInjury", false]
+                    || {_patient getVariable ["ACM_infection_Sepsis_Permanent", false]}
+                    || {_patient getVariable ["ACM_ophthalmology_ocularPermanent", false]};
+                if (!_otherPermanent && {_patient getVariable ["ACME_requiresEvac", false]}) then {
+                    [_patient, false, true, true, true] call ACME_fnc_evacuationRequirementCommit;
+                };
             } else {
                 [_patient, true, true, true, false] call ACME_fnc_evacuationRequirementCommit;
             };
@@ -664,4 +675,4 @@ ACME_tbi_activePatients = ACME_tbi_activePatients select {!isNull _x && {local _
     _state set ["icp", _icp];
     _state set ["severity", _severity];
     [_patient, _state] call ACME_fnc_tbiStateCommit;
-} forEach ACME_tbi_activePatients;
+} forEach _tbiDue;

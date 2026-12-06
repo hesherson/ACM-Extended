@@ -16,12 +16,9 @@ if (_ignoreKnockOut && {_patient getVariable [QGVAR(KnockOut_State), false]}) th
 };
 if !([_patient] call FUNC(canWake)) exitWith {false};
 
-// ACM wake posture contract: an on-foot casualty who regains consciousness wakes INTO ACM_LyingState and must
-// use the normal Get Up action afterward. ACE calls setUnconsciousAnim(false) before publishing ace_unconscious,
-// so this state must be armed before the WakeUp event. WasTreated is the legacy ACM handoff flag consumed by
-// fnc_onUnconscious(false); Lying_State is also set now so even a repaired/desynchronized wake cannot fall through
-// to ACE's ordinary prone/get-out animation branch.
-if ((_patient getVariable ["ACE_isUnconscious", false]) && {isNull objectParent _patient}) then {
+// Ordinary AI uses ACM's native wake posture. Preserve medical lying for protected casualties.
+if ((_patient getVariable ["ACE_isUnconscious", false]) && {isNull objectParent _patient}
+    && {isNil "ACME_fnc_aiCanResumeMovement" || {!([_patient] call ACME_fnc_aiCanResumeMovement)}}) then {
     [_patient, true, true] call FUNC(setWasTreated);
     [_patient, true, true] call FUNC(setLyingState);
 };

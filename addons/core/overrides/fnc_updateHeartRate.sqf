@@ -38,11 +38,14 @@ if (_circTarget >= 0 && {missionNamespace getVariable ["ACME_sys_circ", true]}) 
 // Shock phenotype contributes as its own additive chronotropic source. Keeping it here, in the single
 // authoritative HR endpoint, prevents a phenotype PFH from fighting circulation/rhythm target writers.
 _desiredHR = _desiredHR + (_unit getVariable ["ACME_shock_hrAdj", 0]);
+// Disease workers publish source-separated drive; this remains the authoritative HR endpoint.
+_desiredHR = _desiredHR + (_unit getVariable ["ACM_infection_HR_Adjust", 0]);
+_desiredHR = _desiredHR + (_unit getVariable ["ACM_burns_HR_Adjust", 0]);
 private _preTbiDesired = _desiredHR;
 private _tbiTarget = _unit getVariable ["ACME_hrTarget_tbi", -1];
 if (_tbiTarget >= 0 && {missionNamespace getVariable ["ACME_sys_tbi", true]}) then {
     _desiredHR = _desiredHR + (_tbiTarget - _base);
-    private _tbiState = _unit getVariable ["ACME_tbi_State", createHashMap];
+    private _tbiState = [_unit] call ACME_fnc_tbiStateRead;
     private _tbiStage = _tbiState getOrDefault ["herniationStage", 0];
     if (_tbiStage < 3) then {
         private _floor = missionNamespace getVariable ["ACME_tbi_nonterminalMinHR", 42];
@@ -129,6 +132,11 @@ if (!(alive _unit) || !(HAS_PULSE(_unit)) || alive (_unit getVariable [QACEGVAR(
     };
 };
 
+// The LS contributes only at the native HR endpoint, after intrinsic physiology.
+if (!isNil "ACME_fnc_tempusLsPacingRate") then {
+    private _paced = [_unit, _heartRate] call ACME_fnc_tempusLsPacingRate;
+    if (_unit getVariable ["acme_tempusls_capture", false]) then {_heartRate = _paced;};
+};
 _unit setVariable [VAR_HEART_RATE, _heartRate, _syncValue];
 
 _heartRate

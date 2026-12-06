@@ -13,7 +13,21 @@
 // TBI patient raises ICP and severity. push-dose epi, titrated and small, stays under the threshold. a 1 mg
 // push or a wide-open dirty-epi drip overshoots and bleeds.
 
-ACME_circ_activePatients = ACME_circ_activePatients select {!isNull _x && {local _x} && {alive _x}};
+// B407: this worker runs every frame and ticks only the patients ACME_fnc_sliceDue says are due (see there).
+// The registry is rebuilt by the scheduler at most every 0.25 s, not here every frame.
+private _patients = ["circ", 0.25, missionNamespace getVariable ["ACME_perf_coldPeriodCirc", 1], {
+    ACME_circ_activePatients = ACME_circ_activePatients select {!isNull _x && {local _x} && {alive _x}};
+    private _all = ACME_circ_activePatients + ACME_tbi_activePatients + (missionNamespace getVariable ["ACME_clinical_activePatients", []]);
+    {
+        if (!isNull _x && {alive _x} && {local _x}) then {_all pushBackUnique _x};
+    } forEach (ACME_infusion_activePatients select {!isNull _x});
+    _all = _all arrayIntersect _all;
+    // Forget retired patients on every registry rebuild, even when nobody is due.
+    private _maintained = missionNamespace getVariable ["ACME_clinicalMaintenancePatients", []];
+    missionNamespace setVariable ["ACME_clinicalMaintenancePatients", _maintained arrayIntersect _all];
+    _all
+}, 0.0015] call ACME_fnc_sliceDue;
+if (_patients isEqualTo []) exitWith {};
 
 // patients who need a circ tick: anyone with shock, push-dose, a pressor infusion or TBI.
 private _circEnabled = missionNamespace getVariable ["ACME_sys_circ", true];
@@ -36,47 +50,10 @@ private _circStateNeedsTick = {
         || {(_s getOrDefault ["hyperSpike", 0]) > 0.001};
 };
 
-private _patients = ACME_circ_activePatients + ACME_tbi_activePatients + (missionNamespace getVariable ["ACME_clinical_activePatients", []]);
-{
-    if (!isNull _x && {alive _x} && {local _x}) then {_patients pushBackUnique _x};
-} forEach (ACME_infusion_activePatients select {!isNull _x});
 
-// keep acidosis and PaCO2 ticking even when the casualty falls out of an ACME active array. cardiac arrest,
-// unconscious airway failure, severe hypoventilation, existing acidosis, TBI, active iv fluids and saline
-// reservoir changes all need a continuous physiology tick.
-{
-    private _u = _x;
-    if (isNull _u || {!alive _u} || {!local _u}) then { continue };
+// B246: missed-transition discovery is centralized in ACME_fnc_idlePhysDiscovery.
+ // This 4 Hz clinical worker never scans the complete owner registry.
 
-    private _circState = _u getVariable ["ACME_circ_State", createHashMap];
-    private _arrest = _u getVariable ["ace_medical_inCardiacArrest", false];
-    private _uncon = _u getVariable ["ACE_isUnconscious", false];
-    private _rr = _u getVariable ["ACM_breathing_RespirationRate", 18];
-    private _rrTarget = _u getVariable ["ACM_core_TargetVitals_RespirationRate", 16];
-    if (_rrTarget <= 6) then { _rrTarget = 16 };
-
-    private _needsAcidTick =
-        _arrest ||
-        {_u getVariable ["ACME_vent_connected", false]} ||
-        {_u getVariable ["ACME_ETT_Inserted", false]} ||
-        {_u getVariable ["ACME_nrb_on", false]} ||
-        {(_u getVariable ["ACME_blastLung_State", 0]) > 0} ||
-        {count (_u getVariable ["ace_medical_medications", []]) > 0} ||
-        {count (_u getVariable ["ACME_yFlushJobs", createHashMap]) > 0} ||
-        {_uncon} ||
-        {[_circState] call _circStateNeedsTick} ||
-        {_u getVariable ["ACME_tbi_HasTBI", false]} ||
-        {_rr < (_rrTarget * 0.85)} ||
-        {(_u getVariable ["ACME_circ_salineGivenMl", 0]) > 0} ||
-        {(_u getVariable ["ACM_circulation_Saline_Volume", 0]) > 0} ||
-        {(_u getVariable ["ACME_lido_serumLevel", 0]) > 0.05} ||
-        {(_u getVariable ["ACME_lido_seizureState", ""]) != ""} ||
-        {count (_u getVariable ["ACM_circulation_IV_Bags", createHashMap]) > 0};
-
-    if (_needsAcidTick) then { _patients pushBackUnique _u };
-} forEach (missionNamespace getVariable ["ACME_clinical_ownedUnits", []]);
-
-_patients = _patients arrayIntersect _patients;
 
 private _pressorMeds = missionNamespace getVariable ["ACME_infusion_pressorMedications", []];
 private _coeff = missionNamespace getVariable ["ACME_tbi_pressorMAPperMcgMin", 0.9];  // mmhg per mcg/min, before the cap.
@@ -107,13 +84,57 @@ private _getMedEffect = {
     _v
 };
 
+// Loop-invariant reads, hoisted out of the patient loop: they are mission settings / read-only kinetics tables and
+// cannot change between patients within one pass. The ACME_serum_<med> keys are built once instead of per patient.
+private _hoistTimingScale = (missionNamespace getVariable ["ACME_clinicalTiming",[]]) param [0,1];
+private _hoistLidoHalfLife = ["Lidocaine"] call ACME_fnc_medicationHalfLife;
+private _hoistEsmololHalfLife = ["Esmolol"] call ACME_fnc_medicationHalfLife;
+private _hoistPkRows = [];
+{
+    _hoistPkRows pushBack [_x, _y, format ["ACME_serum_%1", _x]];
+} forEach (missionNamespace getVariable ["ACME_infusion_pk", createHashMap]);
+
+// Observe actual worker membership rather than relying on every treatment
+// producer to call ownerRegister. A stopped infusion can retire between passes.
+private _previous = missionNamespace getVariable ["ACME_clinicalMaintenancePatients", []];
+private _completed = [];
 {
     private _patient = _x;
     if (isNull _patient || {!alive _patient} || {!local _patient}) then {continue};
 
+    private _resumed = (_patient getVariable ["ACME_clinicalMaintenanceDormant", false])
+        || {!(_patient in _previous) && {!isNil {_patient getVariable "ACME_clock_clinicalMaintenance"}}};
+    if (_resumed) then {
+        // No dormant interval belongs to a newly admitted dose or reattached
+        // device. First re-entry has zero elapsed time; ordinary active passes
+        // retain their original bounded clocks and active registration is inert.
+        {
+            _patient setVariable ["ACME_clock_" + _x, CBA_missionTime, false];
+            _patient setVariable ["ACME_clock_" + _x + "_owner", clientOwner, false];
+        } forEach ["clinicalMaintenance", "rocuronium", "ventDrive", "blastLung", "hcCirc", "hcVent", "sealOcclusion", "ptx", "ettMainstem", "ncdLeak"];
+        _patient setVariable ["ACME_clock_ncdLeakPending", 0, false];
+        if (!isNil {_patient getVariable "ACME_vent_battLastT"}
+            || {_patient getVariable ["ACME_vent_connected", false]}) then {
+            _patient setVariable ["ACME_vent_battLastT", CBA_missionTime, false];
+        };
+        private _resumeState = _patient getVariable ["ACME_circ_State", createHashMap];
+        if (_resumeState isEqualType createHashMap && {count _resumeState > 0}) then {
+            _resumeState set ["acidLastTick", CBA_missionTime];
+            [_patient, _resumeState, false] call ACME_fnc_circStateCommit;
+        };
+        _patient setVariable ["ACME_clinicalMaintenanceDormant", false, false];
+    };
+    _completed pushBack _patient;
     private _dt = [_patient, "clinicalMaintenance", 0.25, 5] call ACME_fnc_clinicalTickDelta;
+    private _pkNow = [true] call ACME_fnc_clinicalClock;
+    private _pkOwner = _patient getVariable ["ACME_medicationTickOwner",-1];
+    private _pkLast = _patient getVariable ["ACME_medicationTickAt",_pkNow];
+    private _pkDt = if (!_resumed && {_pkOwner == clientOwner}) then {(_pkNow - _pkLast) max 0} else {0};
+    _patient setVariable ["ACME_medicationTickAt",_pkNow,false];
+    _patient setVariable ["ACME_medicationTickOwner",clientOwner,false];
     // Consume only newly admitted mass even when custom circulation is disabled: never replay old doses.
     private _deliveredRates = [_patient,_dt] call ACME_fnc_medicationDriveTick;
+    private _pkRateScale = _dt / (_pkDt max 0.001);
     [_patient] call ACME_fnc_yFlushTick;
 
     // dose-dependent ketamine sedation. an induction dose drives the casualty unconscious, so a medic can manage
@@ -132,9 +153,8 @@ private _getMedEffect = {
     // running ventilator. if this patient is intubated, configured and connected to a running vent, the vent
     // breathes for them and keeps ACM's BVM oxygenation alive at the set rate and FiO2. that matters most for a
     // paralyzed, apneic casualty.
-    // order matters. altitude runs first, because it publishes the ambient pressure ratio the oxygenation model of
-    // the ventilator needs. run it the other way round and the vent computes a saturation that altitude then
-    // overwrites a few lines later, which silently throws away the whole shunt model on any terrain above 500 m.
+    // The independent flight worker samples pressure before this worker. Oxygen writers also resolve exposure
+    // directly, so healthy players and a teleport between scheduler passes use the same current pressure.
     // the tick delta is resolved before any sub-tick runs. it used to be computed further down, after the
     // ventilator ticks below were called. because call runs in the caller's scope, fn_ventdrivetick reads _dt
     // straight out of here. with the definition below the calls it was reading an undefined variable, erroring out
@@ -164,7 +184,6 @@ private _getMedEffect = {
     _state set ["acidTickDt", _acidDt];
 
     [_patient] call ACME_fnc_vomitDislodgeOPA;
-    [_patient] call ACME_fnc_altitudeTick;
     [_patient] call ACME_fnc_ventLeashTick;
     // slow air accumulation from repeated needle decompressions. see fn_ncdairleaktick.
     [_patient] call ACME_fnc_ncdAirLeakTick;
@@ -422,11 +441,19 @@ private _getMedEffect = {
     // torsades ceiling.
     private _amioSerum = _patient getVariable ["ACME_amio_serumLevel", 0];
     private _amioClear = (missionNamespace getVariable ["ACME_amio_serumClearance", 6]) max 0.001;
-    private _amioHalfMin = ((missionNamespace getVariable ["ACME_amio_serumHalfLifeSec", 420]) / 60) max 0.1;
-    private _amioSteady = _amioRateMgMin / _amioClear;
-    private _amioK = 0.693 / _amioHalfMin;
-    _amioSerum = (_amioSerum + (_amioK * (_amioSteady - _amioSerum) * (_dt / 60))) max 0;
-    [_patient,"ACME_amio_serumLevel",_amioSerum,0.005,3] call ACME_fnc_setVarNetApprox;
+    private _amioSteady = (_deliveredRates getOrDefault ["Amiodarone",0]) * _pkRateScale / _amioClear;
+    private _scale = _hoistTimingScale;
+    if (_amioRateMgMin > 0 || {_amioSerum > 0}) then {
+        (["Amiodarone"] call ACME_fnc_medicationHalfLife) params ["_amioHalf","","_amioInitial","_amioFraction"];
+        private _oldTissue = _patient getVariable ["ACME_amio_slowSerumLevel",0];
+        private _tissue = _amioSteady + (_oldTissue - _amioSteady) * (0.5 ^ (_pkDt / (_amioHalf*_scale)));
+        private _oldFast = ((_amioSerum-(1-_amioFraction)*_oldTissue)/_amioFraction) max 0;
+        private _fast = _amioSteady + (_oldFast - _amioSteady) * (0.5 ^ (_pkDt / (_amioInitial*_scale)));
+        _amioSerum = _amioFraction*_fast + (1-_amioFraction)*_tissue;
+        if (_amioRateMgMin <= 0 && {_amioSerum < 0.00005}) then {_amioSerum = 0;_tissue = 0;};
+        [_patient,"ACME_amio_slowSerumLevel",_tissue,0.005,3] call ACME_fnc_setVarNetApprox;
+        [_patient,"ACME_amio_serumLevel",_amioSerum,0.005,3] call ACME_fnc_setVarNetApprox;
+    };
 
     // amiodarone and magnesium vasodilate, which drops resistance and lowers bp, and they ride their fast
     // fractions. calcium is handled separately below, because acute hypercalcemia does the opposite early on.
@@ -472,28 +499,24 @@ private _getMedEffect = {
     // cleared per its half-life so it washes out after the bag stops. it is display only, with no downstream
     // effect wired, and the debug panel reads the level and the band. the levels are stored per med in
     // ACME_serum_<med> and cleaned up when they decay.
-    private _pkTable = missionNamespace getVariable ["ACME_infusion_pk", createHashMap];
+    private _pkScale = _scale;
     {
-        private _pkMed = _x;
-        _y params [["_pkClear", 0.5], ["_pkHalf", 300]];
+        _x params ["_pkMed", "_pkRow", "_lvlKey"];
+        _pkRow params ["_pkClear","_pkHalf"];
         private _pkDrive = _driveByMed getOrDefault [_pkMed, 0];
-        private _lvlKey = format ["ACME_serum_%1", _pkMed];
         private _lvl = _patient getVariable [_lvlKey, 0];
-        if (_pkDrive > 0 || {_lvl > 0.0001}) then {
-            private _pkHalfMin = ((_pkHalf) / 60) max 0.1;
-            private _pkSteady = _pkDrive / (_pkClear max 0.001);
-            private _pkK = 0.693 / _pkHalfMin;
-            _lvl = (_lvl + (_pkK * (_pkSteady - _lvl) * (_dt / 60))) max 0;
+        if (_pkDrive > 0 || {_lvl > 0}) then {
+            private _pkSteady = _pkDrive * _pkRateScale / (_pkClear max 0.001);
+            _lvl = (_pkSteady + (_lvl - _pkSteady) * (0.5 ^ (_pkDt / (_pkHalf*_pkScale)))) max 0;
             if (_lvl < 0.00005 && {_pkDrive <= 0}) then { _lvl = 0; };
             [_patient, _lvlKey, _lvl, 0.005, 2] call ACME_fnc_setVarNetApprox;
         };
-    } forEach _pkTable;
+    } forEach _hoistPkRows;
 
     // B14 one-compartment concentration proxy. Independent volume and clearance are required:
     // deriving a tiny distribution volume from a compressed half-life made ordinary boluses enormous.
     // Clearance/Vd defines washout; native therapeutic-effect clocks remain a separate game abstraction.
     private _lidoLevel = _patient getVariable ["ACME_lido_serumLevel", 0];
-    private _lidoClear = missionNamespace getVariable ["ACME_lido_clearanceLmin", 0.40];  // the plateau in mcg/ml is the drip divided by this.
     private _lidoClearFrac = 1;
     if (_shockActive) then {_lidoClearFrac = _lidoClearFrac * (missionNamespace getVariable ["ACME_lido_shockClearFrac",0.6]);};
     if ((_patient getVariable ["ACME_esmolol_serumLevel",0]) > 0.1) then {
@@ -502,11 +525,10 @@ private _getMedEffect = {
     _lidoClearFrac = _lidoClearFrac max 0.05;
     private _weightPK = (_patient getVariable ["ACM_core_BodyWeight",80]) max 30;
     private _lidoVd = _weightPK * 0.7; // L; simple game distribution calibration, not a patient assay.
-    private _lidoEffClear = (_lidoClear * _lidoClearFrac) max 0.001;
-    private _lidoKSec = _lidoEffClear / (_lidoVd * 60);
-    private _lidoDecay = exp (-_lidoKSec * _dt);
-    _lidoLevel = (_lidoLevel * _lidoDecay + ((_lidoDrive / 60) / _lidoVd)
-        * (1 - _lidoDecay) / _lidoKSec) max 0;
+    private _lidoKSec = (ln 2) * _lidoClearFrac / ((_hoistLidoHalfLife select 0) * _pkScale);
+    private _lidoDecay = exp (-_lidoKSec * _pkDt);
+    private _lidoInput = (_lidoDrive / 60) / _lidoVd * _pkRateScale;
+    _lidoLevel = (_lidoLevel * _lidoDecay + _lidoInput * (1 - _lidoDecay) / _lidoKSec) max 0;
     [_patient,"ACME_lido_serumLevel",_lidoLevel,0.005,3] call ACME_fnc_setVarNetApprox;
 
     // lidocaine toxicity arc, the seizure. it reads the level just computed, drives apnea through the dedicated
@@ -524,13 +546,12 @@ private _getMedEffect = {
     _state set ["magEffect", _magEffect];
     _state set ["esmololEffect", _esmololEffect];
     // Esmolol distribution and clearance apply to every admitted route, including bolus.
-    private _esmClear = missionNamespace getVariable ["ACME_esmolol_clearanceLmin", 3.5];
     [_patient, "ACME_esmolol_driveMgMin", _esmololInfusionDrive, 0.005, 2] call ACME_fnc_setVarNetApprox;
     private _esmOld = _patient getVariable ["ACME_esmolol_serumLevel",0];
     private _esmVd = ((_patient getVariable ["ACM_core_BodyWeight",80]) max 30) * 0.5;
-    private _esmK = (_esmClear max 0.001) / (_esmVd * 60); // clearance/Vd, per second
-    private _esmDecay = exp (-_esmK * _dt);
-    private _esmInput = _deliveredRates getOrDefault ["Esmolol",0];
+    private _esmK = (ln 2) / ((_hoistEsmololHalfLife select 0) * _pkScale);
+    private _esmDecay = exp (-_esmK * _pkDt);
+    private _esmInput = (_deliveredRates getOrDefault ["Esmolol",0]) * _pkRateScale;
     private _esmSerum = (_esmOld * _esmDecay + (_esmInput / 60 / _esmVd) * (1 - _esmDecay) / _esmK) max 0;
     [_patient,"ACME_esmolol_serumLevel",_esmSerum,0.005,3] call ACME_fnc_setVarNetApprox;
     // esmolol overdose band. past the therapeutic ceiling, where the serum exceeds
@@ -571,7 +592,8 @@ private _getMedEffect = {
             [_patient, "ACME_rhythm_amioCum", (_patient getVariable ["ACME_rhythm_amioCum", 0]) min (_ceil * 0.75)] call ACME_fnc_setVarNet;
         };
     };
-    if (_magEffect < 0.10) then {[_patient, "ACME_rhythm_magTerminatedLogged", false] call ACME_fnc_setVarNet;};
+    // Skip the reset publish when the stored flag is already false (setVarNet would suppress it anyway).
+    if (_magEffect < 0.10 && {!((_patient getVariable ["ACME_rhythm_magTerminatedLogged", 0]) isEqualTo false)}) then {[_patient, "ACME_rhythm_magTerminatedLogged", false] call ACME_fnc_setVarNet;};
 
     // esmolol. it rate-controls the tachyarrhythmias once ACM's native esmolol effect has developed, not the
     // moment the bag is hung. a medic can stop or remove the bag and the effect still persists until ACM's washout
@@ -639,7 +661,7 @@ private _getMedEffect = {
         private _amioCeil    = missionNamespace getVariable ["ACME_rhythm_amioCeilingMg", 2200];
         private _icpThresh  = missionNamespace getVariable ["ACME_rhythm_torsadesICPThresh", 24];
         private _icpSevere  = missionNamespace getVariable ["ACME_rhythm_torsadesICPSevere", 30];
-        private _icp = (_patient getVariable ["ACME_tbi_State", createHashMap]) getOrDefault ["icp", 10];
+        private _icp = ([_patient] call ACME_fnc_tbiStateRead) getOrDefault ["icp", 10];
 
         private _severe   = (_ionizedCa <= _caSevere) || {_icp >= _icpSevere};
         private _moderate = (_ionizedCa <= _caThresh) || {_icp >= _icpThresh} || {_amioCum >= _amioCeil};
@@ -655,7 +677,9 @@ private _getMedEffect = {
             missionNamespace getVariable ["ACME_rhythm_torsadesChancePerTick", 0.0004]
         };
 
-        if (_moderate && {random 1 < _torsChance}) then {
+        // The configured probability is per quarter-second of eligible exposure.
+        private _chanceThisStep = 1 - (1 - (_torsChance max 0 min 1)) ^ (_dt / 0.25);
+        if (_moderate && {_dt > 0} && {random 1 < _chanceThisStep}) then {
             // induce on the transition into torsades only. rhythmtoggle is a genuine toggle, so calling it again while
             // already at 102 would flip it back off. a guard on the active rhythm keeps it stable.
             if ((_patient getVariable ["ACME_rhythm_active", 0]) != 102) then {
@@ -688,8 +712,8 @@ private _getMedEffect = {
     private _pushDose = _state getOrDefault ["pushDoseSupport", 0];
     if (_pushDose > 0.01) then {
         // a roughly exponential decay. push-dose epi lasts a few minutes per bolus.
-        private _halfLife = missionNamespace getVariable ["ACME_circ_pushDoseHalfLife", 120];  // seconds.
-        _pushDose = _pushDose * (0.5 ^ (_dt / (_halfLife max 1)));
+        private _halfLife = ((["Epinephrine"] call ACME_fnc_medicationHalfLife) select 0) * _hoistTimingScale;
+        _pushDose = _pushDose * (0.5 ^ (_pkDt / (_halfLife max 1)));
         if (_pushDose < 0.05) then {_pushDose = 0};
     };
     private _reserve = _state getOrDefault ["epiBolusReserve", 0];
@@ -778,6 +802,22 @@ private _getMedEffect = {
         _acidMAPBase = 0;
     };
     private _effMAPpre = (_acidMAPBase + _rawSupport - _shockDrop - _caMAPdrop);
+
+    // The legacy acid baseline intentionally strips most ACME modifiers and rebuilds known support/shock
+    // terms. Burns and sepsis are new source-separated physiology, so their preload/SVR effects would be
+    // invisible to that baseline. When either is active, allow the patient's actual composed MAP to LOWER
+    // the acid perfusion value. Using min() means this cannot manufacture recovery or double-count pressors;
+    // it only exposes disease hypotension the old native-only baseline could not see.
+    private _newDiseaseShock = (_patient getVariable ["ACM_infection_Sepsis_Severity",0]) > 0.001
+        || {(_patient getVariable ["ACM_burns_ShockSeverity",0]) > 0.001};
+    if (_newDiseaseShock && {!_inCardiacArrest}) then {
+        private _bpDisease = [_patient] call ace_medical_status_fnc_getBloodPressure;
+        _bpDisease params [["_dDisease",0],["_sDisease",0]];
+        private _mapDisease = _dDisease + ((_sDisease - _dDisease) / 3);
+        if (_mapDisease > 0) then {_effMAPpre = _effMAPpre min _mapDisease;};
+    };
+
+
     _state set ["acidMAPBase", _acidMAPBase];
     _state set ["acidEffMAP", _effMAPpre];
     _state set ["acidArrestDriver", _inCardiacArrest];
@@ -840,6 +880,11 @@ private _getMedEffect = {
     if (missionNamespace getVariable ["ACME_sys_do2", true]) then {
         private _do2v = [_patient] call ACME_fnc_oxygenDelivery;
         _state set ["do2", _do2v];
+        // DO2 remains oxygen supply. Infection raises demand, so anaerobic debt keys on supply/demand adequacy.
+        private _metabolicDemand = (_patient getVariable ["ACM_infection_Metabolic_Demand", 1]) max 1;
+        private _do2Adequacy = _do2v / _metabolicDemand;
+        _state set ["do2Adequacy", _do2Adequacy];
+
 
         // guard 1. a casualty who is awake and saturating is winning. if they are conscious and their SpO2 meets what
         // ACM needs to keep them up, they are perfusing their brain by definition, whatever the delivery arithmetic
@@ -878,12 +923,12 @@ private _getMedEffect = {
         private _clear = missionNamespace getVariable ["ACME_do2_clearFrac", 0.58];
         private _inDeficit = _state getOrDefault ["do2Deficit", false];
         if (_inDeficit) then {
-            if (_do2v >= _clear) then {
+            if (_do2Adequacy >= _clear) then {
                 _inDeficit = false;
                 _state set ["do2RecoveredAt", _now];  // start the reperfusion window.
             };
         } else {
-            if (_do2v < _crit) then { _inDeficit = true; };
+            if (_do2Adequacy < _crit) then { _inDeficit = true; };
         };
         _state set ["do2Deficit", _inDeficit];
         // on ROSC, open the reperfusion window. delivery is climbing back and the tissue is repaying, so the moments
@@ -900,7 +945,7 @@ private _getMedEffect = {
         private _inReperf = (_now - (_state getOrDefault ["do2RecoveredAt", -1e9])) < _reperfWin;
 
         if (_inDeficit && {!_awakeOK} && {!_inReperf} && {!_arrestNow}) then {
-            private _deficit = linearConversion [_crit, (missionNamespace getVariable ["ACME_do2_lethalFrac", 0.2]), _do2v, 0, 1, true];
+            private _deficit = linearConversion [_crit, (missionNamespace getVariable ["ACME_do2_lethalFrac", 0.2]), _do2Adequacy, 0, 1, true];
             _metabolicAcidosis = (_metabolicAcidosis
                 + ((missionNamespace getVariable ["ACME_do2_acidosisPerSec", 0.0009]) * _deficit * _acidDt)) min 1;
         };
@@ -942,7 +987,7 @@ private _getMedEffect = {
     private _tbiCppAcidGain = 0;
     private _tbiCppFrac = 0;
     if (missionNamespace getVariable ["ACME_tbi_cppAcidosisEnabled", true]) then {
-        private _tbiState = _patient getVariable ["ACME_tbi_State", createHashMap];
+        private _tbiState = [_patient] call ACME_fnc_tbiStateRead;
         private _roscAt = _patient getVariable ["ACM_circulation_ROSC_Time", -1e9];
         private _tbiCppReperf = (CBA_missionTime - _roscAt) < (missionNamespace getVariable ["ACME_tbi_cppReperfusionWindow", 45]);
         // B67: cardiac arrest already owns the no-flow acid driver above and DO2 already suppresses its own duplicate
@@ -994,7 +1039,9 @@ private _getMedEffect = {
     private _rrNow = _patient getVariable ["ACM_breathing_RespirationRate", 18];
     private _bvmProvider = _patient getVariable ["ACM_breathing_BVM_provider", objNull];
     private _bvmMedic = _patient getVariable ["ACM_breathing_BVM_Medic", objNull];
-    private _bvmActive = (alive _bvmProvider) || {alive _bvmMedic};
+    // (manual breaths, 2026-11-27: a bag held on the face and not squeezed clears no CO2; a ventilator is its own case)
+    private _bvmActive = ((alive _bvmProvider) || {alive _bvmMedic})
+        && {(_bvmProvider isEqualTo _patient) || {(serverTime - (_patient getVariable ["ACME_bvm_lastBreathServer", -1e9])) < (missionNamespace getVariable ["ACME_bvm_manualFreshSec", 10])}};
     private _ventGate = _airway min _breath;
     private _effVent = _rrNow * _ventGate;
     private _ventFrac = if (_targetRR > 0) then {(_effVent / _targetRR) max 0 min 1.5} else {1};
@@ -1035,14 +1082,29 @@ private _getMedEffect = {
     // see apnea during arrest. a BVM provides partial effective ventilation and can clear CO2.
     if (_inCardiacArrest && {missionNamespace getVariable ["ACME_circ_arrestForcesAcidosis", true]}) then {
         if (_bvmActive) then {
-            // Simple mode's actual alveolar delivery remains authoritative in
-            // arrest. The generic hand-bagging floor would otherwise make a very
-            // low ventilator rate clear CO2 as if it supplied adequate breaths.
-            private _simpleVentArrest = (missionNamespace getVariable ["ACME_vent_simpleMode", false])
-                && {_patient getVariable ["ACME_vent_driving", false]}
+            // B259: the generic hand-bagging floor applies ONLY to manual
+            // BVM. Advanced SIMV (as well as Simple) already publishes its
+            // measured alveolar volume; assigning 0.75 anyway invents breaths
+            // when the connected ventilator is ineffective.
+            private _ventOwnsArrest = (_patient getVariable ["ACME_vent_driving", false])
                 && {(_patient getVariable ["ACM_breathing_BVM_provider", objNull]) isEqualTo _patient};
-            if (!_simpleVentArrest) then {
+            if (!_ventOwnsArrest) then {
                 _ventFrac = (_ventFrac max (missionNamespace getVariable ["ACME_circ_bvmVentFrac", 0.75])) min 1.5;
+            } else {
+                // A 40 BPM SIMV mode is not CPR-optimized. Overlapping positive
+                // pressure and compressions impair effective gas transport;
+                // high machine rate must not cure severe CO2 retention at once.
+                private _compressing = !isNull (_patient getVariable ["ace_medical_CPR_provider", objNull]);
+                private _cprMode = (_patient getVariable ["ACME_vent_mode", "SIMV VC PS"]) == "IMV VC (CPR)";
+                if (_compressing && {!_cprMode}) then {
+                    private _actualRR = _patient getVariable ["ACME_vent_effectiveRR", 0];
+                    private _cprEfficiency = linearConversion [12, 40, _actualRR, 1, 0.45, true];
+                    _ventFrac = _ventFrac * _cprEfficiency;
+                    // B260: apply this real gas-exchange penalty to both CO2
+                    // kinetics AND the respiratory acid deficit for this tick.
+                    _effVent = _targetRR * _ventFrac;
+                    _respDeficit = (1 - (_ventFrac min 1)) max 0 min 1;
+                };
             };
             _effVent = _targetRR * _ventFrac;
             _respDeficit = (1 - (_ventFrac min 1)) max 0 min 1;
@@ -1365,7 +1427,7 @@ private _getMedEffect = {
         _ich = (_ich + (_ichRate * (_overshoot / 20) * _dt)) min 1;
         _state set ["ichRisk", _ich];
         // feed a co-existing TBI. an epi overshoot worsens ICP and structural severity.
-        private _tbi = _patient getVariable ["ACME_tbi_State", createHashMap];
+        private _tbi = [_patient] call ACME_fnc_tbiStateRead;
         if (count _tbi > 0) then {
             // do not write ICP directly from the circulation loop. a direct ICP write bypasses the TBI global accumulation
             // cap, and it was the main source of instant CPP and ICP blow-ups during resuscitation. feed the secondary
@@ -1388,6 +1450,7 @@ private _getMedEffect = {
         || {_offset != 0}
         || {_hyperSpike > 0}
         || {[_state] call _circStateNeedsTick}
+        || {(_patient getVariable ["ACME_circ_salineGivenMl", 0]) > 0}
         || {_effMAPpre < _acidThresh};
     if (_keepCirc) then {
         ACME_circ_activePatients pushBackUnique _patient;
@@ -1442,4 +1505,30 @@ private _getMedEffect = {
     // debt since, so this ran every tick on every casualty and read a variable that is never written.
 
 
+    // Retire only after every medication/device/airway cleanup above has run.
+    // A late replicated indication is re-enrolled by the bounded owner audit.
+    private _clinical = missionNamespace getVariable ["ACME_clinical_activePatients", []];
+    if ([_patient] call ACME_fnc_clinicalNeedsTick) then {
+        // Direct circulation/treatment producers can enter without ownerRegister.
+        // Preserve their remaining broad work when the narrow circ registry retires.
+        if !(_patient in _clinical) then {
+            _clinical pushBackUnique _patient;
+            missionNamespace setVariable ["ACME_clinical_activePatients", _clinical];
+        };
+    } else {
+        if (_patient in _clinical) then {
+            missionNamespace setVariable ["ACME_clinical_activePatients", _clinical - [_patient]];
+        };
+    };
+    if (!(_patient in ACME_circ_activePatients)
+        && {!(_patient in ACME_tbi_activePatients)}
+        && {!(_patient in ACME_infusion_activePatients)}
+        && {!(_patient in (missionNamespace getVariable ["ACME_clinical_activePatients", []]))}) then {
+        _patient setVariable ["ACME_clinicalMaintenanceDormant", true, false];
+    };
+
 } forEach _patients;
+// The rebuilt membership retains patients waiting for their next due tick.
+_completed = _previous + _completed;
+_completed = _completed arrayIntersect _completed;
+missionNamespace setVariable ["ACME_clinicalMaintenancePatients", _completed select {!isNull _x && {local _x} && {alive _x}}];

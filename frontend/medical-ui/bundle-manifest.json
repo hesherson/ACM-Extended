@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "sources": {
+    "App.jsx": "0de9cac0f5ce0de9049fad20ba1e5ce167d46f91494f62effe843c8e0ede1aa1",
+    "layout.mjs": "9b9a7ec1cd9f51c92de662a2c72a1763b4bf1acb1a81355ee7bdacc39de67121",
+    "bridge.mjs": "e0d65dfb6ec5e2da100b32a21e16dd5beaa1a281c9269a797030d1860cdddc21",
+    "tokens.css": "bb4d4c869cd4cd34789f20c8c3cd6113a5ed30b45e4d76ffa07792e4dc8dcd59",
+    "style.css": "84c9164eacb27c133fe0e6afcced782afb8653685e48ce80ad37520c1b78b08a",
+    "build.mjs": "96cf2c495c3774e8d8a321397a752f3147b47e3d54b2dbac654575177407a449",
+    "package.json": "c2170cf6ed378e20ce685d8f8be1039ae886e069bb97d8216b46366ef39d5ea2",
+    "package-lock.json": "53c5fac594d07c41e4fbd6cf715391359a600b9b05b64c736cda2f7e82537f46",
+    "assets/RobotoCondensed.woff2": "231573d5444afbbf7e9bc17bb04dea95eb14225abe7877a1d86c36edbed52bf3",
+    "assets/OFL.txt": "0b3098464626138c0e2b29b95239e9f27ffbe322c6256305852018d8a9587ede",
+    "assets/flow-stripes.png": "2ee908d393b78240c964515dde8e2603cb355a57e8b4cfb36b571977c9977ddb"
+  },
+  "htmlSha256": "d0ef565c044e18cc8acf065eaff0e4ac636ae1cf99d001b21c0d1584be031f14",
+  "licensesSha256": "ae9db7f9fa10382202b823d68cf94fa34c22a3dd26e8fc391b3ef012636dcf37"
+}

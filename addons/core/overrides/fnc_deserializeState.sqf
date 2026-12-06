@@ -15,7 +15,8 @@
  *
  * Public: Yes
  */
-params [["_unit", objNull, [objNull]], ["_json", "{}", [""]]];
+params [["_unit", objNull, [objNull]], ["_json", "{}", [""]],["_offlineSeconds",0,[0]]];
+if (!finite _offlineSeconds || {_offlineSeconds<0} || {_offlineSeconds>1e9}) exitWith {};
 
 // Don't run in scheduled environment
 if (canSuspend) exitWith {
@@ -257,6 +258,10 @@ private _invalid = "";
     };
     if (!isNil "_default" && {!(_value isEqualType _default)}) exitWith {_invalid = _var;};
     if (_value isEqualType 0 && {!finite _value}) exitWith {_invalid = _var;};
+    if (_var == "ACM_circulation_IV_Bags") then {
+        _value = [_value, "restore",_offlineSeconds] call ACME_fnc_clinicalFreshBlood;
+        if !(_value isEqualType createHashMap) then {_invalid = _var;};
+    };
     _writes pushBack [_var, _value];
 } forEach _variableList;
 private _medications = _state getVariable [VAR_MEDICATIONS, []];
@@ -274,6 +279,18 @@ if (_invalid != "") exitWith {
     _state call CBA_fnc_deleteNamespace;
 
 };
+// Resolve downstream device identities before reset can return physical items.
+// Missing pre-B275 fields mean those devices are omitted, rather than borrowed
+// from the live patient. Decoding occurs only after both validated write plans.
+private _restoreWarmers = createHashMap;
+private _restoreWarmerCustody = createHashMap;
+if (_clinical isNotEqualTo []) then {
+    {
+        if ((_x select 0) == "ACME_lineWarmers") then {_restoreWarmers = [_x select 1, false] call ACME_fnc_clinicalCodec;};
+        if ((_x select 0) == "ACME_lineWarmerCustody") then {_restoreWarmerCustody = [_x select 1, false] call ACME_fnc_clinicalCodec;};
+    } forEach (_clinical select 1);
+};
+[_unit, _restoreWarmers, _restoreWarmerCustody, [_unit] call ACME_fnc_clinicalEpoch, "prepare"] call ACME_fnc_lineWarmerRestore;
 _unit setVariable ["ACME_clinicalRestoring", true, false];
 [_unit] call ACME_fnc_clearAllAilments;
 {
@@ -290,8 +307,9 @@ _unit setVariable [QACEGVAR(medical,lastWakeUpCheck), nil];
 // Convert medications offset to time
 // Native medication entries were validated before reset.
 {
-    _x set [1, _x#1 + CBA_missionTime];
+    _x set [1, _x#1 + ([true] call ACME_fnc_clinicalClock) - _offlineSeconds];
 } forEach _medications;
+_medications = _medications select {[_x,([true] call ACME_fnc_clinicalClock) - (_x select 1),"active"] call ACME_fnc_medicationKineticEffect};
 _unit setVariable [VAR_MEDICATIONS, _medications, true];
 
 // All Extended injury/ROSC constraints exist before state-machine entry callbacks
@@ -313,6 +331,8 @@ if (_currentState in ["Unconscious", "CardiacArrest"] && {_targetState in ["Defa
 
 // Resume only after the validated state transition has completed.
 _unit setVariable ["ACME_clinicalRestoring", false, false];
+// The validated restored episode may remain unconscious throughout teardown/rebuild.
+if (!isNil "ACME_fnc_aiProtectionSync") then {[_unit, "restore"] call ACME_fnc_aiProtectionSync;};
 
 // Airway
 if (IS_UNCONSCIOUS(_unit)) then {

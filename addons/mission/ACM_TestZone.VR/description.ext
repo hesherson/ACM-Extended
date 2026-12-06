@@ -1,6 +1,9 @@
-author			= "Blue";
-onLoadName		= "ACM Testing Zone";
+author			= "mavis";
+briefingName	= "ACME Testing Zone";
+onLoadName		= "ACME Testing Zone";
 onLoadMission	= "";
+overviewPicture = "\acm_extended\ui\ACME_logo.paa";
+loadScreen = "\acm_extended\ui\ACME_logo.paa";
 
 briefing = 0;
 debriefing = 0;

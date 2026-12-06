@@ -9,23 +9,29 @@ params [
     ["_state", createHashMap, [createHashMap]],
     ["_public", true, [true]]
 ];
-if (isNull _patient) exitWith {false};
+if (isNull _patient || {!local _patient}) exitWith {false};
 
+_patient setVariable ["ACME_tbi_ownerState", _state, false];
 _patient setVariable ["ACME_tbi_State", _state, false];
 if (!_public) exitWith {true};
-
-if (!local _patient) exitWith {
-    _patient setVariable ["ACME_tbi_State", _state, true];
-    true
-};
 
 private _now = diag_tickTime;
 private _interval = missionNamespace getVariable ["ACME_tbi_stateNetInterval", 1.0];
 if !(_interval isEqualType 0 && {finite _interval}) then {_interval = 1.0;};
 _interval = _interval max 0.25;
+// B407: the periodic refresh of the whole map only matters to someone who can look at this patient. For an AI
+// casualty with no player near (see ACME_fnc_sliceHotSweep) it is stretched to ACME_net_coldStateInterval
+// (default 20 s): with 100 casualties the two-second refresh alone was 50 full maps a second to every client.
+// Coarse transitions below still publish at once, and the first commit after a player comes near refreshes it.
+if (missionNamespace getVariable ["ACME_perf_aiLod", true]) then {
+    if (!isPlayer _patient && {(_patient getVariable ["ACME_perf_hotUntil", 0]) <= CBA_missionTime}) then {
+        _interval = _interval max (missionNamespace getVariable ["ACME_net_coldStateInterval", 20]);
+    };
+};
 
 private _pupils = _state getOrDefault ["pupils", []];
 private _sig = [
+    count _state > 0,
     round (20 * (_state getOrDefault ["severity", 0])),
     round (_state getOrDefault ["icp", 0]),
     round ((_state getOrDefault ["cpp", 0]) / 2),
@@ -38,7 +44,9 @@ private _sig = [
 
 private _lastAt = _patient getVariable ["ACME_tbi_stateNetAt", -1];
 private _lastSig = _patient getVariable ["ACME_tbi_stateNetSig", []];
+private _ownerStamp = [owner _patient, local _patient];
 private _publish = (_lastAt < 0)
+    || {(_patient getVariable ["ACME_tbi_stateNetOwner", []]) isNotEqualTo _ownerStamp}
     || {_sig isNotEqualTo _lastSig}
     || {(_now - _lastAt) >= _interval};
 
@@ -54,6 +62,7 @@ if (!_publish) exitWith {
 
 _patient setVariable ["ACME_tbi_stateNetAt", _now, false];
 _patient setVariable ["ACME_tbi_stateNetSig", _sig, false];
+_patient setVariable ["ACME_tbi_stateNetOwner", _ownerStamp, false];
 _patient setVariable ["ACME_tbi_State", _state, true];
 
 if (_counting) then {

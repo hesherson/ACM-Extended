@@ -6,6 +6,19 @@
 [QGVAR(handleCoagulationPFH), LINKFUNC(handleCoagulationPFH)] call CBA_fnc_addEventHandler;
 [QGVAR(handleIBCoagulationPFH), LINKFUNC(handleIBCoagulationPFH)] call CBA_fnc_addEventHandler;
 
+// B400: a clot loop that finds its patient now owned by another machine retires and sends this to the new owner,
+// which restarts whatever applies. Every start below is idempotent (each checks its own local PFH id).
+["ACME_hemo_resumeLoops", {
+    params ["_patient"];
+    if (isNull _patient || {!local _patient} || {!alive _patient}) exitWith {};
+    if (EGVAR(circulation,coagulationClotting) && {EGVAR(circulation,coagulationClottingAffectAI) || {isPlayer _patient}}) then {
+        [_patient] call FUNC(handleCoagulationPFH);
+        [_patient] call FUNC(handleIBCoagulationPFH);
+    };
+    [_patient, true] call EFUNC(breathing,handleHemothorax);
+    if (!isNil "ACME_fnc_rebleedWatch") then {[_patient] call ACME_fnc_rebleedWatch;};
+}] call CBA_fnc_addEventHandler;
+
 // B107: bandages provide progressive hemostasis while their treatment timer is running.  State lives on the
 // patient owner so the circulation/wound calculations never depend on the provider's locality.
 [QGVAR(bandageProgressStart), LINKFUNC(bandageProgressStart)] call CBA_fnc_addEventHandler;

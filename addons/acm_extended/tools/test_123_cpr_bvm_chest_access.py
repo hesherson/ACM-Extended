@@ -15,14 +15,6 @@ def raw(path: Path) -> str:
 
 def test_123_release_identity_and_hemtt_version():
     assert_release_identity()
-    assert 'version = "1.2.4";' in acme("config.cpp")
-    startup = acme("functions/fn_initForkStartupRuntime.sqf")
-    assert 'ACME_infusion_version = "1.2.4";' in startup
-    assert 'ACME_buildBatch = "B171";' in startup
-    assert 'ACME_debugRevision = "";' in startup
-    script = raw(ADDONS / "main" / "script_version.hpp")
-    for line in ("#define MAJOR 1", "#define MINOR 2", "#define PATCH 4", "#define BUILD 0"):
-        assert line in script
 
 
 def test_preparing_banner_is_real_top_screen_text_without_backing_panel():
@@ -47,7 +39,7 @@ def test_long_chest_prep_is_one_click_closes_menu_and_is_cancellable():
     assert '[0x01, [false,false,false], _cancelCode' in treatment
     assert '[0xF0, [false,false,false], _cancelCode' in treatment
     assert '["ACM_core_openMedicalMenu", _p] call CBA_fnc_localEvent;' in treatment
-    assert 'if !(ACE_player getVariable ["ACME_chestAccessPreflightActive", false]) then {' in gui
+    assert 'if !((call ACME_fnc_controlledProvider) getVariable ["ACME_chestAccessPreflightActive", false]) then {' in gui
 
 
 def test_native_roll_actions_do_not_enter_roll_only_chest_preparation():
@@ -61,18 +53,28 @@ def test_chest_preparation_range_loss_is_terminal_and_launch_revalidates():
     treatment = raw(ADDONS / "core" / "overrides" / "fnc_treatment.sqf")
     assert 'private _invalid = (_m getVariable ["ACME_chestAccessPreflightCancel", false])' in treatment
     assert '_m setVariable ["ACME_chestAccessPreflightCancel", true, false];' in treatment
-    assert 'private _stillTreatable = _args call ace_medical_treatment_fnc_canTreat;' in treatment
-    assert 'private _stillInteractive = [_m, _p, ["isNotInside", "isNotSwimming", "isNotInZeus"]] call ace_common_fnc_canInteractWith;' in treatment
-    assert '(_m distance _p) > ace_medical_gui_maxDistance' in treatment
+    assert 'private _stillTreatable = _args call ace_medical_treatment_fnc_canTreatCached;' in treatment
+    assert 'private _stillInteractive = [_m, _p, [["isNotInside","isNotSwimming","isNotInZeus"],["isNotSwimming","isNotInZeus"]]' in treatment
+    assert '[_m,_p] call ACME_fnc_patientInteractionContact' in treatment
+    contact = acme("functions/fn_patientInteractionContact.sqf")
+    assert 'call ACME_fnc_patientInteractionDistance' in contact
 
 
 def test_provider_pose_is_retired_locally_before_native_intervention_launch():
     treatment = raw(ADDONS / "core" / "overrides" / "fnc_treatment.sqf")
     acquire = acme("functions/fn_chestAccessVestAcquire.sqf")
     handoff = '[_m, _p, "stop", true, ((_m getVariable ["ACME_chestAccessProvider", []]) param [2, ""])] call ACME_fnc_chestAccessVestProvider;'
-    launch = 'private _started = _args call ACM_core_fnc_treatmentNative;'
-    assert handoff in treatment and launch in treatment
-    assert treatment.index(handoff) < treatment.index(launch)
+    # B212 gives Check Breathing its own timed work sequence after the carrier handoff.
+    # Both paths must retire the provider locally before either clinical launcher runs.
+    launch_block = treatment.split('private _launch = {', 1)[1].split('\n        [{', 1)[0]
+    selection = 'private _started = if (_classKey == "checkbreathing") then {'
+    assessment = '_args call ACME_fnc_assessmentStart'
+    native = '_args call ACM_core_fnc_treatmentNative'
+    assert handoff in launch_block and selection in launch_block
+    assert assessment in launch_block and native in launch_block
+    assert launch_block.index(handoff) < launch_block.index(selection) < launch_block.index(assessment)
+    assert launch_block.index(handoff) < launch_block.index(native)
+    assert 'else {' in launch_block[launch_block.index(assessment):launch_block.index(native)]
     # The casualty owner must never send a late provider-stop packet after publishing readiness.
     assert '"chestAccessVestProvider", [_medic, _p, "stop"' not in acquire
 
@@ -101,7 +103,9 @@ def test_middle_mouse_swaps_publish_provider_and_owner_handoff_before_cleanup():
 
     # BVM -> CPR may need one authored Semi-Fowler lower before compressions. Keep the shared chest lease alive
     # through that delay so the carrier cannot restore/re-remove in the gap.
-    assert 'private _handoffSec = if (_patient getVariable ["ACME_headElevated", false]) then {2.50} else {1.00};' in bvm
+    # (B403: the swap's own delay is added, so the lease does not run out while the provider is still changing over)
+    assert 'private _handoffSec = (missionNamespace getVariable ["ACME_bvmSwapDelay", 0.1])' in bvm
+    assert '+ ([1.00, 2.50] select (_patient getVariable ["ACME_headElevated", false]));' in bvm
     assert 'CBA_missionTime + _handoffSec' in bvm
     assert '"chestAccessManeuverHandoff", [_handoffSec]' in bvm
 
@@ -122,6 +126,7 @@ def test_direct_pressure_yields_before_pose_for_native_cpr_bvm_and_chest_prep():
     stop = acme("functions/fn_directPressureStop.sqf")
     tick = acme("functions/fn_directPressureTick.sqf")
     pose = acme("functions/fn_directPressurePose.sqf")
+    busy = acme("functions/fn_directPressurePoseBusy.sqf")
     stance = acme("functions/fn_registerProviderStanceReleaseRuntime.sqf")
     for source in (start, stop):
         assert 'ACM_circulation_isPerformingCPR' in source
@@ -129,13 +134,16 @@ def test_direct_pressure_yields_before_pose_for_native_cpr_bvm_and_chest_prep():
         assert 'ACM_core_fnc_cprActive' in source
         assert 'ACM_core_fnc_bvmActive' in source
     assert 'private _nativeCpr = [_patient] call ACM_core_fnc_cprActive;' in tick
-    assert 'private _nativeBvm = [_patient] call ACM_core_fnc_bvmActive;' in tick
+    assert 'private _nativeBvm = [_patient, false] call ACM_core_fnc_bvmActive;' in tick
     assert 'ACME_chestAccessPreflightActive' in tick
     assert tick.index('if (_mustYieldClinical) exitWith {') < tick.index('call ACME_fnc_directPressurePose')
-    assert '[_patient] call ACM_core_fnc_cprActive' in pose
-    assert '[_patient] call ACM_core_fnc_bvmActive' in pose
+    assert 'if ([_medic, _patient] call ACME_fnc_directPressurePoseBusy) exitWith {' in pose
+    assert '[_medic] call ACME_fnc_directPressurePoseRetire;' in pose
+    assert pose.index('call ACME_fnc_directPressurePoseBusy') < pose.index('call ACME_fnc_directPressurePoseEnter')
+    assert '[_patient] call ACM_core_fnc_cprActive' in busy
+    assert '[_patient, false] call ACM_core_fnc_bvmActive' in busy
     assert '[_patient] call ACM_core_fnc_cprActive' in stance
-    assert '[_patient] call ACM_core_fnc_bvmActive' in stance
+    assert '[_patient, false] call ACM_core_fnc_bvmActive' in stance
 
 
 def test_cpr_and_bvm_yield_direct_pressure_instead_of_destroying_episode():
@@ -180,7 +188,16 @@ def test_semifowler_cpr_cancels_but_supported_bvm_preserves_posture():
     assert '[_patient] call ACM_core_fnc_bvmActive' not in resume
     assert 'ACME_chestAccess_maneuverHandoffUntil' in resume
 
-    assert 'private _preserveHeadElevation = _treatmentClass in ["usebvm","usebvm_oxygen","usebvm_vehicleoxygen","usebvm_portableoxygen"];' in acquire
+    # B393: auscultation, chest inspection, check breathing and AED pads keep Semi-Fowler too; CPR does not.
+    # The preserve list keeps growing (thoracostomy, chest-seal context), so check members, not the exact literal.
+    import re
+    match = re.search(r'private _preserveHeadElevation = _treatmentClass in \[([^\]]*)\]', acquire)
+    assert match, "Semi-Fowler preserve list missing from chest-access acquire"
+    preserved = set(re.findall(r'"([^"]+)"', match.group(1)))
+    assert {"usebvm", "usebvm_oxygen", "usebvm_vehicleoxygen", "usebvm_portableoxygen",
+            "usestethoscope", "checkbreathing", "acme_inspectchest", "aed_applypads"} <= preserved
+    assert "cpr" not in preserved
+    assert '&& {!_preserveHeadElevation}' in acquire
     assert 'private _bvmChestClass = _nativeContinuousClass in ["usebvm","usebvm_oxygen","usebvm_vehicleoxygen","usebvm_portableoxygen"];' in treatment
 
 

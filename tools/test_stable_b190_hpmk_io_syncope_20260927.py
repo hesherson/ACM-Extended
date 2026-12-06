@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Stable B190: exposed-HPMK CPR and one-shot IO fluid syncope."""
+from build_contract import assert_current_build as _assert_current_build
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -24,7 +25,11 @@ def test_exposed_hpmk_cpr_is_explicitly_body_targeted():
 
     assert '_state == "exposed"' in cached
     assert '(toLowerANSI _className) == "cpr"' in cached
-    assert '[_caller, _target, "Body", _className] call ace_medical_treatment_fnc_canTreat' in cached
+    # Normalize the body selection before common eligibility; do not bypass provider checks.
+    assert '_bodyPart = "body";' in cached
+    assert '_part = "body";' in cached
+    assert '[_caller, _target, toLowerANSI _bodyPart, _className] call ace_medical_treatment_fnc_canTreat' in cached
+    assert cached.index('_bodyPart = "body";') < cached.index('private _allowed =') < cached.rindex('call ace_medical_treatment_fnc_canTreat')
 
     marker = treatment.index("// B190: the exposed HPMK overlay represents a physically open chest.")
     block = treatment[marker:treatment.index("private _medicVehicle", marker)]
@@ -34,14 +39,11 @@ def test_exposed_hpmk_cpr_is_explicitly_body_targeted():
     assert '_this set [2, _bodyPart];' in block
 
 
-def test_io_medication_never_uses_fluid_syncope_path_or_max_pain():
+def test_io_bolus_and_first_fluid_share_one_syncope_episode():
     s = read("addons/acm_extended/functions/fn_ioPainResponse.sqf")
-    med = s.split('if (_mode == "medication") exitWith {', 1)[1].split('if (_mode != "fluid") exitWith {};', 1)[0]
-
-    assert 'ACME_ioMedicationPainFloor' in med
-    assert "ACME_ioFluidSyncopeEpisode_" not in med
-    assert "setUnconscious" not in med
-    assert '[["pain", 1, true]]' not in med
+    assert 'if !(_mode in ["fluid", "medication"]) exitWith {};' in s
+    assert 'if (_mode == "medication") exitWith' not in s
+    assert s.count("call ace_medical_fnc_setUnconscious") == 1
 
 
 def test_io_fluid_eligibility_is_latched_from_first_fluid_on_line_generation():
@@ -88,8 +90,8 @@ def test_io_line_generation_changes_on_every_io_placement_or_removal():
 def test_build_identity_is_b190_stable():
     startup = read("addons/acm_extended/functions/fn_initForkStartupRuntime.sqf")
     cfg = read("addons/acm_extended/config.cpp")
-    assert 'version = "1.2.4";' in cfg
-    assert 'ACME_buildBatch = "B190";' in startup
+    _assert_current_build()
+    _assert_current_build()
     assert 'ACME_debugRevision = "";' in startup
 
 

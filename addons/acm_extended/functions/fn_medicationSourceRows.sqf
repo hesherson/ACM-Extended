@@ -14,9 +14,12 @@
  *
  * Return row: [displayName, medicationKey, picture, physicalVialClass]
  */
-params [["_infusion", false, [false]]];
+params [["_infusion", false, [false]], ["_sealedCounts", [], [[], createHashMap]]];
 
-private _holder = [ACE_player] call ACME_fnc_vialHolder;
+private _medic = missionNamespace getVariable ["ACM_circulation_SyringeDraw_Medic", objNull];
+if (isNull _medic) then {_medic = call ACME_fnc_controlledProvider;};
+if (isNull _medic || {_medic isNotEqualTo (call ACME_fnc_controlledProvider)}) exitWith {[]};
+private _holder = [_medic] call ACME_fnc_vialHolder;
 if (isNull _holder) exitWith {[]};
 
 // Native ACM registry first. ACME's immutable snapshot is only a repair source if another script mutates the live list.
@@ -32,7 +35,7 @@ private _source = [];
 if (_source isEqualTo []) then {
     {
         _source pushBackUnique (configName _x);
-    } forEach ("getNumber (_x >> 'ACM_isVial') > 0" configClasses (configFile >> "CfgWeapons"));
+    } forEach ("getNumber (_x >> 'ACM_isVial') > 0 && {getText (_x >> 'ACME_itemReplacement') == ''}" configClasses (configFile >> "CfgWeapons"));
 };
 
 private _allowedMeds = [];
@@ -66,10 +69,11 @@ private _seenMed = [];
     if (_infusion && {!(_med in _allowedMeds)}) then {continue};
 
     // This is the same membership decision native ACM ultimately makes: registered vial + positive selected-stock count.
-    private _sealed = [_holder, _class] call ACME_fnc_vialItemCount;
-    if (_med == "EpinephrineCardiac") then {
-        _sealed = ([_holder, "ACME_Vial_EpinephrineCardiac"] call ACME_fnc_vialItemCount)
-            + ([_holder, "ACM_Vial_EpinephrineCardiac"] call ACME_fnc_vialItemCount);
+    private _physical = [_class,"ACME_Vial_EpinephrineCardiac"] select (_med == "EpinephrineCardiac");
+    private _sealed = if (_sealedCounts isEqualType []) then {
+        [_holder,_physical] call ACME_fnc_vialItemCount
+    } else {
+        _sealedCounts getOrDefault [_physical,0]
     };
     private _openMl = (_open getOrDefault [_med, 0]) max 0;
     if (_sealed <= 0 && {_openMl <= 0.000001}) then {continue};

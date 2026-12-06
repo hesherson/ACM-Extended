@@ -6,6 +6,7 @@ from pathlib import Path
 import math
 import re
 import unittest
+import pytest
 import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -135,10 +136,10 @@ class SharedSuctionSource(unittest.TestCase):
 class EpinephrineSource(unittest.TestCase):
     def test_concentration_is_one_tenth(self):
         t=read('config.cpp');self.assertRegex(t,r'class EpinephrineCardiac\s*\{\s*concentration = 0\.1;')
-        self.assertIn('ACM_Vial_EpinephrineCardiac',t)
+        self.assertIn('ACME_Vial_EpinephrineCardiac',t)  # one ACME_ item set
     def test_native_magazine_family(self):
         t=read('config.cpp')
-        for n in (1,3,5,10):self.assertIn('class ACM_Syringe_'+str(n)+'_EpinephrineCardiac',t)
+        for n in (1,3,5,10):self.assertIn('class ACME_Syringe_'+str(n)+'_EpinephrineCardiac',t)
     def test_recipe_exact_and_canonical_store(self):
         self.assertIn('_drugMl - 1',src('epinephrineRecipe'));self.assertIn('_salineMl - 9',src('epinephrineRecipe'))
         self.assertIn('["EpinephrineCardiac", 10, 1,',src('epinephrinePrepare'))
@@ -155,8 +156,22 @@ class EpinephrineSource(unittest.TestCase):
         self.assertIn('ACME_fnc_vialTake',t)
         ledger=src('vialTake');self.assertIn('ACME_infusion_openVials',ledger);self.assertIn('_open + _needed * _cap - _ml',ledger)
     def test_no_source_debit_before_flush_check(self):
-        t=src('epinephrinePrepare');self.assertLess(t.index('getCountOfItem'),t.index('call ACME_fnc_epinephrineTakeSource'))
-    def test_real_inventory_signature(self):self.assertIn('[ACE_player, _class, "", round (_ml * 100)]',src('epinephrineDrawCardiac'))
+        t=src('epinephrinePrepare')
+        # Default preparation reserves epinephrine + flush atomically through
+        # the shared source transaction; the legacy pre-reserved-flush branch
+        # may debit epinephrine only after its exact reservation is validated.
+        self.assertLess(t.index('_reservedFlush && {!(_reserved isEqualTo [9, 1, false])}'), t.index('call ACME_fnc_epinephrineTakeSource'))
+        self.assertIn('call ACME_fnc_medicationTakeSources',t)
+        self.assertLess(t.index('call ACME_fnc_medicationTakeSources'),t.index('if (!_funded) exitWith {false};'))
+        self.assertLess(t.index('if (!_funded) exitWith {false};'),t.index('call ACME_fnc_narcStoreCommit'))
+    def test_real_inventory_signature(self):
+        from test_b241_current_ui_expectations import has
+        text=src('epinephrineDrawCardiac')
+        self.assertTrue(has(text, 'private _medic = missionNamespace getVariable ["ACM_circulation_SyringeDraw_Medic", objNull];'))
+        self.assertTrue(has(text, 'if (isNull _medic) then {_medic = call ACME_fnc_controlledProvider;};'))
+        self.assertTrue(has(text, 'if (isNull _medic || {!local _medic} || {_medic isNotEqualTo (call ACME_fnc_controlledProvider)}) exitWith {};'))
+        self.assertTrue(has(text, '[_medic, _class, "", round (_ml * 100)] call ace_common_fnc_addToInventory;'))
+        self.assertLess(text.index('call ACME_fnc_medicationTakeSources'), text.index('call ace_common_fnc_addToInventory'))
     def test_default_compound_flow_can_draw_plain_cardiac(self):
         t=src('skCompoundDraw');self.assertNotIn('if (_med == "EpinephrineCardiac") exitWith',t)
         self.assertIn('_components pushBack [_med, _drugMl]',t)
@@ -187,10 +202,25 @@ class EpinephrineSource(unittest.TestCase):
     def test_infusion_not_double_counted(self):self.assertIn('ACME_vesicant_infusionDelivery',src('postInit'))
     def test_bolus_circulation_bounded_and_washes_out(self):
         self.assertIn('min _ceiling',src('epinephrineBolusLocal'))
-        t=src('circHandle');self.assertIn('0.5 ^ (_dt / (_halfLife max 1))',t);self.assertIn('epiBolusReserve',t)
+        t=src('circHandle');self.assertIn('0.5 ^ (_pkDt / (_halfLife max 1))',t)  # B319 clinical clock: decay runs on _pkDt;self.assertIn('epiBolusReserve',t)
     def test_strings_valid_xml(self):ET.fromstring(read('stringtable.xml'))
     def test_no_pde_from_concentrated_source_compat_action(self):
         t=src('salineFlush');self.assertIn('call ACME_fnc_epinephrinePrepare',t)
+
+@pytest.mark.parametrize('old,new', [
+    ('[_medic, _class, "", round (_ml * 100)]', '[ACE_player, _class, "", round (_ml * 100)]'),
+    ('[_medic, _class, "", round (_ml * 100)]', '[_medic, _class, "", round (_ml * 1000)]'),
+    ('_medic isNotEqualTo (call ACME_fnc_controlledProvider)', 'false'),
+])
+def test_inventory_signature_contract_rejects_wrong_actor_or_volume(monkeypatch, old, new):
+    real=src
+    current=real('epinephrineDrawCardiac')
+    assert old in current
+    broken=current.replace(old,new)
+    monkeypatch.setitem(globals(), 'src', lambda name: broken if name=='epinephrineDrawCardiac' else real(name))
+    with pytest.raises(AssertionError):
+        EpinephrineSource().test_real_inventory_signature()
+
 
 class ReferenceModels(unittest.TestCase):
     def test_all_16_anatomy_combinations_have_success_state(self):

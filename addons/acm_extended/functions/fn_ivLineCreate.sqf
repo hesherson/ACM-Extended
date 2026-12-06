@@ -18,6 +18,7 @@
     4: Rope length in meters; use -1 to calculate distance plus 0.12 m of slack <NUMBER>
     5: Segment count (engine default rope ignores this; kept for back-compat) <NUMBER>
     6: Optional rope class; empty string uses the engine-default fallback <STRING>
+    7: Enable endpoint reattachment and stale-rope recovery (default true) <BOOL>
 
     Returns:
     Rope object, or objNull on failure.
@@ -29,7 +30,8 @@ params [
     ["_toPoint", [0, 0, 0], [[], ""]],
     ["_length", -1, [0]],
     ["_segments", 32, [0]],
-    ["_ropeClass", "", [""]]
+    ["_ropeClass", "", [""]],
+    ["_recover", true, [true]]
 ];
 
 if (isNull _fromObject || {isNull _toObject}) exitWith {
@@ -39,9 +41,9 @@ if (isNull _fromObject || {isNull _toObject}) exitWith {
 private _resolveWorldPoint = {
     params ["_object", "_point"];
     if (_point isEqualType "") exitWith {
-        _object modelToWorldVisual (_object selectionPosition _point)
+        _object modelToWorldVisualWorld (_object selectionPosition _point)
     };
-    _object modelToWorldVisual _point
+    _object modelToWorldVisualWorld _point
 };
 
 if (_length < 0) then {
@@ -69,8 +71,51 @@ if (_ropeClass isEqualTo "") then {
         _length,
         [],
         [],
-        _ropeClass
+        _ropeClass,
+        // B395: the segment count (9th argument, engine maximum 63); without it the engine made about 20 for a
+        // 3 m line, which showed as straight pieces
+        ((round _segments) max 2) min 63
     ];
 };
 
+// Walking the bag can pull the free end loose before the treatment's distance
+// check fires. Reconnect only a detached end that the existing line can reach.
+if (_recover && {!isNull _rope}) then {
+    private _spec = [_fromObject, _fromPoint, _toObject, _toPoint, _length, _segments, _ropeClass];
+    private _handler = [{
+        params ["_args", "_handler"];
+        _args params ["_rope", "_spec", "_resolve", "_staleSince"];
+        _spec params ["_source", "_sourcePoint", "_bag", "_outlet"];
+        if (isNull _rope || {isNull _source} || {isNull _bag}) exitWith {
+            [_handler] call CBA_fnc_removePerFrameHandler;
+        };
+        private _a = [_source, _sourcePoint] call _resolve;
+        private _b = [_bag, _outlet] call _resolve;
+        if ((_a vectorDistance _b) > (ropeLength _rope + 0.02)) exitWith {_args set [3, -1];};
+        if !(_source in ropesAttachedTo _bag) exitWith {
+            [_bag, _outlet, [0,0,-1]] ropeAttachTo _rope;
+            _args set [3, -1];
+        };
+        // PhysX can retain an old position even though the helpers are still
+        // attached. Compare the actual ends in ASL and allow the solver to settle.
+        private _ends = ropeEndPosition _rope;
+        if (count _ends != 2 || {((AGLToASL (_ends select 0)) vectorDistance _a) < 0.10
+            && {((AGLToASL (_ends select 1)) vectorDistance _b) < 0.10}}) exitWith {_args set [3,-1];};
+        if (_staleSince < 0) exitWith {_args set [3,diag_tickTime];};
+        if (diag_tickTime - _staleSince < 0.8) exitWith {};
+        _args set [3,-1];
+        private _binding = _rope getVariable ["ACME_ivLineBinding", []];
+        if (_binding isEqualTo []) exitWith {};
+        _binding params ["_holder", "_slot"];
+        private _record = _holder isEqualType [];
+        private _current = if (_record) then {_holder select _slot} else {_holder getVariable [_slot,objNull]};
+        if (_current isNotEqualTo _rope) exitWith {};
+        private _fresh = _spec call ACME_fnc_ivLineCreate;
+        if (isNull _fresh) exitWith {};
+        _fresh setVariable ["ACME_ivLineBinding", _binding];
+        if (_record) then {_holder set [_slot,_fresh];} else {_holder setVariable [_slot,_fresh];};
+        [_rope] call ACME_fnc_ivLineDestroy;
+    }, 0.35, [_rope, _spec, _resolveWorldPoint, -1]] call CBA_fnc_addPerFrameHandler;
+    _rope setVariable ["ACME_ivLineHandler", _handler];
+};
 _rope

@@ -1,13 +1,15 @@
+#include "..\main\script_build.hpp"
 #include "script_component.hpp"
 
 class CfgPatches {
     class ADDON {
+        ACME_BUILD_CONFIG("damage");
         name = COMPONENT_NAME;
         units[] = {};
         weapons[] = {
-            "ACM_PressureBandage",
-            "ACM_EmergencyTraumaDressing",
-            "ACM_ElasticWrap"
+            "ACME_PressureBandage",
+            "ACME_EmergencyTraumaDressing",
+            "ACME_ElasticWrap"
         };
         requiredVersion = REQUIRED_VERSION;
         requiredAddons[] = {

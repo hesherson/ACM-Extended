@@ -153,7 +153,7 @@ if (_target call ACEFUNC(common,isAwake)) then {
         };
         _entries pushBack [localize _painText, [1, 1, 1, 1]];
     } else {
-        if (GVAR(showInactiveStatuses)) then {_entries pushBack [localize ACELSTRING(medical_gui,Status_NoPain), _nonissueColor];};
+        if (GVAR(showInactiveStatuses)) then {_entries pushBack [LLSTRING(Status_NoPain), _nonissueColor];};
     };
 };
 
@@ -172,6 +172,9 @@ if (_nrbOn) then {
         _entries pushBack [_nrbText, _breathingColor];
     };
 };
+
+// Visible seizure activity is a patient-wide finding on every injury-list view.
+[_target, _entries] call ACME_fnc_seizureInjuryEntry;
 
 // Skip the rest as they're body part specific
 if (_selectionN == -1) exitWith {

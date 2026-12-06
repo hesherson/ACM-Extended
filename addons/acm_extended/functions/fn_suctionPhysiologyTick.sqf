@@ -5,6 +5,23 @@
 params ["_patient"];
 if (isNull _patient || {!local _patient}) exitWith {};
 private _dt = [_patient, "suctionPhysiology", 0, 2] call ACME_fnc_clinicalTickDelta;
+// Idle: no suction sessions and every published suction value already at its inactive value (clock advanced above).
+if ((_patient getVariable ["ACME_suctionSessions", []]) isEqualTo []
+    && {(_patient getVariable ["ACME_suction_pinned", true]) isEqualTo false}
+    && {(_patient getVariable ["ACME_suction_pinPos", 0]) isEqualTo []}
+    && {(_patient getVariable ["ACME_suctionExposure", -1]) isEqualTo 0}
+    && {(_patient getVariable ["ACME_o2Drain_suction", -1]) isEqualTo 0}
+    && {(_patient getVariable ["ACME_sucWarned", true]) isEqualTo false}
+    && {(_patient getVariable ["ACME_sucRunSince", 0]) isEqualTo -1}
+    && {
+        // the neutral value was also the last one published (row [value, time] in the shared net cache), so no
+        // sub-epsilon remainder is still waiting for its max-age republish.
+        private _netCache = _patient getVariable "ACME_net_approxCache";
+        !isNil "_netCache" && {typeName _netCache == "HASHMAP"}
+            && {((_netCache getOrDefault ["acme_suctionexposure", []]) param [0, -1]) isEqualTo 0}
+            && {((_netCache getOrDefault ["acme_o2drain_suction", []]) param [0, -1]) isEqualTo 0}
+    }
+) exitWith {};
 private _now = CBA_missionTime;
 private _epoch = [_patient] call ACME_fnc_clinicalEpoch;
 private _sessions = _patient getVariable ["ACME_suctionSessions", []];
@@ -13,7 +30,7 @@ private _live = _sessions select {
     private _present = alive _patient && {!isNull _medic} && {alive _medic} && {!(_medic getVariable ["ACE_isUnconscious", false])}
         && {_e == _epoch} && {_expires > _now}
         && {_medic distance _patient <= 5 || {!isNull objectParent _medic && {objectParent _medic == objectParent _patient}}};
-    if (_mode in ["hand","salad"]) then {_present = _present && {([_medic, _patient, "ACM_ACCUVAC"] call ACME_fnc_treatmentSupplyCount) > 0};};
+    if (_mode in ["hand","salad"]) then {_present = _present && {[_medic,_patient] call ACME_fnc_equipmentAvailable};};
     if (_mode == "manual") then {
         private _proof = _medic getVariable ["ACME_suctionManualSession", []];
         _present = _present && {(_proof param [0, objNull]) == _patient} && {(_proof param [1, ""]) == _token};

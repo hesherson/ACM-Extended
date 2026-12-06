@@ -7,14 +7,14 @@
 // overwritten.
 
 // multiple top-level addon options listings, so the settings are not dumped into one giant category.
-private _cSys  = "ACM Extended: Systems";  // the control panel: the per-system enable and hardcore.
-private _cIV   = "ACM Extended: Infusion & IV";  // the infusion flow, roller clamp, iv line and hang bag.
-private _cCirc = "ACM Extended: Circulation";  // shock, push-dose, ICH, auto bp and access.
-private _cTBI  = "ACM Extended: Neuro & TBI";  // the TBI model tuning.
-private _cTrau = "ACM Extended: Trauma";  // the chest seal, junctional, direct pressure, NRB and obtundation.
-private _cDbg  = "ACM Extended: Debug";  // the debug overlay.
-private _cVent = "ACM Extended: Ventilator";
-private _cAir  = "ACM Extended: Airway";
+private _cSys  = "ACME: Systems";  // the control panel: the per-system enable and hardcore.
+private _cIV   = "ACME: Infusion & IV";  // the infusion flow, roller clamp, iv line and hang bag.
+private _cCirc = "ACME: Circulation";  // shock, push-dose, ICH, auto bp and access.
+private _cTBI  = "ACME: Neuro & TBI";  // the TBI model tuning.
+private _cTrau = "ACME: Trauma";  // the chest seal, junctional, direct pressure, NRB and obtundation.
+private _cDbg  = "ACME: Debug";  // the debug overlay.
+private _cVent = "ACME: Ventilator";
+private _cAir  = "ACME: Airway";
 
 
 // Keep ACME's patient-state dump next to ACE's own pause-menu diagnostics. This is intentionally client-only.
@@ -23,15 +23,42 @@ if (hasInterface) then {
 };
 
 private _settings = [
+    ["ACME_reactTransfusion", "CHECKBOX",
+        ["React transfusion cards (experimental)", "Render the existing fluid cards in React inside the normal transfusion menu. The original cards remain available if the browser cannot initialize."],
+        [_cSys, "Interface"], false, 2, {}],
+    ["ACME_menuPoseEnabled", "CHECKBOX",
+        ["Crouch when opening the medical menu", "Automatically kneel when opening another casualty's medical menu while standing. Prone medics keep their posture. Disabling this stops automatic menu posture changes; treatment animations keep their own posture requirements."],
+        [_cSys, "Interface"], true, 2, {
+            if (!_this && {hasInterface} && {!isNil "ACE_player"} && {!isNil "ACME_fnc_menuPoseStop"}) then {
+                [ACE_player] call ACME_fnc_menuPoseStop;
+            };
+        }],
     ["ACME_ptx_stableSec", "SLIDER",
-        ["Pneumothorax stability interval", "Seconds of controlled air accumulation before the internal model records stability. Does not display a provider notification."],
+        ["Pneumothorax stability interval", "Seconds of low, controlled PTX with an open or vented-seal-covered finger thoracostomy or chest tube, covered communicating wounds and relieved tension before the internal leak settles. Vented seals can be applied while healing continues. Settled, observed PTX permits surgical closure."],
         [_cTrau, "Pneumothorax"], [0, 300, 60, 0], 1, {}],
     ["ACME_ptx_leakSettleSec", "SLIDER",
         ["Pneumothorax leak settling time", "Simulation time scale for internal air leaks to settle. Larger values prolong leakage. Open chest wounds and actual drainage remain consequential."],
         [_cTrau, "Pneumothorax"], [120, 1800, 600, 0], 1, {}],
+    ["ACME_ptx_resolveSec", "SLIDER",
+        ["Pneumothorax residual air clearance", "Seconds to clear one normalized unit of remaining PTX after the internal leak settles, communicating wounds are covered and pressure is controlled. Open finger drainage and chest tubes accelerate clearance. This is simulation tuning."],
+        [_cTrau, "Pneumothorax"], [60, 1800, 600, 0], 1, {}],
     ["ACME_vent_simpleMode", "CHECKBOX",
         ["Simple Ventilator Mode", "Use the selected breathing rate with automatic supporting settings. Lung and airway problems, circulation, power and circuit failures still affect the patient. Advanced settings are retained for when this mode is disabled."],
-        [_cVent, "Mode"], false, 1, {}],
+        [_cVent, "Mode"], false, 1, {
+            // CBA passes the new Boolean directly. Corpse physiology has no
+            // drive tick, so advance only device protocol metadata on changes.
+            private _simple = _this;
+            {
+                private _patient = _x;
+                if (!isNull _patient && {local _patient} && {!alive _patient}
+                    && {_patient getVariable ["ACME_vent_onPatient", false]}) then {
+                    private _episode = _patient getVariable ["ACME_vent_simpleEpisode", [!_simple, 0]];
+                    if !((_episode select 0) isEqualTo _simple) then {
+                        [_patient, "ACME_vent_simpleEpisode", [_simple, (_episode select 1) + 1]] call ACME_fnc_setVarNet;
+                    };
+                };
+            } forEach allDeadMen;
+        }],
     // systems: enable and disable, plus hardcore.
     // hardcore descriptors. it uses precise anatomical and clinical wording in the assessment text instead of
     // plain-language terms, and appends findings, such as chest-seal counts and NCD laterality, that a trained
@@ -52,6 +79,9 @@ private _settings = [
     // these workers or strand existing equipment; runtime actions enforce the separate access policy.
     // what is left in this list is genuinely optional: a mission can run without it and nothing else notices.
     ["ACME_sys_junc",      "CHECKBOX", ["Junctional Wounds", "Junctional hemorrhage + Combat-Gauze/pressure chain. OFF: junctional wounds are neither inflicted nor bled. Takes effect immediately."], [_cSys, "Systems"], true, 1, {}],
+    ["ACME_interventionAnimations", "CHECKBOX",
+        ["Intervention Animations", "Play provider and casualty treatment animations. Turning this off keeps treatment times, progress bars, item use and clinical effects. Necessary movement recovery still runs."],
+        [_cSys, "Presentation"], true, 1, {}],
     ["ACME_sys_dp",        "CHECKBOX", ["Direct Pressure", "Hold-pressure hemorrhage control. OFF: direct pressure cannot be started, and any hold in progress is released. Takes effect immediately."], [_cSys, "Systems"], true, 1, {}],
     ["ACME_sys_chestSeal", "CHECKBOX", ["Chest Seal Mini-game", "Drag-to-find seal placement. Off = ACM's instant seal. OFF: the mini-game cannot be opened and seals are handled without it. Takes effect immediately."], [_cSys, "Systems"], true, 1, {}],
     ["ACME_sys_hang",      "CHECKBOX", ["Hang Bag", "Raise an IV/blood bag for gravity-assisted flow. OFF: the bag cannot be raised, and a bag being held is lowered. Takes effect immediately."], [_cSys, "Systems"], true, 1, {}],
@@ -78,6 +108,16 @@ private _settings = [
         [_cSys, "Hardcore"], false, 1, { call ACME_fnc_applyHardcore; }],
     ["ACME_hc_vent", "CHECKBOX",
         ["[HARDCORE] Ventilation", "Enable the existing ventilator-induced lung-injury model for excessive tidal volumes. Disabling this stops additional injury from this mode; it does not heal injury already present. Takes effect immediately."],
+        [_cSys, "Hardcore"], false, 1, { call ACME_fnc_applyHardcore; }],
+
+    ["ACME_hc_burns", "CHECKBOX",
+        ["[HARDCORE] Major Burns", "Major burns can leave a residual field-unresolved systemic burden after the acute capillary-leak and heat-loss phase. The casualty can be stabilized but requires evacuation/definitive care. OFF: systemic burn physiology is game-reversible; burn wounds and infection risk still remain."],
+        [_cSys, "Hardcore"], false, 1, { call ACME_fnc_applyHardcore; }],
+    ["ACME_hc_infection", "CHECKBOX",
+        ["[HARDCORE] Infection / Sepsis", "Prolonged septic shock can leave residual organ dysfunction and an evacuation requirement even after antibiotics control the infection. OFF: infection and sepsis can fully regress in the field on the game-compressed timeline."],
+        [_cSys, "Hardcore"], false, 1, { call ACME_fnc_applyHardcore; }],
+    ["ACME_hc_ophthalmology", "CHECKBOX",
+        ["[HARDCORE] Ocular Trauma", "Structural ocular trauma becomes a stabilization-and-evacuation problem. Eye shields protect the injury but do not field-heal it. OFF: structural ocular injury recovers on a game-compressed timeline; dust and irritant injury remain eyewash-reversible in either mode."],
         [_cSys, "Hardcore"], false, 1, { call ACME_fnc_applyHardcore; }],
 
     // infusion, which is global because it affects the flow math.
@@ -297,12 +337,6 @@ private _settings = [
         [0.5, 3.0, 1.4, 1], 1, {}
     ],
     [
-        "ACME_circ_pushDoseHalfLife", "SLIDER",
-        ["Push-dose half-life (s)", "How fast push-dose epi support decays. Push-dose epi is gone in minutes by design."],
-        [_cCirc, "Shock & pressors"],
-        [30, 300, 120, 0], 1, {}
-    ],
-    [
         "ACME_circ_ichMAPThreshold", "SLIDER",
         ["ICH overshoot MAP (mmHg)", "MAP above which epi-driven overshoot accrues intracranial hemorrhage risk (worse on a TBI brain)."],
         [_cCirc, "Shock & pressors"],
@@ -363,13 +397,25 @@ private _settings = [
     //    simple back-stuck state with one posture and no time cap.
     [
         "ACME_sys_obtunded", "CHECKBOX",
-        ["1. Obtundation [BETA]", "The master switch for everything below. A semi-conscious, awake-but-down state: the casualty is awake and cannot get up, rather than being unconscious. BETA and off by default, because it takes over posture, input and vision and touches more of the player experience than any other system in the addon. Try it on a small group before a full mission. OFF: nothing enters the state, nothing maintains it, and the black-screen cap does not run. A casualty already obtunded is released. Takes effect immediately."],
+        ["1. Obtundation [BETA]", "The master switch for everything below. Two impaired-but-awake levels below full consciousness: CONFUSED (moving, disoriented, garbled speech) and OBTUNDED (semi-conscious: blurred and darkening vision, muffled hearing, falls when sprinting, a slow Get Up, garbled or muted speech). BETA and off by default, because it changes vision, hearing and speech more than any other system in the addon. Try it on a small group before a full mission. OFF: nothing enters the state, nothing maintains it, and the black-screen cap does not run. A casualty already obtunded is released. Takes effect immediately."],
         [_cTrau, "2. Obtundation"],
         false, 1, { call ACME_fnc_obtundedMasterChanged; }
     ],
     [
         "ACME_obtunded_autoEnable", "CHECKBOX",
         ["2. Automatic entry from vitals", "Requires 1. Obtundation. Lets a casualty's own SpO2 and MAP put them into the state. OFF: the system still runs, and only a Zeus module or the debug toggle can trigger it. The five entry settings below tune this."],
+        [_cTrau, "2. Obtundation"],
+        true, 1, {}
+    ],
+    [
+        "ACME_confused_autoEnable", "CHECKBOX",
+        ["2a. Confusion from vitals", "Requires 1. Obtundation. A milder level before obtundation: awake and moving, but disoriented, with garbled speech and swimming vision. Entered at SpO2 below 93 % or MAP below 72 mmHg held for 10 s; left at SpO2 95 % and MAP 75 mmHg. Obtundation and unconsciousness take over from it. OFF: only the Zeus module or the debug toggle confuses a player."],
+        [_cTrau, "2. Obtundation"],
+        true, 1, {}
+    ],
+    [
+        "ACME_conscBabel", "CHECKBOX",
+        ["2b. Garbled speech (ACRE2 Babel)", "A confused or obtunded player's speech, by voice and by radio, comes out garbled to everyone through ACRE2 Babel; a lucid moment speaks clearly, and their own language comes back when they recover. A mission's own Babel languages are kept. Nothing is changed in ACRE until someone is impaired. Without ACRE2 this does nothing (TFAR: the obtunded are muted as before)."],
         [_cTrau, "2. Obtundation"],
         true, 1, {}
     ],
@@ -456,11 +502,11 @@ private _settings = [
     // the physiology of a seizure is core gameplay and has no switch: the casualty still seizes, still loses
     // consciousness, and still carries every vital sign and consequence of it. this setting governs the BODY
     // MOTION and nothing else.
-    // ACME uses BI's GestureSpasm3-6 as dedicated 1.35x seizure gestures. Each gesture finishes before the next
+    // ACME uses BI's GestureSpasm0/4/5/6 as isolated seizure gestures. Each gesture finishes before the next
     // begins. The old heading tremor, random yaw jitter and repeated ragdoll-flop loop are no longer used.
     [
         "ACME_seizure_animEnabled", "CHECKBOX",
-        ["Seizure body motion", "The convulsion ANIMATION only. ON: active seizures cycle BI GestureSpasm3-6 at 1.35x, allowing each spasm to finish before the next begins. OFF: a seizing casualty lies still, while loss of consciousness, apnea, vitals, postictal state and treatment remain unchanged. Takes effect immediately, including on a seizure already running."],
+        ["Seizure body motion", "The convulsion ANIMATION only. ON: active seizures randomly play BI GestureSpasm0, GestureSpasm4, GestureSpasm5 and GestureSpasm6, allowing each spasm to finish before the next begins. OFF: a seizing casualty lies still, while loss of consciousness, apnea, vitals, postictal state and treatment remain unchanged. Takes effect immediately, including on a seizure already running."],
         [_cTrau, "3. Seizures"],
         true, 2, {}
     ],
@@ -480,8 +526,8 @@ private _settings = [
         ["Hypothermia model", "Core temperature, the lethal triad coupling, and cold-blood cooling. OFF: temperature stops being tracked or applied. Takes effect immediately."],
         [_cSys, "Systems"], true, 1, {}],
     ["ACME_sys_bloodChain", "CHECKBOX",
-        ["Blood cold chain", "Blood aging, the cooler and fridge, warmed/cold unit states and the flow penalty for cold blood. OFF: blood never ages or changes temperature state and coolers stop simulating. Takes effect immediately. Units already in a cold or warm state keep that state until used."],
-        [_cSys, "Systems"], true, 1, {}],
+        ["Blood cold chain", "Blood aging, the cooler and fridge, warmed/cold unit states and the flow penalty for cold blood. OFF: blood never ages or changes temperature state and coolers stop simulating. Restart the mission after editing. Units already in a cold or warm state keep that state until used."],
+        [_cSys, "Systems"], true, 1, {},true],
     ["ACME_sys_permHypo", "CHECKBOX",
         ["Permissive hypotension", "Bleeding scales with the pressure driving it, so resuscitating an uncontrolled hemorrhage to a normal pressure costs blood and pops fresh clots. Also enables the hypotension secondary insult in TBI, where a LOW pressure is the harmful one. The two pull opposite ways on a casualty who has both. OFF: bleeding ignores blood pressure entirely and TBI takes no penalty for hypotension. Takes effect immediately."],
         [_cSys, "Systems"], true, 1, {}],
@@ -516,33 +562,33 @@ private _settings = [
 } forEach _settings;
 
 // Procedure access controls gate new starts while preserving existing aftercare.
-["ACME_allowThoracostomy", "CHECKBOX", ["Allow Thoracostomy", "Allow new incisions and finger sweeps. Existing wounds remain accessible for sealing, drainage and closure. Required training uses ACM Breathing: Thoracostomy."], ["ACM Extended: Trauma", "Procedures"], true, 1, {}] call CBA_fnc_addSetting;
+["ACME_allowThoracostomy", "CHECKBOX", ["Allow Thoracostomy", "Allow new incisions and finger sweeps. Existing wounds remain accessible for sealing, drainage and closure. Required training uses ACM Breathing: Thoracostomy."], ["ACME: Trauma", "Procedures"], true, 1, {}] call CBA_fnc_addSetting;
 
-["ACME_allowChestTubes", "CHECKBOX", ["Allow Chest Tubes", "Allow new chest tubes. Existing tubes retain drainage, suturing and removal."], ["ACM Extended: Trauma", "Procedures"], true, 1, {}] call CBA_fnc_addSetting;
+["ACME_allowChestTubes", "CHECKBOX", ["Allow Chest Tubes", "Allow new chest tubes. Existing tubes retain drainage, suturing and removal."], ["ACME: Trauma", "Procedures"], true, 1, {}] call CBA_fnc_addSetting;
 
-["ACME_thora_allowSurgicalKit", "CHECKBOX", ["Allow Surgical Kit use for Thoracostomy", "Accept a reusable ACE Surgical Kit for the thoracostomy minigame. A disposable Thoracostomy Kit is used first if available, and is consumed once per completed side."], ["ACM Extended: Trauma", "Procedures"], false, 1, {}] call CBA_fnc_addSetting;
+["ACME_thora_allowSurgicalKit", "CHECKBOX", ["Allow Surgical Kit use for Thoracostomy", "Accept a reusable ACE Surgical Kit for the thoracostomy minigame. A disposable Thoracostomy Kit is used first if available, and is consumed once per completed side."], ["ACME: Trauma", "Procedures"], false, 1, {}] call CBA_fnc_addSetting;
 
-["ACME_allowNCD", "CHECKBOX", ["Allow Needle Decompression", "Allow new NAR SPEAR placements, including in the chest-seal minigame. Existing decompressions and their consequences persist. Required training uses ACM Breathing: Needle Decompression."], ["ACM Extended: Trauma", "Procedures"], true, 1, {}] call CBA_fnc_addSetting;
+["ACME_allowNCD", "CHECKBOX", ["Allow Needle Decompression", "Allow new NAR SPEAR placements, including in the chest-seal minigame. Existing decompressions and their consequences persist. Required training uses ACM Breathing: Needle Decompression."], ["ACME: Trauma", "Procedures"], true, 1, {}] call CBA_fnc_addSetting;
 
-["ACME_allowIntubation", "CHECKBOX", ["Allow Orotracheal Intubation", "Allow new tube passage. Existing tubes remain accessible for cuff management, suction and extubation."], ["ACM Extended: Airway", "Procedures"], true, 1, {}] call CBA_fnc_addSetting;
+["ACME_allowIntubation", "CHECKBOX", ["Allow Orotracheal Intubation", "Allow new tube passage. Existing tubes remain accessible for cuff management, suction and extubation."], ["ACME: Airway", "Procedures"], true, 1, {}] call CBA_fnc_addSetting;
 
-["ACME_allowVentilator", "CHECKBOX", ["Allow Ventilator Connections", "Allow a new ventilator connection. Existing devices keep running and can be adjusted or disconnected."], ["ACM Extended: Ventilator", "Procedures"], true, 1, {}] call CBA_fnc_addSetting;
+["ACME_allowVentilator", "CHECKBOX", ["Allow Ventilator Connections", "Allow a new ventilator connection. Existing devices keep running and can be adjusted or disconnected."], ["ACME: Ventilator", "Procedures"], true, 1, {}] call CBA_fnc_addSetting;
 
-["ACME_allowPushDoseAction", "CHECKBOX", ["Allow Push-Dose Epinephrine Action", "Show the dedicated measured push-dose action. Ordinary medication syringes and infusions remain available through their existing rules."], ["ACM Extended: Circulation", "Procedures"], true, 1, {}] call CBA_fnc_addSetting;
+["ACME_allowPushDoseAction", "CHECKBOX", ["Allow Push-Dose Epinephrine Action", "Show the dedicated measured push-dose action. Ordinary medication syringes and infusions remain available through their existing rules."], ["ACME: Circulation", "Procedures"], true, 1, {}] call CBA_fnc_addSetting;
 
-["ACME_allowHTSBolus", "CHECKBOX", ["Allow Osmotherapy Bolus Actions", "Allow the dedicated hypertonic saline bullet and mannitol bolus treatments. Ordinary medication and infusion handling retain their existing rules."], ["ACM Extended: Neuro & TBI", "Procedures"], true, 1, {}] call CBA_fnc_addSetting;
+["ACME_allowHTSBolus", "CHECKBOX", ["Allow Osmotherapy Bolus Actions", "Allow the dedicated hypertonic saline bullet and mannitol bolus treatments. Ordinary medication and infusion handling retain their existing rules."], ["ACME: Neuro & TBI", "Procedures"], true, 1, {}] call CBA_fnc_addSetting;
 
-["ACME_skillChestTube", "LIST", ["Chest Tubes: Required Training", "Minimum ACE medical trait for placing or removing chest tubes."], ["ACM Extended: Trauma", "Required Training"], [[0, 1, 2], ["Everyone", "Medic", "Doctor"], 2], 1, {}] call CBA_fnc_addSetting;
+["ACME_skillChestTube", "LIST", ["Chest Tubes: Required Training", "Minimum ACE medical trait for placing or removing chest tubes."], ["ACME: Trauma", "Required Training"], [[0, 1, 2], ["Everyone", "Medic", "Doctor"], 2], 1, {}] call CBA_fnc_addSetting;
 
-["ACME_skillThoracostomySeal", "LIST", ["Seal Thoracostomy: Required Training", "Minimum ACE medical trait to cover an existing thoracostomy with a chest seal. This is independent of permission to place a tube or make a new incision."], ["ACM Extended: Trauma", "Required Training"], [[0, 1, 2], ["Everyone", "Medic", "Doctor"], 1], 1, {}] call CBA_fnc_addSetting;
+["ACME_skillThoracostomySeal", "LIST", ["Seal Thoracostomy: Required Training", "Minimum ACE medical trait to cover an existing thoracostomy with a chest seal. This is independent of permission to place a tube or make a new incision."], ["ACME: Trauma", "Required Training"], [[0, 1, 2], ["Everyone", "Medic", "Doctor"], 1], 1, {}] call CBA_fnc_addSetting;
 
-["ACME_skillIntubation", "LIST", ["Orotracheal Intubation: Required Training", "Minimum ACE medical trait for intubation and existing endotracheal-tube care."], ["ACM Extended: Airway", "Required Training"], [[0, 1, 2], ["Everyone", "Medic", "Doctor"], 1], 1, {}] call CBA_fnc_addSetting;
+["ACME_skillIntubation", "LIST", ["Orotracheal Intubation: Required Training", "Minimum ACE medical trait for intubation and existing endotracheal-tube care."], ["ACME: Airway", "Required Training"], [[0, 1, 2], ["Everyone", "Medic", "Doctor"], 1], 1, {}] call CBA_fnc_addSetting;
 
-["ACME_skillVentilator", "LIST", ["Ventilator: Required Training", "Minimum ACE medical trait for connecting and controlling a ventilator."], ["ACM Extended: Ventilator", "Required Training"], [[0, 1, 2], ["Everyone", "Medic", "Doctor"], 1], 1, {}] call CBA_fnc_addSetting;
+["ACME_skillVentilator", "LIST", ["Ventilator: Required Training", "Minimum ACE medical trait for connecting and controlling a ventilator."], ["ACME: Ventilator", "Required Training"], [[0, 1, 2], ["Everyone", "Medic", "Doctor"], 1], 1, {}] call CBA_fnc_addSetting;
 
-["ACME_skillMedicationPreparation", "LIST", ["Patient Narc Box: Required Training", "Minimum ACE medical trait for the previously Medic-gated patient Draw Medication action. Self preparation and native ACM medication permissions retain their own rules."], ["ACM Extended: Infusion & IV", "Required Training"], [[0, 1, 2], ["Everyone", "Medic", "Doctor"], 1], 1, {}] call CBA_fnc_addSetting;
+["ACME_skillMedicationPreparation", "LIST", ["Patient Narc Box: Required Training", "Minimum ACE medical trait for the previously Medic-gated patient Draw Medication action. Self preparation and native ACM medication permissions retain their own rules."], ["ACME: Infusion & IV", "Required Training"], [[0, 1, 2], ["Everyone", "Medic", "Doctor"], 1], 1, {}] call CBA_fnc_addSetting;
 
-["ACME_skillMedicationBolus", "LIST", ["Dedicated Bolus Actions: Required Training", "Minimum ACE medical trait for dedicated push-dose epinephrine and osmotherapy bolus actions."], ["ACM Extended: Circulation", "Required Training"], [[0, 1, 2], ["Everyone", "Medic", "Doctor"], 1], 1, {}] call CBA_fnc_addSetting;
+["ACME_skillMedicationBolus", "LIST", ["Dedicated Bolus Actions: Required Training", "Minimum ACE medical trait for dedicated push-dose epinephrine and osmotherapy bolus actions."], ["ACME: Circulation", "Required Training"], [[0, 1, 2], ["Everyone", "Medic", "Doctor"], 1], 1, {}] call CBA_fnc_addSetting;
 
 
 

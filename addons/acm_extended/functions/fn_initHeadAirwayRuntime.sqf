@@ -1,5 +1,4 @@
-// HPMK body overlays: the unwrapped blanket when prepped, and the wrapped body when wrapped. both are runtime
-// and on top.
+// Change the body background with HPMK state, underneath all device markers.
 ["ace_medical_gui_updateBodyImage", {_this call ACME_fnc_updateHpmkImage}] call CBA_fnc_addEventHandler;
 // AAJT-s. hide the generic leg tourniquet icon on a leg the AAJT-s has tourniqueted. this runs after ACM has
 // shown it.
