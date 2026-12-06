@@ -568,7 +568,7 @@ class Mission {
         forecastFogDecay = 0.014;
     };
     class Entities {
-        items = 113;
+        items = 107;
         class Item0 {
             dataType = "Logic";
             class PositionInfo {
@@ -13464,9 +13464,11 @@ class Mission {
             };
             side = "Empty";
             flags = 5;
-            class Attributes {};
+            class Attributes {
+                name = "ACME_spawnMatCarrier";
+            };
             id = 406;
-            type = "ACME_Talon_Open";
+            type = "ACME_WheeledLitterCarrier";
         };
         class Item99 {
             dataType = "Object";
@@ -13881,94 +13883,92 @@ class Mission {
                                         class Item12 {
                                             dataType = "Object";
                                             class PositionInfo {
-                                                position[] = {1461.8298, 5.241619, 3597.8076};
-                                                angles[] = {0.0086452225, 3.7491856, 6.2808943};
+                                                position[] = {1461.8298, 5.0, 3597.8076};
+                                                angles[] = {0, 0.60759295, 0};
                                             };
                                             side = "Empty";
                                             flags = 4;
                                             class Attributes {
                                                 createAsSimpleObject = 0;
-                                                disableSimulation = 1;
+                                                name = "ACME_hospitalCarrier1";
                                             };
                                             id = 450;
-                                            type = "Land_Stretcher_01_olive_F";
+                                            type = "ACME_WheeledLitterCarrier";
                                         };
                                         class Item13 {
                                             dataType = "Object";
                                             class PositionInfo {
-                                                position[] = {1459.1614, 5.241619, 3597.7874};
-                                                angles[] = {0.006404157, 3.7491477, 6.265452};
+                                                position[] = {1459.1614, 5.0, 3597.7874};
+                                                angles[] = {0, 0.60755505, 0};
                                             };
                                             side = "Empty";
                                             flags = 4;
                                             class Attributes {
                                                 createAsSimpleObject = 0;
-                                                disableSimulation = 1;
+                                                name = "ACME_hospitalCarrier2";
                                             };
                                             id = 451;
-                                            type = "Land_Stretcher_01_olive_F";
+                                            type = "ACME_WheeledLitterCarrier";
                                         };
                                         class Item14 {
                                             dataType = "Object";
                                             class PositionInfo {
-                                                position[] = {1456.1024, 5.2526846, 3597.79};
-                                                angles[] = {0.006404157, 3.7491405, 6.265452};
+                                                position[] = {1456.1024, 5.0, 3597.79};
+                                                angles[] = {0, 0.60754785, 0};
                                             };
                                             side = "Empty";
                                             flags = 4;
                                             class Attributes {
                                                 createAsSimpleObject = 0;
-                                                disableSimulation = 1;
+                                                name = "ACME_hospitalCarrier3";
                                             };
                                             id = 452;
-                                            type = "Land_Stretcher_01_olive_F";
-                                            atlOffset = 0.011065483;
+                                            type = "ACME_WheeledLitterCarrier";
                                         };
                                         class Item15 {
                                             dataType = "Object";
                                             class PositionInfo {
-                                                position[] = {1456.3938, 5.394411, 3602.0012};
-                                                angles[] = {6.2474556, 5.4762425, 6.271706};
+                                                position[] = {1456.3938, 5.0, 3602.0012};
+                                                angles[] = {0, 2.33464985, 0};
                                             };
                                             side = "Empty";
                                             flags = 4;
                                             class Attributes {
                                                 createAsSimpleObject = 0;
-                                                disableSimulation = 1;
+                                                name = "ACME_hospitalCarrier4";
                                             };
                                             id = 453;
-                                            type = "Land_Stretcher_01_olive_F";
-                                            atlOffset = 0.15279198;
+                                            type = "ACME_WheeledLitterCarrier";
                                         };
                                         class Item16 {
                                             dataType = "Object";
                                             class PositionInfo {
-                                                position[] = {1459.3671, 5.241619, 3602.0593};
-                                                angles[] = {6.2474556, 2.6685808, 6.271706};
+                                                position[] = {1459.3671, 5.0, 3602.0593};
+                                                angles[] = {0, 2.66858080, 0};
                                             };
                                             side = "Empty";
                                             flags = 4;
                                             class Attributes {
                                                 createAsSimpleObject = 0;
-                                                disableSimulation = 1;
+                                                name = "ACME_hospitalCarrier5";
                                             };
                                             id = 454;
-                                            type = "Land_Stretcher_01_olive_F";
+                                            type = "ACME_WheeledLitterCarrier";
                                         };
                                         class Item17 {
                                             dataType = "Object";
                                             class PositionInfo {
-                                                position[] = {1461.725, 5.241619, 3602.1548};
-                                                angles[] = {6.2474556, 5.715563, 6.271706};
+                                                position[] = {1461.725, 5.0, 3602.1548};
+                                                angles[] = {0, 2.57397035, 0};
                                             };
                                             side = "Empty";
                                             flags = 4;
                                             class Attributes {
                                                 createAsSimpleObject = 0;
-                                                disableSimulation = 1;
+                                                name = "ACME_hospitalCarrier6";
                                             };
                                             id = 455;
-                                            type = "Land_Stretcher_01_olive_F";
+                                            type = "ACME_WheeledLitterCarrier";
                                         };
                                         class Item18 {
                                             dataType = "Object";
@@ -14790,7 +14790,7 @@ class Mission {
                                             side = "Empty";
                                             flags = 4;
                                             class Attributes {
-                                                disableSimulation = 1;
+                                                createAsSimpleObject = 0;
                                             };
                                             id = 502;
                                             type = "Land_IntravenStand_01_empty_F";
@@ -14804,7 +14804,7 @@ class Mission {
                                             side = "Empty";
                                             flags = 4;
                                             class Attributes {
-                                                disableSimulation = 1;
+                                                createAsSimpleObject = 0;
                                             };
                                             id = 503;
                                             type = "Land_IntravenStand_01_empty_F";
@@ -14818,8 +14818,7 @@ class Mission {
                                             side = "Empty";
                                             flags = 4;
                                             class Attributes {
-                                                createAsSimpleObject = 1;
-                                                disableSimulation = 1;
+                                                createAsSimpleObject = 0;
                                             };
                                             id = 504;
                                             type = "Land_IntravenStand_01_empty_F";
@@ -14833,7 +14832,7 @@ class Mission {
                                             side = "Empty";
                                             flags = 4;
                                             class Attributes {
-                                                disableSimulation = 1;
+                                                createAsSimpleObject = 0;
                                             };
                                             id = 505;
                                             type = "Land_IntravenStand_01_empty_F";
@@ -14847,7 +14846,7 @@ class Mission {
                                             side = "Empty";
                                             flags = 4;
                                             class Attributes {
-                                                disableSimulation = 1;
+                                                createAsSimpleObject = 0;
                                             };
                                             id = 506;
                                             type = "Land_IntravenStand_01_empty_F";
@@ -14861,8 +14860,7 @@ class Mission {
                                             side = "Empty";
                                             flags = 4;
                                             class Attributes {
-                                                createAsSimpleObject = 1;
-                                                disableSimulation = 1;
+                                                createAsSimpleObject = 0;
                                             };
                                             id = 507;
                                             type = "Land_IntravenStand_01_empty_F";
@@ -15401,174 +15399,6 @@ class Mission {
             };
             class Attributes {};
             id = 500;
-        };
-        class Item107 {
-            dataType = "Object";
-            class PositionInfo {
-                position[] = {1461.692, 5.451, 3602.192};
-                angles[] = {0, 5.737508, 0};
-            };
-            side = "Empty";
-            flags = 1;
-            class Attributes {
-                disableSimulation = 1;
-            };
-            id = 508;
-            type = "ACME_Talon_Open";
-            atlOffset = 0.4510002;
-            class CustomAttributes {
-                class Attribute0 {
-                    property = "allowDamage";
-                    expression = "_this allowdamage _value;";
-                    class Value {
-                        class data {
-                            singleType = "BOOL";
-                            value = 0;
-                        };
-                    };
-                };
-                nAttributes = 1;
-            };
-        };
-        class Item108 {
-            dataType = "Object";
-            class PositionInfo {
-                position[] = {1459.3877, 5.4377966, 3601.9585};
-                angles[] = {0, 5.8041544, -0};
-            };
-            side = "Empty";
-            flags = 1;
-            class Attributes {
-                disableSimulation = 1;
-            };
-            id = 509;
-            type = "ACME_Talon_Open";
-            atlOffset = 0.4377966;
-            class CustomAttributes {
-                class Attribute0 {
-                    property = "allowDamage";
-                    expression = "_this allowdamage _value;";
-                    class Value {
-                        class data {
-                            singleType = "BOOL";
-                            value = 0;
-                        };
-                    };
-                };
-                nAttributes = 1;
-            };
-        };
-        class Item109 {
-            dataType = "Object";
-            class PositionInfo {
-                position[] = {1456.6115, 5.577243, 3601.7668};
-                angles[] = {0, 5.496575, -0};
-            };
-            side = "Empty";
-            flags = 1;
-            class Attributes {
-                disableSimulation = 1;
-            };
-            id = 510;
-            type = "ACME_Talon_Open";
-            atlOffset = 0.57724285;
-            class CustomAttributes {
-                class Attribute0 {
-                    property = "allowDamage";
-                    expression = "_this allowdamage _value;";
-                    class Value {
-                        class data {
-                            singleType = "BOOL";
-                            value = 0;
-                        };
-                    };
-                };
-                nAttributes = 1;
-            };
-        };
-        class Item110 {
-            dataType = "Object";
-            class PositionInfo {
-                position[] = {1456.1797, 5.4535446, 3597.9226};
-                angles[] = {0, 3.7800264, -0};
-            };
-            side = "Empty";
-            flags = 1;
-            class Attributes {
-                disableSimulation = 1;
-            };
-            id = 511;
-            type = "ACME_Talon_Open";
-            atlOffset = 0.45354462;
-            class CustomAttributes {
-                class Attribute0 {
-                    property = "allowDamage";
-                    expression = "_this allowdamage _value;";
-                    class Value {
-                        class data {
-                            singleType = "BOOL";
-                            value = 0;
-                        };
-                    };
-                };
-                nAttributes = 1;
-            };
-        };
-        class Item111 {
-            dataType = "Object";
-            class PositionInfo {
-                position[] = {1459.1892, 5.4701066, 3597.9192};
-                angles[] = {0, 3.752683, -0};
-            };
-            side = "Empty";
-            flags = 1;
-            class Attributes {
-                disableSimulation = 1;
-            };
-            id = 512;
-            type = "ACME_Talon_Open";
-            atlOffset = 0.4701066;
-            class CustomAttributes {
-                class Attribute0 {
-                    property = "allowDamage";
-                    expression = "_this allowdamage _value;";
-                    class Value {
-                        class data {
-                            singleType = "BOOL";
-                            value = 0;
-                        };
-                    };
-                };
-                nAttributes = 1;
-            };
-        };
-        class Item112 {
-            dataType = "Object";
-            class PositionInfo {
-                position[] = {1461.9534, 5.4545293, 3597.961};
-                angles[] = {0, 3.7413757, -0};
-            };
-            side = "Empty";
-            flags = 1;
-            class Attributes {
-                disableSimulation = 1;
-            };
-            id = 513;
-            type = "ACME_Talon_Open";
-            atlOffset = 0.4545293;
-            class CustomAttributes {
-                class Attribute0 {
-                    property = "allowDamage";
-                    expression = "_this allowdamage _value;";
-                    class Value {
-                        class data {
-                            singleType = "BOOL";
-                            value = 0;
-                        };
-                    };
-                };
-                nAttributes = 1;
-            };
         };
     };
     class Connections {

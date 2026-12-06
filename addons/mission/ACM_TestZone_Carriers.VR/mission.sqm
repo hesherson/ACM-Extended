@@ -13464,9 +13464,11 @@ class Mission {
             };
             side = "Empty";
             flags = 5;
-            class Attributes {};
+            class Attributes {
+                name = "ACME_spawnMatCarrier";
+            };
             id = 406;
-            type = "ACME_Talon_Open";
+            type = "ACME_WheeledLitterCarrier";
         };
         class Item99 {
             dataType = "Object";

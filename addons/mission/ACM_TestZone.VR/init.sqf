@@ -109,3 +109,14 @@ if (isServer) then {
 };
 
 if (isServer) then {[] execVM "stageRescueHoist.sqf"};
+
+// Start each hospital bay and the patient-spawn mat with one removable Talon.
+if (isServer) then {
+    {
+        if (isNull (_x getVariable ["acme_cartLitter",objNull])) then {
+            private _talon = createVehicle ["ACME_Talon_Open", getPosATL _x, [], 0, "CAN_COLLIDE"];
+            [_x,_talon] call acme_sked_fnc_carrierMount;
+        };
+    } forEach [ACME_hospitalCarrier1,ACME_hospitalCarrier2,ACME_hospitalCarrier3,
+               ACME_hospitalCarrier4,ACME_hospitalCarrier5,ACME_hospitalCarrier6,ACME_spawnMatCarrier];
+};
