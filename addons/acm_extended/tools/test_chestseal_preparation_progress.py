@@ -59,21 +59,13 @@ def test_initial_front_normalization_uses_same_provider_and_patient_roll_pipelin
     assert '[_p, "front", false, objNull] call ACME_fnc_chestSealRoll;' not in begin
 
 
-def test_late_lift_does_not_publish_future_readiness_or_finish_on_same_frame():
+def test_chest_seal_carrier_comes_off_at_once_with_the_casualty_left_as_he_lies():
+    # B393: the chest seal workspace is a screen, so the carrier comes off without the lift and lower.
     execute(setup() + worn_acquire() + r'''
-        private _start=call _take; [_start] call _deliver;
-        [count _waits==1,"chestseal scheduled finish independently of removal"] call _check;
-        [(_patient getVariable ["ACME_CS_vestReadyServer",0]) == -1,"future estimate published before removal"] call _check;
-        private _lift=call _take;
-        CBA_missionTime=80; _serverClock=1200;
-        [_lift] call _deliver;
-        [count _commits==1 && {count _waits==1},"late lift failed to schedule actual lower interval"] call _check;
-        [(_patient getVariable ["ACME_CS_vestReadyServer",0]) == -1,"late removal declared unfinished lower ready"] call _check;
-        private _lower=call _take;
-        [abs ((_lower select 3)-(1.4/1.5))<0.0001,"lower duration was measured from stale lift start"] call _check;
-        _serverClock=1205; [_lower] call _deliver;
-        [(_patient getVariable ["ACME_CS_vestReadyServer",0])==1205,"ready clock is not actual server completion"] call _check;
-        [(_patient getVariable ["ACME_CS_vestBusy","bad"])=="","completion retained transaction"] call _check;
+        [count _commits==1 && {count _waits==0},"chest seal carrier removal waited on a body lift"] call _check;
+        [count _pins==0 && {count _animRequests==0} && {count _events==0},"chest seal carrier removal moved the casualty"] call _check;
+        [(_patient getVariable ["ACME_CS_vestReadyServer",0])==1000,"ready clock is not the actual removal"] call _check;
+        [(_patient getVariable ["ACME_CS_vestBusy",""])=="","removal retained a body transaction"] call _check;
     ''')
 
 
@@ -89,46 +81,47 @@ def test_generic_access_callback_intervals_follow_shared_rate():
 
 def test_saved_carrier_does_not_bypass_inflight_body_transaction():
     execute(setup() + worn_acquire() + r'''
-        _patient setVariable ["ACME_CS_vestLoadout",["Vest_A",[]]];
+        _patient setVariable ["ACME_CS_vestBusy","lower:other"];
         _patient setVariable ["ACME_CS_vestReadyServer",-1];
+        _serverClock=1200;
         [_patient,objNull,"chestseal",true] call ACME_fnc_chestAccessVestAcquire;
         [(_patient getVariable ["ACME_CS_vestReadyServer",0])==-1,"custody shortcut bypassed unfinished body work"] call _check;
-        [count _waits==1,"join started duplicate preparation"] call _check;
+        [count _commits==1 && {count _waits==0},"join started duplicate preparation"] call _check;
+        _patient setVariable ["ACME_CS_vestBusy",""];
+        [_patient,objNull,"chestseal",true] call ACME_fnc_chestAccessVestAcquire;
+        [(_patient getVariable ["ACME_CS_vestReadyServer",0])==1200 && {count _commits==1},"saved carrier was not reused once the body work ended"] call _check;
     ''')
 
 
-def test_denied_patient_lift_waits_foreign_lease_then_resumes():
-    execute(setup() + worn_acquire() + r'''
+def test_chest_seal_carrier_removal_leaves_a_foreign_body_lease_alone():
+    execute(setup() + function('chestAccessVestAcquire') + r'''
+        _vest="Vest_A"; _loadout set [4,["Vest_A",[]]];
+        _patient setVariable ["ACME_CS_PreparationToken","viewer"];
+        _patient setVariable ["ACME_CS_ProcedureTokens",["viewer"]];
         _leaseAllowed=false;
         private _foreign=["other","other-procedure","provider",8,1100];
         _patient setVariable ["ACME_patientAnimLock",_foreign];
-        private _start=call _take; [_start] call _deliver;
-        [count _pins==0 && {count _events==0} && {count _commits==0},"denied lift still changed body"] call _check;
-        private _leaseWait=call _take;
-        [!([_leaseWait] call _ready),"valid foreign lease treated as retired"] call _check;
+        [_patient,objNull,"chestseal",true] call ACME_fnc_chestAccessVestAcquire;
+        [count _pins==0 && {count _events==0} && {count _animRequests==0},"carrier removal moved a body another procedure holds"] call _check;
         [(_patient getVariable ["ACME_patientAnimLock",[]]) isEqualTo _foreign,"valid lock overwritten"] call _check;
-        _serverClock=1101; _leaseAllowed=true; [_leaseWait] call _deliver;
-        private _retry=call _take;
-        [(_retry select 0)=="delay" && {(_retry select 3)>0},"retry did not yield to a later frame"] call _check;
-        [_retry] call _deliver;
-        [count _pins==1 && {count _waits==1},"retired lease never resumed patient preparation"] call _check;
+        [count _commits==1 && {(_patient getVariable ["ACME_CS_vestReadyServer",0])==1000},"foreign lease stranded gear removal"] call _check;
     ''')
 
 
-def test_intervening_lease_blocks_lower_pin_and_final_rest_until_release():
-    execute(setup() + worn_acquire() + r'''
+def test_intervening_lease_blocks_lower_pin_and_forced_rest_for_lifted_access():
+    # The lift and lower remain for work that needs him flat (CPR): ordinary chest access.
+    execute(setup() + worn_acquire('access') + r'''
         private _start=call _take; [_start] call _deliver;
         private _lift=call _take;
         _leaseAllowed=false; _pins=[]; _events=[];
         private _foreign=["other","other-procedure","provider",8,1100];
         _patient setVariable ["ACME_patientAnimLock",_foreign];
         [_lift] call _deliver;
-        [count _pins==0,"rejected Release still pinned foreign body owner"] call _check;
-        private _lower=call _take; [_lower] call _deliver;
-        [count _events==0 && {(_patient getVariable ["ACME_CS_vestReadyServer",0])==-1},"foreign lease did not block forced rest/readiness"] call _check;
-        private _wait=call _take; [!([_wait] call _ready),"foreign lease bypassed"] call _check;
-        _serverClock=1101; [_wait] call _deliver;
-        [(_patient getVariable ["ACME_CS_vestReadyServer",0])==1101,"released foreign lease left preparation stranded"] call _check;
+        [count _commits==1 && {count _pins==0},"rejected Release still pinned foreign body owner"] call _check;
+        private _finish=call _take; [_finish] call _deliver;
+        [count _events==0,"foreign lease did not block forced rest"] call _check;
+        [(_patient getVariable ["ACME_patientAnimLock",[]]) isEqualTo _foreign,"completion cleared competing valid lock"] call _check;
+        [(_patient getVariable ["ACME_chestAccess_readyServer",0])==1000,"foreign lease stranded clinical readiness"] call _check;
     ''')
 
 
@@ -204,20 +197,28 @@ def test_suspension_actual_completion_gates_all_chestseal_carrier_paths(worn,ani
     ''')
 
 
-def test_cancel_invalidates_delayed_lift_and_preserves_competing_body_lock():
-    execute(setup() + worn_acquire() + r'''
+def test_cancel_invalidates_delayed_removal_and_preserves_competing_body_lock():
+    # The only delayed chest seal removal left is the one that waits for a Semi-Fowler lay-flat to finish.
+    execute(setup() + function('chestAccessVestAcquire') + r'''
+        _vest="Vest_A"; _loadout set [4,["Vest_A",[]]];
+        _patient setVariable ["ACME_CS_PreparationToken","viewer"];
+        _patient setVariable ["ACME_CS_ProcedureTokens",["viewer"]];
         _patient setVariable ["ACME_CS_ProcedureActive",true];
         _patient setVariable ["ACME_CS_ProcedureGeneration",1];
         _patient setVariable ["ACME_CS_PreProcedureState",["front",false,false,false,""]];
-        private _start=call _take; [_start] call _deliver;
-        private _oldLift=call _take;
+        _patient setVariable ["ACME_headElevated",true];
+        _patient setVariable ["ACME_headElev_Suspended",true];
+        _patient setVariable ["ACME_headElev_suspendPending","suspension"];
+        [_patient,objNull,"chestseal",true] call ACME_fnc_chestAccessVestAcquire;
+        [count _waits==1 && {count _commits==0},"removal did not wait for the lay-flat"] call _check;
+        private _oldRemoval=call _take;
         private _foreign=["other","other-procedure","provider",8,1100];
         _patient setVariable ["ACME_patientAnimLock",_foreign];
         [_patient,"viewer",_medic] call ACME_fnc_chestSealPatientEnd;
         _events=[]; _pins=[]; _rolls=[];
         [_patient,"new",_medic] call ACME_fnc_chestSealPatientBegin;
-        private _pending=+_waits; [_oldLift] call _deliver;
-        [count _commits==0 && {count _events==0} && {count _pins==0} && {count _rolls==0},"old lift changed cancelled/reopened workspace"] call _check;
+        private _pending=+_waits; [_oldRemoval] call _deliver;
+        [count _commits==0 && {count _events==0} && {count _pins==0} && {count _rolls==0},"old removal changed cancelled/reopened workspace"] call _check;
         [(_patient getVariable ["ACME_patientAnimLock",[]]) isEqualTo _foreign,"cancel cleared competing valid lock"] call _check;
         [_waits isEqualTo _pending,"cancelled callback resumed work"] call _check;
     ''')
@@ -257,14 +258,13 @@ def test_existing_roll_must_actually_retire_before_carrier_choreography(side):
         _patient setVariable ["ACME_CS_ProcedureTokens",["viewer"]];
         _patient setVariable ["ACME_CS_rollToken","prior-roll"];
         [_patient,objNull,"chestseal",false] call ACME_fnc_chestAccessVestAcquire;
-        [count _rolls==0 && {count _pins==0} && {count _waits==1},"existing roll replaced or carrier started early"] call _check;
+        [count _rolls==0 && {count _commits==0} && {count _waits==1},"existing roll replaced or carrier started early"] call _check;
         private _front=call _take;
         CBA_missionTime=80; _serverClock=1200;
         [!([_front] call _ready),"clock replaced actual prior-roll completion"] call _check;
         _patient setVariable ["ACME_CS_rollToken",""]; _actualSide="front";
         [_front] call _deliver;
-        private _start=call _take; [_start] call _deliver;
-        [count _pins==1 && {count _rolls==0},"completed prior roll did not hand off once to carrier"] call _check;
+        [count _commits==1 && {count _rolls==0} && {count _pins==0},"completed prior roll did not hand off once to carrier"] call _check;
     ''')
 
 

@@ -162,12 +162,13 @@ def test_existing_cpr_id_stays_accepted_across_bvm_handoff_then_final_cancel():
     ''')
 
 
+# B393: a thoracostomy leaves him as he lies and takes the carrier at once; CPR keeps the lift whose callbacks this orders.
 def test_explicit_new_owner_invocation_resumes_active_id_without_old_callback_authority():
     execute(setup() + access.begin() + r'''
         private _oldToken=_patient getVariable ["ACME_chestAccess_requestToken",""];
         _patient setVariable ["ACME_providerLocalityEpoch",2];
         _patient setVariable ["ACME_chestAccess_requestToken",""];
-        [_patient,objNull,"first",true,"thoracostomy"] call ACME_fnc_chestAccessVestEvent;
+        [_patient,objNull,"first",true,"cpr"] call ACME_fnc_chestAccessVestEvent;
         private _new=_waits deleteAt ((count _waits)-1);
         [(_patient getVariable ["ACME_chestAccess_requestToken",""])!=_oldToken,"new owner reused previous captured request"] call _check;
         [_old] call _deliver;
