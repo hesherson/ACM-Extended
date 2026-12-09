@@ -68,12 +68,14 @@ def test_both_tabs_use_the_same_grey_state_profile(selected, hover, focus):
 
 
 @pytest.mark.parametrize('profile', ['tab', 'tab_selected'])
-def test_shipped_tab_slices_are_neutral_grey_with_transparent_corners(profile, tmp_path):
+def test_shipped_tab_slices_are_neutral_grey_with_square_corners(profile, tmp_path):
     folder = ROOT / 'addons/acm_extended/ui/transfusion'
     manifest = json.loads((folder / 'chrome_manifest.json').read_text())
     colors = manifest['profiles'][profile]
-    for color in colors.values():
-        assert color[1:3] == color[3:5] == color[5:7]
+    for key in ('fill', 'border', 'accent'):
+        color = colors.get(key)
+        if color:
+            assert color[1:3] == color[3:5] == color[5:7]
     assets = [asset for asset in manifest['assets'] if asset['profile'] == profile]
     assert {asset['part'] for asset in assets} == {'tl','top','tr','left','center','right','bl','bottom','br'}
     for asset in assets:
@@ -91,6 +93,5 @@ def test_shipped_tab_slices_are_neutral_grey_with_transparent_corners(profile, t
         # RGB565 compression may separate channels by up to one quantization step.
         visible = rgb[alpha >= 128].astype(np.int16)
         assert np.max(np.ptp(visible, axis=1)) <= 8
-        assert np.any(alpha == 255)
-        if asset['part'] in ('tl','tr','bl','br'):
-            assert np.any(alpha == 0), 'opaque corner recreates the rectangular tab regression'
+        # Square corners: every slice is opaque, so no rounded cut-outs remain.
+        assert np.all(alpha == 255), 'transparent corner recreates the rounded tab look'

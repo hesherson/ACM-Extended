@@ -1,0 +1,34 @@
+@everyone
+
+# ACM Extended v1.3.3 - Hotfix (B421)
+
+:exclamation~1:Remember to repair your mod:exclamation~1:
+
+## NAR WHEELED LITTER CARRIER
+
+- **Reworked wheeling.** Lift the handles with one hand and roll it like dragging a Talon by its head, the wheels stay on the ground and turn the right way
+- A Talon parked on the carrier stays put while you move, no more jumping back onto it
+- Handles at hand height and a soft tyre rolling sound
+
+## INFECTION AND SEPSIS
+
+- Unstitched wounds have a real chance of infection after the first hour, stitched wounds never get infected
+- A proper antibiotic dose starts a full course that protects the patient for an hour by default
+- An infection sits on one limb and only that limb shows it
+
+## EYE INJURIES
+
+- Eye protection counts properly: protective eyewear, goggles, visors, masks, protective helmets and closed vehicles fully protect, glasses mostly, other facewear a little
+- Any eye protection stops dust, rotor wash and blast irritation. Small blasts no longer hurt the eyes and dust never causes lasting damage
+- Irritation clears by itself in a couple of minutes, and blinking helps
+- Eye shields come off once the eye recovers and your NVGs go back on, plus a Remove Eye Shield action
+- Eyewash uses saline first and plain water works too
+
+## GENERAL FIXES
+
+- Conscious patients on a SKED, Talon or the wheeled carrier no longer have their head jitter
+- Nitrile glove tears grow in three steps, from small nicks to full tears with flaps around the fingers and palm, and the bloodiest stages carry much more blood
+- Fixed the pause and dropdown buttons missing on fluid bags in the transfusion menu
+- Fixed the startup keybinding error from the eye injury blink key
+
+-# **[See documentation here](https://hesherson.github.io/ACM-Extended-Wiki/index.html)**

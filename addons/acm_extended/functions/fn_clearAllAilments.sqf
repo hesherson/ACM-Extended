@@ -367,7 +367,7 @@ _patient setVariable ["ACME_tempReadingAt", -1, true];
 private _onLitter = !isNil "acme_sked_fnc_holdWake" && {[_patient] call acme_sked_fnc_holdWake};
 if (!_onLitter) then {[_patient, false, true] call ACM_core_fnc_setLyingState;};
 if (!_onLitter && {alive _patient} && {!(_patient getVariable ["ACE_isUnconscious", false])}
-    && {isNull objectParent _patient} && {isNull attachedTo _patient}
+    && {isNull objectParent _patient} && {(isNull attachedTo _patient && {isNull (_patient getVariable ["acme_sked_litter",objNull])})}
     && {!(_patient call ace_common_fnc_isBeingDragged)} && {!(_patient call ace_common_fnc_isBeingCarried)}) then {
     private _asHeal = toLower animationState _patient;
     private _forced = ((_asHeal find "ainj") >= 0) || {(_asHeal find "unconscious") >= 0} || {(_asHeal find "lying") >= 0}

@@ -3,7 +3,7 @@ params ["_mode","_medic","_patient",["_session",""],["_until",-1]];
 private _ready = {
     alive _medic && {alive _patient} && {_medic isNotEqualTo _patient} && {_medic distance _patient < 3}
     && {stance _patient == "STAND"} && {stance _medic in ["STAND","CROUCH"]} && {isNull objectParent _patient}
-    && {isNull objectParent _medic} && {isNull attachedTo _patient} && {!(_patient getVariable ["ACM_core_Lying_State",false])}
+    && {isNull objectParent _medic} && {(isNull attachedTo _patient && {isNull (_patient getVariable ["acme_sked_litter",objNull])})} && {!(_patient getVariable ["ACM_core_Lying_State",false])}
     && {!(_patient getVariable ["ACE_isUnconscious",false])} && {!(_medic getVariable ["ACE_isUnconscious",false])}
     && {_patient getVariable ["ACME_nrb_on",false]} && {_patient getVariable ["ACME_nrb_hasO2",false]}
     && {(_patient getVariable ["ACME_nrb_oxygenSource",objNull]) isEqualTo _medic}

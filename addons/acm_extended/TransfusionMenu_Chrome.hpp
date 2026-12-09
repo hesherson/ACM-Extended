@@ -52,3 +52,6 @@ class ACME_TxButton_86214: ACME_TransfusionRoundedFrame { idc = 86434; };
 class ACME_TxHeaderRule: RscText { idc = 86404; x = "safeZoneX - 1"; y = "safeZoneY - 1"; w = 0; h = 0; colorBackground[] = {0.20,0.20,0.20,1}; };
 class ACME_TxLeftRule: ACME_TxHeaderRule { idc = 86405; };
 class ACME_TxRightRule: ACME_TxHeaderRule { idc = 86406; };
+// Vertical hairlines between the side columns and the body map.
+class ACME_TxColumnRuleLeft: ACME_TxHeaderRule { idc = 86407; };
+class ACME_TxColumnRuleRight: ACME_TxHeaderRule { idc = 86408; };

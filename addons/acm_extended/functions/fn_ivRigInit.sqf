@@ -135,7 +135,10 @@ ACME_ivRigQuantumRows = {
     private _locations = if (_target isKindOf "Land_IntravenStand_01_base_F") then {
         [[_target,0,1],[_target,1,2]]
     } else {
-        (_root getVariable ["ACME_ivRigNodes",[]]) apply {[_x,0,_forEachIndex]}
+        // apply has no _forEachIndex: number each clip by its place in the node list, as the cord rows did before
+        // the pole hooks were added (a nil here gave every clip the same action id and an "any" label).
+        private _nodes = _root getVariable ["ACME_ivRigNodes",[]];
+        _nodes apply {[_x,0,_nodes find _x]}
     };
     {
         _x params ["_clip","_slot","_number"];

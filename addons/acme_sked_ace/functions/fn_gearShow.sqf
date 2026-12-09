@@ -6,6 +6,7 @@
  *   - what was given to them while they were undressed and is not in the kept loadout is laid beside them.
  * If the loadout does not go back on (a casualty who has died meanwhile), all of it is laid beside them.
  * Nothing is lost in any of these cases. The copies are cleared only after that.
+ * How the uniform and pack looked (texture options, insignia: fn_gearLook.sqf) is put back on them as well.
  * Arguments: 0: casualty, 1: the server's copy of the loadout (default: none).
  */
 params ["_patient", ["_copy", []]];
@@ -13,7 +14,7 @@ if (!local _patient) exitWith {};
 private _kept = _patient getVariable ["acme_sked_gear", []];
 if (_kept isEqualTo []) then {_kept = _copy;};
 if (_kept isEqualTo []) exitWith {};
-_kept params ["_saved", ["_extended", []]];
+_kept params ["_saved", ["_extended", []], ["_name", ""], ["_look", []]];
 private _hpmk = ["ACME_HPMK_Worn", "ACME_HPMK_Worn_Sked", "ACME_HPMK_Worn_Open", "ACME_HPMK_Worn_Open_Sked"];
 private _now = getUnitLoadout _patient;
 private _beside = [];
@@ -75,6 +76,8 @@ if (alive _patient) then {
     };
 };
 if (!_done) then {_beside pushBack _saved;};
+// how the clothes looked (texture options, insignia): only on what went back on, and again a moment later
+if (alive _patient && {_look isEqualType []} && {_look isNotEqualTo []}) then {[_patient, _look] call acme_sked_fnc_gearLookApply;};
 {[_patient, _x] call acme_sked_fnc_gearDrop;} forEach _beside;
 ["gear given back", objNull, _patient, [_done, count _beside]] call acme_sked_fnc_traceTransport;
 _patient setVariable ["acme_sked_gear", nil, true];

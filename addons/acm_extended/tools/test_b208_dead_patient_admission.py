@@ -191,8 +191,8 @@ def test_treatment_execution_and_delayed_preparation_use_same_uncached_policy():
 
 def test_assessment_config_conditions_accept_dead_patient_without_reanimation():
     config=(ROOT/'addons/acm_extended/config.cpp').read_text()
-    airway=config.split('class CheckAirway {',1)[1].split('class RecoveryPosition:',1)[0]
-    breathing=config.split('class CheckBreathing {',1)[1].split('class UseStethoscope',1)[0]
+    airway=config.split('class CheckAirway: CheckPulse {',1)[1].split('class RecoveryPosition:',1)[0]
+    breathing=config.split('class CheckBreathing: CheckPulse {',1)[1].split('class UseStethoscope',1)[0]
     conditions=[re.search(r'condition = "([^"]+)";',source)[1] for source in (airway,breathing)]
     execute('ACM_airway_enable=true;ace_common_fnc_isAwake={false};_patientAlive=false;'+''.join(
         '[call {'+adapt(condition)+'},"dead assessment config rejected"] call _check;' for condition in conditions))

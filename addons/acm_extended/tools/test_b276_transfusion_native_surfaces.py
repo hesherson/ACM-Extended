@@ -30,11 +30,11 @@ def authored_geometry():
     start = CARDS.index("        private _compact = _paneIndex in [0,2,3,4];")
     end = CARDS.index('        private _offsetKey =', start)
     sizing = CARDS[start:end].replace("safeZoneH", "1")
-    rectangle = re.search(r'private _cardRect = \[[^;]+;', CARDS).group()
+    rectangle = re.search(r'private _slotY = [^;]+;', CARDS).group() + re.search(r'private _cardRect = \[[^;]+;', CARDS).group()
     window = (ROOT / "addons/acm_extended/functions/fn_transfusionCardWindow.sqf").read_text()
     return f"ACME_test_window={{" + window + "};" + f"private _paneIndex=0;private _capacity={capacity};private _h=_lh;private _py=_ly;private _px=0;private _w=.2;" + sizing + r'''
         private _window=[_rowCount,_capacity,floor ((_rowCount-_capacity) max 0)*_scrollValue] call ACME_test_window;
-        private _rows=_rowCount;
+        private _rows=_rowCount;private _menuOpen=false;private _menuSlot=-1;private _menuSpan=0;
         for "_slot" from 0 to (_capacity-1) do {
             private _row=(_window select 1) select _slot;
             private _show=_visible && {_row>=0};
@@ -149,7 +149,9 @@ def test_every_row_and_topology_bracket_uses_the_authored_native_card_pitch():
     assert '"ACME_txCardEndpoints"' in CARDS and '"ACME_txCardEndpoints"' in bracket
     assert '"ACME_txCardsReady"' in bracket
     assert 'count _cardPoints == count _rows' in bracket
-    assert 'private _gap = safeZoneH * ([0.007,0.004] select _compact);' in CARDS
+    # Every card gap is one 8 px step of the 1080-line reference canvas.
+    assert 'private _uy = safeZoneH / 1080;' in CARDS
+    assert 'private _gap = 8 * _uy;' in CARDS
     assert '(_h - _gap * (_capacity - 1)) / _capacity' in CARDS
     assert 'call ACME_fnc_transfusionCardWindow' in CARDS
 

@@ -13,6 +13,8 @@ if ((_from select 2) > (_to select 2)) then {
             if ((_up select 2) >= 0.65 && {(_pos select 2) > _z}
                 && {!(_object isKindOf "CAManBase")} && {!(_parent isKindOf "CAManBase")}
                 && {isNull _object || {attachedTo _object isNotEqualTo _litter}}
+                // (nor what hangs on that: the straps of a Talon docked on a wheeled carrier)
+                && {isNull _object || {isNull attachedTo _object} || {attachedTo (attachedTo _object) isNotEqualTo _litter}}
                 && {_object isNotEqualTo attachedTo _litter}) exitWith {
                 _z = _pos select 2;
                 _normal = _up;

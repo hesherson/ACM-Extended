@@ -50,7 +50,7 @@
         if (_patient getVariable ["ACME_headElevated", false]) exitWith { _patient setVariable ["ACME_headElev_TransportPending", nil, true]; };
         // picked up again, loaded, or otherwise not settled on the ground. leave the intent armed for the next genuine
         // set-down, because a new stoppeddrag or stoppedcarry re-fires this handler.
-        if (!(isNull objectParent _patient) || {!(isNull attachedTo _patient)}
+        if (!(isNull objectParent _patient) || {(!isNull attachedTo _patient || {!isNull (_patient getVariable ["acme_sked_litter",objNull])})}
             || {_patient call ace_common_fnc_isBeingDragged} || {_patient call ace_common_fnc_isBeingCarried}) exitWith {};
         _patient setVariable ["ACME_headElev_TransportPending", nil, true];
         [objNull, _patient, "", true] call ACME_fnc_headElevateStart;

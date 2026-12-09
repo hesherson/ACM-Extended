@@ -71,5 +71,5 @@ if ([_patient,_part,_iv,_site] call ACME_fnc_lineWarmer) then {
 } else {
     if (_type in ["Blood","FreshBlood"] && {_patient getVariable ["ACME_coldBlood",false]}) then {_color = [0.45,0.72,1,1];};
 };
-if (_expired) then {_label=_label+" [SPOILED]";_color=[0.7,0.45,0.45,1];_thermal="Expired blood — remove for disposal";_flowing=false;};
+if (_expired) then {_label=_label+" [SPOILED]";_color=[0.7,0.45,0.45,1];_thermal="Expired blood: remove for disposal";_flowing=false;};
 [_label,_color,_thermal,_role,_flowing]

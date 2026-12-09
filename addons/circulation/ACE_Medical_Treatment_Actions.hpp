@@ -172,7 +172,9 @@ class ACEGVAR(medical_treatment,actions) {
         callbackSuccess = QUOTE([ARR_2(_medic,_patient)] call FUNC(AED_MeasureBP));
     };
 
-    class CPR {
+    // CPR is ACE's BasicBandage child: a reopen without the parent wipes it ("Updating base class BasicBandage->''").
+    class BasicBandage;
+    class CPR: BasicBandage {
         displayName = CSTRING(BeginCPR);
         displayNameProgress = "";
         treatmentTime = 0.01;
@@ -188,7 +190,6 @@ class ACEGVAR(medical_treatment,actions) {
         ACM_menuIcon = "CPR";
     };
 
-    class BasicBandage;
     class BloodIV: BasicBandage {
         condition = "false";
     };

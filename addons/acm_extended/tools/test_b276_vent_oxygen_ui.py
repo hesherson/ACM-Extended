@@ -213,7 +213,7 @@ def test_oxygen_painter_shows_actual_room_air_on_loss_and_preserves_stored_choic
         uiNamespace setVariable ["ACME_vent_o2SourceCtrl",_actionCtl];
         [] call ACME_fnc_ventPanelOxygenRefresh;
         [_valueCtl get "text"=="{want}","oxygen value contradicted usable attached supply"] call _check;
-        [_valueCtl get "enabled" isEqualTo {str(usable).lower()},"only oxygen value was not correctly gated"] call _check;
+        [_valueCtl get "textColor" isEqualTo {'[0.92,0.92,0.92,1]' if usable else '[0,0,0.996,1]'},"oxygen value under the dial was not drawn as usable or locked-but-selected"] call _check;
         [_actionCtl get "text"=="DISCONNECT OXYGEN","empty source lost disconnect action"] call _check;
         [_patient getVariable "ACME_vent_fio2"==40,"read-only oxygen painter mutated stored settings"] call _check;
     ''')
@@ -251,6 +251,8 @@ def test_ui_only_fio2_mutations_are_requests_and_reuses_existing_panel_tick():
     assert sum(tokens[index:index+len(request)]==request for index in range(len(tokens)-len(request)+1))==2
     router=read("ventPanelShowScreen")
     assert 'ctrlCreate ["ACME_VentActionG", -1]' in router
+    # the drawn rows are statics; buttons are only transparent click targets, so engine focus never draws a stray bar.
+    assert router.count('ctrlCreate ["ACME_VentValG", -1]') >= 2
     assert 'ACME_vent_o2SourceCtrl' in router and 'ACME_vent_o2SupplyCtrl' in router
     assert 'uiNamespace setVariable ["ACME_vent_o2ValCtrl", controlNull]' in router
     tick=read("ventPanelTick")

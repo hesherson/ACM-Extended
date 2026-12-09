@@ -2,8 +2,8 @@
 // Sample actual wash at the eyes. ACE's effect event contains a cause, but no aircraft.
 params ["_unit", ["_radius", 15]];
 private _strength = 0;
-if (alive _unit && {goggles _unit == ""} && {isNull objectParent _unit || {isTurnedOut _unit}}
-    && {getNumber (configFile >> "CfgWeapons" >> headgear _unit >> "ACE_Protection") < 1}) then {
+if (alive _unit && {isNull objectParent _unit || {isTurnedOut _unit}}
+    && {([_unit] call FUNC(getEyeProtection)) <= 0}) then {
     {
         if (isEngineOn _x && {!unitIsUAV _x}) then {
             _strength = _strength max (1 - (_unit distance _x) / _radius);

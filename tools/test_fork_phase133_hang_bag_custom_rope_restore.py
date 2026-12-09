@@ -17,7 +17,10 @@ def test_source_contract():
         assert cls in start
         assert f'class {cls}' in config
     assert 'private _ropeClass = "";' not in start
-    assert '_ropeClass\n    ] call ACME_fnc_ivLineCreate' in start
+    from current_source_contracts import _has
+    assert _has(start, '_ropeClass] call ACME_fnc_ivSetLine;')
+    set_line = (F/'fn_ivSetLine.sqf').read_text()
+    assert _has(set_line, '[_anchor,[0,0,0],_helper,[0,0,0],_length,_segments,_class,false] call ACME_fnc_ivLineCreate;')
     assert 'createSimpleObject [_bagModel' in start
     assert 'createVehicleLocal [0, 0, 0]' in (F/'fn_ivLineAnchor.sqf').read_text()
     assert '[_bag, _bagOut] call ACME_fnc_ivLineAnchor' in start

@@ -34,7 +34,7 @@ if (_isUnconscious && {!isNil "ACME_fnc_wakeAnimationStop"}) then {
 // engine state and the armed episode, not that now-cleared Boolean, to recognize wake.
 private _medicalWake = !_isUnconscious && {!(_unit getVariable ["ACE_isUnconscious",false])}
     && {alive _unit} && {isNull objectParent _unit}
-    && {isNull attachedTo _unit}
+    && {(isNull attachedTo _unit && {isNull (_unit getVariable ["acme_sked_litter",objNull])})}
     && {(_unit getVariable ["ACME_wakeVisualArmed",false]) || {lifeState _unit == "INCAPACITATED"}};
 if (_medicalWake && {isNil "ACME_fnc_aiCanResumeMovement" || {!([_unit] call ACME_fnc_aiCanResumeMovement)}}) then {
     [_unit,true,true] call FUNC(setWasTreated);
@@ -95,7 +95,7 @@ if (_isUnconscious) then {
             // provider's animation lease. Only a casualty nobody holds is laid in the plain lying pose.
             private _held = ((_unit getVariable ["ACME_headElevated", false]) && {!(_unit getVariable ["ACME_headElev_Suspended", false])})
                 || {(_unit getVariable ["ACME_hpmk_state", ""]) in ["wrapped", "exposed"]}
-                || {!isNull attachedTo _unit}
+                || {(!isNull attachedTo _unit || {!isNull (_unit getVariable ["acme_sked_litter",objNull])})}
                 || {!isNil "ACME_fnc_patientAnimHeld" && {[_unit] call ACME_fnc_patientAnimHeld}};
             if (!_held) then {[QACEGVAR(common,switchMove), [_unit, "ACM_LyingState"]] call CBA_fnc_globalEvent;};
 
@@ -104,7 +104,7 @@ if (_isUnconscious) then {
                 if (!alive _unit || {!local _unit} || {_unit getVariable ["ACE_isUnconscious",false]}
                     || {(_unit getVariable ["ACME_wakePoseTicket",-1]) != _poseTicket}
                     || {!(_unit getVariable [QGVAR(Lying_State),false])}
-                    || {!isNull objectParent _unit} || {!isNull attachedTo _unit}
+                    || {!isNull objectParent _unit} || {(!isNull attachedTo _unit || {!isNull (_unit getVariable ["acme_sked_litter",objNull])})}
                     || {((_unit getVariable ["ACME_patientAnimLock",[]]) param [4,-1]) > serverTime}
                     || {_unit getVariable ["ACME_headElevated",false]}
                     || {_unit getVariable ["ACM_airway_RecoveryPosition_State",false]}) exitWith {};
@@ -126,7 +126,7 @@ if (_isUnconscious) then {
                     if (!alive _unit || {!local _unit} || {_unit getVariable ["ACE_isUnconscious",false]}
                         || {(_unit getVariable ["ACME_wakePoseTicket",-1]) != _poseTicket}
                         || {_unit getVariable [QGVAR(Lying_State),false]}
-                        || {!isNull objectParent _unit} || {!isNull attachedTo _unit}
+                        || {!isNull objectParent _unit} || {(!isNull attachedTo _unit || {!isNull (_unit getVariable ["acme_sked_litter",objNull])})}
                         || {((_unit getVariable ["ACME_patientAnimLock",[]]) param [4,-1]) > serverTime}
                         || {_unit getVariable ["ACME_headElevated",false]}
                         || {_unit getVariable ["ACM_airway_RecoveryPosition_State",false]}) exitWith {};

@@ -237,9 +237,13 @@ if (_hasFluidBags) then {
 
         private _fluidBagsBodyPart = _y;
 
+        // apply has no _forEachIndex of its own: inside it that name is the OUTER hash map loop's index, the body
+        // part's ordinal, so every bag on a part got the same index. count the bags explicitly instead.
+        private _acmeBagCounter = -1;
         _fluidBagsBodyPart = _fluidBagsBodyPart apply {
             _x=[_x] call ACME_fnc_bloodUseRow;
-            private _acmeBagIndex = _forEachIndex;
+            _acmeBagCounter = _acmeBagCounter + 1;
+            private _acmeBagIndex = _acmeBagCounter;
             _x params ["_type", "_bagVolumeRemaining", "_accessType", "_accessSite", "_iv", ["_bloodType", -1], "_originalVolume", ["_freshBloodID", -1], ["_bagUid", ""]];
             // y-line membership at the body-part level, ignoring iv, io and the site. this is the loosest and most robust
             // match. a y reserve saline must never drain on its own, and matching any y line on this body part cannot miss

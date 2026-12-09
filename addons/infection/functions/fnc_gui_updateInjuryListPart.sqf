@@ -35,7 +35,11 @@ private _hasWoundsOnPart =
     !(GET_WRAPPED_WOUNDS(_target)  getOrDefault [_partName, []] isEqualTo []) ||
     !(GET_STITCHED_WOUNDS(_target) getOrDefault [_partName, []] isEqualTo []);
 
-if (!_hasWoundsOnPart) exitWith {};
+// The infection lives in one wound. Only label that limb; other bandaged limbs are not infected.
+// Older saves have no site, so fall back to any limb with treated wounds.
+private _site = _target getVariable [QGVAR(Infection_Site), ""];
+if (_site != "" && {_site != _partName}) exitWith {};
+if (_site == "" && {!_hasWoundsOnPart}) exitWith {};
 
 switch (_stage) do {
     case 1: { _entries pushBack [LLSTRING(GUI_LocalInfection),    [1.0, 1.0, 0.2, 1]]; };

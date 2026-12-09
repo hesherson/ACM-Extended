@@ -44,5 +44,8 @@ def test_native_browser_callbacks_and_fallback_are_registered_without_relaxing_l
     assert all(command not in bridge for command in ['createDialog', 'closeDisplay', 'openTransfusionMenu', 'addPerFrameHandler'])
     assert 'event_unknown' not in (ROOT / '.hemtt/lints.toml').read_text()
     setting = (ROOT / 'addons/acm_extended/XEH_preInit.sqf').read_text()
-    start = setting.index('["ACME_reactTransfusion"')
-    assert 'false, 2, {}]' in setting[start:start + 500]
+    # The experimental setting is retired: the React cards have no pause/play or action menu buttons,
+    # so nothing may switch the renderer on. It stays dormant behind its default-false variable.
+    assert '["ACME_reactTransfusion"' not in setting
+    opener = (ROOT / 'addons/acm_extended/functions/fn_reactMedicalOpen.sqf').read_text()
+    assert 'missionNamespace getVariable ["ACME_reactTransfusion",false]' in opener

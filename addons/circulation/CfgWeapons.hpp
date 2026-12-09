@@ -11,7 +11,7 @@ class CfgWeapons {
         descriptionShort = CSTRING(AED_Desc);
         ACE_isMedicalItem = 1;
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 185;
+            mass = 40;
         };
     };
 
@@ -51,7 +51,7 @@ class CfgWeapons {
         displayName = CSTRING(IO_FAST1);
         descriptionShort = CSTRING(IO_FAST1_Desc);
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 2.813;
+            mass = 0.3;
         };
     };
 
@@ -60,7 +60,7 @@ class CfgWeapons {
         displayName = CSTRING(IO_EZ);
         descriptionShort = CSTRING(IO_EZ_Desc);
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 0.6;
+            mass = 0.2;
         };
     };
 
@@ -73,7 +73,7 @@ class CfgWeapons {
         descriptionShort = __EVAL(call compile QUOTE(format [ARR_2(C_LLSTRING(Syringe_Desc_%1),10)]));
         ACE_isMedicalItem = 1;
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 2.6;
+            mass = 0.9;
         };
     };
     class ACME_Syringe_5: ACME_Syringe_10 {
@@ -81,7 +81,7 @@ class CfgWeapons {
         displayName = __EVAL(call compile QUOTE(format [ARR_2(C_LLSTRING(Syringe_%1),5)]));
         descriptionShort = __EVAL(call compile QUOTE(format [ARR_2(C_LLSTRING(Syringe_Desc_%1),5)]));
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 1.7;
+            mass = 0.7;
         };
     };
     class ACME_Syringe_3: ACME_Syringe_10 {
@@ -89,7 +89,7 @@ class CfgWeapons {
         displayName = __EVAL(call compile QUOTE(format [ARR_2(C_LLSTRING(Syringe_%1),3)]));
         descriptionShort = __EVAL(call compile QUOTE(format [ARR_2(C_LLSTRING(Syringe_Desc_%1),3)]));
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 1.2;
+            mass = 0.6;
         };
     };
     class ACME_Syringe_1: ACME_Syringe_10 {
@@ -97,7 +97,7 @@ class CfgWeapons {
         displayName = __EVAL(call compile QUOTE(format [ARR_2(C_LLSTRING(Syringe_%1),1)]));
         descriptionShort = __EVAL(call compile QUOTE(format [ARR_2(C_LLSTRING(Syringe_Desc_%1),1)]));
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 1;
+            mass = 0.5;
         };
     };
 
@@ -120,7 +120,7 @@ class CfgWeapons {
         displayName = CSTRING(Vial_Adenosine);
         descriptionShort = CSTRING(Vial_Adenosine_Desc);
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 0.11;
+            mass = 0.2;
         };
     };
 
@@ -129,7 +129,7 @@ class CfgWeapons {
         displayName = CSTRING(Vial_Morphine);
         descriptionShort = CSTRING(Vial_Morphine_Desc);
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 0.11;
+            mass = 0.2;
         };
     };
 
@@ -138,7 +138,7 @@ class CfgWeapons {
         displayName = CSTRING(Vial_Ketamine);
         descriptionShort = CSTRING(Vial_Ketamine_Desc);
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 0.5;
+            mass = 0.2;
         };
     };
 
@@ -147,7 +147,7 @@ class CfgWeapons {
         displayName = CSTRING(Vial_Lidocaine);
         descriptionShort = CSTRING(Vial_Lidocaine_Desc);
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 0.3;
+            mass = 0.2;
         };
     };
 
@@ -156,7 +156,7 @@ class CfgWeapons {
         displayName = CSTRING(Vial_TXA);
         descriptionShort = CSTRING(Vial_TXA_Desc);
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 0.5;
+            mass = 0.2;
         };
     };
 
@@ -165,7 +165,7 @@ class CfgWeapons {
         displayName = CSTRING(Vial_Amiodarone);
         descriptionShort = CSTRING(Vial_Amiodarone_Desc);
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 0.3;
+            mass = 0.2;
         };
     };
 
@@ -174,7 +174,7 @@ class CfgWeapons {
         displayName = CSTRING(Vial_Atropine);
         descriptionShort = CSTRING(Vial_Atropine_Desc);
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 0.11;
+            mass = 0.2;
         };
     };
 
@@ -183,7 +183,7 @@ class CfgWeapons {
         displayName = CSTRING(Vial_Fentanyl);
         descriptionShort = CSTRING(Vial_Fentanyl_Desc);
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 0.5;
+            mass = 0.2;
         };
     };
 
@@ -192,7 +192,7 @@ class CfgWeapons {
         displayName = CSTRING(Vial_Ondansetron);
         descriptionShort = CSTRING(Vial_Ondansetron_Desc);
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 0.11;
+            mass = 0.2;
         };
     };
 
@@ -201,7 +201,7 @@ class CfgWeapons {
         displayName = CSTRING(Vial_CalciumChloride);
         descriptionShort = CSTRING(Vial_CalciumChloride_Desc);
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 0.5;
+            mass = 0.2;
         };
     };
 
@@ -210,7 +210,7 @@ class CfgWeapons {
         displayName = CSTRING(Vial_Ertapenem);
         descriptionShort = CSTRING(Vial_Ertapenem_Desc);
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 0.3;
+            mass = 0.2;
         };
     };
 
@@ -219,7 +219,7 @@ class CfgWeapons {
         displayName = CSTRING(Vial_Esmolol);
         descriptionShort = CSTRING(Vial_Esmolol_Desc);
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 0.5;
+            mass = 0.2;
         };
     };
 
@@ -228,7 +228,7 @@ class CfgWeapons {
         displayName = CSTRING(Spray_Naloxone);
         descriptionShort = CSTRING(Spray_Naloxone_Desc);
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 0.5;
+            mass = 0.2;
         };
         ACM_isVial = 0;
     };
@@ -270,7 +270,7 @@ class CfgWeapons {
         descriptionShort = CSTRING(FieldBloodTransfusionKit_Desc);
         ACE_isMedicalItem = 1;
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 12;
+            mass = 1;
         };
     };
 
@@ -278,7 +278,7 @@ class CfgWeapons {
         displayName = __EVAL(call compile QUOTE(format [ARR_2('%1 (250ml)',C_LLSTRING(FieldBloodTransfusionKit))]));
         shortName = __EVAL(call compile QUOTE(format [ARR_2('%1 (250ml)',C_LLSTRING(FieldBloodTransfusionKit_Short))]));
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 9;
+            mass = 0.5;
         };
     };
 

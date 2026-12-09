@@ -52,18 +52,30 @@ class CfgHeads {
             class ACME_OralResting: ACME_OralAirway {
                 class Items: Items {
                     class NeutralFace {
-                        mask[] = {"neck",1,"neck1",1,"head",1,"eyeleft",1,"eyeright",1,
+                        // eyes only: the game's still clips also turn neck and head, which fights the litter pose
+                        mask[] = {"eyeleft",1,"eyeright",1,
                             "face_eyelids",1,"face_eyelidupperright",1,"face_eyelidupperleft",1,
                             "face_eyelidlowerright",1,"face_eyelidlowerleft",1};
                     };
                 };
             };
+            // An awake casualty on a litter: the game's own awake face (its still clips: expressions, glances,
+            // blinks) on every face bone and the eyes, but not "neck", "neck1" and "head", which those clips turn
+            // against the litter pose ("still head is fine, facial expressions and eye movement is extremely
+            // important", 2026-12-07).
             class ACME_LitterAwake {
                 type = "compound";
                 class Items {
-                    class RTM_Face {
-                        mask[] = {"face_eyelids",1,"face_eyelidupperright",1,"face_eyelidupperleft",1,
-                            "face_eyelidlowerright",1,"face_eyelidlowerleft",1};
+                    class NeutralFace {
+                        mask[] = {"face_hub",1,"face_jawbone",1,"face_jowl",1,"face_chopright",1,"face_chopleft",1,
+                            "face_liplowermiddle",1,"face_liplowerright",1,"face_liplowerleft",1,"face_chin",1,"face_tongue",1,
+                            "face_cornerright",1,"face_cheeksideright",1,"face_cornerleft",1,"face_cheeksideleft",1,
+                            "face_cheekfrontright",1,"face_cheekfrontleft",1,"face_cheekupperright",1,"face_cheekupperleft",1,
+                            "face_lipuppermiddle",1,"face_lipupperright",1,"face_lipupperleft",1,"face_nostrilright",1,
+                            "face_nostrilleft",1,"face_forehead",1,"face_browfrontright",1,"face_browfrontleft",1,
+                            "face_browmiddle",1,"face_browsideright",1,"face_browsideleft",1,"face_eyelids",1,
+                            "face_eyelidupperright",1,"face_eyelidupperleft",1,"face_eyelidlowerright",1,
+                            "face_eyelidlowerleft",1,"eyeleft",1,"eyeright",1};
                     };
                 };
             };
@@ -675,7 +687,7 @@ class CfgPatches {
         // Public release identity is stored in CfgPatches.version because every debug-overlay page reads this
         // exact value. It lets testers prove which PBO Arma actually loaded instead of guessing from a workshop
         // timestamp or repository state.
-        version = "1.3.3";
+        version = "1.4.0";
         // Only HEMTT dev/launch output enables experimental development actions.
         acme_developmentBuild = 0;
     };
@@ -775,7 +787,14 @@ class CfgMagazines {
     class ACME_PreparedIVSet_M280: ACME_PreparedIVSet { mass = 28; };
     class ACME_PreparedIVSet_M302: ACME_PreparedIVSet { mass = 30.2; };
     class ACME_PreparedIVSet_M352: ACME_PreparedIVSet { mass = 35.2; };
+    // ACM/ACE-scale blood (2.5/5/10) with a 50 or 100 mL flush bag and Y tubing.
+    class ACME_PreparedIVSet_M42: ACME_PreparedIVSet { mass = 4.2; };
+    class ACME_PreparedIVSet_M55: ACME_PreparedIVSet { mass = 5.5; };
+    class ACME_PreparedIVSet_M67: ACME_PreparedIVSet { mass = 6.7; };
+    class ACME_PreparedIVSet_M80: ACME_PreparedIVSet { mass = 8; };
+    class ACME_PreparedIVSet_M117: ACME_PreparedIVSet { mass = 11.7; };
     class ACME_PreparedIVSet_M1_75: ACME_PreparedIVSet { mass = 1.75; }; // 50 mL propofol bottle + line.
+    class ACME_PreparedIVSet_M7: ACME_PreparedIVSet { mass = 0.7; }; // 50 mL propofol bottle (0.6) + line.
     // Bag-only custody never grants administration tubing; hanging requires an installed line.
     class ACME_UnspikedBag: ACME_PreparedIVSet {
         displayName = "Fluid Bag (IV Line Required)";
@@ -833,10 +852,10 @@ class CfgMagazines {
         descriptionShort = "Prepared medication syringe. Exact contents follow it through Gear.";
         mass = 1;
     };
-    class ACME_PreparedSyringe_1: ACME_PreparedSyringe { mass = 1; };
-    class ACME_PreparedSyringe_3: ACME_PreparedSyringe { mass = 1.2; };
-    class ACME_PreparedSyringe_5: ACME_PreparedSyringe { mass = 1.7; };
-    class ACME_PreparedSyringe_10: ACME_PreparedSyringe { mass = 2.6; };
+    class ACME_PreparedSyringe_1: ACME_PreparedSyringe { mass = 0.5; };
+    class ACME_PreparedSyringe_3: ACME_PreparedSyringe { mass = 0.6; };
+    class ACME_PreparedSyringe_5: ACME_PreparedSyringe { mass = 0.7; };
+    class ACME_PreparedSyringe_10: ACME_PreparedSyringe { mass = 0.9; };
     // Each physical cooler carries its own nonrecycled inventory-ledger token.
     class ACME_CoolerCarrier_CSWB1U: ACME_PreparedIVSet {
         displayName = "Golden Hour CSWB-1U";
@@ -848,12 +867,12 @@ class CfgMagazines {
     class ACME_CoolerCarrier_CSWB2U: ACME_CoolerCarrier_CSWB1U {
         displayName = "Golden Minute CSWB-2U";
         picture = "\acm_extended\ui\items\goldenminute_cswb2u_ca.paa";
-        mass = 42;
+        mass = 30;
     };
     class ACME_CoolerCarrier_CSWB4U: ACME_CoolerCarrier_CSWB1U {
         displayName = "Golden Hour CSWB-4U";
         picture = "\acm_extended\ui\items\goldenhour_cswb4u_ca.paa";
-        mass = 75;
+        mass = 50;
     };
     class ACME_Paracetamol: CA_Magazine {
         dlc = "ACM_Extended";
@@ -900,7 +919,7 @@ class CfgMagazines {
         displayName = "Syringe (10 mL) [Epinephrine 1:10,000]";
         descriptionShort = "Cardiac epinephrine 0.1 mg/mL. Actual dose equals filled volume times concentration. IV/IO only.";
         count = 1000;
-        mass = 2.6;
+        mass = 0.9;
     };
     class ACME_Syringe_5_EpinephrineCardiac: ACME_Syringe_10_Epinephrine {
         author = "mavis";
@@ -909,7 +928,7 @@ class CfgMagazines {
         displayName = "Syringe (5 mL) [Epinephrine 1:10,000]";
         descriptionShort = "Cardiac epinephrine 0.1 mg/mL. Actual dose equals filled volume times concentration. IV/IO only.";
         count = 500;
-        mass = 1.7;
+        mass = 0.7;
     };
     class ACME_Syringe_3_EpinephrineCardiac: ACME_Syringe_10_Epinephrine {
         author = "mavis";
@@ -918,7 +937,7 @@ class CfgMagazines {
         displayName = "Syringe (3 mL) [Epinephrine 1:10,000]";
         descriptionShort = "Cardiac epinephrine 0.1 mg/mL. Actual dose equals filled volume times concentration. IV/IO only.";
         count = 300;
-        mass = 1.2;
+        mass = 0.6;
     };
     class ACME_Syringe_1_EpinephrineCardiac: ACME_Syringe_10_Epinephrine {
         author = "mavis";
@@ -927,7 +946,7 @@ class CfgMagazines {
         displayName = "Syringe (1 mL) [Epinephrine 1:10,000]";
         descriptionShort = "Cardiac epinephrine 0.1 mg/mL. Actual dose equals filled volume times concentration. IV/IO only.";
         count = 100;
-        mass = 1;
+        mass = 0.5;
     };
 
     class ACME_Syringe_10_Norepinephrine: ACME_Syringe_10_Epinephrine {
@@ -937,7 +956,7 @@ class CfgMagazines {
         displayName = "Syringe (10ml) [Norepinephrine]";
         descriptionShort = "Prepared syringe of Norepinephrine.";
         count = 1000;
-        mass = 2.6;
+        mass = 0.9;
     };
     class ACME_Syringe_5_Norepinephrine: ACME_Syringe_10_Epinephrine {
         author = "mavis";
@@ -946,7 +965,7 @@ class CfgMagazines {
         displayName = "Syringe (5ml) [Norepinephrine]";
         descriptionShort = "Prepared syringe of Norepinephrine.";
         count = 500;
-        mass = 1.7;
+        mass = 0.7;
     };
     class ACME_Syringe_3_Norepinephrine: ACME_Syringe_10_Epinephrine {
         author = "mavis";
@@ -955,7 +974,7 @@ class CfgMagazines {
         displayName = "Syringe (3ml) [Norepinephrine]";
         descriptionShort = "Prepared syringe of Norepinephrine.";
         count = 300;
-        mass = 1.2;
+        mass = 0.6;
     };
     class ACME_Syringe_1_Norepinephrine: ACME_Syringe_10_Epinephrine {
         author = "mavis";
@@ -964,7 +983,7 @@ class CfgMagazines {
         displayName = "Syringe (1ml) [Norepinephrine]";
         descriptionShort = "Prepared syringe of Norepinephrine.";
         count = 100;
-        mass = 1;
+        mass = 0.5;
     };
 
     // phentolamine, an alpha-blocker. it is the reversal agent for catecholamine vasopressor extravasation, from
@@ -978,7 +997,7 @@ class CfgMagazines {
         displayName = "Syringe (10ml) [Phentolamine]";
         descriptionShort = "Prepared syringe of Phentolamine. Reverses vasopressor extravasation.";
         count = 1000;
-        mass = 2.6;
+        mass = 0.9;
     };
     class ACME_Syringe_5_Phentolamine: ACME_Syringe_10_Epinephrine {
         author = "mavis";
@@ -987,7 +1006,7 @@ class CfgMagazines {
         displayName = "Syringe (5ml) [Phentolamine]";
         descriptionShort = "Prepared syringe of Phentolamine. Reverses vasopressor extravasation.";
         count = 500;
-        mass = 1.7;
+        mass = 0.7;
     };
     class ACME_Syringe_3_Phentolamine: ACME_Syringe_10_Epinephrine {
         author = "mavis";
@@ -996,7 +1015,7 @@ class CfgMagazines {
         displayName = "Syringe (3ml) [Phentolamine]";
         descriptionShort = "Prepared syringe of Phentolamine. Reverses vasopressor extravasation.";
         count = 300;
-        mass = 1.2;
+        mass = 0.6;
     };
     class ACME_Syringe_1_Phentolamine: ACME_Syringe_10_Epinephrine {
         author = "mavis";
@@ -1005,7 +1024,7 @@ class CfgMagazines {
         displayName = "Syringe (1ml) [Phentolamine]";
         descriptionShort = "Prepared syringe of Phentolamine. Reverses vasopressor extravasation.";
         count = 100;
-        mass = 1;
+        mass = 0.5;
     };
 
     // hyaluronidase, an enzyme that breaks down hyaluronic acid in connective tissue and lets an extravasated drug
@@ -1019,7 +1038,7 @@ class CfgMagazines {
         displayName = "Syringe (10ml) [Hyaluronidase]";
         descriptionShort = "Prepared syringe of Hyaluronidase. Disperses extravasated hyperosmolar/irritant drugs.";
         count = 1000;
-        mass = 2.6;
+        mass = 0.9;
     };
     class ACME_Syringe_5_Hyaluronidase: ACME_Syringe_10_Epinephrine {
         author = "mavis";
@@ -1028,7 +1047,7 @@ class CfgMagazines {
         displayName = "Syringe (5ml) [Hyaluronidase]";
         descriptionShort = "Prepared syringe of Hyaluronidase. Disperses extravasated hyperosmolar/irritant drugs.";
         count = 500;
-        mass = 1.7;
+        mass = 0.7;
     };
     class ACME_Syringe_3_Hyaluronidase: ACME_Syringe_10_Epinephrine {
         author = "mavis";
@@ -1037,7 +1056,7 @@ class CfgMagazines {
         displayName = "Syringe (3ml) [Hyaluronidase]";
         descriptionShort = "Prepared syringe of Hyaluronidase. Disperses extravasated hyperosmolar/irritant drugs.";
         count = 300;
-        mass = 1.2;
+        mass = 0.6;
     };
     class ACME_Syringe_1_Hyaluronidase: ACME_Syringe_10_Epinephrine {
         author = "mavis";
@@ -1046,7 +1065,7 @@ class CfgMagazines {
         displayName = "Syringe (1ml) [Hyaluronidase]";
         descriptionShort = "Prepared syringe of Hyaluronidase. Disperses extravasated hyperosmolar/irritant drugs.";
         count = 100;
-        mass = 1;
+        mass = 0.5;
     };
 
     class ACME_Syringe_10_Midazolam: ACME_Syringe_10_Epinephrine {
@@ -1056,7 +1075,7 @@ class CfgMagazines {
         displayName = "Syringe (10ml) [Midazolam]";
         descriptionShort = "Prepared syringe of Midazolam.";
         count = 1000;
-        mass = 2.6;
+        mass = 0.9;
     };
     class ACME_Syringe_5_Midazolam: ACME_Syringe_10_Epinephrine {
         author = "mavis";
@@ -1065,7 +1084,7 @@ class CfgMagazines {
         displayName = "Syringe (5ml) [Midazolam]";
         descriptionShort = "Prepared syringe of Midazolam.";
         count = 500;
-        mass = 1.7;
+        mass = 0.7;
     };
     class ACME_Syringe_3_Midazolam: ACME_Syringe_10_Epinephrine {
         author = "mavis";
@@ -1074,7 +1093,7 @@ class CfgMagazines {
         displayName = "Syringe (3ml) [Midazolam]";
         descriptionShort = "Prepared syringe of Midazolam.";
         count = 300;
-        mass = 1.2;
+        mass = 0.6;
     };
     class ACME_Syringe_1_Midazolam: ACME_Syringe_10_Epinephrine {
         author = "mavis";
@@ -1083,7 +1102,7 @@ class CfgMagazines {
         displayName = "Syringe (1ml) [Midazolam]";
         descriptionShort = "Prepared syringe of Midazolam.";
         count = 100;
-        mass = 1;
+        mass = 0.5;
     };
 
     class ACME_Syringe_10_Rocuronium: ACME_Syringe_10_Epinephrine {
@@ -1093,7 +1112,7 @@ class CfgMagazines {
         displayName = "Syringe (10ml) [Rocuronium]";
         descriptionShort = "Prepared syringe of Rocuronium (paralytic).";
         count = 1000;
-        mass = 2.6;
+        mass = 0.9;
     };
     class ACME_Syringe_5_Rocuronium: ACME_Syringe_10_Epinephrine {
         author = "mavis";
@@ -1102,7 +1121,7 @@ class CfgMagazines {
         displayName = "Syringe (5ml) [Rocuronium]";
         descriptionShort = "Prepared syringe of Rocuronium (paralytic).";
         count = 500;
-        mass = 1.7;
+        mass = 0.7;
     };
     class ACME_Syringe_3_Rocuronium: ACME_Syringe_10_Epinephrine {
         author = "mavis";
@@ -1111,7 +1130,7 @@ class CfgMagazines {
         displayName = "Syringe (3ml) [Rocuronium]";
         descriptionShort = "Prepared syringe of Rocuronium (paralytic).";
         count = 300;
-        mass = 1.2;
+        mass = 0.6;
     };
     class ACME_Syringe_1_Rocuronium: ACME_Syringe_10_Epinephrine {
         author = "mavis";
@@ -1120,7 +1139,7 @@ class CfgMagazines {
         displayName = "Syringe (1ml) [Rocuronium]";
         descriptionShort = "Prepared syringe of Rocuronium (paralytic).";
         count = 100;
-        mass = 1;
+        mass = 0.5;
     };
 
     // sugammadex syringes. the narc box and draw system instantiate ACME_Syringe_<size>_<drug> directly, so every
@@ -1134,7 +1153,7 @@ class CfgMagazines {
         displayName = "Syringe (10ml) [Sugammadex]";
         descriptionShort = "Prepared syringe of Sugammadex (rocuronium reversal).";
         count = 1000;
-        mass = 2.6;
+        mass = 0.9;
     };
     class ACME_Syringe_5_Sugammadex: ACME_Syringe_10_Epinephrine {
         author = "mavis";
@@ -1143,7 +1162,7 @@ class CfgMagazines {
         displayName = "Syringe (5ml) [Sugammadex]";
         descriptionShort = "Prepared syringe of Sugammadex (rocuronium reversal).";
         count = 500;
-        mass = 1.7;
+        mass = 0.7;
     };
     class ACME_Syringe_3_Sugammadex: ACME_Syringe_10_Epinephrine {
         author = "mavis";
@@ -1152,7 +1171,7 @@ class CfgMagazines {
         displayName = "Syringe (3ml) [Sugammadex]";
         descriptionShort = "Prepared syringe of Sugammadex (rocuronium reversal).";
         count = 300;
-        mass = 1.2;
+        mass = 0.6;
     };
     class ACME_Syringe_1_Sugammadex: ACME_Syringe_10_Epinephrine {
         author = "mavis";
@@ -1161,7 +1180,7 @@ class CfgMagazines {
         displayName = "Syringe (1ml) [Sugammadex]";
         descriptionShort = "Prepared syringe of Sugammadex (rocuronium reversal).";
         count = 100;
-        mass = 1;
+        mass = 0.5;
     };
 
     class ACME_Syringe_10_CalciumGluconate: ACME_Syringe_10_Epinephrine {
@@ -1171,7 +1190,7 @@ class CfgMagazines {
         displayName = "Syringe (10ml) [CalciumGluconate]";
         descriptionShort = "Prepared syringe of CalciumGluconate.";
         count = 1000;
-        mass = 2.6;
+        mass = 0.9;
     };
     class ACME_Syringe_5_CalciumGluconate: ACME_Syringe_10_Epinephrine {
         author = "mavis";
@@ -1180,7 +1199,7 @@ class CfgMagazines {
         displayName = "Syringe (5ml) [CalciumGluconate]";
         descriptionShort = "Prepared syringe of CalciumGluconate.";
         count = 500;
-        mass = 1.7;
+        mass = 0.7;
     };
     class ACME_Syringe_3_CalciumGluconate: ACME_Syringe_10_Epinephrine {
         author = "mavis";
@@ -1189,7 +1208,7 @@ class CfgMagazines {
         displayName = "Syringe (3ml) [CalciumGluconate]";
         descriptionShort = "Prepared syringe of CalciumGluconate.";
         count = 300;
-        mass = 1.2;
+        mass = 0.6;
     };
     class ACME_Syringe_1_CalciumGluconate: ACME_Syringe_10_Epinephrine {
         author = "mavis";
@@ -1198,7 +1217,7 @@ class CfgMagazines {
         displayName = "Syringe (1ml) [CalciumGluconate]";
         descriptionShort = "Prepared syringe of CalciumGluconate.";
         count = 100;
-        mass = 1;
+        mass = 0.5;
     };
 
     // propofol syringes. it is a sedative-hypnotic at 500 mg in 50 ml, or 10 mg/ml. it draws and pushes, and the
@@ -1210,7 +1229,7 @@ class CfgMagazines {
         displayName = "Syringe (10ml) [Propofol]";
         descriptionShort = "Prepared syringe of Propofol.";
         count = 1000;
-        mass = 2.6;
+        mass = 0.9;
     };
     class ACME_Syringe_5_Propofol: ACME_Syringe_10_Epinephrine {
         author = "mavis";
@@ -1219,7 +1238,7 @@ class CfgMagazines {
         displayName = "Syringe (5ml) [Propofol]";
         descriptionShort = "Prepared syringe of Propofol.";
         count = 500;
-        mass = 1.7;
+        mass = 0.7;
     };
     class ACME_Syringe_3_Propofol: ACME_Syringe_10_Epinephrine {
         author = "mavis";
@@ -1228,7 +1247,7 @@ class CfgMagazines {
         displayName = "Syringe (3ml) [Propofol]";
         descriptionShort = "Prepared syringe of Propofol.";
         count = 300;
-        mass = 1.2;
+        mass = 0.6;
     };
     class ACME_Syringe_1_Propofol: ACME_Syringe_10_Epinephrine {
         author = "mavis";
@@ -1237,7 +1256,7 @@ class CfgMagazines {
         displayName = "Syringe (1ml) [Propofol]";
         descriptionShort = "Prepared syringe of Propofol.";
         count = 100;
-        mass = 1;
+        mass = 0.5;
     };
 
     class ACME_Syringe_10_Ceftriaxone: ACME_Syringe_10_Epinephrine {
@@ -1247,7 +1266,7 @@ class CfgMagazines {
         displayName = "Syringe (10ml) [Ceftriaxone]";
         descriptionShort = "Prepared syringe of Ceftriaxone.";
         count = 1000;
-        mass = 2.6;
+        mass = 0.9;
     };
     class ACME_Syringe_5_Ceftriaxone: ACME_Syringe_10_Epinephrine {
         author = "mavis";
@@ -1256,7 +1275,7 @@ class CfgMagazines {
         displayName = "Syringe (5ml) [Ceftriaxone]";
         descriptionShort = "Prepared syringe of Ceftriaxone.";
         count = 500;
-        mass = 1.7;
+        mass = 0.7;
     };
     class ACME_Syringe_3_Ceftriaxone: ACME_Syringe_10_Epinephrine {
         author = "mavis";
@@ -1265,7 +1284,7 @@ class CfgMagazines {
         displayName = "Syringe (3ml) [Ceftriaxone]";
         descriptionShort = "Prepared syringe of Ceftriaxone.";
         count = 300;
-        mass = 1.2;
+        mass = 0.6;
     };
     class ACME_Syringe_1_Ceftriaxone: ACME_Syringe_10_Epinephrine {
         author = "mavis";
@@ -1274,7 +1293,7 @@ class CfgMagazines {
         displayName = "Syringe (1ml) [Ceftriaxone]";
         descriptionShort = "Prepared syringe of Ceftriaxone.";
         count = 100;
-        mass = 1;
+        mass = 0.5;
     };
 
 };
@@ -1503,7 +1522,7 @@ class CfgWeapons {
         ACE_isMedicalItem = 1;
         ACM_isVial = 1;
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 0.3;
+            mass = 0.2;
         };
     };
 
@@ -1520,7 +1539,7 @@ class CfgWeapons {
         ACE_isMedicalItem = 1;
         ACM_isVial = 1;
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 0.11;
+            mass = 0.2;
         };
     };
 
@@ -1538,7 +1557,7 @@ class CfgWeapons {
         ACE_isMedicalItem = 1;
         ACM_isVial = 1;
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 0.11;
+            mass = 0.2;
         };
     };
 
@@ -1558,7 +1577,7 @@ class CfgWeapons {
         ACE_isMedicalItem = 1;
         ACM_isVial = 1;
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 0.5;
+            mass = 0.2;
         };
     };
 
@@ -1577,7 +1596,7 @@ class CfgWeapons {
         ACE_isMedicalItem = 1;
         ACM_isVial = 1;
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 0.3;
+            mass = 0.2;
         };
     };
 
@@ -1595,7 +1614,7 @@ class CfgWeapons {
         ACE_isMedicalItem = 1;
         ACM_isVial = 1;
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 0.5;
+            mass = 0.2;
         };
     };
 
@@ -1612,7 +1631,7 @@ class CfgWeapons {
         ACE_isMedicalItem = 1;
         ACM_isVial = 1;
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 1.65;
+            mass = 0.6;
         };
     };
 
@@ -1630,7 +1649,7 @@ class CfgWeapons {
         ACE_isMedicalItem = 1;
         ACM_isVial = 1;
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 1.65;
+            mass = 0.6;
         };
     };
 
@@ -1646,10 +1665,10 @@ class CfgWeapons {
         ACE_isMedicalItem = 1;
         ACM_isVial = 1;
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 0.3;
+            mass = 0.2;
         };
     };
-class ACME_Vial_Fentanyl: ACE_ItemCore {
+class ACME_Vial_Fentanyl: ACME_Vial_Epinephrine {
         dlc = "ACM_Extended";
         scope = 2;
         author = "mavis";
@@ -1659,7 +1678,7 @@ class ACME_Vial_Fentanyl: ACE_ItemCore {
         ACE_isMedicalItem = 1;
         ACM_isVial = 1;
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 0.5;
+            mass = 0.2;
         };
     };
 
@@ -1773,7 +1792,7 @@ class ACME_Vial_Fentanyl: ACE_ItemCore {
         picture = "\acm_extended\ui\items\quantum_bloodwarmer_ca.paa";
         ACE_isMedicalItem = 1;
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 13.75;
+            mass = 5;
         };
     };
 
@@ -1834,7 +1853,7 @@ class ACME_Vial_Fentanyl: ACE_ItemCore {
         ACE_isMedicalItem = 1;
         ACME_premixedBag = 1;
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 6.2;
+            mass = 2.5;
         };
     };
 
@@ -1884,7 +1903,7 @@ class ACME_Vial_Fentanyl: ACE_ItemCore {
         picture = "\acm_extended\ui\items\iv_18g_ca.paa";
         ACE_isMedicalItem = 1;
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 0.1;  // a light needle, in line with the other iv catheters. it was 1, which read as far heavier.
+            mass = 0.2;  // a light needle, in line with the other iv catheters. it was 1, which read as far heavier.
         };
     };
 
@@ -1919,7 +1938,7 @@ class ACME_Vial_Fentanyl: ACE_ItemCore {
         picture = "\acm_extended\ui\items\iv_20g_ca.paa";
         ACE_isMedicalItem = 1;
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 0.1;
+            mass = 0.2;
         };
     };
 
@@ -1948,7 +1967,7 @@ class ACME_Vial_Fentanyl: ACE_ItemCore {
         picture = "\acm_extended\ui\items\suretemp690_thermometer_ca.paa";
         ACE_isMedicalItem = 1;
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 7.9;
+            mass = 1;
         };
     };
 
@@ -1975,7 +1994,7 @@ class ACME_Vial_Fentanyl: ACE_ItemCore {
         nameSound = "";
         ACE_isMedicalItem = 1;
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 35;
+            mass = 15;
         };
     };
     // EMMA mainstream capnograph. it attaches inline on a BVM, and the HUD reads out while a medic ventilates.
@@ -2040,7 +2059,7 @@ class ACME_Vial_Fentanyl: ACE_ItemCore {
         picture = "\acm_extended\ui\items\aajt-s_ca.paa";
         ACE_isMedicalItem = 1;
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 16;  // the volume of the device on the ACE scale. see the note above.
+            mass = 8;  // the volume of the device on the ACE scale. see the note above.
         };
     };
 
@@ -2123,7 +2142,7 @@ class ACME_Vial_Fentanyl: ACE_ItemCore {
         ACME_coolerCapacityMl = 1000;
         ACME_coolerColdChainTime = 5400;  // 1.5 h.
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 42;
+            mass = 30;
         };
     };
 
@@ -2140,7 +2159,7 @@ class ACME_Vial_Fentanyl: ACE_ItemCore {
         ACME_coolerCapacityMl = 2000;
         ACME_coolerColdChainTime = 10800;  // 3 h.
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 75;
+            mass = 50;
         };
     };
 
@@ -2976,6 +2995,10 @@ class CfgFunctions {
             class transfusionCardResolve {};
             class transfusionCardWindow {};
             class transfusionCardSelect {};
+            class transfusionCardFlow {};
+            class transfusionCardMenu {};
+            class transfusionGlass {};
+            class transfusionMenuSlots {};
             class transfusionCardData {};
             class transfusionGraduations {};
             class transfusionMarkScale {};
@@ -5526,6 +5549,7 @@ class ACM_circulation_TransfusionMenu_Dialog {
             colorDisabled[] = {1,1,1,0.25};
             colorBackgroundDisabled[] = {0,0,0,0};
             idc = 86146;
+            style = 0;  // st_left: a row of the bag's dropdown, on the same left edge as the bag's name.
             text = "Pull Bag";
             x = "safeZoneX - 1";  // parked off-screen until the runtime drops it into the native remove slot.
             action = "call ACME_fnc_transfusionPullBag";
@@ -5548,7 +5572,9 @@ class ACM_circulation_TransfusionMenu_Dialog {
             colorFocused[] = {0,0,0,0};
             colorBorder[] = {0,0,0,0};
             idc = 86120;
-            style = 2;
+            // st_left: this one is a row of the bag's dropdown. the centered buttons that inherit from it restate
+            // st_center (prep infusion and drop set, and through them the whole right column and the rate row).
+            style = 0;
             x = "safeZoneX + (safeZoneW / 2) - (safeZoneW / 8)";
             y = "safeZoneY + (safeZoneH / 2) - (safeZoneH / 10)";
             w = "safeZoneW / 22";
@@ -5573,6 +5599,7 @@ class ACM_circulation_TransfusionMenu_Dialog {
         class ACME_PrepMedicationBagButton: ACME_InjectMedicationBagButton {
             text = "Prep Infusion";
             idc = 86121;
+            style = 2;  // st_center.
             x = "safeZoneX + safeZoneW / 2 + (safeZoneW min (safeZoneH * 1.7777778)) * 0.278";
             y = "safeZoneY + safeZoneH * 0.526";
             w = "(safeZoneW min (safeZoneH * 1.7777778)) * 0.097";
@@ -5596,6 +5623,7 @@ class ACM_circulation_TransfusionMenu_Dialog {
         class ACME_HangBagButton: ACME_GivePreparedBagButton {
             text = "Hang Bag";
             idc = 86134;
+            style = 0;  // st_left: a row of the bag's dropdown. pressure infuse and the infusion cuff inherit it.
             // left column, one slot below "Infuse". move is at -h/6, remove at -h/7.5, infuse at -h/10 and hang bag at
             // -h/15. it uses the same x, width, height and padding as the move, remove and infuse stack, so it reads as
             // one group.
@@ -5619,9 +5647,10 @@ class ACM_circulation_TransfusionMenu_Dialog {
             // its own idc. inheriting the 86134 of hang bag meant two controls answered to the same number, so whichever
             // the engine resolved second won and the other vanished. that is why hang bag disappeared.
             idc = 86148;
-            // centerd, with the same sizeex expression as the stack above it. it is stated rather than inherited, so a
-            // later change to hang bag cannot pull this button out of alignment with its own row.
-            style = 2;  // st_center.
+            // left-aligned like the other dropdown rows, with the same sizeex expression as the stack above it. it is
+            // stated rather than inherited, so a later change to hang bag cannot pull this button out of alignment
+            // with its own row.
+            style = 0;  // st_left.
             sizeEx = "(((((safeZoneW / safeZoneH) min 1.2) / 1.2) / 25) * 0.9) * (0.55 / (getResolution select 5))";
             // fn_updatetransfusioncontrols positions this at runtime one row below hang bag, exactly like every other
             // button in that column. the y here is the fallback only, for before that pass has run.
@@ -5699,7 +5728,7 @@ class ACM_circulation_TransfusionMenu_Dialog {
             colorBackground[] = {0,0,0,0};
             font = "RobotoCondensed";
             sizeEx = "safeZoneH / 58";
-            style = 2;
+            style = 0;
             shadow = 0;
         };
         class ACME_PreparedInfusionList: RscListBox {
@@ -5751,6 +5780,7 @@ class ACM_circulation_TransfusionMenu_Dialog {
         class ACME_DropSetButton: ACME_InjectMedicationBagButton {
             text = "Drop Set";
             idc = 86123;
+            style = 2;  // st_center.
             x = "safeZoneX + (safeZoneW / 2) - (safeZoneW / 4.35)";
             y = "safeZoneY + (safeZoneH / 2) + (safeZoneH / 5.45)";
             w = "safeZoneW / 13";
@@ -5774,6 +5804,7 @@ class ACM_circulation_TransfusionMenu_Dialog {
         class ACME_MoveInfusionButton: ACME_DropSetButton {
             text = "Move";
             idc = 86132;
+            style = 0;  // st_left: a row of the infusion's dropdown. remove inherits it.
             x = "safeZoneX + (safeZoneW / 2) - (safeZoneW / 4.05)";
             y = "safeZoneY + (safeZoneH / 2) + (safeZoneH / 5)";
             w = "safeZoneW / 8.5";
@@ -5791,6 +5822,7 @@ class ACM_circulation_TransfusionMenu_Dialog {
         class ACME_AdjustInfusionButton: ACME_DropSetButton {
             text = "Adjust Infusion";
             idc = 86131;
+            style = 0;  // st_left: a row of the infusion's dropdown.
             colorText[] = {0.94,0.94,0.95,1};
             colorDisabled[] = {0.76,0.76,0.76,0.35};
             x = "safeZoneX + (safeZoneW / 2) - (safeZoneW / 4.05)";
@@ -6107,7 +6139,7 @@ class ACME_IVModule_Dialog {
         // that do not apply, in fn_zeusIVDialogSite, so this line only has to say which is which.
         class Hint: RscText {
             idc = -1;
-            text = "Neck (EJ) takes a side. An arm or a leg takes a height. The rest grey out.";
+            text = "Neck (EJ) takes a side. An arm or a leg takes a height. The rest gray out.";
             x = 0.5 - 0.21;
             y = 0.5 + 0.075;
             w = 0.42;
@@ -6429,12 +6461,15 @@ class ACME_VentActionG {
     sizeEx = 0.03;
     text = "";
     action = "";
-    colorText[] = {0.92,0.92,0.92,1};
-    colorDisabled[] = {0.55,0.55,0.55,1};
-    colorBackground[] = {0.06,0.08,0.10,1};
+    // an invisible click target. the static controls under it draw the row and its highlight; anything opaque here
+    // (focus or hover colors) paints a second, stray highlight over the oxygen page.
+    colorText[] = {0,0,0,0};
+    colorDisabled[] = {0,0,0,0};
+    colorBackground[] = {0,0,0,0};
     colorBackgroundDisabled[] = {0,0,0,0};
-    colorBackgroundActive[] = {0.04,0.14,0.25,1};
-    colorFocused[] = {0.04,0.14,0.25,1};
+    colorBackgroundActive[] = {0,0,0,0};
+    colorFocused[] = {0,0,0,0};
+    colorFocused2[] = {0,0,0,0};
     colorShadow[] = {0,0,0,0};
     colorBorder[] = {0,0,0,0};
     borderSize = 0;
@@ -8942,34 +8977,33 @@ class ACM_MedicalMenu_ActionButton_ACM_Midazolam_Autoinjector;
 
 // ACM'S OWN TWO CATHETER ROW ICONS, REPOINTED AT THE MATCHING SET.
 //
-// TWO RULES, AND THREE REJECTED BUILDS BETWEEN THEM.
+// TWO RULES.
 //
 // 1. A NAME MAY APPEAR ONCE PER SCOPE. either you forward-declare it, so something can inherit from it, or you
 //    reopen it to modify it. doing both is two mentions of one member and the engine rejects the whole config
 //    file with "Member already defined". the forward declarations for these two were removed from the block
 //    above for exactly this reason.
-// 2. NO PARENT ON A REOPEN. a class that already exists, here in ACM, is modified by reopening it with a body
-//    and no parent. writing "class X: P { ... }" declares a NEW class of that name, which collides with the one
-//    that is already there.
+// 2. A REOPEN RESTATES THE ORIGINAL PARENT. modifying a class that another addon owns with "class X { ... }"
+//    and no parent does not merge quietly: the engine logs "Updating base class P->''" and X loses its base, so
+//    everything X inherited falls back to defaults. the correct modify is "class X: P { ... }" with the SAME
+//    parent the owning addon uses, P declared earlier in the scope, and the owning addon in requiredAddons.
 //
-// r-50 shipped with the parent restated. r-51 moved the block, which changed nothing because placement was
-// never the fault. r-52 removed the parent and still had the declaration above it. this is the third fix and it
-// is verified by a check that flags any name mentioned twice in a scope, which reports the whole file clean.
+// CORRECTION (player RPT report against the Workshop build of 2026-11-30). an earlier note here said the
+// opposite of rule 2: that a restated parent declares a new, colliding class and that a parentless reopen is
+// the proven form. that was wrong. r-50 was rejected because the name was ALSO forward-declared above (rule 1),
+// not because of the parent. r-52 dropped the parent as well as the declaration, and every parentless reopen in
+// this file, about thirty of them, was cutting its class off from ACM/ACE exactly as rule 2 describes. they now
+// all restate the parent the owning addon uses.
 //
-// the proven form is elsewhere in this file already: InsertIV_16_Upper at line 6769 and ApplyChestSeal at 6881
-// are ACM classes modified with exactly this shape, no parent and no declaration, and they have shipped for
-// many builds. restating a parent is correct only for a class this addon is CREATING, which is what every other
-// button class in this section is.
-//
-// ACM generates these two from a macro whose entire body is textureNoShortcut, at gui/ActionButtons.hpp:36
-// and :37, so a modify carrying textureNoShortcut alone replaces the only property either one has.
+// ACM generates these two from a macro at gui/ActionButtons.hpp:36 and :37 as
+// ACM_MedicalMenu_ActionButton_ACME_IV_1xG: ACM_MedicalMenu_ActionButton_None, so that is the parent restated.
 //
 // NOTE THE CASE. the button class is ACME_IV_16G with a capital G and the inventory item is ACME_IV_16g with a
 // small one. overrides/fn_updateActions.sqf:221 to 225 carries the map between the two spellings.
-class ACM_MedicalMenu_ActionButton_ACME_IV_16G {
+class ACM_MedicalMenu_ActionButton_ACME_IV_16G: ACM_MedicalMenu_ActionButton_None {
     textureNoShortcut = "\acm_extended\ui\items\iv_16g_ca.paa";
 };
-class ACM_MedicalMenu_ActionButton_ACME_IV_14G {
+class ACM_MedicalMenu_ActionButton_ACME_IV_14G: ACM_MedicalMenu_ActionButton_None {
     textureNoShortcut = "\acm_extended\ui\items\iv_14g_ca.paa";
 };
 
@@ -9054,7 +9088,14 @@ ACME_LBTN(ACME_Ventilator);
 #undef ACME_LBTN
 
 class ace_medical_treatment_actions {
-    class OpenTransfusionMenu {
+    // CheckPulse and BasicBandage are forward declared here because they are parents below and are never
+    // reopened in this scope. a name may be mentioned once per scope, so a parent that is itself modified below
+    // is not also declared. a parent must be declared ABOVE its first use, which is why this sits ahead of
+    // OpenTransfusionMenu.
+    class CheckPulse;
+    class BasicBandage;
+
+    class OpenTransfusionMenu: CheckPulse {
         icon = "\z\ace\addons\medical_treatment\ui\salineIV_ca.paa";
         ACM_menuIcon = "ACE_salineIV_500";
     };
@@ -9064,10 +9105,7 @@ class ace_medical_treatment_actions {
     // disable unrelated treatment actions for another provider. The provider actually performing a
     // continuous action remains occupied locally, while BVM canUseBVM, CPR canCPR and procedure-specific
     // in-progress state preserve one-provider-per-role / one-procedure-at-a-time behavior.
-    // only CheckPulse is forward declared, because it is the only one of these we do not go on to define.
-    // declaring a class and then defining it in the same scope gives "Member already defined". the definition
-    // below is the reference, and other classes inherit from it perfectly well with no separate declaration.
-    class CheckPulse;
+    // CheckPulse is forward declared once, at the top of this class, ahead of its first use.
 
     // NA8: preserve ACM's action and replace only its completed assessment callback.
     // ACM core/ACE_Medical_Treatment_Actions.hpp:217-228 defines its parent and conditions.
@@ -9094,7 +9132,7 @@ class ace_medical_treatment_actions {
     // they are set on the actions themselves rather than on the shared parent, because CheckPulse is the base for
     // a lot more than these. quietly giving every descendant an animation is how you end up with a medic doing a
     // gear check while they cannulate.
-    class CheckAirway {
+    class CheckAirway: CheckPulse {
         // B218: initial 1.75 s inspection, then the complete medic4 RTM at its natural speed.
         // Provider preparation is inside this duration; inherited descendants do not acquire this sequence.
         treatmentTime = "['CheckAirway', _medic] call ACME_fnc_assessmentTime";
@@ -9171,7 +9209,7 @@ class ace_medical_treatment_actions {
         ACM_rollToBack = 1;
         ACM_ignoreAnimCoef = 1;
     };
-    class CheckBreathing {
+    class CheckBreathing: CheckPulse {
         treatmentTime = "['CheckBreathing', _medic] call ACME_fnc_assessmentTime";
         animationMedic = "";
         animationMedicProne = "";
@@ -9183,7 +9221,7 @@ class ace_medical_treatment_actions {
         callbackFailure = "[_this] call ACME_fnc_assessmentFinish";
         condition = "true";
     };
-    class UseStethoscope {
+    class UseStethoscope: CheckBreathing {
         // Auscultation owns a clean supine chest-access pose. Do not inherit CheckBreathing's generic roll-to-back:
         // elevated casualties use the authored head-lowering sequence first, then the stethoscope controller holds
         // the normal face-up rest directly for the lifetime of the scope.
@@ -9204,7 +9242,12 @@ class ace_medical_treatment_actions {
     // medic would reach out and touch someone while cutting a hole in their chest.
     // feel pulse therefore still has none. fixing that properly means either blanking the animation on about
     // thirty descendants or giving feel pulse its own class, and that is a decision rather than a detail.
-    class CheckCapillaryRefill {
+    // capillary refill. ACM's action for it is CheckBloodPressure (core/ACE_Medical_Treatment_Actions.hpp:74, display
+    // name STR_ACM_Circulation_CheckCapillaryRefill); there is no class called CheckCapillaryRefill. this block was
+    // once written as a parentless "CheckCapillaryRefill", which created an orphan no menu ever showed, so the pulse
+    // pose and the serial-bound result never ran. it now modifies the real class with ACM's own parent restated.
+    // MeasureBloodPressure and its stethoscope child inherit from it, so they restate the callbacks below.
+    class CheckBloodPressure: CheckPulse {
         ACME_suppressNativeTreatmentAnim = 1;
         animationMedic = "";
         animationMedicProne = "";
@@ -9309,36 +9352,41 @@ class ace_medical_treatment_actions {
     // stopped working, because the success callback never fired and there were no [ACME-BPCUFF] logs. restating
     // the same parent keeps ACM's condition, displayname, items and allowedselections and the inherited fields,
     // and changes callbacksuccess only. the 4th argument is the stethoscope flag, matching ACM's two callbacks.
-    class CheckBloodPressure;
-    class MeasureBloodPressure: CheckBloodPressure { callbackSuccess = "[_medic, _patient, _bodyPart, false] call ACME_fnc_measureBPWrap"; };
+    // CheckBloodPressure is modified above, ahead of this, so it is not declared again here (one mention per scope).
+    // the capillary pose callbacks and the animation suppression it now carries are restated empty here, so a cuff
+    // reading never starts or stops a capillary-refill pose.
+    class MeasureBloodPressure: CheckBloodPressure {
+        ACME_suppressNativeTreatmentAnim = 0;
+        callbackStart = "";
+        callbackFailure = "";
+        callbackSuccess = "[_medic, _patient, _bodyPart, false] call ACME_fnc_measureBPWrap";
+    };
     class MeasureBloodPressureStethoscope: MeasureBloodPressure { callbackSuccess = "[_medic, _patient, _bodyPart, true] call ACME_fnc_measureBPWrap"; };
 
     // an io with no local anesthesia gives a pain-driven loss of consciousness and persistent severe pain.
     // we keep ACM's exact setiv call and append our pain response, so the original behavior is unchanged and the
     // pain fires on a dry insertion only. the response itself does nothing when lidocaine or ketamine is on board.
     // the markers are ACM_IO_EZ_M at 3 and ACM_IO_FAST1_M at 4, with insert true and iv false.
-    // to modify an existing ACM action in place, the parent chain of the class must be forward-declared so config
-    // inheritance can find the existing class. CheckBreathing is declared above for the same reason, so the modify
-    // of ApplyChestSeal resolves with no restated parent. InsertIO_FAST1 derives from InsertIV_16_Upper, and
-    // InsertIO_EZ from InsertIO_FAST1. declare the chain, then reopen each io class with no parent and
-    // callbacksuccess only. every other ACM property, the displayname, condition, items and allowedselections, is
-    // preserved.
-    // ACM's nine native "Insert <gauge> IV (<site>)" placement actions are hidden, at condition "false", so the
-    // only way to start a peripheral iv is our "Establish IV" mini-game. each is reopened in place with no
-    // restated parent, so ACM's displayname and items are preserved and we force the condition false only. the io
+    // to modify an existing ACM action in place, restate the same parent ACM uses, with that parent already in
+    // scope. InsertIO_FAST1 derives from InsertIV_16_Upper, and InsertIO_EZ from InsertIO_FAST1, and both are
+    // reopened with those parents and callbacksuccess only. every other ACM property, the displayname, condition,
+    // items and allowedselections, is preserved.
+    // ACM's native "Insert <gauge> IV (<site>)" placement actions are hidden, at condition "false", so the
+    // only way to start a peripheral iv is our "Establish IV" mini-game. each is reopened in place with ACM's own
+    // parent restated (see core/ACE_Medical_Treatment_Actions.hpp), so ACM's displayname and items are preserved
+    // and we force the condition false only. the io
     // actions, InsertIO_FAST1 and ez, keep their own ACM condition, so hiding their iv parent here does not hide
     // them. if a name below does not match an ACM class it is an inert, never-shown orphan and is harmless.
     // InsertIV_16_Upper is also the parent ACM uses for the io chain, so it is hidden here and still serves that
     // role.
-    class InsertIV_16_Upper { condition = "false"; };
-    class InsertIV_16_Middle { condition = "false"; };
-    class InsertIV_16_Lower { condition = "false"; };
-    class InsertIV_14_Upper { condition = "false"; };
-    class InsertIV_14_Middle { condition = "false"; };
-    class InsertIV_14_Lower { condition = "false"; };
-    class InsertIV_18_Upper { condition = "false"; };
-    class InsertIV_18_Middle { condition = "false"; };
-    class InsertIV_18_Lower { condition = "false"; };
+    class InsertIV_16_Upper: CheckPulse { condition = "false"; };
+    class InsertIV_16_Middle: InsertIV_16_Upper { condition = "false"; };
+    class InsertIV_16_Lower: InsertIV_16_Upper { condition = "false"; };
+    class InsertIV_14_Upper: InsertIV_16_Upper { condition = "false"; };
+    class InsertIV_14_Middle: InsertIV_14_Upper { condition = "false"; };
+    class InsertIV_14_Lower: InsertIV_14_Upper { condition = "false"; };
+    // (three InsertIV_18_* lines stood here. ACM has no 18g placement action, so each created a new, empty,
+    // parentless action class rather than hiding anything. removed in the content pass of 2026-12-05.)
     // ACM's six IV removal buttons, hidden at v0.9.999r-42.
     // an IV comes out in the IV screen now: take hold of the hub and pull it. the buttons did the same job from
     // a menu, and having both meant the same act had two entry points that behaved differently.
@@ -9346,19 +9394,19 @@ class ace_medical_treatment_actions {
     // restate their own condition, so hiding the parent does not reach them. an IO has no hub in the IV screen
     // and its button is the only way to take it out.
     // to restore any row, delete its line here and ACM's own condition comes back.
-    class RemoveIV_16_Upper { condition = "false"; };
-    class RemoveIV_16_Middle { condition = "false"; };
-    class RemoveIV_16_Lower { condition = "false"; };
-    class RemoveIV_14_Upper { condition = "false"; };
-    class RemoveIV_14_Middle { condition = "false"; };
-    class RemoveIV_14_Lower { condition = "false"; };
+    class RemoveIV_16_Upper: InsertIV_16_Upper { condition = "false"; };
+    class RemoveIV_16_Middle: RemoveIV_16_Upper { condition = "false"; };
+    class RemoveIV_16_Lower: RemoveIV_16_Upper { condition = "false"; };
+    class RemoveIV_14_Upper: RemoveIV_16_Upper { condition = "false"; };
+    class RemoveIV_14_Middle: RemoveIV_14_Upper { condition = "false"; };
+    class RemoveIV_14_Lower: RemoveIV_14_Upper { condition = "false"; };
 
     // IO removal is kept independent from the native peripheral-IV removal hierarchy.  The IV rows above are
     // intentionally hidden because peripheral catheters come out through the IV minigame.  IOs have no draggable
     // hub, so they need their own medical-menu removal actions.  Using ACME-owned classes here prevents a later
     // change to RemoveIV_16_Upper from suppressing IO removal through config inheritance/load-order merging.
-    class RemoveIO_FAST1 { condition = "false"; };
-    class RemoveIO_EZ { condition = "false"; };
+    class RemoveIO_FAST1: RemoveIV_16_Upper { condition = "false"; };
+    class RemoveIO_EZ: RemoveIO_FAST1 { condition = "false"; };
     class ACME_RemoveIO_FAST1 {
         displayName = "$STR_ACM_Circulation_RemoveIO_FAST1";
         displayNameProgress = "$STR_ACM_Circulation_RemoveIO_FAST1_Progress";
@@ -9460,7 +9508,7 @@ class ace_medical_treatment_actions {
     };
 
     // Keep the existing assessment action; B31 gives its medic one pose owner.
-    class InspectChest {
+    class InspectChest: CheckBreathing {
         condition = "false";
     };
     class ACME_InspectChest: CheckBreathing {
@@ -9518,7 +9566,7 @@ class ace_medical_treatment_actions {
     // placement to ACM's native thoracostomy_start. ACM's InsertChestTube, DrainFluid_ACCUVAC and CloseIncision all
     // restate their own conditions, so they are not hidden and the downstream chest-tube chain still works once
     // our action seeds thoracostomy_state. native performncd stays hidden, because the NAR SPEAR replaces it.
-    class ApplyChestSeal {
+    class ApplyChestSeal: CheckBreathing {
         condition = "false";
     };
     class PerformThoracostomy: ApplyChestSeal {
@@ -9646,11 +9694,11 @@ class ace_medical_treatment_actions {
             medicRequired = "ACM_breathing_allowThoracostomy";
     };
     // hide ACM's examine-category versions. each is restated false so the inheritance trap cannot leak through.
-    class InsertChestTube { condition = "false"; };
-    class ResealChestTube { condition = "false"; };
-    class DrainFluid_ACCUVAC { condition = "false"; };
-    class DrainFluid_SuctionBag { condition = "false"; };
-    class CloseIncision { condition = "false"; };
+    class InsertChestTube: PerformThoracostomy { condition = "false"; };
+    class ResealChestTube: InsertChestTube { condition = "false"; };
+    class DrainFluid_ACCUVAC: PerformThoracostomy { condition = "false"; };
+    class DrainFluid_SuctionBag: DrainFluid_ACCUVAC { condition = "false"; };
+    class CloseIncision: PerformThoracostomy { condition = "false"; };
 
     // the working chest-seal action, built fresh from CheckPulse. it uses the exact proven pattern of
     // ACME_DirectPressure and ACME_AssessPupils, with every property explicit, so it is immune to the in-place
@@ -10345,7 +10393,7 @@ class ace_medical_treatment_actions {
     // a pak, the personal aid kit, normally requires a fully stable patient. an XStat is a temporising measure
     // that requires surgical removal, so a pak, which represents definitive care at a ccp, can be used on an XStat
     // casualty even when they are not otherwise stable. the heal clears the XStat, through ace_medical_FullHeal.
-    class PersonalAidKit {
+    class PersonalAidKit: BasicBandage {
         condition = "((_patient call ace_medical_status_fnc_isInStableCondition) || {_patient getVariable ['ACME_XStat_needsSurgery', false]}) && {!(_patient getVariable ['ACME_requiresEvac', false]) || {(_patient getVariable ['ACME_evacuated', false]) || {!isNull objectParent _patient}}}";
     };
 
@@ -11513,7 +11561,7 @@ class ACM_Medication {
             timeInSystem = 360;
             timeTillMaxEffect = 30;
             maxEffectTime = 240;
-            hrIncrease[] = {0, 0};  // no chronotropy. norepi is a pure vasoconstrictor, and clinically it gives a reflex bradycardia. bp is delivered through real peripheral resistance, from fn_circhandle into the updatePeripheralResistance override.
+            hrIncrease[] = {0, 0};  // native chronotropy stays zero. fn_circhandle owns norepi's small beta-1 rate effect and the baroreflex slowing when MAP overshoots. bp is delivered through real peripheral resistance, from fn_circhandle into the updatePeripheralResistance override.
             maxDose = 1;
             maxDoseDeviation = 0.5;
             unstableDose = 1;

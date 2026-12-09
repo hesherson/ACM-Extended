@@ -20,7 +20,7 @@ class CfgWeapons {
         displayName = CSTRING(PulseOximeter);
         descriptionShort = CSTRING(PulseOximeter_Desc);
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 1.6;
+            mass = 1;
         };
     };
 
@@ -29,7 +29,7 @@ class CfgWeapons {
         displayName = CSTRING(Stethoscope);
         descriptionShort = CSTRING(Stethoscope_Desc);
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 3.125;
+            mass = 2;
         };
     };
 
@@ -47,7 +47,7 @@ class CfgWeapons {
         displayName = CSTRING(ChestTubeKit);
         descriptionShort = CSTRING(ChestTubeKit_Desc);
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 6.125;
+            mass = 4;
         };
     };
 
@@ -65,7 +65,7 @@ class CfgWeapons {
         displayName = CSTRING(PocketBVM);
         descriptionShort = CSTRING(PocketBVM_Desc);
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 9;
+            mass = 2.5;
         };
     };
 
@@ -78,7 +78,7 @@ class CfgWeapons {
         displayName = CSTRING(PocketBVM_Stored);
         descriptionShort = CSTRING(PocketBVM_Stored_Desc);
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 9;
+            mass = 2.5;
         };
     };
 
@@ -114,7 +114,7 @@ class CfgWeapons {
         displayName = CSTRING(OxygenTank_425_Empty);
         descriptionShort = CSTRING(OxygenTank_425_Desc);
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 85;
+            mass = 20;
         };
     };
 
@@ -125,7 +125,7 @@ class CfgWeapons {
         displayName = CSTRING(OxygenTank_255_Empty);
         descriptionShort = CSTRING(OxygenTank_255_Desc);
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 69;
+            mass = 15;
         };
     };
 };

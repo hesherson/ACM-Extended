@@ -109,6 +109,8 @@ if (isServer) then {
 };
 
 if (isServer) then {[] execVM "stageRescueHoist.sqf"};
+// The ward medics face their litters, and a 550 cord hangs over every bed.
+if (isServer) then {[] execVM "hospitalWard.sqf"};
 
 // Start each hospital bay and the patient-spawn mat with one removable Talon.
 if (isServer) then {

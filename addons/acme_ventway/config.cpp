@@ -45,7 +45,7 @@ class CfgWeapons {
         hiddenSelections[] = {"camo", "screen", "screen_fio2"};
         hiddenSelectionsTextures[] = {"\acme_ventway\data\ventway_body_co.paa", "\acme_ventway\data\ventway_screen_off_co.paa", "\acme_ventway\data\ventway_screen_off_co.paa"};
         class ItemInfo: InventoryItem_Base_F {
-            mass = 29;
+            mass = 20;
         };
     };
 };

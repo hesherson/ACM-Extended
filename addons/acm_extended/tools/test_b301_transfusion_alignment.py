@@ -51,14 +51,50 @@ def test_y_and_piggyback_rails_keep_the_same_live_endpoints_during_popovers(menu
     execute(topology_setup()+r'''
         [missionNamespace] call ACME_fnc_updateTransfusionCards;
         [missionNamespace] call ACME_fnc_paintTransfusionYBracket;
-        private _before=str (missionNamespace getVariable "ACME_txCardEndpoints");
+        private _before=missionNamespace getVariable "ACME_txCardEndpoints";
         private _railBefore=+(_controlValues get "86220:position");
-    '''+f'missionNamespace setVariable ["ACME_txActionMenu","{menu}"];'+r'''
+        private _yBefore=+(_controlValues get "86184:position");
+    '''+f'private _menu="{menu}";missionNamespace setVariable ["ACME_txActionMenu",_menu];'+r'''
         [missionNamespace] call ACME_fnc_updateTransfusionCards;
         [missionNamespace] call ACME_fnc_paintTransfusionYBracket;
-        [_before==str (missionNamespace getVariable "ACME_txCardEndpoints"),"popover discarded a physical UID endpoint"] call _check;
+        private _after=missionNamespace getVariable "ACME_txCardEndpoints";
+        // The bag menu belongs to bag "a" (row 0) and pushes bag "b" down by its two 64 px pitches.
+        // Every other endpoint stays exactly where it was.
+        private _push=128/1080;
+        [count _after==count _before,"popover discarded a physical UID endpoint"] call _check;
+        {
+            private _was=_before get _x;private _now=if (_x in _after) then {_after get _x} else {[]};
+            private _moved=if (_menu=="bag" && {_x=="b"}) then {_push} else {0};
+            [count _now==2 && {(_now select 0)==(_was select 0)} && {abs ((_now select 1)-(_was select 1)-_moved)<.00001},"popover discarded or misplaced a physical UID endpoint"] call _check;
+        } forEach ["a","b","c"];
         {[_controlValues get format["%1:show",_x],"opening actions hid a live connector"] call _check;} forEach [86184,86185,86186,86220,86221,86222,86223,86224,86225,86226,86227];
-        [(_controlValues get "86220:position") isEqualTo _railBefore,"rail jumped when card face hid"] call _check;
+        [(_controlValues get "86220:position") isEqualTo _railBefore,"piggyback rail jumped although neither of its bags moved"] call _check;
+        private _yAfter=_controlValues get "86184:position";
+        [(_yAfter select 1)==(_yBefore select 1) && {abs ((_yAfter select 3)-(_yBefore select 3)-([0,_push] select (_menu=="bag")))<.00001},"Y rail did not stretch to the pushed bag"] call _check;
+        [abs (((_controlValues get "86186:position") select 1)-((_after get "b") select 1))<.00001,"Y branch left its pushed bag"] call _check;
+    ''')
+
+
+def test_bag_pushed_out_of_view_by_an_open_menu_keeps_its_rail_without_a_branch():
+    execute(topology_setup()+r'''
+        _counts set [86004,4];
+        ACME_fnc_transfusionCardIdentity={params ["_l","_r"];if (_r<0) exitWith {[]};["active","leftarm",true,0,if (_l==86004) then {["a","b","d","e"] select _r} else {"c"}]};
+        private _bags=[];{private _bag=[];_bag set [9,_x];_bags pushBack _bag;} forEach ["a","b","d","e"];
+        missionNamespace setVariable ["ACM_circulation_TransfusionMenu_Selection_IVBags",_bags];
+        ACME_fnc_transfusionYRows={[[0,3],"leftarm#true#0"]};
+        [missionNamespace] call ACME_fnc_updateTransfusionCards;
+        [missionNamespace] call ACME_fnc_paintTransfusionYBracket;
+        [count ((missionNamespace getVariable "ACME_txCardEndpoints") get "e")==2 && {((_controlValues get "86186:position") select 2)>0},"closed menu clipped a bag that fits"] call _check;
+        missionNamespace setVariable ["ACME_txActionMenu","bag"];
+        [missionNamespace] call ACME_fnc_updateTransfusionCards;
+        [missionNamespace] call ACME_fnc_paintTransfusionYBracket;
+        // Three cards fit beside the open menu, so the fourth bag leaves through the bottom edge.
+        private _list=_positions get 86004;private _bottom=(_list select 1)+(_list select 3);
+        [((missionNamespace getVariable "ACME_txCardEndpoints") get "e") isEqualTo [_list select 0,_bottom,true],"pushed-out bag lost its place on the line"] call _check;
+        {[_controlValues get format["%1:show",_x],"open menu hid the Y connector of a pushed-out bag"] call _check;} forEach [86184,86185,86186];
+        private _rail=_controlValues get "86184:position";
+        [abs ((_rail select 1)+(_rail select 3)-_bottom)<.00001,"Y rail does not run to the edge the bag left through"] call _check;
+        [((_controlValues get "86185:position") select 2)>0 && {((_controlValues get "86186:position") select 2)==0},"pushed-out bag kept a branch to nothing"] call _check;
     ''')
 
 
@@ -75,17 +111,25 @@ def test_removed_carrier_drops_its_endpoint_instead_of_caching_an_old_line():
 @pytest.mark.parametrize('aspect',[4/3,16/9,21/9,32/9])
 def test_column_pairs_are_exact_mirrors_and_share_header_list_and_action_rows(aspect):
     rects=fixed_layout();canvas=min(aspect,1.7777778)
-    for a,b in [(86160,86161),(86004,86145),(86129,86127),(86128,86130)]:
+    for a,b in [(86160,86161),(86128,86130)]:
         left,right=rects[a],rects[b]
         assert left[1:]==pytest.approx(right[1:])
         assert (left[0]+right[0]+left[2])*canvas==pytest.approx(canvas)
-    for pair in [(86006,86170),(86214,86144),(86131,86172)]:
-        a,b=(rects[x] for x in pair)
-        assert a[1:]==b[1:] and b[0]-a[0]-a[2]==pytest.approx(.004)
-    assert rects[86006][1:]==rects[86214][1:]
-    assert rects[86131][1]==rects[86122][1] and rects[86131][3]==rects[86122][3]
+    # The lower lists mirror and share one top edge; each is exactly as tall as its own cards
+    # (two 96 px infusion cards, five 32 px prepared cards, 8 px gaps).
+    left,right=rects[86129],rects[86127]
+    assert (left[0]+right[0]+left[2])*canvas==pytest.approx(canvas) and left[1:3]==pytest.approx(right[1:3])
+    assert left[3]*1080==pytest.approx(2*96+8) and right[3]*1080==pytest.approx(5*32+4*8)
+    # The upper lists mirror horizontally. Fluid cards start on the tab row because their pause/play
+    # and menu buttons are on the cards; inventory cards start one row lower, under its tabs.
+    left,right=rects[86004],rects[86145]
+    assert (left[0]+right[0]+left[2])*canvas==pytest.approx(canvas) and left[2]==right[2]
+    assert left[1]==rects[86214][1] and right[1]==pytest.approx(rects[86214][1]+40/1080)
+    a,b=rects[86214],rects[86144]
+    assert a[1:]==b[1:] and b[0]-a[0]-a[2]==pytest.approx(8/1920)
+    assert rects[86005]==rects[86145]
     footer=rects[86171]
-    assert footer[0]==rects[86129][0] and footer[2]==rects[86129][2] and footer[1]>.801
+    assert footer[0]==rects[86129][0] and footer[2]==rects[86129][2] and footer[1]>rects[86129][1]+rects[86129][3]
     assert not {86003,86037}.intersection(rects)
 
 

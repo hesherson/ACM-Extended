@@ -167,7 +167,9 @@ if (_held in ["seal", "tube"]) exitWith {
         private _medS = uiNamespace getVariable ["ACME_Thora_Medic", objNull];
         if !([_medS, "thoracostomySeal", true] call ACME_fnc_procedureAllowed) exitWith {false};
         private _pendingSeal = uiNamespace getVariable ["ACME_Thora_SealPending", []];
+        // One reservation in flight per tract: a seal awaiting its decision on one side never blocks the other.
         if (count _pendingSeal >= 5 && {(_pendingSeal select 0) isEqualTo _patient}
+            && {(_pendingSeal select 1) == _side}
             && {(_pendingSeal select 2) == ([_patient] call ACME_fnc_clinicalEpoch)}) exitWith {false};
         private _receipt = [_medS, _patient, ["ACME_ChestSeal"]] call ACME_fnc_treatmentSupplyTake;
         if (_receipt isEqualTo []) exitWith {

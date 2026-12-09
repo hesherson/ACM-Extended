@@ -5,7 +5,7 @@
 params [["_patient",objNull,[objNull]], ["_resume",false,[false]]];
 if (isNull _patient || {!local _patient} || {!alive _patient}) exitWith {false};
 if (!(_patient getVariable ["ACE_isUnconscious",false])
-    || {!isNull objectParent _patient} || {!isNull attachedTo _patient}
+    || {!isNull objectParent _patient} || {(!isNull attachedTo _patient || {!isNull (_patient getVariable ["acme_sked_litter",objNull])})}
     || {(_patient getVariable ["ace_dragging_isDragged",false]) isEqualTo true}
     || {(_patient getVariable ["ace_dragging_isCarried",false]) isEqualTo true}
     || {!isNil "ace_common_fnc_isBeingDragged" && {

@@ -515,15 +515,15 @@ if (_screen == "o2") exitWith {
         uiNamespace setVariable ["ACME_vent_o2SupplyCtrl", _il];
     } forEach [""];
 
-    private _sourceButton = _dlg ctrlCreate ["ACME_VentActionG", -1];
-    _sourceButton ctrlSetPosition [_sx + _sw*0.06, _sy + _sh*0.365, _sw*0.87, _sh*0.15];
+    // The source row is drawn by a static text control, which carries the selection highlight, and clicked
+    // through a transparent button laid over it. A button cannot carry the highlight: its scripted background
+    // gives way to the engine's focus color, so the focused button kept a dim bar on ATTACH OXYGEN wherever the
+    // dial actually was. Every other ventilator screen highlights with static controls for the same reason.
+    private _sourceRect = [_sx + _sw*0.06, _sy + _sh*0.365, _sw*0.87, _sh*0.15];
+    private _sourceButton = _dlg ctrlCreate ["ACME_VentValG", -1];
+    _sourceButton ctrlSetPosition _sourceRect;
     _sourceButton ctrlSetFontHeight (_sh * 0.083);
     _sourceButton ctrlCommit 0; _sourceButton ctrlShow true;
-    _sourceButton ctrlAddEventHandler ["ButtonClick", {
-        uiNamespace setVariable ["ACME_vent_editingFio2", false];
-        uiNamespace setVariable ["ACME_vent_selIdx", 1];
-        [] call ACME_fnc_ventPanelActivateSel;
-    }];
     _dyn pushBack _sourceButton;
     uiNamespace setVariable ["ACME_vent_o2SourceCtrl", _sourceButton];
     private _sourceIcon = _dlg ctrlCreate ["ACME_VentPic", -1];
@@ -533,6 +533,15 @@ if (_screen == "o2") exitWith {
     _sourceIcon ctrlEnable false;
     _sourceIcon ctrlCommit 0; _sourceIcon ctrlShow true;
     _dyn pushBack _sourceIcon;
+    private _sourceHit = _dlg ctrlCreate ["ACME_VentActionG", -1];
+    _sourceHit ctrlSetPosition _sourceRect;
+    _sourceHit ctrlCommit 0; _sourceHit ctrlShow true;
+    _sourceHit ctrlAddEventHandler ["ButtonClick", {
+        uiNamespace setVariable ["ACME_vent_editingFio2", false];
+        uiNamespace setVariable ["ACME_vent_selIdx", 1];
+        [] call ACME_fnc_ventPanelActivateSel;
+    }];
+    _dyn pushBack _sourceHit;
 
     // the "OXYGEN:" label and the value in a highlight box, in the lower area.
     private _lblO = _dlg ctrlCreate ["RscText", -1];
@@ -545,17 +554,23 @@ if (_screen == "o2") exitWith {
     _lblO ctrlCommit 0; _lblO ctrlShow true;
     _dyn pushBack _lblO;
 
-    private _valBox = _dlg ctrlCreate ["ACME_VentActionG", -1];
-    _valBox ctrlSetPosition [_sx + _sw*0.44, _sy + _sh*0.615, _sw*0.28, _sh*0.13];
+    // the value block is static for the same reason as the source row, with its own transparent click target.
+    private _valRect = [_sx + _sw*0.44, _sy + _sh*0.615, _sw*0.28, _sh*0.13];
+    private _valBox = _dlg ctrlCreate ["ACME_VentValG", -1];
+    _valBox ctrlSetPosition _valRect;
     _valBox ctrlSetText format ["%1%2", _f, "%"];
     _valBox ctrlSetFontHeight (_sh * 0.095);
     _valBox ctrlSetFont "PuristaBold";
     _valBox ctrlCommit 0; _valBox ctrlShow true;
-    _valBox ctrlAddEventHandler ["ButtonClick", {
+    _dyn pushBack _valBox;
+    private _valHit = _dlg ctrlCreate ["ACME_VentActionG", -1];
+    _valHit ctrlSetPosition _valRect;
+    _valHit ctrlCommit 0; _valHit ctrlShow true;
+    _valHit ctrlAddEventHandler ["ButtonClick", {
         uiNamespace setVariable ["ACME_vent_selIdx", 0];
         [] call ACME_fnc_ventPanelActivateSel;
     }];
-    _dyn pushBack _valBox;
+    _dyn pushBack _valHit;
     uiNamespace setVariable ["ACME_vent_o2ValCtrl", _valBox];  // the knob updates this.
 
     uiNamespace setVariable ["ACME_vent_graphBars", _dyn];  // the router teardown path.

@@ -5,7 +5,7 @@ params ["_patient"];
 if (isNull _patient || {!local _patient} || {alive _patient}
     || {!(_patient getVariable ["ACM_airway_RecoveryPosition_State",false])
         && {(toLowerANSI animationState _patient) != "acm_recoveryposition"}}
-    || {!isNull objectParent _patient} || {!isNull attachedTo _patient}
+    || {!isNull objectParent _patient} || {(!isNull attachedTo _patient || {!isNull (_patient getVariable ["acme_sked_litter",objNull])})}
     || {_patient call ace_common_fnc_isBeingDragged}
     || {_patient call ace_common_fnc_isBeingCarried}) exitWith {false};
 if ((_patient getVariable ["ACME_recoveryDeathDamp",[]]) isNotEqualTo []) exitWith {false};
@@ -23,7 +23,7 @@ private _hit = _patient addEventHandler ["Hit",{(_this select 0) setVariable ["A
         || {!((_patient getVariable ["ACME_recoveryDeathDamp",[]]) isEqualTo _record)}
         || {([_patient] call ACME_fnc_clinicalEpoch) != (_record select 0)}
         || {diag_tickTime >= (_record select 1) + 0.65}
-        || {!isNull objectParent _patient} || {!isNull attachedTo _patient}
+        || {!isNull objectParent _patient} || {(!isNull attachedTo _patient || {!isNull (_patient getVariable ["acme_sked_litter",objNull])})}
         || {_patient call ace_common_fnc_isBeingDragged}
         || {_patient call ace_common_fnc_isBeingCarried};
     private _velocity = velocity _patient;

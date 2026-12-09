@@ -5,7 +5,9 @@
  * so they lie under the blanket as a trauma casualty does. Nothing is thrown away. The whole loadout is kept:
  *   - on the casualty, in a public variable (acme_sked_gear), which a corpse keeps too;
  *   - on the server, in its own table (a second copy, handed back when they are unstrapped);
- *   - with CBA's extended loadout, so what other mods keep with a loadout (ACE earplugs and so on) comes back.
+ *   - with CBA's extended loadout, so what other mods keep with a loadout (ACE earplugs and so on) comes back;
+ *   - with how the uniform and pack look (fn_gearLook.sqf): textures and materials that scripts put on them,
+ *     such as ACE Arsenal Extended texture options, are not in a loadout and are lost with the uniform.
  * fn_gearShow.sqf gives it all back. An HPMK-I worn as a vest stays on. A dead casualty keeps their gear on:
  * a corpse cannot be dressed again reliably.
  * Arguments: 0: casualty, 1: litter (none: he is undressed for the HPMK-I, and no pack is laid on his legs).
@@ -18,7 +20,13 @@ if (_kept isEqualTo []) then {
     if (!alive _patient) exitWith {};
     private _saved = getUnitLoadout _patient;
     private _extended = if (isNil "CBA_fnc_getLoadout") then {[]} else {[_patient] call CBA_fnc_getLoadout};
-    _kept = [_saved, _extended, name _patient];
+    // (CBA's extra loadout data is a hash map: kept as plain pairs, which every machine can be sent)
+    if (_extended isEqualType [] && {count _extended == 2} && {(_extended select 1) isEqualType createHashMap}) then {
+        private _map = _extended select 1;
+        _extended = [_extended select 0, (keys _map) apply {[_x, _map get _x]}];
+    };
+    // and how the clothes look: texture options (ACE Arsenal Extended boots, gloves and so on), insignia
+    _kept = [_saved, _extended, name _patient, [_patient] call acme_sked_fnc_gearLook];
     _patient setVariable ["acme_sked_gear", _kept, true];
     ["acme_sked_gearKeep", [_patient, _kept]] call CBA_fnc_serverEvent;
     private _bare = [[], [], [], [], [], [], "", "", [], ["", "", "", "", "", ""]];

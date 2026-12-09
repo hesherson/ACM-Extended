@@ -25,6 +25,7 @@ private _releaseDragHead = {
 private _releaseFace = {
     params ["_unit"];
     if (!isNull _unit && {(_unit getVariable ["ACME_managedFace", ""]) != ""}) then {
+        _unit enableMimics true;
         _unit setMimic "";
         _unit setVariable ["ACME_managedFace", nil];
         _unit setVariable ["ACME_mouthOpen", nil];
@@ -75,18 +76,25 @@ private _seen = [];
     };
     if (_oral || {_still}) then {
         private _awake = alive _unit && {lifeState _unit != "INCAPACITATED"} && {!(_unit getVariable ["ACE_isUnconscious", false])};
+        // The game's own faces ("neutral", "unconscious", "dead", the AI's moods) drive his neck and head bones as
+        // well as the face (CfgHeads Default_A3 MaskFace_A3), on top of the body pose. On a moving litter that is
+        // the head "freaking out" on an awake casualty (2026-12-07, SKED, Talon, Talon on the wheeled carrier):
+        // a casualty who lies still for transport only ever gets ACME's faces, whose masks leave neck and head
+        // to the pose, whether or not the litter is seen to move (a carrier's push or a carry has no drag owner).
         private _mimic = if (_oral) then {
             if (_awake) then {["acme_oralairway", "acme_oralresting"] select (_secured && {!_seal} && {!_moving})} else {["dead", "acme_oralasleep"] select _secured}
         } else {
-            if (_awake) then {["neutral", "acme_litterawake"] select (_seal || {_drag} || {_moving})} else {"acme_litterasleep"}
+            ["acme_litterasleep", "acme_litterawake"] select _awake
         };
         private _head = getText (configFile >> "CfgFaces" >> getText (configOf _unit >> "faceType") >> face _unit >> "head");
+        // A head without ACME's faces (a modded head, a woman's head): no face animation at all while he is held
+        // still, so nothing turns his head against the pose; the mouth round an airway still needs "dead".
         if !(isClass (configFile >> "CfgHeads" >> _head >> "Grimaces" >> _mimic)) then {
-            _mimic = if (_oral) then {"dead"} else {["unconscious", "neutral"] select _awake};
+            _mimic = ["acme_off", "dead"] select _oral;
         };
         if ((_unit getVariable ["ACME_managedFace", ""]) != _mimic) then {
-            _unit enableMimics true;
-            _unit setMimic _mimic;
+            _unit enableMimics (_mimic != "acme_off");
+            if (_mimic != "acme_off") then {_unit setMimic _mimic;};
             _unit setVariable ["ACME_managedFace", _mimic];
         };
         _unit setVariable ["ACME_mouthOpen", _oral];

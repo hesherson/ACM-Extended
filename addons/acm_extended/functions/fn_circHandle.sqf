@@ -47,7 +47,8 @@ private _circStateNeedsTick = {
         || {(_s getOrDefault ["totalAcidosis", 0]) > 0.001}
         || {(_s getOrDefault ["paCO2", 40]) > 40.1}
         || {(_s getOrDefault ["respiratoryAcidosisDeficit", 0]) > 0.001}
-        || {(_s getOrDefault ["hyperSpike", 0]) > 0.001};
+        || {(_s getOrDefault ["hyperSpike", 0]) > 0.001}
+        || {abs (_s getOrDefault ["baroHROffset", 0]) > 0.05};
 };
 
 
@@ -1269,6 +1270,19 @@ private _completed = [];
     // updateheartrate wrapper, in postinit, is the sole writer and drives hr toward it. that stops ACM's own
     // updateheartrate from fighting our value each cycle, which was the vitals switching back and forth. -1 means
     // not driving, so the wrapper hands hr back to ACM.
+    // norepinephrine's own beta-1 chronotropy. it is small, well under epi's, and blunted by the same acidosis, cold
+    // and hypocalcemia gates as the rest of the catecholamine response.
+    private _norepiDriveEff = (_pressorDrive - _epiInfusionDrive) max 0;
+    private _norepiChronoOnset = missionNamespace getVariable ["ACME_norepi_chronoOnsetMgMin", 0.001];
+    private _norepiChrono = 0;
+    if (_norepiDriveEff > _norepiChronoOnset) then {
+        _norepiChrono = (linearConversion [_norepiChronoOnset,
+            (missionNamespace getVariable ["ACME_norepi_chronoFullMgMin", 0.02]),
+            _norepiDriveEff, 0, (missionNamespace getVariable ["ACME_norepi_chronoBoostBpm", 6]), true])
+            * _caPressorGate * (1 - _acidBluntFrac) * (1 - _hypoBluntFrac);
+    };
+    private _norepiSupport = (((_pressorEff * _norepiFrac) * (1 - _acidBluntFrac) * (1 - _hypoBluntFrac)) max 0) min (_support max 0);
+
     private _hrDrive = -1;
     if (_shockActive) then {
         private _peak  = missionNamespace getVariable ["ACME_circ_shockTachyPeak", 120];
@@ -1279,10 +1293,80 @@ private _completed = [];
             linearConversion [0.5, 1, _shockSeverity, _peak, _brady, true]  // decompensate.
         };
         private _chrono = missionNamespace getVariable ["ACME_circ_supportChronotropy", 0.8];  // bpm per mmhg.
-        _hrDrive = _arc + (_support * _chrono);
+        // only the epinephrine share of the support is chronotropic. norepinephrine is mostly alpha, so in
+        // compensated shock it raises the pressure without whipping the rate higher, and the compensatory
+        // tachycardia settles through the hemorrhage hr formula as MAP returns. in decompensated shock the slow
+        // rate is a perfusion failure, so restoring pressure with norepi still lifts it back out of the
+        // bradycardia, but never above the compensated peak.
+        _hrDrive = _arc + (((_support - _norepiSupport) max 0) * _chrono) + _norepiChrono;
+        if (_shockSeverity > 0.5) then {
+            _hrDrive = _hrDrive + ((_norepiSupport * _chrono) min ((_peak - _arc) max 0));
+        };
         _state set ["shockHRTarget", _hrDrive];
     } else {
         _state set ["shockHRTarget", 0];
+    };
+
+    // baroreflex heart-rate limb.
+    // the carotid and aortic baroreceptors answer a MAP above the set point by slowing the sinus rate. this is the
+    // reflex bradycardia of an over-titrated vasoconstrictor, and it is the cue that the drip is past its target.
+    // it shares the set point region of ACM's vascular baroreflex in fnc_handleUnitVitals, which already relaxes
+    // tone above a MAP of 94. it starts a little higher so a normal resting pressure never trips it. it is
+    // deterministic and bounded: about 15 bpm below the resting rate at a MAP of 110, never more than the cap and
+    // never under the floor, so it can never be the sole reason hr crosses ACM's under 40 arrest line. it eases in
+    // and out over a time constant, so turning the drip down reverses it within seconds.
+    // the reflex is strongest in an intact, euvolemic patient. it fades out with blood loss, so it is gone by class
+    // 2 hemorrhage, where the compensatory tachycardia owns the rate. acidosis and cold blunt it, sepsis halves it,
+    // and neurogenic shock abolishes it. the tbi cushing response owns its own bradycardia, so the two never stack.
+    // hypotensive tachycardia is not added here, because the hemorrhage hr formula, the shock arc and the shock
+    // phenotypes already own it.
+    private _baroOffsetTarget = 0;
+    private _baroMAP = [_patient] call ACME_fnc_tbiGetMAP;  // the wrapped getter, so it already carries our offset and tone.
+    private _baroStart = missionNamespace getVariable ["ACME_baro_hrStartMAP", 100];
+    private _baroTbiTarget = _patient getVariable ["ACME_hrTarget_tbi", -1];
+    if (_baroMAP > _baroStart
+        && {!_inCardiacArrest}
+        && {(_patient getVariable ["ACME_rhythm_active", 0]) < 100}
+        && {_baroTbiTarget < 0}  // TBI owns the rate whenever it is engaged; never stack the reflex on a Cushing bradycardia
+        && {(toLowerANSI (_patient getVariable ["ACME_shock_phenotype", "none"])) != "neurogenic"}
+    ) then {
+        private _drop = ((_baroMAP - _baroStart) * (missionNamespace getVariable ["ACME_baro_hrGainBpmPerMmHg", 1.5]))
+            min (missionNamespace getVariable ["ACME_baro_hrMaxDropBpm", 25]);
+        private _scale = linearConversion [
+            (missionNamespace getVariable ["ACME_baro_volumeFullL", 5.7]),
+            (missionNamespace getVariable ["ACME_baro_volumeGoneL", 5.1]),
+            (_patient getVariable ["ace_medical_bloodVolume", 6]), 1, 0, true];
+        _scale = _scale * (1 - _acidBluntFrac) * (1 - _hypoBluntFrac);
+        private _sepsis = ((_patient getVariable ["ACM_infection_Sepsis_Severity", 0]) max 0) min 1;
+        _scale = _scale * (1 - ((missionNamespace getVariable ["ACME_baro_sepsisBlunt", 0.5]) * _sepsis));
+        _baroOffsetTarget = -((_drop max 0) * (_scale max 0));
+    };
+    private _baroTau = (missionNamespace getVariable ["ACME_baro_hrTauSec", 12]) max 0.1;
+    private _baroOffset = _state getOrDefault ["baroHROffset", 0];
+    _baroOffset = _baroOffset + ((_baroOffsetTarget - _baroOffset) * ((_dt / _baroTau) min 1));
+    if (_baroOffsetTarget == 0 && {abs _baroOffset < 0.05}) then {_baroOffset = 0};
+    _state set ["baroHROffset", _baroOffset];
+    _state set ["baroHROffsetTarget", _baroOffsetTarget];
+    _state set ["baroMAP", _baroMAP];
+    _state set ["norepiChronoBpm", _norepiChrono];
+    private _baroFloor = (missionNamespace getVariable ["ACME_baro_hrFloorBpm", 55]) min _hrRestBaseline;
+    private _baroHR = (_hrRestBaseline + _baroOffset) max _baroFloor;
+    if (_shockActive) then {
+        // the shock arc already carries norepi's own small chronotropy. only the reflex slowing folds in here.
+        if (_baroOffset < -0.5) then {
+            _hrDrive = if (_hrDrive < 0) then { _baroHR } else { _hrDrive min _baroHR };
+        };
+    } else {
+        // net of norepi's direct beta-1 push and the reflex. a titrated dose with MAP at target is roughly flat
+        // to a few bpm up. an overshoot nets a mild bradycardia.
+        private _netHR = _baroHR + _norepiChrono;
+        if (abs (_netHR - _hrRestBaseline) >= 0.5) then {
+            if (_netHR < _hrRestBaseline) then {
+                _hrDrive = if (_hrDrive < 0) then { _netHR } else { _hrDrive min _netHR };
+            } else {
+                _hrDrive = if (_hrDrive < 0) then { _netHR } else { _hrDrive max _netHR };
+            };
+        };
     };
 
     // hypothermia bradycardia.

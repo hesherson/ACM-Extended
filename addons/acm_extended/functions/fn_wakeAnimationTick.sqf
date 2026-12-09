@@ -8,7 +8,7 @@ if (count _record < 12 || {(_record select 0) != _serial} || {(_record select 7)
 };
 if (!local _patient || {!alive _patient} || {_patient getVariable ["ACE_isUnconscious",false]}
     || {(_record select 6) != ([_patient] call ACME_fnc_clinicalEpoch)}
-    || {!isNull objectParent _patient} || {!isNull attachedTo _patient}
+    || {!isNull objectParent _patient} || {(!isNull attachedTo _patient || {!isNull (_patient getVariable ["acme_sked_litter",objNull])})}
     || {_patient call ace_common_fnc_isBeingDragged} || {_patient call ace_common_fnc_isBeingCarried}) exitWith {
     [_patient,_serial] call ACME_fnc_wakeAnimationStop;
 };

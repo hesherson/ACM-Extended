@@ -1,7 +1,7 @@
 {
-  "version": "1.3.3",
-  "batch": "B419",
-  "network_revision": "NA8-B419-1.3.3-stable",
+  "version": "1.4.0",
+  "batch": "B427",
+  "network_revision": "NA8-B427-1.4.0-stable",
   "network_protocol": 13,
   "debug_revision": "",
   "status": "stable",

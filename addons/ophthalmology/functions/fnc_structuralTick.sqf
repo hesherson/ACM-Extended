@@ -27,7 +27,11 @@ if (!_injured && {!_permanent}) exitWith {
     if (_patient getVariable [QGVAR(eyeInjurySevere),false]) then {
         _patient setVariable [QGVAR(eyeInjurySevere),false,true];
     };
-    if (!_shieldActive) then {
+    if (_shieldActive) then {
+        // The eye has recovered: take the shield off so it stops blocking that eye, and give back
+        // the NVG it displaced.
+        [_patient] call FUNC(removeEyeShieldLocal);
+    } else {
         if (_shieldItem != "") then {_patient setVariable [QGVAR(eyeShieldItem),"",true];};
         if (_shieldIndex != -1) then {_patient setVariable [QGVAR(eyeShieldIndex),-1,true];};
     };

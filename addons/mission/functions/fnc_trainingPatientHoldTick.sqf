@@ -24,7 +24,7 @@ if (_patient getVariable ["ACE_isUnconscious",false]
     || {_patient getVariable ["ACM_core_Lying_State",false]}
     || {(toLowerANSI animationState _patient) == "acm_lyingstate"}
     || {!isNull objectParent _patient}
-    || {!isNull attachedTo _patient}
+    || {(!isNull attachedTo _patient || {!isNull (_patient getVariable ["acme_sked_litter",objNull])})}
     || {_patient call ace_common_fnc_isBeingDragged}
     || {_patient call ace_common_fnc_isBeingCarried}
     || {((_patient getVariable ["ACME_patientAnimLock",[]]) param [4,-1]) > serverTime}

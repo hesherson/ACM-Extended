@@ -48,7 +48,7 @@ def test_dead_assessment_exceptions():
     assert 'toLowerANSI _bodyPart, _className] call ace_medical_treatment_fnc_canTreat' in s
     cfg=txt('config.cpp')
     for name in ('CheckAirway','CheckBreathing'):
-        block=cfg.split('class '+name+' {',1)[1].split('\n    };',1)[0]
+        block=cfg.split('class '+name+': CheckPulse {',1)[1].split('\n    };',1)[0]
         assert 'alive _patient' not in block
     assert 'class UseStethoscope' in cfg and 'class ACME_InspectChest' in cfg
 

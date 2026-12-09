@@ -37,6 +37,8 @@ if (_vacateLitter) then {
     _vacated setVectorDirAndUp [vectorDir _from,vectorUp _from];
     _vacated setPosASL getPosASL _from;
     _vacated hideObjectGlobal true;
+    // (B422: from a Talon docked on the wheeled carrier, the emptied Talon takes its place in the clamps)
+    if ([_from] call acme_sked_fnc_carrierParked) then {[attachedTo _from,_vacated] call acme_sked_fnc_carrierMount;};
     deleteVehicle (_from getVariable ["acme_sked_bag",objNull]);
     // Keep the old attachment alive until the patient's owner has switched to the new one.
     [{

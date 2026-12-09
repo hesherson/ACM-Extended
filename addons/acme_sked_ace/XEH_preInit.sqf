@@ -2,87 +2,87 @@
 [
     "acme_sked_bearersRequired", "SLIDER",
     ["Rescuers to lift", "How many rescuers must hold a handle before the SKED can be lifted and carried."],
-    ["ACME", "SKED"], [1, 2, 2, 0], 1
+    ["ACME: Evacuation & Transport", "Litters & dragging"], [1, 2, 2, 0], 1
 ] call CBA_fnc_addSetting;
 [
     "acme_sked_allowConscious", "CHECKBOX",
     ["Strap in conscious casualties", "Off: only unconscious or dead casualties can be strapped into a SKED."],
-    ["ACME", "SKED"], false, 1
+    ["ACME: Evacuation & Transport", "Litters & dragging"], false, 1
 ] call CBA_fnc_addSetting;
 [
     "acme_sked_strip", "CHECKBOX",
     ["Undress casualties on a litter", "A casualty strapped on a SKED or litter is undressed so the blanket fits. Everything is kept and given back when they are unstrapped; their pack lies on their legs meanwhile."],
-    ["ACME", "SKED"], true, 1
+    ["ACME: Evacuation & Transport", "Litters & dragging"], true, 1
 ] call CBA_fnc_addSetting;
 [
     "acme_drag_maxMass", "SLIDER",
     ["Drag: heaviest thing (kg)", "Things heavier than this cannot be dragged behind you. Casualties and litters always can."],
-    ["ACME", "SKED"], [50, 5000, 1500, 0], 1
+    ["ACME: Evacuation & Transport", "Litters & dragging"], [50, 5000, 1500, 0], 1
 ] call CBA_fnc_addSetting;
 [
     "acme_drag_onto", "CHECKBOX",
     ["Drag: onto a litter loads the casualty", "A casualty who is dragged onto a laid out, empty SKED or Talon is put into it without the loading timer."],
-    ["ACME", "SKED"], true, 1
+    ["ACME: Evacuation & Transport", "Litters & dragging"], true, 1
 ] call CBA_fnc_addSetting;
 [
     "acme_slide", "CHECKBOX",
     ["Casualties slide on steep slopes", "A casualty who is left lying on a steep slope, or strapped into a litter nobody holds, slides down it. Nothing moves on shallower ground."],
-    ["ACME", "SKED"], true, 1
+    ["ACME: Evacuation & Transport", "Litters & dragging"], true, 1
 ] call CBA_fnc_addSetting;
 [
     "acme_slide_angle", "SLIDER",
     ["Slide: from this slope", "The angle of the ground (degrees) from which a casualty on the ground slides. A SKED is a plastic sled and goes 8 degrees earlier. Just over the angle the slide is a crawl; the steeper, the faster."],
-    ["ACME", "SKED"], [15, 50, 30, 0], 1
+    ["ACME: Evacuation & Transport", "Litters & dragging"], [15, 50, 30, 0], 1
 ] call CBA_fnc_addSetting;
 [
     "acme_drag_jog", "CHECKBOX",
     ["Transport: faster pace with the sprint key", "Hold sprint for a slowed sprint with a SKED or Talon, or a jog with other dragged loads. ACE fatigue still applies. Disable for walking pace."],
-    ["ACME", "SKED"], true, 1
+    ["ACME: Evacuation & Transport", "Litters & dragging"], true, 1
 ] call CBA_fnc_addSetting;
 [
     "acme_drag_jogPace", "SLIDER",
     ["Transport: faster pace", "Fraction of normal movement speed while holding sprint. SKED and Talon sprints are capped at 80%."],
-    ["ACME", "SKED"], [0.5, 1, 0.72, 2], 1
+    ["ACME: Evacuation & Transport", "Litters & dragging"], [0.5, 1, 0.72, 2], 1
 ] call CBA_fnc_addSetting;
 [
     "acme_drag_jogDuty", "SLIDER",
     ["Drag: jog effort", "How many times the effort of an unladen jog it costs (ACE advanced fatigue)."],
-    ["ACME", "SKED"], [1, 8, 3.5, 1], 1
+    ["ACME: Evacuation & Transport", "Litters & dragging"], [1, 8, 3.5, 1], 1
 ] call CBA_fnc_addSetting;
 [
     "acme_drag_strapRope", "CHECKBOX",
     ["Drag: lift SKED tow handle", "Pick up the tow handle with the left hand. When disabled, the webbing trails on the ground."],
-    ["ACME", "SKED"], true, 1
+    ["ACME: Evacuation & Transport", "Litters & dragging"], true, 1
 ] call CBA_fnc_addSetting;
 [
     "acme_drag_dust", "CHECKBOX",
     ["Drag: dust", "Dust where a dragged litter, box or casualty scrapes over dry ground. Made on your machine only."],
-    ["ACME", "SKED"], true, 0
+    ["ACME: Evacuation & Transport", "Litters & dragging"], true, 0
 ] call CBA_fnc_addSetting;
 [
     "acme_drag_sound", "CHECKBOX",
     ["Drag: sound", "The sound of a dragged litter, box or casualty scraping over the ground, by the kind of ground. Made on your machine only."],
-    ["ACME", "SKED"], true, 0
+    ["ACME: Evacuation & Transport", "Litters & dragging"], true, 0
 ] call CBA_fnc_addSetting;
 [
     "acme_drag_limp", "CHECKBOX",
     ["Drag: limp casualty", "A casualty who is dragged behind you lies in a limp pose of his own, with loose limbs while he is moved. Off: he keeps the pose he lay in."],
-    ["ACME", "SKED"], true, 1
+    ["ACME: Evacuation & Transport", "Litters & dragging"], true, 1
 ] call CBA_fnc_addSetting;
 [
     "acme_sked_patientAnim", "EDITBOX",
     ["Casualty pose", "Animation a strapped casualty is held in (lying on the back, arms at the sides)."],
-    ["ACME", "SKED"], "ACM_LyingState", 1
+    ["ACME: Evacuation & Transport", "Litters & dragging"], "ACM_LyingState", 1
 ] call CBA_fnc_addSetting;
 [
     "acme_sked_liftHeight", "SLIDER",
     ["Carry height (m)", "Height of the SKED above the ground while a team carries it."],
-    ["ACME", "SKED"], [0.3, 1.0, 0.55, 2], 1
+    ["ACME: Evacuation & Transport", "Litters & dragging"], [0.3, 1.0, 0.55, 2], 1
 ] call CBA_fnc_addSetting;
 [
     "acme_sked_hpmkSqueeze", "CHECKBOX",
     ["Squeeze the HPMK-I shell", "A casualty in the HPMK-I gets the squeezed shell while strapped into a SKED."],
-    ["ACME", "SKED"], true, 1
+    ["ACME: Evacuation & Transport", "Litters & dragging"], true, 1
 ] call CBA_fnc_addSetting;
 // Calibration: move the casualty in the SKED (SKED axes: X right, Y toward the head, Z up), metres.
 {
@@ -95,7 +95,7 @@
 [
     "acme_sked_debug", "CHECKBOX",
     ["Medical transport diagnostics", "Log transport handoffs to RPT and show the read-only audit in ACE Self Interaction."],
-    ["ACME", "SKED"], false, 1
+    ["ACME: Systems", "Diagnostics"], false, 1
 ] call CBA_fnc_addSetting;
 
 if (hasInterface) then {

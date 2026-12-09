@@ -1,9 +1,9 @@
-// Talon II hardware: coated aluminium, black polymer, steel pins
+// Talon II hardware: coated aluminium (dark OD, slightly glossy), black polymer, steel pins
 ambient[] = {1, 1, 1, 1};
 diffuse[] = {1, 1, 1, 1};
 forcedDiffuse[] = {0, 0, 0, 0};
 emmisive[] = {0, 0, 0, 1};
-specular[] = {0.6, 0.6, 0.6, 1};
+specular[] = {0.45, 0.45, 0.45, 1};
 specularPower = 70;
 PixelShaderID = "Super";
 VertexShaderID = "Super";
@@ -58,7 +58,7 @@ class Stage5 {
     };
 };
 class Stage6 {
-    texture = "#(ai,64,64,1)fresnel(1.6,1.1)";
+    texture = "#(ai,64,64,1)fresnel(1.4,0.7)";
     uvSource = "none";
 };
 class Stage7 {

@@ -15,9 +15,15 @@ private _up = 0.5 + _reach;
 private _down = 0.5 + 1.5 * _reach;
 private _terrain = (getTerrainHeightASL [_x, _y]) max -0.6;
 private _height = if (_terrain < _from - _down) then {_from} else {_terrain};
-private _hits = lineIntersectsSurfaces [[_x, _y, _from + _up], [_x, _y, _from - _down], _ignore1, _ignore2, true, 1, "ROADWAY", "NONE"];
-if (_hits isNotEqualTo []) then {
-    private _z = ((_hits select 0) select 0) select 2;
+// (not what rides on the dragged thing itself: a Talon docked on a wheeled carrier, and what hangs on that Talon,
+// would otherwise be taken for the floor under the carrier, and lift it from frame to frame)
+private _hits = lineIntersectsSurfaces [[_x, _y, _from + _up], [_x, _y, _from - _down], _ignore1, _ignore2, true, -1, "ROADWAY", "NONE"];
+private _hit = _hits findIf {
+    private _object = _x select 2;
+    isNull _object || {isNull attachedTo _object} || {attachedTo _object isNotEqualTo _ignore1 && {attachedTo (attachedTo _object) isNotEqualTo _ignore1}}
+};
+if (_hit >= 0) then {
+    private _z = ((_hits select _hit) select 0) select 2;
     if (_z > _terrain) then {_height = _z;};
 };
 _height

@@ -28,7 +28,7 @@ if (isNull _durEdit) then {
     _durEdit ctrlSetText "";
     _durEdit ctrlSetTextColor [1,1,1,1];
     _durEdit ctrlSetBackgroundColor [0.02,0.03,0.06,0.94];
-    _durEdit ctrlSetTooltip "Optional: type whole seconds to push over (1-300). Leave it blank for 3 seconds. Grey text is the recommended value.";
+    _durEdit ctrlSetTooltip "Optional: type whole seconds to push over (1-300). Leave it blank for 3 seconds. Gray text is the recommended value.";
     // Recommendations live on a separate noninteractive control, never in the editable value.
     _durEdit setVariable ["ACME_SK_GhostActive",false];
     _durEdit ctrlAddEventHandler ["MouseButtonDown", {
@@ -247,7 +247,7 @@ if (_pending isEqualType [] && {count _pending >= 3}) then {
             "Blood is present in this line. Finish or remove the blood bag before pushing medication."
         } else {
             if (_validPushTime) then {"Confirm administration. If no push time is entered, 3 seconds is used."}
-            else {"Push duration must be 1-300 seconds. Grey text is only the recommendation."}
+            else {"Push duration must be 1-300 seconds. Gray text is only the recommendation."}
         }
     );
     _back ctrlSetBackgroundColor (if (_bloodBusy) then {[0.22,0.08,0.08,0.82]} else {["success",0.82] call ACME_fnc_a11yColor});

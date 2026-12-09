@@ -9,10 +9,10 @@ class CfgPatches {
         name = "ACME SKED: litter";
         author = "mavis";
         requiredVersion = 2.0;
-        requiredAddons[] = {"acme_sked", "acme_talon", "cba_main", "ace_common", "ace_interact_menu", "ace_interaction", "ace_dragging", "ace_medical_treatment", "A3_Structures_F_Mil_Helipads"};
+        requiredAddons[] = {"acme_sked", "acme_talon", "cba_main", "ace_common", "ace_interact_menu", "ace_interaction", "ace_dragging", "ace_medical_treatment", "A3_Structures_F_Mil_Helipads", "A3_Weapons_F"};
         skipWhenMissingDependencies = 1;
-        units[] = {"ACME_Talon_Open", "ACME_Talon_Folded", "ACME_WheeledLitterCarrier", "ACME_WheelCase"};
-        weapons[] = {"ACME_DragStraps", "ACME_TestZone_Talon"};
+        units[] = {"ACME_Talon_Open", "ACME_Talon_Folded", "ACME_WheeledLitterCarrier", "ACME_WheelCase", "Weapon_ACME_TalonCarryBag"};
+        weapons[] = {"ACME_DragStraps", "ACME_TestZone_Talon", "ACME_TalonCarryBag", "ACME_TalonCarryBag_Pack"};
     };
 };
 
@@ -34,6 +34,8 @@ class CfgFunctions {
             class gearDrop {};
             class gearHide {};
             class gearShow {};
+            class gearLook {};
+            class gearLookApply {};
             class carrierParked {};
             class carrierHeld {};
             class hoistRig {};
@@ -51,8 +53,12 @@ class CfgFunctions {
             class skedWaist {};
             class carrierCan {};
             class carrierCommand {};
+            class carrierHold {};
             class carrierMount {};
+            class carrierPair {};
             class carrierRoll {};
+            class cartSoundLocal {};
+            class cartSoundLevel {};
             class carryBand {};
             class carryBandEnd {};
             class carryCan {};
@@ -97,6 +103,8 @@ class CfgFunctions {
             class dragStrapClass {};
             class paceApply {};
             class orientLocal {};
+            class freeHold {};
+            class freeRelease {};
             class placeAbort {};
             class strapBegin {};
             class strapAbort {};
@@ -168,6 +176,7 @@ class CfgFunctions {
             class strapNearest {};
             class strapActions {};
             class takeHandle {};
+            class talonBag {};
             class talonSteps {};
             class talonTransition {};
             class unstrap {};
@@ -187,6 +196,7 @@ class CfgRemoteExec {
     class Functions {
         class acme_sked_fnc_request {allowedTargets = 2; jip = 0;};
         class acme_sked_fnc_applyLocal {allowedTargets = 0; jip = 0;};
+        class acme_sked_fnc_talonBag {allowedTargets = 0; jip = 0;};
     };
 };
 
@@ -248,6 +258,38 @@ class CfgMovesMaleSdr: CfgMovesBasic {
 class CfgWeapons {
     class ACE_ItemCore;
     class CBA_MiscItem_ItemInfo;
+    class Launcher;
+    class Launcher_Base_F: Launcher {
+        class WeaponSlotsInfo;
+    };
+    // The Talon II in its carry bag, worn in the launcher slot and where a launcher sits, beside a backpack
+    // (tools/build_talon_carry_bag.py). It cannot be fired
+    // or held: fn_talonBag.sqf keeps it out of the hands. Mass: the folded Talon II (85) and about 1 lb of bag.
+    class ACME_TalonCarryBag: Launcher_Base_F {
+        scope = 2;
+        scopeArsenal = 2;
+        author = "mavis";
+        displayName = "Talon II in carry bag";
+        descriptionShort = "A folded Talon II in its MOLLE carry bag, worn in the launcher slot. Equipment in the self-interaction menu takes it out or lays it out.";
+        model = "\acme_talon\talon_carry_bag.p3d";
+        // Named *_x_ca like vanilla gear pictures: the game also looked the picture up with its last word swapped
+        // for "x" (talon_carry_x_ca.paa, "not found" box, 2026-12-08), which this name survives unchanged.
+        picture = "\acme_talon\data\talon_carry_bag_x_ca.paa";
+        baseWeapon = "ACME_TalonCarryBag";
+        magazines[] = {};
+        modes[] = {};
+        canLock = 0;
+        class WeaponSlotsInfo: WeaponSlotsInfo {
+            mass = 95;
+        };
+    };
+    // The same bag worn with a backpack (v5): right beside the pack's left side instead of on the left half of the
+    // back. Never chosen by hand: fn_talonBag.sqf "fit" swaps between the two as a backpack comes and goes.
+    class ACME_TalonCarryBag_Pack: ACME_TalonCarryBag {
+        scope = 1;
+        scopeArsenal = 0;
+        model = "\acme_talon\talon_carry_bag_pack.p3d";
+    };
     class ACME_TestZone_Talon: ACE_ItemCore {
         scope = 2;
         scopeArsenal = 2;
@@ -408,6 +450,23 @@ class CBA_Extended_EventHandlers;
 class CfgVehicles {
     class ThingX;
     class NonStrategic;
+    class Weapon_Base_F;
+    // the carry bag on the ground, for Eden and Zeus
+    class Weapon_ACME_TalonCarryBag: Weapon_Base_F {
+        scope = 2;
+        scopeCurator = 2;
+        author = "mavis";
+        displayName = "Talon II in carry bag";
+        editorCategory = "EdCat_Weapons";
+        editorSubcategory = "EdSubcat_Launchers";
+        vehicleClass = "WeaponsSecondary";
+        class TransportWeapons {
+            class ACME_TalonCarryBag {
+                weapon = "ACME_TalonCarryBag";
+                count = 1;
+            };
+        };
+    };
     // What a dragged thing hangs on while it follows the rescuer (fn_dragLocal.sqf): static, invisible, nothing
     // to collide with. (Not a helipad class, though it borrows the invisible helipad's model: AI pilots land on
     // helipads.)
@@ -568,7 +627,9 @@ class CfgVehicles {
                 class acme_sked_transfer {
                     displayName = "Transfer to...";
                     icon = "\acm_extended\ui\actions\transfer_ca.paa";
-                    condition = "[_player,_target] call acme_sked_fnc_canUnstrapLitter";
+                    // (B422: also from a Talon docked on a parked wheeled carrier, to another litter or a cot;
+                    // fn_transferKind.sqf: not to a vehicle from there)
+                    condition = "(isNull attachedTo _target || {[_target] call acme_sked_fnc_carrierParked}) && {[_player,_target] call acme_sked_fnc_canUnstrapLitter}";
                     statement = "[_player,_target] call acme_sked_fnc_transferSelect";
                 };
                 class acme_sked_loadVehicle {
@@ -620,7 +681,7 @@ class CfgVehicles {
                 class acme_sked_transferPatient {
                     displayName = "Transfer to...";
                     icon = "\acm_extended\ui\actions\transfer_ca.paa";
-                    condition = "_player != _target && {[_player,_target getVariable ['acme_sked_litter',objNull]] call acme_sked_fnc_canUnstrapLitter}";
+                    condition = "_player != _target && {private _lit = _target getVariable ['acme_sked_litter',objNull]; isNull attachedTo _lit || {[_lit] call acme_sked_fnc_carrierParked}} && {[_player,_target getVariable ['acme_sked_litter',objNull]] call acme_sked_fnc_canUnstrapLitter}";
                     statement = "[_player,_target getVariable ['acme_sked_litter',objNull]] call acme_sked_fnc_transferSelect";
                 };
                 class acme_sked_loadAtHips {
@@ -648,6 +709,18 @@ class CfgVehicles {
                 statement = "[_player, true] call acme_sked_fnc_carryRearStop";
             };
             class ACE_Equipment {
+                class acme_talon_bagPack {
+                    displayName = "Pack Talon II into carry bag";
+                    icon = "\acm_extended\ui\actions\pickup_ca.paa";
+                    condition = "['canPack', _player] call acme_sked_fnc_talonBag";
+                    statement = "['pack', _player] call acme_sked_fnc_talonBag";
+                };
+                class acme_talon_bagUnpack {
+                    displayName = "Take Talon II out of carry bag";
+                    icon = "\acm_extended\ui\actions\unfold_ca.paa";
+                    condition = "['canUnpack', _player] call acme_sked_fnc_talonBag";
+                    statement = "['unpack', _player] call acme_sked_fnc_talonBag";
+                };
                 class acme_talon_placeFolded {
                     displayName = "Place folded Talon II";
                     icon = "\acm_extended\ui\actions\set_down_ca.paa";
@@ -665,7 +738,7 @@ class CfgVehicles {
                 displayName = "Park wheeled carrier";
                 icon = "\acm_extended\ui\actions\set_down_ca.paa";
                 condition = "!isNull (_player getVariable ['acme_cartInHand',objNull])";
-                statement = "[_player,'cartPark',_player getVariable ['acme_cartInHand',objNull]] call acme_sked_fnc_request";
+                statement = "if (isNil {_player getVariable 'acme_drag_state'}) then {[_player,'cartPark',_player getVariable ['acme_cartInHand',objNull]] call acme_sked_fnc_request} else {[_player,true] call acme_sked_fnc_dragStop}";
             };
             class acme_drag_letGo {
                 displayName = "Let go";

@@ -16,7 +16,7 @@ class CfgMagazines {
         // PR #35 sets empty cylinder tare to 85. Add ~0.608 kg for 425 L O2
         // (1.429 g/L at STP; one Arma mass unit is ~45.36 g).
         // Magazine ammo still represents oxygen charge, not physical item mass.
-        mass = 98.4;
+        mass = 20;
     };
 
     // The M9 (C) cylinder holds 255 L. Its count keeps the D's ~1.5 L per unit (255/170), so every
@@ -34,6 +34,6 @@ class CfgMagazines {
         count = 170;
         // An aluminium M9 is ~0.72 kg lighter empty than the D (tare 69) and holds ~0.36 kg of O2
         // (255 L at 1.429 g/L), so full it is 77 in Arma mass units of ~45.36 g.
-        mass = 77;
+        mass = 15;
     };
 };

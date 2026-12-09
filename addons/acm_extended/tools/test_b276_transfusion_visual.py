@@ -232,7 +232,11 @@ def test_default_rounded_profile_points_to_shipped_native_assets():
     for part in ("tl", "top", "tr", "left", "center", "right", "bl", "bottom", "br"):
         assert (assets / f"{default}_{part}_ca.paa").is_file()
     render = (FUN / "fn_updateTransfusionCards.sqf").read_text()
-    assert '[_name,_detail,_status,_thermal,_list lbTooltip _row]' in render
+    assert '[_name,_detail,_status,_thermal,_listTip]' in render
+    # A hanging bag's volume tooltip has two competing writers; the card does not repeat it.
+    assert 'private _listTip = if (_idc == 86004 && {(_identity select 0) == "active"}) then {""} else {_list lbTooltip _row};' in render
+    # The select target ends before the card's own buttons.
+    assert '[_hit,"position",[0,0,_w - ([0,88 * _ux] select _hasControls),_rowH]]' in render
 
 
 @pytest.mark.parametrize("width,height,idc,thermal", [(1280,960,86004,"LW Quantum · Warming..."),(1440,1080,86129,"LW Quantum · Warming..."),(1920,1080,86129,"LW Quantum · Warming..."),(5120,1440,86127,"")])
@@ -317,7 +321,7 @@ def test_service_tint_reaches_all_nine_rounded_pieces_and_is_cached():
     assert '_button getVariable ["ACME_txSkinTint",[1,1,1,1]]' in (FUN / 'fn_layoutTransfusionMenu.sqf').read_text()
 
 
-@pytest.mark.parametrize("idc,wanted", [(86144,.017),(86141,.020)], ids=["86144-0.018", "86141-0.02"])
+@pytest.mark.parametrize("idc,wanted", [(86144,.017),(86141,.017)], ids=["86144-0.017", "86141-0.017"])
 def test_prepared_toggle_font_fits_narrow_screen_and_only_repaints_on_change(idc, wanted):
     source = (FUN / 'fn_layoutTransfusionMenu.sqf').read_text()
     begin = source.index('private _fontHeight =')

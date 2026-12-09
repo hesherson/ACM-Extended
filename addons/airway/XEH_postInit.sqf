@@ -20,7 +20,7 @@ if (hasInterface && {isMultiplayer} && {isNil QGVAR(recoveryObserverPFH)}) then 
             if (!local _x && {_x getVariable [QGVAR(RecoveryPosition_State), false]}
                 && {_x getVariable ["ACME_recoveryPresentation", true]}
                 && {alive _x} && {IS_UNCONSCIOUS(_x)}
-                && {isNull attachedTo _x} && {isNull objectParent _x}
+                && {(isNull attachedTo _x && {isNull (_x getVariable ["acme_sked_litter",objNull])})} && {isNull objectParent _x}
                 && {!([_x] call ACME_fnc_patientAnimHeld)}) then {
                 private _pose = toLowerANSI animationState _x;
                 if (_pose == "acm_lyingstate" || {(_pose find "ace_medical_engine_uncon_anim_") == 0}) then {

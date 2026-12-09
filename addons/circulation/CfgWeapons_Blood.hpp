@@ -10,7 +10,7 @@ class ACME_BloodBag_O_1000: ACE_bloodIV {
     displayName = __EVAL(call compile BLOODBAG_NAME_FORMAT('O+ (1000ml)'));
     descriptionShort = CSTRING(BloodBag_Desc);
     class ItemInfo: CBA_MiscItem_ItemInfo {
-        mass = 25;
+        mass = 10;
     };
 };
 
@@ -37,7 +37,7 @@ class ACME_BloodBag_O_500: ACE_bloodIV_500 {
     displayName = __EVAL(call compile BLOODBAG_NAME_FORMAT('O+ (500ml)'));
     descriptionShort = CSTRING(BloodBag_Desc);
     class ItemInfo: CBA_MiscItem_ItemInfo {
-        mass = 12.9;
+        mass = 5;
     };
 };
 
@@ -59,7 +59,7 @@ class ACME_BloodBag_O_250: ACE_bloodIV_250 {
     displayName = __EVAL(call compile BLOODBAG_NAME_FORMAT('O+ (250ml)'));
     descriptionShort = CSTRING(BloodBag_Desc);
     class ItemInfo: CBA_MiscItem_ItemInfo {
-        mass = 6.7;
+        mass = 2.5;
     };
 };
 
@@ -92,7 +92,7 @@ class ACME_FreshBloodBag_500: ACE_bloodIV_500 {
     shortName = __EVAL(call compile FRESHBLOODBAG_NAME_FORMAT_S('(500ml) [0]'));
     descriptionShort = CSTRING(BloodBag_Desc);
     class ItemInfo: CBA_MiscItem_ItemInfo {
-        mass = 12.9;
+        mass = 5;
     };
 };
 
@@ -109,7 +109,7 @@ class ACME_FreshBloodBag_250: ACE_bloodIV_250 {
     shortName = __EVAL(call compile FRESHBLOODBAG_NAME_FORMAT_S('(250ml) [0]'));
     descriptionShort = CSTRING(BloodBag_Desc);
     class ItemInfo: CBA_MiscItem_ItemInfo {
-        mass = 6.7;
+        mass = 2.5;
     };
 };
 

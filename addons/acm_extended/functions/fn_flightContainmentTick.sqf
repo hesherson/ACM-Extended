@@ -13,7 +13,7 @@ _record params ["","_air","_feet","_root","_epoch","","_lastRoot","","_lastTime"
 private _retire = !alive _patient || {isNull _air} || {!alive _air}
     || {!(_patient getVariable ["ACE_isUnconscious",false])}
     || {_epoch != ([_patient] call ACME_fnc_clinicalEpoch)}
-    || {!isNull objectParent _patient} || {!isNull attachedTo _patient}
+    || {!isNull objectParent _patient} || {(!isNull attachedTo _patient || {!isNull (_patient getVariable ["acme_sked_litter",objNull])})}
     || {(_patient getVariable ["ace_dragging_isDragged",false]) isEqualTo true}
     || {(_patient getVariable ["ace_dragging_isCarried",false]) isEqualTo true}
     || {!isNil "ace_common_fnc_isBeingDragged" && {

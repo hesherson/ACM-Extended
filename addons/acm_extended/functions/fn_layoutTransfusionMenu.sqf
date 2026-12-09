@@ -10,15 +10,29 @@ if ((_display getVariable ["ACME_txHeaderFontH",0]) != safeZoneH) then {
     (_display displayCtrl 86001) ctrlSetFontHeight (safeZoneH * 0.026);
     _display setVariable ["ACME_txHeaderFontH",safeZoneH];
 };
+// Every rectangle below is written in reference pixels of a 1920 x 1080 canvas and sits on an
+// 8 px grid: 24 px window margins, 408 px side columns, 32 px controls, 8 px gaps.
+private _ux = _uiW / 1920;
+private _uy = safeZoneH / 1080;
+// Hairline rules: under the header, between the two sections of each column, and between the columns and the body map.
 {
     _x params ["_id","_rx","_ry","_rw"];
     private _rule = _display displayCtrl _id;
-    [_rule,"position",[_uiX + _uiW * _rx,safeZoneY + safeZoneH * _ry,_uiW * _rw,pixelH max 0.0005]] call ACME_fnc_transfusionUiSet;
+    [_rule,"position",[_uiX + _rx * _ux,safeZoneY + _ry * _uy,_rw * _ux,pixelH max 0.0005]] call ACME_fnc_transfusionUiSet;
     _rule ctrlEnable false;
-} forEach [[86404,0.125,0.147,0.750],[86405,0.125,0.526,0.212],[86406,0.663,0.526,0.212]];
-// The authored native window draws first, so its opaque center never covers the body or device overlays.
-[(_display displayCtrl 86400),[_uiX + _uiW * 0.11,safeZoneY + safeZoneH * 0.08,_uiW * 0.78,safeZoneH * 0.84],"window",0.007] call ACME_fnc_transfusionRoundedFrame;
+} forEach [[86404,240,160,1440],[86405,240,568,408],[86406,1272,568,408]];
+{
+    _x params ["_id","_rx","_ry","_rh"];
+    private _rule = _display displayCtrl _id;
+    [_rule,"position",[_uiX + _rx * _ux,safeZoneY + _ry * _uy,pixelW max 0.0005,_rh * _uy]] call ACME_fnc_transfusionUiSet;
+    _rule ctrlEnable false;
+} forEach [[86407,672,176,792],[86408,1248,176,792]];
+// The authored native window draws first, so its center never covers the body or device overlays.
+// Glass: the fill is partly see-through over the blurred scene (the blur is a real post-process, see the hooks below).
+[(_display displayCtrl 86400),[_uiX + 216 * _ux,safeZoneY + 88 * _uy,1488 * _ux,904 * _uy],"window",0.007,true,[1,1,1,0.86]] call ACME_fnc_transfusionRoundedFrame;
 {[(_display displayCtrl _x),"show",false] call ACME_fnc_transfusionUiSet;} forEach [86008,86091,86180,86181,86182,86003,86037];
+// Flat look: no soft glow behind the body map.
+[(_display displayCtrl 86215),"show",false] call ACME_fnc_transfusionUiSet;
 {[(_display displayCtrl _x),"enable",false] call ACME_fnc_transfusionUiSet;} forEach [86003,86037];
 private _moveBusy = (missionNamespace getVariable ["ACM_circulation_TransfusionMenu_Move_Active", false])
     || {missionNamespace getVariable ["ACM_circulation_TransfusionMenu_Move_Active_Moving", false]};
@@ -46,8 +60,8 @@ private _infBackdrop = [86174,"ACME_TransfusionCaption",""] call _ensure;
 private _infEmpty = [86176,"ACME_TransfusionCaption","No infusions at this access"] call _ensure;
 private _preparedEmpty = [86177,"ACME_TransfusionCaption","No prepared infusions"] call _ensure;
 private _fluidEmpty = [86178,"ACME_TransfusionCaption","No fluids at this access"] call _ensure;
-private _piggyback = [86194,"ACME_TransfusionActionButton","Piggyback Fluid"] call _ensure;
-private _warmer = [86195,"ACME_TransfusionActionButton","Add Fluid Warmer"] call _ensure;
+private _piggyback = [86194,"ACME_TransfusionMenuRow","Piggyback Fluid"] call _ensure;
+private _warmer = [86195,"ACME_TransfusionMenuRow","Add Fluid Warmer"] call _ensure;
 private _warmerNotice = [86196,"ACME_TransfusionCaption","This is your only fluid warmer. Add it?"] call _ensure;
 private _warmerYes = [86197,"ACME_TransfusionActionButton","Yes"] call _ensure;
 private _warmerNo = [86198,"ACME_TransfusionActionButton","No"] call _ensure;
@@ -131,6 +145,8 @@ if !(_display getVariable ["ACME_txLayoutHooks", false]) then {
         };
     } forEach [86007,86146,86120,86147,86134,86132,86133];
     _display displayAddEventHandler ["Unload",{uiNamespace setVariable ["ACME_lineWarmerConfirm",[]];}];
+    // Glass without baked images: the engine blurs the 3D scene behind the menu while it is open.
+    [_display] call ACME_fnc_transfusionGlass;
     _display displayAddEventHandler ["KeyDown",{
         params ["_display","_key"];
         if (_key == 1) then {
@@ -189,11 +205,12 @@ if !(_display getVariable ["ACME_txStylesReady", false]) then {
     } forEach [86004,86005,86127,86129,86145];
 };
 
+// _place takes reference pixels (see the grid note above), never screen fractions.
 private _place = {
     params ["_idc", "_x", "_y", "_w", "_h"];
     private _ctrl = _display displayCtrl _idc;
     if (!isNull _ctrl) then {
-        [_ctrl,"position",[_uiX + _uiW * _x,safeZoneY + safeZoneH * _y,_uiW * _w,safeZoneH * _h]] call ACME_fnc_transfusionUiSet;
+        [_ctrl,"position",[_uiX + _x * _ux,safeZoneY + _y * _uy,_w * _ux,_h * _uy]] call ACME_fnc_transfusionUiSet;
     };
 };
 // The entire BodyBackground rect, overlays, and exact-site hotspots are deliberately untouched. They share
@@ -201,33 +218,35 @@ private _place = {
 {
     _x call _place;
 } forEach [
-    [86002,0.350,0.744,0.300,0.030],
-    [86199,0.350,0.126,0.300,0.024],
-    [86210,0.382,0.777,0.236,0.024],
-    [86211,0.363,0.777,0.019,0.024],
-    [86213,0.141,0.441,0.184,0.027],
-    [86160,0.125,0.151,0.212,0.027],
-    [86161,0.663,0.151,0.212,0.027],
-    [86006,0.125,0.188,0.104,0.033],
-    [86170,0.233,0.188,0.104,0.033],
-    [86214,0.663,0.188,0.104,0.033],
-    [86144,0.771,0.188,0.104,0.033],
-    [86004,0.125,0.228,0.212,0.244],
-    [86005,0.663,0.228,0.212,0.244],
-    [86145,0.663,0.228,0.212,0.244],
-    [86128,0.125,0.538,0.212,0.029],
-    [86130,0.663,0.538,0.212,0.029],
-    [86129,0.125,0.575,0.212,0.187],
-    [86127,0.663,0.575,0.212,0.187],
-    [86131,0.125,0.778,0.104,0.033],
-    [86172,0.233,0.778,0.104,0.033],
-    [86121,0.771,0.478,0.104,0.033],
-    [86122,0.663,0.778,0.212,0.033],
-    [86171,0.125,0.822,0.212,0.068],
-    [86176,0.133,0.581,0.196,0.029],
-    [86177,0.671,0.581,0.196,0.029],
-    [86178,0.133,0.235,0.196,0.029],
-    [86126,0.125,0.895,0.750,0.024]
+    [86002,672,800,576,32],
+    [86199,672,136,576,24],
+    [86210,736,840,448,24],
+    [86211,696,840,32,24],
+    [86213,248,480,392,24],
+    [86160,240,168,408,24],
+    [86161,1272,168,408,24],
+    // The pause and action-menu header buttons are replaced by the buttons on each card; they stay parked and hidden.
+    [86006,240,200,200,32],
+    [86170,448,200,200,32],
+    [86214,1272,200,200,32],
+    [86144,1480,200,200,32],
+    // Five 56 px fluid cards from the top of the column; six 40 px inventory cards under the tabs; 8 px gaps.
+    [86004,240,200,408,312],
+    [86005,1272,240,408,280],
+    [86145,1272,240,408,280],
+    [86128,240,576,408,24],
+    [86130,1272,576,408,24],
+    // Two 96 px infusion cards (four stacked text lines above the scale); five 32 px prepared cards; 8 px gaps.
+    [86129,240,608,408,200],
+    [86127,1272,608,408,192],
+    [86172,448,808,200,32],
+    [86121,1480,528,200,32],
+    [86122,1272,808,408,32],
+    [86171,240,856,408,112],
+    [86176,248,616,392,24],
+    [86177,1280,616,392,24],
+    [86178,248,208,392,24],
+    [86126,240,968,1440,24]
 ];
 private _yButton = _display displayCtrl 86142;
 private _preparedMode = uiNamespace getVariable ["ACME_preparedListMode", false];
@@ -241,20 +260,20 @@ private _showY = !_preparedMode && {_display getVariable ["ACME_txShowY",false]}
     [_tab,"color",if (_selected) then {[1,1,1,1]} else {[0.75,0.75,0.75,1]}] call ACME_fnc_transfusionUiSet;
 } forEach [[_inventoryTab,!_preparedMode],[_display displayCtrl 86144,_preparedMode]];
 if (_preparedMode) then {
-    [86141,0.663,0.478,0.104,0.033] call _place;
-    [86121,0.771,0.478,0.104,0.033] call _place;
+    [86141,1272,528,200,32] call _place;
+    [86121,1480,528,200,32] call _place;
     [_spikeDropdown,"show",false] call ACME_fnc_transfusionUiSet;
 } else {
     if (_showY) then {
         // Blood defaults to the native Y-set action; the native Spike Bag path stays in its dropdown.
-        [86142,0.663,0.478,0.176,0.033] call _place;
-        [86212,0.847,0.478,0.028,0.033] call _place;
-        [86141,0.663,0.478,0.176,0.033] call _place;
+        [86142,1272,528,368,32] call _place;
+        [86212,1648,528,32,32] call _place;
+        [86141,1272,528,368,32] call _place;
         [_yButton,"show",!(_display getVariable ["ACME_txSpikeDropdown",false])] call ACME_fnc_transfusionUiSet;
         [_spikeDropdown,"show",true] call ACME_fnc_transfusionUiSet;
         [(_display displayCtrl 86141),"show",_display getVariable ["ACME_txSpikeDropdown",false]] call ACME_fnc_transfusionUiSet;
     } else {
-        [86141,0.663,0.478,0.212,0.033] call _place;
+        [86141,1272,528,408,32] call _place;
         [_spikeDropdown,"show",false] call ACME_fnc_transfusionUiSet;
     };
 };
@@ -309,11 +328,11 @@ if (_valid && {_partIdx >= 0}) then {
 if (_valid) then {
     // Center the combined native icon + short descriptor so the icon stays beside the actual text.
     private _textW = ((ctrlTextWidth _accessKind) max (_uiW * 0.032)) min (_uiW * 0.225);
-    private _iconW = safeZoneH * 0.022 * (pixelW / pixelH);
-    private _gap = 4 * pixelW;
+    private _iconW = 24 * _ux;
+    private _gap = 8 * _ux;
     private _startX = _uiX + _uiW * 0.5 - ((_textW + _iconW + _gap) / 2);
-    [_accessIcon,"position",[_startX,safeZoneY + safeZoneH * 0.777,_iconW,safeZoneH * 0.024]] call ACME_fnc_transfusionUiSet;
-    [_accessKind,"position",[_startX + _iconW + _gap,safeZoneY + safeZoneH * 0.777,_textW,safeZoneH * 0.024]] call ACME_fnc_transfusionUiSet;
+    [_accessIcon,"position",[_startX,safeZoneY + 840 * _uy,_iconW,24 * _uy]] call ACME_fnc_transfusionUiSet;
+    [_accessKind,"position",[_startX + _iconW + _gap,safeZoneY + 840 * _uy,_textW,24 * _uy]] call ACME_fnc_transfusionUiSet;
 };
 [_lineDetails,"show",_valid] call ACME_fnc_transfusionUiSet;
 [_bagActions,"enable",_moveBusy || {!isNull _ctrlFluids && {lbCurSel _ctrlFluids >= 0}}] call ACME_fnc_transfusionUiSet;
@@ -322,7 +341,7 @@ if (_valid) then {
 {
     private _ctrl = _display displayCtrl _x;
     if (!isNull _ctrl) then {[_ctrl,"show",true] call ACME_fnc_transfusionUiSet;};
-} forEach [86128,86129,86131,86130,86127];
+} forEach [86128,86129,86130,86127];
 [_infEmpty,"show",_menu != "infusion" && {isNull _ctrlInfusions || {lbSize _ctrlInfusions == 0}}] call ACME_fnc_transfusionUiSet;
 [_preparedEmpty,"show",isNull _ctrlPrepared || {lbSize _ctrlPrepared == 0}] call ACME_fnc_transfusionUiSet;
 [_fluidEmpty,"show",_menu != "bag" && {isNull _ctrlFluids || {lbSize _ctrlFluids == 0}}] call ACME_fnc_transfusionUiSet;
@@ -338,7 +357,7 @@ if (_valid) then {
 // Mirrored top actions and lower footer rows keep both sides on the same grid.
 private _service = _display displayCtrl 86143;
 if (!isNull _service && {ctrlShown _service}) then {
-    [86143,0.125,0.478,0.212,0.033] call _place;
+    [86143,240,528,408,32] call _place;
 };
 
 [_ctrlFluids,"show",_menu != "bag"] call ACME_fnc_transfusionUiSet;
@@ -350,17 +369,32 @@ if (!isNull _rate) then {_rate ctrlSetFontHeight (safeZoneH * 0.017);};
 [_infActions,"text",if (_menu == "infusion") then {"< Infusion Actions"} else {"Infusion Actions >"}] call ACME_fnc_transfusionUiSet;
 _bagBackdrop ctrlSetBackgroundColor [0,0,0,0];
 _infBackdrop ctrlSetBackgroundColor [0,0,0,0];
-[86173,0.125,0.228,0.212,0.249] call _place;
-[86174,0.125,0.575,0.212,0.199] call _place;
+// Each action menu is a drawer under its own card (fn_transfusionMenuSlots): the card's width, two
+// fluid pitches or one infusion pitch tall, and the cards after it move down. Actions are flat rows
+// of 24 px, 16 px from the card above and from the bottom edge. Their labels start on the card's own
+// text edge (72 px in), in two columns with a 16 px gutter and 16 px to the right edge.
 [_bagBackdrop,"show",_menu == "bag"] call ACME_fnc_transfusionUiSet;
 [_infBackdrop,"show",_menu == "infusion"] call ACME_fnc_transfusionUiSet;
-{
-    private _ctrl = _display displayCtrl _x;
-    if (!isNull _ctrl) then {
-        [_x,0.141,0.233 + _forEachIndex * 0.028,0.180,0.024] call _place;
-        [_ctrl,"show",_menu == "bag"] call ACME_fnc_transfusionUiSet;
-    };
-} forEach [86007,86146,86147,86134,86148,86120,86194];
+private _cardLayout = _display getVariable ["ACME_txCardLayout",createHashMap];
+private _menuRect = {
+    params ["_idc","_span"];
+    (_cardLayout getOrDefault [_idc,[]]) params [["_rect",[0,0,0,0]],["_capacity",1],["_rowH",0]];
+    private _list = _display displayCtrl _idc;
+    ([lbSize _list,_capacity,_display getVariable [format ["ACME_txCardOffset_%1",_idc],0],lbCurSel _list,_span] call ACME_fnc_transfusionMenuSlots)
+        params ["","","_slot","_pitches"];
+    private _pitch = _rowH + 8 * _uy;
+    [_rect select 0,(_rect select 1) + _slot * _pitch + _rowH,_rect select 2,_pitches * _pitch]
+};
+// A closed menu keeps its last rectangle; nothing is measured or moved until it opens again.
+private _bagRect = if (_menu == "bag") then {[86004,2] call _menuRect} else {ctrlPosition _bagBackdrop};
+private _infRect = if (_menu == "infusion") then {[86129,1] call _menuRect} else {ctrlPosition _infBackdrop};
+[_bagBackdrop,"position",_bagRect] call ACME_fnc_transfusionUiSet;
+[_infBackdrop,"position",_infRect] call ACME_fnc_transfusionUiSet;
+private _menuCell = {
+    params ["_ctrl","_rect","_cell"];
+    private _cellW = ((_rect select 2) - 104 * _ux) / 2;
+    [_ctrl,"position",[(_rect select 0) + 72 * _ux + (_cell mod 2) * (_cellW + 16 * _ux),(_rect select 1) + 16 * _uy + (floor (_cell / 2)) * 24 * _uy,_cellW,24 * _uy]] call ACME_fnc_transfusionUiSet;
+};
 private _bagCtx = ["transfusion"] call ACME_fnc_getSelectedActiveBagContext;
 private _canPiggyback = _valid && {!(_bagCtx isEqualTo [])}
     && {[_patient,_part,_iv,_site,_bagCtx param [3,""],false] call ACME_fnc_piggybackEligible};
@@ -378,27 +412,35 @@ if (_warmerCtx isNotEqualTo []) then {
 _warmer setVariable ["ACME_warmerOperation",["add","remove"] select _warmerInstalled];
 [_warmer,"text",["Add Fluid Warmer","Remove Fluid Warmer"] select _warmerInstalled] call ACME_fnc_transfusionUiSet;
 [_warmer,"enable",_warmerInstalled || {_warmerAvailable > 0}] call ACME_fnc_transfusionUiSet;
-if (_menu == "infusion") then {
-    [86195,0.141,0.725,0.180,0.033] call _place;
-    [86196,0.141,0.719,0.180,0.026] call _place;
-    [86197,0.141,0.747,0.088,0.025] call _place;
-    [86198,0.233,0.747,0.088,0.025] call _place;
-} else {
-    [86195,0.141,0.430,0.180,0.029] call _place;
-    [86196,0.141,0.425,0.180,0.026] call _place;
-    [86197,0.141,0.452,0.088,0.025] call _place;
-    [86198,0.233,0.452,0.088,0.025] call _place;
-};
+{
+    private _ctrl = _display displayCtrl _x;
+    if (!isNull _ctrl) then {
+        [_ctrl,_bagRect,_forEachIndex] call _menuCell;
+        // The warmer confirmation needs the whole last row, which Piggyback otherwise shares.
+        [_ctrl,"show",_menu == "bag" && {!(_confirmWarmer && {_x == 86194})}] call ACME_fnc_transfusionUiSet;
+    };
+} forEach [86007,86146,86147,86134,86148,86120,86194];
+// The warmer is the last cell of whichever menu is open; its confirmation takes that cell's whole row.
+private _warmerRect = [_bagRect,_infRect] select (_menu == "infusion");
+private _warmerCell = [7,4] select (_menu == "infusion");
+[_warmer,_warmerRect,_warmerCell] call _menuCell;
+private _confirmX = (_warmerRect select 0) + 16 * _ux;
+private _confirmY = (_warmerRect select 1) + 16 * _uy + (floor (_warmerCell / 2)) * 24 * _uy;
+[_warmerNotice,"position",[_confirmX,_confirmY,248 * _ux,24 * _uy]] call ACME_fnc_transfusionUiSet;
+[_warmerYes,"position",[_confirmX + 256 * _ux,_confirmY,56 * _ux,24 * _uy]] call ACME_fnc_transfusionUiSet;
+[_warmerNo,"position",[_confirmX + 320 * _ux,_confirmY,56 * _ux,24 * _uy]] call ACME_fnc_transfusionUiSet;
 [_warmer,"show",_menu in ["bag","infusion"] && {_warmerShow} && {!_confirmWarmer}] call ACME_fnc_transfusionUiSet;
 {[_x,"show",_menu in ["bag","infusion"] && {_confirmWarmer}] call ACME_fnc_transfusionUiSet;} forEach [_warmerNotice,_warmerYes,_warmerNo];
 [_warming,"show",_menu != "bag" && {ctrlText _warming != ""}] call ACME_fnc_transfusionUiSet;
 {
     private _ctrl = _display displayCtrl _x;
     if (!isNull _ctrl) then {
-        [_x,0.141,0.603 + _forEachIndex * 0.039,0.180,0.033] call _place;
+        [_ctrl,_infRect,_forEachIndex] call _menuCell;
         [_ctrl,"show",_menu == "infusion"] call ACME_fnc_transfusionUiSet;
     };
-} forEach [86132,86133,86149];
+} forEach [86131,86132,86133,86149];
+// Pause/play and the action menus live on the cards now.
+{[(_display displayCtrl _x),"show",false] call ACME_fnc_transfusionUiSet;} forEach [86006,86170,86172];
 // Cuff meters are created by the existing pressure painter. Keep them attached to the final button rectangle
 // and hidden together with their collapsed popover, without introducing another state refresh worker.
 {
@@ -434,7 +476,16 @@ private _roundButtons = [86006,86007,86146,86120,86147,86121,86122,86131,86132,8
         if (ctrlIDC _button == 86142 && {ctrlEnabled _button} && {ctrlText _button == "Build Y Tubing"}) then {
             _tint = [[0.55,1,0.62,1],[0.18,1,0.29,1]] select ((floor (diag_tickTime / 0.75) mod 2) == 0);
         };
-        [_frame,ctrlPosition _button,_frameProfiles select _selectedFrame,0.007,ctrlShown _button,_tint] call ACME_fnc_transfusionRoundedFrame;
+        // Rows of a card's dropdown are flat: no box of their own, only a plain highlight under the
+        // pointer, which reaches 8 px past the label on both sides.
+        private _flatRow = (ctrlIDC _button) in [86007,86146,86147,86134,86148,86120,86194,86195,86131,86132,86133,86149];
+        private _frameRect = ctrlPosition _button;
+        private _frameProfile = _frameProfiles select _selectedFrame;
+        if (_flatRow) then {
+            _frameRect = [(_frameRect select 0) - 8 * _ux,_frameRect select 1,(_frameRect select 2) + 16 * _ux,_frameRect select 3];
+            _frameProfile = "button";
+        };
+        [_frame,_frameRect,_frameProfile,0.007,ctrlShown _button && {_selectedFrame || {!_flatRow}},_tint] call ACME_fnc_transfusionRoundedFrame;
         private _enabled = ctrlEnabled _button;
         if ((_frame getVariable ["ACME_txButtonEnabled",-1]) isNotEqualTo _enabled) then {
             _frame setVariable ["ACME_txButtonEnabled",_enabled];
@@ -443,13 +494,14 @@ private _roundButtons = [86006,86007,86146,86120,86147,86121,86122,86131,86132,8
         };
         _frame ctrlEnable false;
         // B277 prepared chooser caption fits a narrow screen while retaining the familiar workflow text.
-        private _fontHeight = safeZoneH * ([0.020,0.018] select ((ctrlIDC _button) in [86131,86172]));
-        if ((ctrlIDC _button) in [86144,86214]) then {_fontHeight = safeZoneH * 0.017;};
+        // One label size for every action button and tab, the same one fn_updateTransfusionControls writes.
+        private _fontHeight = safeZoneH * 0.017;
         if ((_button getVariable ["ACME_txFontH",0]) != _fontHeight) then {_button ctrlSetFontHeight _fontHeight;_button setVariable ["ACME_txFontH",_fontHeight];};
     };
 } forEach _roundButtons;
-[(_display displayCtrl 86401),ctrlPosition _bagBackdrop,"popup",0.007,_menu == "bag"] call ACME_fnc_transfusionRoundedFrame;
-[(_display displayCtrl 86402),ctrlPosition _infBackdrop,"popup",0.007,_menu == "infusion"] call ACME_fnc_transfusionRoundedFrame;
+// An open menu's drawer is painted with its card (fn_updateTransfusionCards); a closed one has none.
+if (_menu != "bag") then {[(_display displayCtrl 86401),"show",false] call ACME_fnc_transfusionUiSet;};
+if (_menu != "infusion") then {[(_display displayCtrl 86402),"show",false] call ACME_fnc_transfusionUiSet;};
 [(_display displayCtrl 86403),ctrlPosition _lineDetails,"panel",0.007,_valid] call ACME_fnc_transfusionRoundedFrame;
 {(_display displayCtrl _x) ctrlEnable false;} forEach [86400,86401,86402,86403];
 // Dose/temperature information belongs to its card and the selected-line panel; the roller-clamp bottom stats are untouched.

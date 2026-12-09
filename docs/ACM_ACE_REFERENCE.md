@@ -375,3 +375,27 @@ code's:
   "neighbour" to "neighbor"
 
 When a check fails, confirm the check before changing the code.
+
+### 13. Modifying another addon's class: restate its parent, never drop it
+
+`class X { ... };` with no parent, where the owning addon (ACE or ACM) wrote `class X: P`, is not a
+quiet merge. It binarizes fine, and then at config load the engine logs `Updating base class P->''`
+and X loses its whole inheritance chain. Anything X does not set itself (condition, sounds,
+category, allowedSelections, items...) falls back to defaults.
+
+The correct modify:
+
+```cpp
+class P;                  // only if P is not mentioned earlier in the same scope
+class X: P { prop = value; };
+```
+
+P must be declared above X in the scope, the parent must be the same one the owning addon uses, and
+the owning addon must be in `requiredAddons`. Rule 1 still holds alongside it: a name appears once
+per scope, so never both forward-declare X and reopen X.
+
+Earlier notes in config.cpp and tools/dupclass.py claimed the opposite ("NO PARENT ON A REOPEN"),
+based on r-50 being rejected. r-50 was rejected for the double mention, not the parent. A player
+RPT against the 2026-11-30 Workshop build showed about thirty parentless reopens (the IV rows, the
+thoracostomy chain, CheckAirway/CheckBreathing, PersonalAidKit, two GUI buttons, a vial and the
+itemtext Direct Pressure patch). All now restate their parent.

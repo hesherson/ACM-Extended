@@ -30,6 +30,11 @@ class ACME_TransfusionTabButton: ACME_TransfusionActionButton {
     sizeEx = "safeZoneH * 0.017";
 };
 
+// A row of a card's dropdown: the same action button, left-aligned on the card's text edge.
+class ACME_TransfusionMenuRow: ACME_TransfusionActionButton {
+    style = 0;
+};
+
 class ACME_TransfusionCaption: RscText {
     text = "";
     colorText[] = {0.76,0.76,0.76,1};
@@ -74,7 +79,7 @@ class ACME_TransfusionAccessCaption: ACME_TransfusionCenteredCaption {
     style = 0;
 };
 
-// B276: sliced native textures preserve circular corners instead of stretching a bitmap.
+// B276: sliced native textures keep square corners and hairlines crisp instead of stretching a bitmap.
 #define ACME_TX_SLICE(Name, Id) class Name: RscPicture { idc = Id; x = 0; y = 0; w = 0; h = 0; text = ""; colorText[] = {1,1,1,1}; };
 #define ACME_TX_SLICES ACME_TX_SLICE(TL,0) ACME_TX_SLICE(T,1) ACME_TX_SLICE(TR,2) ACME_TX_SLICE(L,3) ACME_TX_SLICE(C,4) ACME_TX_SLICE(R,5) ACME_TX_SLICE(BL,6) ACME_TX_SLICE(B,7) ACME_TX_SLICE(BR,8)
 class ACME_TransfusionRoundedFrame: RscControlsGroupNoScrollbars {
@@ -112,6 +117,19 @@ class ACME_TransfusionCard: ACME_TransfusionRoundedFrame {
         // Last child is the native button face: decorative captions/art cannot
         // sit above the hit target and swallow native mouse clicks or sounds.
         class Hit: ACME_TransfusionActionButton { idc = 9; x = 0; y = 0; w = 0; h = 0; sizeEx = 0; };
+        // Per-card controls follow Hit so they take their own clicks: pause/play for the bag's line,
+        // and the card's own action menu. Flat square native faces; the picture is the glyph.
+        class LineFlow: ACME_TransfusionActionButton {
+            idc = 42; x = 0; y = 0; w = 0; h = 0;
+            style = "0x02 + 0x30 + 0x800";
+            colorText[] = {0.9,0.9,0.9,1};
+            colorDisabled[] = {0.9,0.9,0.9,0.3};
+            colorBackground[] = {0.14,0.14,0.14,1};
+            colorBackgroundActive[] = {0.23,0.23,0.23,1};
+            colorBackgroundDisabled[] = {0.14,0.14,0.14,1};
+            colorFocused[] = {0.14,0.14,0.14,1};
+        };
+        class CardMenu: LineFlow { idc = 43; };
     };
 };
 #undef ACME_TX_SLICES

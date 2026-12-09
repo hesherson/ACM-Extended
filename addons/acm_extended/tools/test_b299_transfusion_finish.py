@@ -82,7 +82,8 @@ def test_window_material_has_warm_reflection_without_global_or_clinical_changes(
         path='addons/acm_extended/functions/fn_'+name+'.sqf'
         assert subprocess.check_output(['git','show',B299+':'+path],cwd=ROOT)==subprocess.check_output(['git','show',BASE+':'+path],cwd=ROOT)
 
-@pytest.mark.parametrize('profile,expected',[('panel',(24,25,28)),('selected',(48,50,57)),('button',(32,33,37))])
+# Square flat restyle: the center slices carry the manifest fills.
+@pytest.mark.parametrize('profile,expected',[('panel',(22,23,26)),('selected',(44,46,51)),('button',(34,36,40))])
 def test_shipped_paa_contains_current_material_instead_of_old_converter_output(profile,expected,tmp_path):
     import os,shutil
     from PIL import Image

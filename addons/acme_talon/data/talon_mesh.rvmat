@@ -28,13 +28,13 @@ class Stage2 {
     };
 };
 class Stage3 {
-    texture = "#(argb,8,8,3)color(0,0,0,0,MC)";
+    texture = "acme_talon\data\talon_mesh_mc.paa";
     uvSource = "tex";
     class uvTransform {
-        aside[] = {1, 0, 0};
-        up[] = {0, 1, 0};
+        aside[] = {0.03125, 0, 0};
+        up[] = {0, 0.04249, 0};
         dir[] = {0, 0, 0};
-        pos[] = {0, 0, 0};
+        pos[] = {0.37, 0.61, 0};
     };
 };
 class Stage4 {

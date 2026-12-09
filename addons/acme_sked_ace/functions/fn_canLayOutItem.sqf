@@ -1,4 +1,4 @@
 params ["_player", ["_item", "ACME_SKED_Item"]];
 alive _player && {local _player} && {isNull objectParent _player}
     && {!(_player getVariable ["ACE_isUnconscious", false])}
-    && {_item in ["ACME_SKED_Item", "ACME_TestZone_Talon"]} && {_item in items _player}
+    && {_item in ["ACME_SKED_Item", "ACME_TestZone_Talon"]} && {_item in items _player || {_item == "ACME_TestZone_Talon" && {["has", _player] call acme_sked_fnc_talonBag}}}

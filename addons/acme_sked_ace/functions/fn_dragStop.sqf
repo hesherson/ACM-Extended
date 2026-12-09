@@ -24,6 +24,9 @@ if (_state isNotEqualTo []) then {
     };
     [_unit] call acme_sked_fnc_carryBandEnd;
     [_unit, "acme_drag", true] call acme_sked_fnc_dragPace;
+    // (B426: how he held a wheeled carrier or a litter, and whether he faced it)
+    _unit setVariable ["acme_pivotHold", nil];
+    _unit setVariable ["acme_litterAhead", nil];
     private _gesture = toLowerANSI gestureState _unit;
     if (_gesture in ["acme_collargrip","acme_dragriflegrip"] || {_gesture find "acme_towpickup" == 0}) then {
         ["acme_drag_grip", [_unit,false]] call CBA_fnc_globalEvent;

@@ -6,11 +6,8 @@ params ["_patient"];
 TRACE_1("fullHealLocal",_patient);
 if (isNull _patient || {!local _patient}) exitWith {};
 
-private _shield = hmd _patient;
-if (_shield in ["ACME_EyeCover_Left","ACME_EyeCover_Right","ACME_EyeCover"]) then {
-    _patient unlinkItem _shield;
-    [_patient,_shield] call ACEFUNC(common,addToInventory);
-};
+// Take off a fitted shield and put back the NVG it displaced.
+[_patient] call FUNC(removeEyeShieldLocal);
 
 _patient setVariable [QGVAR(dustInjuryLight),0,true];
 _patient setVariable [QGVAR(rotorExposure),nil];

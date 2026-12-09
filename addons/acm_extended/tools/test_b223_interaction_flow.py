@@ -161,7 +161,7 @@ def test_capillary_finishes_exact_pulse_pose_once_and_reports_only_success(succe
     execute(capillary_setup()+f'''
       [_medic,_patient] call ACME_fnc_capillaryStart;
       [(_poses select 0) isEqualTo [_medic,"pulse",-1,_patient],"not pulse-family pose"] call _check;
-      private _args=[_medic,_patient,"LeftArm","CheckCapillaryRefill",objNull,"",false,1];
+      private _args=[_medic,_patient,"LeftArm","CheckBloodPressure",objNull,"",false,1];
       [_args,{str(success).lower()}] call ACME_fnc_capillaryStop;
       [_args,{str(success).lower()}] call ACME_fnc_capillaryStop;
       [count _stops==1 && {{(_stops select 0) isEqualTo [_medic,"pulse",1]}},"pose exit duplicated or wrong episode"] call _check;
@@ -173,7 +173,7 @@ def test_capillary_old_callback_never_stops_successor_or_reports_old_assessment(
     execute(capillary_setup()+'''
       [_medic,_patient] call ACME_fnc_capillaryStart;
       [_medic,_patient] call ACME_fnc_capillaryStart;
-      [[_medic,_patient,"LeftArm","CheckCapillaryRefill",objNull,"",false,1],true] call ACME_fnc_capillaryStop;
+      [[_medic,_patient,"LeftArm","CheckBloodPressure",objNull,"",false,1],true] call ACME_fnc_capillaryStop;
       [count _stops==0 && {count _results==0},"old callback touched successor"] call _check;
       [((_medic getVariable "ACME_capillaryPose") select 0)==2,"successor record lost"] call _check;
     ''')

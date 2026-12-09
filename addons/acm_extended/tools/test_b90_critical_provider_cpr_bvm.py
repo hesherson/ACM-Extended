@@ -61,7 +61,7 @@ def test_cpr_and_bvm_are_native_acm_owned():
 
     # BVM and CPR are routed directly into ACM's native treatment function before generic provider preflight.
     guard = treatment.index('private _nativeContinuousClass')
-    preflight = treatment.index('if (_nativeContinuousClass == "checkcapillaryrefill")', guard)
+    preflight = treatment.index('if (_nativeContinuousClass == "checkbloodpressure")', guard)
     bridge = treatment[guard:preflight]
     for cls in ['"cpr"', '"usebvm"', '"usebvm_oxygen"', '"usebvm_vehicleoxygen"', '"usebvm_portableoxygen"']:
         assert cls in bridge

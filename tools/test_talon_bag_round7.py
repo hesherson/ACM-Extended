@@ -1,0 +1,130 @@
+"""Round 7 of the Talon II carry bag (2026-12-06): the worn strap is the bag's LEFT shoulder strap, the right one
+hangs slack on the panel, and the bag hangs slouched from the left shoulder (SLOUCH_*), its belt ends still plumb.
+
+  python -m pytest tools/test_talon_bag_round7.py -q
+  (TALON_BAG_ADDON=<folder> checks models built somewhere else, such as a staging folder)
+"""
+import math
+import os
+import sys
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+TOOLS = Path(__file__).resolve().parent
+sys.path.insert(0, str(TOOLS))
+import build_talon_carry_bag as B  # noqa: E402
+from build_talon_knuckles import read  # noqa: E402
+
+ADDON = Path(os.environ.get("TALON_BAG_ADDON", TOOLS.parent / "addons/acme_talon"))
+BAGS = ("talon_carry_bag", "talon_carry_bag_pack")
+KITBAG = dict(zl=-0.075, yf=-0.21, yr=-0.37, xt=-0.21, xb=0.20)   # the worn Kitbag's box (torso frame, v5 kitbox.py)
+
+
+def to_bag(P):
+    bag = B.Bag()
+    xm = (B.TOP + B.BOTTOM) / 2
+    o = np.array([xm + B.POSE_XD, B.POSE_YC, B.POSE_ZC])
+    return (np.asarray(P, float) - o) @ B.bag_rotation() + np.array([xm, bag.yc, bag.zc])
+
+
+def placed_pts(P):
+    bag = B.Bag()
+    return np.array(B.placed({"points": [tuple(p) for p in P], "normals": [(0, 0, 0)] * len(P)}, bag)["points"])
+
+
+@pytest.mark.parametrize("name", BAGS)
+def test_worn_strap_is_the_bags_left_strap(name):
+    B.use_variant(name)
+    bag = B.Bag()
+    line, _ = B.strap_line()
+    ends = to_bag(np.array([line[0], line[-1]]))
+    for p in ends:
+        assert p[2] - bag.zc > 0.03, (name, p)                  # on the bag's left half (+z), by the left strap's line
+        assert p[1] > bag.yc + bag.a - 0.02                       # sewn into the back panel
+    assert ends[0][0] < B.TOP + 0.05 and ends[1][0] > B.BOTTOM - 0.06   # ladder-lock under the rim, foot at the bottom
+
+
+@pytest.mark.parametrize("name", BAGS)
+def test_top_run_is_straight_and_taut(name):
+    B.use_variant(name)
+    line, _ = B.strap_line()
+    k = B.STRAP_FIT[name]["k"]
+    end = np.array(B.PATH[k][:3])
+    i = int(np.argmin(np.linalg.norm(line - end, axis=1)))
+    run = line[1:i + 1]
+    d = run[-1] - run[0]
+    off = np.linalg.norm(np.cross(run - run[0], d / np.linalg.norm(d)), axis=1)
+    assert off.max() < 0.004                                      # within 4 mm of a straight line
+
+
+@pytest.mark.parametrize("name", BAGS)
+def test_spare_right_strap_lies_on_the_panel(name):
+    B.use_variant(name)
+    bag = B.Bag()
+    pts, outs = B.spare_strap_line(bag)
+    P = np.array(pts)
+    assert np.all(P[:, 2] < bag.zc - 0.03)                          # the bag's right half
+    assert np.all(P[:, 2] > bag.zc - bag.b - 0.013)                 # never off past its right side
+    assert np.all(P[:, 1] > bag.yc + 0.02)                          # on the panel or its right corner, not the front
+    # resting on it: no more than 1.2 cm off the wall (middle line), and it sags: its middle is off the straight line
+    per = B.fine_perimeter(bag, 0.0, step=0.002)
+    ring = np.array([(p[0], p[1]) for p in per])
+    gap = [np.min(np.hypot(ring[:, 0] - q[1], ring[:, 1] - q[2])) for q in P]
+    assert max(gap) < 0.012
+    assert abs(P[len(P) // 2, 2] - P[0, 2]) > 0.01 or abs(P[len(P) // 2, 1] - P[0, 1]) > 0.01
+
+
+@pytest.mark.parametrize("name", BAGS)
+def test_bag_hangs_slouched(name):
+    B.use_variant(name)
+    bag = B.Bag()
+    tl, tr = (B.TOP, bag.yc, bag.zc + bag.b), (B.TOP, bag.yc, bag.zc - bag.b)
+    P = placed_pts([tl, tr, ((B.TOP + B.BOTTOM) / 2, bag.yc, bag.zc)])
+    roll = math.degrees(math.atan2(P[1][0] - P[0][0], P[0][2] - P[1][2]))
+    assert 8.0 <= roll <= 12.0                                      # the unsupported right side sags
+    v = B.VARIANTS[name]
+    base = v["panel_y"]  # noqa: F841 (the drop is measured on the middle against the unslouched build)
+    roll0, pitch0, drop0 = B.SLOUCH_ROLL, B.SLOUCH_PITCH, B.SLOUCH_DROP
+    try:
+        B.SLOUCH_ROLL = B.SLOUCH_PITCH = B.SLOUCH_DROP = 0.0
+        B.use_variant(name)
+        mid0 = placed_pts([((B.TOP + B.BOTTOM) / 2, bag.yc, bag.zc)])[0]
+    finally:
+        B.SLOUCH_ROLL, B.SLOUCH_PITCH, B.SLOUCH_DROP = roll0, pitch0, drop0
+        B.use_variant(name)
+    assert 0.03 <= P[2][0] - mid0[0] <= 0.06                        # lower overall
+
+
+def test_pack_model_keeps_off_the_kitbag():
+    B.use_variant("talon_carry_bag_pack")
+    bag = B.Bag()
+    G = [(x, p[0], p[1]) for x in np.linspace(B.TOP, B.BOTTOM, 25) for p in bag.perimeter()]
+    G = placed_pts(G)
+    K = KITBAG
+    inbox = (G[:, 0] > K["xt"]) & (G[:, 0] < K["xb"]) & (G[:, 1] < K["yf"]) & (G[:, 1] > K["yr"])
+    assert G[inbox, 2].min() - K["zl"] >= 0.014
+
+
+@pytest.mark.parametrize("name", BAGS)
+def test_belt_ends_hang_plumb_not_with_the_bag(name):
+    B.use_variant(name)
+    bag = B.Bag()
+    R = B.bag_rotation()
+    down = B.world_down(B.BELT_SWING)
+    for side, half, pad, outs, web, wouts, d_end in B.belt_lines(bag):
+        run = R @ B.unit(np.array(web[-1]) - np.array(web[0]))       # the whole hanging run, in the torso frame
+        assert math.degrees(math.acos(np.clip(run @ down, -1, 1))) < 4.0
+        assert 0.15 <= np.linalg.norm(np.array(web[-1]) - np.array(web[0])) <= 0.25
+
+
+@pytest.mark.parametrize("name", BAGS)
+def test_models_are_the_round7_build(name, monkeypatch):
+    """the files in ADDON are this builder's: same visual and shadow levels as a dry build"""
+    monkeypatch.setattr(B, "write", lambda *a, **k: None)
+    vis = B.build(name)
+    _, lods = read(ADDON / (name + ".p3d"))
+    L = next(L for L in lods if abs(L["res"] - 1.0) < 1e-6)
+    assert len(L["faces"]) == len(vis["faces"])
+    assert len(L["pts"]) == len(vis["points"])

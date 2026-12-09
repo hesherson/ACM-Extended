@@ -106,7 +106,7 @@ class CfgVehicles {
         ace_dragging_canCarry = 1;
         ace_dragging_carryPosition[] = {0, 0.7, 1.0};
         ace_dragging_carryDirection = 90;
-        ace_cargo_size = 1;
+        ace_cargo_size = 2;
         ace_cargo_canLoad = 1;
     };
     class ACME_SKED_Rolled: ACME_SKED_Pack {
@@ -147,7 +147,7 @@ class CfgVehicles {
         ace_dragging_canCarry = 1;
         ace_dragging_carryPosition[] = {0, 0.6, 0.9};
         ace_dragging_carryDirection = 90;
-        ace_cargo_size = 1;
+        ace_cargo_size = 3;
         ace_cargo_canLoad = 1;
     };
     // With a casualty strapped in. Created and removed by acme_sked_ace; placed by hand it is an empty prop.

@@ -4,7 +4,7 @@ alive _patient && {local _patient} && {!([_patient] call ace_common_fnc_isPlayer
     && {!(_patient getVariable ["ACME_trainingCrouchOnly", false])}
     && {_patient checkAIFeature "MOVE"} && {_patient checkAIFeature "ANIM"}
     && {!(_patient getVariable ["ACME_clinicalRestoring", false])}
-    && {isNull objectParent _patient} && {isNull attachedTo _patient}
+    && {isNull objectParent _patient} && {(isNull attachedTo _patient && {isNull (_patient getVariable ["acme_sked_litter",objNull])})}
     && {isNull (_patient getVariable ["acme_sked_litter", objNull])} && {!(_patient getVariable ["acme_sked_stowed", false])}
     && {!(_patient call ace_common_fnc_isBeingDragged)} && {!(_patient call ace_common_fnc_isBeingCarried)}
     && {!(_patient getVariable ["ace_captives_isHandcuffed", false])} && {!(_patient getVariable ["ace_captives_isSurrendering", false])}

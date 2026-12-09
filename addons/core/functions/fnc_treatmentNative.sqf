@@ -111,7 +111,7 @@ if (_animationsEnabled && {alive _patient}) then {
 
         // B393: a casualty strapped to a litter (attached) keeps the litter's pose: the litter's pose guard would
         // otherwise put it back over the treatment animation, and the two would take turns on him.
-        if (!_isSelf && {isNull objectParent _patient} && {isNull attachedTo _patient}) then {
+        if (!_isSelf && {isNull objectParent _patient} && {(isNull attachedTo _patient && {isNull (_patient getVariable ["acme_sked_litter",objNull])})}) then {
             if (_patientAnim == "" && _rollToBack && IS_UNCONSCIOUS(_patient) && {!(_animationStatePatient in LYING_ANIMATION)}) then {
                 _patientAnim = "AinjPpneMstpSnonWrflDnon_rolltoback";
             };
@@ -352,7 +352,7 @@ if (toLowerANSI _classname in ["checkairway", "checkbreathing"]) then {
     };
 };
 _callbackArgs call _callbackStart;
-if (toLowerANSI _classname == "checkcapillaryrefill") then {
+if (toLowerANSI _classname == "checkbloodpressure") then {
     _callbackArgs pushBack ((_medic getVariable ["ACME_capillaryPose", []]) param [0, -1]);
 };
 // AAJT starts its full-duration provider pose in callbackStart. Bind the same argument array used by ACE's

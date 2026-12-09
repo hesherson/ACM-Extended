@@ -226,6 +226,12 @@ for _receiver, _key, _default in (("_warmers", "_key", "false"), ("_bagMap", "_p
 PREAMBLE += '\nACME_fnc_isYLineAccess={false};ACME_fnc_yAutoWarmer={' + _y_auto + '};'
 
 
+# The scene blur behind the transfusion menu is an engine post-process with no SQF-VM equivalent.
+PREAMBLE += "ACME_fnc_transfusionGlass={};"
+# Pure slot math for the in-place card action menus, used by the card renderer and the layout.
+PREAMBLE += "ACME_fnc_transfusionMenuSlots={" + adapt(read("transfusionMenuSlots")) + "};"
+PREAMBLE += "ACME_fnc_transfusionCardWindow={" + adapt(read("transfusionCardWindow")) + "};"
+
 GROUND_CONTACT_SOURCE = adapt(read('patientInteractionContact'))
 GROUND_CONTACT_SOURCE = re.sub(r'\bfinite (_\w+)',r'(\1 isEqualType 0)',GROUND_CONTACT_SOURCE)
 PREAMBLE += 'ACME_fnc_patientInteractionDistance={'+adapt(read('patientInteractionDistance'))+'};'

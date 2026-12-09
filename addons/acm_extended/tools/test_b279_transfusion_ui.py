@@ -142,7 +142,11 @@ def test_renderer_shares_tracks_and_aligns_status_and_thermal_without_overlap():
         [missionNamespace]call ACME_fnc_updateTransfusionCards;
         private _track=_controlValues get "[86500,16]:position";
         private _right=_controlValues get "[86520,16]:position";
-        [abs((_track select 2)-(_right select 2))<.00001,"left and right fluid scales use different physical widths"]call _check;
+        private _infusion=_controlValues get "[86510,16]:position";
+        // Hanging bags and infusions share one scale width. They reserve 88 reference pixels at the
+        // right end for their pause/play and menu buttons; inventory cards have no buttons there.
+        [abs((_track select 2)-(_infusion select 2))<.00001,"fluid and infusion scales use different physical widths"]call _check;
+        [abs((_right select 2)-(_track select 2)-88/1920*1.7777778)<.00001,"card buttons do not reserve exactly their own width from the scale"]call _check;
         private _viewport=_positions get 86004;private _rail=_controlValues get "86610:position";
         [(_rail select 0)+(_rail select 2)<=(_viewport select 0)+(_viewport select 2)+.00001,"centering a card moved its rail outside the native viewport"]call _check;
         private _name=_controlValues get "[86500,10]:position";

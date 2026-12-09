@@ -4,7 +4,7 @@ params ["_patient"];
 if (isNull _patient || {!alive _patient}) exitWith {};
 if (!local _patient) exitWith {[_patient, "register", []] call ACME_fnc_ownerDispatch;};
 if (!(_patient getVariable ["ACME_AAJT_zone3", false]) || {_patient getVariable ["ACE_isUnconscious", false]}
-    || {!isNull objectParent _patient} || {!isNull attachedTo _patient}) exitWith {};
+    || {!isNull objectParent _patient} || {(!isNull attachedTo _patient || {!isNull (_patient getVariable ["acme_sked_litter",objNull])})}) exitWith {};
 private _last = _patient getVariable ["ACME_AAJT_downedAt", -10];
 if ((time - _last) < 0.8 || {_patient getVariable ["ACME_AAJT_collapseOwned", false]}) exitWith {};
 _patient setVariable ["ACME_AAJT_downedAt", time, false];
@@ -18,7 +18,7 @@ if (!isNil "ace_medical_engine_fnc_setUnconsciousAnim") then {
     if (isNull _patient || {!local _patient} || {!alive _patient}
         || {_epoch != ([_patient] call ACME_fnc_clinicalEpoch)}
         || {!(_patient getVariable ["ACME_AAJT_zone3", false])}) exitWith {};
-    if (_patient getVariable ["ACE_isUnconscious", false] || {!isNull objectParent _patient} || {!isNull attachedTo _patient}) exitWith {
+    if (_patient getVariable ["ACE_isUnconscious", false] || {!isNull objectParent _patient} || {(!isNull attachedTo _patient || {!isNull (_patient getVariable ["acme_sked_litter",objNull])})}) exitWith {
         _patient setVariable ["ACME_AAJT_collapseOwned", false, false];
     };
     if (!isNil "ace_medical_engine_fnc_setUnconsciousAnim") then {[_patient, false] call ace_medical_engine_fnc_setUnconsciousAnim;};

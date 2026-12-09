@@ -1,7 +1,7 @@
 /*
  * Where a rescuer is local: his walking speed while he drags or carries. Two things ask for a share of it, the
  * rubber band between two litter bearers (fn_carryBand.sqf: acme_carry_coef) and the jog (fn_dragPace.sqf:
- * acme_pace_jog), and since B395 the pull of a medical line near the end of its reach (acm_extended
+ * acme_pace_jog), since B395 the pull of a medical line near the end of its reach (acm_extended
  * fn_lineTension.sqf: acme_line_coef); this sets the speed of his animations to their product. While either is at work ACE's fatigue
  * is told to leave that speed alone (it sets it itself once a second); when neither is, he has his own speed
  * back.

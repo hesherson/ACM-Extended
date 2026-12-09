@@ -12,7 +12,7 @@ if (((_patient getVariable ["ACME_wakeVisualToken",[]]) param [0,-1]) == (_recor
     _patient setVariable ["ACME_wakeVisualToken", [], true];
 };
 if (_exit && {alive _patient} && {!(_patient getVariable ["ACE_isUnconscious",false])}
-    && {isNull objectParent _patient} && {isNull attachedTo _patient}
+    && {isNull objectParent _patient} && {(isNull attachedTo _patient && {isNull (_patient getVariable ["acme_sked_litter",objNull])})}
     && {(_record select 6) == ([_patient] call ACME_fnc_clinicalEpoch)}
     && {((_patient getVariable ["ACME_patientAnimLock",[]]) param [4,-1]) <= serverTime}
     && {_patient getVariable ["ACM_core_Lying_State",false]}

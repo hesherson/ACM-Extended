@@ -52,14 +52,14 @@
             <Dutch>Knipperen</Dutch>
         </Key>
         <Key ID="STR_ACM_Ophthalmology_cba_name">
-            <English>MedMash - Ophthalmology</English>
-            <French>MedMash - Ophthalmology</French>
-            <Spanish>MedMash - Ophthalmology</Spanish>
-            <Italian>MedMash - Ophthalmology</Italian>
-            <German>MedMash - Ophthalmology</German>
-            <Japanese>MedMash - Ophthalmology</Japanese>
-            <Turkish>MedMash - Ophthalmology</Turkish>
-            <Dutch>MedMash - Ophthalmology</Dutch>
+            <English>ACME: Eye Injuries</English>
+            <French>ACME: Eye Injuries</French>
+            <Spanish>ACME: Eye Injuries</Spanish>
+            <Italian>ACME: Eye Injuries</Italian>
+            <German>ACME: Eye Injuries</German>
+            <Japanese>ACME: Eye Injuries</Japanese>
+            <Turkish>ACME: Eye Injuries</Turkish>
+            <Dutch>ACME: Eye Injuries</Dutch>
         </Key>
         <Key ID="STR_ACM_Ophthalmology_eyeInjuryPresent">
             <English>Eye Injury</English>
@@ -107,6 +107,12 @@
             <Turkish>Göz Koruyucu</Turkish>
             <Dutch>Oogschild</Dutch>
         </Key>
+        <Key ID="STR_ACM_Ophthalmology_eyeshield_remove">
+            <English>Remove Eye Shield</English>
+        </Key>
+        <Key ID="STR_ACM_Ophthalmology_eyeshield_remove_action">
+            <English>Removing eye shield...</English>
+        </Key>
         <Key ID="STR_ACM_Ophthalmology_eyewash_action">
             <English>Washing</English>
             <French>Lavage</French>
@@ -147,6 +153,9 @@
             <Turkish>Göz Yıkama</Turkish>
             <Dutch>Oogspoeling</Dutch>
         </Key>
+        <Key ID="STR_ACM_Ophthalmology_eyewash_item_water">
+            <English>Eye Wash (water)</English>
+        </Key>
         <Key ID="STR_ACM_Ophthalmology_eyewasher_desc">
             <English>Eyewash bottles allow an individual to flush the injured area immediately</English>
             <French>Les flacons de rinçage oculaire permettent à une personne de rincer immédiatement la zone blessée.</French>
@@ -176,6 +185,9 @@
             <Japanese>洗眼する</Japanese>
             <Turkish>Gözleri yıka</Turkish>
             <Dutch>Ogen spoelen</Dutch>
+        </Key>
+        <Key ID="STR_ACM_Ophthalmology_irritation_hint">
+            <English>Grit in your eyes. It clears on its own. Blink (%1) to clear it faster, or wash it out with saline or water.</English>
         </Key>
         <Key ID="STR_ACM_Ophthalmology_setting_enable">
             <English>Enable eye injuries</English>
@@ -228,7 +240,7 @@
             <Dutch>Benodigde tijd voor het spoelen van ogen</Dutch>
         </Key>
         <Key ID="STR_ACM_Ophthalmology_setting_goggles_name_fallback">
-            <English>Goggles/masks without ACE data count as eye protection</English>
+            <English>Read eyewear names (goggles, masks, visors full; glasses partial) when the item has no ACE data</English>
         </Key>
         <Key ID="STR_ACM_Ophthalmology_setting_probability_dust">
             <English>Probability to get eye injury</English>
@@ -251,7 +263,7 @@
             <Dutch>Kans om een erstig letsel aan het oog te verkrijgen</Dutch>
         </Key>
         <Key ID="STR_ACM_Ophthalmology_setting_probability_treatment_dust">
-            <English>Probability to treat (non-heavy) eye injury with blinking</English>
+            <English>Chance a blink clears extra eye irritation (each blink always clears some)</English>
             <French>Traiter une lésion oculaire en clignant des yeux</French>
             <Spanish>Probabilidad de tratar una lesión ocular (no grave) mediante el parpadeo</Spanish>
             <Italian>Probabilità di curare una lesione oculare (non grave) sbattendo le palpebre</Italian>

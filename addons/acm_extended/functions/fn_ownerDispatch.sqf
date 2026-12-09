@@ -496,9 +496,18 @@ switch (_operation) do {
                 _patient setVariable [_resultKey, _results, true];
             };
         };
+        // The reply settles the reservation on the requesting machine. CBA_fnc_targetEvent takes objects only: a
+        // client ID there fails its params check and the reply is lost, so in multiplayer the first surgical seal
+        // never cleared its pending lock and the other side could not be sealed. Address a client ID with
+        // CBA_fnc_ownerEvent where that is reliable (on the server, or when the request came from this machine);
+        // otherwise route through the requesting provider, a player local to that same machine.
         private _origin = _request select 0;
-        private _replyTarget = if (_origin >= 2) then {_origin} else {_medic};
-        ["ACME_thoraAftercareAck", [_patient, _side, _epoch, _request, _receipt, _accepted, _operation], _replyTarget] call CBA_fnc_targetEvent;
+        private _ackArgs = [_patient, _side, _epoch, _request, _receipt, _accepted, _operation];
+        if (_origin >= 2 && {isServer || {_origin == clientOwner}}) then {
+            ["ACME_thoraAftercareAck", _ackArgs, _origin] call CBA_fnc_ownerEvent;
+        } else {
+            ["ACME_thoraAftercareAck", _ackArgs, _medic] call CBA_fnc_targetEvent;
+        };
     };
     case "thoraSideState": {_args call ACME_fnc_thoraSideStateCommit;};
     case "thoraBumpVer": {_args call ACME_fnc_thoraBumpVer;};

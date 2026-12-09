@@ -45,7 +45,7 @@ class CfgWeapons {
         hiddenSelections[] = {"camo", "cover"};
         hiddenSelectionsTextures[] = {"\acme_accuvac\data\accuvac_body_co.paa", "\acme_accuvac\data\accuvac_cover_co.paa"};
         class ItemInfo: InventoryItem_Base_F {
-            mass = 112;
+            mass = 20;
         };
     };
 };

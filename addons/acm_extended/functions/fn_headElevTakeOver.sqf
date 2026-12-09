@@ -28,7 +28,7 @@ if (_patient getVariable ["ACME_headElev_Suspended", false]) then {
 } else {
     if (!(_patient getVariable ["ACME_headElev_noAnimation", false])
         && {missionNamespace getVariable ["ACME_interventionAnimations", true]}
-        && {isNull objectParent _patient} && {isNull attachedTo _patient}
+        && {isNull objectParent _patient} && {(isNull attachedTo _patient && {isNull (_patient getVariable ["acme_sked_litter",objNull])})}
         && {!((_patient getVariable ["ACME_hpmk_state", ""]) in ["wrapped", "exposed"])}
         && {!([_patient] call ACME_fnc_patientAnimHeld)}
         && {(toLowerANSI animationState _patient) != "acme_headelevpatienthold"}) then {

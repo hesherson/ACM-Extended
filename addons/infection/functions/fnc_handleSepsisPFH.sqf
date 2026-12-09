@@ -9,6 +9,8 @@ if ((_patient getVariable [QGVAR(Infection_Stage), 0]) < 3) exitWith {};
 
 private _next = _patient getVariable [QGVAR(Sepsis_NextPain), 0];
 if (CBA_missionTime >= _next) then {
-    [_patient, 0.12] call ACEFUNC(medical_status,adjustPainLevel);
+    // Sepsis adds discomfort up to the same ceiling the infection worker uses for stage 3, never past it.
+    private _room = 0.70 - GET_PAIN(_patient);
+    if (_room > 0) then {[_patient, 0.12 min _room] call ACEFUNC(medical_status,adjustPainLevel);};
     _patient setVariable [QGVAR(Sepsis_NextPain), CBA_missionTime + 60, true];
 };

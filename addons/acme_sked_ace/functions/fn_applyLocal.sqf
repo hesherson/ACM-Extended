@@ -39,6 +39,24 @@ switch (_action) do {
         _args params ["_object","_at","_dir","_up"];
         if (isNull attachedTo _object) then {_object setVectorDirAndUp [_dir,_up]; _object setPosWorld _at; _object setVelocity [0,0,0]};
     };
+    // The operator of a wheeled carrier, on his own machine: his raised rifle and body must not collide with the
+    // frame he holds (the carrier follows him at 1.12 m and a raised weapon shoved him backwards, measured
+    // 2026-12-05), and he steps to the handles so the carrier never swings round to wherever he stood.
+    case "carrierGrip": {
+        _args params ["","_cart","_litter","_on",["_at",[]],["_dir",0]];
+        {
+            if (!isNull _x) then {
+                if (_on) then {_x disableCollisionWith _unit; _unit disableCollisionWith _x}
+                else {_x enableCollisionWith _unit; _unit enableCollisionWith _x};
+            };
+        } forEach [_cart,_litter];
+        if (_on && {_at isNotEqualTo []}) then {_unit setDir _dir; _unit setPosASL _at; _unit setVelocity [0,0,0]};
+    };
+    // B422: a Talon lifted off the wheeled carrier is taken with ACE's Carry (fn_carrierCommand.sqf, cartLift)
+    case "aceCarry": {
+        _args params ["","_object"];
+        if (!isNull _object && {[_unit,_object] call ace_dragging_fnc_canCarry}) then {[_unit,_object] call ace_dragging_fnc_startCarry};
+    };
     case "carrierHeading": {
         _args params ["_litter","_cart","_dir"];
         if (attachedTo _litter isEqualTo _cart) then {_litter setVectorDirAndUp [_dir,[0,0,1]]};

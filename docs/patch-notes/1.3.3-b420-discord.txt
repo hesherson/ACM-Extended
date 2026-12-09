@@ -1,0 +1,43 @@
+@everyone
+
+# ACM Extended v1.3.3 - Hotfix (B420)
+
+:exclamation~1:Remember to repair your mod:exclamation~1:
+
+## NEW
+
+- **Nitrile exam gloves.** Medics pull on gloves with a short gesture while treating and take them off afterwards, in blue, purple, black, grey or khaki. Pick a pair in the ACE Arsenal or set your color under ACME: Equipment, Nitrile gloves
+- Gloves get bloodier in stages as you work and tear after long work on one patient. They use the facewear slot, your own facewear comes back when they come off, and they never go over a gas mask
+- Uniforms with their own gloves: ACE AX uniforms switch to bare hands, TFL cold weather jackets hide their gloves, other gloved uniforms get no nitrile unless you chose a pair or turn on wearing them over gloves
+- **Talon II carry bag.** A packed Talon is carried as a one strap bag in the launcher slot on your left shoulder, and rides beside your backpack if you wear one. Waist belt, MOLLE pocket, closed floor and proper shadows
+- **Talon II knuckles and skid hinges remodelled** as flat plates with domed rivets. Lighter olive shared with the wheeled carrier, weave wear on the deck, release buttons on the handles
+- **Transfusion menu redesign.** Square and flat on an 8 px grid. Every bag has its own pause/play and menu button, and its menu opens as a dropdown under the bag that pushes the bags and connectors below it down
+
+## SETTINGS
+
+- ACME's addon options are condensed from 25 menus into 10. ACME: Systems holds every on/off switch and all hardcore toggles
+- Burns, infection and eye injury settings are merged into ACME: Trauma, the separate MedMash menu is gone
+- No setting was renamed or removed, your saved values carry over
+
+## NAR WHEELED LITTER CARRIER
+
+- The carrier and its case cast real shadows, no more square block shadows
+- A Talon parked on the carrier shows Wheel carrier and Release clamps and lift Talon at its head end
+- Pushing with your rifle raised no longer shoves you backwards, and starting from beside a bed walks you to the handles instead of swinging the carrier into the next bay
+- A player who disconnects while pushing no longer leaves the carrier following their body
+- Transfer to and the cabin floor option are hidden on a parked Talon
+
+## GENERAL FIXES
+
+- Fixed the second chest seal failing after a finger thoracostomy in multiplayer
+- The ventilator oxygen page highlight follows the dial, ATTACH OXYGEN no longer stays lit, and 21% lights up with no tank attached. The dial steps every 0.065 s by default
+- The TCCC card opens and saves on other players, yourself and unconscious casualties, it only worked on AI before
+- Undressed casualties get their ACE Arsenal Extended uniform options back when redressed, including dead bodies. Fixes missing boots and bare feet
+- Item masses are never heavier than ACM's for shared items, ACME items match comparable ACM and ACE items
+- ACE cargo sizes: SKED bag 2, laid out SKED 3, folded Talon 2, open Talon 4, carrier case 3, set up carrier 4. Occupied litters and Talons parked on a carrier can't be loaded
+- Capillary refill plays its pose and gives its timed result again
+- Two IV bags on one limb no longer share an identity, which could credit mixed medication to the wrong bag
+- Each clip on a 550 cord rig has its own LifeWarmer Quantum option again
+- 30 treatment actions and items get their ACE and ACM parents back, no more "Updating base class" lines in the RPT
+
+-# **[See documentation here](https://hesherson.github.io/ACM-Extended-Wiki/index.html)**

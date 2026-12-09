@@ -17,25 +17,24 @@ FUN = ROOT / "addons/acm_extended/functions"
 
 
 @pytest.mark.parametrize("aspect", [4 / 3, 16 / 9, 21 / 9, 32 / 9])
-@pytest.mark.parametrize("pair", ["tabs", "infusion", "service", "prepare", "confirm_bag", "confirm_infusion"])
+@pytest.mark.parametrize("pair", ["tabs", "prepare", "confirm"])
 def test_each_authored_pair_has_equal_bounds_and_one_shared_gap(aspect, pair):
+    # The Stop/Bag Actions and Remove/Infusion Actions header pairs no longer exist: pause/play
+    # and the menus sit on each card. The remaining pairs share one 8 px grid gap.
     fixed = fixed_layout()
+    layout = (FUN / "fn_layoutTransfusionMenu.sqf").read_text()
     if pair == "tabs":
         left, right = fixed[86214], fixed[86144]
-    elif pair == "infusion":
-        left, right = fixed[86131], fixed[86172]
-    elif pair == "service":
-        # Retain the published case ID for the requested Stop/Bag Actions pair.
-        left, right = fixed[86006], fixed[86170]
     elif pair == "prepare":
         left, right = authored_place(86141), authored_place(86121)
     else:
-        occurrence = 0 if pair == "confirm_infusion" else 1
-        left, right = authored_place(86197, occurrence), authored_place(86198, occurrence)
+        # Warmer confirmation: Yes and No share the last row of whichever card menu is open.
+        rows = [re.search(rf'\[_warmer{name},"position",\[_confirmX \+ (\d+) \* _ux,_confirmY,(\d+) \* _ux,(\d+) \* _uy\]\]', layout).groups() for name in ("Yes", "No")]
+        left, right = [(int(x) / 1920, 0, int(w) / 1920, int(h) / 1080) for x, w, h in rows]
     canvas = min(aspect, 1.7777778)
     physical = [tuple(v * canvas if i in [0, 2] else v for i, v in enumerate(rect)) for rect in [left, right]]
     assert physical[0][1:] == pytest.approx(physical[1][1:])
-    assert physical[1][0] - (physical[0][0] + physical[0][2]) == pytest.approx(canvas * .004)
+    assert physical[1][0] - (physical[0][0] + physical[0][2]) == pytest.approx(canvas * 8 / 1920)
     assert not overlap(*physical)
 
 
@@ -56,7 +55,7 @@ def frame_radii(source):
 def test_every_live_frame_consumer_uses_the_same_corner_radius():
     radii = [radius for name in ["layoutTransfusionMenu", "updateTransfusionCards"]
              for radius in frame_radii((FUN / f"fn_{name}.sqf").read_text())]
-    assert len(radii) == 6
+    assert len(radii) == 5
     default = re.search(r'\["_radius",([\d.]+)\]', (FUN / "fn_transfusionRoundedFrame.sqf").read_text())
     assert set(radii) == {float(default.group(1))} == {.007}
     # The authored first-frame window must match the runtime window, too.

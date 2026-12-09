@@ -270,7 +270,8 @@ if (_moveBase isNotEqualTo []) then {
         if (_g > 0) then {_btnGap = _g};
     };
 };
-private _fontH = _buttonH * 0.62;
+// Every transfusion button label uses one size; fn_layoutTransfusionMenu writes the same height.
+private _fontH = safeZoneH * 0.017;
 
 private _rowStep = _buttonH * 2;
 private _buttonX = _rightX + ((_rightW - _buttonW) / 2);

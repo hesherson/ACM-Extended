@@ -16,9 +16,15 @@ private _value = if (_editing && {_usable}) then {
 private _val = uiNamespace getVariable ["ACME_vent_o2ValCtrl", controlNull];
 if (!isNull _val) then {
     _val ctrlSetText format ["%1%2", round _value, "%"];
-    _val ctrlEnable _usable;
-    _val ctrlSetTextColor ([if (_usable) then {[0.92,0.92,0.92,1]} else {[0.55,0.58,0.62,1]}] call ACME_fnc_ventColor);
-    _val ctrlSetBackgroundColor ([if (!_usable) then {[0.06,0.08,0.10,1]} else {
+    // no ctrlEnable here: this is a static, and a disabled static drops the highlight the dial needs to show.
+    // a locked value still shows the dial cursor when it is on it, as the hover color, so the selection never
+    // vanishes while the dial passes the oxygen row without a supply attached.
+    _val ctrlSetTextColor ([if (_usable) then {[0.92,0.92,0.92,1]} else {
+        if (_sel == 0) then {[0,0,0.996,1]} else {[0.55,0.58,0.62,1]}
+    }] call ACME_fnc_ventColor);
+    _val ctrlSetBackgroundColor ([if (!_usable) then {
+        if (_sel == 0) then {[0,0.988,0.992,1]} else {[0.06,0.08,0.10,1]}
+    } else {
         if (_editing || {_sel == 0}) then {[0,0,0.996,1]} else {[0,0,0.62,1]}
     }] call ACME_fnc_ventColor);
 };

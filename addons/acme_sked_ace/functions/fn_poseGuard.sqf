@@ -18,7 +18,9 @@ private _id = [{
     };
     if (!isNull objectParent _patient || {_patient getVariable ["acme_sked_loading", false]}) exitWith {};
     private _expected = [_litter] call acme_sked_fnc_patientRoot;
-    if ((attachedTo _patient) isNotEqualTo _expected) then {
+    // (held free on a still litter: fn_freeHold.sqf keeps him in place, and attaches him again when it moves)
+    private _heldFree = !isNull (_patient getVariable ["acme_sked_freeOn", objNull]);
+    if (!_heldFree && {(attachedTo _patient) isNotEqualTo _expected}) then {
         if ((_litter getVariable ["acme_sked_attach", []]) isEqualTo []) then {
             [_patient, _litter, false] call acme_sked_fnc_align;
         } else {
@@ -42,6 +44,7 @@ private _id = [{
             if (local _patient && {!isNull _litter} && {isNull objectParent _patient}
                 && {!(_patient getVariable ["acme_sked_loading", false])}
                 && {(_patient getVariable ["acme_sked_litter", objNull]) isEqualTo _litter}) then {
+                if (!isNull (_patient getVariable ["acme_sked_freeOn", objNull])) exitWith {};
                 if (alive _patient) then {[_patient, _litter] call acme_sked_fnc_align} else {[_patient, _litter] call acme_sked_fnc_reattach};
             };
         }, [_patient, _litter], .35] call CBA_fnc_waitAndExecute;

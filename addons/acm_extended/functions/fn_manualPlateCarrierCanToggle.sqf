@@ -38,7 +38,7 @@ if (_restore) exitWith {
 // A fresh removal is a down-casualty intervention. Once the casualty is awake or transported, the watchdog
 // immediately returns the carrier instead of allowing persistent chest exposure during independent movement.
 if (_state != "" || {_manualLease != ""} || {_worn == ""}) exitWith {false};
-if (!isNull objectParent _patient || {!isNull attachedTo _patient}) exitWith {false};
+if (!isNull objectParent _patient || {(!isNull attachedTo _patient || {!isNull (_patient getVariable ["acme_sked_litter",objNull])})}) exitWith {false};
 if (_patient call ace_common_fnc_isBeingDragged || {_patient call ace_common_fnc_isBeingCarried}) exitWith {false};
 
 private _awake = alive _patient && {!(_patient getVariable ["ACE_isUnconscious", false])}

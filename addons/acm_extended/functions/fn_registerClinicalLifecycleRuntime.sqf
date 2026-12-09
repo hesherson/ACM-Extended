@@ -25,7 +25,7 @@ addMissionEventHandler ["EntityKilled", { params ["_unit"]; if (local _unit) the
     _patient setVariable ["ACME_wakeVisualToken",[],true];
     if (alive _patient && {!(_patient getVariable ["ACE_isUnconscious",false])}
         && {_patient getVariable ["ACM_core_Lying_State",false]}
-        && {isNull objectParent _patient} && {isNull attachedTo _patient}
+        && {isNull objectParent _patient} && {(isNull attachedTo _patient && {isNull (_patient getVariable ["acme_sked_litter",objNull])})}
         && {((_patient getVariable ["ACME_patientAnimLock",[]]) param [4,-1]) <= serverTime}
         && {!(_patient getVariable ["ACME_headElevated",false])}
         && {!(_patient getVariable ["ACM_airway_RecoveryPosition_State",false])}

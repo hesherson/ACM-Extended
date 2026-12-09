@@ -10,6 +10,13 @@ if (!isServer) exitWith {
     };
 };
 if (if (isRemoteExecuted) then {owner _actor != remoteExecutedOwner} else {!local _actor}) exitWith {};
+// a casualty held free on a still litter nearby is attached to it again before anything is done (fn_freeHold.sqf)
+if (!isNil "ACME_sked_freeHeld" && {ACME_sked_freeHeld isNotEqualTo []}) then {
+    {
+        private _on = _x getVariable ["acme_sked_freeOn", objNull];
+        if (isNull _on || {(_on distance _actor) < 8} || {_on isEqualTo _target} || {_on isEqualTo _extra}) then {[_x, _on] call acme_sked_fnc_freeRelease;};
+    } forEach +ACME_sked_freeHeld;
+};
 private _bearing = _actor getVariable ["acme_sked_bearing", objNull];
 if (_action == "letGo") exitWith {
     if (!isNull _bearing) then {[_actor] call acme_sked_fnc_srvLetGo;};
@@ -30,7 +37,8 @@ if (_action == "stow") exitWith {[_actor] call acme_sked_fnc_srvStow;};
 if (_action == "restore") exitWith {[_actor] call acme_sked_fnc_srvRestore;};
 if (!alive _actor || {_actor getVariable ["ACE_isUnconscious", false]} || {!isNull objectParent _actor}) exitWith {};
 
-if (_action in ["cartPark","cartDock","cartPush","cartLift","caseOpen","caseClose","frameOut","frameIn","spreadFrame","foldFrame","wheelLOut","wheelLIn","wheelROut","wheelRIn"]) exitWith {
+if (_action == "carryDock") exitWith {[_actor,"carryDock",_target] call acme_sked_fnc_carrierCommand;};
+if (_action in ["cartPark","cartDock","cartPull","cartMount","cartLift","caseOpen","caseClose","frameOut","frameIn","spreadFrame","foldFrame","wheelLOut","wheelLIn","wheelROut","wheelRIn"]) exitWith {
     [_actor,_action,_target] call acme_sked_fnc_carrierCommand;
 };
 if (_action == "releaseWaist") exitWith {
@@ -112,6 +120,15 @@ if (_action in ["ACME_SKED_Item","ACME_TestZone_Talon","ACME_HPMK","deployGround
 if (_action == "adoptPlacedLitter") exitWith {
     if (typeOf _target in ["ACME_SKED_Open", "ACME_Talon_Folded"] && {owner _target == owner _actor}
         && {_actor distance _target < 4} && {isNull attachedTo _target}) then {_target setOwner 2;};
+};
+if (_action == "bagTalon") exitWith {
+    // a folded Talon II on the ground goes into the carry bag in the actor's launcher slot (fn_talonBag.sqf)
+    if (isNull _target || {_actor distance _target > 3.5} || {typeOf _target != "ACME_Talon_Folded"}
+        || {secondaryWeapon _actor != ""} || {!([_actor, _target] call acme_sked_fnc_canHandleEmpty)}
+        || {_target getVariable ["acme_talon_busy", false]}) exitWith {};
+    _target setVariable ["acme_talon_busy", true, true];
+    deleteVehicle _target;
+    ["give", _actor] remoteExecCall ["acme_sked_fnc_talonBag", _actor];
 };
 if (_action in ["foldTalon", "deployTalon"]) exitWith {
     if (isNull _target || {_actor distance _target > 3.5}

@@ -40,7 +40,9 @@ if (_show) then {
     if (count _rows == 1) then {_top = _top - _rowH * 0.18;};
     [(_controls select 0),"position",[_railX,_top,pixelW max 0.0005,(_bottom - _top) max pixelH]] call ACME_fnc_transfusionUiSet;
     {
-        [(_controls select (_forEachIndex + 1)),"position",[_railX,if (_cardsReady) then {(_cardPoints select _forEachIndex) select 1} else {_listY + (_x + 0.5) * _rowH},(_cardLeft - _railX) max (_uiW * 0.006),pixelH max 0.0005]] call ACME_fnc_transfusionUiSet;
+        // A bag pushed out of view by an open menu keeps the rail but gets no branch.
+        private _clipped = _cardsReady && {(_cardPoints select _forEachIndex) param [2,false]};
+        [(_controls select (_forEachIndex + 1)),"position",[_railX,if (_cardsReady) then {(_cardPoints select _forEachIndex) select 1} else {_listY + (_x + 0.5) * _rowH},if (_clipped) then {0} else {(_cardLeft - _railX) max (_uiW * 0.006)},pixelH max 0.0005]] call ACME_fnc_transfusionUiSet;
     } forEach _rows;
     if (count _rows == 1) then {[(_controls select 2),"show",false] call ACME_fnc_transfusionUiSet;};
 };
@@ -84,7 +86,7 @@ if (_showPib) then {
         [(_pibControls select _i),"position",[_railX,_top + (_i * 2 * _dash),pixelW max 0.0005,_dash]] call ACME_fnc_transfusionUiSet;
     };
     {
-        _x params ["_px","_py"];
-        [(_pibControls select (6 + _forEachIndex)),"position",[_railX,_py,(_px - _railX) max (_uiW * 0.006),pixelH max 0.0005]] call ACME_fnc_transfusionUiSet;
+        _x params ["_px","_py",["_clipped",false]];
+        [(_pibControls select (6 + _forEachIndex)),"position",[_railX,_py,if (_clipped) then {0} else {(_px - _railX) max (_uiW * 0.006)},pixelH max 0.0005]] call ACME_fnc_transfusionUiSet;
     } forEach _endpoints;
 };

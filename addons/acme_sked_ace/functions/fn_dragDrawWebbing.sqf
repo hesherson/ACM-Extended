@@ -19,7 +19,7 @@ private _take = {
 // Each span is one skinned surface. Neighbouring quads share both
 // selvages, even through a fold. Only the real ends have caps.
 private _draw = {
-    params ["_points","_kind","_widthAxis",["_forward",[]]];
+    params ["_points","_kind","_widthAxis",["_forward",[]],["_leg",0]];
     private _last = count _points-1;
     private _origin = _points select 0;
     if (_forward isEqualTo []) then {_forward = vectorNormalized ((_points select _last) vectorDiff _origin);};
@@ -191,7 +191,7 @@ private _radius = 0.014 + 0.024*_relaxed;
             _pt set [2,(_pt select 2) max ((_surface select 0)+0.004)];
         };
     };
-    [_curve,1,_across vectorMultiply _sign,_outletDir vectorMultiply -1] call _draw;
+    [_curve,1,_across vectorMultiply _sign,_outletDir vectorMultiply -1,_leg] call _draw;
 } forEach _roots;
 {
     private _used = _counts select _forEachIndex;

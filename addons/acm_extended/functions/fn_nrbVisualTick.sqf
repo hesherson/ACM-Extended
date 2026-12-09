@@ -87,7 +87,7 @@ if (missionNamespace getVariable ["ACME_sys_casualtyVisuals", true]) then {
         private _source = _unit getVariable ["ACME_nrb_oxygenSource", objNull];
         private _class = ["ACME_O2_DCyl_Visual", "ACME_O2_M9_Visual"] select (([_source] call ACME_fnc_oxygenTankCarried) == "M9");
         private _upright = !_down && {stance _unit in ["STAND","CROUCH"]}
-            && {isNull attachedTo _unit} && {!(_unit getVariable ["ACM_core_Lying_State",false])};
+            && {(isNull attachedTo _unit && {isNull (_unit getVariable ["acme_sked_litter",objNull])})} && {!(_unit getVariable ["ACM_core_Lying_State",false])};
         private _carrier = objNull;
         if (_upright && {!isNull _source} && {alive _source} && {isNull objectParent _source}
             && {stance _source in ["STAND","CROUCH"]} && {!(_source getVariable ["ACE_isUnconscious",false])}) then {

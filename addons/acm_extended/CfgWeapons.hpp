@@ -21,7 +21,7 @@ class CfgWeapons {
         ACE_isMedicalItem = 1;
         ACM_isVial = 1;
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 0.3;
+            mass = 0.2;
         };
     };
 
@@ -39,7 +39,7 @@ class CfgWeapons {
         ACE_isMedicalItem = 1;
         ACME_premixedBag = 1;
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 8;
+            mass = 2.5;
         };
     };
 
@@ -59,7 +59,7 @@ class CfgWeapons {
         ACE_isMedicalItem = 1;
         ACME_premixedBag = 1;
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 6.2;
+            mass = 2.5;
         };
     };
 
@@ -105,7 +105,7 @@ class CfgWeapons {
         picture = "\acm_extended\ui\items\vial_norepinephrine_ca.paa";  // todo[art]: a mannitol icon.
         ACE_isMedicalItem = 1;
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 3;
+            mass = 1;
         };
     };
 
@@ -119,7 +119,7 @@ class CfgWeapons {
         picture = "\acm_extended\ui\items\iv_18g_ca.paa";
         ACE_isMedicalItem = 1;
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 1;
+            mass = 0.2;
         };
     };
 
@@ -149,7 +149,7 @@ class CfgWeapons {
         picture = "\acm_extended\ui\items\htsiv_ca.paa";  // todo[art]: a thermometer icon.
         ACE_isMedicalItem = 1;
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 7.9;
+            mass = 1;
         };
     };
 
@@ -176,7 +176,7 @@ class CfgWeapons {
         nameSound = "";
         ACE_isMedicalItem = 1;
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 35;
+            mass = 15;
         };
     };
     // the EMMA mainstream capnograph. it attaches inline on a BVM, and the HUD reads out while ventilating.

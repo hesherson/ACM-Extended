@@ -191,7 +191,7 @@ if (!isNil "ACME_fnc_treatmentPoseStop") then {[_medic] call ACME_fnc_treatmentP
 
 private _notInVehicle = isNull objectParent _medic;
 if (_notInVehicle && {(_patient getVariable ["ACME_lido_seizureState",""]) == "active"}
-    && {isNull objectParent _patient} && {isNull attachedTo _patient}
+    && {isNull objectParent _patient} && {(isNull attachedTo _patient && {isNull (_patient getVariable ["acme_sked_litter",objNull])})}
     && {isNull (_patient getVariable ["acme_sked_litter",objNull])}
     && {(_patient getVariable ["ACME_hpmk_state",""]) == ""}
     && {!(_patient getVariable ["ACME_headElevated",false])}

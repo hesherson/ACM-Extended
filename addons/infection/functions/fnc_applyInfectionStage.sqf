@@ -20,8 +20,24 @@ switch (_newStage) do {
         _patient setVariable [QGVAR(Infection_NextStageTime), -1, true];
         _patient setVariable [QGVAR(Fever_Offset), 0, true];
         _patient setVariable [QGVAR(Sepsis_Onset), -1, true];
+        _patient setVariable [QGVAR(Infection_Site), "", true];
     };
     case 1: {
+        if (_currentStage == 0 || {(_patient getVariable [QGVAR(Infection_Site), ""]) == ""}) then {
+            // The infection starts in one wound. Pick the limb weighted by its clotted/bandaged/wrapped
+            // wounds (same weights as the risk roll) so the medic sees it on that limb only.
+            private _weights = ALL_BODY_PARTS apply {
+                private _part = _x;
+                private _w = 0;
+                {_w = _w + 0.10 * (_x select 1)} forEach (GET_CLOTTED_WOUNDS(_patient)  getOrDefault [_part, []]);
+                {_w = _w + 0.08 * (_x select 1)} forEach (GET_BANDAGED_WOUNDS(_patient) getOrDefault [_part, []]);
+                {_w = _w + 0.05 * (_x select 1)} forEach (GET_WRAPPED_WOUNDS(_patient)  getOrDefault [_part, []]);
+                _w max 0
+            };
+            private _site = "";
+            if ((selectMax _weights) > 0) then {_site = ALL_BODY_PARTS selectRandomWeighted _weights;};
+            _patient setVariable [QGVAR(Infection_Site), _site, true];
+        };
         _patient setVariable [QGVAR(Infection_NextStageTime), CBA_missionTime + _stageTime, true];
         _patient setVariable [QGVAR(Fever_Offset), 0.6, true];
         _patient setVariable [QGVAR(Sepsis_Onset), -1, true];

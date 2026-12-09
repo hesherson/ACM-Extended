@@ -22,7 +22,7 @@ private _handle = [{
     private _nativeLying = _patient getVariable ["ACM_core_Lying_State", false];
     private _uncon = (_patient getVariable ["ACE_isUnconscious", false]) || {_patient getVariable ["ace_medical_unconscious", false]};
     if (_uncon || {_nativeLying} || {_patient getVariable ["ACME_obtunded", false]}
-        || {!isNull objectParent _patient} || {!isNull attachedTo _patient}) exitWith {
+        || {!isNull objectParent _patient} || {(!isNull attachedTo _patient || {!isNull (_patient getVariable ["acme_sked_litter",objNull])})}) exitWith {
         _patient setVariable ["ACME_AAJT_uprightSince", -1, false];
     };
 

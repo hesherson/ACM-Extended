@@ -154,8 +154,10 @@ def test_hold_is_checked_every_frame_and_follows_the_rule():
 def test_every_one_handed_drag_and_carry_asks_every_frame():
     drag = code(read(F / "fn_dragLocal.sqf"))
     # a casualty by the collar, a SKED by its strap, a litter (Talon) by its handles
-    assert ('if (_pickupTime >= 1 && {_body isKindOf "CAManBase" || {_strapped} || {_lift > 0}}) then '
-            "{[_unit] call acme_sked_fnc_updateDragGrip;};") in drag
+    # (not while he faces what he holds, the pivot hold: it is in front of him; B424's pushed carrier is gone)
+    assert ('if (_pickupTime >= 1 && {_body isKindOf "CAManBase" || {_strapped} || {_lift > 0}} '
+            '&& {!((_unit getVariable ["acme_litterAhead", [false]]) select 0)}) then '
+            "{[_unit] call acme_sked_fnc_updateDragGrip;};") in " ".join(drag.split())
     frame = drag[drag.index("private _pfh = [{"):]
     assert "acme_sked_fnc_updateDragGrip" in frame
     assert re.search(r"\}, 0, \[_unit, _target, _body,", frame)

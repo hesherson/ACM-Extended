@@ -83,6 +83,11 @@ if (_body isKindOf "CAManBase") then {
         _tow = _point;
         private _far = getText (_cfg >> "acmeDragRear");
         _rear = if (_far != "") then {_body selectionPosition [_far, "Memory"]} else {(_mid vectorMultiply 2) vectorDiff _tow};
+        // (the wheeled carrier: it trails on its axle, the middle of the two wheels' axis points)
+        private _pair = (getArray (_cfg >> "acmeDragRearPair")) apply {_body selectionPosition [_x, "Memory"]};
+        if (count _pair == 2 && {(_pair findIf {_x isEqualTo [0,0,0]}) < 0}) then {
+            _rear = ((_pair select 0) vectorAdd (_pair select 1)) vectorMultiply 0.5;
+        };
         // A SKED whose strap is taken up to the hip (fn_dragStrapAim.sqf) is pulled by its head end, and the
         // rescuer walks a strap's reach in front of that.
         if (_hasTow && {([] call acme_sked_fnc_dragStrapClass) != ""}) then {
@@ -149,6 +154,10 @@ private _rearAt = [_rear, _startASL, _angle] call _world;
 // length to come round was still turning 14 s into a straight walk (measured on a server), and while it turns
 // its place is sent every frame. _rearAt is the trailing end of that short sled, not of the target.
 private _axle = _length min 1.0;
+// (a wheeled carrier trails on its real axle: it pivots on its wheels, fn_carrierCommand.sqf; B426: a litter held at
+// its handles pivots on its far end, the pivot hold below)
+private _pivots = _lift > 0 && {!_strapped} && {getNumber (configOf _body >> "acmeHoldStandOff") > 0};
+if (_body isKindOf "ACME_WheeledLitterCarrier" || {_pivots}) then {_axle = _length;};
 _rearAt = [(_towAt select 0) + ((_rearAt select 0) - (_towAt select 0)) * _axle / _length,
     (_towAt select 1) + ((_rearAt select 1) - (_towAt select 1)) * _axle / _length];
 if (_body isNotEqualTo _target) then {_target setVariable ["acme_drag_clone", _body, true];};
@@ -194,6 +203,28 @@ if (_strapped) then {_pickup = [0,time,stance _unit,0,false,time];};
 if (_body isKindOf "CAManBase") then {
     private _grip = ["acme_drag_grip", [_unit,true,_carrier,_body,_target], "acme_drag_grip_" + netId _carrier] call CBA_fnc_globalEventJIP;
     [_grip,_carrier] call CBA_fnc_removeGlobalEventJIP;
+};
+// B426, the pivot hold: a wheeled carrier (fn_carrierCommand.sqf, cartPull; empty, the carrier's grips; docked, the
+// Talon's head handles) and a litter taken at its handles (the Talon II) move one way ("i want it to be like it was
+// before where i could spin 360 but depending on the direction i am looking, it will still always pivot off the wheels
+// and not physically turn the litter just because i spun around ... you decided to add 2 options to move the litter
+// instead of just integrating it into the litter movement", 2026-12-09). [steering point behind his feet, its lean
+// toward the pivot, how much nearer the pivot than the pinned point the held point rides, how far from his feet along
+// it the held point is kept, how quickly it rolls back to that]. (B425's fold guard and the Talon's "ahead" mode are
+// gone; B422-B424 pushed the carrier as a second mode, gone since B425.)
+_unit setVariable ["acme_pivotHold", nil];
+_unit setVariable ["acme_litterAhead", nil];
+if (_body isKindOf "ACME_WheeledLitterCarrier") then {
+    ([_body] call acme_sked_fnc_carrierHold) params ["_steer", "_steerLean", "_holdLean", "_standOff", "_cartLift"];
+    _lift = _cartLift;
+    _unit setVariable ["acme_pivotHold", [_steer, _steerLean, _holdLean, _standOff, (getNumber (configOf _body >> "acmeHoldEase")) max 0.01]];
+} else {
+    if (_pivots) then {
+        private _cfg = configOf _body;
+        _unit setVariable ["acme_pivotHold", [(getNumber (_cfg >> "acmeSteerReach")) max 0.05, 0, 0,
+            (getNumber (_cfg >> "acmeHoldStandOff")) max 0.2, (getNumber (_cfg >> "acmeHoldEase")) max 0.01,
+            getNumber (_cfg >> "acmeHoldPushAlign")]];
+    };
 };
 private _pfh = [{
     params ["_args", "_handle"];
@@ -246,6 +277,8 @@ private _pfh = [{
     };
     // (the drag has ended in there: nothing more to do in this frame)
     if (_loaded) exitWith {};
+    // a wheeled carrier's wheels turn with the way it rolls (fn_carrierRoll.sqf)
+    if (typeOf _body == "ACME_WheeledLitterCarrier") then {[_body] call acme_sked_fnc_carrierRoll;};
     private _facing = getDir _unit;
     // how fast he turns, smoothed over about a fifth of a second
     private _rate = (abs ((((_facing - (_state select 4)) mod 360) + 540) mod 360 - 180)) / (diag_deltaTime max 0.001);
@@ -254,7 +287,9 @@ private _pfh = [{
     _state set [6, _turning];
     private _velocity = velocity _unit;
     private _speed = sqrt ((_velocity select 0) ^ 2 + (_velocity select 1) ^ 2);
-    if (_pickupTime >= 1 && {_body isKindOf "CAManBase" || {_strapped} || {_lift > 0}}) then {[_unit] call acme_sked_fnc_updateDragGrip;};
+    // (not while he faces what he holds (the pivot hold, below): the one-handed hold reaches back, and it is in front of him)
+    if (_pickupTime >= 1 && {_body isKindOf "CAManBase" || {_strapped} || {_lift > 0}}
+        && {!((_unit getVariable ["acme_litterAhead", [false]]) select 0)}) then {[_unit] call acme_sked_fnc_updateDragGrip;};
     // The resting strap is replaced by the webbing running to the drawn fist during this drag.
 
     private _collar = _limp && {!((_body getVariable ["ACME_hpmk_state", ""]) in ["wrapped", "exposed"])}
@@ -390,6 +425,76 @@ private _pfh = [{
         private _takeUp = linearConversion [.52,1,_pickupTime,0,1,true];
         (_groundReach max _rope) + (_rope - (_groundReach max _rope))*_takeUp^2*(3-2*_takeUp)
     } else {_rope};
+    // B426, the pivot hold (a wheeled carrier, empty or with a Talon docked; a litter held at its handles). One
+    // movement, no modes and no limits. It is steered as B424 pulled the carrier: the line from its pivot (the wheel
+    // axle; a litter's far end) to a point acmeSteerReach behind his feet, so it swings about its pivot only when that
+    // point moves to the side of it. Spun round on the spot, the point only circles his feet: it turns a few degrees
+    // and is never swept round with him. Then it is rolled along that line, and only along it (its wheels never slip
+    // sideways), so the point he holds stays acmeHoldStandOff from his feet along it: behind him as he walks away
+    // (the pull), ahead of him as he faces it and walks (it goes where he looks), and never inside him. The roll keeps
+    // pace with his walk and eases out the rest over about three of acmeHoldEase seconds; the steering is never eased.
+    private _pivotHold = _unit getVariable ["acme_pivotHold", []];
+    if (_pivotHold isNotEqualTo [] && {isNull _mate}) then {
+        _pivotHold params ["_steer", "_steerLean", "_holdLean", "_standOff", "_ease", ["_align", 0]];
+        private _face = getDirVisual _unit;
+        private _feet = getPosASLVisual _unit;
+        private _dt = (diag_deltaTime min 0.1) max 0.001;
+        // the steering point (B424: G = his feet - facing * reach, then _steerLean along the carrier toward him)
+        private _vx = (_feet select 0) - (sin _face) * _steer + _hx * _steerLean;
+        private _vy = (_feet select 1) - (cos _face) * _steer + _hy * _steerLean;
+        private _ux = _vx - (_rearAt select 0);
+        private _uy = _vy - (_rearAt select 1);
+        private _ul = sqrt (_ux * _ux + _uy * _uy);
+        if (_ul > 0.05) then {_ux = _ux / _ul; _uy = _uy / _ul;} else {_ux = _hx; _uy = _hy;};
+        // how far to roll it along that line: his feet to be _standOff past the held point
+        private _fu = ((_feet select 0) - (_rearAt select 0)) * _ux + ((_feet select 1) - (_rearAt select 1)) * _uy;
+        private _want = _fu - (_axle - _holdLean + _standOff);
+        private _ff = ((_velocity select 0) * _ux + (_velocity select 1) * _uy) * _dt;
+        _ff = (_ff max (_want min 0)) min (_want max 0);
+        private _roll = _ff + (_want - _ff) * (1 - exp (-_dt / _ease));
+        private _px = (_rearAt select 0) + _ux * _roll;
+        private _py = (_rearAt select 1) + _uy * _roll;
+        _towAt set [0, _px + _ux * _axle];
+        _towAt set [1, _py + _uy * _axle];
+        // A litter (no wheels: its far end lies on the ground) pushed ahead of him, facing it, is also turned toward
+        // the way he faces about the end he holds, as far as he walks it (1/_align radians a metre across): it goes
+        // where he looks, its far end pushed round over the ground. Standing still nothing turns it; walking away from
+        // it, it only trails. (A wheeled carrier: _align 0, its wheels never slip: pushed, it goes where its wheels
+        // point, as B424's pull walked into it.)
+        if (_align > 0) then {
+            private _push = -((_velocity select 0) * _ux + (_velocity select 1) * _uy);
+            private _gate = ((-_ux) * (sin _face) + (-_uy) * (cos _face)) max 0;
+            if (_push > 0 && {_gate > 0}) then {
+                private _turn = deg ((_push * _dt / _align) * ((-_ux) * (cos _face) - (-_uy) * (sin _face)) * _gate);
+                private _nx = _ux * cos _turn - _uy * sin _turn;
+                private _ny = _ux * sin _turn + _uy * cos _turn;
+                _ux = _nx;
+                _uy = _ny;
+                _px = (_towAt select 0) - _ux * _axle;
+                _py = (_towAt select 1) - _uy * _axle;
+            };
+        };
+        _hx = _ux;
+        _hy = _uy;
+        _taut = true;
+        // He faces it (the held point in front of him): both hands are on it there, not the one-handed hold that
+        // reaches back (fn_updateDragGrip.sqf, above)
+        private _front = ((_towAt select 0) - _ux * _holdLean - (_feet select 0)) * (sin _face) + ((_towAt select 1) - _uy * _holdLean - (_feet select 1)) * (cos _face);
+        private _on = (_unit getVariable ["acme_litterAhead", [false]]) select 0;
+        if (_on) then {
+            if (_front < -0.1) then {_on = false;};
+        } else {
+            if (_front > 0.1) then {
+                _on = true;
+                ["acme_drag_grip", [_unit, false]] call CBA_fnc_globalEvent;
+            };
+        };
+        _unit setVariable ["acme_litterAhead", [_on]];
+        // (for the scripted tests)
+        if (missionNamespace getVariable ["acme_cart_debug", false]) then {
+            _unit setVariable ["acme_cart_dbg", [diag_frameNo, _face, _ux atan2 _uy, _roll, _want, +_feet, +_towAt, [_px, _py], _front, _on]];
+        };
+    } else {
     if (_gap > _reach) then {
         private _dx = ((_hand select 0) - (_towAt select 0)) / _gap;
         private _dy = ((_hand select 1) - (_towAt select 1)) / _gap;
@@ -419,6 +524,7 @@ private _pfh = [{
                 _hy = _hy / _h;
             };
         };
+    };
     };
     if (!isNull _mate) then {
         // carried by two: it points from the second rescuer to its head end

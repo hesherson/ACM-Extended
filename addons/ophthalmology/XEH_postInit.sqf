@@ -23,6 +23,7 @@ if (isNil QGVAR(lastDiscovery)) then {GVAR(lastDiscovery) = -1;};
 [QGVAR(shieldTerminalClosed), {["terminalClosed",_this select 0,0,_this select 1] call FUNC(shieldCommit);}] call CBA_fnc_addEventHandler;
 
 [QGVAR(clearEyeInjury), LINKFUNC(clearEyeInjury)] call CBA_fnc_addEventHandler;
+[QGVAR(removeEyeShield), LINKFUNC(removeEyeShieldLocal)] call CBA_fnc_addEventHandler;
 
 // One locality-safe ocular worker per machine. Active structural casualties tick every second;
 // a slow discovery fallback recovers locality migration/JIP and restored persistent state.
@@ -33,7 +34,10 @@ if (isNil QGVAR(structuralPFH)) then {
         {
             if (local _x) then {
                 [_x] call FUNC(shieldRecover);
-                if (alive _x) then {[_x] call FUNC(structuralTick);};
+                if (alive _x) then {
+                    [_x] call FUNC(structuralTick);
+                    [_x] call FUNC(dustTick);
+                };
             };
         } forEach _active;
 
@@ -44,6 +48,7 @@ if (isNil QGVAR(structuralPFH)) then {
                 || {(_x getVariable [QGVAR(eyeShieldItem),""]) != ""}
                 || {_x getVariable [QGVAR(ocularPermanent),false]}
                 || {count (_x getVariable [QGVAR(shieldIncoming),createHashMap]) > 0}
+                || {GET_DUST_INJURY(_x) > 0}
             }
         };
 
@@ -57,6 +62,7 @@ if (isNil QGVAR(structuralPFH)) then {
                         || {(_patient getVariable [QGVAR(eyeShieldItem),""]) != ""};
                     _needs = _needs || {_patient getVariable [QGVAR(ocularPermanent),false]};
                     _needs = _needs || {count (_patient getVariable [QGVAR(shieldIncoming),createHashMap]) > 0};
+                    _needs = _needs || {GET_DUST_INJURY(_patient) > 0};
                     if (_needs) then {_active pushBackUnique _patient;};
                 };
             } forEach (allUnits + allDeadMen);

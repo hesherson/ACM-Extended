@@ -5,6 +5,8 @@ private _target = _unit getVariable ["acme_drag_target",objNull];
 private _rear = isNull _target;
 if (_rear) then {_target = _unit getVariable ["acme_carry_litter",objNull];};
 if (isNull _target || {!alive _unit} || {_unit getVariable ["ACE_isUnconscious",false]}) exitWith {false};
+// (a wheeled carrier's handles stay at the hand: the wheel does not raise them)
+if (_target isKindOf "ACME_WheeledLitterCarrier") exitWith {false};
 private _talon = getNumber (configOf _target >> "acmeDragLift") > 0;
 if (!_talon && {!([_target] call acme_sked_fnc_soloLiftAllowed)}) exitWith {false};
 private _role = ["acme_drag_by","acme_carry_rear"] select _rear;

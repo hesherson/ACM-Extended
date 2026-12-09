@@ -71,7 +71,7 @@ if (_lock >= 0) then {
     _patient removeEventHandler ["AnimStateChanged", _lock];
     _patient setVariable ["ACME_hpmk_poseLock", nil];
 };
-if (!isNull objectParent _patient || {!isNull attachedTo _patient}) exitWith {};
+if (!isNull objectParent _patient || {(!isNull attachedTo _patient || {!isNull (_patient getVariable ["acme_sked_litter",objNull])})}) exitWith {};
 if (!isNull (_patient getVariable ["acme_sked_litter", objNull]) || {!isNull (_patient getVariable ["acme_sked_placing", objNull])}) exitWith {};
 if (_patient getVariable ["ACME_headElevated", false]) exitWith {
     // B393: his head was raised while he was wrapped (kept without animation): now the shell is off, lift it visibly

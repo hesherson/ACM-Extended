@@ -46,7 +46,7 @@ class CfgWeapons {
         model = "\acme_hpmk\hpmk_pouch.p3d";
         picture = "\acme_hpmk\data\ui\icon_hpmk_ca.paa";
         class ItemInfo: InventoryItem_Base_F {
-            mass = 49;
+            mass = 15;
         };
     };
 
@@ -68,7 +68,7 @@ class CfgWeapons {
         class ItemInfo: ItemInfo {
             uniformModel = "\acme_hpmk\hpmk_worn.p3d";
             containerClass = "Supply250";
-            mass = 49;
+            mass = 15;
             hiddenSelections[] = {};
             class HitpointsProtectionInfo {};
         };

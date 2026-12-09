@@ -1,9 +1,15 @@
 #!/usr/bin/env python3
-"""Rebuild ACME's code-drawn native rounded transfusion panel textures.
+"""Rebuild ACME's code-drawn native transfusion panel textures (square, flat).
 
 Requires Pillow and HEMTT. These are UI primitives, not replacement medical art.
 Run: python tools/generate_transfusion_chrome.py --hemtt /path/to/hemtt
 All native output is power-of-two PAA; temporary PNGs are never shipped.
+
+Every surface is a square-cornered nine-slice. Flat fills follow ACM's own
+medical menu; only the window, popups and selected states carry a hairline.
+The dropdown is recessed: it sits under its card, whose shadow falls on its top.
+Selection is marked by an accent bar (left edge for cards and buttons, bottom
+edge for tabs) instead of a glowing outline.
 """
 
 from __future__ import annotations
@@ -16,63 +22,104 @@ import shutil
 import subprocess
 import tempfile
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageColor, ImageDraw
 
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "addons/acm_extended/ui/transfusion"
 SIZE = 64
-BORDER = 8
-SUPERSAMPLE = 4
+# The corner slice renders about 7 px at 1080p, so 9/64 is about a 1 px hairline
+# and 18/64 about a 2 px accent bar.
+BORDER = 9
+ACCENT = 18
 PARTS = ("tl", "top", "tr", "left", "center", "right", "bl", "bottom", "br")
+# profile: (fill, hairline or None, accent colour or None, accent edge)
 PROFILES = {
-    "window": ("#111214", "#34363c"),
-    "panel": ("#18191c", "#292b30"),
-    "button": ("#202125", "#34363c"),
-    "selected": ("#303239", "#9498a2"),
-    "tab": ("#2e2e2e", "#404040"),
-    "tab_selected": ("#4d4d4d", "#949494"),
-    "popup": ("#24262b", "#50545e"),
-    "piggyback": ("#28252e", "#a392bd"),
-    "piggyback_selected": ("#302a3a", "#d2c2ec"),
+    "window": ("#0f1012", "#2a2c31", None, None),
+    "panel": ("#16171a", None, None, None),
+    "button": ("#222428", None, None, None),
+    "selected": ("#2c2e33", "#4a4d55", "#c9ccd2", "left"),
+    "tab": ("#1c1c1c", None, None, None),
+    "tab_selected": ("#292929", None, "#cccccc", "bottom"),
+    "popup": ("#1a1b1f", "#3b3e45", None, None),
+    "piggyback": ("#1d1b21", None, "#7d7490", "left"),
+    "piggyback_selected": ("#2a2730", "#4f4a5c", "#b3a9c7", "left"),
+    "dropdown": ("#131417", None, None, None),
+}
+# A recessed profile lies under the surface above it: it has no top hairline, and that surface's
+# shadow (this colour, fading out over the top slice) falls on its top edge instead.
+RECESSED = {"dropdown": "#000000"}
+
+EDGES = {
+    "tl": ("top", "left"), "top": ("top",), "tr": ("top", "right"),
+    "left": ("left",), "center": (), "right": ("right",),
+    "bl": ("bottom", "left"), "bottom": ("bottom",), "br": ("bottom", "right"),
 }
 
 
-def render_parts(fill: str, stroke: str) -> dict[str, Image.Image]:
-    """Quarter-circle corners and flat strips with identical seam colors.
+def band(edge: str, width: int) -> tuple[int, int, int, int]:
+    last = SIZE - 1
+    return {
+        "top": (0, 0, last, width - 1),
+        "bottom": (0, SIZE - width, last, last),
+        "left": (0, 0, width - 1, last),
+        "right": (SIZE - width, 0, last, last),
+    }[edge]
 
-    The middle strips stretch only parallel to their border. The source border
-    is 1/8 the corner radius; at radius 7px it renders about 0.875px. Corner width
-    and height must represent the same physical pixels in the native helper.
-    """
-    side = SIZE * SUPERSAMPLE
-    full = side * 2
-    width = BORDER * SUPERSAMPLE
-    image = Image.new("RGBA", (full, full), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(image)
-    draw.ellipse((0, 0, full - 1, full - 1), fill=stroke)
-    draw.ellipse((width, width, full - width - 1, full - width - 1), fill=fill)
-    corners = {
-        "tl": image.crop((0, 0, side, side)),
-        "tr": image.crop((side, 0, full, side)),
-        "bl": image.crop((0, side, side, full)),
-        "br": image.crop((side, side, full, full)),
-    }
-    parts = {key: value.resize((SIZE, SIZE), Image.Resampling.LANCZOS)
-             for key, value in corners.items()}
-    for part in ("top", "bottom", "left", "right"):
-        edge = Image.new("RGBA", (side, side), fill)
-        edge_draw = ImageDraw.Draw(edge)
-        rect = {
-            "top": (0, 0, side - 1, width - 1),
-            "bottom": (0, side - width, side - 1, side - 1),
-            "left": (0, 0, width - 1, side - 1),
-            "right": (side - width, 0, side - 1, side - 1),
-        }[part]
-        edge_draw.rectangle(rect, fill=stroke)
-        parts[part] = edge.resize((SIZE, SIZE), Image.Resampling.LANCZOS)
-    parts["center"] = Image.new("RGBA", (SIZE, SIZE), fill)
+
+def render_parts(fill: str, stroke: str | None, accent: str | None, accent_edge: str | None,
+                 shadow: str | None = None) -> dict[str, Image.Image]:
+    """Square slices: hairline on the outer edges, accent bar drawn last on its edge."""
+    parts = {}
+    for part, edges in EDGES.items():
+        image = Image.new("RGBA", (SIZE, SIZE), fill)
+        draw = ImageDraw.Draw(image)
+        if shadow and "top" in edges:
+            base, dark = ImageColor.getrgb(fill), ImageColor.getrgb(shadow)
+            for row in range(SIZE):
+                weight = 0.7 * (1 - row / SIZE) ** 2
+                draw.line((0, row, SIZE - 1, row),
+                          fill=tuple(round(b + (d - b) * weight) for b, d in zip(base, dark)))
+        if stroke:
+            for edge in edges:
+                if shadow and edge == "top":
+                    continue
+                draw.rectangle(band(edge, BORDER), fill=stroke)
+        if accent and accent_edge in edges:
+            draw.rectangle(band(accent_edge, ACCENT), fill=accent)
+        parts[part] = image
     return parts
+
+
+ICON_SIZE = 32
+ICON_SCALE = 8
+ICON_INK = (255, 255, 255, 255)
+
+
+def render_icons() -> dict[str, Image.Image]:
+    """White card-control glyphs on transparency; the control's text colour tints them."""
+    def canvas():
+        image = Image.new("RGBA", (ICON_SIZE * ICON_SCALE,) * 2, (255, 255, 255, 0))
+        return image, ImageDraw.Draw(image)
+
+    def px(*points):
+        return [(x * ICON_SCALE, y * ICON_SCALE) for x, y in points]
+
+    icons = {}
+    image, draw = canvas()
+    draw.polygon(px((11.5, 9), (11.5, 23), (23, 16)), fill=ICON_INK)
+    icons["play"] = image
+    image, draw = canvas()
+    draw.rectangle(px((10, 9), (14, 23)), fill=ICON_INK)
+    draw.rectangle(px((18, 9), (22, 23)), fill=ICON_INK)
+    icons["pause"] = image
+    image, draw = canvas()
+    draw.line(px((10, 13), (16, 19), (22, 13)), fill=ICON_INK, width=2 * ICON_SCALE, joint="curve")
+    icons["more"] = image
+    image, draw = canvas()
+    draw.line(px((10, 19), (16, 13), (22, 19)), fill=ICON_INK, width=2 * ICON_SCALE, joint="curve")
+    icons["less"] = image
+    return {key: value.resize((ICON_SIZE, ICON_SIZE), Image.Resampling.LANCZOS) for key, value in icons.items()}
 
 
 def main() -> None:
@@ -87,8 +134,8 @@ def main() -> None:
         args.png_output.mkdir(parents=True, exist_ok=True)
     assets = []
     with tempfile.TemporaryDirectory(prefix="acme-transfusion-chrome-") as temporary:
-        for profile, (fill, stroke) in PROFILES.items():
-            parts = render_parts(fill, stroke)
+        for profile, spec in PROFILES.items():
+            parts = render_parts(*spec, shadow=RECESSED.get(profile))
             for part in PARTS:
                 name = f"{profile}_{part}_ca"
                 png = Path(temporary) / f"{name}.png"
@@ -98,22 +145,37 @@ def main() -> None:
                     parts[part].save(args.png_output / png.name)
                 subprocess.run([args.hemtt, "utils", "paa", "convert", "--no-color", str(png), str(Path(temporary) / paa.name)],
                                check=True, capture_output=True, text=True)
-                (Path(temporary) / paa.name).replace(paa)
+                shutil.move(str(Path(temporary) / paa.name), str(paa))
                 assets.append({"file": paa.name, "profile": profile, "part": part,
                                "sha256": hashlib.sha256(paa.read_bytes()).hexdigest()})
+        for key, image in render_icons().items():
+            name = f"icon_{key}_ca"
+            png = Path(temporary) / f"{name}.png"
+            paa = OUTPUT / f"{name}.paa"
+            image.save(png)
+            if args.png_output:
+                image.save(args.png_output / png.name)
+            subprocess.run([args.hemtt, "utils", "paa", "convert", str(png), str(Path(temporary) / paa.name)],
+                           check=True, capture_output=True, text=True)
+            shutil.move(str(Path(temporary) / paa.name), str(paa))
+            assets.append({"file": paa.name, "profile": "icon", "part": key,
+                           "sha256": hashlib.sha256(paa.read_bytes()).hexdigest()})
     manifest = {
-        "schema": 1,
+        "schema": 2,
         "generator": "tools/generate_transfusion_chrome.py",
         "size": [SIZE, SIZE],
-        "sourceCornerRadius": SIZE,
+        "corners": "square",
         "sourceBorderWidth": BORDER,
+        "sourceAccentWidth": ACCENT,
         "parts": PARTS,
-        "profiles": {key: {"fill": fill, "border": stroke}
-                     for key, (fill, stroke) in PROFILES.items()},
+        "profiles": {key: {"fill": fill, "border": stroke, "accent": accent, "accentEdge": edge}
+                     for key, (fill, stroke, accent, edge) in PROFILES.items()},
+        "recessed": RECESSED,
+        "icons": {"size": [ICON_SIZE, ICON_SIZE], "glyphs": ["play", "pause", "more", "less"]},
         "assets": assets,
     }
     (OUTPUT / "chrome_manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
-    print(f"Generated {len(assets)} native rounded UI textures in {OUTPUT}")
+    print(f"Generated {len(assets)} native square UI textures and icons in {OUTPUT}")
 
 
 if __name__ == "__main__":

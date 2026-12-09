@@ -18,3 +18,5 @@
 params ["_patient"];
 
 [_patient] call FUNC(resetVariables);
+// A full heal is a clean slate, so an antibiotic course does not carry over. Natural healing keeps it.
+if (local _patient) then {_patient setVariable [QGVAR(Antibiotic_CourseUntil), -1, true];};

@@ -19,4 +19,9 @@
 #define GET_DUST_INJURY(unit) ((unit getVariable [QGVAR(dustInjuryLight), 0]) + (unit getVariable [QGVAR(dustInjuryHeavy), 0]))
 
 // Facewear names treated as eye protection when the item has no ACE_Protection value
-#define EYE_PROTECTION_KEYWORDS ["goggle", "respirator", "gasmask", "gas mask", "visor"]
+#define EYE_PROTECTION_KEYWORDS ["goggle", "respirator", "gasmask", "gas mask", "visor", "face shield", "faceshield"]
+// Facewear names treated as partial (glasses-grade) eye protection
+#define EYE_GLASSES_KEYWORDS ["glasses", "shades", "spectacles", "eyewear", "eyepro"]
+// Explosion strength (0-1, from the engine's blast damage) below which a blast does nothing to the eyes
+#define EYE_BLAST_IRRITATION_MIN 0.35
+#define EYE_BLAST_TRAUMA_MIN 0.5

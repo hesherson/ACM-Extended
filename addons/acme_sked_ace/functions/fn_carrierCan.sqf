@@ -1,5 +1,14 @@
 params ["_actor","_action","_target"];
 if (isNull _target || {!alive _actor} || {_actor distance _target > 3} || {!isNull objectParent _actor} || {_actor getVariable ["ACE_isUnconscious",false]}) exitWith {false};
+// his hands are free: he wheels, carries, drags or bears nothing
+private _free = isNull (_actor getVariable ["acme_frontObject",objNull]) && {isNull (_actor getVariable ["acme_carry_litter",objNull])} && isNull ([_actor] call acme_sked_fnc_carrierHeld) && {isNull (_actor getVariable ["acme_drag_target",objNull])} && {isNull (_actor getVariable ["acme_sked_bearing",objNull])} && {isNull (_actor getVariable ["acme_cartInHand",objNull])} && {!(_actor getVariable ["ace_dragging_isCarrying",false])} && {!(_actor getVariable ["ace_dragging_isDragging",false])};
+// B425: a Talon lying by a parked, empty carrier is mounted on it from either one's menu (fn_carrierPair.sqf)
+if (_action == "cartMount") exitWith {
+    _free && {
+        private _pair = [_actor, _target] call acme_sked_fnc_carrierPair;
+        _pair isNotEqualTo [] && {(_pair findIf {_actor distance _x > 3.5}) < 0}
+    }
+};
 if (typeOf _target == "ACME_WheelCase") exitWith {
     if (!isNull attachedTo _target || {!isNull (_target getVariable ["ace_common_owner",objNull])} || {serverTime < (_target getVariable ["acme_caseBusyUntil",-1])}) exitWith {false};
     private _open = _target getVariable ["acme_caseOpen",false];
@@ -30,5 +39,5 @@ if (_action == "cartDock") exitWith {
     isNull _litter && {!isNull _held} && {_held distance2D _target < 1.35} && {abs ((getPosASL _held select 2)-(getPosASL _target select 2)) < 1.65}
 };
 if (!isNull _litter && {serverTime - ((_litter getVariable ["acme_sked_placer",[]]) param [1,-100]) < 30}) exitWith {false};
-private _free = isNull (_actor getVariable ["acme_frontObject",objNull]) && {isNull (_actor getVariable ["acme_carry_litter",objNull])} && isNull ([_actor] call acme_sked_fnc_carrierHeld) && {isNull (_actor getVariable ["acme_drag_target",objNull])} && {isNull (_actor getVariable ["acme_sked_bearing",objNull])} && {isNull (_actor getVariable ["acme_cartInHand",objNull])} && {!(_actor getVariable ["ace_dragging_isCarrying",false])} && {!(_actor getVariable ["ace_dragging_isDragging",false])};
-_free && {(_action == "cartPush" && {_actor distance2D (_target modelToWorld [0,-.77,.64]) < 1.7}) || {_action == "cartLift" && {!isNull _litter} && {_actor distance _litter <= 2.5}}}
+// (B425: by the grips, or with a Talon docked by its head handles, which he holds then: WheelCarrier.hpp acmeHold*)
+_free && {(_action == "cartPull" && {_actor distance2D (_target modelToWorld [0,[-.77,-1.07] select !isNull _litter,.64]) < 2}) || {_action == "cartLift" && {!isNull _litter} && {_actor distance _litter <= 2.5}}}

@@ -59,7 +59,7 @@ class CfgWeapons {
         hiddenSelections[] = {"camo"};
         hiddenSelectionsTextures[] = {"\acme_bloodcooler\data\bloodcooler_camo_co.paa"};
         class ItemInfo: InventoryItem_Base_F {
-            mass = 35;
+            mass = 20;
         };
     };
 
@@ -76,7 +76,7 @@ class CfgWeapons {
         hiddenSelections[] = {"camo"};
         hiddenSelectionsTextures[] = {"\acme_bloodcooler\data\bloodcooler_camo_co.paa"};
         class ItemInfo: InventoryItem_Base_F {
-            mass = 60;
+            mass = 30;
         };
     };
 
@@ -93,7 +93,7 @@ class CfgWeapons {
         hiddenSelections[] = {"camo"};
         hiddenSelectionsTextures[] = {"\acme_bloodcooler\data\bloodcooler_camo_co.paa"};
         class ItemInfo: InventoryItem_Base_F {
-            mass = 125;
+            mass = 50;
         };
     };
 };

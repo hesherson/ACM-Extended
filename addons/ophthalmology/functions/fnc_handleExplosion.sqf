@@ -13,19 +13,27 @@ if (!GVAR(enable) || {isNull _unit} || {!local _unit} || {!alive _unit} || {_dam
 if (!(isDamageAllowed _unit) || {!(_unit getVariable [QACEGVAR(medical,allowDamage),true])}) exitWith {};
 
 private _strength = linearConversion [0.05,0.80,_damage,0,1,true];
-if (_strength <= 0.10) exitWith {};
+// A distant or minor blast does nothing to the eyes. Only a blast close enough to hurt can.
+if (_strength < EYE_BLAST_IRRITATION_MIN) exitWith {};
 
-private _eyeProtection = [_unit] call FUNC(getEyeProtection);
-private _unprotected = 1 - (_eyeProtection max 0 min 1);
+// One protection rule for every eye hazard (see getEyeProtection).
+private _eyeProtection = ([_unit] call FUNC(getEyeProtection)) max 0 min 1;
+private _unprotected = 1 - _eyeProtection;
+if (_unprotected <= 0) exitWith {};
 
 // Blink is presentation only. Durable injury state is still created for AI and other players.
 if (hasInterface && {_unit isEqualTo ACE_player}) then {
     [0.15 + (0.40 * _strength),true] call FUNC(effectEyeBlink);
 };
 
-private _heavyPercent = GVAR(probability_dust_heavy)
-    * linearConversion [0.10,1,_strength,0.35,2.5,true]
-    * _unprotected;
+// Structural trauma needs a close, strong blast. Glasses cut the chance a lot and other facewear a
+// little; full eye protection already exited above.
+private _heavyPercent = 0;
+if (_strength >= EYE_BLAST_TRAUMA_MIN) then {
+    _heavyPercent = GVAR(probability_dust_heavy)
+        * linearConversion [EYE_BLAST_TRAUMA_MIN,1,_strength,0.5,2.5,true]
+        * _unprotected;
+};
 
 if ((random 100) < _heavyPercent) then {
     private _eyes = _unit getVariable [QGVAR(eyeInjuries),[1,1]];
@@ -47,7 +55,8 @@ if ((random 100) < _heavyPercent) then {
     };
     _eyes set [_first,0];
 
-    if (_strength > 0.85 && {_unprotected > 0.75} && {random 1 < 0.25}) then {
+    // Both eyes only for a very strong blast with nothing at all on the face.
+    if (_strength > 0.85 && {_unprotected >= 1} && {random 1 < 0.25}) then {
         private _second = 1 - _first;
         if !(_shieldActive && {_second == _shieldIndex} && {random 1 < _shieldProtection}) then {
             _eyes set [_second,0];
@@ -63,14 +72,14 @@ if ((random 100) < _heavyPercent) then {
         [true,_eyes] call FUNC(effectHurtEye);
     };
 } else {
-    // Non-structural blast irritation remains eyewash-reversible.
-    if (goggles _unit != "") exitWith {};
+    // Non-structural blast debris is eyewash-reversible and clears on its own. Any facewear blocks it.
+    if (_eyeProtection > 0) exitWith {};
     private _dust = _unit getVariable [QGVAR(dustInjuryLight),0];
-    private _increase = (0.35 + (0.9 * _strength)) * (1 - (_eyeProtection * 0.75));
-    if (_increase > 0.05) then {
-        _unit setVariable [QGVAR(dustInjuryLight),(_dust + _increase) min 5,true];
-        if (hasInterface && {_unit isEqualTo ACE_player}) then {
-            [true,GET_DUST_INJURY(_unit)] call FUNC(effectEyeInjury);
-        };
+    private _increase = linearConversion [EYE_BLAST_IRRITATION_MIN,1,_strength,0.3,1.2,true];
+    _unit setVariable [QGVAR(dustInjuryLight),(_dust + _increase) min 5,true];
+    if (!isNil QGVAR(activePatients)) then {GVAR(activePatients) pushBackUnique _unit;};
+    if (hasInterface && {_unit isEqualTo ACE_player}) then {
+        [true,GET_DUST_INJURY(_unit)] call FUNC(effectEyeInjury);
+        [] call FUNC(irritationHint);
     };
 };

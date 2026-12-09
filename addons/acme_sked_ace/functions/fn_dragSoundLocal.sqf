@@ -43,6 +43,8 @@ if (diag_tickTime > (missionNamespace getVariable ["acme_drag_soundNext", 0])) t
         private _person = _thing isKindOf "CAManBase";
         // A patient and their litter can share one carrier. Only the litter touches the ground.
         if (_person && {!isNull (_thing getVariable ["acme_sked_litter",objNull])}) exitWith {};
+        // (a wheeled carrier rolls: its own sound, every frame, fn_cartSoundLocal.sqf, B426)
+        if (_thing isKindOf "ACME_WheeledLitterCarrier") exitWith {};
         if (_person || {getText (configOf _thing >> "acmeLitterOpen") in ["ACME_Talon_Open", "ACME_SKED_Open"]}) exitWith {
             if (_speed >= 0.25 && {_speed <= 12} && {!isNull attachedTo _thing}
                 && {isNull (_thing getVariable ["acme_carry_rear",objNull])}

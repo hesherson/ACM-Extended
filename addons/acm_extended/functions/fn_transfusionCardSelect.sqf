@@ -11,7 +11,12 @@ private _capacity = _hit getVariable ["ACME_txCapacity",2];
 if (_operation == "wheel") exitWith {
     private _offset = _display getVariable [_offsetKey,0];
     _display setVariable [_offsetKey,(_offset - (if (_argument > 0) then {1} else {-1})) max 0];
-    [_display] call ACME_fnc_updateTransfusionCards;
+    // An open action menu travels with its card, so its buttons have to be laid out again too.
+    if ((_display getVariable ["ACME_txActionMenu",""]) != "") then {
+        [_display] call ACME_fnc_layoutTransfusionMenu;
+    } else {
+        [_display] call ACME_fnc_updateTransfusionCards;
+    };
     true
 };
 private _row = -1;

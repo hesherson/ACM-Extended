@@ -17,6 +17,8 @@ if (_sepsisPFH != -1) then {[_sepsisPFH] call CBA_fnc_removePerFrameHandler;};
     [QGVAR(Infection_PFH),-1,false],
     [QGVAR(Sepsis_PFH),-1,false],
     [QGVAR(Infection_Stage),0,true],
+    [QGVAR(Infection_Site),"",true],
+    [QGVAR(CheckWound_Last),createHashMap,true],
     [QGVAR(Infection_EligibleTime),-1,true],
     [QGVAR(Infection_RiskAccumulator),0,true],
     [QGVAR(Infection_NextCheck),0,true],

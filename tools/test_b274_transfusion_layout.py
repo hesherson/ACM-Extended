@@ -42,9 +42,10 @@ def native_rect(name, source=DIALOG):
 
 
 def runtime_rect(idc, width=None):
-    rows = re.findall(rf"\[{idc},(0\.\d+),(0\.\d+),(0\.\d+),(0\.\d+)\]", LAYOUT)
+    # Reference pixels of the 1920 x 1080 layout canvas (8 px grid).
+    rows = re.findall(rf"\[{idc},(\d{{1,4}}),(\d{{1,4}}),(\d{{1,4}}),(\d{{1,4}})\]", LAYOUT)
     assert rows, f"production runtime rectangle {idc} missing"
-    rectangles = [tuple(map(float, row)) for row in rows]
+    rectangles = [tuple(map(int, row)) for row in rows]
     if width is not None:
         rectangles = [row for row in rectangles if row[2] == width]
     assert rectangles, f"production runtime rectangle {idc} width {width} missing"
@@ -60,16 +61,23 @@ def test_patient_name_restores_original_centered_top_anchor():
     assert not re.search(r"\[86001,", LAYOUT)
 
 
-def test_stop_button_initial_and_final_rectangles_match_above_fluids():
-    stop = runtime_rect(86006)
-    assert native_rect("StopTransfusionButton") == pytest.approx(stop)
-    assert stop == pytest.approx((.125, .188, .104, .033))
-    assert stop[1] + stop[3] < runtime_rect(86004)[1]
+def test_stop_action_moves_onto_each_card_and_keeps_the_native_toggle():
+    # The header Stop button is parked and hidden; every hanging bag carries a pause/play button
+    # that runs the same native line toggle, so no clinical path changed.
     assert "call FUNC(TransfusionMenu_ToggleIVFlow)" in class_block(DIALOG, "StopTransfusionButton")
+    assert '{[(_display displayCtrl _x),"show",false] call ACME_fnc_transfusionUiSet;} forEach [86006,86170,86172];' in LAYOUT
+    flow = (FUN / "fn_transfusionCardFlow.sqf").read_text()
+    assert "call ACM_circulation_fnc_TransfusionMenu_ToggleIVFlow;" in flow
+    assert "ownerDispatch" not in flow and "setVariable [\"ACM_circulation_FluidBagsFlow" not in flow
+    cards = (FUN / "fn_updateTransfusionCards.sqf").read_text()
+    assert '_flowHit ctrlAddEventHandler ["ButtonClick",{[_this select 0] call ACME_fnc_transfusionCardFlow;}];' in cards
+    # Only a bag that is actually hanging shows pause/play, and the fluid list now starts on the tab row.
+    assert 'private _showFlow = _hasControls && {(_identity select 0) == "active"};' in cards
+    assert runtime_rect(86004)[1] == runtime_rect(86214)[1] == 200
 
 
 def test_preparing_an_infusion_and_hanging_a_set_share_the_inventory_action_row():
-    hang = runtime_rect(86141, .104)
+    hang = runtime_rect(86141, 200)
     prep = runtime_rect(86121)
     assert prep[1:] == pytest.approx(hang[1:])
     assert prep[0] >= hang[0] + hang[2]
@@ -86,7 +94,7 @@ def test_give_is_the_single_full_width_prepared_infusion_footer_action():
     assert give[1] >= prepared[1] + prepared[3]
     assert runtime_rect(86121)[1] < prepared[1]
     # Prep is the only second authored action previously occupying this footer.
-    assert give == pytest.approx((.663, .778, .212, .033))
+    assert give == (1272, 808, 408, 32)
 
 
 @pytest.mark.parametrize("source_name", ["styles", "defines", "layout"])
@@ -128,7 +136,7 @@ def test_line_details_are_inline_and_do_not_create_a_nested_display():
     assert "createDialog" not in open_details + update_details
     assert "findDisplay 86190" not in LAYOUT + open_details + update_details
     assert "call ACME_fnc_updateTransfusionLineDetails" in LAYOUT
-    assert runtime_rect(86171) == pytest.approx((.125, .822, .212, .068))
+    assert runtime_rect(86171) == (240, 856, 408, 112)
     # The inline painter stays on the existing menu tick and cannot modify care.
     assert "ownerDispatch" not in update_details
     assert "addPerFrameHandler" not in update_details

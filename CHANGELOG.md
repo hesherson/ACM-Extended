@@ -2,11 +2,64 @@
 
 See the [current development and Workshop versions](README.md#current-version). The entries below document this branch’s patch history.
 
+## v1.4.0 (B427)
+
+Everything below is new since B419.
+
+### New
+
+* **Nitrile exam gloves:** medics pull on gloves as a treatment starts, without delaying it, in blue, purple, black, gray or khaki (ACE Arsenal or ACME: Equipment). They get bloodier as you work and tear as you do more treatments
+* **Talon II carry bag:** a packed Talon is carried on your left shoulder in the launcher slot, beside your backpack if you wear one
+* **Talon II remodel:** new knuckles and skid hinges, olive matching the real Talon, deck wear and handle release buttons
+* **Talon to carrier:** a Talon lying next to a wheeled carrier can be mounted from the Talon's handles or from the carrier, with or without a casualty
+* **Talon carry:** carry a Talon by its handles and move freely, it pivots on its far end, spin around without it turning, and it docks when set down over a wheeled carrier
+* **Transfusion menu redesign:** square, flat layout, each bag has its own pause button and dropdown menu
+
+### Changes
+
+* ACME settings are condensed into 10 menus, all on/off switches are under ACME: Systems. Saved values are kept
+* Burns, infection and eye injury settings are part of ACME: Trauma
+* Wheeled litter carrier: wheel it by the handles and turn freely, it always pivots on its wheels and spinning around doesn't turn it. A docked Talon stays on it and you hold the litter's handles
+* The carrier's wheels make a rolling sound everyone nearby hears, following wheel speed and fading out when you stop
+* Wheeled litter carrier options are one "Wheeled carrier" list at the handles, or at the litter's head handles when one is docked. A docked Talon offers Transfer to
+* The carrier and Talon use the real product's darker olive, and the carrier has spring-loaded clamp posts with L handles, the real straight-lever brake and zinc hex bolts and springs
+* Testing Zone: field hospital medics keep their positions, a 550 cord hangs over each ward bed and there is a new loadout
+* Item weights are brought in line with ACM and ACE, litters and the carrier have ACE cargo sizes
+* Norepinephrine works like a real vasoconstrictor, a fast heart rate settles as pressure recovers and slows slightly if pressure overshoots, and it never adds to a head injury's slow heart rate
+
+### Fixes
+
+* About 30 treatment actions ACME changes had lost their ACE and ACM base settings (and logged errors in the RPT): IV and IO insert and remove, chest tube, Check Airway, Check Breathing, stethoscope, Inspect Chest, chest seal, CPR, Direct Pressure, the transfusion menu and the Personal Aid Kit. All work as intended again
+* Eye protection (glasses, goggles, visors, masks, protective helmets) and closed vehicles now block dust, rotor wash and blast irritation
+* Small blasts no longer injure eyes, only a strong blast can do lasting damage, and only a bare face gets both eyes hurt
+* Dust only irritates eyes after about 10 seconds and never does lasting damage
+* Eye irritation clears on its own within a few minutes, blinking helps
+* Eye shields come off once the eye heals and night vision goes back on, eyewash can use water when saline runs out
+* Stitched wounds no longer get infected, other wounds can after an hour
+* One antibiotic dose now protects for an hour
+* Infection pain matches its stage, and an infection shows on one limb only
+* Wheeled carriers show their ACE options again
+* Ventilator dial scrolls at the speed of its clicks
+* Second chest seal after a finger thoracostomy now works in multiplayer
+* TCCC card works on player patients and yourself
+* Ventilator oxygen highlight follows the dial
+* Undressed patients get their full outfit back when redressed
+* Patients' heads stay still on litters, conscious AI patients in single player also keep smooth facial expressions and eye movement
+* Wheeled carrier casts proper shadows
+* Capillary refill plays its animation and gives a result
+* Two IV bags on one limb no longer mix up their medication
+* LifeWarmer works on every clip of a 550 cord rig
+* Fixed transfusion menu pause and dropdown buttons not responding, and a flashing duplicate volume tooltip on fluid bags
+* Fixed keybind errors in the RPT at startup
+
 ## v1.3.3 hotfix (B419)
 
 - Reworked the Low Profile SKED tow web and metal grip, sling preparation, thigh harness attachments, stitching and sheet finish.
 - Added front lifting and surface placement for litters, the packed wheel case and portable ACE equipment. A Talon can be lowered onto the wheeled carrier and lifted back off.
 - Reduced the ground-drag volume for empty SKEDs and Talons.
+- Reworked the SKED rescue hoist hookup and winching, the SKED and casualty stay steady on the hoist.
+- Animated the SKED tow pickup, you can sprint while towing a loaded SKED.
+- The Testing Zone has a wheeled field hospital.
 
 ## v1.3.3 hotfix (B418)
 
@@ -17,15 +70,15 @@ See the [current development and Workshop versions](README.md#current-version). 
 
 ### Wheeled litter carrier transport case
 
-* The case has the same sprung handles and butterfly latches as the medical chests, the handles sit in pockets moulded into the walls
+* The case has the same sprung handles and butterfly latches as the medical chests, the handles sit in pockets molded into the walls
 * The shell is repainted as smooth charcoal plastic with soft wear on its edges
 
 ## v1.3.3 hotfix (B417)
 
 ### Wheeled litter carrier and transport case
 
-* **(NEW!)** The NAR wheeled litter carrier is remodelled to its real size and build, olive frame with four clamp posts, sprung rear tube, brake levers and 20 inch knobby wheels
-* **(NEW!)** Its transport case is remodelled, channelled lid, three latches, lift handles and grey foam that holds the folded frame with both wheels on top
+* **(NEW!)** The NAR wheeled litter carrier is remodeled to its real size and build, olive frame with four clamp posts, sprung rear tube, brake levers and 20 inch knobby wheels
+* **(NEW!)** Its transport case is remodeled, channeled lid, three latches, lift handles and gray foam that holds the folded frame with both wheels on top
 * The carrier rolls smoothly with whoever pushes it, push and park are now done at the handles
 * The unpacked carrier is set down clear of the open case lid
 
@@ -143,7 +196,7 @@ See the [current development and Workshop versions](README.md#current-version). 
 
 - Chest Seal and Thoracostomy now retire BOTH ACE's native medical-menu PFH and ACME's generation-bound independent renderer **before** closing the old menu, preventing the stale ACE closeDialog call from destroying their new panel.
 - Chest-seal patient-owner enrollment retries only missing identical idempotent tokens, up to four times; a 30-second hard deadline or unexpected owner change yields full token-scoped cleanup and a visible retry reason. No clinical chest edits or supply debits are replayed.
-- Patient-owner closure retains a bounded short-lived session tombstone so an out-of-order delayed Begin cannot resurrect a cancelled workspace and re-remove carrier gear. Deleted casualties are guarded before membership lookups.
+- Patient-owner closure retains a bounded short-lived session tombstone so an out-of-order delayed Begin cannot resurrect a canceled workspace and re-remove carrier gear. Deleted casualties are guarded before membership lookups.
 - Thoracostomy pre-open abort, timeout and failed panel creation now use the complete close path; late callbacks are lease-scoped and stale panel onUnload is display-identity guarded. Heavy modpack preparation is given up to 20 seconds before clean abort.
 - Cached/legacy ACM `ApplyChestSeal` and `PerformThoracostomy` requests normalize to ACME's canonical permission/supply-checked launchers, and the obsolete AI presenter no longer tries to animate these modal-only actions.
 - Modal eligibility, context and distance refusals produce a diagnostic; runtime compatibility check detects replacement of the ACE treatment bridge by another addon. This does not forcibly overwrite other mods.
@@ -230,7 +283,7 @@ See the [current development and Workshop versions](README.md#current-version). 
 ## 1.2.4.1 — B254
 
 - BVM provider tracking now remembers the owning machine and detects ownership migration with a server-side 1 Hz worker over **tracked BVM sessions only**. Old session tokens are released atomically; paused BVM still has no heartbeat expiry.
-- The same worker retires finished/cancelled session records after the existing 3-second out-of-order network grace so abandoned registry entries no longer accumulate.
+- The same worker retires finished/canceled session records after the existing 3-second out-of-order network grace so abandoned registry entries no longer accumulate.
 - Added execution regressions for owner transfer, replacement-session safety, normal retirement and non-expiring paused BVM.
 - Fixed the SQF-VM-only B253 regression failure by adapting the unsupported finite check for the numeric timer fixture.
 - Public version remains 1.2.4.1; B254 / NA8-B254-1.2.4.1-candidate.
@@ -313,7 +366,7 @@ Updated 7 October 2026.
 
 Updated 30 September 2026.
 
-- Direct Pressure and Hang Bag now share bounded owner-side claim validation and cancellation history. Duplicate replies, cancelled requests arriving late, reordered renewals and old releases cannot reapply or replace a newer action.
+- Direct Pressure and Hang Bag now share bounded owner-side claim validation and cancellation history. Duplicate replies, canceled requests arriving late, reordered renewals and old releases cannot reapply or replace a newer action.
 - Direct Pressure acceptance expires with its owner-granted reservation. Patient-side marker and clot updates carry the exact claim token so delayed work cannot overwrite or credit a replacement hold.
 - Fixed Hang Bag episode collisions during rapid restart and long mission uptime. Renewal sequence numbers prevent replayed requests from extending a lease or reapplying flow.
 - Continuous-action recovery tracks the actual provider and generation and runs the original cancellation worker. A second local medic cannot replace a live controller; failed startup and interrupted callbacks release the matching session once.
@@ -370,7 +423,7 @@ Updated 27 September 2026.
 - Manual carrier leases do not expire with provider lifetime or the ordinary 15-minute temporary chest-access stale-lease cleanup; another medic can still explicitly replace the carrier while the casualty remains down.
 - LifePak stock button hitboxes have been restored to ACM's native AED pixel grid. The separately tuned SYNC button/LED remains on the 1.05x rendered-background mapping; applying that mapping to the stock controls was what shifted them downward.
 - Provider animation speed now has an explicit ownership contract. Native treatment, treatment-pose and Semi-Fowler rate leases retire without leaving getAnimSpeedCoef above 1, preventing a completed medical action from making that player run/sprint abnormally fast.
-- Remove/Replace Plate Carrier uses the shared animated chest-access custody path: provider medic4 theatre, patient lift/release, and the parked carrier above the casualty. It is pinned above every medical-menu category and automatically returns on wake, Get Up, movement or transport.
+- Remove/Replace Plate Carrier uses the shared animated chest-access custody path: provider medic4 theater, patient lift/release, and the parked carrier above the casualty. It is pinned above every medical-menu category and automatically returns on wake, Get Up, movement or transport.
 - Deferred provider gestures now capture the treatment patient explicitly in the next-frame callback arguments. This removes the HEMTT undefined-`_patient` warning and prevents the gesture from depending on an out-of-scope local variable.
 - Applied bandages are now mechanically stable: platelet count, coagulopathy and ACE wound-reopen probability no longer schedule a dressing to fail or move a bandaged wound back to open state.
 - Clot popping now acts only on unsecured clotted wounds. One event can affect only one selected clot and can reopen at most 0.15 of one wound by default, hard-capped at 0.25.
@@ -527,7 +580,7 @@ These notes describe the combined current behavior. Later corrections take prece
 - Unified seizure presentation around the shared seizure state machine, including Sarin while preserving ACM's original Sarin onset threshold.
 - Reworked startup so a settled unconscious or spawned training patient can begin convulsing without needing CPR or a manual roll first. The driver starts the gesture directly and preserves a downed patient's supine, prone or elevated hold during the animation handoff.
 - Corrected seizure speed to 1.05 times each native clip's speed. The previous shared speed value made the clips much too fast. Spasm3–6 now last approximately 4.0, 4.1, 4.6 and 7.4 seconds.
-- Published seizure state before collapse, prevented patients from waking spontaneously during active seizures, and stopped generic pose settling or manikin pose maintenance from cancelling the episode.
+- Published seizure state before collapse, prevented patients from waking spontaneously during active seizures, and stopped generic pose settling or manikin pose maintenance from canceling the episode.
 - Seizures yield to CPR, active rolls, vehicles and drag/carry. Repeating the debug action can recover an interrupted visual driver without repeating the collapse.
 - Full heal, episode replacement and stop clear the seizure gesture and invalidate delayed callbacks, preventing an old episode from restarting.
 
@@ -542,7 +595,7 @@ These notes describe the combined current behavior. Later corrections take prece
 - In Adjust Thoracostomy, put down the held tool. Right click the surgical seal to remove it; scroll five notches to lift and burp a corner, and reverse the wheel to lay it flat. Select the finger and click the open tract to repeat the sweep.
 - Traumatic and surgical chest seal burping has no timer or cooldown. Each completed five-notch peel triggers one treatment, activity log entry and animation request. Scroll again to start another peel immediately, or reverse the wheel to lay the corner flat.
 - Accepted burps request the corresponding chest seal treatment animation on the provider. Scrolling a fully lifted corner immediately starts another peel cycle without moving off the seal. Both seal types remain usable on a corpse without restarting physiology.
-- Chest seal Flip waits for the actual provider roll animation before physically rolling the patient. Entry transitions no longer trigger the flip; closing, cancelling or timing out the panel cancels a pending roll.
+- Chest seal Flip waits for the actual provider roll animation before physically rolling the patient. Entry transitions no longer trigger the flip; closing, canceling or timing out the panel cancels a pending roll.
 - Aftercare acts on the selected side and preserves unrelated seals and a chest tube on the opposite side.
 - Current gameplay behavior: an open finger tract vents air, while sealing it can allow pressure to recur if an internal leak remains. No penalty is added for time spent open, and the tract does not close spontaneously. Continuous passive blood drainage belongs to chest tubes; inadequate preparation can flag the incision for infection.
 

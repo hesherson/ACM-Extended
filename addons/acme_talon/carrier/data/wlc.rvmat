@@ -3,8 +3,8 @@ ambient[] = {1, 1, 1, 1};
 diffuse[] = {1, 1, 1, 1};
 forcedDiffuse[] = {0, 0, 0, 0};
 emmisive[] = {0, 0, 0, 1};
-specular[] = {0.18, 0.18, 0.18, 1};
-specularPower = 36;
+specular[] = {0.50, 0.50, 0.50, 1};
+specularPower = 90;
 PixelShaderID = "Super";
 VertexShaderID = "Super";
 class Stage1 {
@@ -33,7 +33,7 @@ class Stage5 {
     class uvTransform { aside[] = {1, 0, 0}; up[] = {0, 1, 0}; dir[] = {0, 0, 0}; pos[] = {0, 0, 0}; };
 };
 class Stage6 {
-    texture = "#(ai,32,128,1)fresnel(1.4,6.0)";
+    texture = "#(ai,32,128,1)fresnel(1.45,0.9)";
     uvSource = "none";
 };
 class Stage7 {

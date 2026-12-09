@@ -1,8 +1,10 @@
-/* Testing Zone starting equipment. Magazine rows include rounds per magazine. */
-[[["arifle_SPAR_01_blk_F","","ACE_SPIR","optic_Holosight_arid_F",["30Rnd_556x45_Stanag_green",30],[],""],
-[],
+/* Testing Zone starting equipment (mavis, 2026-12-08). Magazine rows include rounds per magazine.
+   The Talon II rides in its carry bag in the launcher slot. No loose blood outside a cooler, no ACE bandages and
+   no autoinjectors. init.sqf lifts the container limits and the weight penalty for this issued kit. */
+[[["arifle_SPAR_01_blk_F","","ACE_SPIR_Narrow","optic_Holosight_arid_F",["30Rnd_556x45_Stanag_green",30],[],""],
+["ACME_TalonCarryBag_Pack","","","",[],[],""],
 ["hgun_Pistol_heavy_01_F","","","",["11Rnd_45ACP_Mag",15],[],""],
-["U_B_CombatUniform_mcam",[
+["U_C_IDAP_Man_cargo_F",[
     ["ACME_CombatGauze",60],
     ["ACME_EmergencyTraumaDressing",60],
     ["ACME_ElasticWrap",60],
@@ -13,7 +15,7 @@
     ["ACME_ChestSeal",24],
     ["ACME_SAMSplint",24]
 ]],
-["V_PlateCarrierH_CTRG",[
+["V_TacVestIR_blk",[
     ["ACME_AED",1],
     ["ACME_Ventilator",1],
     ["ACME_TempusPro_Item",1],
@@ -32,11 +34,11 @@
     ["ACME_NARBOA",1],
     ["ACME_AAJT_S",1],
     ["ACME_DragStraps",1],
-    ["ACE_30Rnd_556x45_Stanag_Mk318_mag",1,30]
+    ["30Rnd_556x45_Stanag_green",7,30],
+    ["11Rnd_45ACP_Mag",3,15]
 ]],
-["B_Bergen_mcamo_F",[
+["B_FieldPack_blk",[
     ["ACME_SKED_Item",2],
-    ["ACME_TestZone_Talon",2],
     ["ACME_Syringe_1",40],
     ["ACME_Syringe_3",40],
     ["ACME_Syringe_5",40],
@@ -73,7 +75,6 @@
     ["ACME_Spray_Naloxone",12],
     ["ACME_Spray_Esketamine",12],
     ["ACME_Lozenge_Fentanyl",12],
-    ["ACME_Autoinjector_Midazolam",12],
     ["ACME_Vial_Amiodarone",12],
     ["ACME_Vial_Atropine",12],
     ["ACME_Vial_CalciumChloride",12],
@@ -97,7 +98,6 @@
     ["ACE_salineIV",8],
     ["ACE_plasmaIV_500",8],
     ["ACE_salineIV_500",8],
-    ["ACME_BloodBag_ON_500",8],
     ["ACME_SalineBag_50",8],
     ["ACME_PlasmaLyteBag_500",8],
     ["ACME_HPMK",1],
@@ -107,8 +107,8 @@
     ["ACME_OxygenTank_425",1,283],
     ["ACME_OxygenTank_255",1,170]
 ]],
-"H_HelmetSpecB_sand",
+"H_PASGT_basic_black_F",
 "",
 ["Binocular","","","",[],[],""],
-["ItemMap","ItemGPS","","ItemCompass","ItemWatch","ACE_NVG_Gen4_Green_WP"]],
-[["ace_arsenal_voice","ACE_NoVoice"],["ace_arsenal_face","WhiteHead_24"]]]
+["ItemMap","ItemGPS","","ItemCompass","ItemWatch","ACE_NVG_Wide_Black_WP"]],
+[["ace_arsenal_voice","ACE_NoVoice"],["ace_arsenal_face","Kerry"]]]

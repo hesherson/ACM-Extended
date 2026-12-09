@@ -414,6 +414,7 @@ class GVAR(TransfusionMenu_Dialog) {
             colorBackgroundDisabled[] = {0,0,0,0};
             text = CSTRING(TransfusionMenu_MoveBag_Display);
             idc = IDC_TRANSFUSIONMENU_BUTTON_MOVEBAG;
+            style = 0; // ST_LEFT: a row of the bag's dropdown in ACM Extended's layout
             x = QUOTE(ACM_UI_CANVAS_X + ACM_UI_CANVAS_W * 0.141);
             y = QUOTE(safeZoneY + safeZoneH * 0.226);
             w = QUOTE(ACM_UI_CANVAS_W * 0.180);

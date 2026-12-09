@@ -67,13 +67,16 @@ def test_equal_fluid_and_infusion_widths_include_identical_progress_and_connecto
 
 
 def test_compact_rows_gaps_log_and_source_tooltip_stay_in_existing_menu():
-    rects=fixed_layout()
-    for idc in [86004,86005,86145]:assert rects[idc][3]==.244
-    for idc in [86129,86127]:assert rects[idc][3]==.187
-    for a,b in [(86006,86170),(86131,86172),(86214,86144)]:
-        left,right=(rects[x] for x in [a,b]);assert left[2]==right[2]==.104
-        assert right[0]-left[0]-left[2]==pytest.approx(.004)
-    assert rects[86171]==(.125,.822,.212,.068)
+    from test_b273_transfusion_layout import fixed_layout_px
+    rects=fixed_layout_px()
+    # Five 56 px fluid cards, six 40 px inventory cards, two 96 px infusion cards and five 32 px
+    # prepared cards, all with 8 px gaps.
+    assert rects[86004][3]==5*56+4*8
+    for idc in [86005,86145]:assert rects[idc][3]==6*40+5*8
+    assert rects[86129][3]==2*96+8 and rects[86127][3]==5*32+4*8
+    left,right=rects[86214],rects[86144];assert left[2]==right[2]==200
+    assert right[0]-left[0]-left[2]==8
+    assert rects[86171]==(240,856,408,112)
     assert 'Click to switch between Self and Patient inventory.' in read('layoutTransfusionMenu')
     assert '* 0.004' in read('updateTransfusionLineDetails')
 

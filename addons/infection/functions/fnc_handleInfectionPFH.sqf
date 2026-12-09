@@ -32,14 +32,17 @@ if ((_patient getVariable [QGVAR(Infection_NextCheck), 0]) <= _now) then {
     // Replicate cadence with pathology so a new owner cannot grant an extra treatment/risk tick.
     _patient setVariable [QGVAR(Infection_NextCheck), _now + 30, true];
 
-    ([_patient] call FUNC(getWoundCount)) params ["_c","_b","_w","_s"];
-    private _treatedCount = _c + _b + _w + _s;
+    ([_patient] call FUNC(getWoundCount)) params ["_c","_b","_w"];
+    // Stitched wounds are closed. Only clotted, bandaged and wrapped wounds can still get infected.
+    private _treatedCount = _c + _b + _w;
     private _hasOpenWounds = (ALL_BODY_PARTS findIf {
         ((GET_OPEN_WOUNDS(_patient) getOrDefault [_x, []]) findIf {(_x param [1, 0]) > 0}) >= 0
     }) >= 0;
     if (_stage == 0 && {_treatedCount <= 0} && {!_hasOpenWounds}
+        && {(_patient getVariable [QGVAR(Infection_EligibleTime), -1]) != -1}
         && {!(_patient getVariable [QGVAR(Sepsis_Permanent), false])}) then {
-        // Natural wound healing must retire a healthy casualty as well as explicit full heal.
+        // Natural wound healing or stitching must retire a healthy casualty as well as explicit full heal.
+        // Only reset a casualty that still holds infection state, so this never rebroadcasts every tick.
         [_patient] call FUNC(resetVariables);
     };
 
@@ -74,23 +77,19 @@ if ((_patient getVariable [QGVAR(Infection_NextCheck), 0]) <= _now) then {
 
     _stage = _patient getVariable [QGVAR(Infection_Stage), 0];
     if (_stage == 0) then {
-        private _riskDelta = [_patient] call FUNC(getInfectionRisk);
-        if (_riskDelta > 0) then {
-            private _accumulator = ((_patient getVariable [QGVAR(Infection_RiskAccumulator), 0]) + _riskDelta) min 2.0;
-            if (_accumulator >= 1.0) then {
-                _accumulator = 0;
-                [_patient, 1] call FUNC(applyInfectionStage);
-            } else {
-                _patient setVariable [QGVAR(Infection_RiskAccumulator), _accumulator, true];
-            };
+        // A real roll each tick. Most treated casualties never get infected; see getInfectionRisk.
+        private _chance = [_patient] call FUNC(getInfectionRisk);
+        if (_chance > 0 && {random 1 < _chance}) then {
+            [_patient, 1] call FUNC(applyInfectionStage);
         };
     };
 
     _stage = _patient getVariable [QGVAR(Infection_Stage), 0];
     if (_stage > 0) then {
         private _painTarget = [0.30, 0.50, 0.70] select (_stage - 1);
-        if (GET_PAIN(_patient) < _painTarget) then {
-            [_patient, 0.035 * _stage] call ACEFUNC(medical_status,adjustPainLevel);
+        private _room = _painTarget - GET_PAIN(_patient);
+        if (_room > 0) then {
+            [_patient, (0.035 * _stage) min _room] call ACEFUNC(medical_status,adjustPainLevel);
         };
     };
 };

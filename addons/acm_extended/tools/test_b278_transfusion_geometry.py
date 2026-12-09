@@ -66,6 +66,9 @@ def renderer_source(name):
     source = re.sub(r"(\([^;]+?\)|_\w+) ctrlEnable (false|true)", r'[\1,"enable",\2] call ACME_fnc_transfusionUiSet', source)
     source = re.sub(r"_rail ctrlSetBackgroundColor ([^;]+)", r'[_rail,"background",\1] call ACME_fnc_transfusionUiSet', source)
     source = source.replace('_hit ctrlSetTooltip _tooltip', '[_hit,"tooltip",_tooltip] call ACME_fnc_transfusionUiSet')
+    # Per-card pause/play and menu buttons: tooltips are an engine boundary like the card's own.
+    source = source.replace('_flowButton ctrlSetTooltip _flowTip', '[_flowButton,"tooltip",_flowTip] call ACME_fnc_transfusionUiSet')
+    source = source.replace('_menuButton ctrlSetTooltip _menuTip', '[_menuButton,"tooltip",_menuTip] call ACME_fnc_transfusionUiSet')
     source = control_metadata(source)
     source = source.replace("finite _volume", "true") # SQF-VM engine boundary, all test volumes are finite.
     source = source.replace("safeZoneW", "1.7777778").replace("safeZoneH", "1").replace("pixelW", "(1/1920)").replace("pixelH", "(1/1080)")
@@ -87,7 +90,8 @@ def renderer_setup():
         private _registerEvent={_events pushBack _this;};
         ACME_fnc_transfusionUiSet={params["_c","_property","_value"];private _key=format["%1:%2",_c,_property];
             if(!(_key in _controlValues)||{(_controlValues get _key)isNotEqualTo _value})then{_controlValues set[_key,_value];_writes pushBack _this;};true};
-        private _positions=createHashMapFromArray[[86004,[.125*1.7777778,.228,.212*1.7777778,.244]],[86129,[.125*1.7777778,.575,.212*1.7777778,.187]],[86005,[.663*1.7777778,.228,.212*1.7777778,.244]],[86145,[.663*1.7777778,.228,.212*1.7777778,.244]],[86127,[.663*1.7777778,.575,.212*1.7777778,.187]]];
+        private _refPx={params["_x","_y","_w","_h"];[_x/1920*1.7777778,_y/1080,_w/1920*1.7777778,_h/1080]};
+        private _positions=createHashMapFromArray[[86004,[240,200,408,312] call _refPx],[86129,[240,608,408,192] call _refPx],[86005,[1272,240,408,280] call _refPx],[86145,[1272,240,408,280] call _refPx],[86127,[1272,608,408,192] call _refPx]];
         private _counts=createHashMapFromArray[[86004,8],[86129,8],[86005,8],[86145,8],[86127,8]];
         private _selected=createHashMapFromArray[[86004,0],[86129,0],[86005,0],[86145,0],[86127,0]];
         ACME_fnc_transfusionCardIdentity={params["_l","_r"];if(_r<0)exitWith{[]};["fixture",_l,_r]};
@@ -106,7 +110,8 @@ def test_full_card_refresh_is_bounded_and_backing_lists_never_redraw():
         [missionNamespace]call ACME_fnc_updateTransfusionCards;
         private _created=_creationCount;private _registered=count _events;private _written=count _writes;
         [_created==33,"card/caption/rail pool is unbounded"]call _check;
-        [count _events==126,"card input hooks were duplicated or absent"]call _check;
+        // Eighteen cards, each with seven card hooks plus three on each of its pause/play and menu buttons.
+        [count _events==18*13,"card input hooks were duplicated or absent"]call _check;
         for "_tick" from 0 to 10 do {[missionNamespace]call ACME_fnc_updateTransfusionCards;};
         [_creationCount==_created&&{count _events==_registered},"refresh allocated duplicate cards or callbacks"]call _check;
         [count _writes==_written,"unchanged refresh repainted identical card rectangles"]call _check;
@@ -135,7 +140,8 @@ def test_scrolling_rebinds_one_exact_card_rectangle_for_artwork_caption_and_hit(
             [(_vial select 3)<=.026&&{(_vial select 2)/(1/1920)<=((_vial select 3)/(1/1080))*.56},"infusion vial oversized its title row"]call _check;
             private _rail=_controlValues get "86614:position";
             [(_rect select 0)+(_rect select 2)<(_rail select 0)-4/1920,"rounded card encroaches into right scrollbar"]call _check;
-            [(_rail select 0)+(_rail select 2)<=.875001*1.7777778,"scrollbar left preparation pane"]call _check;
+            // The overflow thumb sits in the 24 px window margin beside the column (window ends at 1704 px).
+            [(_rail select 0)+(_rail select 2)<=(1704/1920)*1.7777778,"scrollbar left the window margin beside the preparation pane"]call _check;
         };
     ''')
 
@@ -143,16 +149,32 @@ def test_scrolling_rebinds_one_exact_card_rectangle_for_artwork_caption_and_hit(
 def test_prepared_view_and_nested_menu_hide_only_their_own_cards():
     execute(renderer_setup() + r'''
         [missionNamespace]call ACME_fnc_updateTransfusionCards;
+        private _closed=[86500,86501,86502] apply {+(_controlValues get format["%1:position",_x])};
         uiNamespace setVariable["ACME_preparedListMode",true];
         missionNamespace setVariable["ACME_txActionMenu","bag"];
         [missionNamespace]call ACME_fnc_updateTransfusionCards;
-        [(_controlValues get "86500:show")isEqualTo false&&{(_controlValues get "86520:show")isEqualTo false},"hidden native pane leaked an interactive card"]call _check;
+        // The open bag menu is the lower part of its own card (row 0 is selected). That card stays,
+        // the next two rows move down by the menu's two 64 px pitches, and the five-slot list has
+        // no room left for the last two.
+        private _pitch=64/1080;
+        {[(_controlValues get format["%1:show",_x])isEqualTo true,"open bag menu hid a card that still fits"]call _check;}forEach[86500,86501,86502];
+        [([[86500,9],["ACME_txIdentity",[]]]call _controlRead) isEqualTo ["fixture",86004,0],"open bag menu moved its own card"]call _check;
+        [(_controlValues get "86500:position") isEqualTo (_closed select 0),"open bag menu moved its own card"]call _check;
+        {
+            private _now=_controlValues get format["%1:position",_x];private _was=_closed select (_forEachIndex+1);
+            [([[_x,9],["ACME_txIdentity",[]]]call _controlRead) isEqualTo ["fixture",86004,_forEachIndex+1],"card under the open menu changed its row"]call _check;
+            [abs((_now select 1)-(_was select 1)-2*_pitch)<.00001&&{(_now select 0)==(_was select 0)}&&{abs((_now select 3)-(_was select 3))<.00001},"card under the open menu did not move down with it"]call _check;
+        }forEach[86501,86502];
+        private _list=_positions get 86004;private _last=_controlValues get "86502:position";
+        [(_last select 1)+(_last select 3)<=(_list select 1)+(_list select 3)+.00001,"pushed card left its list"]call _check;
+        {[(_controlValues get format["%1:show",_x])isEqualTo false,"hidden native pane leaked an interactive card"]call _check;}forEach[86503,86504,86520];
         [(_controlValues get "86530:show")isEqualTo true&&{(_controlValues get "86510:show")isEqualTo true},"prepared switch hid unrelated infusions"]call _check;
         missionNamespace setVariable["ACME_txActionMenu",""];
         uiNamespace setVariable["ACME_preparedListMode",false];
         [missionNamespace]call ACME_fnc_updateTransfusionCards;
         [(_controlValues get "86500:show")isEqualTo true&&{(_controlValues get "86520:show")isEqualTo true}&&{(_controlValues get "86530:show")isEqualTo false},"return from popover did not restore sole card layer"]call _check;
-        [_creationCount==38&&{count _events==161},"view switch allocated another runtime"]call _check;
+        // Twenty-three cards with thirteen hooks each; switching views allocates nothing further.
+        [_creationCount==38&&{count _events==23*13},"view switch allocated another runtime"]call _check;
     ''')
 
 
@@ -176,13 +198,16 @@ def test_corner_radius_uses_identical_whole_pixels_on_all_nine_slices(width, hei
 
 def test_detail_panel_is_left_aligned_beneath_infusions_without_covering_navigation():
     layout = (FUN / "fn_layoutTransfusionMenu.sqf").read_text()
-    positions = {int(i): tuple(map(float, (x, y, w, h))) for i, x, y, w, h in re.findall(r"\[(86129|86131|86172|86171),([\d.]+),([\d.]+),([\d.]+),([\d.]+)\]", layout)}
-    card, adjust, actions, details = (positions[i] for i in (86129, 86131, 86172, 86171))
-    assert details[0] == card[0] == adjust[0]
-    assert card[1] + card[3] < adjust[1] and adjust[1] == actions[1]
-    assert adjust[0] + adjust[2] < actions[0]
-    assert adjust[1] + adjust[3] < details[1]
-    assert details[1] + details[3] <= .890
+    positions = {}
+    for i, x, y, w, h in re.findall(r"\[(86129|86171|86126),(\d{1,4}),(\d{1,4}),(\d{1,4}),(\d{1,4})\]", layout):
+        positions.setdefault(int(i), tuple(map(int, (x, y, w, h))))
+    card, details, log = (positions[i] for i in (86129, 86171, 86126))
+    # Reference pixels of the 1920 x 1080 canvas. Infusion actions open on a card slot inside the
+    # infusion list (the old Remove / Infusion Actions row is gone), so they cannot reach the details.
+    assert details[0] == card[0] and details[2] == card[2]
+    assert card[1] + card[3] < details[1]
+    assert "{[86129,1] call _menuRect}" in layout and "[_infBackdrop,\"position\",_infRect]" in layout
+    assert details[1] + details[3] <= log[1]
     text = (FUN / "fn_updateTransfusionLineDetails.sqf").read_text()
     assert '"ACME_txDetailsViewport"' in text
     assert text.index('private _viewport = ctrlPosition _group;') > text.index('_display setVariable ["ACME_detailsContent", _content];')

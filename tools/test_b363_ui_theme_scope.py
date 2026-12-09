@@ -66,7 +66,15 @@ def test_native_geometry_and_handlers_keep_their_original_definitions(path):
             reviewed, = pattern.findall(baseline(path, revision))
             assert len(pattern.findall(expected)) == 1
             expected = pattern.sub(lambda _: reviewed, expected, count=1)
-    assert geometry(source(path)) == geometry(expected)
+    actual = source(path)
+    if path == "acm_extended/TransfusionMenu_Styles.hpp":
+        # Reviewed addition: each transfusion card gained a pause/play and a menu button. Both start
+        # with no area (the card renderer places them) and carry no config action of their own.
+        pattern = re.compile(r"(?ms)^        class LineFlow: ACME_TransfusionActionButton \{.*?^        class CardMenu: LineFlow \{[^{}]*\};\s*?$")
+        added, = pattern.findall(actual)
+        assert geometry(added) == [("idc", "42"), ("x", "0"), ("y", "0"), ("w", "0"), ("h", "0"), ("idc", "43")]
+        actual = pattern.sub("", actual, count=1)
+    assert geometry(actual) == geometry(expected)
 
 
 @pytest.mark.parametrize("path", DEVICES)

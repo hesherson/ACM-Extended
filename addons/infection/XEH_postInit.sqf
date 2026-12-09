@@ -58,8 +58,9 @@ if (isNil QGVAR(runtimePFH)) then {
                         || {(_patient getVariable [QGVAR(Infection_EligibleTime),-1]) != -1}
                         || {_patient getVariable [QGVAR(Sepsis_Permanent),false]};
                     if (!_known) then {
-                        ([_patient] call FUNC(getWoundCount)) params ["_c","_b","_w","_s"];
-                        _known = (_c + _b + _w + _s) > 0;
+                        // Stitched wounds are closed and cannot get infected, so they do not enroll a casualty.
+                        ([_patient] call FUNC(getWoundCount)) params ["_c","_b","_w"];
+                        _known = (_c + _b + _w) > 0;
                     };
                     if (_known) then {_active pushBackUnique _patient;};
                 };

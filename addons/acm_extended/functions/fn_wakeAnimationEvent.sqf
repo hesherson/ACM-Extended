@@ -28,7 +28,7 @@ _patient setVariable ["ACME_wakeVisualArmed",false,true];
 [_patient] call ACME_fnc_wakeAnimationStop;
 if (!isNull (_patient getVariable ["acme_sked_litter",objNull]) || {_patient getVariable ["acme_sked_stowed",false]}) exitWith {false};
 if (!alive _patient || {_patient getVariable ["ACE_isUnconscious",false]}
-    || {!isNull objectParent _patient} || {!isNull attachedTo _patient}
+    || {!isNull objectParent _patient} || {(!isNull attachedTo _patient || {!isNull (_patient getVariable ["acme_sked_litter",objNull])})}
     || {_patient getVariable ["ACME_roc_paralyzed",false]}) exitWith {false};
 // Leave the stock roll-to-prone alone for an untreated field NPC.
 if (!(_patient getVariable ["ACM_core_Lying_State",false])

@@ -99,22 +99,29 @@ def test_empty_browser_is_hidden_without_retiring_the_ready_renderer():
     ''')
 
 
-def test_stop_and_bag_actions_have_one_equal_width_top_row_and_service_keeps_lower_row():
+def test_stop_and_bag_actions_move_onto_the_cards_and_service_keeps_lower_row():
     source=read('layoutTransfusionMenu')
     placements={}
-    for ctrl,x,y,w,h in re.findall(r'\[(86006|86170|86143),([\d.]+),([\d.]+),([\d.]+),([\d.]+)\]',source):
-        placements.setdefault(int(ctrl),[]).append(tuple(map(float,[x,y,w,h])))
-    assert placements[86006]==[(.125,.188,.104,.033)]
-    assert placements[86170]==[(.233,.188,.104,.033)]
-    assert placements[86143]==[(.125,.478,.212,.033)]
+    for ctrl,x,y,w,h in re.findall(r'\[(86006|86170|86143),(\d{1,4}),(\d{1,4}),(\d{1,4}),(\d{1,4})\]',source):
+        placements.setdefault(int(ctrl),[]).append(tuple(map(int,[x,y,w,h])))
+    # Reference pixels. The header Stop and Bag Actions buttons are parked behind the fluid cards and
+    # hidden; every card carries its own pause/play and menu button. Prime/Flush keeps the full lower row.
+    assert placements[86006]==[(240,200,200,32)]
+    assert placements[86170]==[(448,200,200,32)]
+    assert '{[(_display displayCtrl _x),"show",false] call ACME_fnc_transfusionUiSet;} forEach [86006,86170,86172];' in source
+    assert placements[86143]==[(240,528,408,32)]
     assert '[_x' not in source[source.index('// Mirrored top actions and lower footer rows keep both sides on the same grid.'):source.index('[_ctrlFluids,"show"')]
 
 
 def test_original_flat_material_is_byte_exact_and_no_glass_effect_remains():
     folder=ROOT/'addons/acm_extended/ui/transfusion'
+    # The square flat restyle replaced the PALETTE textures; every shipped slice must still be the generator's own output.
+    import hashlib,json
+    manifest=json.loads((folder/'chrome_manifest.json').read_text())
+    recorded={a['file']:a['sha256'] for a in manifest['assets']}
     for p in folder.glob('*_ca.paa'):
         if p.name=='body_gradient_ca.paa':continue
-        assert p.read_bytes()==subprocess.check_output(['git','show',PALETTE+':'+p.relative_to(ROOT).as_posix()],cwd=ROOT),p.name
+        assert hashlib.sha256(p.read_bytes()).hexdigest()==recorded[p.name],p.name
     css=(ROOT/'frontend/medical-ui/style.css').read_text();generator=(ROOT/'tools/generate_transfusion_chrome.py').read_text()
     assert 'backdrop-filter' not in css and 'gradient' not in css and 'animation:acme-flow .8s linear infinite' in css and '.mark-label { transition:font-size .25s linear;' in css
     assert 'window_material' not in generator

@@ -119,7 +119,8 @@ if (alive _patient) then {
         } else {
             if (missionNamespace getVariable ["acme_sked_strip", true]) then {
                 if (_kept isEqualTo []) then {
-                    _kept = [getUnitLoadout _patient, [], ""];
+                    // (with how the clothes look: texture options and insignia are not in a loadout)
+                    _kept = [getUnitLoadout _patient, [], "", if (isNil "acme_sked_fnc_gearLook") then {[]} else {[_patient] call acme_sked_fnc_gearLook}];
                     _patient setVariable ["acme_sked_gear", _kept, true];
                     ["acme_sked_gearKeep", [_patient, _kept]] call CBA_fnc_serverEvent;
                 };
@@ -184,6 +185,10 @@ if (alive _patient) then {
             // did not go back on
             {if (!isNil "_x" && {_x isEqualType []} && {_x isNotEqualTo []}) then {_left set [_forEachIndex, _x];};} forEach [_w0, _w1, _w2];
             if (!isNil "_w8" && {_w8 isEqualType []} && {_w8 isNotEqualTo []}) then {_left set [8, _w8];};
+            private _look = _kept param [3, []];
+            if (_look isEqualType [] && {_look isNotEqualTo []} && {!isNil "acme_sked_fnc_gearLookApply"}) then {
+                [_patient, _look] call acme_sked_fnc_gearLookApply;
+            };
             if (_left isNotEqualTo [[], [], [], [], [], [], "", "", [], ["", "", "", "", "", ""]] && {!isNil "acme_sked_fnc_gearDrop"}) then {
                 [_patient, _left] call acme_sked_fnc_gearDrop;
             };

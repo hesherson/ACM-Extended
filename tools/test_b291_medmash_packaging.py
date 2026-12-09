@@ -8,15 +8,16 @@ BASE = {f"acm_{name}.pbo" for name in (
     "acm_extended", "airway", "breathing", "cbrn", "circulation", "core", "damage",
     "disability", "evacuation", "gui", "itemtext", "main", "mission", "zeus")}
 ADDITIONS = {f"acm_{name}.pbo" for name in ("burns", "infection", "ophthalmology", "card", "card_main")}
-# B306 on: the ACME equipment addons ship in the same release (11 PBOs), so a release is 19 + 11 = 30.
+# B306 on: the ACME equipment addons ship in the same release (12 PBOs with the exam gloves of 2026-12-06), so a
+# release is 19 + 12 = 31.
 EQUIPMENT = {f"acm_acme_{name}.pbo" for name in (
-    "accuvac", "atak", "bloodcooler", "equipment", "hpmk", "sked", "sked_ace", "talon",
+    "accuvac", "atak", "bloodcooler", "equipment", "gloves", "hpmk", "sked", "sked_ace", "talon",
     "tempus", "tempusls", "ventway")}
 
 
 def test_release_requires_exact_nineteen_pbos_without_fak_or_duplicate_dd1380():
     assert m.PBO_NAMES == BASE | ADDITIONS | EQUIPMENT
-    assert len(m.PBO_NAMES) == 30
+    assert len(m.PBO_NAMES) == 31
 
 
 def remove_new_addons(target):
@@ -41,7 +42,7 @@ def test_old_fourteen_addon_release_cannot_be_deployed_as_b291(setup):
     release, targets, root, keys = setup
     remove_new_addons(release)
     before = snapshot(targets + [keys])
-    with pytest.raises(m.DeployError, match="exact 30"):
+    with pytest.raises(m.DeployError, match="exact 31"):
         m.deploy(release, targets, root, keys)
     assert snapshot(targets + [keys]) == before
 

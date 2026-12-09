@@ -1,3 +1,6 @@
+// The NAR wheeled carrier is NonStrategic (house simulation): CBA's init XEH never runs for it, so ACE never
+// compiles its ACE_Actions and none of its points (push, park, dock) appear. Compile them once here.
+if (hasInterface) then {["ACME_WheeledLitterCarrier"] call ace_interact_menu_fnc_compileMenu};
 ["acme_drag_bodyPose", {
     params ["_body", "_target", "_pose"];
     if (isNull _body || {isNull _target} || {(_body getVariable ["ACME_hpmk_state",""]) in ["wrapped","exposed"]}
@@ -202,6 +205,33 @@ if (hasInterface) then {
 };
 // A casualty lies the right way round on his litter on every machine (fn_orientLocal.sqf).
 [{call acme_sked_fnc_orientLocal}, 0.5] call CBA_fnc_addPerFrameHandler;
+// An awake AI casualty on a still litter is held free so his face and eyes animate every frame (fn_freeHold.sqf).
+if (isServer) then {
+    ACME_sked_freeHeld = [];
+    [{call acme_sked_fnc_freeHold}, 0.5] call CBA_fnc_addPerFrameHandler;
+    addMissionEventHandler ["EachFrame", {
+        if (ACME_sked_freeHeld isEqualTo []) exitWith {};
+        {call {
+            private _hold = _x getVariable ["acme_sked_freeHold", []];
+            private _litter = _x getVariable ["acme_sked_freeOn", objNull];
+            if (_hold isEqualTo [] || {isNull _litter}) exitWith {};
+            _hold params ["_pos", "_dir", "_up", "_seen"];
+            // the litter is moved, turned, lifted: attach him to it again in this frame
+            if (((getPosWorld _litter) distance (_seen#0)) > 0.01 || {((vectorDir _litter) vectorDotProduct (_seen#1)) < 0.9999}) exitWith {
+                [_x, _litter] call acme_sked_fnc_freeRelease;
+            };
+            _x setPosWorld _pos;
+            _x setVectorDirAndUp [_dir, _up];
+            _x setVelocity [0, 0, 0];
+        }} forEach +ACME_sked_freeHeld;
+    }];
+    // he passes out: attach him before the game lets him fall
+    ["ace_unconscious", {
+        params ["_unit", "_state"];
+        private _on = _unit getVariable ["acme_sked_freeOn", objNull];
+        if (_state && {!isNull _on}) then {[_unit, _on] call acme_sked_fnc_freeRelease;};
+    }] call CBA_fnc_addEventHandler;
+};
 // (while he is being strapped in he lies on the laid out litter: fn_placeLocal.sqf sends his turn)
 ["acme_sked_laidTurn", {
     params ["_patient", "_litter", "_dir", "_up"];
@@ -238,11 +268,16 @@ if (hasInterface) then {
     // and its sound, on this machine for itself (fn_dragSoundLocal.sqf)
     acme_drag_soundNear = [];
     [{call acme_sked_fnc_dragSoundLocal}, 0.12] call CBA_fnc_addPerFrameHandler;
+    // B426: a wheeled carrier's rolling, every frame, as a vehicle's tyres sound (fn_cartSoundLocal.sqf)
+    acme_cartSound_near = [];
+    [{call acme_sked_fnc_cartSoundLocal}, 0] call CBA_fnc_addPerFrameHandler;
     // "Drag behind you" on things, inside each thing's own menu (fn_dragAction.sqf says why). Not on the
     // litters (their classes have the action), on things with a menu root of their own (their addons add it
     // there) and on things nobody is to take away (parts of a medical chest, hanging bags, rope ends).
     private _front = ["acme_frontLift","Lift in front","\acm_extended\ui\actions\lift_ca.paa",
-        {[_player,"frontLift",_target] call acme_sked_fnc_request},{[_player,_target] call acme_sked_fnc_frontCan}] call ace_interact_menu_fnc_createAction;
+        {[_player,"frontLift",_target] call acme_sked_fnc_request},
+        // (B422: not on a Talon II: its middle has ACE's own Carry instead, with ACE's finer height control, Talon.hpp)
+        {[_player,_target] call acme_sked_fnc_frontCan && {!(typeOf _target in ["ACME_Talon_Open","ACME_Talon_Occupied"])}}] call ace_interact_menu_fnc_createAction;
     ["ThingX",0,["ACE_MainActions"],_front,true] call ace_interact_menu_fnc_addActionToClass;
     private _place = ["acme_frontPlace","Set down here","",
         {[_player,"frontPlace",_player getVariable ["acme_frontObject",objNull]] call acme_sked_fnc_request},
@@ -292,6 +327,11 @@ if (isServer) then {
                         };
                         _target setVariable ["acme_drag_by", nil, true];
                         [objNull, _target, true] call ace_common_fnc_claim;
+                        if (typeOf _target == "ACME_WheeledLitterCarrier") then {
+                            _target animateSource ["released", 0];
+                            _target setVariable ["acme_cartOperator", nil, true];
+                            _target setVariable ["ace_cargo_canLoad", isNull (_target getVariable ["acme_cartLitter", objNull]), true];
+                        };
                         ["drag ended by the watch (rescuer gone)", _target, objNull, []] call acme_sked_fnc_traceTransport;
                     };
                     false
@@ -354,7 +394,15 @@ if (isServer) then {
         [_unit, "reposition", _target] call acme_sked_fnc_request;
         [{[_this select 0, "reposition", _this select 1] call acme_sked_fnc_request}, [_unit, _target], 0.8] call CBA_fnc_waitAndExecute;
     }] call CBA_fnc_addEventHandler;
-} forEach ["ace_dragging_startedDrag", "ace_dragging_stoppedDrag"];
+} forEach ["ace_dragging_startedDrag", "ace_dragging_stoppedDrag", "ace_dragging_startedCarry", "ace_dragging_stoppedCarry"];
+// B422: a Talon II put down with ACE's Carry over an empty, parked wheeled carrier is lowered into its clamps
+// (fn_carrierCommand.sqf, carryDock; the server decides whether it is over one).
+["ace_dragging_stoppedCarry", {
+    params ["_unit", "_target", ["_loaded", false]];
+    if (!local _unit || {_loaded} || {isNull _target} || {!(typeOf _target in ["ACME_Talon_Open", "ACME_Talon_Occupied"])}) exitWith {};
+    if ((nearestObjects [_target, ["ACME_WheeledLitterCarrier"], 2.5]) isEqualTo []) exitWith {};
+    [_unit, "carryDock", _target] call acme_sked_fnc_request;
+}] call CBA_fnc_addEventHandler;
 
 // Vehicles. A strapped casualty put into a vehicle (by "Load into vehicle" or ACE "Load Patient") goes in
 // without the SKED, which is stowed with them; when they are unloaded, the SKED comes back round them.
@@ -572,3 +620,14 @@ if (isClass (configFile >> "CfgVehicles" >> "vtx_hook_helper")) then {
     };
     _helper awake true;
 }] call CBA_fnc_addEventHandler;
+// The Talon II carry bag (fn_talonBag.sqf): the model that suits the backpack (or none) is worn, and it is never in the hands.
+if (hasInterface) then {
+    ["loadout", {["fit", _this select 0] call acme_sked_fnc_talonBag}, true] call CBA_fnc_addPlayerEventHandler;
+    ["weapon", {
+        params ["_unit", "_weapon"];
+        if (_weapon in ["ACME_TalonCarryBag", "ACME_TalonCarryBag_Pack"]) then {
+            private _other = [primaryWeapon _unit, handgunWeapon _unit] select {_x != ""};
+            if (_other isEqualTo []) then {_unit action ["SwitchWeapon", _unit, _unit, 299]} else {_unit selectWeapon (_other select 0)};
+        };
+    }, true] call CBA_fnc_addPlayerEventHandler;
+};

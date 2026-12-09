@@ -100,7 +100,7 @@ class CfgWeapons {
         picture = "\acme_tempus\data\tempus_icon_ca.paa";
         model = "\acme_tempus\data\tempus_pro.p3d";
         class ItemInfo : CBA_MiscItem_ItemInfo {
-            mass = 64;
+            mass = 40;
         };
     };
 };

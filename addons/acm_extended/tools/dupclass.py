@@ -14,14 +14,18 @@ either you forward-declare it, so something below can inherit from it:
 
 or you reopen it to modify a class that already exists in another addon:
 
-    class X { prop = value; };
+    class X: P { prop = value; };
 
-DOING BOTH IS TWO MENTIONS OF ONE MEMBER and the file is rejected. so is defining it twice. and a reopen must
-carry NO PARENT, because "class X: P { ... }" declares a new class of that name rather than modifying the one
-that is already there.
+DOING BOTH IS TWO MENTIONS OF ONE MEMBER and the file is rejected. so is defining it twice.
 
-the proven form for modifying an ACM class is in config.cpp already: InsertIV_16_Upper and ApplyChestSeal are
-reopened with a body, no parent and no declaration anywhere above them.
+a reopen of a class that another addon owns must restate THE SAME PARENT that addon gives it:
+
+    class P;                 // only if P is not already mentioned earlier in this scope
+    class X: P { prop = value; };
+
+an earlier version of this note said a reopen must carry no parent. that was wrong. a parentless reopen is
+accepted by the binarizer, but at load the engine logs "Updating base class P->''" and X loses its whole
+inheritance chain. a player RPT against the 2026-11-30 Workshop build showed about thirty of them.
 
 this check reported the whole shipped config clean at the time it was written, with the two offending mentions
 removed, so the rule is not a guess about the engine. it is measured against every class in the file.

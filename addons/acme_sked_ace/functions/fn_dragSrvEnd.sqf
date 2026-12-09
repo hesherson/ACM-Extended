@@ -23,6 +23,17 @@ if (_drop isNotEqualTo [] || {!isNull attachedTo _target}) then {
     [_target,_unit,_drop] call acme_sked_fnc_towSaveDrop;
 };
 [_target, _unit] call acme_sked_fnc_dragFree;
+// a wheeled carrier is parked: brakes on, legs down, loadable again when empty (fn_carrierCommand.sqf, cartPull)
+if (typeOf _target == "ACME_WheeledLitterCarrier") then {
+    _target animateSource ["released",0];
+    _target setVariable ["acme_cartOperator",nil,true];
+    _target setVariable ["ace_cargo_canLoad",isNull (_target getVariable ["acme_cartLitter",objNull]),true];
+    _target setVariable ["acme_cartWheel",nil];
+    if (!isNull _unit) then {
+        _unit setVariable ["acme_cartInHand",nil,true];
+        [_unit,"carrierGrip",[_unit,_target,_target getVariable ["acme_cartLitter",objNull],false]] call acme_sked_fnc_sendLocal;
+    };
+};
 private _clone = _target getVariable ["acme_drag_clone", objNull];
 if (!isNull _clone) then {
     // a dead body was being dragged as ACE's clone of it: the body comes back where the clone is

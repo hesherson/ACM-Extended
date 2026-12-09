@@ -25,7 +25,7 @@ def test_stethoscope_prone_entry_uses_authored_roll_and_preserves_head():
     entry=read(ACME/"fn_stethoscopeEntryFlip.sqf"); tick=read(ACME/"fn_stethoscopeEntryFlipTick.sqf"); roll=read(ACME/"fn_chestSealRoll.sqf")
     cfg=read(ROOT/"addons"/"acm_extended"/"config.cpp")
     assert "_rollImmediate" not in pose and '(currentWeapon _medic == "") && {_visuallyEmpty}' in pose and "_now - _actionStarted >= 3.0" in pose
-    block=cfg.split("class UseStethoscope {",1)[1].split("\n    };",1)[0]; assert 'callbackStart = "";' in block
+    block=cfg.split("class UseStethoscope: CheckBreathing {",1)[1].split("\n    };",1)[0]; assert 'callbackStart = "";' in block
     assert "ACME_fnc_stethoscopeEntryFlip" in use and use.index("ACME_fnc_stethoscopeEntryFlip") < use.index("STR_ACM_breathing_Stethoscope_ActionLog")
     assert '[_medic, "stethoscopeEntry", _patient] call ACME_fnc_rollProviderStart' in entry
     assert '[_patient, "front", false, _provider, _preserveHead] call ACME_fnc_chestSealRoll' in tick

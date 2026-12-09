@@ -24,9 +24,11 @@ def test_current_phase129_hang_bag_visual_animation():
     assert 'ACME_IVLine_Rope_Blood' in activate
     assert 'ACME_IVLine_Rope_Plasma' in activate
     assert 'ACME_hang_ropeClass' in activate
-    assert '_ropeClass\n    ] call ACME_fnc_ivLineCreate' in activate
-    assert '0.05, [_medic, _patient]' in start
     from current_source_contracts import _has, inline_case
+    assert _has(activate, '_ropeClass] call ACME_fnc_ivSetLine;')
+    set_line = (F/'fn_ivSetLine.sqf').read_text()
+    assert _has(set_line, '[_anchor,[0,0,0],_helper,[0,0,0],_length,_segments,_class,false] call ACME_fnc_ivLineCreate;')
+    assert '0.05, [_medic, _patient]' in start
     assert _has(start, '[_patient, "hangBagClaim",')
     assert _has(start, 'call ACME_fnc_ownerDispatch;')
     assert not _has(start, 'call ACME_fnc_hangBagActivate;')

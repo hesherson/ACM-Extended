@@ -172,6 +172,10 @@ if (_accepted) then {
     if (_existingHmd != "" && {_existingHmd != _shieldItem}) then {
         _patient unlinkItem _existingHmd;
         [_patient,_existingHmd] call ACEFUNC(common,addToInventory);
+        // Remember the NVG (not another shield) so removeEyeShieldLocal can put it back later.
+        if !(_existingHmd in ["ACME_EyeCover_Left","ACME_EyeCover_Right","ACME_EyeCover"]) then {
+            _patient setVariable [QGVAR(shieldDisplacedHmd),_existingHmd,true];
+        };
     };
     _private set [_id,[_request,"applying"]];
     missionNamespace setVariable [QGVAR(shieldDecisions),_private];

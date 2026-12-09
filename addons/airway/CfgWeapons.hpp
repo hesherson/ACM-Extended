@@ -47,7 +47,7 @@ class CfgWeapons {
         displayName = CSTRING(ACCUVAC);
         descriptionShort = CSTRING(ACCUVAC_Desc);
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 94.8;
+            mass = 20;
         };
     };
 

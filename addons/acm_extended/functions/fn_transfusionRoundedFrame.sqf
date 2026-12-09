@@ -1,4 +1,4 @@
-/* B277: nine native pictures; create nothing on refresh, preserve the radius in screen pixels. */
+/* B277: nine native pictures (square flat slices); create nothing on refresh, preserve the slice size in screen pixels. */
 disableSerialization;
 params ["_group","_rect",["_profile","panel"],["_radius",0.007],["_show",true],["_tint",[1,1,1,1]]];
 if (isNull _group) exitWith {false};

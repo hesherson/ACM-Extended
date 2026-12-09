@@ -63,7 +63,9 @@ class B27JunctionalCPRBVM(unittest.TestCase):
         c=(ADDONS/'circulation/ACE_Medical_Treatment_Actions.hpp').read_text()
         # The CPR class is native now. Require its actual callback and eligibility expression.
         from medication_inventory import subtree
-        block=subtree(c,'CPR')['props']
+        # 1.4.0: CPR restates its ACE parent so the base settings are kept.
+        self.assertEqual(c.count('class CPR: BasicBandage {'),1)
+        block=subtree(c.replace('class CPR: BasicBandage {','class CPR {'),'CPR')['props']
         self.assertEqual(''.join(block['condition'].split()),'QUOTE([ARR_2(_medic,_patient)]callACEFUNC(medical_treatment,canCPR))')
         self.assertEqual(''.join(block['callbackSuccess'].split()),'QUOTE([ARR_2(_medic,_patient)]callFUNC(beginCPR))')
         self.assertNotIn('bvmActive',str(block))

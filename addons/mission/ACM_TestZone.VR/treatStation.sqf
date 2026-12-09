@@ -35,6 +35,8 @@ private _healed = false;
 _zone setVariable ["ACME_stationVisits", _visits];
 if (_healed) then {
     if (!isNull _medic) then {
+        // hospitalWard.sqf turns him back to his mission facing once the heal animation is over.
+        _medic setVariable ["ACME_wardBusyUntil", time + 8];
         _medic doWatch _zone;
         _medic playMove "ainvpknlmstpslaywrfldnon_healed2";
     };

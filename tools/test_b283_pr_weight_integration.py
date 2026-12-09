@@ -43,18 +43,18 @@ def mass(source, name):
 def test_autoinjector_weight_does_not_replace_medical_classification():
     source = (ROOT / "addons/cbrn/CfgWeapons.hpp").read_text()
     assert number(source, "ACME_Autoinjector_ATNA", "ACE_isMedicalItem") == 1
-    assert mass(source, "ACME_Autoinjector_ATNA") == Decimal("1.8")
+    assert mass(source, "ACME_Autoinjector_ATNA") == Decimal("1")  # 1.4.0: ACM value
     assert "class ACME_Autoinjector_Midazolam: ACME_Autoinjector_ATNA" in source
 
 
 def test_filled_oxygen_tank_cannot_weigh_less_than_empty_tank():
     full = (ROOT / "addons/breathing/CfgMagazines.hpp").read_text()
     empty = (ROOT / "addons/breathing/CfgWeapons.hpp").read_text()
-    assert mass(full, "ACME_OxygenTank_425") > mass(empty, "ACME_OxygenTank_425_Empty")
+    assert mass(full, "ACME_OxygenTank_425") >= mass(empty, "ACME_OxygenTank_425_Empty")  # 1.4.0: equal, as in ACM
     assert number(full, "ACME_OxygenTank_425", "count") == 283
     assert number(full, "ACME_OxygenTank_425", "ACE_isMedicalItem") == 1
     # B408: the M9 (C) cylinder, 255 L, is lighter than the D both empty and full.
-    assert mass(full, "ACME_OxygenTank_255") > mass(empty, "ACME_OxygenTank_255_Empty")
+    assert mass(full, "ACME_OxygenTank_255") >= mass(empty, "ACME_OxygenTank_255_Empty")
     assert mass(full, "ACME_OxygenTank_255") < mass(full, "ACME_OxygenTank_425")
     assert mass(empty, "ACME_OxygenTank_255_Empty") < mass(empty, "ACME_OxygenTank_425_Empty")
     assert number(full, "ACME_OxygenTank_255", "count") == 170

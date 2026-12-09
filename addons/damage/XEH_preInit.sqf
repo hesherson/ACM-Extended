@@ -6,7 +6,6 @@ PREP_RECOMPILE_START;
 #include "XEH_PREP.hpp"
 PREP_RECOMPILE_END;
 
-#define ACM_SETTINGS_CATEGORY LLSTRING(Category)
 
 ADDON = true;
 
@@ -14,7 +13,7 @@ ADDON = true;
     QGVAR(enable),
     "CHECKBOX",
     [LLSTRING(SETTING_Enable), LLSTRING(SETTING_Enable_Desc)],
-    [ACM_SETTINGS_CATEGORY, ""],
+    ["ACME: Systems", "Systems"],
     [true],
     true
 ] call CBA_fnc_addSetting;
@@ -23,7 +22,7 @@ ADDON = true;
     QGVAR(headTraumaDeathThreshold),
     "SLIDER",
     [LLSTRING(SETTING_HeadTraumaDeathThreshold), LLSTRING(SETTING_HeadTraumaDeathThreshold_Desc)],
-    [ACM_SETTINGS_CATEGORY, LLSTRING(Category_Thresholds)],
+    ["ACME: Trauma", "Damage thresholds"],
     [0, 40, 9, 1],
     true
 ] call CBA_fnc_addSetting;
@@ -32,7 +31,7 @@ ADDON = true;
     QGVAR(bodyTraumaDeathThreshold),
     "SLIDER",
     [LLSTRING(SETTING_BodyTraumaDeathThreshold), LLSTRING(SETTING_BodyTraumaDeathThreshold_Desc)],
-    [ACM_SETTINGS_CATEGORY, LLSTRING(Category_Thresholds)],
+    ["ACME: Trauma", "Damage thresholds"],
     [0, 40, 12, 1],
     true
 ] call CBA_fnc_addSetting;
@@ -41,7 +40,7 @@ ADDON = true;
     QGVAR(headTraumaCardiacArrestThreshold),
     "SLIDER",
     [LLSTRING(SETTING_HeadTraumaCardiacArrestThreshold), LLSTRING(SETTING_HeadTraumaCardiacArrestThreshold_Desc)],
-    [ACM_SETTINGS_CATEGORY, LLSTRING(Category_Thresholds)],
+    ["ACME: Trauma", "Damage thresholds"],
     [0, 40, 8, 1],
     true
 ] call CBA_fnc_addSetting;
@@ -50,7 +49,7 @@ ADDON = true;
     QGVAR(bodyTraumaCardiacArrestThreshold),
     "SLIDER",
     [LLSTRING(SETTING_BodyTraumaCardiacArrestThreshold), LLSTRING(SETTING_BodyTraumaCardiacArrestThreshold_Desc)],
-    [ACM_SETTINGS_CATEGORY, LLSTRING(Category_Thresholds)],
+    ["ACME: Trauma", "Damage thresholds"],
     [0, 40, 11, 1],
     true
 ] call CBA_fnc_addSetting;
@@ -59,7 +58,7 @@ ADDON = true;
     QGVAR(internalBleedingChanceMultiplier),
     "SLIDER",
     [LLSTRING(SETTING_InternalBleedingChanceMultiplier), LLSTRING(SETTING_InternalBleedingChanceMultiplier_Desc)],
-    [ACM_SETTINGS_CATEGORY, LLSTRING(Category_InternalBleeding)],
+    ["ACME: Trauma", "Bleeding"],
     [0.1, 2, 1, 1],
     true
 ] call CBA_fnc_addSetting;
@@ -68,7 +67,7 @@ ADDON = true;
     QGVAR(Hardcore_InternalBleeding),
     "CHECKBOX",
     [LLSTRING(SETTING_Hardcore_InternalBleeding), LLSTRING(SETTING_Hardcore_InternalBleeding_Desc)],
-    [ACM_SETTINGS_CATEGORY, LLSTRING(Category_InternalBleeding)],
+    ["ACME: Systems", "Hardcore"],
     [false],
     true
 ] call CBA_fnc_addSetting;*/
@@ -77,7 +76,7 @@ ADDON = true;
     QGVAR(headTraumaDeathThresholdAI),
     "SLIDER",
     [LLSTRING(SETTING_HeadTraumaDeathThresholdAI), LLSTRING(SETTING_HeadTraumaDeathThresholdAI_Desc)],
-    [ACM_SETTINGS_CATEGORY, LLSTRING(Category_AIUnits)],
+    ["ACME: Trauma", "AI casualties"],
     [0, 40, 4, 1],
     true
 ] call CBA_fnc_addSetting;
@@ -86,7 +85,7 @@ ADDON = true;
     QGVAR(bodyTraumaDeathThresholdAI),
     "SLIDER",
     [LLSTRING(SETTING_BodyTraumaDeathThresholdAI), LLSTRING(SETTING_BodyTraumaDeathThresholdAI_Desc)],
-    [ACM_SETTINGS_CATEGORY, LLSTRING(Category_AIUnits)],
+    ["ACME: Trauma", "AI casualties"],
     [0, 40, 7, 1],
     true
 ] call CBA_fnc_addSetting;
@@ -95,7 +94,7 @@ ADDON = true;
     QGVAR(headTraumaCardiacArrestThresholdAI),
     "SLIDER",
     [LLSTRING(SETTING_HeadTraumaCardiacArrestThresholdAI), LLSTRING(SETTING_HeadTraumaCardiacArrestThresholdAI_Desc)],
-    [ACM_SETTINGS_CATEGORY, LLSTRING(Category_AIUnits)],
+    ["ACME: Trauma", "AI casualties"],
     [0, 40, 2, 1],
     true
 ] call CBA_fnc_addSetting;
@@ -104,7 +103,7 @@ ADDON = true;
     QGVAR(bodyTraumaCardiacArrestThresholdAI),
     "SLIDER",
     [LLSTRING(SETTING_BodyTraumaCardiacArrestThresholdAI), LLSTRING(SETTING_BodyTraumaCardiacArrestThresholdAI_Desc)],
-    [ACM_SETTINGS_CATEGORY, LLSTRING(Category_AIUnits)],
+    ["ACME: Trauma", "AI casualties"],
     [0, 40, 5, 1],
     true
 ] call CBA_fnc_addSetting;
@@ -113,7 +112,7 @@ ADDON = true;
     QGVAR(AIStayDownChance),
     "SLIDER",
     [LLSTRING(SETTING_AIStayDownChance), LLSTRING(SETTING_AIStayDownChance_Desc)],
-    [ACM_SETTINGS_CATEGORY, LLSTRING(Category_AIUnits)],
+    ["ACME: Trauma", "AI casualties"],
     [0, 1, 1, 0, true],
     true
 ] call CBA_fnc_addSetting;

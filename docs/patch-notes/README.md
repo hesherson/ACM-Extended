@@ -10,6 +10,8 @@ Version 1.2.2 includes the release check corrections and the complete RC1 patch 
 
 ## Discord copy
 
+The rolling announcement for the next update is [next-update-discord.txt](next-update-discord.txt). It is kept in step with the "Next update" section of the [changelog](../../CHANGELOG.md): final changes only, one short line each, no intermediate iterations. Older drafts (1.3.3-b420/b421-discord.txt) are superseded by it. The 1.2.2 posts below are kept for reference.
+
 Each file below is one complete post under 4,000 characters. Copy the contents of each file as a separate message, in order. The @everyone mention appears in the first post.
 
 - [Post 1 of 3](1.2.2-discord-1.txt) (3,942 characters)

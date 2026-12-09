@@ -53,15 +53,15 @@
         <!-- Settings -->
         <Key ID="STR_ACM_Burns_Category">
             <English>ACME: Burns</English>
-            <French>MedMash - Burns</French>
-            <Spanish>MedMash - Burns</Spanish>
-            <Polish>MedMash - Burns</Polish>
-            <Portuguese>MedMash - Burns</Portuguese>
-            <Russian>MedMash - Burns</Russian>
-            <German>MedMash - Burns</German>
-            <Korean>MedMash - Burns</Korean>
-            <Turkish>MedMash - Burns</Turkish>
-            <Ukrainian>MedMash - Burns</Ukrainian>
+            <French>ACME: Burns</French>
+            <Spanish>ACME: Burns</Spanish>
+            <Polish>ACME: Burns</Polish>
+            <Portuguese>ACME: Burns</Portuguese>
+            <Russian>ACME: Burns</Russian>
+            <German>ACME: Burns</German>
+            <Korean>ACME: Burns</Korean>
+            <Turkish>ACME: Burns</Turkish>
+            <Ukrainian>ACME: Burns</Ukrainian>
         </Key>
         <!-- Airway exam label (read by ACM_airway fnc_checkAirway) -->
         <Key ID="STR_ACM_Burns_CheckAirway_Burned">

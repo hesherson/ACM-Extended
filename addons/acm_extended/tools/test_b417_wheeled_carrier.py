@@ -48,7 +48,7 @@ def spread(m):
 def test_deployed_size_is_the_published_one(carrier):
     p = spread(carrier)
     size = p.max(0) - p.min(0)
-    assert abs(size[2] - 56.29 * INCH) < 0.004, size            # length
+    assert abs(size[2] - 56.29 * INCH) < 0.006, size            # length (the grip end plugs stand 6.8 mm proud)
     assert abs(size[0] - 27.5 * INCH) < 0.004, size             # width over the axles' ends
     assert abs(size[1] - 36.2 * INCH) < 0.012, size             # height to the clamps' tops
     assert abs(p[:, 1].min()) < 0.002                           # it stands on the ground
@@ -118,12 +118,35 @@ def test_memory_points_the_game_uses():
     for name in ("chest_actions", "frame_point", "rail_seat", "handle_actions", "wheel_l_point", "wheel_r_point", "hinge0", "hinge1"):
         assert '"%s"' % name in src, name
     hpp = (SKED / "WheelCarrier.hpp").read_text(encoding="utf-8")
+    # a memory point is named by an action's selection, by an action's position script, or by the drag's acmeDragPoint
     used = set(re.findall(r'selection = "(\w+)";', hpp))
+    used |= set(re.findall(r"selectionPosition \['(\w+)','Memory'\]", hpp))
+    used |= set(re.findall(r'acmeDragPoint = "(\w+)";', hpp))
     assert used == {"rail_seat", "handle_actions", "chest_actions", "frame_point", "wheel_l_point", "wheel_r_point"}, used
-    # pushing and parking are done at the handles, not in the middle of the frame
-    for action in ("cartPush", "cartPark"):
+    # the drag takes the carrier by its handles
+    assert 'acmeDragPoint = "handle_actions";' in hpp
+    # pushing and parking are offered at the handles, not in the middle of the frame (B422: "move the ace options
+    # for the carrier handles closer to the actual handles", 2026-12-07: a fixed spot just over the bar ends)
+    # (B425: one node there, "Wheeled carrier", with wheel, mount and park inside it as a list)
+    for action in ("cartHandles",):
         block = hpp[hpp.index("class " + action):]
-        assert 'selection = "handle_actions";' in block[:block.index("};")]
+        block = block[:block.index("};")]
+        found = re.search(r'position = "\[([-\d.]+),([-\d.]+),([-\d.]+)\]";', block)
+        assert found, action
+        x, fwd, up = (float(v) for v in found.groups())
+        assert x == 0, action
+        # B423: exactly between the two grips, at grip height ("right between the handles", 2026-12-08)
+        mid = grip_middle()
+        assert abs(fwd - mid[2]) <= 0.005 and abs(up - mid[1]) <= 0.005, (action, fwd, up, mid)
+
+
+def grip_middle():
+    """The middle of a handle's grip: the outer 12 cm of its tube (build_wheeled_carrier.side_frame), in the
+    generator's axes (x, up, along). Both handles are the same either side, so the point between them is x 0."""
+    h0 = np.array([W.RAIL, W.HANDLE_Y, W.REAR_Z])
+    h1 = np.array([W.RAIL + 0.045, W.HANDLE_Y + 0.030, W.HANDLE_Z])
+    grip = h1 - (h1 - h0) / np.linalg.norm(h1 - h0) * 0.06
+    return np.array([0.0, grip[1], grip[2]])
 
 
 def test_case_is_the_published_size_and_holds_the_carrier(case):
@@ -150,11 +173,44 @@ def test_packed_wheels_lie_side_by_side_on_the_frame(case):
 
 
 def test_carrier_rolls_every_frame_and_no_faster_than_a_run():
+    """B421: the carrier is wheeled by the ACME drag (fn_carrierCommand cartPull sends dragLocal), which moves it every
+    frame; fn_carrierRoll only turns the wheels, on the wheeling client, from the way it rolled."""
+    command = (SKED / "functions/fn_carrierCommand.sqf").read_text(encoding="utf-8")
+    push = command[command.index('case "cartPull"'):]
+    push = push[:push.index("\n    case ")]
+    assert '[_actor,"dragLocal",[_actor,_target]] call acme_sked_fnc_sendLocal;' in push
+    drag = (SKED / "functions/fn_dragLocal.sqf").read_text(encoding="utf-8")
+    assert "[_body] call acme_sked_fnc_carrierRoll;" in drag
+    hpp = (SKED / "WheelCarrier.hpp").read_text(encoding="utf-8")
+    lift = re.search(r"acmeDragLift = ([\d.]+);", hpp)
+    assert lift and 0.1 < float(lift.group(1)) < 0.4, lift
     roll = (SKED / "functions/fn_carrierRoll.sqf").read_text(encoding="utf-8")
-    assert "min (4.5 * _dt)" in roll and "min .18" not in roll
-    assert re.search(r'\},0,\[_cart,_actor,_cart animationSourcePhase "travel",diag_tickTime\]\] call CBA_fnc_addPerFrameHandler', roll)
-    # a wheel turn for each circumference rolled
-    assert "/ 1.596)" in roll and abs(2 * np.pi * W.WHEEL_R - 1.596) < 0.001
+    # the carrier is no longer moved here (no per-frame handler, no setPosWorld): only its wheels' phase is set
+    assert "CBA_fnc_addPerFrameHandler" not in roll and "setPosWorld" not in roll
+    assert "getPosWorldVisual _cart" in roll and "diag_tickTime" in roll
+    # a wheel turn for each circumference rolled, counted the other way to the carrier's +Y (B421 video, 2026-12-07)
+    assert "{-((_move vectorDotProduct _forward) / 1.596)}" in roll and abs(2 * np.pi * W.WHEEL_R - 1.596) < 0.001
+    # sent at most five times a second, at a speed that reaches the goal in that fifth of a second, capped
+    assert "_sendAt = diag_tickTime + 0.2;" in roll
+    # stopped: no look-ahead, and sent at once, so the wheels do not run on past the stop and back (B421 v2 video)
+    assert "if (abs _speed < 0.05) then {if (abs _rate > 0.05) then {_sendAt = 0}; _rate = 0; _ahead = 0; _since = -1};" in roll
+    # slowing fast: no look-ahead, sent at once
+    assert "if (abs _speed < 0.5 * abs _rate) then {_ahead = 0; _sendAt = 0};" in roll
+    assert "private _goal = _turns + _rate * _ahead;" in roll
+    # the handles are drawn up to the walker's fist: the reach is fn_dragLocal's floor
+    assert re.search(r"acmeDragReach = 0\.2;", hpp)
+    # and raised to it: the bar under the one-hand fist (B421 v3: 0.22 left it 3-4 cm under)
+    assert re.search(r"acmeDragLift = 0\.26;", hpp)
+    # starting: sent at once rather than after the timer
+    assert "if (abs _rate < 0.05 && {abs _speed >= 0.05}) then {" in roll
+    assert "_rate = _speed; _sendAt = 0; _since = diag_tickTime;" in roll
+    # (and the smoothing is skipped that frame: it is in the else)
+    assert re.search(r"\} else \{\n(?:[^\n]*\n){3}    _rate = _rate \+ \(_speed - _rate\) \* \(\(_dt \* 6\) min 1\);\n\};", roll)
+    # every frame for the first 0.3 s of a roll
+    assert "if (_since >= 0 && {diag_tickTime - _since < 0.3}) then {_sendAt = 0};" in roll
+    assert '"_sendAt", ["_since", -1]]' in roll and "[_at, _turns, _rate, diag_tickTime, _sendAt, _since]" in roll
+    assert '_cart animateSource ["travel", _goal, ((abs (_goal - _shown)) / 0.2) max 0.05 min 8];' in roll
+    assert re.search(r'class travel \{source="user"; animPeriod=1; initPhase=0;\};', hpp)
 
 
 def test_pictures_are_the_carriers_own():
@@ -228,3 +284,95 @@ def test_case_wears_the_chests_own_handles_and_latches(case):
         sel = pts[sorted(case.weights["latch_%d" % (i + 1)])]
         assert abs(sel[:, 0].mean() - x) < 0.01 and sel[:, 1].max() <= W.PART_Y + 0.02 and sel[:, 2].max() < -hz
     assert abs(fit[:, 0]).max() <= hx + 0.001
+
+
+def test_b423_carrier_pivots_on_its_wheels_when_pulled():
+    """B423: pulled, the handles stay at his hand and the carrier swings about its wheel axle ("allow the wheels to be
+    the pivot point", 2026-12-08). B422's rigid turn with his heading (acmePushTurn, acme_cartPushDir) is gone, and
+    since B425 so is the push (acmePushReach)."""
+    hpp = (SKED / "WheelCarrier.hpp").read_text(encoding="utf-8")
+    drag = (SKED / "functions/fn_dragLocal.sqf").read_text(encoding="utf-8")
+    command = (SKED / "functions/fn_carrierCommand.sqf").read_text(encoding="utf-8")
+    for old in ("acmePushTurn", "acme_cartPushDir", "acmePushReach", "acme_cartPushCfg"):
+        assert old not in hpp and old not in drag and old not in command, old
+    # the hold (B426: the pivot hold, fn_carrierHold.sqf, test_b426_pivot_hold.py), set for a wheeled carrier
+    assert '_unit setVariable ["acme_pivotHold", nil];' in drag
+    assert re.search(r"acmeGripLean = 0\.164;", hpp)
+    frame = drag[drag.index("private _pfh = [{"):]
+    assert 'private _pivotHold = _unit getVariable ["acme_pivotHold", []];' in frame
+    # it is steered from a point behind him: its heading is the line from its axle to that point
+    assert "private _ux = _vx - (_rearAt select 0);" in frame
+    # the carrier's whole length is the axle: it pivots on its wheels, not on a short sled behind the handles
+    assert 'if (_body isKindOf "ACME_WheeledLitterCarrier" || {_pivots}) then {_axle = _length;};' in drag
+    # he is put at the handles first, facing away from the wheels
+    pull = command[command.index('case "cartPull"'):]
+    pull = pull[:pull.index("\n    case ")]
+    assert '([_target] call acme_sked_fnc_carrierHold) params ["", "", "_holdLean", "_standOff"];' in pull
+    assert ('[_actor,"carrierGrip",[_actor,_target,_litter,true,_at,(getDir _target) + 180]] '
+            'call acme_sked_fnc_sendLocal;') in pull
+    assert pull.index('"carrierGrip"') < pull.index('"dragLocal"')
+
+
+def test_b423_carrier_options_only_on_an_empty_carrier_and_at_the_grips():
+    """B423 (2026-12-08): "the interaction should be right between the handles and the other should be raised above
+    the casualty but not too high. the litter carrier options should only become available when the litter is off"."""
+    hpp = (SKED / "WheelCarrier.hpp").read_text(encoding="utf-8")
+    carrier = hpp[hpp.index("class ACME_WheeledLitterCarrier"):hpp.index("class ACME_WheelCase")]
+    actions = carrier[carrier.index("class ACE_Actions"):]
+    # every action of the carrier, and each one hidden while a litter is on it
+    names = re.findall(r"class (\w+)(?:: \w+)? \{", actions)[1:]
+    assert names == ["cartDock", "ACE_MainActions", "cartHandles", "cartPull", "cartMount", "cartPark"], names
+    assert 'position = "[0,0,0.75]";' in actions                     # ACE's menu off the ground, under the rails
+    for name in [n for n in names if n != "ACE_MainActions"]:
+        block = actions[actions.index("class " + name):]
+        block = block[:block.index("\n            };")]
+        cond = re.search(r'condition = "(.*)";', block).group(1)
+        # (cartDock's and cartMount's own rules, in fn_carrierCan / fn_carrierPair: only onto an empty carrier)
+        assert "isNull (_target getVariable ['acme_cartLitter',objNull])" in cond or name in ("cartDock", "cartMount"), (name, cond)
+    # (cartDock's own rule, in fn_carrierCan: only onto an empty carrier)
+    can = (SKED / "functions/fn_carrierCan.sqf").read_text(encoding="utf-8")
+    assert 'if (_action == "cartDock") exitWith {' in can and "isNull _litter && {!isNull _held}" in can
+    # the carrier is never dragged or carried with ACE, and is loaded into vehicles only while empty
+    assert "ace_dragging_canCarry = 0;" in carrier and "ace_dragging_canDrag = 0;" in carrier
+    mount = (SKED / "functions/fn_carrierMount.sqf").read_text(encoding="utf-8")
+    assert '_cart setVariable ["ace_cargo_canLoad",false,true];' in mount
+    # folding it back into its case (the case's own steps) needs the carrier empty and parked
+    assert "{isNull (_cart getVariable [\"acme_cartLitter\",objNull])};" in can
+    for step in ("wheelLOut", "wheelROut", "spreadFrame", "foldFrame", "wheelRIn", "wheelLIn", "frameIn"):
+        assert re.search(r'case "%s": \{_open && \{_stage == \d\} && \{_near\}\};' % step, can), step
+    # the docked Talon's node (B425: at its own head handles, test_b425) offers park as well
+    talon = (SKED / "Talon.hpp").read_text(encoding="utf-8")
+    assert talon.count("class acme_talon_cartPark: acme_talon_cartPull {") == 2
+    assert talon.count("typeOf _cart == 'ACME_WheeledLitterCarrier' && {(_cart getVariable ['acme_cartLitter',objNull]) isEqualTo _target}") == 2
+    # the docked Talon's own menu floats 0.30 m over the casualty's torso, found by a ray down through his chest
+    menu = (SKED / "functions/fn_menuPos.sqf").read_text(encoding="utf-8")
+    assert 'typeOf attachedTo _litter == "ACME_WheeledLitterCarrier"' in menu
+    assert "[_mid select 0, _chest select 1, (_chest select 2) + 0.42]" in menu
+
+
+def test_b425_the_push_is_gone_and_the_pull_is_b423s():
+    """B425 (2026-12-08): "there is no need for a push ahead mode for the litter carrier as the normal pull mode does
+    what i want". B424's heavy push (acmePush*, acme_cartPushHeavy, acme_cart_coef) is gone; the pull is B423's
+    (mavis: pulling "feels great")."""
+    hpp = (SKED / "WheelCarrier.hpp").read_text(encoding="utf-8")
+    talon = (SKED / "Talon.hpp").read_text(encoding="utf-8")
+    drag = (SKED / "functions/fn_dragLocal.sqf").read_text(encoding="utf-8")
+    stop = (SKED / "functions/fn_dragStop.sqf").read_text(encoding="utf-8")
+    pace = (SKED / "functions/fn_paceApply.sqf").read_text(encoding="utf-8")
+    command = (SKED / "functions/fn_carrierCommand.sqf").read_text(encoding="utf-8")
+    can = (SKED / "functions/fn_carrierCan.sqf").read_text(encoding="utf-8")
+    request = (SKED / "functions/fn_request.sqf").read_text(encoding="utf-8")
+    for text in (hpp, talon, drag, stop, pace, command, can, request):
+        text = re.sub(r"//[^\n]*", "", re.sub(r"/\*.*?\*/", "", text, flags=re.S))
+        for old in ("cartPush", "acmePush", "acme_cartPushing", "acme_cartPushHeavy", "acme_cartPushState", "acme_cart_coef",
+                    "Push (wheels ahead)", "Pull behind you"):
+            assert old not in text, old
+    # one way to wheel it, plainly named, on the empty carrier and in the docked Talon's node
+    assert hpp.count('displayName = "Wheel carrier";') == 1 and talon.count('displayName = "Wheel carrier";') == 2
+    # pulling: B424's (test_b426_pivot_hold.py: the same path with the stand-off off)
+    assert 'private _pivotHold = _unit getVariable ["acme_pivotHold", []];' in drag
+    assert "_rearAt set [0, (_towAt select 0) - _hx * _axle];" in drag
+    # he may jog with it again (as before B424), and it may ride on him again once steady (it never did pushed)
+    assert "if (_pickupTime >= 1) then {[_unit, \"acme_drag\"] call acme_sked_fnc_dragPace;};" in drag
+    assert "private _steady = _reachTakenUp && {!_adjusting} && {isNull _mate}" in drag
+    assert '_unit setVariable ["acme_pivotHold", nil];' in stop

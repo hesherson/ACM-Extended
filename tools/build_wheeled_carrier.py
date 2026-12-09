@@ -1,4 +1,4 @@
-"""The NAR Wheeled Litter Carrier (item 60-0041) and its transport case (with the case: 60-0063), B417.
+﻿"""The NAR Wheeled Litter Carrier (item 60-0041) and its transport case (with the case: 60-0063), B417.
 
 2026-12-04: "either remodel, or heavily overhaul the textures, look and function of the wheeled carrier. the crate
 also needs some serious work too ... do your absolute best to make it as realistic as possible, looking at all of the
@@ -57,8 +57,53 @@ POST_FOOT = 0.165                      # the front posts end a hand under the ax
 CHEEK = 0.0255                         # the clamps' cheeks stand this far each side of a pole
 POST_TOP = 0.842
 LEG_R = 0.016                          # the round tube of the legs and rails: 32 mm
-BRAKE_Y, BRAKE_Z = 0.510, 0.370        # the brake levers' pivot (model.cfg brake_axis_*)
-HANDLE_Y = 0.610
+# v13 (round 5) brake: a four-bar toggle in the plane just out of the front post's outer face. (u, v): u forward of
+# the axle, v height. Worked out by _review/carrier-model/shots5/tools/design5.py (kinematics, tread gap and clash
+# checks through the whole stroke) from the NAR photographs, measured against the cross tube's bolt with fitted
+# cameras (shots5/tools/camfit5.py). Drawn LOCKED, as the photographs show it: the hex brake bar on the knobs, the grip
+# back and 40 degrees up, Q 4 degrees past the line P-B.
+CROSSBAR_Y = 0.577                     # the front cross tube
+BRACE_BOLT = (-0.005, 0.553)           # the cross tube's end bolt through the post (frame hardware, fixed)
+BRK_P = (0.02600, 0.58600)            # crank pivot: the upper small bolt, on the fixed bracket (model.cfg brake_axis_*)
+BRK_Q = (0.02838, 0.56816)            # crank / link plates pin: the lower small bolt, 18 mm below P (brake_link_axis_*, rides on the crank)
+BRK_B = (0.04000, 0.51778)            # link plates / support bar pin = the hex brake bar's axis
+BRK_F = (-0.01438, 0.49243)           # the support bar's foot, on the post's face (brake_arm_axis_*)
+BRK_S0 = (-0.00582, 0.58266)           # the standoff's axis on the crank
+BRK_K = (0.03361, 0.54549)            # the link plates' middle spacer (the plates are straight straps Q to B)
+BRK_STOP = (0.01200, 0.59617)         # the lock stop: a pin on the bracket the crank's top edge bears on when locked
+BRK_GRIP = math.radians(144.0)          # locked, the grip points back and 36 degrees up
+BRK_GRIP_LEN = (0.020, 0.072)          # the grip runs this far ahead of / behind the standoff's axis
+BRK_WG = 0.060                         # the grip's axis this far out of the post's face (on a 38 mm standoff)
+BRK_HEXROT = -2.76849                 # the hex's first corner direction (rad) less 30 deg, locked: a flat faces the axle
+BRK_CRANK = [(-0.01262, 0.58266), (-0.01239, 0.58090), (-0.01171, 0.57926), (-0.01063, 0.57785), (-0.00922, 0.57677), (0.02413, 0.56080), (0.02618, 0.55995), (0.02838, 0.55966), (0.03058, 0.55995), (0.03263, 0.56080), (0.03439, 0.56215), (0.03574, 0.56391), (0.03659, 0.56596), (0.03688, 0.56816), (0.03550, 0.58600), (0.03518, 0.58846), (0.03423, 0.59075), (0.03272, 0.59272), (0.03075, 0.59423), (0.02846, 0.59518), (0.02600, 0.59550), (0.02354, 0.59518), (-0.00758, 0.58922), (-0.00922, 0.58854), (-0.01063, 0.58746), (-0.01171, 0.58606), (-0.01239, 0.58442)]
+BRK_PLATE = [(0.02088, 0.56816), (0.02114, 0.56622), (0.03179, 0.51558), (0.03264, 0.51353), (0.03399, 0.51177), (0.03575, 0.51042), (0.03780, 0.50957), (0.04000, 0.50928), (0.04220, 0.50957), (0.04425, 0.51042), (0.04601, 0.51177), (0.04736, 0.51353), (0.04821, 0.51558), (0.04850, 0.51778), (0.04821, 0.51998), (0.03562, 0.57010), (0.03488, 0.57191), (0.03368, 0.57346), (0.03213, 0.57465), (0.03032, 0.57540), (0.02838, 0.57566), (0.02644, 0.57540), (0.02463, 0.57465), (0.02308, 0.57346), (0.02188, 0.57191), (0.02114, 0.57010)]
+BRK_BRACKET = [(0.00600, 0.60850), (0.00700, 0.59617), (0.00717, 0.59487), (0.00767, 0.59367), (0.02600, 0.55600), (0.03400, 0.55200), (0.05100, 0.55400), (0.05700, 0.56000), (0.05700, 0.60400), (0.05000, 0.60950)]
+# model.cfg: piecewise (8 equal steps of the crank over the "released" source, 0 locked .. 1 released, 69 degrees in
+# all) so the pins stay joined (within 0.07 mm, B); each step adds its (crank, link plates on the crank, support bar)
+# Arma angles over its share of the source
+BRK_SEGMENTS = [
+    (-0.150535, 0.202997, -0.000343),
+    (-0.150535, 0.205075, -0.009895),
+    (-0.150535, 0.206514, -0.019570),
+    (-0.150535, 0.207649, -0.029228),
+    (-0.150535, 0.208861, -0.038849),
+    (-0.150535, 0.210635, -0.048590),
+    (-0.150535, 0.213727, -0.058924),
+    (-0.150535, 0.219670, -0.071065)]
+
+
+def TYRE_TOP_AT(dz):
+    """The tread's height dz forward of the axle (its top, on the wheel's middle plane)."""
+    return WHEEL_R + math.sqrt(WHEEL_R ** 2 - dz ** 2)
+HANDLE_Y = 0.610                       # (handle_actions is set from it: kept)
+# v8 (2026-12-08, the NAR booklet, step 4): each handle is an L. Its short square arm slides in a square sleeve
+# across the rear leg, locked by a spring plunger at the sleeve's inner end; the long round grip turns back from
+# the arm's end, level, away from the wheels. The grips' middles stay where the menus and the drag have them
+# (WheelCarrier.hpp: [+/-0.283, -0.717, 0.634] in game axes).
+GRIP_X, GRIP_Y = 0.283, 0.634
+GRIP_R = 0.0135
+REAR_POST_FOOT = 0.665                 # v8: the square clamp post starts above the handle's sleeve (it was 0.600)
+CROSS_Y = 0.700                        # the sprung cross tube between the rear posts
 FOLD_Z = AXLE_Z + 0.075                # folded: the rear posts stand here, against the front ones
 FOLD_TOP = 42.1 * INCH                 # folded: as long as its rails
 FOLD_POST = POST_TOP                   # folded: the front posts stay as they stand, for the wheels are fitted to them folded
@@ -190,12 +235,34 @@ def turned(m, prof, origin, axis, sides, region, up=None, smooth=True):
     T.rev(m, prof, np.asarray(origin, float), a, u, sides, TEX, MAT, uv=lambda i, f: uv(region, f, i / n), smooth=smooth)
 
 
-def bolt(m, p, axis, r=0.0065, h=0.0045, washer=True):
-    """A plated hex head standing on p along axis, on its washer."""
+def shaded(m, prof, vs, origin, axis, sides, region, up=None, smooth=False):
+    """turned(), each profile point at its own v of the region (the bolts' zinc is shaded along v)."""
+    a, u, _ = axes(axis, up)
+    T.rev(m, prof, np.asarray(origin, float), a, u, sides, TEX, MAT, uv=lambda i, f: uv(region, f, vs[i]), smooth=smooth)
+
+
+def bolt(m, p, axis, r=0.0065, h=0.0045, washer=True, nut=False, region="zinc"):
+    """A zinc-plated hex head (r across its corners) on its flat washer, standing on p along axis. nut: a nut with
+    the bolt's threaded end standing out of it, as on the far side of most of the frame's bolts (photographs: the
+    front posts' faces, the axle bosses). v8: the washer's foot and the head's base are shaded, the head's top is
+    lightest and its corners are cut by the usual 30 degree chamfer, so a head reads as a hex in the sun, not a dot."""
     p = np.asarray(p, float)
+    t = 0.0016 if washer else 0.0
     if washer:
-        turned(m, [(0.0, 0.0), (r * 1.6, 0.0), (r * 1.6, 0.0012), (0.0, 0.0012)], p, axis, 10, "steel", smooth=False)
-    turned(m, [(r, 0.0012), (r, 0.0012 + h), (r * 0.8, 0.0012 + h * 1.15), (0.0, 0.0012 + h * 1.15)], p, axis, 6, "steel", smooth=False)
+        rw = r * 1.72
+        shaded(m, [(r * 0.95, 0.0), (rw, 0.0), (rw, t * 0.7), (rw - 0.0005, t), (r * 0.95, t)], (0.02, 0.06, 0.20, 0.42, 0.26),
+               p, axis, 16, region)
+    top = t + h
+    shaded(m, [(r, t), (r, top - 0.0008), (r * 0.86, top), (0.0, top)], (0.30, 0.72, 0.90, 1.0), p, axis, 6, region)
+    if nut:                                     # the threaded end: a chamfered stud with its thread's shade
+        rs = r * 0.48
+        shaded(m, [(rs, top), (rs, top + 0.0034), (rs * 0.75, top + 0.0042), (0.0, top + 0.0042)], (0.18, 0.50, 0.70, 0.80), p, axis, 10, region)
+
+
+def cap_screw(m, p, axis, r=0.0045, h=0.0022):
+    """A black-oxide low socket head (the brake's and the clamps' black brackets), with its hex socket's shade."""
+    shaded(m, [(r, 0.0), (r, h * 0.7), (r * 0.82, h), (r * 0.45, h), (r * 0.42, h * 0.5), (0.0, h * 0.5)],
+           (0.3, 0.6, 0.8, 0.8, 0.1, 0.0), p, axis, 12, "black")
 
 
 def plate(m, c, upv, hw, hh, part, out, lift=0.0012):
@@ -206,6 +273,27 @@ def plate(m, c, upv, hw, hh, part, out, lift=0.0012):
     u0, v0, u1, v1 = part
     ids = [m.addf(c + across * sx * hw + upv * sy * hh) for sx, sy in ((-1, 1), (1, 1), (1, -1), (-1, -1))]
     m.quad(ids, TEX, out, False, [uv("label", u0, v0, 0), uv("label", u1, v0, 0), uv("label", u1, v1, 0), uv("label", u0, v1, 0)], MAT)
+
+
+def slab(m, poly, at, w0, w1, out, region="black"):
+    """A flat plate: the convex outline poly [(u, v)] (counter-clockwise seen with u right, v up) between w0 and w1
+    out of a face; at(u, v, w) gives the file point, out is the face's outward normal (file axes)."""
+    out = np.asarray(out, float)
+    ra = [at(u, v, w0) for u, v in poly]
+    rb = [at(u, v, w1) for u, v in poly]
+    ia, ib = [m.addf(p) for p in ra], [m.addf(p) for p in rb]
+    mid = np.mean(ra, axis=0)
+    k = len(poly)
+    for j in range(k):
+        jj = (j + 1) % k
+        o = (ra[j] + ra[jj]) / 2 - mid
+        o = o - out * (o @ out)
+        m.quad([ia[j], ia[jj], ib[jj], ib[j]], TEX, o, False,
+               [uv(region, j / k, 0.4), uv(region, (j + 1) / k, 0.4), uv(region, (j + 1) / k, 0.6), uv(region, j / k, 0.6)], MAT)
+    for ids, s in ((ia, -1), (ib, 1)):
+        for j in range(1, k - 1):
+            m.quad([ids[0], ids[j], ids[j + 1]], TEX, out * s, False,
+                   [uv(region, 0.3, 0.3), uv(region, 0.6, 0.3), uv(region, 0.6, 0.6)], MAT)
 
 
 # ==== the wheel ==================================================================================================
@@ -330,12 +418,21 @@ def clamp(m, x, z, sign, detail, jaw=None, top=POST_TOP):
 
 
 # ==== the frame ==================================================================================================
+SPRING_R, SPRING_WIRE = 0.0205, 0.0028          # coil radius (to the wire's middle) and wire radius: 46 mm over it
+
+
 def spring(m, x0, x1, y, z, detail):
-    """The plated spring wound on the rear cross tube."""
-    turns = 16
-    n = turns * (10 if detail else 5)
-    pts = [[x0 + (x1 - x0) * i / n, y + 0.0195 * math.cos(2 * math.pi * turns * i / n), z + 0.0195 * math.sin(2 * math.pi * turns * i / n)] for i in range(n + 1)]
-    tube(m, pts, 0.0026, 6 if detail else 4, "steel", along=0.08)
+    """A zinc-plated close-wound coil spring on the rear cross tube, from x0 (deep in its pocket) to x1, where its
+    last turn ends in a straight tang up to the anchor bolt on top of the tube (NAR booklet steps 3 and 5)."""
+    pitch = 2 * SPRING_WIRE + 0.0003
+    turns = max(int(abs(x1 - x0) / pitch), 4)
+    per = 10 if detail else 5
+    n = turns * per
+    d = math.copysign(1.0, x1 - x0)
+    pts = [[x0 + d * pitch * i / per, y + SPRING_R * math.cos(2 * math.pi * i / per), z + SPRING_R * math.sin(2 * math.pi * i / per)] for i in range(n + 1)]
+    end = np.array(pts[-1])
+    pts += [list(end + np.array([d * 0.004, 0.0, 0.0])), [end[0] + d * 0.007, y + 0.0060, z]]
+    tube(m, pts, SPRING_WIRE, 6 if detail else 4, "steel", along=0.08)
 
 
 def strap(m, x, y, z, detail):
@@ -372,17 +469,16 @@ def side_frame(m, sign, detail, rear_z, folded):
         block(m, [x, POST_FOOT - 0.003, AXLE_Z], POST - 0.002, 0.003, POST - 0.002, "black", cham=0.002)
         block(m, [x + sign * (POST + 0.003), WHEEL_R, AXLE_Z], 0.003, 0.028, 0.022, "paint", cham=0.0015)
         tube(m, [[x + sign * POST, WHEEL_R, AXLE_Z], [sign * (WHEEL_X - 0.026), WHEEL_R, AXLE_Z]], 0.0085, 10 if detail else 6, "steel", caps=(False, True))
-        tube(m, [[x, 0.012, rear_z], [x, 0.640, rear_z]], LEG_R, sides, "paint")
+        tube(m, [[x, 0.012, rear_z], [x, REAR_POST_FOOT + 0.025, rear_z]], LEG_R, sides, "paint")
         turned(m, [(0.0, 0.0), (0.0185, 0.0), (0.0190, 0.003), (0.0190, 0.016), (0.0, 0.016)], [x, 0.0, rear_z], Y, 10, "grip", up=Z)
-        bar(m, [x, 0.600, rear_z], [x, POST_TOP, rear_z], POST, POST, "paint", side=X, cham=0.005)
+        bar(m, [x, REAR_POST_FOOT, rear_z], [x, POST_TOP, rear_z], POST, POST, "paint", side=X, cham=0.005)
         tube(m, [[x - sign * 0.034, 0.004, zm], [x - sign * 0.034, FOLD_TOP, zm]], 0.0150, sides, "paint")
         bar(m, [xb - sign * 0.034, 0.200, zm], [xb - sign * 0.034, 0.740, zm], 0.0160, 0.0160, "paint", side=X, cham=0.003)
         bar(m, [xb - sign * 0.034, 0.700, zm], [xb - sign * 0.034, 0.800, zm], 0.0130, 0.0130, "paint", side=X, cham=0.003)
-        tube(m, [[x - sign * 0.105, 0.640, rear_z], [x - sign * 0.105, 0.640 + 0.290, rear_z]], 0.0145, sides, "paint")
-        block(m, [x - sign * 0.060, 0.625, rear_z], 0.060, 0.016, 0.010, "paint", cham=0.002)
+        handle(m, sign, rear_z, detail, stowed=True)
         if detail:
             for yy in (0.330, 0.505, 0.577):
-                bolt(m, [x + sign * POST, yy, AXLE_Z], X * sign)
+                bolt(m, [x + sign * POST, yy, AXLE_Z], X * sign, nut=True)
             bolt(m, [x + sign * POST, 0.790, rear_z], X * sign)
         return
     # ---- the front post: 50 mm square tube from a hand under the axle to the clamp, a plug in its foot
@@ -394,9 +490,9 @@ def side_frame(m, sign, detail, rear_z, folded):
     turned(m, [(0.0085, 0.0), (0.0150, 0.0), (0.0150, 0.010), (0.0085, 0.010)], [x + sign * (POST + 0.006), WHEEL_R, AXLE_Z], X * sign, 10, "steel", smooth=False)
     bolt(m, [x - sign * POST, WHEEL_R, AXLE_Z], -X * sign, 0.0095, 0.007)
     # ---- the rear post: a round leg on its plug, the square clamp post over its top
-    tube(m, [[x, 0.012, rear_z], [x, 0.640, rear_z]], LEG_R, sides, "paint")
+    tube(m, [[x, 0.012, rear_z], [x, REAR_POST_FOOT + 0.025, rear_z]], LEG_R, sides, "paint")
     turned(m, [(0.0, 0.0), (0.0185, 0.0), (0.0190, 0.003), (0.0190, 0.016), (0.0, 0.016)], [x, 0.0, rear_z], Y, 10, "grip", up=Z)
-    bar(m, [x, 0.600, rear_z], [x, POST_TOP, rear_z], POST, POST, "paint", side=X, cham=0.005)
+    bar(m, [x, REAR_POST_FOOT, rear_z], [x, POST_TOP, rear_z], POST, POST, "paint", side=X, cham=0.005)
     # ---- the rail: round tube from the rear post's head down to the front post's foot, pinned there
     a0, a1 = np.array([x, 0.790, rear_z]), np.array([x, POST_FOOT + 0.040, AXLE_Z])
     tube(m, [a0, a1], 0.0150, sides, "paint")
@@ -419,44 +515,141 @@ def side_frame(m, sign, detail, rear_z, folded):
         bolt(m, [x + sign * 0.0150, cross[1], cross[2]], X * sign, 0.0075, 0.005)
         bolt(m, [x + sign * LEG_R, 0.140, rear_z], X * sign)
         bolt(m, [x + sign * POST, 0.790, rear_z], X * sign)
-        for yy in (0.577, 0.505, 0.330):
-            bolt(m, [x + sign * POST, yy, AXLE_Z], X * sign)
+        bolt(m, [x + sign * POST, 0.330, AXLE_Z], X * sign, nut=True)
+        # the cross tube's end bolt, through the post into the tube's end (frame hardware: the brake's crank passes
+        # over its head; mavis 2026-12-08: "the biggest bolt in the picture connects to the cross support beam")
+        bolt(m, [x + sign * POST, BRACE_BOLT[1], AXLE_Z + BRACE_BOLT[0]], X * sign, 0.0075, 0.0048)
         # the screw that holds the brace in its sleeve
         bolt(m, b0 + (b1 - b0) * 0.47 + up * 0.0160, up, 0.0045, 0.003, washer=False)
     # ---- the grab loop welded on the brace under the front post
     g0, g1 = b0 + (b1 - b0) * 0.66, b0 + (b1 - b0) * 0.86
     tube(m, [g0 + up * 0.010, g0 + up * 0.052, g0 + up * 0.062 + bd * 0.012, g1 + up * 0.062 - bd * 0.012, g1 + up * 0.052, g1 + up * 0.010], 0.0045, thin, "paint")
-    # ---- the handle: a bare tube back from the rear leg, splayed a little, on its hinge block
-    h0 = np.array([x, HANDLE_Y, rear_z])
-    h1 = np.array([x + sign * 0.045, HANDLE_Y + 0.030, HANDLE_Z])
-    hd = unit(h1 - h0)
-    tube(m, [h0 - hd * 0.020, h1], 0.0145, sides, "paint")
-    turned(m, [(0.0, 0.0), (0.0125, 0.0), (0.0125, 0.003), (0.0, 0.003)], h1, hd, 10, "black", smooth=False)
-    block(m, [x, HANDLE_Y, rear_z - 0.024], 0.021, 0.022, 0.010, "paint", cham=0.002)
-    tube(m, [[x, HANDLE_Y - 0.080, rear_z - 0.004], h0 + hd * 0.090], 0.0075, thin, "paint")
+    # ---- the handle (v8): the L pulled out of its sleeve and swung up level, the grip back from the arm's end
+    handle(m, sign, rear_z, detail, stowed=False)
+
+
+def handle(m, sign, rear_z, detail, stowed):
+    """One handle and its sleeve on the rear leg (NAR booklet, step 4). The square sleeve crosses the leg at grip
+    height; the handle's square arm slides in it and stands out of its outer end; the round grip is welded to the
+    arm's end at a right angle. Spread, the grip runs level back from the leg, away from the wheels; stowed (the
+    arm pushed in), it hangs down beside the leg. The spring plunger that locks the arm sits on the sleeve's inner
+    end, its knurled knob towards the middle."""
+    sides = 14 if detail else 8
+    x = sign * RAIL
+    y, z = GRIP_Y, rear_z
+    # the sleeve, 25 mm square, welded across the leg
+    bar(m, [x - sign * 0.018, y, z], [x + sign * 0.032, y, z], 0.0125, 0.0125, "paint", side=Y, cham=0.0025)
+    # the plunger: its body screwed into the sleeve's inner end, the spring under the knob, the knurled knob
+    a = -X * sign
+    p0 = np.array([x - sign * 0.018, y, z])
+    turned(m, [(0.0, 0.0), (0.0062, 0.0), (0.0062, 0.010), (0.0050, 0.011), (0.0, 0.011)], p0, a, 6, "steel", up=Y, smooth=False)
     if detail:
-        bolt(m, [x + sign * 0.021, HANDLE_Y, rear_z - 0.024], X * sign, 0.0055, 0.004)
+        n = 5 * 8
+        helix = [p0 + a * (0.011 + 0.010 * i / n) + (Y * math.cos(2 * math.pi * 5 * i / n) + Z * math.sin(2 * math.pi * 5 * i / n)) * 0.0040
+                 for i in range(n + 1)]
+        tube(m, helix, 0.0008, 4, "steel", along=0.05)
+    tube(m, [p0 + a * 0.010, p0 + a * 0.024], 0.0022, 6, "steel")
+    turned(m, [(0.0, 0.021), (0.0070, 0.021), (0.0075, 0.023), (0.0075, 0.031), (0.0060, 0.0335), (0.0, 0.0335)], p0, a, 12 if detail else 8,
+           "steel", up=Y)
+    # the arm out of the sleeve's outer end, and the grip from the arm's end
+    xa = sign * (GRIP_X + 0.0105)
+    bar(m, [x + sign * 0.030, y, z], [xa, y, z], 0.0100, 0.0100, "paint", side=Y, cham=0.002, caps=(False, True))
+    g0 = np.array([sign * GRIP_X, y, z - 0.004])
+    g1 = np.array([sign * GRIP_X, y - 0.262, z - 0.004]) if stowed else np.array([sign * GRIP_X, y, HANDLE_Z])
+    gd = unit(g1 - g0)
+    tube(m, [g0, g1], GRIP_R, sides, "paint", caps=(True, False))
+    # the black plastic plug in the grip's end
+    turned(m, [(0.0, 0.0), (GRIP_R + 0.0004, 0.0), (GRIP_R + 0.0004, 0.004), (GRIP_R - 0.002, 0.0065), (0.0, 0.0068)], g1, gd, 12 if detail else 8,
+           "black", up=X)
 
 
 def brake(m, sign, detail):
-    """The brake on a front post: a black bracket out over the tyre, and the lever with its shoe (selection)."""
+    """The manual brake on a front post, v13 (2026-12-08, round 5). mavis: "imagine a hand grabbing that brake and
+    pulling it upwards and backwards so the linkage pushes that bar nearest to the wheel onto the wheel itself ...
+    the grab handle pulls up, which pushes the 2 flat bars that extend and connect to the actual brake bar down. the
+    support bar that goes behind the wheel is there to restrict locomotion ... the biggest bolt in the picture
+    connects to the cross support beam ... the other 2 smaller bolts are connecting the joints of the brake mechanism.
+    that brake bar has a bolt that connects it to the linkage from the other side". A four-bar toggle, every pivot
+    parallel to the axle, in the plane just out of the post's outer face (the tyre runs outboard of it):
+      ground   the post: the fixed bracket on its front outer corner (a leaf in the face's plane with the crank's
+               pivot P, welded on, its front edge folded out as a rim, a small tilted hood tab at the top front
+               corner, the lock-stop pin)
+               and the support bar's foot pivot F, low on the face behind the tyre's shoulder
+      crank    the flat strap round P and Q (the two small bolts, 18 mm apart, one above the other when locked), the
+               round standoff out of its rear end and the plain grip across the standoff's end, all one piece
+      coupler  the two flat link plates, a pair side by side, straight straps from Q down to B (a spacer midway);
+               the hexagonal brake bar (24 mm across flats) is bolted on B from the inboard side and
+               stands out across the tread
+      rocker   the support bar, a flat bar from B down and back to F behind the tyre's shoulder: it guides B on its
+               arc and takes the tread's drag, so the bar cannot be carried round with the wheel
+    Pulling the grip up and back turns the crank clockwise (seen from outside, forward to the right) about P; Q swings
+    down to the bottom, the plates push B and the bar down onto the knobs. Locked, Q stands 4 degrees past the line
+    P-B and the crank's top edge rests on the stop pin: the tyre's push on the bar only presses the crank harder on
+    the stop, so it cannot back-drive the grip. Pushing the grip down 69 degrees lifts the bar 10 mm clear of the
+    knobs. Layers out of the face (mm): bracket leaf and support bar 0-3, link plates 3.5-6 and 7.5-10, crank
+    10.5-14, standoff 14-52, grip 52-68, hex bar 10.5-68; the cross tube's bolt under the crank (BRACE_BOLT, up to 6.4)
+    is frame hardware and takes no part."""
     x = sign * RAIL
-    xo = sign * WHEEL_X
-    block(m, [(x + sign * POST + xo) / 2 + sign * 0.006, BRAKE_Y + 0.004, AXLE_Z - 0.036], abs(xo - x - sign * POST) / 2 + 0.008, 0.010, 0.006, "black", cham=0.002)
-    block(m, [x + sign * (POST + 0.003), BRAKE_Y + 0.004, AXLE_Z - 0.014], 0.003, 0.026, 0.028, "black", cham=0.0015)
-    for dx in (-0.021, 0.021):
-        block(m, [xo + dx, BRAKE_Y + 0.004, BRAKE_Z - 0.002], 0.0025, 0.013, 0.016, "black", cham=0.001)
-    tube(m, [[xo - 0.025, BRAKE_Y, BRAKE_Z], [xo + 0.025, BRAKE_Y, BRAKE_Z]], 0.0045, 8, "steel")
+    face = x + sign * POST                                   # the post's outer face
+    out = X * sign
+    k = "l" if sign < 0 else "r"
+
+    def P(u, v, w=0.0):                                      # u: forward of the axle, v: height, w: out of the face
+        return np.array([face + sign * w, v, AXLE_Z + u])
+
+    def V(du, dv):                                           # a direction in the face's plane
+        return Z * du + Y * dv
+    at = lambda u, v, w: P(u, v, w)                          # noqa: E731
+    Pp, Qp, Bp, Fp, S0, Kp, ST = (np.array(p) for p in (BRK_P, BRK_Q, BRK_B, BRK_F, BRK_S0, BRK_K, BRK_STOP))
+    fine = 16 if detail else 8
+    # ---- ground: the bracket (face leaf welded to the post, front rim, hood), the stop pin, the spacer and head of P, the foot pivot F
+    slab(m, list(map(tuple, BRK_BRACKET)), at, 0.0, 0.003, out)
+    # the bracket's front edge folded out from the post, its whole height (the photos' raised black rim in front of
+    # the plates); it stands clear of the crank's and plates' sweep (Q swings forward to u 0.044 released)
+    bar(m, P(0.0555, 0.5575, 0.005), P(0.0555, 0.6045, 0.005), 0.0050, 0.0015, "black", side=X, cham=0.0006)
+    # the hood: a small tab at the bracket's top front corner, bent out from the post and tilted up (the photos'
+    # pointed black cap above the plates, in front of the crank's strap)
+    hood_a, hood_b = P(0.0500, 0.6080, 0.0), P(0.0500, 0.6130, 0.0130)
+    bar(m, hood_a, hood_b, 0.0065, 0.0015, "black", side=Z, cham=0.0006)
+    turned(m, [(0.0, 0.0), (0.0030, 0.0), (0.0030, 0.011), (0.0024, 0.0116), (0.0, 0.0116)], P(*ST, 0.003), out, 10, "black", up=Y, smooth=False)
+    turned(m, [(0.0, 0.0), (0.0058, 0.0), (0.0058, 0.0075), (0.0, 0.0075)], P(*Pp, 0.003), out, fine, "black", up=Y, smooth=False)
     if detail:
-        bolt(m, [x + sign * (POST + 0.006), BRAKE_Y + 0.020, AXLE_Z - 0.014], X * sign, 0.0048, 0.0032)
-        bolt(m, [x + sign * (POST + 0.006), BRAKE_Y - 0.012, AXLE_Z - 0.014], X * sign, 0.0048, 0.0032)
+        bolt(m, P(*Pp, 0.014), out, 0.0045, 0.0032)                           # upper small bolt: the crank's pivot
+        cap_screw(m, P(*Fp, 0.003), out, 0.0042, 0.0022)                       # the support bar's foot pivot
+    # ---- the crank: strap, standoff, grip, and the lower small bolt's head (Q rides with it)
     start = len(m.pts)
-    # the shoe on the tyre's top, the arm back and up from the pivot, the cross handle
-    block(m, [xo, BRAKE_Y - 0.0030, BRAKE_Z + 0.024], 0.017, 0.0045, 0.020, "grip", cham=0.0015)
-    bar(m, [xo, BRAKE_Y + 0.002, BRAKE_Z + 0.042], [xo, BRAKE_Y + 0.004, BRAKE_Z - 0.010], 0.0075, 0.0050, "black", side=X, cham=0.002)
-    bar(m, [xo, BRAKE_Y + 0.004, BRAKE_Z - 0.008], [xo, BRAKE_Y + 0.056, BRAKE_Z - 0.088], 0.0065, 0.0045, "black", side=X, cham=0.002)
-    tube(m, [[xo - 0.038, BRAKE_Y + 0.057, BRAKE_Z - 0.089], [xo + 0.038, BRAKE_Y + 0.057, BRAKE_Z - 0.089]], 0.0075, 10 if detail else 6, "black")
-    select(m, "brake_" + ("l" if sign < 0 else "r"), start)
+    slab(m, list(map(tuple, BRK_CRANK)), at, 0.0105, 0.014, out)
+    tube(m, [P(*S0, 0.0135), P(*S0, BRK_WG)], 0.0065, 12 if detail else 6, "black", caps=(False, False))
+    gd = V(math.cos(BRK_GRIP), math.sin(BRK_GRIP))
+    g0, g1 = P(*S0, BRK_WG) - gd * BRK_GRIP_LEN[0], P(*S0, BRK_WG) + gd * BRK_GRIP_LEN[1]     # plain grip, 16 mm across
+    tube(m, [g0, g1], 0.0080, 14 if detail else 8, "black", caps=(False, False))
+    for e, d in ((g1, gd), (g0, -gd)):                                       # flat ends, the edge rounded
+        turned(m, [(0.0080, 0.0), (0.0079, 0.0010), (0.0072, 0.0022), (0.0058, 0.0030), (0.0, 0.0032)], e, d, 14 if detail else 8, "black", up=X)
+    if detail:
+        bolt(m, P(*Qp, 0.014), out, 0.0042, 0.0030)                           # lower small bolt: crank / link plates pin
+    select(m, "brake_" + k, start)
+    # ---- the link plates (a pair), their spacers, the hex brake bar, B's bolt head on the inboard side
+    start = len(m.pts)
+    for w0, w1 in ((0.0035, 0.0060), (0.0075, 0.0100)):
+        slab(m, list(map(tuple, BRK_PLATE)), at, w0, w1, out)
+    for c in (Qp, Bp, Kp):
+        turned(m, [(0.0, 0.0), (0.0048, 0.0), (0.0048, 0.0015), (0.0, 0.0015)], P(*c, 0.0060), out, 10, "black", up=Y, smooth=False)
+    turned(m, [(0.0, 0.0), (0.0040, 0.0), (0.0040, 0.0035), (0.0, 0.0035)], P(*Bp, 0.0), out, 10, "black", up=Y, smooth=False)
+    hexup = V(math.cos(BRK_HEXROT + math.pi / 6), math.sin(BRK_HEXROT + math.pi / 6))
+    rh = 0.012 * 2 / math.sqrt(3)
+    turned(m, [(0.0, 0.0), (rh, 0.0), (rh, 0.0560), (rh - 0.0016, 0.0575), (0.0, 0.0575)], P(*Bp, 0.0105), out, 6, "black", up=hexup, smooth=False)
+    if detail:
+        bolt(m, P(*Bp, 0.0), -out, 0.0050, 0.0032, washer=False)             # B's bolt, its head on the inboard side
+    select(m, "brake_link_" + k, start)
+    # ---- the support bar: a flat bar F -> B, round at both ends
+    start = len(m.pts)
+    d = (Bp - Fp) / np.linalg.norm(Bp - Fp)
+    q = np.array([-d[1], d[0]])
+    rim = [Bp + 0.0065 * (math.cos(t) * d + math.sin(t) * q) for t in np.linspace(-math.pi / 2, math.pi / 2, 9)]
+    rim += [Fp + 0.0065 * (math.cos(t) * d + math.sin(t) * q) for t in np.linspace(math.pi / 2, 3 * math.pi / 2, 9)]
+    slab(m, [tuple(h) for h in rim], at, 0.0, 0.003, out)
+    bar(m, P(*Fp, 0.0015), P(*Bp, 0.0015), 0.0058, 0.0012, "black", side=X, cham=0.0)     # inside it: its shadow (a slab casts none)
+    select(m, "brake_arm_" + k, start)
 
 
 def cross_members(m, detail, rear_z, folded):
@@ -468,12 +661,31 @@ def cross_members(m, detail, rear_z, folded):
     for s in (-1, 1):
         tube(m, [[s * (RAIL - POST), fy, AXLE_Z], [s * (RAIL - POST - 0.085), fy, AXLE_Z]], 0.0160, sides, "paint", caps=(False, True))
     strap(m, 0.105, fy, AXLE_Z, detail)
-    # the tube between the rear posts and the two springs wound on it
-    tube(m, [[-RAIL + POST, 0.700, rear_z], [RAIL - POST, 0.700, rear_z]], 0.0140, sides, "paint", caps=(False, False))
+    # v8 (mavis: "pay attention to the springs and the protruding handles interface on the opposite end of the
+    # carrier from the wheels. the springs sit in a pocket and provide spring tension"; NAR booklet steps 3 and 5):
+    # the cross member between the rear (clamp) posts telescopes, a 28 mm tube from the left post sliding over a
+    # 22 mm one from the right, so the posts can be pulled apart to take a litter. A round pocket is welded on each
+    # post's inner face; a close-wound spring sits in each, round the tube, and is anchored at its inner end by a bolt
+    # through the tube, so the two springs pull the posts together and the clamps onto the litter's poles.
+    y = CROSS_Y
+    xi = RAIL - POST                                       # the posts' inner faces
+    pocket = 0.050                                         # how deep a pocket is
+    gap = 0.034                                            # half the bare tube between the anchor bolts
+    join = 0.012                                           # where the outer tube ends, just right of the middle
+    tube(m, [[-xi, y, rear_z], [join, y, rear_z]], 0.0140, sides, "paint", caps=(False, True))
+    tube(m, [[xi, y, rear_z], [-gap + 0.004, y, rear_z]], 0.0110, sides, "paint", caps=(False, True))
     for s in (-1, 1):
-        spring(m, s * 0.028, s * 0.150, 0.700, rear_z, detail)
-        turned(m, [(0.014, 0.0), (0.0235, 0.0), (0.0235, 0.004), (0.014, 0.004)], [s * 0.152, 0.700, rear_z], X * s, 12, "steel", smooth=False)
-    turned(m, [(0.014, -0.014), (0.0190, -0.014), (0.0190, 0.014), (0.014, 0.014)], [0.0, 0.700, rear_z], X, 12, "paint", smooth=False)
+        # the pocket: a cup open towards the middle, its rim turned in a little
+        turned(m, [(0.0, 0.0), (0.0270, 0.0), (0.0270, pocket - 0.003), (0.0258, pocket), (0.0242, pocket), (0.0240, pocket - 0.004), (0.0240, 0.004),
+                   (0.0, 0.004)], [s * xi, y, rear_z], -X * s, 18 if detail else 10, "paint", up=Y)
+        # the spring, from deep in the pocket to its anchor; the anchor bolt through the tube's top, nut under it
+        spring(m, s * (xi - 0.006), s * (gap + 0.011), y, rear_z, detail)
+        rt = 0.0140 if s < 0 else 0.0110
+        if detail:
+            bolt(m, [s * gap, y + rt, rear_z], Y, 0.0055, 0.0040)
+            bolt(m, [s * gap, y - rt, rear_z], -Y, 0.0055, 0.0034, washer=False, nut=True)
+    if detail:                                             # the end ring of the outer tube where the inner one slides
+        turned(m, [(0.0112, 0.0), (0.0150, 0.0), (0.0150, 0.004), (0.0112, 0.004)], [join, y, rear_z], -X, 14, "paint", up=Y)
     # the rear legs' cross brace: two thin tubes pinned where they meet
     tube(m, [[-RAIL, 0.150, rear_z], [RAIL, 0.540, rear_z]], 0.0090, thin, "paint")
     tube(m, [[RAIL, 0.150, rear_z - 0.019], [-RAIL, 0.540, rear_z - 0.019]], 0.0090, thin, "paint")
@@ -902,6 +1114,113 @@ def carrying_case(m, detail):
     hardigg_latches(m, detail, "moving")
 
 
+# ==== the shadow volumes =========================================================================================
+# B419 fix: the carrier and case were written with only the two visual levels (both "lodnoshadow" = 1, RES_PROPS),
+# a geometry level of a few blocks and the memory level: no shadow volume at all. The engine had nothing proper to
+# cast a shadow with, and what showed on the ground was the blocky outline of the geometry boxes (the wheels as
+# 0.36 m x 0.5 m slabs). A shadow volume (resolution 10000) is written here from the same drawing: every tube, bar
+# and block that is big enough to matter becomes a closed, flat-shaded, untextured prism with its points shared, so
+# each edge has exactly two faces; wires, bolts, labels, springs and webbing are left out. The wheels are a closed
+# tyre ring, a hub drum and their ten spokes, so the spokes' shadows show between them. The selections model.cfg
+# drives (working_frame, folded_frame, wheel_l/r, brake_l/r, jaw_*) are kept, so the shadow folds, hides and turns
+# with the model.
+SV_RES = 1e4
+SV_MIN_R = 0.0075          # thinner round parts cast no shadow volume
+SV_MIN_BAR = 0.005         # nor bars thinner than this both ways
+
+
+def sv_prism(m, ra, rb, axis_a, axis_b):
+    """A closed prism between two rings of points (same count, same turn): sides and two fanned caps."""
+    k = len(ra)
+    ia = [m.addf(p) for p in ra]
+    ib = [m.addf(p) for p in rb]
+    ca, cb = np.mean(ra, axis=0), np.mean(rb, axis=0)
+    for j in range(k):
+        jj = (j + 1) % k
+        out = (ra[j] + ra[jj] + rb[j] + rb[jj]) / 4 - (ca + cb) / 2
+        m.quad([ia[j], ia[jj], ib[jj]], "", out, False)
+        m.quad([ia[j], ib[jj], ib[j]], "", out, False)
+    for j in range(1, k - 1):
+        m.quad([ia[0], ia[j], ia[j + 1]], "", -axis_a, False)
+        m.quad([ib[0], ib[j], ib[j + 1]], "", axis_b, False)
+
+
+def sv_tube(m, pts, r, sides=8, *args, **kw):
+    if r < SV_MIN_R:
+        return
+    pts = [np.asarray(p, float) for p in pts]
+    n = 6 if r < 0.02 else 8
+    for a, b in zip(pts, pts[1:]):
+        if np.linalg.norm(b - a) < 1e-4:
+            continue
+        ax, u, w = axes(b - a)
+        ring = [math.cos(2 * math.pi * j / n) * u + math.sin(2 * math.pi * j / n) * w for j in range(n)]
+        sv_prism(m, [a + d * r for d in ring], [b + d * r for d in ring], ax, ax)
+
+
+def sv_bar(m, a, b, hw, hd, region="paint", side=None, *args, **kw):
+    if hw < SV_MIN_BAR and hd < SV_MIN_BAR:
+        return
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    if np.linalg.norm(b - a) < 1e-4:
+        return
+    ax, u, w = axes(b - a, side)
+    sec = [(hw, hd), (hw, -hd), (-hw, -hd), (-hw, hd)]
+    sv_prism(m, [a + u * su + w * sw for su, sw in sec], [b + u * su + w * sw for su, sw in sec], ax, ax)
+
+
+def sv_ring(m, c, a, u, w, r0, r1, x0, x1, n):
+    """A closed hoop about axis a: radii r0..r1, from x0 to x1 along the axis."""
+    prof = [(r0, x0), (r1, x0), (r1, x1), (r0, x1)]
+    ids = [[m.addf(c + a * x + (math.cos(2 * math.pi * j / n) * u + math.sin(2 * math.pi * j / n) * w) * r) for j in range(n)] for r, x in prof]
+    outs = [-a, None, a, None]                      # (None: out along the radius, + on the outer face, - on the inner)
+    for i in range(4):
+        ii = (i + 1) % 4
+        for j in range(n):
+            jj = (j + 1) % n
+            rad = math.cos(2 * math.pi * (j + 0.5) / n) * u + math.sin(2 * math.pi * (j + 0.5) / n) * w
+            out = outs[i] if outs[i] is not None else (rad if i == 1 else -rad)
+            m.quad([ids[i][j], ids[i][jj], ids[ii][jj]], "", out, False)
+            m.quad([ids[i][j], ids[ii][jj], ids[ii][j]], "", out, False)
+
+
+def sv_wheel(m, c, detail, axis=X):
+    c = np.asarray(c, float)
+    a, u, w = axes(axis, Y)
+    sv_ring(m, c, a, u, w, 0.186, WHEEL_R, -0.027, 0.027, 20)
+    ring = [math.cos(2 * math.pi * j / 10) * u + math.sin(2 * math.pi * j / 10) * w for j in range(10)]
+    sv_prism(m, [c - a * 0.026 + d * 0.060 for d in ring], [c + a * 0.026 + d * 0.060 for d in ring], a, a)
+    for k in range(5):
+        base = 2 * math.pi * k / 5 + math.pi / 2
+        for s in (-1, 1):
+            t0, t1 = base + s * 0.26, base + s * 0.185
+            sv_bar(m, c + (math.cos(t0) * u + math.sin(t0) * w) * 0.054, c + (math.cos(t1) * u + math.sin(t1) * w) * 0.190, 0.0100, 0.0125, side=a)
+
+
+def shadow_of(draw):
+    """`draw`, with the parts swapped for their shadow prisms (the drawing functions are looked up at call time)."""
+    def run(m, detail):
+        g = globals()
+        saved = {k: g[k] for k in ("tube", "bar", "turned", "bolt", "plate", "strap", "spring", "wheel", "shaded", "cap_screw", "slab")}
+        g.update(tube=sv_tube, bar=sv_bar, wheel=sv_wheel, turned=lambda *a, **k: None, bolt=lambda *a, **k: None,
+                 plate=lambda *a, **k: None, strap=lambda *a, **k: None, spring=lambda *a, **k: None,
+                 shaded=lambda *a, **k: None, cap_screw=lambda *a, **k: None, slab=lambda *a, **k: None)
+        try:
+            draw(m, False)
+        finally:
+            g.update(saved)
+    return run
+
+
+def case_shadow(m, detail):
+    """The case shut: its base and its lid (selection "lid", so the shadow opens with it)."""
+    hx, hz = CASE_L / 2, CASE_W / 2
+    sv_bar(m, [0, 0.0, 0], [0, PART_Y, 0], hx, hz, side=X)
+    start = len(m.pts)
+    sv_bar(m, [0, PART_Y, 0], [0, CASE_H, 0], hx, hz, side=X)
+    select(m, "lid", start)
+
+
 # ==== writing ====================================================================================================
 def build(name, draw):
     levels = []
@@ -909,22 +1228,32 @@ def build(name, draw):
         m = PModel()
         draw(m, detail)
         levels.append(m.level(res, RES_PROPS))
+    sv = PModel()
+    (shadow_of(frame) if name == "wheel_carrier" else case_shadow)(sv, False)
+    levels.append(sv.level(SV_RES, {"autocenter": "0"}))
     geom = PModel()
     if name == "wheel_carrier":
         blocks = [([s * RAIL, 0.44, z], [0.025, 0.43, 0.029]) for s in (-1, 1) for z in (REAR_Z, AXLE_Z)]
         blocks += [([s * WHEEL_X, WHEEL_R, AXLE_Z], [0.024, WHEEL_R - 0.001, 0.18]) for s in (-1, 1)]
         blocks += [([0, 0.55, AXLE_Z], [0.24, 0.02, 0.02])]
         mem = {"chest_actions": [0, 0.56, 0], "frame_point": [0, 0.56, 0], "rail_seat": [0, SEAT_Y, 0], "handle_actions": [0, HANDLE_Y + 0.02, HANDLE_Z + 0.08]}
+        bones = {}
         for s, k in ((-1, "l"), (1, "r")):
             mem["axle_" + k + "0"] = [s * 0.30, WHEEL_R, AXLE_Z]
             mem["axle_" + k + "1"] = [s * 0.35, WHEEL_R, AXLE_Z]
-            mem["brake_axis_" + k + "0"] = [-0.01, BRAKE_Y, BRAKE_Z]
-            mem["brake_axis_" + k + "1"] = [0.01, BRAKE_Y, BRAKE_Z]
+            # v13: the brake's three moving pivots, each as two points along x at the pin (the crank's P, the link
+            # plates' Q, which rides on the crank: its points are in the crank's selection too, and the support bar's F)
+            for nm, (u, v) in (("brake_axis_", BRK_P), ("brake_link_axis_", BRK_Q), ("brake_arm_axis_", BRK_F)):
+                mem[nm + k + "0"] = [s * RAIL - 0.01, v, AXLE_Z + u]
+                mem[nm + k + "1"] = [s * RAIL + 0.01, v, AXLE_Z + u]
+                if nm == "brake_link_axis_":
+                    bones[nm + k + "0"] = bones[nm + k + "1"] = "brake_" + k
             for z, j in ((AXLE_Z, "f"), (REAR_Z, "b")):
                 for dz, h in ((-0.03, "0"), (0.03, "1")):
                     mem["pivot_" + k + j + h] = [s * (RAIL + CHEEK), POST_TOP + 0.050, z + dz]
         mass = 19.05
     else:
+        bones = {}
         blocks = [([0, CASE_H / 2, 0], [CASE_L / 2, CASE_H / 2, CASE_W / 2])]
         mem = {"chest_actions": [0, PART_Y + 0.03, -CASE_W / 2 + 0.015], "frame_point": [0, 0.13, -0.10], "wheel_l_point": [-PACK_X, PACK_WHEEL_Y, 0],
                "wheel_r_point": [PACK_X, PACK_WHEEL_Y, 0], "hinge0": [-0.52, PART_Y + 0.004, CASE_W / 2 + 0.013], "hinge1": [0.52, PART_Y + 0.004, CASE_W / 2 + 0.013]}
@@ -937,7 +1266,7 @@ def build(name, draw):
         geom.roundbox(np.array(c, float), Z, Y, h[2], h[0], h[1], "", 12)
         select(geom, "Component%02d" % (i + 1), start)
     levels.append(geom.level(1e13, {"autocenter": "0"}, [mass / len(geom.pts)] * len(geom.pts)))
-    points = memory(mem)
+    points = memory(mem, bones)
     for key in mem:
         if key.endswith(("0", "a")):
             end = key[:-1] + ("1" if key.endswith("0") else "b")
@@ -945,7 +1274,7 @@ def build(name, draw):
                 points["weights"][key[:-1]] = points["weights"][key] | points["weights"][end]
     levels.append(points)
     write(OUT / (name + ".p3d"), levels)
-    print("wrote %s.p3d: %d / %d faces" % (name, len(levels[0]["faces"]), len(levels[1]["faces"])))
+    print("wrote %s.p3d: %d / %d faces, shadow volume %d faces" % (name, len(levels[0]["faces"]), len(levels[1]["faces"]), len(levels[2]["faces"])))
 
 
 def main():

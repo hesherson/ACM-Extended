@@ -63,6 +63,10 @@ if (!isNull _medic && {local _medic} && {hasInterface} && {[_medic] call ace_com
     // the continuous-action epoch before the old PFH runs its onCancel callback, leaking the old patient reservation.
 };
 
+// Nitrile gloves go on first: bare-handed, the medic pulls them on (quick gesture) and this treatment starts again
+// as soon as they are on (acme_gloves, ACME_fnc_examGlovesDonFirst).
+if (!isNil "ACME_fnc_examGlovesDonFirst" && {[_this] call ACME_fnc_examGlovesDonFirst}) exitWith {true};
+
 // This debug command has no physical treatment or provider animation. Execute directly,
 // so empty-hands preflight, the progress bar and the generic patient settle cannot consume the click.
 if (_classname == "ACME_DebugInduceSeizure") exitWith {
@@ -536,7 +540,7 @@ if !(_classname in ["ACME_ConnectETVent", "ACME_ConnectNIVVent"]) exitWith {
     };
 
     // Capillary refill owns a pulse pose from callbackStart through the exact native timer endpoint.
-    if (_nativeContinuousClass == "checkcapillaryrefill") exitWith {
+    if (_nativeContinuousClass == "checkbloodpressure") exitWith {
         if (_dpSamePatient) then {_medic setVariable ["ACME_DP_TreatmentBusy", true, false];};
         private _started = _this call ACM_core_fnc_treatmentNative;
         if (!_started && {_dpSamePatient}) then {_medic setVariable ["ACME_DP_TreatmentBusy", false, false];};

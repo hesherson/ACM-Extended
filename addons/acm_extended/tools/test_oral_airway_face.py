@@ -48,6 +48,7 @@ def observer_code():
         '_unit setVariable ["ACME_mouthOpen", nil]': '_unit setVariable ["ACME_mouthOpen", false]',
         '_unit setVariable ["ACME_managedFace", nil]': '_unit setVariable ["ACME_managedFace", ""]',
         "_unit enableMimics true": "_enabled = true",
+        '_unit enableMimics (_mimic != "acme_off")': '_enabled = (_mimic != "acme_off")',
         'createSimpleObject [[_y, _y select [1]] select ((_y select [0, 1]) == "\\"), getPosWorld _unit, true]':
             '"Thing" createVehicle [0,0,0]',
         "_object attachTo [_unit, _offset, _point, true]": "true",
@@ -129,7 +130,13 @@ def test_airway_lifecycle_and_litter_head_hold():
         ["acme_oralairway",true,false,"oral airway before strapping"] call _expect;
         _unit setVariable ["ACM_airway_AirwayItem_Oral",""];
         call _visual;
-        ["neutral",true,false,"awake with NPA only"] call _expect;
+        ["acme_litterawake",true,false,"awake with NPA only: no game face on the neck"] call _expect;
+        _supportedHead = false;
+        call _visual;
+        ["acme_litterawake",false,false,"awake on a head without ACME faces: mimics off"] call _expect;
+        _supportedHead = true;
+        call _visual;
+        ["acme_litterawake",true,false,"mimics back on a supported head"] call _expect;
         _unit setVariable ["ACE_isUnconscious",true];
         call _visual;
         ["acme_litterasleep",true,false,"asleep with NPA only"] call _expect;

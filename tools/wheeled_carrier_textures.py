@@ -34,11 +34,16 @@ REGIONS = {                                  # pixels (x0, y0, x1, y1)
     "foam": (512, 1024, 1536, 1536),         # grey closed-cell foam
     "grip": (1536, 1024, 2048, 1536),        # ribbed black rubber: handle grips and feet
     "label": (0, 1536, 1024, 2048),          # the data plate and the labels
-    "bare": (1024, 1536, 2048, 2048),        # paint rubbed through to the metal: feet, clamp seats, the axle's ends
+    # v8: was "bare" (paint rubbed through, no longer drawn on): now the bolts' zinc, shaded by v from the washer's
+    # foot (0, in the recess) to the head's top (1); build_wheeled_carrier.bolt maps each profile point to its v
+    "zinc": (1024, 1536, 2048, 2048),
 }
 TREAD_REPEAT = 8
 
-OLIVE = np.array((0.375, 0.430, 0.255))
+# v6 (2026-12-06, mavis: the Talon's olive back to the lighter shade it had before, "make sure that if you change
+# the color of this, you also change the color of the wheeled litter carrier as well"): the powder coat's mean comes
+# out at RGB 42/53/34 in wlc_co, the same as the Talon's poles and knuckles (talon_hw_co). It was 0.375/0.430/0.255.
+OLIVE = np.array((0.3326, 0.4170, 0.2673))
 OLIVE_DARK = np.array((0.205, 0.240, 0.150))
 PRIMER = np.array((0.50, 0.50, 0.46))
 METAL = np.array((0.62, 0.62, 0.60))
@@ -56,145 +61,159 @@ def region(name):
     return slice(y0, y1), slice(x0, x1), (y1 - y0, x1 - x0)
 
 
+# v7 (2026-12-08, mavis: "they are still very splotchy and look very offputting. i want the texture to look like these
+# reference photos. it seems to have a semi gloss look"; four product photographs). What made it splotchy: the powder
+# coat was painted with slow shade changes, dust patches, chips to primer and scratches, and its normal map carried an
+# orange peel and the chips; the frame's tubes take the paint region's whole width round a 3 cm tube but only 0.6 m of
+# it along, so all of that came out stretched six to ten times along every tube as long blotches and specular smears.
+# The gloss map was low (dull) under a metal-like fresnel. Now, as the photographs: one even olive powder coat with
+# nothing painted into it, flat normals, a semi-gloss sheen from the gloss map; matte black knobbed rubber; satin black
+# moulded plastic; bright zinc; olive nylon webbing with its weave. Colours are written as seen (no HALF), and the
+# flat ones sit exactly on a step of the game's 5:6:5 picture format so they come out without blotches.
+# v8 (2026-12-08, mavis: "color match it then", the same photographs and the NAR booklet's): the paint sampled off
+# eleven product photographs is hue 77 deg, saturation 0.19-0.24 (mid 80/88/60, shade 59/66/41); 41/52/33 came out
+# in game at hue 95, saturation 0.12 (80/91/72 mid, 70/82/61 shade): pale sage, too green and too blue. The game
+# lifts blue more than red (in game / albedo about 1.95, 1.75, 2.2), so the new albedo keeps red, takes green one
+# step down and blue one step down: 41/48/24, hue 77.5 deg, on 5:6:5 steps (5/31, 12/63, 3/31) so DXT holds it.
+# The Talon's olive (talon_hw_co) is moved with it (tools/retint_talon_olive.py).
+# v9 (2026-12-08, mavis on the v8 stills: "keep fixing it, the zinc is way too bright"; the coordinator: the olive came
+# out bright yellow-green in the sun, the photographs are a darker, duller OD): in the v8 sun close-ups the lit paint
+# read 117/128/89 (sat 0.31-0.37) where the photographs' lit tube reads 83/90/71 .. 84/94/61 (sat 0.22-0.29), so the
+# game lifts this paint about 2.7 times on sRGB values in that light. The coat is now a pixel checker of two 5:6:5
+# colours, 25/28/16 (3/31, 7/63, 2/31) and 33/36/25 (4/31, 9/63, 3/31), which DXT1 keeps exactly (they are a block's
+# two end colours); it averages 29/32/20.5, a quarter darker and bluer than v8, hue 76 deg.
+# v9b (same day, after the first v9 stills): the checker's lit paint read 99-117 / 104-125 / 86-96 (sat 0.18-0.24) in
+# the sun, still about 15 % over the photographs: the coat is now the checker's darker colour alone, 25/28/16.
+PAINT_A = PAINT_B = (25, 28, 16)    # 3/31, 7/63, 2/31
+PAINT = (25, 28, 16)            # (what the Talon's olive is moved to)
+PAINT_V9A = (29, 32, 20.5)      # (the first v9 checker's mean; retint_talon_olive.py maps it to PAINT)
+PAINT_V8 = (41, 48, 24)         # (the olive of v8)
+PAINT_V7 = (41, 52, 33)         # (the olive until v8)
+RUBBER_C = (24, 24, 24)         # 3/31, 6/63, 3/31
+RUBBER_DEEP = (12, 12, 12)      # in the tread's grooves
+# v13 (2026-12-08, brake round 5; the coordinator: "black parts must render black (satin), not gray"): with the
+# game's ~2.7x lift 16 came out a charcoal grey in the sun (the brake read 60-90 in the round 4 stills) where the
+# photographs' black parts read 15-35 off their highlights. One 5:6:5 step darker and a little less sheen.
+PLASTIC_C = (8, 8, 8)           # 1/31, 2/63, 1/31 (was 16/16/16)
+# v8 ("make the bolts look more like the pictures"; the coordinator: "zinc-plated hex heads with washers, gray
+# metallic, not white dots"): zinc plate reads mid grey in the photographs, a touch blue; with 142 and sheen 0.72
+# the heads came out as white dots in the sun. Mid grey, moderate sheen; the bolts' own region darkens the washer's
+# foot and the head's base (where light does not reach) and is lightest on the head's top.
+# v9: still white in the sun at 118/120/124 (the lit heads read 220-247 in game, the photographs' heads 140-170 with
+# small white glints): the same game lift as the paint's takes them over the top. Darker zinc in the picture and much
+# less specular; the springs, axles and plunger (region "steel") share it.
+ZINC_C = (62, 64, 68)
+BOLT_SHADE = ((0.00, 0.42), (0.12, 0.55), (0.30, 0.86), (0.55, 0.95), (1.00, 1.05))   # (v, x ZINC_C)
+WEB_C = (40, 44, 30)            # v9: darker with the paint (was 50/56/37)
+FOAM_C = (96, 93, 90)
+# smdi (green: how much specular, blue: how tight), against wlc.rvmat's specular 0.50, power 90
+SHEEN = {"paint": (0.30, 0.62), "zinc": (0.24, 0.50), "tread": (0.05, 0.12), "wall": (0.07, 0.18), "black": (0.22, 0.55),
+         "steel": (0.16, 0.42), "web": (0.04, 0.10), "foam": (0.02, 0.06), "grip": (0.06, 0.15), "label": (0.26, 0.50)}
+
+
 def carrier_maps(seed=4170):
     rng = np.random.default_rng(seed)
     co = np.zeros((ATLAS, ATLAS, 3), np.float32)
     hgt = np.zeros((ATLAS, ATLAS), np.float32)
-    spec = np.full((ATLAS, ATLAS), 0.2, np.float32)
-    gloss = np.full((ATLAS, ATLAS), 0.3, np.float32)
+    spec = np.zeros((ATLAS, ATLAS), np.float32)
+    gloss = np.zeros((ATLAS, ATLAS), np.float32)
 
-    def put(name, colour, height=None, sp=0.2, gl=0.3):
+    def put(name, colour, height=None, sp=None, gl=None):
         ys, xs, _ = region(name)
         co[ys, xs] = colour
         if height is not None:
             hgt[ys, xs] = height
-        spec[ys, xs] = sp
-        gloss[ys, xs] = gl
+        s0, g0 = SHEEN[name]
+        spec[ys, xs] = s0 if sp is None else sp
+        gloss[ys, xs] = g0 if gl is None else gl
 
-    # ---- olive powder coat: a fine orange peel, slow changes of shade, dust in the low places, small chips to the
-    # primer and the metal, a few long scratches, and rub marks where straps and hands go
-    ys, xs, shp = region("paint")
-    peel = band(rng, shp, 2.0, 9)
-    slow = band(rng, shp, 60, 500)
-    dust = np.clip(band(rng, shp, 14, 120) - 0.5, 0, 2) / 2
-    shade = 1 + 0.035 * peel + 0.06 * slow
-    c = OLIVE[None, None, :] * shade[..., None]
-    c = c * (1 - 0.30 * dust[..., None]) + np.array((0.36, 0.33, 0.26)) * 0.30 * dust[..., None]
-    chips = (band(rng, shp, 3.5, 16) > 2.40).astype(np.float32)
-    chips = np.clip(blur(chips, 0.9) * 1.8, 0, 1)
-    core = np.clip(blur((band(rng, shp, 3.5, 16) > 2.6).astype(np.float32), 0.7) * 2, 0, 1) * chips
-    c = c * (1 - chips[..., None]) + PRIMER * chips[..., None]
-    c = c * (1 - core[..., None]) + METAL * core[..., None]
-    scratch = np.clip(lines_mask(rng, shp, 70, (60, 0.7), lambda g: g.uniform(0, math.pi)), 0, 1)
-    scratch = blur(scratch, 0.6)
-    c = c * (1 - 0.55 * scratch[..., None]) + PRIMER * 0.55 * scratch[..., None]
-    rub = np.clip(streaks(rng, shp, 3, 160, vertical=False) - 1.2, 0, 2) / 2
-    c = c * (1 + 0.10 * rub[..., None])
-    put("paint", c, 0.10 * peel - 0.5 * chips - 0.25 * scratch, 0.10 + 0.30 * core + 0.04 * rub, 0.30 - 0.14 * dust + 0.08 * rub)
+    def dither(shp):                                   # one step either way, so soft borders in dark colours mix
+        return rng.uniform(-0.9, 0.9, shp)[..., None]
 
-    # ---- paint worn through: more primer and bright metal, the olive left in patches
-    ys, xs, shp = region("bare")
-    worn = np.clip(band(rng, shp, 10, 70) * 0.9 + 0.35 + 0.5 * band(rng, shp, 2.5, 10), 0, 1)
-    worn = np.clip((worn - 0.35) * 2.2, 0, 1)
-    bright = np.clip((worn - 0.6) * 2.5, 0, 1)
-    brushed = 1 + 0.06 * streaks(rng, shp, 1.2, 200, vertical=False)
-    c = OLIVE[None, None, :] * (1 + 0.04 * band(rng, shp, 2, 9))[..., None]
-    c = c * (1 - worn[..., None]) + PRIMER * worn[..., None]
-    c = c * (1 - bright[..., None]) + (METAL * 1.0)[None, None, :] * brushed[..., None] * bright[..., None]
-    put("bare", c, -0.4 * worn, 0.22 + 0.3 * bright, 0.36 + 0.2 * bright)
+    # ---- olive powder coat: one colour, nothing in it (the photographs show none), sheen from the gloss map
+    ys, xs, (h, w) = region("paint")
+    chk = ((np.add.outer(np.arange(h), np.arange(w)) % 2) == 0)[..., None]
+    put("paint", np.where(chk, np.array(PAINT_A, np.float32), np.array(PAINT_B, np.float32)))
 
-    # ---- the tyre's tread: three rows of blocks, staggered, the middle row square, the shoulder rows longer across;
-    # dust in the grooves
+    # ---- the bolts' zinc: shaded along v (BOLT_SHADE), the specular falling off with it in the recess
+    ys, xs, (h, w) = region("zinc")
+    fv = np.mgrid[0:h, 0:w][0].astype(np.float32) / (h - 1)
+    vs, ks = zip(*BOLT_SHADE)
+    k = np.interp(fv, vs, ks).astype(np.float32)
+    s0, g0 = SHEEN["zinc"]
+    put("zinc", np.array(ZINC_C, np.float32) * k[..., None] + dither((h, w)), None, s0 * np.clip(k, 0.4, 1.0), g0)
+
+    # ---- the tyre's tread: three rows of knobs (where the model's own knobs take their faces), deep matte grooves
     ys, xs, (h, w) = region("tread")
     yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
     fu, fv = xx / w, yy / h
     blocks = np.zeros((h, w), np.float32)
-    n = 6                                            # blocks along the tile in each row
-    for row, (v0, v1, shift, fill) in enumerate(((0.05, 0.30, 0.0, 0.62), (0.37, 0.63, 0.5, 0.56), (0.70, 0.95, 0.0, 0.62))):
+    n = 6
+    for v0, v1, shift, fill in ((0.05, 0.30, 0.0, 0.62), (0.37, 0.63, 0.5, 0.56), (0.70, 0.95, 0.0, 0.62)):
         cell = (fu * n + shift) % 1.0
         along = np.clip((fill / 2 - np.abs(cell - 0.5)) * w / n / 5.0, 0, 1)
         across = np.clip(np.minimum(fv - v0, v1 - fv) * h / 5.0, 0, 1)
         blocks = np.maximum(blocks, np.minimum(along, across))
-    grime = np.clip(band(rng, (h, w), 5, 60) * 0.5 + 0.5, 0, 1) * (1 - blocks)
-    c = RUBBER[None, None, :] * (1 + 0.10 * band(rng, (h, w), 1.5, 6))[..., None] * (0.72 + 0.28 * blocks[..., None])
-    c = c * (1 - 0.5 * grime[..., None]) + np.array((0.30, 0.27, 0.21)) * 0.5 * grime[..., None]
-    wearface = blocks * np.clip(band(rng, (h, w), 8, 60) * 0.5 + 0.6, 0, 1)
-    c = c * (1 + 0.25 * wearface[..., None])
-    put("tread", c, 2.2 * blocks, 0.10 + 0.06 * blocks, 0.22)
+    groove = blur(1 - blocks, 3.0)
+    c = np.array(RUBBER_C, np.float32) * blocks[..., None] + np.array(RUBBER_DEEP, np.float32) * (1 - blocks[..., None])
+    c = c * (1 - 0.12 * np.clip(groove - (1 - blocks), 0, 1)[..., None]) + dither((h, w))
+    put("tread", c, 2.4 * blocks)
 
-    # ---- the sidewall: fine ribs round it, a raised line of size lettering, scuffed grey near the tread
+    # ---- the sidewall: plain moulded rubber, fine ribs towards the tread
     ys, xs, (h, w) = region("wall")
-    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
-    fv = yy / h
+    fv = np.mgrid[0:h, 0:w][0].astype(np.float32) / h
     ribs = 0.5 + 0.5 * np.cos(fv * 2 * math.pi * 16)
-    im = Image.new("F", (w, h), 0.0)
-    d = ImageDraw.Draw(im)
-    f = font(int(h * 0.20))
-    for k, word in enumerate(()):                  # (no lettering: it reads mirrored on one of the two walls)
-        text_c(d, (w * (0.17 + 0.33 * k), h * 0.40), word, f, 1.0)
-    letters = blur(np.array(im, np.float32), 0.8)
-    scuff = np.clip((fv - 0.62) * 3, 0, 1) * np.clip(band(rng, (h, w), 6, 80) * 0.5 + 0.4, 0, 1)
-    c = RUBBER[None, None, :] * (1 + 0.07 * band(rng, (h, w), 1.5, 6) + 0.10 * letters)[..., None]
-    c = c * (1 - 0.45 * scuff[..., None]) + np.array((0.30, 0.28, 0.24)) * 0.45 * scuff[..., None]
-    put("wall", c, 0.35 * ribs * (fv > 0.55) + 1.2 * letters, 0.12, 0.26)
+    put("wall", np.array(RUBBER_C, np.float32) * (0.94 + 0.06 * ribs * (fv > 0.55))[..., None] + dither((h, w)),
+        0.30 * ribs * (fv > 0.55))
 
-    # ---- black moulded plastic: a fine grain, soft sheen, pale rub marks
-    ys, xs, shp = region("black")
-    grain = band(rng, shp, 1.2, 4)
-    rubm = np.clip(band(rng, shp, 10, 90) - 1.1, 0, 2) / 2
-    c = PLASTIC[None, None, :] * (1 + 0.10 * grain + 0.05 * band(rng, shp, 40, 300))[..., None]
-    c = c * (1 - 0.5 * rubm[..., None]) + np.array((0.30, 0.30, 0.29)) * 0.5 * rubm[..., None]
-    put("black", c, 0.12 * grain, 0.13, 0.30)
+    # ---- black moulded plastic (the wheels, clamp blocks, brake): satin, smooth
+    put("black", np.array(PLASTIC_C, np.float32))
 
-    # ---- zinc plated steel: bright, a little yellowed, fine turning marks, spots of white corrosion
+    # ---- zinc plated steel: bright, fine turning marks
     ys, xs, shp = region("steel")
     turn = streaks(rng, shp, 1.1, 300, vertical=False)
-    tint = np.clip(band(rng, shp, 30, 250) * 0.5 + 0.5, 0, 1)
-    spots = np.clip(blur((band(rng, shp, 2.5, 10) > 2.2).astype(np.float32), 1.0) * 2, 0, 1)
-    c = ZINC[None, None, :] * (1 + 0.05 * turn)[..., None] * (1 - 0.10 * tint[..., None] * np.array((0.0, 0.25, 1.0)))
-    c = c * (1 - 0.5 * spots[..., None]) + np.array((0.80, 0.80, 0.78)) * 0.5 * spots[..., None]
-    put("steel", c, 0.06 * turn, 0.55 - 0.3 * spots, 0.62 - 0.3 * spots)
+    # (v9b: the springs' coils face the sun all round and read paler than the bolts' heads: 0.82 of the zinc, no blue)
+    put("steel", np.array((51, 52, 53), np.float32) * (1 + 0.025 * turn)[..., None], 0.04 * turn)
 
-    # ---- olive webbing: a plain weave with a ribbed edge, frayed lighter along the middle where it runs in its buckle
+    # ---- olive nylon webbing. The strap takes u 0..0.25 of the region (25 mm) and 0.1 m of v: 5 pixels a millimetre
+    # both ways. Lengthwise warp yarns 0.8 mm apart, crossed by the weft every millimetre, a 2/2 twill's diagonal, and
+    # a firmer selvedge at both edges of the strap.
     ys, xs, (h, w) = region("web")
     yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
-    weave = 0.5 + 0.25 * np.sin(xx * 2 * math.pi / 6.0) * np.sin(yy * 2 * math.pi / 6.0) + 0.25 * np.sin((xx + yy) * 2 * math.pi / 12.0)
-    edge = np.clip(1 - np.minimum(yy % (h / 4), (h / 4) - yy % (h / 4)) / 7.0, 0, 1)
-    c = WEB[None, None, :] * (0.78 + 0.34 * weave + 0.05 * band(rng, (h, w), 20, 150))[..., None] * (1 - 0.22 * edge[..., None])
-    put("web", c, 0.5 * weave + 0.6 * edge, 0.06, 0.12)
+    span = (w - 12) / 4.0
+    xin = (xx - 6) % span
+    warp = 0.5 + 0.5 * np.cos(2 * math.pi * xin / 4.0)
+    weft = 0.5 + 0.5 * np.cos(2 * math.pi * yy / 5.0)
+    over = (np.floor(xin / 4.0) + np.floor(yy / 5.0)) % 4 < 2
+    weave = np.where(over, warp * (0.75 + 0.25 * weft), weft * (0.75 + 0.25 * warp))
+    weave = blur(weave, 0.5)
+    edge = np.clip(1 - np.minimum(xin, span - xin) / 6.0, 0, 1)
+    c = np.array(WEB_C, np.float32) * (0.86 + 0.22 * weave - 0.10 * edge)[..., None] + dither((h, w))
+    put("web", c, 0.9 * weave + 0.8 * edge)
 
-    # ---- grey foam: open pores, compressed darker where the carrier lay in it
+    # ---- grey closed-cell foam (the case's bed): fine pores, even
     ys, xs, shp = region("foam")
     pores = band(rng, shp, 1.3, 5)
-    lay = np.clip(band(rng, shp, 40, 350) - 0.3, 0, 2) / 2
-    c = FOAM[None, None, :] * (1 + 0.10 * pores)[..., None] * (1 - 0.16 * lay[..., None])
-    put("foam", c, 0.30 * pores, 0.03, 0.08)
+    put("foam", np.array(FOAM_C, np.float32) * (1 + 0.05 * pores)[..., None], 0.20 * pores)
 
-    # ---- ribbed rubber grip: rings round the handle (v along it)
+    # ---- ribbed black rubber: the feet and the brake pedal's pad
     ys, xs, (h, w) = region("grip")
-    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
-    rings = 0.5 + 0.5 * np.cos(yy * 2 * math.pi / 32.0)
-    dustg = np.clip(band(rng, (h, w), 8, 80) * 0.5 + 0.3, 0, 1) * (1 - rings)
-    c = RUBBER[None, None, :] * (0.85 + 0.25 * rings + 0.08 * band(rng, (h, w), 1.5, 6))[..., None]
-    c = c * (1 - 0.35 * dustg[..., None]) + np.array((0.30, 0.28, 0.23)) * 0.35 * dustg[..., None]
-    put("grip", c, 1.0 * rings, 0.10, 0.20)
+    rings = 0.5 + 0.5 * np.cos(np.mgrid[0:h, 0:w][0].astype(np.float32) * 2 * math.pi / 32.0)
+    put("grip", np.array(RUBBER_C, np.float32) * (0.88 + 0.14 * rings)[..., None] + dither((h, w)), 1.0 * rings)
 
     # ---- the data plate and labels (drawn at the region's own size; placed by the model, each from its own part)
     ys, xs, (h, w) = region("label")
     im = Image.new("RGB", (w, h), (36, 40, 26))
     d = ImageDraw.Draw(im)
-    # data plate: the left half, black on brushed aluminium
     d.rounded_rectangle((16, 16, w // 2 - 16, h // 2 - 16), 14, fill=(196, 198, 196), outline=(40, 40, 40), width=4)
     f1, f2, f3 = font(34), font(22, bold=False), font(26, mono=True)
     text_c(d, (w // 4, 62), "WHEELED LITTER CARRIER", f1, (20, 20, 22))
     for k, line in enumerate(("NSN 6530-01-663-2308", "ITEM 60-0041", "WT 42 LB / 19 KG", "MAX LOAD 550 LB / 250 KG", "LOT 0423   SER 001187")):
         text_c(d, (w // 4, 112 + 26 * k), line, f3 if k in (0, 4) else f2, (20, 20, 22))
-    # warning label: the right half, black on yellow
     d.rounded_rectangle((w // 2 + 16, 16, w - 16, h // 2 - 16), 10, fill=(232, 198, 30), outline=(20, 20, 20), width=5)
     text_c(d, (w * 3 // 4, 58), "WARNING", font(44), (20, 20, 20))
     for k, line in enumerate(("LOCK ALL FOUR CLAMPS BEFORE MOVING", "SET BOTH BRAKES BEFORE LOADING", "KEEP HANDS CLEAR OF FOLDING JOINTS", "DO NOT EXCEED 550 LB / 250 KG")):
         text_c(d, (w * 3 // 4, 106 + 30 * k), line, font(21), (20, 20, 20))
-    # brake label and clamp arrows: the lower half
     d.rounded_rectangle((16, h // 2 + 16, w // 2 - 16, h * 3 // 4 - 8), 8, fill=(220, 220, 214), outline=(20, 20, 20), width=4)
     text_c(d, (w // 4, h // 2 + 48), "BRAKE", font(36), (190, 30, 26))
     text_c(d, (w // 4, h // 2 + 90), "PUSH DOWN: LOCK    LIFT: RELEASE", font(20), (20, 20, 20))
@@ -204,15 +223,10 @@ def carrier_maps(seed=4170):
     d.rounded_rectangle((16, h * 3 // 4 + 8, w - 16, h - 16), 8, fill=(30, 30, 30), outline=(190, 190, 190), width=3)
     text_c(d, (w // 2, h * 7 // 8 - 22), "WHEELED LITTER CARRIER  -  TRANSPORT CASE", font(34), (214, 214, 206))
     text_c(d, (w // 2, h * 7 // 8 + 22), "NSN 6530-01-681-0719    GROSS WT 98 LB / 44 KG    TWO PERSON LIFT", font(22, bold=False), (214, 214, 206))
-    art = np.array(im, np.float32) / 255.0
-    art *= (1 + 0.05 * band(rng, (h, w), 2, 20))[..., None]
-    nick = np.clip(blur((band(rng, (h, w), 3, 14) > 2.2).astype(np.float32), 0.8) * 2, 0, 1)
-    art = art * (1 - 0.6 * nick[..., None]) + 0.45 * 0.6 * nick[..., None]
-    put("label", art, -0.3 * nick, 0.16, 0.34)
+    put("label", np.array(im, np.float32) * HALF)
 
-    out = np.clip(co * HALF, 0, 1) * 255
     smdi = np.stack([np.ones_like(spec), np.clip(spec, 0, 1), np.clip(gloss, 0, 1)], -1) * 255
-    return {"co": out, "nohq": normal_map(hgt * 1.4), "smdi": smdi}
+    return {"co": np.clip(np.round(co), 0, 255), "nohq": normal_map(hgt), "smdi": smdi}
 
 
 INCH = 0.0254
@@ -320,19 +334,22 @@ def case_maps(seed=6063):
 
 
 LOOKS = {
-    "wlc": dict(spec="0.18", power="36", fresnel="1.4,6.0"),
+    "wlc": dict(spec="0.50", power="90", fresnel="1.45,0.9"),      # v7: semi-gloss powder coat
     "wlc_case": dict(spec="0.28", power="34", fresnel="1.38,0.4"),     # the chests' case.rvmat
 }
 SIZES = {"co": 1.0, "nohq": 1.0, "smdi": 0.5}
 
 
-def build(data, prefix, png_dir=None, png_only=False):
+def build(data, prefix, png_dir=None, png_only=False, only=None):
     data = Path(data)
     data.mkdir(parents=True, exist_ok=True)
     png_dir = Path(png_dir) if png_dir else data / "_png"
     png_dir.mkdir(parents=True, exist_ok=True)
     hemtt = shutil.which("hemtt")
-    for name, maps in (("wlc", carrier_maps()), ("wlc_case", case_maps())):
+    for name, make in (("wlc", carrier_maps), ("wlc_case", case_maps)):
+        if only and name not in only:
+            continue
+        maps = make()
         for kind, arr in maps.items():
             im = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8))
             if SIZES[kind] != 1.0:
