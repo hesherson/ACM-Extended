@@ -222,7 +222,8 @@ def test_unproved_ack_keeps_physical_escrow_reserved_until_owner_certificate_arr
     ''')
 
 
-@pytest.mark.parametrize("warm,physical,want_per_second", [(False, 10, 200 / 60), (True, 10, 200 / 60), (True, 1, 1), (True, 0, 0)])
+# A Y set by itself supplies no warmer (B418): without a fitted warmer the prime runs at its own 5 mL/s.
+@pytest.mark.parametrize("warm,physical,want_per_second", [(False, 10, 5), (True, 10, 200 / 60), (True, 1, 1), (True, 0, 0)])
 def test_priming_opens_exact_line_but_finishes_only_after_actual_capped_saline_delivery(warm, physical, want_per_second):
     execute(service_setup() + f'''
         [100,false,false,500] call _init;
@@ -264,7 +265,8 @@ def native_bag_worker():
         source = source.replace(macro, boundary)
     # SQF-VM only implements select [start,length]; supply native tail length.
     source = source.replace('_x select [9]', '_x select [9,count _x]')
-    source = source.replace('private _acmeBagIndex = _forEachIndex;', '_fixtureBagIndex=_fixtureBagIndex+1;private _acmeBagIndex=_fixtureBagIndex;')
+    # Production counts the bags on a part itself; the counter is declared just above the extracted loop.
+    assert source.count('private _acmeBagIndex = _acmeBagCounter;') == 1
     source = primitives(adapt(iteration_scopes(source), "circulation"))
     return r'''
         private _integrate={
@@ -280,7 +282,7 @@ def native_bag_worker():
             private _salineVolumeChange=0;private _plateletCountChange=0;
             private _transfusedBloodVolumeChange=0;private _reactionBloodVolumeChange=0;
             private _freshBloodEffectiveness=0;private _transfusionPain=0;
-            private _updateCountBodyPartArray=[];private _fixtureBagIndex=-1;
+            private _updateCountBodyPartArray=[];private _acmeBagCounter=-1;
     ''' + source + r'''
             private _map=_patient getVariable "ACM_circulation_IV_Bags";
             _map set ["leftarm",_fluidBagsBodyPart];
