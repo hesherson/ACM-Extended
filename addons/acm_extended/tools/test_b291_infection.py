@@ -43,6 +43,9 @@ def code(source):
                         lambda m: f'({m[1]} getVariable ["{field}",createHashMap])', source)
     source = re.sub(r'GET_PAIN\((\w+)\)',
                     lambda m: f'({m[1]} getVariable ["ace_medical_pain",0])', source)
+    # The VM has no weighted pick; the fixture takes the heaviest site, which is also the likeliest.
+    source = source.replace("ALL_BODY_PARTS selectRandomWeighted _weights",
+                            "(ALL_BODY_PARTS select (_weights find (selectMax _weights)))")
     source = source.replace("ALL_BODY_PARTS", PARTS)
     # Namespace stand-ins accept no dynamic public flag; reset's value is retained exactly.
     source = source.replace(",_public]", "]")
@@ -50,6 +53,15 @@ def code(source):
     source = source.replace('allUnits', '_units').replace('_patient isKindOf "CAManBase"', 'true')
     source = re.sub(r'LINKFUNC\((\w+)\)', r'ACM_infection_fnc_\1', source)
     return map_defaults(cardiac_code(source, "infection"))
+
+
+def tick_chance(clotted=0, bandaged=0, wrapped=0, mult=1.0, coverage=0.0):
+    """getInfectionRisk since 1.4.0: each treated wound has its own hourly chance, rolled every 30 s."""
+    clean = 1.0
+    for count, hourly in ((clotted, 0.10), (bandaged, 0.08), (wrapped, 0.05)):
+        if count > 0 and hourly * mult > 0:
+            clean *= (1 - min(hourly * mult, 0.95)) ** (30 / 3600 * count)
+    return (1 - clean) * max(0.0, min(1.0, 1 - coverage))
 
 
 def function(name):
@@ -98,13 +110,30 @@ def setup():
 @pytest.mark.parametrize("medication", ["Ertapenem_IV", "Ertapenem", "Ceftriaxone_IV", "Ceftriaxone", "Moxifloxacin"])
 @pytest.mark.parametrize("pair", [False, True])
 def test_each_current_antibiotic_identity_uses_effectiveness_for_scalar_and_pair(medication, pair):
-    execute(setup() + f'_pair={str(pair).lower()};_medCoverage set ["{medication}",0.8];' + '''
+    # 0.4 is below the level that starts a course (0.5), so the reader returns the dose's own effectiveness.
+    execute(setup() + f'_pair={str(pair).lower()};_medCoverage set ["{medication}",0.4];' + '''
         private _level=[_patient] call ACM_infection_fnc_getAntibioticLevel;
-        [abs (_level-.8)<.000001,"antibiotic reader ignored current identity or consumed dose slot"] call _check;
+        [abs (_level-.4)<.000001,"antibiotic reader ignored current identity or consumed dose slot"] call _check;
         [_medCalls findIf {_x select 2}<0,"antibiotic reader discarded onset"] call _check;
         _patient setVariable ["ACM_infection_Infection_EligibleTime",1];
         private _risk=[_patient] call ACM_infection_fnc_getInfectionRisk;
-        [abs (_risk-.024)<.000001,"risk did not use compatible antibiotic coverage"] call _check;
+    ''' + f'[abs (_risk-{tick_chance(bandaged=1, coverage=0.4)})<.000001,"risk did not use compatible antibiotic coverage"] call _check;')
+
+
+@pytest.mark.parametrize("pair", [False, True])
+def test_working_dose_starts_a_course_of_full_coverage_that_outlasts_the_drug(pair):
+    # 1.4.0: a dose that reaches working levels covers for antibioticCourseMinutes (60) after it was first seen.
+    execute(setup() + f'_pair={str(pair).lower()};_medCoverage set ["Ceftriaxone_IV",0.8];' + '''
+        private _level=[_patient] call ACM_infection_fnc_getAntibioticLevel;
+        [_level==1,"working dose did not start a course or the dose slot was read"] call _check;
+        [(_patient getVariable ["ACM_infection_Antibiotic_CourseUntil",-1])==CBA_missionTime+3600,"course length changed"] call _check;
+        _medCoverage set ["Ceftriaxone_IV",0];
+        CBA_missionTime=CBA_missionTime+3599;
+        [([_patient] call ACM_infection_fnc_getAntibioticLevel)==1,"course ended with the drug level"] call _check;
+        _patient setVariable ["ACM_infection_Infection_EligibleTime",1];
+        [([_patient] call ACM_infection_fnc_getInfectionRisk)==0,"covered casualty kept an infection chance"] call _check;
+        CBA_missionTime=CBA_missionTime+2;
+        [([_patient] call ACM_infection_fnc_getAntibioticLevel)==0,"course never ended"] call _check;
     ''')
 
 
@@ -127,7 +156,9 @@ def test_risk_eligibility_burn_drive_and_treatment_states_are_composed_once():
         _patient setVariable ["ace_medical_stitchedWounds",createHashMapFromArray [["body",[[0,4]]]]];
         _patient setVariable ["ACM_burns_InfectionRiskMult",1.5];
         [([_patient] call ACM_infection_fnc_getWoundCount) isEqualTo [2,1,3,4],"wound-state totals changed"] call _check;
-        [abs (([_patient] call ACM_infection_fnc_getInfectionRisk)-.282)<.000001,
+    ''' + f'''
+        // Stitched wounds are closed and no longer count (1.4.0); the burn multiplier applies once.
+        [abs (([_patient] call ACM_infection_fnc_getInfectionRisk)-{tick_chance(2, 1, 3, mult=1.5)})<.000001,
             "regional wounds and burn infection drive were not composed once"] call _check;
     ''')
 
@@ -268,8 +299,11 @@ def test_replayed_runtime_registration_has_one_global_worker_and_full_heal_retir
 @pytest.mark.parametrize("eligible", [-900, -2, 0])
 def test_rebased_past_eligibility_is_due_rather_than_unset(eligible):
     execute(setup() + f'CBA_missionTime=12;_patient setVariable ["ACM_infection_Infection_EligibleTime",{eligible}];' + '''
-        [abs (([_patient] call ACM_infection_fnc_getInfectionRisk)-.03)<.000001,
+    ''' + f'''
+        [abs (([_patient] call ACM_infection_fnc_getInfectionRisk)-{tick_chance(bandaged=1)})<.000001
+            && {{([_patient] call ACM_infection_fnc_getInfectionRisk)>0}},
             "restored past eligibility was discarded"] call _check;
+    ''' + '''
         [_patient] call ACM_infection_fnc_handleInfectionPFH;
     ''' + f'''
         [(_patient getVariable "ACM_infection_Infection_EligibleTime")=={eligible},
