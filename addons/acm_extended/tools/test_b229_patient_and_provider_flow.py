@@ -234,15 +234,18 @@ def mask_apply_setup():
     '''
 
 
-def test_attached_mask_acks_one_reach_and_does_not_start_power_or_buy_device():
+# B411 retired the patient mask action (ACME_VentMaskCPAP has condition "false"); a stale request is refused
+# by the owner without changing the circuit or playing the reach.
+def test_retired_mask_request_is_refused_without_reach_or_circuit_change():
+    config=(ROOT/'addons/acm_extended/config.cpp').read_text()
+    assert re.search(r'class ACME_VentMaskCPAP: ACME_ConnectETVent \{\s*condition = "false";', config)
     execute(mask_apply_setup()+'''
-      [[_medic,_patient] call ACME_fnc_ventMaskApplyStart,"mask request refused"] call _check;
-      [count _replies==1 && {count _reaches==0},"reach not gated by owner ACK"] call _check;
-      [!([_medic,_patient] call ACME_fnc_ventMaskApplyStart),"pending request spammable"] call _check;
+      [_medic,_patient] call ACME_fnc_ventMaskApplyStart;
+      [count _replies==1 && {!((_replies select 0) select 2)},"owner accepted the retired mask action"] call _check;
       (_replies select 0) call ACME_fnc_ventMaskApplyReply;(_replies select 0) call ACME_fnc_ventMaskApplyReply;
-      [count _reaches==1 && {(_reaches select 0 select 1)=="mask"},"ACK replayed/did not play mask reach"] call _check;
-      [_patient getVariable ["ACME_vent_nivMask",false],"accepted selection did not fit mask"] call _check;
-      [!(_patient getVariable ["ACME_vent_powerOn",false]),"mask selection switched on power"] call _check;
+      [count _reaches==0,"refused mask request played the reach"] call _check;
+      [!(_patient getVariable ["ACME_vent_nivMask",false]) && {!(_patient getVariable ["ACME_vent_powerOn",false])},"refused mask request changed the circuit"] call _check;
+      [count _messages==1,"refusal was not shown once"] call _check;
     ''')
 
 
