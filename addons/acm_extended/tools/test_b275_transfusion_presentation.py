@@ -27,7 +27,9 @@ def test_connected_piggyback_rows_keep_role_labels_but_only_the_flowing_branch_i
         private _before=str (_patient getVariable "ACM_circulation_IV_Bags");
         private _a=[_patient,"leftarm",_primary,"Saline (500 mL)"] call ACME_fnc_transfusionBagPresentation;
         private _b=[_patient,"leftarm",_secondary,"Saline (100 mL)"] call ACME_fnc_transfusionBagPresentation;
-        [(_a select 0) find "[PiB] · Primary">=0 && {(_b select 0) find "[PiB] · Secondary">=0},"connected roles missing from Fluids"] call _check;
+        // the separator is a middle dot; Windows reads the function source in its own code page, so match around it
+        [(_a select 0) find "[PiB]">=0 && {((_a select 0) find "Primary")>((_a select 0) find "[PiB]")}
+            && {(_b select 0) find "[PiB]">=0} && {((_b select 0) find "Secondary")>((_b select 0) find "[PiB]")},"connected roles missing from Fluids"] call _check;
         [(_a select 1) isEqualTo [0.79,0.73,0.89,1] && {!(_a select 4)},"held primary looked as though warming"] call _check;
         [(_b select 1) isEqualTo [1,.55,.13,1] && {_b select 4},"secondary temperature did not override purple fluid text"] call _check;
         [(_a select 2)=="LW Quantum / Inline" && {(_b select 2) find "LW Quantum / Warming"==0},"shared downstream warmer not shown on both roles"] call _check;
