@@ -61,7 +61,9 @@ def begin(worn=True, animate=False):
         _patient setVariable ["ACME_headElevated",true];
         _patient setVariable ["ACME_headElev_Suspended",true];
         _patient setVariable ["ACME_headElev_suspendReadyAt",11];
-        [_patient,objNull,"first",true,"thoracostomy"] call ACME_fnc_chestAccessVestEvent;
+        // CPR still lays a propped casualty flat first. Thoracostomy and the chest checks leave him sitting
+        // up since B393 and so have nothing to wait for.
+        [_patient,objNull,"first",true,"cpr"] call ACME_fnc_chestAccessVestEvent;
         [count _waits==1,"fixture did not queue delayed ACCESS"] call _check;
         private _old=call _take;
     '''
@@ -69,7 +71,7 @@ def begin(worn=True, animate=False):
 
 def test_cancelled_delayed_removal_cannot_strip_or_ack():
     execute(setup() + begin() + r'''
-        [_patient,objNull,"first",false,"thoracostomy"] call ACME_fnc_chestAccessVestEvent;
+        [_patient,objNull,"first",false,"cpr"] call ACME_fnc_chestAccessVestEvent;
         _patient setVariable ["ACME_chestAccess_readyServer",333];
         [_old] call _deliver;
         [count _commits==0 && {_vest=="Vest_A"},"cancelled ACCESS removed the carrier"] call _check;
@@ -80,7 +82,7 @@ def test_cancelled_delayed_removal_cannot_strip_or_ack():
 @pytest.mark.parametrize('timeout', [False, True])
 def test_cancelled_bare_chest_success_and_timeout_cannot_ack(timeout):
     execute(setup() + begin(worn=False) + r'''
-        [_patient,objNull,"first",false,"thoracostomy"] call ACME_fnc_chestAccessVestEvent;
+        [_patient,objNull,"first",false,"cpr"] call ACME_fnc_chestAccessVestEvent;
         _patient setVariable ["ACME_chestAccess_readyServer",333];
         CBA_missionTime=12;
     ''' + f'[_old,{str(timeout).lower()}] call _deliver;' + r'''
@@ -90,8 +92,8 @@ def test_cancelled_bare_chest_success_and_timeout_cannot_ack(timeout):
 
 def test_cancel_reopen_same_kit_only_new_request_can_remove_and_ack():
     execute(setup() + begin() + r'''
-        [_patient,objNull,"first",false,"thoracostomy"] call ACME_fnc_chestAccessVestEvent;
-        [_patient,objNull,"second",true,"thoracostomy"] call ACME_fnc_chestAccessVestEvent;
+        [_patient,objNull,"first",false,"cpr"] call ACME_fnc_chestAccessVestEvent;
+        [_patient,objNull,"second",true,"cpr"] call ACME_fnc_chestAccessVestEvent;
         // Cancel also queues an independent Semi-Fowler resume. The new
         // carrier-removal continuation is the newly appended final job.
         private _new=_waits deleteAt ((count _waits)-1);
@@ -106,8 +108,8 @@ def test_cancel_reopen_same_kit_only_new_request_can_remove_and_ack():
 def test_first_provider_cancel_keeps_other_concurrent_lease_preparation():
     execute(setup() + begin() + r'''
         private _token=_patient getVariable ["ACME_chestAccess_requestToken",""];
-        [_patient,objNull,"second",true,"thoracostomy"] call ACME_fnc_chestAccessVestEvent;
-        [_patient,objNull,"first",false,"thoracostomy"] call ACME_fnc_chestAccessVestEvent;
+        [_patient,objNull,"second",true,"cpr"] call ACME_fnc_chestAccessVestEvent;
+        [_patient,objNull,"first",false,"cpr"] call ACME_fnc_chestAccessVestEvent;
         [(_patient getVariable ["ACME_chestAccess_requestToken",""])==_token,"joining/cancelling a member replaced shared preparation"] call _check;
         [_old] call _deliver;
         [count _commits==1 && {(_patient getVariable ["ACME_chestAccess_readyLease",""])=="second"},"remaining lease lost shared carrier preparation"] call _check;
@@ -222,7 +224,7 @@ def test_local_edges_retire_machine_markers_and_only_old_carrier_animation(sourc
     ''' + f'[count _releases=={0 if source_label == "other-procedure" else 1},"Local cleanup released a foreign animation or retained carrier animation"] call _check;' + r'''
         [_old] call _deliver;
         [count _commits==0,"retired Local callback still removed carrier"] call _check;
-        [_patient,objNull,"second",true,"thoracostomy"] call ACME_fnc_chestAccessVestEvent;
+        [_patient,objNull,"second",true,"cpr"] call ACME_fnc_chestAccessVestEvent;
         [(_patient getVariable ["ACME_chestAccess_requestToken",""])!="","incoming owner failed to accept a fresh preparation"] call _check;
         private _new=call _take; [_new] call _deliver;
         [count _commits==1,"incoming owner fresh preparation could not progress"] call _check;
