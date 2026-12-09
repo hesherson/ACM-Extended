@@ -34,6 +34,9 @@ def delayed_bag_setup():
         ACME_fnc_medicAnimationPrep={_preflights=_preflights+1;0.95};
         CBA_fnc_waitAndExecute={_waits pushBack [_this select 0,_this select 1,_this select 2];};
         _stance="STAND";_animation="holstering-sidearm";
+        // B395 holds the bag with an arm gesture by default (no crouch, weapons stay on); these checks cover
+        // the crouched hold that the setting still offers.
+        missionNamespace setVariable ["ACME_hang_useGesture",false];
         [_medic] call ACME_fnc_hangBagPrep;
         [count _held==0 && {count _stances==0} && {count _waits==1} && {(_waits select 0 select 2)==0.95},
             "bag preparation interrupted the outstanding holster"] call _check;
@@ -49,6 +52,14 @@ def test_hang_bag_waits_for_holster_before_one_stance_entry_and_work_handoff():
         _stance="CROUCH";[_waits select 1] call _deliver;
         [count _held==2 && {((_held select 1) select 1)=="ACM_GenericContinuous"}
             && {_preflights==1},"bag work repeated holstering or missed its handoff"] call _check;
+    ''')
+
+
+def test_default_gesture_hold_keeps_stance_and_weapons_after_the_holster():
+    execute(delayed_bag_setup().replace('missionNamespace setVariable ["ACME_hang_useGesture",false];', '') + '''
+        [_waits select 0] call _deliver;
+        [count _held==0 && {count _stances==0} && {count _waits==1},"gesture hold crouched, posed or scheduled more"] call _check;
+        [_medic getVariable ["ACME_hang_PrepComplete",false],"gesture hold never became ready"] call _check;
     ''')
 
 
@@ -86,6 +97,7 @@ def test_bag_weapon_custody_waits_for_same_valid_settle_handoff():
     execute(weapon_setup("hangBagPrep") + '''
         ACME_fnc_medicAnimationPrep={0.95};ACME_fnc_animBlocked={false};
         _loadout set [0,+_rifle];_loadout set [1,+_launcher];
+        missionNamespace setVariable ["ACME_hang_useGesture",false];  // the crouched hold removes the back weapons
         [_medic] call ACME_fnc_hangBagPrep;
         [_removedWeapons isEqualTo [] && {(_medic getVariable ["ACME_hang_savedWeaponSlots",[]]) isEqualTo []},
             "bag custody interrupted the weapon before holstering settled"] call _check;

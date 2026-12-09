@@ -28,6 +28,9 @@ def test_inventory_placement(item, expected, case):
         "_player removeItem _item": 'if (_case != "removeFailed") then {_inventory deleteAt 0}',
         "deleteVehicle _litter": "_deleted = true",
         "!isServer": "true",
+        # B427: a packed Talon can ride in the launcher slot in its carry bag; these cases carry it as an item.
+        "secondaryWeapon _player": '""',
+        "_player removeWeapon _bag": "nil",
     })
     execute('private _deploy = {' + source + '};' + f'private _testItem="{item}"; private _expected="{expected}"; private _case="{case}";' + '''
         private _inventory=[_testItem,_testItem]; private _spawn=[]; private _adopt=false; private _deleted=false;
