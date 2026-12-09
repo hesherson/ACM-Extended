@@ -2,7 +2,11 @@
    Times are configured in ACM_Medication; this is a simulation effect load, not clinical dosing. */
 params ["_patient"];
 if (isNull _patient || {!alive _patient} || {!(_patient isKindOf "CAManBase")}) exitWith {};
-if (isNil "ace_medical_status_fnc_getMedicationCount") exitWith {};
+if (isNil "ace_medical_status_fnc_getMedicationCount") exitWith {};
+// Idle: no medication records (raw dose 0, washed-out branch) and both washout values already published.
+if ((_patient getVariable ["ace_medical_medications", []]) isEqualTo []
+    && {(_patient getVariable ["ACME_midaz_onsetT0", 0]) isEqualTo -1}
+    && {(_patient getVariable ["ACME_midaz_sedEffective", -1]) isEqualTo 0}) exitWith {};
 
 // the raw midazolam dose on board, im plus iv, route-weighted like the ketamine model, where iv is the stronger
 // route.
@@ -28,5 +32,5 @@ if (_t0 == -1) then {
 
 // B13: native effective counts already include onset and washout.
 private _ramp = 1;
-[_patient, "ACME_midaz_sedRamp", _ramp] call ACME_fnc_setVarNet;
-[_patient, "ACME_midaz_sedEffective", (_raw * _ramp)] call ACME_fnc_setVarNet;
+[_patient, "ACME_midaz_sedRamp", _ramp, 0.01, 2] call ACME_fnc_setVarNetApprox;
+[_patient, "ACME_midaz_sedEffective", (_raw * _ramp), 0.01, 2] call ACME_fnc_setVarNetApprox;

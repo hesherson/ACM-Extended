@@ -22,7 +22,7 @@ private _open = (_patient getVariable [VAR_OPEN_WOUNDS, createHashMap]) getOrDef
 
 private _hasBurn1 = false;
 {
-    if ((_woundNames param [floor ((_x select 0) / 10), ""]) isEqualTo "Burn1") exitWith { _hasBurn1 = true };
+    if ((_x param [1,0]) > 0 && {(_woundNames param [floor ((_x select 0) / 10), ""]) isEqualTo "Burn1"}) exitWith { _hasBurn1 = true };
 } forEach _open;
 
 _hasBurn1

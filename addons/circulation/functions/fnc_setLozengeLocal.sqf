@@ -43,6 +43,11 @@ _patient setVariable ["ACME_lozengeInsertServer", serverTime, true];
     if (_lozengeItem != _type || IS_UNCONSCIOUS(_patient) || _woreOff || (!_inLyingState && !_inSittingState)) exitWith {
         private _classname = format ["%1_BUC", _type];
 
+        if (!_woreOff) then {
+            private _pending = _patient getVariable ["ACME_medicationPendingFlow", []];
+            private _keep = _pending select {(_x select 1) != _classname};
+            if (count _keep != count _pending) then {_patient setVariable ["ACME_medicationPendingFlow", _keep, true];};
+        };
         private _medicationList = +(_patient getVariable [VAR_MEDICATIONS,[]]);
         private _index = _medicationList findIf {(_x select 0) == _classname};
 

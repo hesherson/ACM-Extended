@@ -3,6 +3,7 @@
  * Clear only burn-owned state. CBRN airway inflammation belongs to CBRN and must never be erased here.
  */
 params ["_patient"];
+if (isNull _patient || {!local _patient}) exitWith {};
 
 {
     _x params ["_name","_value","_public"];

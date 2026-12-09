@@ -4,15 +4,37 @@
 disableSerialization;
 private _acmeCanvas = call ACME_fnc_uiCanvas;
 _acmeCanvas params ["_uiX", "_uiY", "_uiW", "_uiH"];
-// UI event handlers may pass a Control in _this. Rendering is intentionally immediate, so never parse _this as a numeric duration.
+// B405: expand/collapse glides with the carousel. UI event handlers may pass a Control in _this, so only a positive
+// NUMBER first argument requests animation; the time is ACME_SK_CarouselAnimSecs (default 0.12, 0 = instant).
+// Tag editing, injection and a Hardcore push keep instant placement. A repeat pass during a running glide re-targets
+// in the time that is left instead of snapping. Only ctrlCommit interpolates: no per-frame SQF.
+private _animArg = if (isNil "_this") then {0} else {if (_this isEqualType []) then {_this param [0, 0]} else {0}};
 private _duration = 0;
-// Client-performance rule: the prepared-syringe carousel/layout is an instantaneous UI state change.
-// ctrlCommit interpolation across dozens of picture/text controls caused visible frame hitches on lower-end clients.
-_duration = 0;
 private _d = findDisplay 84000;
 if (isNull _d) exitWith {};
 if ((uiNamespace getVariable ["ACME_SK_View", "syringe"]) != "body") exitWith {};
 private _editMode = uiNamespace getVariable ["ACME_SK_TagEditMode",false];
+private _layoutNow = diag_tickTime;
+private _layoutSecs = uiNamespace getVariable ["ACME_SK_CarouselAnimSecs", 0.12];
+if !(_layoutSecs isEqualType 0) then {_layoutSecs = 0.12;};
+_layoutSecs = (_layoutSecs max 0) min 1;
+private _layoutHc = missionNamespace getVariable ["ACME_HCMedPushJob", createHashMap];
+private _layoutInstant = _editMode || {_layoutSecs <= 0} || {uiNamespace getVariable ["ACME_SK_InjectionBusy", false]}
+    || {_layoutHc isEqualType createHashMap && {count _layoutHc > 0}};
+private _layoutExpandedNow = (uiNamespace getVariable ["ACME_SK_CarouselExpanded", false]) || {_editMode};
+private _layoutChanged = (_d getVariable ["ACME_SK_LayoutExpandedLast", _layoutExpandedNow]) isNotEqualTo _layoutExpandedNow;
+_d setVariable ["ACME_SK_LayoutExpandedLast", _layoutExpandedNow];
+private _layoutUntil = _d getVariable ["ACME_SK_LayoutAnimUntil", 0];
+if (!_layoutInstant) then {
+    if (_layoutChanged && {(_animArg isEqualType 0 && {_animArg > 0}) || {uiNamespace getVariable ["ACME_SK_CarouselAnimOnce", false]}}) then {
+        _duration = _layoutSecs;
+        _d setVariable ["ACME_SK_LayoutAnimUntil", _layoutNow + _layoutSecs];
+    } else {
+        _duration = (_layoutUntil - _layoutNow) max 0;
+    };
+} else {
+    _d setVariable ["ACME_SK_LayoutAnimUntil", _layoutNow];
+};
 private _expanded = (uiNamespace getVariable ["ACME_SK_CarouselExpanded", false]) || {_editMode};
 private _bodyRect = +(_d getVariable [if (_expanded) then {"ACME_SK_BodyRectExpanded"} else {"ACME_SK_BodyRectCompact"}, [0,0,0,0]]);
 private _carRect = +(_d getVariable [if (_expanded) then {"ACME_SK_CarouselRectExpanded"} else {"ACME_SK_CarouselRectCompact"}, [0,0,0,0]]);
@@ -46,7 +68,7 @@ if (!isNull _patientHeader) then {
     // never leave the native header blank or replace it with a body-part/preparation string.
     private _namePatient = _d getVariable ["ACME_SK_ReturnPatient", objNull];
     if (isNull _namePatient) then {_namePatient = uiNamespace getVariable ["ACME_SK_Patient", objNull];};
-    if (!isNull _namePatient) then {_patientHeader ctrlSetText (name _namePatient);};
+    if (!isNull _namePatient && {ctrlText _patientHeader != name _namePatient}) then {_patientHeader ctrlSetText (name _namePatient);};
     private _hr = +(_d getVariable ["ACME_SK_PatientHeaderNativeRect", ctrlPosition _patientHeader]);
     private _screenTop = safeZoneY + safeZoneH*0.004;
     private _headTop = (_bodyRect select 1) + (_bodyRect select 3)*0.055;
@@ -109,5 +131,5 @@ if (!isNull _zone) then {
     private _zoneUsable = !_editMode && {_zoneH > 4*pixelH};
     _zone ctrlShow _zoneUsable;
     _zone ctrlEnable _zoneUsable;
-    _zone ctrlCommit _duration;
+    _zone ctrlCommit 0;
 };

@@ -57,7 +57,9 @@ def render_contract():
 def navigation_contract():
     move=txt("functions/fn_skCarouselMove.sqf")
     pick=txt("functions/fn_skCarouselPick.sqf")
-    assert "Carousel changes are now instantaneous" in move
+    # B405: selection still changes in one transaction; the glide is engine interpolation driven by the render.
+    assert "Selection changes at once (one transaction)" in move
+    assert 'uiNamespace setVariable ["ACME_SK_CarouselSlideSteps", _moved];' in move
     assert 'ACME_SK_CarouselExpanded", true' in move
     assert 'ACME_SK_CarouselCollapseAt", diag_tickTime + 1.35' in move
     assert "[0] call ACME_fnc_skDynamicLayout;" in move

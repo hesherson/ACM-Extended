@@ -1,140 +1,36 @@
-#include "..\ui\idc_macros.hpp"
-params["_display", "_exitCode"];
-
-switch (uiNamespace getVariable ["TCCC_Card", 0]) do {
-	case (1): {
-		private _hmPriority = createHashMap;
-		{
-			_hmPriority set [_x, cbChecked (_display displayCtrl _x)];
-		} forEach [
-			IDC_DD1380_EVAC_URGENT,
-			IDC_DD1380_EVAC_PRIORITY,
-			IDC_DD1380_EVAC_ROUTINE
-		];
-		ace_medical_gui_target setVariable ["DD1380_Priority", _hmPriority, true];
-
-		private _hmCheck = createHashMap;
-		{
-			_hmCheck set [_x, cbChecked (_display displayCtrl _x)];
-		} forEach [
-			IDC_DD1380_PATIENT_SEX_M,
-			IDC_DD1380_PATIENT_SEX_F,
-			IDC_DD1380_MECHANISM_ARTY,
-			IDC_DD1380_MECHANISM_BLUNT,
-			IDC_DD1380_MECHANISM_BURN,
-			IDC_DD1380_MECHANISM_FALL,
-			IDC_DD1380_MECHANISM_GRENADE,
-			IDC_DD1380_MECHANISM_GSW,
-			IDC_DD1380_MECHANISM_IED,
-			IDC_DD1380_MECHANISM_MINE,
-			IDC_DD1380_MECHANISM_MVC,
-			IDC_DD1380_MECHANISM_OTHER,
-			IDC_DD1380_INJURY_R_ARM,
-			IDC_DD1380_INJURY_L_ARM,
-			IDC_DD1380_INJURY_R_LEG,
-			IDC_DD1380_INJURY_L_LEG,
-			IDC_DD1380_INJURY_TORSO,
-			IDC_DD1380_INJURY_HEAD
-		];
-		ace_medical_gui_target setVariable ["DD1380_Checkboxes", _hmCheck, true];
-		private _hmText = createHashMap;
-		{
-			_hmText set [_x, ctrlText (_display displayCtrl _x)];
-		} forEach [
-			IDC_DD1380_PATIENT_TIME,
-			IDC_DD1380_PATIENT_SERVICE,
-			IDC_DD1380_PATIENT_UNIT,
-			IDC_DD1380_PATIENT_ALLERGIES,
-			IDC_DD1380_MECHANISM_OTHER_EDIT,
-			/*
-			IDC_DD1380_R_ARM_TYPE,
-			IDC_DD1380_R_ARM_TIME,
-			IDC_DD1380_L_ARM_TYPE,
-			IDC_DD1380_L_ARM_TIME,
-			IDC_DD1380_R_LEG_TYPE,
-			IDC_DD1380_R_LEG_TIME,
-			IDC_DD1380_L_LEG_TYPE,
-			IDC_DD1380_L_LEG_TIME,
-			*/
-			IDC_DD1380_SIGNS_TIME_1,
-			IDC_DD1380_SIGNS_PULSE_1,
-			IDC_DD1380_SIGNS_BP1_1,
-			IDC_DD1380_SIGNS_BP2_1,
-			IDC_DD1380_SIGNS_RR_1,
-			IDC_DD1380_SIGNS_SAT_1,
-			IDC_DD1380_SIGNS_AVPU_1,
-			IDC_DD1380_SIGNS_PAIN_1,
-			IDC_DD1380_SIGNS_TIME_2,
-			IDC_DD1380_SIGNS_PULSE_2,
-			IDC_DD1380_SIGNS_BP1_2,
-			IDC_DD1380_SIGNS_BP2_2,
-			IDC_DD1380_SIGNS_RR_2,
-			IDC_DD1380_SIGNS_SAT_2,
-			IDC_DD1380_SIGNS_AVPU_2,
-			IDC_DD1380_SIGNS_PAIN_2
-		];
-		ace_medical_gui_target setVariable ["DD1380_Text", _hmText, true];
-	};
-	case (2): {
-		private _hmPriority = createHashMap;
-		{
-			_hmPriority set [_x, cbChecked (_display displayCtrl _x)];
-		} forEach [
-			IDC_DD1380_EVAC_URGENT,
-			IDC_DD1380_EVAC_PRIORITY,
-			IDC_DD1380_EVAC_ROUTINE
-		];
-		ace_medical_gui_target setVariable ["DD1380_Priority", _hmPriority, true];
-
-		private _hmCheck = createHashMap;
-		{
-			_hmCheck set [_x, cbChecked (_display displayCtrl _x)];
-		} forEach [
-			IDC_DD1380_TREAT_TQ_EXTREMITY,
-			IDC_DD1380_TREAT_TQ_JUNCTIONAL,
-			IDC_DD1380_TREAT_TQ_TRUNCAL,
-			IDC_DD1380_TREAT_DRESSING_HEMOSTATIC,
-			IDC_DD1380_TREAT_DRESSING_PRESSURE,
-			IDC_DD1380_TREAT_DRESSING_OTHER,
-			IDC_DD1380_TREAT_A_INTACT,
-			IDC_DD1380_TREAT_A_NPA,
-			IDC_DD1380_TREAT_A_CRIC,
-			IDC_DD1380_TREAT_A_ETTUBE,
-			IDC_DD1380_TREAT_A_SGA,
-			IDC_DD1380_TREAT_B_O2,
-			IDC_DD1380_TREAT_B_NEEDLED,
-			IDC_DD1380_TREAT_B_CHESTTUBE,
-			IDC_DD1380_TREAT_B_CHESTSEAL,
-			IDC_DD1380_TREAT_OTHER_CPP,
-			IDC_DD1380_TREAT_OTHER_EYESHIELD,
-			IDC_DD1380_TREAT_OTHER_EYESHIELDR,
-			IDC_DD1380_TREAT_OTHER_EYESHIELDL,
-			IDC_DD1380_TREAT_OTHER_SPLINT,
-			IDC_DD1380_TREAT_OTHER_HYPOTHERMIA
-		];
-		ace_medical_gui_target setVariable ["DD1380_Back_Checkboxes", _hmCheck, true];
-
-		private _hmText = createHashMap;
-		{
-			_hmText set [_x, ctrlText (_display displayCtrl _x)];
-		} forEach [
-			IDC_DD1380_TREAT_TQ_TYPE, IDC_DD1380_TREAT_DRESSING_TYPE, IDC_DD1380_TREAT_A_TYPE, IDC_DD1380_TREAT_B_TYPE,
-			IDC_DD1380_TREAT_C_FLUID1_NAME, IDC_DD1380_TREAT_C_FLUID1_VOLUME, IDC_DD1380_TREAT_C_FLUID1_ROUTE, IDC_DD1380_TREAT_C_FLUID1_TIME,
-			IDC_DD1380_TREAT_C_FLUID2_NAME, IDC_DD1380_TREAT_C_FLUID2_VOLUME, IDC_DD1380_TREAT_C_FLUID2_ROUTE, IDC_DD1380_TREAT_C_FLUID2_TIME,
-			IDC_DD1380_TREAT_C_BLOOD1_NAME, IDC_DD1380_TREAT_C_BLOOD1_VOLUME, IDC_DD1380_TREAT_C_BLOOD1_ROUTE, IDC_DD1380_TREAT_C_BLOOD1_TIME,
-			IDC_DD1380_TREAT_C_BLOOD2_NAME, IDC_DD1380_TREAT_C_BLOOD2_VOLUME, IDC_DD1380_TREAT_C_BLOOD2_ROUTE, IDC_DD1380_TREAT_C_BLOOD2_TIME,
-			IDC_DD1380_TREAT_MEDS_ANALGESIC1_NAME, IDC_DD1380_TREAT_MEDS_ANALGESIC1_DOSE, IDC_DD1380_TREAT_MEDS_ANALGESIC1_ROUTE, IDC_DD1380_TREAT_MEDS_ANALGESIC1_TIME,
-			IDC_DD1380_TREAT_MEDS_ANALGESIC2_NAME, IDC_DD1380_TREAT_MEDS_ANALGESIC2_DOSE, IDC_DD1380_TREAT_MEDS_ANALGESIC2_ROUTE, IDC_DD1380_TREAT_MEDS_ANALGESIC2_TIME,
-			IDC_DD1380_TREAT_MEDS_ANALGESIC3_NAME, IDC_DD1380_TREAT_MEDS_ANALGESIC3_DOSE, IDC_DD1380_TREAT_MEDS_ANALGESIC3_ROUTE, IDC_DD1380_TREAT_MEDS_ANALGESIC3_TIME,
-			IDC_DD1380_TREAT_MEDS_ANTIBIOTIC1_NAME, IDC_DD1380_TREAT_MEDS_ANTIBIOTIC1_DOSE, IDC_DD1380_TREAT_MEDS_ANTIBIOTIC1_ROUTE, IDC_DD1380_TREAT_MEDS_ANTIBIOTIC1_TIME,
-			IDC_DD1380_TREAT_MEDS_ANTIBIOTIC2_NAME, IDC_DD1380_TREAT_MEDS_ANTIBIOTIC2_DOSE, IDC_DD1380_TREAT_MEDS_ANTIBIOTIC2_ROUTE, IDC_DD1380_TREAT_MEDS_ANTIBIOTIC2_TIME,
-			IDC_DD1380_TREAT_MEDS_OTHER1_NAME, IDC_DD1380_TREAT_MEDS_OTHER1_DOSE, IDC_DD1380_TREAT_MEDS_OTHER1_ROUTE, IDC_DD1380_TREAT_MEDS_OTHER1_TIME,
-			IDC_DD1380_TREAT_MEDS_OTHER2_NAME, IDC_DD1380_TREAT_MEDS_OTHER2_DOSE, IDC_DD1380_TREAT_MEDS_OTHER2_ROUTE, IDC_DD1380_TREAT_MEDS_OTHER2_TIME,
-			IDC_DD1380_TREAT_OTHER_HYPOTHERMIA_TYPE,
-			IDC_DD1380_NOTES,
-			IDC_DD1380_FIRST_RESPONDER_NAME, IDC_DD1380_FIRST_RESPONDER_LAST4
-		];
-		ace_medical_gui_target setVariable ["DD1380_Back_Text", _hmText, true];
-	};
-	default {};
+/* onUnload owns exactly one page harvest. Its subject, epoch and revision
+ * belong to the display, not ACE's currently selected medical-menu target. */
+private _acmeReconcile = "B291:DD1380CapturedDocument";
+params ["_display"];
+if (_display getVariable ["DD1380_closed", false]) exitWith {false};
+_display setVariable ["DD1380_closed", true];
+private _context = _display getVariable ["DD1380_context", []];
+if (count _context != 7) exitWith {false};
+_context params ["_medic", "_patient", "_epoch", "_id", "_revision", "_baseline", "_draft"];
+private _page = _display getVariable ["DD1380_page", 0];
+if (isNull _patient || {!(_page in [1, 2])}
+    || {_epoch != ([_patient] call ACME_fnc_clinicalEpoch)}) exitWith {false};
+private _fields = call DD1380_card_fnc_fieldIds;
+_draft = +_draft;
+{
+    private _index = _x;
+    private _map = createHashMap;
+    {
+        _map set [_x, if (_index in [0, 1, 3]) then {cbChecked (_display displayCtrl _x)} else {ctrlText (_display displayCtrl _x)}];
+    } forEach (_fields select _index);
+    _draft set [_index, _map];
+} forEach (if (_page == 1) then {[0, 1, 2]} else {[0, 3, 4]});
+_context = [_medic, _patient, _epoch, _id, _revision, _baseline, _draft];
+private _current = uiNamespace getVariable ["DD1380_context", []];
+private _ownsContext = count _current == 7 && {(_current select 3) isEqualTo _id};
+if (_display getVariable ["DD1380_flipping", false]) exitWith {
+    if (_ownsContext) then {uiNamespace setVariable ["DD1380_context", _context];};
+    true
 };
+if (_ownsContext) then {
+    uiNamespace setVariable ["DD1380_context", nil];
+    uiNamespace setVariable ["TCCC_Card", nil];
+};
+if (_draft isEqualTo _baseline) exitWith {true};
+[_medic, [_patient, _medic, _epoch, _id, _revision, _draft, 0]] call DD1380_card_fnc_sendData;
+true

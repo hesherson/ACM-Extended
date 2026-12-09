@@ -7,8 +7,30 @@ from test_menu_death_lifecycle import ROOT, execute, read
 from test_historical_core_boundaries import block_at
 
 
+# B363 restyled the overlay backing with the shared transfusion theme; nothing else in the renderer changed.
+B363_DEBUG_THEME = (
+    ('#include "\\x\\acm\\addons\\main\\ui_theme.hpp"\n', ''),
+    ('_ctrlB ctrlSetBackgroundColor (ACM_UI_PANEL_RGB + [0.74]);',
+     '_ctrlB ctrlSetBackgroundColor [0.043, 0.082, 0.188, 0.74];'),
+)
+
+
+def unchanged_since(path, commit):
+    """True when `path` equals its blob at `commit`, ignoring checkout line endings (core.autocrlf)
+    and, for the debug renderer, only the B363 theme change."""
+    import subprocess
+    current = (ROOT / path).read_bytes().replace(b"\r\n", b"\n").decode("utf-8")
+    if path.endswith("fn_debugMenuClinical.sqf"):
+        for new, old in B363_DEBUG_THEME:
+            assert current.count(new) == 1, new
+            current = current.replace(new, old)
+    before = subprocess.check_output(["git", "show", f"{commit}:{path}"], cwd=ROOT)
+    return current == before.replace(b"\r\n", b"\n").decode("utf-8")
+
+
 def definition(name):
-    text = read("debugMenuClinical")
+    # The source is UTF-8 (the bullet glyph); read it as such so hashes do not depend on the OS code page.
+    text = (ROOT / "addons/acm_extended/functions/fn_debugMenuClinical.sqf").read_text(encoding="utf-8-sig")
     start = text.index(f"private {name} = {{")
     opening = text.index("{", start)
     return text[start:opening] + block_at(text, opening) + ";"
@@ -27,9 +49,17 @@ def test_one_overlay_toggle_and_no_page_registration():
 
 def test_all_legacy_entrypoints_reach_the_same_overlay_once():
     setup = 'private _draws=0;ACME_fnc_debugMenuClinical={_draws=_draws+1;};'
-    for name in ("debugMenu", "debugMenuCore", "debugMenuNetwork"):
+    for name in ("debugMenuCore", "debugMenuNetwork"):
         setup += "call {" + read(name) + "};"
-    execute(setup + '[_draws==3,"legacy entrypoint opened another renderer or duplicated draw"] call _check;')
+    execute(setup + '[_draws==2,"legacy entrypoint opened another renderer or duplicated draw"] call _check;')
+
+
+def test_debug_tick_coalesces_scheduled_draws_and_cancels_when_closed():
+    tick = read("debugMenu")
+    assert "if (!scriptDone _worker ||" in tick
+    assert "ACME_debug_worker = [] spawn" in tick
+    assert "terminate _worker" in tick
+    assert tick.index("call ACME_fnc_debugMenuClinical;", tick.index("[] spawn")) < tick.index("diag_tickTime + 0.5")
 
 
 @pytest.mark.parametrize("metric_height", [0.04, 0.22, 0.77])
@@ -42,7 +72,7 @@ def test_measurement_uses_wrapped_content_height_without_changing_font(metric_he
         'private _renderBlock={_draws pushBack _this;};' + source + '''
         private _height=[["Patient: Long Complete Patient Name"],0.34] call _measureRows;
         [_positions isEqualTo [0.34],"measurement did not use actual wrapping width"] call _check;
-        [abs (_height-_metricH-0.0045)<0.00001,"content height replaced by fixed allocation"] call _check;
+        [abs (_height-_metricH-0.00324)<0.00001,"content height replaced by fixed allocation"] call _check;
         [_fontH==0.018 && {count (_draws select 0)==2},"measurement reduced readable font"] call _check;
         [((_draws select 0) select 1) isEqualTo ["Patient: Long Complete Patient Name"],"measurement lost text"] call _check;
     ''')
@@ -50,13 +80,19 @@ def test_measurement_uses_wrapped_content_height_without_changing_font(metric_he
 
 def test_common_base_font_is_safezone_relative_and_uniform_across_resolutions():
     source = read("debugMenuClinical")
-    assert 'private _fontH = safeZoneH * 0.0096;' in source
-    assert 'pixelH' not in source
+    assert 'private _baseFontH = safeZoneH * 0.0092;' in source
+    assert 'private _totalW = (safeZoneH * 0.40)' in source
+    assert 'private _measureNaturalWidth = {' in source
+    assert '_fontH = _fontH * ((_totalW / _naturalW) min 1);' in source
+    assert '_fontH = _fontH * ((_availableH / _neededH) * 0.992);' in source
+    assert 'private _bodyAvail = (_panelBottom - _bodyY) max 0;' in source
+    assert 'max _bodyH' not in source
+    assert 'pixelH' not in source and 'pixelW' not in source and 'getResolution' not in source
     assert '{_x ctrlSetFontHeight _fontH;} forEach [_ctrlH, _ctrlT, _ctrlL, _ctrlR, _ctrlS, _ctrlM];' in source
-    assert 'safeZoneWAbs * 0.130' in source
-    assert 'safeZoneWAbs * 0.105' in source
-    assert "size='" not in source
-    assert '_measureBlock' not in source and '_fit' not in source
+    # B218 permits exactly the requested larger version heading; all other
+    # rows and section titles retain the common safezone-scaled base font.
+    assert source.count("size='1.12'") == 1
+    assert source.count("size='") == 1
 
 
 def test_section_color_spacing_and_values_survive_shared_formatting():
@@ -115,7 +151,7 @@ def test_disabling_cleans_up_backing_header_all_sections_and_hidden_measurement(
 ])
 def test_layout_is_narrow_single_column_and_spans_safearea_height(header, body):
     source=definition("_layout")
-    source=re.sub(r'(_ctrl\\w+) ctrlSetPosition (\\[[^;]+\\]);', r'_positions pushBack [\\1,\\2];',source)
+    source=re.sub(r'(_ctrl\w+) ctrlSetPosition (\[[^;]+\]);', r'_positions pushBack [\1,\2];',source)
     source=source.replace('{_x ctrlShow false;} forEach [_ctrlT, _ctrlR, _ctrlS];','_hidden append [_ctrlT,_ctrlR,_ctrlS];')
     source=source.replace('{_x ctrlCommit 0;} forEach [_ctrlB, _ctrlH, _ctrlL, _ctrlT, _ctrlR, _ctrlS];','')
     execute('''
@@ -138,7 +174,9 @@ def test_layout_is_narrow_single_column_and_spans_safearea_height(header, body):
 def test_original_navy_backing_is_created_below_all_text_and_ignores_mouse_input():
     source = read("debugMenuClinical")
     assert source.index('private _ctrlB =') < source.index('private _ctrlH =')
-    assert '_ctrlB ctrlSetBackgroundColor [0.043, 0.082, 0.188, 0.74];' in source
+    # B363 replaced the original navy with the shared transfusion panel colour (addons/main/ui_theme.hpp).
+    assert source.startswith('#include "\\x\\acm\\addons\\main\\ui_theme.hpp"')
+    assert '_ctrlB ctrlSetBackgroundColor (ACM_UI_PANEL_RGB + [0.74]);' in source
     assert '_ctrlB ctrlEnable false;' in source
     # Introducing the backing to a running old overlay must first remove its existing text controls.
     before = source[:source.index('private _control =')]
@@ -153,13 +191,14 @@ def test_original_number_and_state_anchors_preserve_digits_decimals_units_and_fu
         private _temp=["37.5 C"] call _alignValue;
         private _negative=["-0.42"] call _alignValue;
         private _bleed=["1200 mL/min"] call _alignValue;
-        [(_hr find "3")==6 && {(_map find "5")==6},"compact integer ones anchor changed"] call _check;
-        [(_temp find ".")==7 && {(_negative find ".")==7},"compact decimal anchor changed"] call _check;
+        // B208 deliberately replaces the old right/decimal anchor with one left edge.
+        [(_hr find "103")==0 && {(_map find "75")==0},"integer does not start at value column"] call _check;
+        [(_temp find "37.5 C")==0 && {(_negative find "-0.42")==0},"decimal reading does not start at value column"] call _check;
         [count _hr==11 && {count _temp==11} && {count _bleed==11},"compact minimum value width changed"] call _check;
         {
             private _aligned=[_x] call _alignValue;
-            [(_aligned find _x)+(count _x)==7,"text state does not end at compact value anchor"] call _check;
-        } forEach ["yes","no","none","OPEN","awake","client","host","n/a","120/80","99%"];
+            [(_aligned find _x)==0,"text state does not start at value column"] call _check;
+        } forEach ["yes","no","none","OPEN","NARROWED","awake","client","host","n/a","120/80","99%"];
         [(_temp find "37.5 C")>=0 && {(_bleed find "1200 mL/min")>=0},"units or numbers were truncated"] call _check;
         private _long=["CONDITION VALUE LONGER THAN TWELVE"] call _alignValue;
         [_long=="CONDITION VALUE LONGER THAN TWELVE","long state text lost data"] call _check;
@@ -170,7 +209,7 @@ def test_original_number_and_state_anchors_preserve_digits_decimals_units_and_fu
     "7.3 L/min", "0 mL/min", "1200 mL/min", "37.0 C", "6.00L",
     "0 / 0.00L", "1.00 / 0.00", "-0.42",
     "BVM:- V:-", "BVM:Y V:Y", "OBSTRUCTED", "ETT+cuff", "OPA+NPA",
-    "postictal", "C0 V0 B0",
+    "postictal", "C0 V0 B0", "NARROWED", "OPEN", "yes",
 ])
 def test_normal_readings_stay_complete_on_one_row_with_fixed_label_positions(value):
     source=''.join(definition(n) for n in ('_safe','_padRight','_alignValue','_wrapValue','_formatRow'))
@@ -180,36 +219,72 @@ def test_normal_readings_stay_complete_on_one_row_with_fixed_label_positions(val
         private _row=[["Reading",_value,"good","Other",0,"good"],_valueW] call _formatRow;
         private _baseline=[["Reading",0,"good","Other",0,"good"],_valueW] call _formatRow;
         [(_row find "<br/>")==-1,"ordinary reading split onto another line"] call _check;
-        [(_row find _value)>=0,"reading or unit was split/truncated"] call _check;
+        [(_row find ("<t color='good'>"+_value))>=0,"reading gained leading padding or lost its units"] call _check;
         [(_row find "Other")==(_baseline find "Other"),"reading moved the next label"] call _check;
     ''')
 
 
-def test_extended_device_lists_wrap_without_reintroducing_a_second_major_column():
+def test_extended_device_values_expand_field_and_never_wrap():
     source=''.join(definition(n) for n in ('_safe','_padRight','_alignValue','_wrapValue','_pair','_one','_formatRow','_renderAll'))
     execute('''
-        private _cLabel="label";private _valueW=11;private _fontH=0.018;
-        private _totalW=0.21;
+        private _cLabel="label";private _cMute="muted";private _valueW=11;private _baseFontH=0.018;private _fontH=0.018;
+        private _gapFactor=0.26;private _gap=_fontH*_gapFactor;private _totalW=0.21;
+        private _panelBottom=0.84;private _y=-0.16;
         private _ctrlH="head";private _ctrlL="body";
         private _renders=[];private _sizes=[];private _heights=[];
+        private _applyFont={};
+        private _measureNaturalWidth={0.20};
         private _measureRows={_heights pushBack _this;[0.025,0.58] select ((count _heights)-1)};
         private _layout={_sizes=+_this;};
         private _renderBlock={_renders pushBack _this;};
     '''+source+'''
-        private _header=["ACME DEBUG B165 | Patient: Complete Long Name"];
+        private _header=["ACME DEBUG B176 | Patient: Complete Long Name"];
         private _top=[["Role","client","good","MP","yes","good"] call _pair];
         private _left=[["HR",103,"good","BP","120/80","good"] call _pair];
         private _right=[["AAJT","Z3+Ing-left+AxL+AxR+additional device","good","XStat","no","good"] call _pair];
-        private _network=[["Chest/Own","S1/E1","good","Revision","NA2-1.2.3-stable","good"] call _pair];
+        private _network=[["Chest/Own","S1/E1","good","Revision","NA2-1.2.4-stable","good"] call _pair];
         call _renderAll;
         [count _renders==2 && {count _heights==2},"compact renderer still painted multiple major columns"] call _check;
-        [_sizes isEqualTo [0.025,0.58],"content-driven layout did not receive one combined body height"] call _check;
+        [_valueW==count "Z3+Ing-left+AxL+AxR+additional device","value field did not grow to longest current value"] call _check;
         private _rows=(_renders select 1) select 1;
         [count _rows==4,"logical sections were lost while serializing the single column"] call _check;
-        private _long=_rows select 2;
-        [(_long find "<br/>")>=0,"long device list did not wrap inside narrow panel"] call _check;
-        private _parts=["Z3+Ing-left+AxL+AxR+additional device",11] call _wrapValue;
-        [(_parts joinString "")=="Z3+Ing-left+AxL+AxR+additional device","wrapping dropped device text"] call _check;
-        {[(count _x)<=11,"continuation overruns compact field"] call _check;} forEach _parts;
+        private _long=_rows select 3;
+        [(_long find "<br/>")==-1,"long device value wrapped despite dynamic field width"] call _check;
+        [(_long find "Z3+Ing-left+AxL+AxR+additional device")>=0,"long device value was truncated"] call _check;
     ''')
 
+
+
+def test_revision_full_width_row_cannot_widen_paired_values_or_move_their_left_edge():
+    source=''.join(definition(n) for n in ('_safe','_padRight','_alignValue','_wrapValue','_pair','_one','_formatRow','_renderAll'))
+    execute('''
+        private _cLabel="label";private _cMute="muted";private _valueW=11;private _baseFontH=0.018;private _fontH=0.018;
+        private _gapFactor=0.26;private _gap=0;private _totalW=0.21;
+        private _panelBottom=0.84;private _y=-0.16;private _ctrlH="head";private _ctrlL="body";
+        private _renders=[];private _applyFont={};private _measureNaturalWidth={0.20};
+        private _measureRows={0.20};private _layout={};private _renderBlock={_renders pushBack _this;};
+    '''+source+'''
+        private _header=["ACME DEBUG"];
+        private _top=[["MachineRole","client","good","MP","yes","good"] call _pair];
+        private _left=[["Ext","1067 mL/min","good","Auto","0.27 / 0.00","good"] call _pair];
+        private _right=[["Airway","NARROWED","good","CO","0.0 L/min","good"] call _pair];
+        private _network=[];
+        call _renderAll;
+        private _before=+((_renders select 1) select 1);
+        private _revision="NA7-B208-1.2.4.1-stable-extra-build-information";
+        _network pushBack (["Revision",_revision,"good"] call _one);
+        _renders=[];
+        call _renderAll;
+        private _after=(_renders select 1) select 1;
+        [_valueW==11,"full-width revision inflated paired fields"] call _check;
+        [[_after select 0,_after select 2,_after select 3] isEqualTo _before,"revision moved another section's readings"] call _check;
+        private _valueStart=-1;
+        {
+            private _row=_x;
+            [(_row find "<br/>")==-1,"ordinary row gained a continuation line"] call _check;
+            private _start=_row find "<t color='good'>";
+            if (_valueStart<0) then {_valueStart=_start;};
+            [_start==_valueStart,"word, number or unit reading has a different left edge"] call _check;
+        } forEach _after;
+        [((_after select 1) find _revision)>=0,"revision was truncated to paired-field width"] call _check;
+    ''')

@@ -1,16 +1,18 @@
+#include "..\main\script_build.hpp"
 #include "script_component.hpp"
 
 class CfgPatches {
     class ADDON {
+        ACME_BUILD_CONFIG("airway");
         name = COMPONENT_NAME;
         units[] = {};
         weapons[] = {
-            "ACM_OPA",
-            "ACM_IGel",
-            "ACM_NPA",
-            "ACM_SuctionBag",
-            "ACM_ACCUVAC",
-            "ACM_CricKit"
+            "ACME_OPA",
+            "ACME_IGel",
+            "ACME_NPA",
+            "ACME_SuctionBag",
+            "ACME_ACCUVAC",
+            "ACME_CricKit"
         };
         requiredVersion = REQUIRED_VERSION;
         requiredAddons[] = {

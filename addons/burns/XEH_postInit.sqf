@@ -1,5 +1,9 @@
 #include "script_component.hpp"
 
+// Post-init replay must not duplicate pain callbacks, wound intake or workers.
+if (missionNamespace getVariable [QGVAR(postInitRegistered),false]) exitWith {};
+GVAR(postInitRegistered) = true;
+
 // Reset burn-owned state on full heal. CBRN-owned inflammation is never cleared here.
 [QACEGVAR(medical_treatment,fullHealLocalMod), LINKFUNC(fullHealLocal)] call CBA_fnc_addEventHandler;
 
@@ -9,6 +13,7 @@
 [QGVAR(burnApplied), {
     params ["_patient", "_bodyPart", "_woundType", ["_magnitude",0.25]];
     if (!GVAR(burnsEnabled) || {isNull _patient} || {!local _patient} || {!alive _patient}) exitWith {};
+    if !(_woundType in ["Burn2","Burn3"]) exitWith {};
 
     private _parts = ["head","body","leftarm","rightarm","leftleg","rightleg"];
     private _idx = _parts find (toLowerANSI _bodyPart);
@@ -60,30 +65,37 @@
 // the imported treatment distinction without letting the dressing callback own systemic physiology.
 [QACEGVAR(medical_treatment,bandageLocal), {
     params ["_patient", "_bodyPart", "_bandageClass"];
-    if (!GVAR(burnsEnabled)) exitWith {};
-    if (_bandageClass in ["ACM_SilverNylonDressing", "ACM_BurnCream"]) exitWith {
+    if (!GVAR(burnsEnabled) || {isNull _patient} || {!local _patient}) exitWith {};
+    private _woundNames = ACEGVAR(medical_damage,woundClassNames);
+    private _partKey = toLowerANSI _bodyPart;
+    private _open = (_patient getVariable [VAR_OPEN_WOUNDS, createHashMap]) getOrDefault [_partKey, []];
+    if (_bandageClass in ["ACME_SilverNylonDressing", "ACME_BurnCream"]) exitWith {
         private _parts = ["head","body","leftarm","rightarm","leftleg","rightleg"];
-        private _idx = _parts find (toLowerANSI _bodyPart);
+        private _idx = _parts find _partKey;
         if (_idx >= 0) then {
             private _protected = _patient getVariable [QGVAR(BurnProtected), [false,false,false,false,false,false]];
             if !(_protected isEqualType [] && {count _protected == 6}) then {_protected = [false,false,false,false,false,false];};
-            _protected set [_idx,true];
+            // ACE's native bandage handler has already applied the item. Cream
+            // on a mixed superficial/deep burn and a partial silver dressing
+            // must not protect the whole region while deep burns remain open.
+            private _deepOpen = (_open findIf {(_x param [1,0]) > 0 && {
+                (_woundNames param [floor ((_x select 0) / 10), ""]) in ["Burn2", "Burn3"]
+            }}) >= 0;
+            _protected set [_idx,!_deepOpen];
             _patient setVariable [QGVAR(BurnProtected),_protected,true];
             if (!isNil QGVAR(activePatients)) then {GVAR(activePatients) pushBackUnique _patient;};
         };
     };
 
-    private _woundNames = ACEGVAR(medical_damage,woundClassNames);
-    private _partKey = toLower _bodyPart;
-    private _wounds = ((_patient getVariable [VAR_OPEN_WOUNDS, createHashMap]) getOrDefault [_partKey, []])
+    private _wounds = _open
                     + ((_patient getVariable [VAR_BANDAGED_WOUNDS, createHashMap]) getOrDefault [_partKey, []]);
 
-    if ((_wounds findIf {(_woundNames param [floor ((_x select 0) / 10), ""]) in ["Burn2", "Burn3"]}) > -1) then {
+    if ((_wounds findIf {(_x param [1,0]) > 0 && {(_woundNames param [floor ((_x select 0) / 10), ""]) in ["Burn2", "Burn3"]}}) > -1) then {
         [_patient, BURN_WRONG_DRESSING_PAIN] call ACEFUNC(medical_status,adjustPainLevel);
     };
 }] call CBA_fnc_addEventHandler;
 
-// One locality-safe worker. Active casualties tick frequently; healthy units are not scanned.
+// One locality-safe worker. Active casualties tick frequently; healthy units receive no burn integration.
 // A slow discovery fallback recovers JIP/locality migration and any state restored by ACME clinical persistence.
 if (isNil QGVAR(activePatients)) then {GVAR(activePatients) = [];};
 if (isNil QGVAR(lastDiscovery)) then {GVAR(lastDiscovery) = -1;};
@@ -99,9 +111,10 @@ if (isNil QGVAR(runtimePFH)) then {
         } forEach _active;
 
         _active = _active select {
-            local _x && {
-                (_x getVariable [QGVAR(BurnBurden),0]) > 0.001
+            GVAR(burnsEnabled) && {local _x} && {
+                (_x getVariable [QGVAR(SystemicBurden),_x getVariable [QGVAR(BurnBurden),0]]) > 0
                 || {(_x getVariable [QGVAR(AirwayInflammation),0]) > 0.001}
+                || {_x getVariable [QGVAR(AirwayBurned),false]}
                 || {_x getVariable [QGVAR(PermanentInjury),false]}
             }
         };
@@ -109,9 +122,10 @@ if (isNil QGVAR(runtimePFH)) then {
         if (GVAR(lastDiscovery) < 0 || {CBA_missionTime - GVAR(lastDiscovery) >= 10}) then {
             GVAR(lastDiscovery) = CBA_missionTime;
             {
-                if (local _x && {alive _x} && {
-                    (_x getVariable [QGVAR(BurnBurden),0]) > 0.001
+                if (GVAR(burnsEnabled) && {local _x} && {alive _x} && {
+                    (_x getVariable [QGVAR(SystemicBurden),_x getVariable [QGVAR(BurnBurden),0]]) > 0
                     || {(_x getVariable [QGVAR(AirwayInflammation),0]) > 0.001}
+                    || {_x getVariable [QGVAR(AirwayBurned),false]}
                     || {_x getVariable [QGVAR(PermanentInjury),false]}
                 }) then {
                     _active pushBackUnique _x;
@@ -125,6 +139,6 @@ if (isNil QGVAR(runtimePFH)) then {
 
 // ACE fire already produces burns. Add nearby explosion burns from the engine/CBA per-unit event.
 ["CBA_settingsInitialized", {
-    if (!GVAR(sourcesEnabled)) exitWith {};
+    // Admission belongs to handleExplosion so changing this setting later works.
     ["CAManBase", "explosion", LINKFUNC(handleExplosion)] call CBA_fnc_addClassEventHandler;
 }] call CBA_fnc_addEventHandler;

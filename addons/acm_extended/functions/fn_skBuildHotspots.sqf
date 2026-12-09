@@ -66,7 +66,9 @@ private _vascularColor = [0.20, 0.65, 0.20, 0.42];
     // Two physical pixels of tolerance around the nontransparent artwork.
     _input ctrlSetPosition [_bx + _u * _bw - 2 * pixelW, _by + _v * _bh - 2 * pixelH, _w * _bw + 4 * pixelW, _h * _bh + 4 * pixelH];
     _input ctrlCommit 0;
-    _input ctrlSetTooltip ([_part, _site max 0, _site < 0] call ACME_fnc_skSiteName);
+    // B405 L5: a tooltip is only re-sent when its text changes (this pass runs about 10 times per second).
+    private _tip = [_part, _site max 0, _site < 0] call ACME_fnc_skSiteName;
+    if ((_input getVariable ["ACME_SK_Tip", -1]) isNotEqualTo _tip) then {_input setVariable ["ACME_SK_Tip", _tip]; _input ctrlSetTooltip _tip;};
 } forEach (call ACME_fnc_skSiteGeometry);
 {
     _x params ["_part", "_imageID", "_inputID", "_uv"];
@@ -91,6 +93,7 @@ private _vascularColor = [0.20, 0.65, 0.20, 0.42];
     if (!isNull _input) then {
         _input ctrlSetPosition [_bx + _u * _bw, _by + _v * _bh, _w * _bw, _h * _bh];
         _input ctrlCommit 0;
-        _input ctrlSetTooltip format ["%1 (IM)", [_part, "short"] call ACME_fnc_bodyPartName];
+        private _tip = format ["%1 (IM)", [_part, "short"] call ACME_fnc_bodyPartName];
+        if ((_input getVariable ["ACME_SK_Tip", -1]) isNotEqualTo _tip) then {_input setVariable ["ACME_SK_Tip", _tip]; _input ctrlSetTooltip _tip;};
     };
 } forEach (call ACME_fnc_skIMGeometry);

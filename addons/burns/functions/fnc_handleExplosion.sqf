@@ -24,7 +24,8 @@
 params ["_unit", "_damage"];
 
 if (!GVAR(burnsEnabled) || {!GVAR(sourcesEnabled)}) exitWith {};
-if (!local _unit || {!alive _unit} || {_damage <= 0}) exitWith {};
+if (isNull _unit || {!local _unit} || {!alive _unit} || {_damage <= 0}) exitWith {};
+if (!(isDamageAllowed _unit) || {!(_unit getVariable [QACEGVAR(medical,allowDamage),true])}) exitWith {};
 
 // The engine "Explosion" event already scales _damage by proximity/blast size and only fires for
 // units caught in the blast, so burn chance/severity come straight from _damage (no source needed).

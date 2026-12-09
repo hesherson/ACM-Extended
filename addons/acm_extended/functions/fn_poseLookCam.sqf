@@ -1,0 +1,123 @@
+/* Mouse-look camera for compressions. Bagging uses the native player view. */
+#define LOOK_YAW_MAX 100
+#define LOOK_PITCH_MIN -80
+#define LOOK_PITCH_MAX 70
+// from behind him: no higher than this, or the camera goes into the ground under him
+#define LOOK_THIRD_PITCH_MAX 15
+// where he looks first
+// (seen in pictures 2026-11-28: bagging, 55 down shows the casualty's face, the mask and his own hands; compressing,
+// his hands are right under his face and too close to show well, so he starts looking over the casualty instead)
+#define LOOK_START_PITCH_CPR -30
+#define LOOK_EYE_FWD 0.25
+#define LOOK_THIRD_BACK 2.6
+#define LOOK_THIRD_UP 0.3
+#define LOOK_SMOOTH 0.18
+#define LOOK_K_DEFAULT 0.15
+private _medic = call ACME_fnc_controlledProvider;
+private _cam = missionNamespace getVariable ["ACME_lookCam", objNull];
+private _fnc_end = {
+    params ["_cam", "_medic"];
+    if (isNull _cam) exitWith {};
+    private _third = missionNamespace getVariable ["ACME_lookThird", false];
+    // (another camera took over meanwhile, Zeus: only ours goes, its view is left alone)
+    if (isNull curatorCamera) then {
+        _cam cameraEffect ["terminate", "back"];
+        if (!isNull _medic && {alive _medic}) then {_medic switchCamera (["INTERNAL", "EXTERNAL"] select _third);};
+    };
+    camDestroy _cam;
+    ACME_lookCam = objNull;
+};
+if (isNull _medic || {!local _medic}) exitWith {[_cam, _medic] call _fnc_end;};
+
+private _aimX = (inputAction "AimRight") - (inputAction "AimLeft");
+private _aimY = (inputAction "AimUp") - (inputAction "AimDown");
+private _anim = toLowerANSI animationState _medic;
+private _posed = (_anim select [0, 8]) == "acme_cpr" && {(_medic getVariable ["ACME_bvmPose", []]) isEqualTo []};
+private _want = _posed && {missionNamespace getVariable ["ACME_pose_lookCam", true]} && {alive _medic} && {isNull objectParent _medic}
+    && {(lifeState _medic) isNotEqualTo "INCAPACITATED"} && {isNull curatorCamera}
+    && {!isNull (_medic getVariable ["ACM_circulation_CPR_Attached", objNull]) || {(_medic getVariable ["ACME_bvmPose", []]) isNotEqualTo []}
+        || {_medic getVariable ["ACM_circulation_isPerformingCPR", false]}};
+
+if (!_want) exitWith {
+    [_cam, _medic] call _fnc_end;
+    // How far one unit of the aiming input turns him, learnt whenever he turns on foot by the mouse: the same
+    // scale is then used for the camera, so it follows his own sensitivity.
+    private _dir = getDir _medic;
+    private _last = missionNamespace getVariable ["ACME_lookLastDir", _dir];
+    ACME_lookLastDir = _dir;
+    private _turn = (((_dir - _last) mod 360) + 540) mod 360 - 180;
+    if (isNull objectParent _medic && {isNull attachedTo _medic} && {!freeLook} && {(abs _aimX) > 0.3} && {(abs _turn) > 0.05} && {(abs _turn) < 30} && {_turn * _aimX > 0}) then {
+        private _k = ((_turn / _aimX) max 0.005) min 2;
+        private _old = missionNamespace getVariable ["ACME_lookK", -1];
+        ACME_lookK = if (_old < 0) then {_k} else {_old + 0.05 * (_k - _old)};
+    };
+};
+
+// ---- the camera
+private _dt = diag_deltaTime min 0.1;
+private _eye = _medic modelToWorldVisualWorld (_medic selectionPosition ["pilot", "Memory"]);
+if (isNull _cam) then {
+    private _fov = ((getObjectFOV _medic) max 0.4) min 1.2;
+    ACME_lookThird = (cameraView isEqualTo "EXTERNAL");
+    _cam = "camera" camCreate (ASLToAGL _eye);
+    _cam cameraEffect ["internal", "back"];
+    cameraEffectEnableHUD true;
+    showCinemaBorder false;
+    _cam camSetFov _fov;
+    _cam camCommit 0;
+    ACME_lookCam = _cam;
+    ACME_lookYaw = 0;
+    ACME_lookPitch = LOOK_START_PITCH_CPR;
+    ACME_lookPivot = _eye;
+    ACME_lookViewKey = (inputAction "personView") > 0;
+    private _saved = profileNamespace getVariable ["ACME_lookK", -1];
+    if ((missionNamespace getVariable ["ACME_lookK", -1]) < 0) then {ACME_lookK = [_saved, LOOK_K_DEFAULT] select (_saved < 0);} else {
+        profileNamespace setVariable ["ACME_lookK", ACME_lookK];
+    };
+};
+// the view key: first person / third person
+private _viewKey = (inputAction "personView") > 0;
+if (_viewKey && {!(missionNamespace getVariable ["ACME_lookViewKey", false])}) then {ACME_lookThird = !ACME_lookThird;};
+ACME_lookViewKey = _viewKey;
+private _third = ACME_lookThird;
+private _k = missionNamespace getVariable ["ACME_lookK", LOOK_K_DEFAULT];
+private _yaw = (missionNamespace getVariable ["ACME_lookYaw", 0]) + _k * _aimX;
+private _pitch = (missionNamespace getVariable ["ACME_lookPitch", LOOK_START_PITCH_CPR]) + _k * _aimY;
+private _test = missionNamespace getVariable ["ACME_lookTest", []];
+if (_test isNotEqualTo []) then {_yaw = _test select 0; _pitch = _test select 1;};
+// (a head turns so far; from behind him, in third person, all the way round)
+if (_third) then {_yaw = ((_yaw + 540) mod 360) - 180;} else {_yaw = (_yaw max (-LOOK_YAW_MAX)) min LOOK_YAW_MAX;};
+_pitch = (_pitch max LOOK_PITCH_MIN) min ([LOOK_PITCH_MAX, LOOK_THIRD_PITCH_MAX] select _third);
+ACME_lookYaw = _yaw;
+ACME_lookPitch = _pitch;
+
+// his head moves with the compressions: the view follows it softly
+private _pivot = missionNamespace getVariable ["ACME_lookPivot", _eye];
+if ((_pivot distance _eye) > 1) then {_pivot = _eye;};
+_pivot = _pivot vectorAdd ((_eye vectorDiff _pivot) vectorMultiply ((_dt / LOOK_SMOOTH) min 1));
+ACME_lookPivot = _pivot;
+
+private _heading = (getDirVisual _medic) + _yaw;
+private _dir = [(sin _heading) * (cos _pitch), (cos _heading) * (cos _pitch), sin _pitch];
+private _side = [cos _heading, -(sin _heading), 0];
+private _up = _side vectorCrossProduct _dir;
+private _pos = [];
+if (_third) then {
+    private _target = _pivot vectorAdd [0, 0, LOOK_THIRD_UP];
+    _pos = _target vectorDiff (_dir vectorMultiply LOOK_THIRD_BACK);
+    // not through a wall or the ground behind him
+    // (people are looked past: the casualty lies right there, and the camera ended up inside him)
+    private _hits = (lineIntersectsSurfaces [_target, _pos, _medic, objNull, true, 4, "VIEW", "FIRE"]) select {!((_x select 2) isKindOf "CAManBase")};
+    if (_hits isNotEqualTo []) then {_pos = ((_hits select 0) select 0) vectorAdd (_dir vectorMultiply 0.25);};
+    private _ground = (getTerrainHeightASL _pos) + 0.2;
+    if ((_pos select 2) < _ground) then {_pos set [2, _ground];};
+} else {
+    _pos = _pivot vectorAdd (_dir vectorMultiply LOOK_EYE_FWD);
+};
+_cam setPosASL _pos;
+_cam setVectorDirAndUp [_dir, _up];
+private _nvg = (currentVisionMode _medic) == 1;
+if (_nvg isNotEqualTo (missionNamespace getVariable ["ACME_lookNvg", false])) then {
+    ACME_lookNvg = _nvg;
+    camUseNVG _nvg;
+};

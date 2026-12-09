@@ -6,6 +6,11 @@ params [["_patient", objNull, [objNull]], ["_medic", objNull, [objNull]], ["_cla
 if (isNull _patient) exitWith {};
 if (!local _patient) exitWith {[_patient, "treatmentPatientSettle", [_patient, _medic, _classname]] call ACME_fnc_ownerDispatch;};
 if (!alive _patient || {!isNull objectParent _patient}) exitWith {};
+private _independentlyConscious = !(_patient getVariable ["ACE_isUnconscious", false])
+    && {!(_patient getVariable ["ace_medical_unconscious", false])}
+    && {!(_patient getVariable ["ACME_obtunded", false])}
+    && {(stance _patient) in ["STAND", "CROUCH", "PRONE"]};
+if (_independentlyConscious) exitWith {};
 if (_patient getVariable ["ACME_headElevated", false] || {_patient getVariable ["ACME_headElev_Suspended", false]}) exitWith {};
 if (_patient getVariable ["ACM_airway_RecoveryPosition_State", false]) exitWith {};
 if ((_patient getVariable ["ACME_lido_seizureState", ""]) == "active") exitWith {};
@@ -25,7 +30,7 @@ private _downed = (_patient getVariable ["ACE_isUnconscious", false])
 if (!_downed) exitWith {};
 
 private _as = toLowerANSI animationState _patient;
-if (_as in ["acm_lyingstate", "acm_recoveryposition", "acm_cpr", "acm_cpr_stop", "acm_genericcontinuous", "acm_pronecontinuous"]) exitWith {};
+if (_as in ["acm_lyingstate", "acme_litter_side", "acme_litter_side_sked", "acm_recoveryposition", "acm_cpr", "acm_cpr_stop", "acme_cpr", "acme_cpr_l", "acme_cpr_in", "acme_cpr_in_l", "acme_cpr_hold", "acme_cpr_out", "acm_genericcontinuous", "acm_pronecontinuous"]) exitWith {};
 
 // Animated shoulder/head/pelvis geometry gives us a cheap side-on detector. Supine and prone both have a strong
 // vertical chest-normal component; the accidental ragdoll-on-the-side state is near zero.

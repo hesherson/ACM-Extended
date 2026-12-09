@@ -50,14 +50,18 @@ if (!isNil "ACM_breathing_fnc_bvmSessionValid" && {!isNil "ACM_breathing_fnc_bvm
             _released = [_medic, _patient, _session select 1] call ACM_breathing_fnc_bvmRelease;
         };
         if (!_released) then {
-            _patient setVariable ["ACM_breathing_BVM_provider", objNull, true];
-            _patient setVariable ["ACM_breathing_BVM_Medic", objNull, true];
-            _patient setVariable ["ACM_breathing_BVM_ConnectedOxygen", false, true];
-            _patient setVariable ["ACM_breathing_BVM_session", [], true];
+            [_patient, [
+                ["bvmProvider", objNull],
+                ["bvmMedic", objNull],
+                ["bvmConnectedOxygen", false],
+                ["bvmSession", []]
+            ], true] call ACM_breathing_fnc_setRuntimeState;
             if (!isNull _medic && {(_medic getVariable ["ACM_breathing_BVM_patient", objNull]) isEqualTo _patient}) then {
-                _medic setVariable ["ACM_breathing_isUsingBVM", false, true];
-                _medic setVariable ["ACM_breathing_BVM_patient", objNull, true];
-                _medic setVariable ["ACM_breathing_BVM_epoch", -1, true];
+                [_medic, [
+                    ["bvmUsing", false],
+                    ["bvmPatient", objNull],
+                    ["bvmEpoch", -1]
+                ], true] call ACM_breathing_fnc_setRuntimeState;
             };
         };
         "BVM reservation" call _mark;
@@ -82,9 +86,7 @@ if (!isNil "ACM_circulation_fnc_cprSessionValid" && {!isNil "ACM_circulation_fnc
             _released = [_medic, _patient, _session select 1] call ACM_circulation_fnc_cprRelease;
         };
         if (!_released) then {
-            _patient setVariable ["ace_medical_CPR_provider", objNull, true];
-            _patient setVariable ["ACM_circulation_CPR_Medic", objNull, true];
-            _patient setVariable ["ACM_circulation_CPR_session", [], true];
+            [_patient, [["cprProvider", objNull], ["cprMedic", objNull], ["cprSession", []]], true] call ACM_circulation_fnc_setRuntimeState;
         };
         "CPR reservation" call _mark;
     };
@@ -122,13 +124,21 @@ if (["ACME_reconcileInvalidHangAt", _hangInvalid, 2] call _debouncedInvalid) the
     private _claimEpoch = _claim param [2, -1, [0]];
     private _claimOwner = _claim param [3, -1, [0]];
     private _claimAt = _claim param [4, -1, [0]];
+    private _claimOwnerValid = !isNull _claimMedic
+        && {_claimOwner > 0 || {_claimOwner == 0 && {!isMultiplayer} && {local _claimMedic}}}
+        && {if (local _claimMedic) then {_claimOwner == clientOwner} else {
+            isMultiplayer && {!isServer || {_claimOwner == owner _claimMedic}}
+        }};
     private _claimActive = !isNull _claimMedic
+        && {_claimOwnerValid}
         && {_claimMedic getVariable ["ACME_DP_Active", false]}
+        && {(_claimMedic getVariable ["ACME_DP_ClaimToken", ""]) == (_claim param [1, ""])}
+        && {(_claimMedic getVariable ["ACME_DP_ClaimEpoch", -1]) == _claimEpoch}
         && {(_claimMedic getVariable ["ACME_DP_Patient", objNull]) isEqualTo _patient}
         && {toLowerANSI (_claimMedic getVariable ["ACME_DP_Part", ""]) == _part};
     private _claimPending = !isNull _claimMedic && {_claimAt >= 0}
         && {(_netNow - _claimAt) <= 3}
-        && {_claimOwner == owner _claimMedic};
+        && {_claimOwnerValid};
     private _claimInvalid = !(_claim isEqualTo []) && {
         !(_claim isEqualType [] && {count _claim >= 5})
         || {isNull _claimMedic}
@@ -177,7 +187,7 @@ if (["ACME_reconcileInvalidHangAt", _hangInvalid, 2] call _debouncedInvalid) the
 private _progress = _patient getVariable ["ACM_damage_BandageProgress", createHashMap];
 if !(_progress isEqualType createHashMap) then {
     _progress = createHashMap;
-    _patient setVariable ["ACM_damage_BandageProgress", _progress, true];
+    [_patient, [["bandageProgress", _progress]], true] call ACM_damage_fnc_setWoundState;
     "Bandage progress shape" call _mark;
 };
 private _progressChanged = false;
@@ -198,7 +208,7 @@ private _progressChanged = false;
     };
 } forEach +(keys _progress);
 if (_progressChanged) then {
-    _patient setVariable ["ACM_damage_BandageProgress", _progress, true];
+    [_patient, [["bandageProgress", _progress]], true] call ACM_damage_fnc_setWoundState;
     if (!isNil "ace_medical_status_fnc_updateWoundBloodLoss") then {
         [_patient] call ace_medical_status_fnc_updateWoundBloodLoss;
     };
@@ -255,7 +265,7 @@ private _bags = _patient getVariable ["ACM_circulation_IV_Bags", createHashMap];
 private _hasBags = (_bags isEqualType createHashMap) && {count _bags > 0};
 private _bagsActive = _patient getVariable ["ACM_circulation_IV_Bags_Active", false];
 if (_bagsActive isNotEqualTo _hasBags) then {
-    _patient setVariable ["ACM_circulation_IV_Bags_Active", _hasBags, true];
+    [_patient, [["ivBagsActive", _hasBags]], true] call ACM_circulation_fnc_setRuntimeState;
     "IV_Bags_Active" call _mark;
 };
 
@@ -320,24 +330,46 @@ private _siteRows = _patient getVariable ["ACME_IV_SiteState", []];
 if !(_siteRows isEqualType []) then {_siteRows = [];};
 private _parts = ["head","body","leftarm","rightarm","leftleg","rightleg"];
 for "_i" from 2 to 5 do {
-    private _flag = _patient getVariable [format ["ACME_IV_BandOnPart_%1", _i], false];
+    private _flagRaw = _patient getVariable [format ["ACME_IV_BandOnPart_%1", _i], false];
+    private _flag = (_flagRaw isEqualType true) && {_flagRaw};
+
     private _state = _patient getVariable [format ["ACME_IV_BandState_%1", _i], []];
-    private _stateOn = (_state isEqualType []) && {count _state == 4} && {_state param [1, false]};
+    private _stateFlag = if (_state isEqualType [] && {count _state == 4}) then {
+        _state param [1, false]
+    } else {
+        false
+    };
+    private _stateOn = (_stateFlag isEqualType true) && {_stateFlag};
+
     private _view = if (_stateOn) then {_state param [2, ""]} else {""};
+    if !(_view isEqualType "") then {_view = "";};
+
     private _band = if (_stateOn) then {_state param [3, []]} else {[]};
-    private _stateValid = _stateOn && {_view != ""} && {_band isEqualType []}
-        && {count _band == 6} && {_band param [0, false]};
+    if !(_band isEqualType []) then {_band = [];};
+
+    private _bandFlag = if (count _band == 6) then {_band param [0, false]} else {false};
+    private _bandOn = (_bandFlag isEqualType true) && {_bandFlag};
+    private _stateValid = _stateOn && {_view != ""} && {count _band == 6} && {_bandOn};
 
     private _rowValid = false;
     if (_stateValid) then {
         private _key = format ["%1|%2", _parts select _i, _view];
-        private _ri = _siteRows findIf {
+
+        // B184: this is a boolean existence test, not an index lookup. Older builds used findIf and then compared
+        // its result numerically. A corrupted/foreign return value could therefore reach ">= 0" as a BOOL and throw
+        // "Type Bool, expected Number". Walk the rows directly so the invariant itself is boolean end-to-end.
+        {
             private _row = _x;
-            if !(_row isEqualType [] && {count _row == 4} && {(_row param [0, ""]) == _key}) exitWith {false};
-            private _rb = _row param [1, []];
-            (_rb isEqualType []) && {count _rb == 6} && {_rb param [0, false]}
-        };
-        _rowValid = _ri >= 0;
+            if (_row isEqualType [] && {count _row == 4} && {(_row param [0, ""]) == _key}) then {
+                private _rb = _row param [1, []];
+                if (_rb isEqualType [] && {count _rb == 6}) then {
+                    private _rbFlag = _rb param [0, false];
+                    if (_rbFlag isEqualType true && {_rbFlag}) exitWith {
+                        _rowValid = true;
+                    };
+                };
+            };
+        } forEach _siteRows;
     };
 
     private _ghost = (_flag && {!(_stateValid && {_rowValid})}) || {!_flag && {_stateOn}};
@@ -362,7 +394,21 @@ private _animLock = _patient getVariable ["ACME_patientAnimLock", []];
 if ((_animLock isEqualType []) && {count _animLock >= 5}) then {
     private _expires = _animLock param [4, -1];
     if !(_expires isEqualType 0 && {finite _expires} && {_expires > _netNow}) then {
-        _patient setVariable ["ACME_patientAnimLock", [], true];
+        // B250: never erase an expired animation lease without releasing its owner-scoped
+        // speed and collision state. The helper is token-checked and cannot retire a
+        // newer animation that replaced this snapshot.
+        private _token = _animLock param [0, "", [""]];
+        if (_token != "") then {
+            [_patient, _token, false] call ACME_fnc_patientAnimRelease;
+        } else {
+            _patient setVariable ["ACME_patientAnimLock", [], true];
+        };
+        // A malformed/legacy record can have an unrelated orphan speed token.
+        // Retire it only if no newer animation lease is present.
+        private _speedToken = _patient getVariable ["ACME_patientAnimSpeedToken", ""];
+        if (_speedToken != "" && {(_patient getVariable ["ACME_patientAnimLock", []]) isEqualTo []}) then {
+            [_patient, _speedToken, false] call ACME_fnc_patientAnimRelease;
+        };
         "Patient animation lease" call _mark;
     };
 };
@@ -371,7 +417,7 @@ if !(_repairs isEqualTo []) then {
     _patient setVariable ["ACME_transientRepairCount",
         (_patient getVariable ["ACME_transientRepairCount", 0]) + count _repairs, false];
     _patient setVariable ["ACME_transientRepairLast", [_netNow, +_repairs], false];
-    diag_log format ["[ACME STATE RECONCILE] %1 repaired: %2", netId _patient, _repairs joinString " | "];
+    if (call ACME_fnc_debugEnabled) then {diag_log format ["[ACME STATE RECONCILE] %1 repaired: %2", netId _patient, _repairs joinString " | "];};
 };
 
 count _repairs

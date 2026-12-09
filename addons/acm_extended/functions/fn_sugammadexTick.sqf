@@ -5,9 +5,29 @@
 params ["_patient"];
 if (isNull _patient || {!local _patient} || {!alive _patient}) exitWith {};
 if !(missionNamespace getVariable ["ACME_sys_paralytic", true]) exitWith {};
+// Idle: no medication records (no roc/sug) and every ledger and published reversal value already neutral.
+if (
+    (_patient getVariable ["ace_medical_medications", []]) isEqualTo []
+    && {(_patient getVariable ["ACME_sug_bindings", 0]) isEqualTo []}
+    && {(_patient getVariable ["ACME_sug_spent", 0]) isEqualTo []}
+    && {(_patient getVariable ["ACME_sug_netSig", 0]) isEqualTo [[], []]}
+    && {(_patient getVariable ["ACME_sug_mgPerKg", -1]) isEqualTo 0}
+    && {(_patient getVariable ["ACME_sug_reversalEffective", -1]) isEqualTo 0}
+    && {(_patient getVariable ["ACME_sug_fullReversal", true]) isEqualTo false}
+    && {(_patient getVariable ["ACME_sug_boundCapacity", -1]) isEqualTo 0}
+    && {(_patient getVariable ["ACME_sug_ramp", -1]) isEqualTo 1}
+    && {
+        // the neutral value was also the last one published (row [value, time] in the shared net cache), so no
+        // sub-epsilon remainder is still waiting for its max-age republish.
+        private _netCache = _patient getVariable "ACME_net_approxCache";
+        !isNil "_netCache" && {typeName _netCache == "HASHMAP"}
+            && {((_netCache getOrDefault ["acme_sug_mgperkg", []]) param [0, -1]) isEqualTo 0}
+            && {((_netCache getOrDefault ["acme_sug_reversaleffective", []]) param [0, -1]) isEqualTo 0}
+    }
+) exitWith {};
 [_patient] call ACME_fnc_medicationRecordIDs;
 private _records = _patient getVariable ["ace_medical_medications", []];
-private _now = CBA_missionTime;
+private _now = ([true] call ACME_fnc_clinicalClock);
 private _roc = _records select {(_x param [0, ""]) in ["Rocuronium", "Rocuronium_IV"] && {_now < (_x select 1) + (_x select 3)}};
 private _sug = _records select {(_x param [0, ""]) == "Sugammadex_IV" && {_now < (_x select 1) + (_x select 3)}};
 private _rocIDs = _roc apply {_x param [15, ""]};
@@ -46,12 +66,26 @@ private _activeMg = 0;
     } forEach _roc;
     _spent set [_idx, [_id, _used]];
 } forEach _sug;
-[_patient, "ACME_sug_bindings", _bindings] call ACME_fnc_setVarNet;
-[_patient, "ACME_sug_spent", _spent] call ACME_fnc_setVarNet;
+// The binding ledgers change continuously while reversal is active. Keep the exact owner copy every tick but
+// replicate the structured snapshots at most once per second, with immediate refresh if the record identities change.
+_patient setVariable ["ACME_sug_bindings", _bindings, false];
+_patient setVariable ["ACME_sug_spent", _spent, false];
+private _ledgerSig = [
+    _bindings apply {_x param [0, ""]},
+    _spent apply {_x param [0, ""]}
+];
+private _ledgerLastSig = _patient getVariable ["ACME_sug_netSig", []];
+private _ledgerLastAt = _patient getVariable ["ACME_sug_netAt", -1];
+if (_ledgerSig isNotEqualTo _ledgerLastSig || {_ledgerLastAt < 0} || {diag_tickTime - _ledgerLastAt >= 1}) then {
+    [_patient, "ACME_sug_bindings", _bindings] call ACME_fnc_setVarNet;
+    [_patient, "ACME_sug_spent", _spent] call ACME_fnc_setVarNet;
+    _patient setVariable ["ACME_sug_netSig", _ledgerSig, false];
+    _patient setVariable ["ACME_sug_netAt", diag_tickTime, false];
+};
 private _rawRoc = ([_patient, "Rocuronium_IV", false] call ACME_fnc_medicationCountRaw) + ([_patient, "Rocuronium", false] call ACME_fnc_medicationCountRaw);
 private _unboundRoc = [_patient] call ACME_fnc_rocuroniumOnBoard;
-[_patient, "ACME_sug_mgPerKg", _activeMg / _kg] call ACME_fnc_setVarNet;
-[_patient, "ACME_sug_reversalEffective", (_rawRoc - _unboundRoc) max 0] call ACME_fnc_setVarNet;
+[_patient, "ACME_sug_mgPerKg", _activeMg / _kg, 0.05, 1] call ACME_fnc_setVarNetApprox;
+[_patient, "ACME_sug_reversalEffective", (_rawRoc - _unboundRoc) max 0, 0.005, 1] call ACME_fnc_setVarNetApprox;
 [_patient, "ACME_sug_fullReversal", _rawRoc > 0.001 && {_unboundRoc <= 0.001}] call ACME_fnc_setVarNet;
 [_patient, "ACME_sug_boundCapacity", 0] call ACME_fnc_setVarNet; // retire B12 global credit
 [_patient, "ACME_sug_ramp", 1] call ACME_fnc_setVarNet; // native envelope already applied

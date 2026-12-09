@@ -17,6 +17,11 @@
 // the system toggle, read live, so unticking hypothermia in addon options stops this system immediately and
 // completely with no mission restart.
 if !(missionNamespace getVariable ["ACME_sys_hypothermia", true]) exitWith {};
+// B407: this pass used to step every cooling casualty in one frame every ACME_hypo_coolTickSec (7 ms with 100
+// casualties). The handler now fires ten times per tick and steps a tenth of them each time. A unit keeps the
+// slice it was first given, so each one is still stepped exactly once per tick and the step sizes below hold.
+private _hypoSlice = ((missionNamespace getVariable ["ACME_hypo_slicePhase", 0]) + 1) % 10;
+ACME_hypo_slicePhase = _hypoSlice;
 private _coolStep = (missionNamespace getVariable ["ACME_hypo_coolRatePerMin", 0.5]) * ((missionNamespace getVariable ["ACME_hypo_coolTickSec", 5]) / 60);
 private _floor = missionNamespace getVariable ["ACME_hypo_floorC", 28];
 private _bloodNormal = missionNamespace getVariable ["ACME_hypo_bloodNormal", 6];
@@ -47,6 +52,8 @@ private _afibChance = missionNamespace getVariable ["ACME_rhythm_afibHypoChance"
     // the actual core-temperature state, so hypothermia, HPMK and fever cannot race.
     private _feverOffset = (_u getVariable ["ACM_infection_Fever_Offset", 0]) max 0;
     private _feverActive = _u getVariable ["ACME_infectionFeverActive", false];
+
+
 
     private _bv = _u getVariable ["ACM_circulation_Blood_Volume", _bloodNormal];
     private _tx = _u getVariable ["ACM_circulation_TransfusedBlood_Volume", 0];
@@ -153,21 +160,35 @@ private _afibChance = missionNamespace getVariable ["ACME_rhythm_afibHypoChance"
     if (_feverOffset > 0) then {
         private _feverTarget = (37 + _feverOffset) min 40.5;
         if (_tempAfterTrauma < _feverTarget) then {
-            private _bpF = _u call ace_medical_status_fnc_getBloodPressure;
+            private _bpF = [_u] call ace_medical_status_fnc_getBloodPressure;
             _bpF params [["_dF",0],["_sF",0]];
             private _mapF = _dF + ((_sF - _dF) / 3);
             private _perfusionHeat = linearConversion [35, 70, _mapF, 0.15, 1, true];
             private _warmRate = missionNamespace getVariable ["ACM_infection_feverWarmPerMin", 0.18];
             private _warmStep = _warmRate * (_tickSec / 60) * _perfusionHeat;
             [_u, (_tempAfterTrauma + _warmStep) min _feverTarget, true, true, false] call ACME_fnc_hypothermiaTemperatureCommit;
+        } else {
+            if (_tempAfterTrauma > _feverTarget) then {
+                // A falling infection stage lowers the setpoint before complete
+                // resolution. Reuse the existing gradual recovery rate.
+                private _resolveRate = missionNamespace getVariable ["ACME_infection_feverResolvePerMin",0.22];
+                private _towardTarget = (_tempAfterTrauma - (_resolveRate * (_tickSec / 60))) max _feverTarget;
+                [_u, _towardTarget, true, true, false] call ACME_fnc_hypothermiaTemperatureCommit;
+            };
         };
-        _u setVariable ["ACME_infectionFeverActive", true, false];
+        [_u, "ACME_infectionFeverActive", true] call ACME_fnc_setVarNet;
     } else {
-        if (_feverActive && {_tempAfterTrauma > 37}) then {
-            private _coolRate = missionNamespace getVariable ["ACME_infection_feverResolvePerMin", 0.22];
-            private _cooled = (_tempAfterTrauma - (_coolRate * (_tickSec / 60))) max 37;
-            [_u, _cooled, true, true, false] call ACME_fnc_hypothermiaTemperatureCommit;
-            if (_cooled <= 37) then {_u setVariable ["ACME_infectionFeverActive", false, false];};
+        if (_feverActive) then {
+            if (_tempAfterTrauma > 37) then {
+                private _coolRate = missionNamespace getVariable ["ACME_infection_feverResolvePerMin", 0.22];
+                private _cooled = (_tempAfterTrauma - (_coolRate * (_tickSec / 60))) max 37;
+                [_u, _cooled, true, true, false] call ACME_fnc_hypothermiaTemperatureCommit;
+                if (_cooled <= 37) then {[_u, "ACME_infectionFeverActive", false] call ACME_fnc_setVarNet;};
+            } else {
+                // Trauma/HPMK may already have crossed the endpoint. Retire the
+                // recovery indication rather than retaining a healthy patient.
+                [_u, "ACME_infectionFeverActive", false] call ACME_fnc_setVarNet;
+            };
         };
     };
 
@@ -180,13 +201,17 @@ private _afibChance = missionNamespace getVariable ["ACME_rhythm_afibHypoChance"
         [objNull, _u, 100, "AFib with RVR", (missionNamespace getVariable ["ACME_rhythm_afibHR", 150])] call ACME_fnc_rhythmToggle;
         // the activity-log line is removed, because it revealed the condition of the patient.
     };
-} forEach (allUnits select {
-    local _x && {alive _x} && {
+} forEach ((missionNamespace getVariable ["ACME_clinical_ownedUnits", []]) select {
+    !isNull _x && {local _x} && {alive _x} && {
+        private _mine = _x getVariable "ACME_hypo_slice";
+        if (isNil "_mine") then {_mine = floor random 10; _x setVariable ["ACME_hypo_slice", _mine];};
+        _mine == _hypoSlice
+    } && {
         ((_x getVariable ["ACM_circulation_Blood_Volume", _bloodNormal]) < (_bloodNormal - 0.2))  // bled.
         || {(_x getVariable ["ACM_circulation_TransfusedBlood_Volume", 0]) > 0}  // transfused.
         || {(_x getVariable ["ACME_hypo_temp", 37]) < 36.9}  // already cooling.
-        || {(_x getVariable ["ACM_infection_Fever_Offset", 0]) > 0}  // infection fever.
-        || {_x getVariable ["ACME_infectionFeverActive", false]}  // fever recovery.
-        || {(_x getVariable ["ACM_burns_HeatLossDrive", 0]) > 0.001}  // burn heat loss.
+        || {(_x getVariable ["ACM_infection_Fever_Offset", 0]) > 0}
+        || {_x getVariable ["ACME_infectionFeverActive", false]}
+        || {(_x getVariable ["ACM_burns_HeatLossDrive", 0]) > 0.001}
     }
 });

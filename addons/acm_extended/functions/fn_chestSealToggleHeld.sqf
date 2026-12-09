@@ -20,7 +20,7 @@ if (_held) exitWith {
 
 private _medic = uiNamespace getVariable ["ACME_CS_Medic", objNull];
 private _patient = uiNamespace getVariable ["ACME_CS_Patient", objNull];
-private _count = if (isNull _medic) then {0} else {[_medic, uiNamespace getVariable ["ACME_CS_Patient", objNull], "ACM_ChestSeal"] call ACME_fnc_treatmentSupplyCount};
+private _count = if (isNull _medic) then {0} else {[_medic, uiNamespace getVariable ["ACME_CS_Patient", objNull], "ACME_ChestSeal"] call ACME_fnc_treatmentSupplyCount};
 uiNamespace setVariable ["ACME_CS_SealsLeft", _count];
 if (_count <= 0) exitWith {
     [] call ACME_fnc_chestSealRefreshSlot;
@@ -42,7 +42,7 @@ if (_now isEqualType 0 && {finite _now} && {_now - _lastSfx >= _cooldown}) then 
     uiNamespace setVariable ["ACME_CS_lastApplySfx", _now];
     if (!isNull _patient) then { [_patient, _cooldown] call ACME_fnc_markImportantSfx; };
     if (!isNull _medic) then {
-        [_medic, "ACM_ChestSeal_Apply"] remoteExec ["ACME_fnc_remoteSay3D", 0];
+        [_medic, "ACM_ChestSeal_Apply"] call ACME_fnc_worldSfxNearby;
     } else {
         [] call ACME_fnc_chestSealSnd;
     };

@@ -1,6 +1,6 @@
 #include "..\script_component.hpp"
 /*
- * ACME 1.3.0 adult burn physiology.
+ * Adult burn physiology integrated with the authoritative ACME writers.
  * Burn wounds own anatomy; this worker derives temporary systemic consequences and publishes source-separated
  * inputs for ACME's existing temperature, HR, SVR, preload, shock and infection systems.
  */
@@ -8,16 +8,35 @@ params ["_patient"];
 if (isNull _patient || {!local _patient} || {!alive _patient}) exitWith {};
 
 private _burden = (_patient getVariable [QGVAR(BurnBurden),0]) max 0 min 1;
+private _systemic = (_patient getVariable [QGVAR(SystemicBurden),_burden]) max 0 min 1;
 private _airway = (_patient getVariable [QGVAR(AirwayInflammation),0]) max 0 min 100;
 private _permanent = _patient getVariable [QGVAR(PermanentInjury),false];
-if (_burden <= 0.001 && {_airway <= 0.001} && {!_permanent}) exitWith {};
+if (!GVAR(burnsEnabled) || {_burden <= 0 && {_systemic <= 0} && {_airway <= 0}
+    && {!(_patient getVariable [QGVAR(AirwayBurned),false])} && {!_permanent}}) exitWith {
+    // An imported clean state or a disabled module must not leave an old source's
+    // drives in the shared writers. Keep durable anatomy and evacuation latches.
+    {
+        _x params ["_name","_neutral"];
+        if ((_patient getVariable [_name,_neutral]) != _neutral) then {
+            [_patient,_name,_neutral,0,0] call ACME_fnc_setVarNetApprox;
+        };
+    } forEach [
+        [QGVAR(AirwayInflammation),0],
+        [QGVAR(EffectiveVolumeDeficitL),0],
+        [QGVAR(HeatLossDrive),0],
+        [QGVAR(HR_Adjust),0],
+        [QGVAR(Resistance_Delta),0],
+        [QGVAR(ShockSeverity),0],
+        [QGVAR(InfectionRiskMult),1]
+    ];
+};
 
 private _now = CBA_missionTime;
 private _lastTick = _patient getVariable [QGVAR(LastTickLocal), _now - 2];
+if (_lastTick < 0) then {_lastTick = _now - 2;};
 private _dt = ((_now - _lastTick) max 0) min 10;
 _patient setVariable [QGVAR(LastTickLocal), _now, false];
 
-private _systemic = (_patient getVariable [QGVAR(SystemicBurden),_burden]) max 0 min 1;
 private _lastBurn = _patient getVariable [QGVAR(LastBurnAt),_now];
 private _hardcore = missionNamespace getVariable ["ACME_hcEff_burns",false];
 
@@ -46,7 +65,7 @@ if ((_now - _lastBurn) > 300) then {
     private _floor = if (_permanent) then {0.18 max (_burden * 0.30)} else {0};
     _systemic = (_systemic - (_dt / _recoverySec)) max _floor;
 };
-[_patient,QGVAR(SystemicBurden),_systemic,0.002,5] call ACME_fnc_setVarNetApprox;
+[_patient,QGVAR(SystemicBurden),_systemic,([0.002,0] select (_systemic == 0)),0] call ACME_fnc_setVarNetApprox;
 
 // Capillary leak is an effective intravascular-volume deficit. It is NOT blood loss: fluids can offset it,
 // hemoglobin is not deleted, and the shock phenotype is not falsely labeled hemorrhagic.
@@ -55,11 +74,12 @@ private _heatLoss = linearConversion [0.05,0.75,_systemic,0,1,true];
 private _hrAdj = 18 * _systemic;
 private _resist = 10 * _systemic;
 
-[_patient,QGVAR(EffectiveVolumeDeficitL),_deficitL,0.005,5] call ACME_fnc_setVarNetApprox;
-[_patient,QGVAR(HeatLossDrive),_heatLoss,0.005,5] call ACME_fnc_setVarNetApprox;
-[_patient,QGVAR(HR_Adjust),_hrAdj,0.05,5] call ACME_fnc_setVarNetApprox;
-[_patient,QGVAR(Resistance_Delta),_resist,0.05,5] call ACME_fnc_setVarNetApprox;
-[_patient,QGVAR(ShockSeverity),linearConversion [0.12,0.70,_systemic,0,1,true],0.005,5] call ACME_fnc_setVarNetApprox;
+[_patient,QGVAR(EffectiveVolumeDeficitL),_deficitL,([0.005,0] select (_deficitL == 0)),0] call ACME_fnc_setVarNetApprox;
+[_patient,QGVAR(HeatLossDrive),_heatLoss,([0.005,0] select (_heatLoss == 0)),0] call ACME_fnc_setVarNetApprox;
+[_patient,QGVAR(HR_Adjust),_hrAdj,([0.05,0] select (_hrAdj == 0)),0] call ACME_fnc_setVarNetApprox;
+[_patient,QGVAR(Resistance_Delta),_resist,([0.05,0] select (_resist == 0)),0] call ACME_fnc_setVarNetApprox;
+private _shockSeverity = linearConversion [0.12,0.70,_systemic,0,1,true];
+[_patient,QGVAR(ShockSeverity),_shockSeverity,([0.005,0] select (_shockSeverity == 0)),0] call ACME_fnc_setVarNetApprox;
 
 // Proper burn coverage reduces, but does not abolish, skin-barrier infection risk.
 // A newly inflicted burn clears protection on that region in XEH_postInit.
@@ -75,7 +95,7 @@ if (_surface isEqualType [] && {count _surface == 6} && {_protected isEqualType 
 } else {
     _unprotectedBurden = _burden;
 };
-[_patient,QGVAR(InfectionRiskMult),1 + (1.5 * (_unprotectedBurden min 1)),0.005,5] call ACME_fnc_setVarNetApprox;
+[_patient,QGVAR(InfectionRiskMult),1 + (1.5 * (_unprotectedBurden min 1)),0.005,0] call ACME_fnc_setVarNetApprox;
 
 // Upper-airway burn edema is its own source. Never overwrite ACM_CBRN_AirwayInflammation.
 if (_patient getVariable [QGVAR(AirwayBurned),false]) then {
@@ -92,7 +112,7 @@ if (_patient getVariable [QGVAR(AirwayBurned),false]) then {
 } else {
     _airway = (_airway - ((10 / 60) * _dt)) max 0;
 };
-[_patient,QGVAR(AirwayInflammation),_airway,0.05,5] call ACME_fnc_setVarNetApprox;
+[_patient,QGVAR(AirwayInflammation),_airway,([0.05,0] select (_airway == 0)),0] call ACME_fnc_setVarNetApprox;
 
 if ((_systemic > 0.001 || {_airway > 0.001}) && {!isNil "ACME_circ_activePatients"}) then {
     ACME_circ_activePatients pushBackUnique _patient;

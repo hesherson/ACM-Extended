@@ -118,7 +118,8 @@ private _PFH = [{
         if (_blocked) exitWith {};
 
         private _unitUniform = uniform _patient;
-        private _unitGoggles = goggles _patient;
+        // (ACME's exam gloves are worn in the facewear slot: while they are on, the own facewear counts)
+        private _unitGoggles = _patient getVariable ["ACME_examGloves_facewear", goggles _patient];
         private _unitHeadGear = headgear _patient;
 
         private _suitFound = _unitUniform in (GVAR(PPE_List) get "suit");

@@ -8,16 +8,29 @@ from test_menu_death_lifecycle import ROOT, adapt, core, execute
 
 def breathing(name):
     source = (ROOT / 'addons/breathing/functions' / f'fnc_{name}.sqf').read_text()
+    source = source.replace('serverTime', 'CBA_missionTime')
+    source = source.replace('isMultiplayer', 'false')  # Native same-machine startup; MP admission has dedicated tests.
     source = source.replace('_medic distance2D _patient', '_distance')
     source = source.replace('GET_AIRWAYSTATE(_patient)', '1')
     source = re.sub(r'alive (\(_patient getVariable \[[^;\n]+?\]\))', r'(\1 isNotEqualTo objNull)', source)
     source = re.sub(r'playSound3D \[[^;]+;', '_squeezes = _squeezes + 1;', source)
+    # The VM has no rendered character, inventory or physical stance controls.
+    source = source.replace('getPosWorld _patient', '[0,0,0]')
+    source = source.replace('items _medic', '["ACME_PocketBVM"]').replace('items _patient', '[]')
+    source = re.sub(r'inputAction "\w+"', '0', source)
     source = adapt(source, 'breathing')
     return source
 
 
 def setup():
     code = '''
+        ACME_fnc_resusPoseSettled = {CBA_missionTime >= 11};
+        ACME_fnc_bvmPose = {true};
+        ACME_fnc_bvmWatch = {};
+        private _carriedBag = "ACME_PocketBVM";
+        ace_medical_treatment_fnc_hasItem = {(_this select 0) isEqualTo _medic && {_carriedBag in (_this select 2)}};
+        ACME_fnc_bvmOxygenSourceAllowed = {(_this select 2) == "facility"};
+        ACME_fnc_treatmentPoseStop = {};
         private _squeezes = 0;
         private _cprActive = false;
         private _patientAwake = false;
@@ -26,6 +39,7 @@ def setup():
             if (_unit isEqualTo _patient) then {_patientAwake} else {!_unconscious}
         };
         ace_interaction_fnc_hideMouseHint = {};
+        ace_common_fnc_isPlayer = {(_this select 0) isEqualTo _medic};
         ACM_core_fnc_cprActive = {_cprActive};
         ACM_core_fnc_bvmActive = {((_this select 0) getVariable ["ACM_breathing_BVM_provider",objNull]) isNotEqualTo objNull};
         ACM_circulation_SwapToBVM = false;
@@ -38,7 +52,7 @@ def setup():
             };
         };
     '''
-    code += 'ACME_fnc_providerStanceOwned = {' + adapt((ROOT / 'addons/acm_extended/functions/fn_providerStanceOwned.sqf').read_text()) + '};'
+    code += 'ACME_fnc_providerStanceOwned = {' + adapt((ROOT / 'addons/acm_extended/functions/fn_providerStanceOwned.sqf').read_text().replace('local _unit', 'true')) + '};'
     code += 'ACM_core_fnc_beginContinuousAction = {' + core('beginContinuousAction') + '};'
     for name in ('bvmSessionValid', 'bvmRelease', 'bvmCleanupLocal', 'canUseBVM', 'useBVM'):
         code += f'ACM_breathing_fnc_{name} = {{' + breathing(name) + '};'
@@ -53,8 +67,8 @@ def test_startup_survives_first_frames_and_delivers_breaths(oxygen, portable, cp
         [ACM_core_ContinuousAction_Active,"startup rejected"] call _check;
         for "_i" from 1 to 4 do {call _tick;};
         [ACM_core_ContinuousAction_Active,"BVM cancelled on first frames"] call _check;
-        CBA_missionTime = 13; call _tick;
-        CBA_missionTime = 20; call _tick;
+        CBA_missionTime = 13; ACM_breathing_BVM_BreathRequest = true; call _tick;
+        CBA_missionTime = 20; ACM_breathing_BVM_BreathRequest = true; call _tick;
         [_squeezes == 2,"BVM did not deliver breaths"] call _check;
         [(_patient getVariable ["ACM_breathing_BVM_lastBreath",-1]) == 20,"breath was not recorded"] call _check;
     ''')
@@ -151,7 +165,7 @@ def test_listen_server_lingering_source_dialog_does_not_cancel_bvm():
         [!_dialog,"second hosted startup frame left stale dialog open"] call _check;
 
         // Once the bounded handoff is over, opening a real dialog regains normal cancellation semantics.
-        _nowTime = _nowTime + 1.0;
+        _nowTime = _nowTime + 5.0;
         _dialog = true;
         call _tick;
         [!ACM_core_ContinuousAction_Active,"post-start dialog failed to cancel BVM"] call _check;
@@ -161,7 +175,8 @@ def test_listen_server_lingering_source_dialog_does_not_cancel_bvm():
 def test_continuous_controller_has_bounded_non_dialog_startup_grace():
     s=(ROOT / 'addons/core/functions/fnc_beginContinuousAction.sqf').read_text()
     assert 'private _dialogStartupUntil = diag_tickTime + 0.75;' in s
-    assert 'if (diag_tickTime < _dialogStartupUntil) then {' in s
+    # (2026-11-27: an action whose provider first walks to his place may ask for a longer window)
+    assert 'if (diag_tickTime < (_dialogStartupUntil max (missionNamespace getVariable ["ACME_continuousDialogGraceUntil", 0])) && {GVAR(ContinuousAction_Active)}) then {' in s
     assert 'ACEGVAR(medical_gui,pendingReopen) = false;' in s
-    assert 'GVAR(ContinuousAction_ShouldReopen) = false;' in s
+    assert 'GVAR(ContinuousAction_ShouldReopen) = _reopenOnEnd;' in s
     assert '_dialogCondition = dialog;' in s

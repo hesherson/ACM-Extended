@@ -16,15 +16,15 @@
  */
 
 params ["_display"];
+private _controlledProvider = call ACME_fnc_controlledProvider;
+if (isNull _controlledProvider) exitWith {};
+ACE_player = _controlledProvider;
 
 // Create background effects based on interact menu setting
 if (ACEGVAR(interact_menu,menuBackground) == 1) then {[QACEGVAR(medical_gui,id), true] call ACEFUNC(common,blurScreen)};
 if (ACEGVAR(interact_menu,menuBackground) == 2) then {0 cutRsc [QACEGVAR(interact_menu,menuBackground), "PLAIN", 1, false]};
 
-// Fix mouse moving randomly
-[{
-    [{setMousePosition _this}, _this] call CBA_fnc_execNextFrame;
-}, getMousePosition] call CBA_fnc_execNextFrame;
+// Leave the pointer at its live position when the medical menu opens.
 
 // Set middle header as target name
 private _ctrlTitle = _display displayCtrl IDC_NAME;

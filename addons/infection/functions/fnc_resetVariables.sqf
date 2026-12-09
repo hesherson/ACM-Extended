@@ -3,6 +3,7 @@
  * Clear infection state. Legacy per-patient PFHs are retired for hot-reload compatibility.
  */
 params ["_patient"];
+if (isNull _patient || {!local _patient}) exitWith {};
 
 private _infectionPFH = _patient getVariable [QGVAR(Infection_PFH), -1];
 if (_infectionPFH != -1) then {[_infectionPFH] call CBA_fnc_removePerFrameHandler;};
@@ -16,14 +17,16 @@ if (_sepsisPFH != -1) then {[_sepsisPFH] call CBA_fnc_removePerFrameHandler;};
     [QGVAR(Infection_PFH),-1,false],
     [QGVAR(Sepsis_PFH),-1,false],
     [QGVAR(Infection_Stage),0,true],
+    [QGVAR(Infection_Site),"",true],
+    [QGVAR(CheckWound_Last),createHashMap,true],
     [QGVAR(Infection_EligibleTime),-1,true],
     [QGVAR(Infection_RiskAccumulator),0,true],
-    [QGVAR(Infection_NextCheck),0,false],
+    [QGVAR(Infection_NextCheck),0,true],
     [QGVAR(Infection_NextStageTime),-1,true],
     [QGVAR(Infection_TreatmentAccumulator),0,true],
     [QGVAR(Fever_Offset),0,true],
     [QGVAR(Sepsis_Onset),-1,true],
-    [QGVAR(Sepsis_NextPain),0,false],
+    [QGVAR(Sepsis_NextPain),0,true],
     [QGVAR(Sepsis_Severity),0,true],
     [QGVAR(Sepsis_Permanent),false,true],
     [QGVAR(HR_Adjust),0,true],

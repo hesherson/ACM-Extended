@@ -40,10 +40,12 @@ if (isNull _upperLidShutter) then {
 };
 
 if (_enable && {_injurySeverity > 0}) then {
-    private _severity = linearConversion [0, 5, _injurySeverity, 2.5, 5, true];
+    // Fraction of the screen height each lid closes. A trace of grit is a slight squint that grows
+    // with the irritation; even the worst irritation leaves a clear band in the middle of the view.
+    private _closed = linearConversion [0, 5, _injurySeverity, 0.06, 0.36, true];
 
-    _upperLidShutter ctrlSetPosition [safeZoneXAbs, ((safeZoneY - safeZoneH) + ((safeZoneH / 5) * _severity)), safeZoneWAbs, safeZoneH];
-    _lowerLidShutter ctrlSetPosition [safeZoneXAbs, ((safeZoneY + safeZoneH) - ((safeZoneH / 5) * _severity)), safeZoneWAbs, safeZoneH];
+    _upperLidShutter ctrlSetPosition [safeZoneXAbs, ((safeZoneY - safeZoneH) + (safeZoneH * _closed)), safeZoneWAbs, safeZoneH];
+    _lowerLidShutter ctrlSetPosition [safeZoneXAbs, ((safeZoneY + safeZoneH) - (safeZoneH * _closed)), safeZoneWAbs, safeZoneH];
 
     _upperLidShutter ctrlCommit 0.05;
     _lowerLidShutter ctrlCommit 0.05;

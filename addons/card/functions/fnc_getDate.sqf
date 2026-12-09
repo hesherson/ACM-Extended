@@ -1,21 +1,7 @@
-params["_date"];
-_year = _date select 0;
-_month = _date select 1;
-_months = [
-	"JAN",
-	"FEB",
-	"MAR",
-	"APR",
-	"MAY",
-	"JUN",
-	"JUL",
-	"AUG",
-	"SEP",
-	"OCT",
-	"NOV",
-	"DEC"
-];
-_month = _months select (_month - 1);
-_day = _date select 2;
-
-format ["%1-%2-%3", _day, _month, ((str _year) select [2,2])];
+params ["_date"];
+if !(_date isEqualType [] && {count _date >= 3}) exitWith {""};
+_date params ["_year", "_month", "_day"];
+if !(_year isEqualType 0 && {_month isEqualType 0} && {_day isEqualType 0}
+    && {_month >= 1} && {_month <= 12}) exitWith {""};
+private _months = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+format ["%1-%2-%3", _day, _months select (floor _month - 1), ((str _year) select [2, 2])]

@@ -98,13 +98,17 @@ private _menuActions = missionNamespace getVariable ['ace_medical_gui_actions', 
 // gate which leaks patient death. Re-apply anatomy only because grouped children replace their condition after collection.
 _menuActions = _menuActions select {
     private _class = toLower (_x param [8, '']);
-    !(_class in ['checkairway', 'checkbreathing']) || {_bodyPart == 0 && {!isNull _target}}
+    !(_class in ['acme_openplatecarrierinventory','acme_flushline']) && {
+        !(_class in ['checkairway', 'checkbreathing', 'acme_attachemma','acme_removeemma',
+            'acme_attachemmaett','acme_removeemmaett','acme_attachemmaigel','acme_removeemmaigel'])
+        || {_bodyPart == 0 && {!isNull _target}}
+    }
 };
 
 // Do not retain a cached positioning row after the casualty stands up.
 _menuActions = _menuActions select {
     (toLower (_x param [8, ''])) != 'acme_elevatehead'
-        || {[_target, ACE_player] call ACME_fnc_headElevateCanStart}
+        || {[_target, (call ACME_fnc_controlledProvider)] call ACME_fnc_headElevateCanStart}
 };
 
 // Dog tags always remain the last standalone examination, even if another addon
@@ -125,8 +129,38 @@ _dogTags = _dogTags apply {
     _row set [7, ''];
     _row
 };
-// Stop Direct Pressure is always the first treatment row whenever its normal condition makes it visible. Apply
-// Direct Pressure follows it, still ahead of bandage headers/actions. Use stable treatment classes, never labels.
+// Manual plate-carrier custody is a global chest-access control, not an Advanced-only workflow. Pull the
+// mutually-exclusive Remove/Replace row out before grouping and clone its category to the currently selected tab,
+// so the same authoritative action is pinned above EVERY category without duplicating treatment classes.
+private _manualCarrier = _menuActions select {
+    (toLower (_x param [8, ''])) in ['acme_manualremoveplatecarrier', 'acme_manualreplaceplatecarrier']
+};
+_menuActions = _menuActions select {
+    !((toLower (_x param [8, ''])) in ['acme_manualremoveplatecarrier', 'acme_manualreplaceplatecarrier'])
+};
+_manualCarrier = _manualCarrier apply {
+    private _row = +_x;
+    _row set [1, _selectedCategory];
+    if ((count _row) > 9) then {_row set [9, ''];};
+    _row
+};
+
+// B229: carried-BVM EMMA controls are pinned on Head only, immediately below the carrier,
+// including flat menus and non-Airway tabs. Patient-airway EMMA controls remain in Capnography.
+private _bvmEmma = [];
+if (_bodyPart == 0) then {
+    _bvmEmma = _menuActions select {toLower (_x param [8, '']) in ['acme_attachemma', 'acme_removeemma']};
+    _menuActions = _menuActions select {!(toLower (_x param [8, '']) in ['acme_attachemma', 'acme_removeemma'])};
+    _bvmEmma = _bvmEmma apply {
+        private _row = +_x;
+        _row set [1, _selectedCategory];
+        if (count _row > 9) then {_row set [9, ''];};
+        _row
+    };
+};
+
+// Stop Direct Pressure follows the carrier control whenever its normal condition makes it visible. Apply
+// Direct Pressure remains ahead of ordinary bandage headers/actions. Use stable treatment classes, never labels.
 private _stopPressure = _menuActions select {toLower (_x param [8, '']) == 'acme_stopdirectpressure'};
 private _pressure = _menuActions select {toLower (_x param [8, '']) == 'acme_directpressure'};
 _menuActions = _menuActions select {
@@ -213,7 +247,7 @@ if (_nestEnabled) then {
     _menuActions = _out;
 };
 
-_menuActions = _stopPressure + _pressure + _menuActions + _dogTags;
+_menuActions = _manualCarrier + _bvmEmma + _stopPressure + _pressure + _menuActions + _dogTags;
 private _shownIndex = 0;
 private _actionIndex = 0;
 {
@@ -225,12 +259,12 @@ private _actionIndex = 0;
         private _baseIcon = ['None', _menuIcon] select (_menuIcon != '');
         if ((_baseIcon select [0, 2]) == 'L_') then { _baseIcon = _baseIcon select [2]; };
 
-        // ACM's treatment actions use lowercase item class spelling for the IVs, ACM_IV_16g and ACM_IV_14g, and ACM's gui
-        // action-button classes are declared with an uppercase g, ACM_IV_16G and ACM_IV_14G.
+        // ACM's treatment actions use lowercase item class spelling for the IVs, ACME_IV_16g and ACME_IV_14g, and ACM's gui
+        // action-button classes are declared with an uppercase g, ACME_IV_16G and ACME_IV_14G.
         // do not create case-only alias classes in config.cpp, because arma config member names collide on case.
         switch (_baseIcon) do {
-            case 'ACM_IV_16g': { _baseIcon = 'ACM_IV_16G'; };
-            case 'ACM_IV_14g': { _baseIcon = 'ACM_IV_14G'; };
+            case 'ACME_IV_16g': { _baseIcon = 'ACME_IV_16G'; };
+            case 'ACME_IV_14g': { _baseIcon = 'ACME_IV_14G'; };
         };
 
         private _buttonClass = format ['ACM_MedicalMenu_ActionButton_%1', _baseIcon];
@@ -327,11 +361,14 @@ private _actionIndex = 0;
         // Match ACE's normal treatment lifecycle exactly: run the treatment statement first, then arm the reopen
         // flag. Direct Pressure Apply/Stop are immediate in-place state toggles, so they never touch pendingReopen.
         _ctrl ctrlAddEventHandler ['ButtonClick', _statement];
-        if (_groupKey isEqualTo '' && {!(_actionClass in ['acme_directpressure', 'acme_stopdirectpressure'])}) then {
+        if (_groupKey isEqualTo '' && {!(_actionClass in [
+            'acme_directpressure', 'acme_stopdirectpressure', 'opentransfusionmenu',
+            'acme_performthoracostomy', 'acme_adjustthoracostomy', 'acme_insertchesttube'
+        ])}) then {
             _ctrl ctrlAddEventHandler ['ButtonClick', {
                 // Chest-access preflight closes the medical menu on the accepted click and owns cancellation/reopen.
                 // Do not let ACE's generic post-click handler reopen it over the carrier/Semi-Fowler animation.
-                if !(ACE_player getVariable ["ACME_chestAccessPreflightActive", false]) then {
+                if !((call ACME_fnc_controlledProvider) getVariable ["ACME_chestAccessPreflightActive", false]) then {
                     ace_medical_gui_pendingReopen = true;
                 };
             }];

@@ -9,9 +9,10 @@
 params ["_medic", "_patient"];
 if (isNull _patient) exitWith {};
 
-private _state = _patient getVariable ["ACME_tbi_State", createHashMap];
+private _state = [_patient] call ACME_fnc_tbiStateRead;
 private _hasState = count _state > 0;
-private _pupils  = if (_hasState) then {_state getOrDefault ["pupils", 0]} else {0};
+private _dead = !alive _patient || {lifeState _patient == "DEAD"};
+private _pupils = if (_dead) then {3} else {_state getOrDefault ["pupils", 0]};
 private _icp     = if (_hasState) then {_state getOrDefault ["icp", 10]} else {10};
 private _cushing = _hasState && {_state getOrDefault ["cushing", false]};
 private _side    = if (_hasState) then {_state getOrDefault ["side", "right"]} else {"right"};
@@ -41,6 +42,17 @@ private _exam = switch (_pupils) do {
         }
     };
 };
+// Cardiac arrest is not a normal, perfused pupil examination even when no TBI
+// has been seeded. Apply a transient NO-FLOW finding only to the description;
+// never mutate permanent TBI/herniation stage, so ROSC can restore the
+// patient's actual neurologic response.
+if (_patient getVariable ["ace_medical_inCardiacArrest", false] && {_pupils < 2}) then {
+    _exam = if (_hcP) then {
+        "Pupils: bilaterally sluggish/nonreactive during cardiac arrest."
+    } else {
+        "Both pupils react poorly or not at all while the heart is stopped."
+    };
+};
 
 // B33: add an observed eye movement to the existing pupil findings. Read current
 // effect-site drug loads, so old administration records or a fading sedation flag
@@ -49,7 +61,7 @@ private _exam = switch (_pupils) do {
 // cannot promote an analgesic-only ketamine exposure into this finding.
 // The original cause of unconsciousness does not matter: an already injured,
 // unconscious patient can develop the same finding after deep ketamine sedation.
-if (alive _patient
+if (!_dead
     && {!(_patient getVariable ["ace_medical_inCardiacArrest", false])}
     && {!(_patient getVariable ["ACME_roc_paralyzed", false])}
     && {_patient getVariable ["ACE_isUnconscious", false]}) then {
@@ -64,5 +76,7 @@ if (alive _patient
 [_exam, 3, _medic] call ace_common_fnc_displayTextStructured;
 
 if (!isNil "ace_medical_treatment_fnc_addToLog") then {
-    [_patient, "activity", _exam, []] call ace_medical_treatment_fnc_addToLog;
+    private _args = [[_medic, false, true] call ace_common_fnc_getName, _exam];
+    [_patient, "activity", "%1 assessed pupils: %2", _args] call ace_medical_treatment_fnc_addToLog;
+    [_patient, "quick_view", "%1 assessed pupils: %2", _args] call ace_medical_treatment_fnc_addToLog;
 };

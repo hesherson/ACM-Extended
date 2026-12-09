@@ -6,7 +6,9 @@ PREP_RECOMPILE_START;
 #include "XEH_PREP.hpp"
 PREP_RECOMPILE_END;
 
-#define ACM_SETTINGS_CATEGORY LLSTRING(Category)
+// B390: read before the first continuous action sets it (the first one of a session failed on it)
+GVAR(ContinuousAction_Active) = false;
+
 
 //ACEGVAR(medical,STATE_MACHINE) = (configFile >> "ACM_StateMachine") call CBA_statemachine_fnc_createFromConfig;
 
@@ -14,7 +16,7 @@ PREP_RECOMPILE_END;
     QGVAR(Dogtag_ShowWeight),
     "CHECKBOX",
     [LLSTRING(SETTING_Dogtag_ShowWeight), LLSTRING(SETTING_Dogtag_ShowWeight_Desc)],
-    [ACM_SETTINGS_CATEGORY, ""],
+    ["ACME: Interface", "Medical menu"],
     [true],
     true,
     {},
@@ -25,7 +27,7 @@ PREP_RECOMPILE_END;
     QGVAR(ignoreIncompatibleAddonWarning),
     "CHECKBOX",
     [LLSTRING(SETTING_IgnoreIncompatibleAddonWarnings), LLSTRING(SETTING_IgnoreIncompatibleAddonWarnings_Desc)],
-    [ACM_SETTINGS_CATEGORY, ""],
+    ["ACME: Systems", "General"],
     [false],
     true
 ] call CBA_fnc_addSetting;
@@ -34,7 +36,7 @@ PREP_RECOMPILE_END;
     QGVAR(MedicAI_AllowIntermediateTreatment),
     "CHECKBOX",
     [LLSTRING(SETTING_MedicAI_AllowIntermediateTreatment), LLSTRING(SETTING_MedicAI_AllowIntermediateTreatment_Desc)],
-    [ACM_SETTINGS_CATEGORY, ""],
+    ["ACME: Systems", "General"],
     [true],
     true
 ] call CBA_fnc_addSetting;
@@ -45,7 +47,7 @@ PREP_RECOMPILE_END;
     QGVAR(treatmentTimeTakeOffTourniquet),
     "SLIDER",
     [LLSTRING(SETTING_TreatmentTime_TakeOffTourniquet), LLSTRING(SETTING_TreatmentTime_TakeOffTourniquet_Desc)],
-    [ACM_SETTINGS_CATEGORY, LLSTRING(Category_Items)],
+    ["ACME: Trauma", "Bleeding"],
     [1, 30, 4, 1],
     true
 ] call CBA_fnc_addSetting;
@@ -54,7 +56,7 @@ PREP_RECOMPILE_END;
     QGVAR(treatmentTimeWrap),
     "SLIDER",
     [LELSTRING(damage,SETTING_TreatmentTime_WrapBodyPart), LELSTRING(damage,SETTING_TreatmentTime_WrapBodyPart_Desc)],
-    [ACM_SETTINGS_CATEGORY, LLSTRING(Category_Items)],
+    ["ACME: Trauma", "Wounds & sutures"],
     [1, 30, 4, 1],
     true
 ] call CBA_fnc_addSetting;*/
@@ -63,7 +65,7 @@ PREP_RECOMPILE_END;
     QGVAR(allowWrap),
     "LIST",
     [LELSTRING(damage,SETTING_Allow_Wrap), LELSTRING(damage,SETTING_Allow_Wrap_Desc)],
-    [ACM_SETTINGS_CATEGORY, LLSTRING(Category_Items)],
+    ["ACME: Trauma", "Wounds & sutures"],
     [SETTING_DROPDOWN_SKILL, 1],
     true
 ] call CBA_fnc_addSetting;
@@ -72,7 +74,7 @@ PREP_RECOMPILE_END;
     QGVAR(wrappedWoundReopenChance),
     "SLIDER",
     [LELSTRING(damage,SETTING_WrappedWoundReopenChance), LELSTRING(damage,SETTING_WrappedWoundReopenChance_Desc)],
-    [ACM_SETTINGS_CATEGORY, LLSTRING(Category_Items)],
+    ["ACME: Trauma", "Wounds & sutures"],
     [0.5, 2, 1, 1],
     true
 ] call CBA_fnc_addSetting;
@@ -81,7 +83,7 @@ PREP_RECOMPILE_END;
     QGVAR(treatmentTimeWrappedStitch),
     "SLIDER",
     [LELSTRING(damage,SETTING_TreatmentTime_WrappedStitch), LELSTRING(damage,SETTING_TreatmentTime_WrappedStitch_Desc)],
-    [ACM_SETTINGS_CATEGORY, LLSTRING(Category_Items)],
+    ["ACME: Trauma", "Wounds & sutures"],
     [1, 30, 2, 1],
     true
 ] call CBA_fnc_addSetting;
@@ -90,7 +92,7 @@ PREP_RECOMPILE_END;
     QGVAR(treatmentTimeSutureStitch),
     "SLIDER",
     [LELSTRING(damage,SETTING_TreatmentTime_SutureStitch), LELSTRING(damage,SETTING_TreatmentTime_SutureStitch_Desc)],
-    [ACM_SETTINGS_CATEGORY, LLSTRING(Category_Items)],
+    ["ACME: Trauma", "Wounds & sutures"],
     [0.1, 1, 0.5, 1],
     true
 ] call CBA_fnc_addSetting;

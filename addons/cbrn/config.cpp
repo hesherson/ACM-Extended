@@ -1,23 +1,25 @@
+#include "..\main\script_build.hpp"
 #include "script_component.hpp"
 
 class CfgPatches {
     class ADDON {
+        ACME_BUILD_CONFIG("cbrn");
         name = COMPONENT_NAME;
         units[] = {
             "ACM_HazardObject",
-            QGVAR(moduleCreateHazardZone),
-            QGVAR(moduleCreateChemicalDevice),
-            QGVAR(Eden_HazardZone),
-            QGVAR(Eden_ChemicalDevice)
+            "ACME_ModuleCreateHazardZone",
+            "ACME_ModuleCreateChemicalDevice",
+            "ACME_ModuleHazardZone",
+            "ACME_ModuleChemicalDevice"
         };
         weapons[] = {
-            "ACM_GasMaskFilter",
-            "ACM_Autoinjector_ATNA",
-            "ACM_Autoinjector_Midazolam"
+            "ACME_GasMaskFilter",
+            "ACME_Autoinjector_ATNA",
+            "ACME_Autoinjector_Midazolam"
         };
         magazines[] = {
-            "ACM_Mortar_Shell_8Rnd_CS",
-            "ACM_Mortar_Shell_8Rnd_Chlorine"
+            "ACME_Mortar_Shell_8Rnd_CS",
+            "ACME_Mortar_Shell_8Rnd_Chlorine"
         };
         requiredVersion = REQUIRED_VERSION;
         requiredAddons[] = {

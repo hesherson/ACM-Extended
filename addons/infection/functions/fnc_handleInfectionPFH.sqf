@@ -29,23 +29,33 @@ private _stage = _patient getVariable [QGVAR(Infection_Stage), 0];
 // Progression, risk and antibiotic response are throttled to 30 s. Derived physiology below is
 // recalculated on every global runtime pass so HR/RR/SVR/preload respond smoothly.
 if ((_patient getVariable [QGVAR(Infection_NextCheck), 0]) <= _now) then {
-    _patient setVariable [QGVAR(Infection_NextCheck), _now + 30];
+    // Replicate cadence with pathology so a new owner cannot grant an extra treatment/risk tick.
+    _patient setVariable [QGVAR(Infection_NextCheck), _now + 30, true];
 
-    if ((_patient getVariable [QGVAR(Infection_EligibleTime), -1]) < 0) then {
-        ([_patient] call FUNC(getWoundCount)) params ["_c","_b","_w","_s"];
-        if ((_c + _b + _w + _s) > 0) then {
+    ([_patient] call FUNC(getWoundCount)) params ["_c","_b","_w"];
+    // Stitched wounds are closed. Only clotted, bandaged and wrapped wounds can still get infected.
+    private _treatedCount = _c + _b + _w;
+    private _hasOpenWounds = (ALL_BODY_PARTS findIf {
+        ((GET_OPEN_WOUNDS(_patient) getOrDefault [_x, []]) findIf {(_x param [1, 0]) > 0}) >= 0
+    }) >= 0;
+    if (_stage == 0 && {_treatedCount <= 0} && {!_hasOpenWounds}
+        && {(_patient getVariable [QGVAR(Infection_EligibleTime), -1]) != -1}
+        && {!(_patient getVariable [QGVAR(Sepsis_Permanent), false])}) then {
+        // Natural wound healing or stitching must retire a healthy casualty as well as explicit full heal.
+        // Only reset a casualty that still holds infection state, so this never rebroadcasts every tick.
+        [_patient] call FUNC(resetVariables);
+    };
+
+    if ((_patient getVariable [QGVAR(Infection_EligibleTime), -1]) == -1) then {
+        if (_treatedCount > 0) then {
             _patient setVariable [QGVAR(Infection_EligibleTime), _now + 3600, true];
         };
     };
 
-    private _abLevel = (
-        ([_patient, "Ertapenem_IV", false] call ACEFUNC(medical_status,getMedicationCount)) +
-        ([_patient, "Ertapenem",    false] call ACEFUNC(medical_status,getMedicationCount)) +
-        ([_patient, "Moxifloxacin", false] call ACEFUNC(medical_status,getMedicationCount))
-    ) min 2;
+    private _abLevel = [_patient] call FUNC(getAntibioticLevel);
 
     private _nextStageTime = _patient getVariable [QGVAR(Infection_NextStageTime), -1];
-    if (_stage > 0 && {_nextStageTime > 0} && {_now >= _nextStageTime} && {_abLevel < 1.0}) then {
+    if (_stage > 0 && {_nextStageTime != -1} && {_now >= _nextStageTime} && {_abLevel < 1.0}) then {
         [_patient, (_stage + 1) min 3] call FUNC(applyInfectionStage);
     };
 
@@ -67,23 +77,19 @@ if ((_patient getVariable [QGVAR(Infection_NextCheck), 0]) <= _now) then {
 
     _stage = _patient getVariable [QGVAR(Infection_Stage), 0];
     if (_stage == 0) then {
-        private _riskDelta = [_patient] call FUNC(getInfectionRisk);
-        if (_riskDelta > 0) then {
-            private _accumulator = ((_patient getVariable [QGVAR(Infection_RiskAccumulator), 0]) + _riskDelta) min 2.0;
-            if (_accumulator >= 1.0) then {
-                _accumulator = 0;
-                [_patient, 1] call FUNC(applyInfectionStage);
-            } else {
-                _patient setVariable [QGVAR(Infection_RiskAccumulator), _accumulator, true];
-            };
+        // A real roll each tick. Most treated casualties never get infected; see getInfectionRisk.
+        private _chance = [_patient] call FUNC(getInfectionRisk);
+        if (_chance > 0 && {random 1 < _chance}) then {
+            [_patient, 1] call FUNC(applyInfectionStage);
         };
     };
 
     _stage = _patient getVariable [QGVAR(Infection_Stage), 0];
     if (_stage > 0) then {
         private _painTarget = [0.30, 0.50, 0.70] select (_stage - 1);
-        if (GET_PAIN(_patient) < _painTarget) then {
-            [_patient, 0.035 * _stage] call ACEFUNC(medical,adjustPainLevel);
+        private _room = _painTarget - GET_PAIN(_patient);
+        if (_room > 0) then {
+            [_patient, (0.035 * _stage) min _room] call ACEFUNC(medical_status,adjustPainLevel);
         };
     };
 };
@@ -97,11 +103,11 @@ private _feverOffset = [0,0.6,1.6,2.6] select (_stage max 0 min 3);
 [_patient,QGVAR(Fever_Offset),_feverOffset,0.01,5] call ACME_fnc_setVarNetApprox;
 
 private _temp = _patient getVariable ["ACME_hypo_temp", 37];
-private _feverC = (_temp - 37) max 0;
+private _feverC = if (_stage > 0) then {(_temp - 37) max 0} else {0};
 private _sepsisSeverity = 0;
 if (_stage == 3) then {
     private _onset = _patient getVariable [QGVAR(Sepsis_Onset), _now];
-    if (_onset < 0) then {
+    if (_onset == -1) then {
         _onset = _now;
         _patient setVariable [QGVAR(Sepsis_Onset), _onset, true];
     };
@@ -114,7 +120,7 @@ private _permanent = _patient getVariable [QGVAR(Sepsis_Permanent), false];
 if (!_permanent && {_stage == 3} && {missionNamespace getVariable ["ACME_hcEff_infection",false]}) then {
     private _onset = _patient getVariable [QGVAR(Sepsis_Onset), _now];
     private _limit = (GVAR(hardcoreSepsisEvacMinutes) max 1) * 60;
-    if (_onset >= 0 && {_now - _onset >= _limit}) then {
+    if (_onset != -1 && {_now - _onset >= _limit}) then {
         _permanent = true;
         _patient setVariable [QGVAR(Sepsis_Permanent), true, true];
         if (!isNil "ACME_fnc_evacuationRequirementCommit") then {

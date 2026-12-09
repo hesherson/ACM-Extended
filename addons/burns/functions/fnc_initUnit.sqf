@@ -1,8 +1,8 @@
 #include "..\script_component.hpp"
 /*
  * Author: INFERNO
- * Initialises burn state for a unit on spawn/respawn. The burn system is event-driven (no PFH), so
- * this just clears any stale markers.
+ * Initialises a fresh unit without erasing state already received during JIP or restored by
+ * clinical persistence. Respawn has its own explicit definitive reset.
  *
  * Arguments:
  * 0: Patient <OBJECT>
@@ -18,6 +18,14 @@
 
 params ["_patient"];
 
-if (!local _patient) exitWith {};
+if (isNull _patient || {!local _patient}) exitWith {};
+
+if (([QGVAR(BurnSurface),QGVAR(BurnBurden),QGVAR(AirwayBurned),QGVAR(PermanentInjury)] findIf {
+    !isNil {_patient getVariable _x}
+}) >= 0) exitWith {
+    _patient setVariable [QGVAR(LastTickLocal),-1,false];
+    if (isNil QGVAR(activePatients)) then {GVAR(activePatients) = [];};
+    GVAR(activePatients) pushBackUnique _patient;
+};
 
 [_patient] call FUNC(resetVariables);

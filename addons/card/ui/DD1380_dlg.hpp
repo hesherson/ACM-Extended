@@ -1,9 +1,10 @@
+#include "..\..\main\ui_theme.hpp"
 #include "ui_macros.hpp"
 #include "idc_macros.hpp"
 #ifdef GUI_GRID_W
 	#undef	GUI_GRID_W
 #endif
-#define GUI_GRID_W	(safezoneW * 0.5)
+#define GUI_GRID_W	((safezoneW * 0.5) min (safezoneH * 0.70))
 #ifdef GUI_GRID_H
 	#undef	GUI_GRID_H
 #endif
@@ -17,7 +18,7 @@
 #endif
 #define GUI_GRID_Y	(safezoneY + (safezoneH - GUI_GRID_H) / 2)
 
-class RscCheckbox;
+class RscCheckBox;
 class RscButton;
 class RscEdit;
 class RscPictureKeepAspect;
@@ -29,12 +30,12 @@ class DD1380_RscButton : RscButton {
 	colorBackgroundActive[] = {0,0,0,0};
 	colorFocused[] = {0,0,0,0};
 };
-class DD1380_RscCheckbox : RscCheckbox {
-	color[] = COLOR_BLACK;
-	colorFocused[] = COLOR_BLACK;
-	colorHover[] = COLOR_BLACK;
-	colorPressed[] = COLOR_BLACK;
-	colorDisabled[] = COLOR_BLACK;
+class DD1380_RscCheckBox : RscCheckBox {
+	color[] = ACM_UI_DARK_INK(1);
+	colorFocused[] = ACM_UI_DARK_INK(1);
+	colorHover[] = ACM_UI_DARK_INK(1);
+	colorPressed[] = ACM_UI_DARK_INK(1);
+	colorDisabled[] = ACM_UI_DARK_INK(1);
 	shadow = 0;
 };
 class DD1380_RscEdit: RscEdit {
@@ -42,7 +43,7 @@ class DD1380_RscEdit: RscEdit {
 	//w = QUOTE(PXTOSCREEN_W(DD1380_GUI_DH9_OSD_ELEMENT_STD_W));
 	//h = QUOTE(PXTOSCREEN_H(DD1380_GUI_DH9_OSD_ELEMENT_STD_H));
 	font = QUOTE(BiroScriptPlus);
-	colorText[] = COLOR_BLACK;
+	colorText[] = ACM_UI_DARK_INK(1);
 	sizeEx = QUOTE(PXTOSCREEN_H(36));
 	colorBackground[] = COLOR_TRANSPARENT;
 	shadow = 0;
@@ -52,16 +53,16 @@ class DD1380_RscText: RscText {
 	//w = QUOTE(PXTOSCREEN_W(DD1380_GUI_DH9_OSD_ELEMENT_STD_W));
 	//h = QUOTE(PXTOSCREEN_H(DD1380_GUI_DH9_OSD_ELEMENT_STD_H));
 	font = QUOTE(BiroScriptPlus);
-	colorText[] = COLOR_BLACK;
+	colorText[] = ACM_UI_DARK_INK(1);
 	sizeEx = QUOTE(PXTOSCREEN_H(42));
 	colorBackground[] = COLOR_TRANSPARENT;
 	shadow = 0;
 };
 class DD1380_Card1_dlg {
 	idd = 1380;
-	movingEnable = QUOTE(true);
-	onLoad = " uiNamespace setVariable ['TCCC_Card', 1] && _this call DD1380_card_fnc_onLoad;";
-	onUnload = "_this call DD1380_card_fnc_setData && uiNamespace setVariable ['TCCC_Card', nil];";
+	movingEnable = 1;
+	onLoad = "[_this select 0, 1] call DD1380_card_fnc_onLoad;";
+	onUnload = "_this call DD1380_card_fnc_setData;";
 	class Controls {
 		// CARD
 		class DD1380_Card : RscPictureKeepAspect {
@@ -74,7 +75,7 @@ class DD1380_Card1_dlg {
 		};
 
 		// EVAC CHECKBOXES
-		class EVAC_URGENT : DD1380_RscCheckbox {
+		class EVAC_URGENT : DD1380_RscCheckBox {
 			idc = IDC_DD1380_EVAC_URGENT;
 			x = QUOTE(PXTOSCREEN_X(409));
 			y = QUOTE(PXTOSCREEN_Y(145));
@@ -107,7 +108,7 @@ class DD1380_Card1_dlg {
 			x = QUOTE(PXTOSCREEN_X(735));
 			w = QUOTE(PXTOSCREEN_W(94));
 		};
-		class PATIENT_SEX_M : DD1380_RscCheckbox {
+		class PATIENT_SEX_M : DD1380_RscCheckBox {
 			idc = IDC_DD1380_PATIENT_SEX_M;
 			checked = 1;
 			x = QUOTE(PXTOSCREEN_X(255));
@@ -152,7 +153,7 @@ class DD1380_Card1_dlg {
 		};
 
 		// MECHANISM OF INJURY
-		class MECHANISM_ARTY : DD1380_RscCheckbox {
+		class MECHANISM_ARTY : DD1380_RscCheckBox {
 			idc = IDC_DD1380_MECHANISM_ARTY;
 			x = QUOTE(PXTOSCREEN_X(224));
 			y = QUOTE(PXTOSCREEN_Y(298));
@@ -257,7 +258,7 @@ class DD1380_Card1_dlg {
 		};
 
 		// INJURIES
-		class INJURY_R_ARM : DD1380_RscCheckbox {
+		class INJURY_R_ARM : DD1380_RscCheckBox {
 			idc = IDC_DD1380_INJURY_R_ARM;
 			x = QUOTE(PXTOSCREEN_X(376));
 			y = QUOTE(PXTOSCREEN_Y(504));
@@ -268,7 +269,7 @@ class DD1380_Card1_dlg {
 			idc = IDC_DD1380_INJURY_L_ARM;
 			x = QUOTE(PXTOSCREEN_X(481));
 		};
-		class INJURY_R_LEG : DD1380_RscCheckbox {
+		class INJURY_R_LEG : DD1380_RscCheckBox {
 			idc = IDC_DD1380_INJURY_R_ARM;
 			x = QUOTE(PXTOSCREEN_X(408));
 			y = QUOTE(PXTOSCREEN_Y(640));
@@ -279,14 +280,14 @@ class DD1380_Card1_dlg {
 			idc = IDC_DD1380_INJURY_L_LEG;
 			x = QUOTE(PXTOSCREEN_X(451));
 		};
-		class INJURY_TORSO : DD1380_RscCheckbox {
+		class INJURY_TORSO : DD1380_RscCheckBox {
 			idc = IDC_DD1380_INJURY_TORSO;
 			x = QUOTE(PXTOSCREEN_X(420));
 			y = QUOTE(PXTOSCREEN_Y(480));
 			w = QUOTE(PXTOSCREEN_W(34));
 			h = QUOTE(PXTOSCREEN_H(34));
 		};
-		class INJURY_HEAD : DD1380_RscCheckbox {
+		class INJURY_HEAD : DD1380_RscCheckBox {
 			idc = IDC_DD1380_INJURY_HEAD;
 			x = QUOTE(PXTOSCREEN_X(430));
 			y = QUOTE(PXTOSCREEN_Y(396));
@@ -397,9 +398,9 @@ class DD1380_Card1_dlg {
 
 class DD1380_Card2_dlg {
 	idd = 13802;
-	movingEnable = QUOTE(true);
-	onLoad = "uiNamespace setVariable ['TCCC_Card', 2] && _this call DD1380_card_fnc_onLoad;";
-	onUnload = "_this call DD1380_card_fnc_setData && uiNamespace setVariable ['TCCC_Card', nil];";
+	movingEnable = 1;
+	onLoad = "[_this select 0, 2] call DD1380_card_fnc_onLoad;";
+	onUnload = "_this call DD1380_card_fnc_setData;";
 	class Controls {
 		// CARD
 		class DD1380_Card : RscPictureKeepAspect {
@@ -412,7 +413,7 @@ class DD1380_Card2_dlg {
 		};
 
 		// EVAC CHECKBOXES
-		class EVAC_URGENT : DD1380_RscCheckbox {
+		class EVAC_URGENT : DD1380_RscCheckBox {
 			idc = IDC_DD1380_EVAC_URGENT;
 			x = QUOTE(PXTOSCREEN_X(414));
 			y = QUOTE(PXTOSCREEN_Y(123));
@@ -433,7 +434,7 @@ class DD1380_Card2_dlg {
 		};
 
 		// TQ
-		class TREAT_TQ_EXTREMITY : DD1380_RscCheckbox {
+		class TREAT_TQ_EXTREMITY : DD1380_RscCheckBox {
 			idc = IDC_DD1380_TREAT_TQ_EXTREMITY;
 			x = QUOTE(PXTOSCREEN_X(284));
 			y = QUOTE(PXTOSCREEN_Y(180));
@@ -457,7 +458,7 @@ class DD1380_Card2_dlg {
 			h = QUOTE(PXTOSCREEN_H(24));
 		};
 		// DRESSING
-		class TREAT_DRESSING_HEMOSTATIC : DD1380_RscCheckbox {
+		class TREAT_DRESSING_HEMOSTATIC : DD1380_RscCheckBox {
 			idc = IDC_DD1380_TREAT_DRESSING_HEMOSTATIC;
 			x = QUOTE(PXTOSCREEN_X(332));
 			y = QUOTE(PXTOSCREEN_Y(211));
@@ -479,7 +480,7 @@ class DD1380_Card2_dlg {
 			y = QUOTE(PXTOSCREEN_Y(211));
 		};
 		// A
-		class TREAT_A_INTACT : DD1380_RscCheckbox {
+		class TREAT_A_INTACT : DD1380_RscCheckBox {
 			idc = IDC_DD1380_TREAT_A_INTACT;
 			x = QUOTE(PXTOSCREEN_X(246));
 			y = QUOTE(PXTOSCREEN_Y(245));
@@ -507,7 +508,7 @@ class DD1380_Card2_dlg {
 			y = QUOTE(PXTOSCREEN_Y(243));
 		};
 		// B
-		class TREAT_B_O2 : DD1380_RscCheckbox {
+		class TREAT_B_O2 : DD1380_RscCheckBox {
 			idc = IDC_DD1380_TREAT_B_O2;
 			x = QUOTE(PXTOSCREEN_X(246));
 			y = QUOTE(PXTOSCREEN_Y(279));
@@ -784,7 +785,7 @@ class DD1380_Card2_dlg {
 			w = QUOTE(PXTOSCREEN_W(86));
 		};
 		// TREAT OTHER
-		class TREAT_OTHER_CPP : DD1380_RscCheckbox {
+		class TREAT_OTHER_CPP : DD1380_RscCheckBox {
 			idc = IDC_DD1380_TREAT_OTHER_CPP;
 			x = QUOTE(PXTOSCREEN_X(297));
 			y = QUOTE(PXTOSCREEN_Y(714));

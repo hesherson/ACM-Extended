@@ -2,6 +2,454 @@
 
 See the [current development and Workshop versions](README.md#current-version). The entries below document this branch’s patch history.
 
+## v1.4.0 (B427)
+
+Everything below is new since B419.
+
+### New
+
+* **Nitrile exam gloves:** medics pull on gloves as a treatment starts, without delaying it, in blue, purple, black, gray or khaki (ACE Arsenal or ACME: Equipment). They get bloodier as you work and tear as you do more treatments
+* **Talon II carry bag:** a packed Talon is carried on your left shoulder in the launcher slot, beside your backpack if you wear one
+* **Talon II remodel:** new knuckles and skid hinges, olive matching the real Talon, deck wear and handle release buttons
+* **Talon to carrier:** a Talon lying next to a wheeled carrier can be mounted from the Talon's handles or from the carrier, with or without a casualty
+* **Talon carry:** carry a Talon by its handles and move freely, it pivots on its far end, spin around without it turning, and it docks when set down over a wheeled carrier
+* **Transfusion menu redesign:** square, flat layout, each bag has its own pause button and dropdown menu
+
+### Changes
+
+* ACME settings are condensed into 10 menus, all on/off switches are under ACME: Systems. Saved values are kept
+* Burns, infection and eye injury settings are part of ACME: Trauma
+* Wheeled litter carrier: wheel it by the handles and turn freely, it always pivots on its wheels and spinning around doesn't turn it. A docked Talon stays on it and you hold the litter's handles
+* The carrier's wheels make a rolling sound everyone nearby hears, following wheel speed and fading out when you stop
+* Wheeled litter carrier options are one "Wheeled carrier" list at the handles, or at the litter's head handles when one is docked. A docked Talon offers Transfer to
+* The carrier and Talon use the real product's darker olive, and the carrier has spring-loaded clamp posts with L handles, the real straight-lever brake and zinc hex bolts and springs
+* Testing Zone: field hospital medics keep their positions, a 550 cord hangs over each ward bed and there is a new loadout
+* Item weights are brought in line with ACM and ACE, litters and the carrier have ACE cargo sizes
+* Norepinephrine works like a real vasoconstrictor, a fast heart rate settles as pressure recovers and slows slightly if pressure overshoots, and it never adds to a head injury's slow heart rate
+
+### Fixes
+
+* About 30 treatment actions ACME changes had lost their ACE and ACM base settings (and logged errors in the RPT): IV and IO insert and remove, chest tube, Check Airway, Check Breathing, stethoscope, Inspect Chest, chest seal, CPR, Direct Pressure, the transfusion menu and the Personal Aid Kit. All work as intended again
+* Eye protection (glasses, goggles, visors, masks, protective helmets) and closed vehicles now block dust, rotor wash and blast irritation
+* Small blasts no longer injure eyes, only a strong blast can do lasting damage, and only a bare face gets both eyes hurt
+* Dust only irritates eyes after about 10 seconds and never does lasting damage
+* Eye irritation clears on its own within a few minutes, blinking helps
+* Eye shields come off once the eye heals and night vision goes back on, eyewash can use water when saline runs out
+* Stitched wounds no longer get infected, other wounds can after an hour
+* One antibiotic dose now protects for an hour
+* Infection pain matches its stage, and an infection shows on one limb only
+* Wheeled carriers show their ACE options again
+* Ventilator dial scrolls at the speed of its clicks
+* Second chest seal after a finger thoracostomy now works in multiplayer
+* TCCC card works on player patients and yourself
+* Ventilator oxygen highlight follows the dial
+* Undressed patients get their full outfit back when redressed
+* Patients' heads stay still on litters, conscious AI patients in single player also keep smooth facial expressions and eye movement
+* Wheeled carrier casts proper shadows
+* Capillary refill plays its animation and gives a result
+* Two IV bags on one limb no longer mix up their medication
+* LifeWarmer works on every clip of a 550 cord rig
+* Fixed transfusion menu pause and dropdown buttons not responding, and a flashing duplicate volume tooltip on fluid bags
+* Fixed keybind errors in the RPT at startup
+
+## v1.3.3 hotfix (B419)
+
+- Reworked the Low Profile SKED tow web and metal grip, sling preparation, thigh harness attachments, stitching and sheet finish.
+- Added front lifting and surface placement for litters, the packed wheel case and portable ACE equipment. A Talon can be lowered onto the wheeled carrier and lifted back off.
+- Reduced the ground-drag volume for empty SKEDs and Talons.
+- Reworked the SKED rescue hoist hookup and winching, the SKED and casualty stay steady on the hoist.
+- Animated the SKED tow pickup, you can sprint while towing a loaded SKED.
+- The Testing Zone has a wheeled field hospital.
+
+## v1.3.3 hotfix (B418)
+
+### SKED
+
+* **(NEW!)** The SKED carries its maker's badge on the top face under the casualty's head, it replaces the black data label that lay there
+* The sheet is clean, the scratches and blotches are gone from the top face and the underside keeps only a few faint drag lines
+
+### Wheeled litter carrier transport case
+
+* The case has the same sprung handles and butterfly latches as the medical chests, the handles sit in pockets molded into the walls
+* The shell is repainted as smooth charcoal plastic with soft wear on its edges
+
+## v1.3.3 hotfix (B417)
+
+### Wheeled litter carrier and transport case
+
+* **(NEW!)** The NAR wheeled litter carrier is remodeled to its real size and build, olive frame with four clamp posts, sprung rear tube, brake levers and 20 inch knobby wheels
+* **(NEW!)** Its transport case is remodeled, channeled lid, three latches, lift handles and gray foam that holds the folded frame with both wheels on top
+* The carrier rolls smoothly with whoever pushes it, push and park are now done at the handles
+* The unpacked carrier is set down clear of the open case lid
+
+### IV lines and 550 cord
+
+* Fixed the IV line swelling to a huge size for a moment when a bag is hung
+* Bags and clips on a 550 cord are offered to casualties within 4 m of any part of the cord, it was 3 m from one clip
+
+### Dragging
+
+* Changing weapons while dragging one handed now slings the rifle before the pistol comes out, the rifle no longer stays in your hand
+
+## v1.3.3 hotfix (B416)
+
+### NPC recovery and patient checks
+
+* **(NEW!)** Untreated NPCs wake into normal prone and can follow orders again, treated NPCs get up once their vitals are stable and their treatment pose ends
+* Casualties stay strapped in when they wake on a litter, players can still choose when to get up
+* Active seizures and the postictal phase now show in the medical overview and on every body part, you can see them without checking pupils first
+* Checking a wound on a septic patient now reads “The wound appears infected and is hot to the touch.”
+* Restored the No pain label in the medical menu
+
+### Brain injury meds and circulation
+
+* Hypertonic saline and mannitol use the selected IV or IO and take effect as they circulate, giving either drug in multiplayer preserves the patient's latest brain injury readings when ownership moves between machines
+* Losing access before the push finishes returns the unused medication, repeating the request can't deliver a second dose
+* Fixed medication timing after the last infusion ends, pending doses also clear when a patient dies
+
+### Oxygen and bagging
+
+* NRBs, BVMs and ventilators recognize compatible D and M9 tanks from other mods, including when applying an NRB to a conscious patient
+* Bagging switches to room air on the next squeeze if the oxygen source is lost, losing the bag ends the session
+
+### Blood bags and Y-tubing
+
+* Fixed busy multiplayer sessions forgetting recent blood bag pulls and rehangs, so repeating a request keeps the original result
+* Returned blood bags keep their original recipient through a save and restore, even if the bag was pulled before the patient's first save
+
+### Treatment sounds
+
+* Fixed missing crackles during lung checks and missing sounds for HPMK use, chest seals, stopping suction, exposing wounds, direct pressure and junctional wound care
+
+## v1.3.2 hotfix (B415)
+
+* The SKED and Talon II now fit in your inventory and appear under Misc in the ACE Arsenal, you can deploy either one from your inventory or through ACE after dropping it
+* Picking up a packed stretcher leaves it on the ground if your inventory is full, carrying one no longer adds a model to your back
+* Pull a blood bag from Y-tubing and it keeps its icon, blood type, remaining volume and the patient's name in Prepared IV sets, you can rehang it on that same patient
+* The empty blood port blinks red when it needs a bag, then Build Y-Tubing blinks green when the set is ready
+* The pocket BVM stays in your kit between patients, chest seals and suction bags take up less space
+
+## v1.3.1 hotfix (B414)
+
+- Reduced frame stalls when the debug menu is open on a patient in cardiac arrest.
+- The ventilator can now connect to a patient with an i-gel.
+- Removing an empty blood bag from Y-tubing leaves the blood port open for a replacement and preserves the saline reserve.
+
+## 1.2.4.1 — B293 (first React medical panel)
+
+- Adds an opt-in, offline React IV/IO fluid overview with live connected-bag presentation, native bag scales and captured access navigation.
+- Adds a shared versioned local presentation bridge with patient/session/epoch fencing, stale-state handling and bounded snapshots. Native treatment and inventory transactions continue through existing controls.
+- Keeps native controls outside the browser and provides automatic startup fallback. The client CBA option defaults off; Arma 2.20+ is required. BATDOK and Tempus Pro device views remain future work.
+- [Usage, validation and deployment](docs/audits/B293-react-medical-ui.md). Public version stays **1.2.4.1**, multiplayer protocol **2**, with all **19 addons** required.
+
+## 1.2.4.1 — B292 (ocular network publication)
+
+- Shield wearers and casualties with permanent ocular injuries no longer broadcast unchanged eye severity and shield history every second.
+- Ordinary eye recovery still publishes changed anatomy immediately. Exact healthy endpoints, severity changes, removed-shield metadata and expired settled history still publish once.
+- Unresolved spent shield records remain protected, including on dead casualties. Public version remains **1.2.4.1**, network protocol **2**, with all **19 addons** required.
+- Validation and deployment: [B292 ocular publication review](docs/audits/B292-ocular-publication.md).
+
+## 1.2.4.1 — B291 (burns, infection and ocular injuries)
+
+- Integrates the previously withheld medical content from PR #2, including later dev fixes: burns, infection/sepsis, ocular trauma and TCCC/DD1380 cards.
+- Connects source-separated burn and infection effects to the current authoritative vital-sign, temperature, coagulation and airway writers. Preserves normal-mode recovery and hardcore evacuation requirements.
+- Extends clinical persistence and owner reconciliation for the new disease states and card records without replacing the newer IV, inventory or networking implementation.
+- Corrects imported treatment, antibiotic, eye-shield side and card patient/save lifecycle defects. Existing external EFAK compatibility remains optional; no legacy FAK PBOs are bundled.
+- The complete candidate now contains **19 addons**. Public version remains **1.2.4.1**, network protocol **2**. Native acceptance: [B291 integration review](docs/audits/B291-medmash-integration.md).
+
+## 1.2.4.1 — B290 (IV connections and transfusion presentation)
+
+- Allows physical tubing attachment to bare catheters and extension/lock ports without requiring a completed flush or dressing first. Fluid delivery keeps its existing patency rules.
+- Matches IV finishing-tool labels to the existing tray typography, spacing, inventory counts and unavailable-stock tint.
+- Fixes plain saline piggyback selection behind transfusion cards and adds direct loose-bag preparation/connection with real branch tubing and native inventory custody.
+- Aligns paired transfusion actions and tabs, unifies rounded corners and prevents pressed-label jumps and duplicate legacy return controls.
+- Removes duplicate IV sound cues and improves treatment transition/session handling. React and Rust remain discussion proposals.
+- Candidate validation and native acceptance: [B290 IV and transfusion review](docs/audits/B290-IV-transfusion-presentation.md). Public version remains **1.2.4.1**, network protocol **2**.
+
+## 1.2.4.1 — B283 (community PR integration)
+
+- Integrates the non-Medmash community PR work on top of B282: Spanish localization, reviewed medical-item masses, controlled medic identity, optional intervention animation controls, and remaining IV/airway lifecycle fixes.
+- Corrects erroneous classification/mass edits and reconciles filled, empty and prepared inventory weights. Newer B282 ownership, audio, chest pathology and compatibility behavior takes precedence over obsolete branches.
+- Retains the NRB EFAK source fallback already included in B282. Medmash remains on `dev` and is excluded from this stable candidate.
+- Public version remains **1.2.4.1**, build **B283**, network protocol **1**. Native dedicated-server acceptance remains separate from automated validation.
+
+## 1.2.4.1 — B272 (vented thoracostomy seals / PTX resolution)
+
+- Chest seals over completed finger thoracostomies now retain a bounded vented outlet and can be applied while the internal leak is still healing. They protect the selected surgical tract without declaring unrelated penetrating wounds covered.
+- A functioning covered finger can earn the same controlled recovery interval as an open finger or chest tube. Seal placement, burping, peeling and repeat finger sweeps preserve injury identity and earned recovery; continuing leaks can still overwhelm an obstructed or insufficient outlet.
+- Once the leak settles, all communicating wounds are covered and pressure is controlled, remaining air and its residual floor gradually clear. The new residual-air clearance setting defaults to 600 seconds per normalized air unit; open finger and tube drainage accelerate clearance.
+- Historical covered-finger records are interpreted as vented dressings. Ordinary wound sealing no longer silently closes a surgical incision; actual surgical closure keeps its owner readiness gate.
+- Owner-authoritative inventory receipts, seal request retries, clinical epochs and pressure-scaled retained-blood drainage remain intact. No continuous blood drainage is added to finger dressings.
+- Stable version remains **1.2.4.1**, network protocol **1**. B272 is a draft development candidate pending automated and native multiplayer acceptance.
+
+## 1.2.4.1 — B264 (manual carrier / modded gear integrity)
+
+- Manual **Remove Plate Carrier** now initiates the original patient-owner Grab/Hold/Remove/Release transaction without waiting for a separate medic4/provider animation acknowledgement, which could consume the entire eight-second deadline under a slow or heavily modded server.
+- Successful removal commits through a single idempotent lease-checked patient-owner worker. A locality-transfer owner can finish the same verified removal; old callbacks cannot duplicate medical activity or replace a later episode.
+- The removal timeout now has a 20-second bounded failure path, retaining identity across owner handoffs. An unsuccessful removal explicitly reports failure instead of falsely logging `Plate carrier automatically returned (remove-timeout)` when the vest never left the patient. Failed real returns preserve custody records for retry.
+- Hang Bag removes only the temporary primary/launcher weapons via `removeWeapon` and restores the original classes, attachments and partially loaded magazines via `addWeapon`/`addWeaponItem` without `setUnitLoadout`. Restoration validates each saved slot and retains unmatched records if a third-party weapon mod refuses them.
+- The pre-B218 legacy carrier-restoration fallback now re-equips only the saved vest and its contents, never rebuilding the casualty's full uniform/loadout. Live carrier inventory/supply custody remains authoritative and unchanged.
+- Reviewed unmerged equipment compatibility submissions PRs #42 and #43; integrated an audited variant of their no-full-loadout-reset approach. Unrelated unmerged medical-item mass/weight PRs are **not** implicitly applied.
+- Added B264 regression coverage and dedicated-server acceptance checks for mixed player/AI ownership, the provider-queue timeout, exact ammo and magazine restoration, live vest contents, and uniform hidden selections (boots, gloves, camouflage, sleeves). Public version remains **1.2.4.1**; B264 is a candidate pending strict CI, HEMTT and live multiplayer acceptance.
+
+## 1.2.4.1 — B263 (multiplayer modal procedure resilience)
+
+- Chest Seal and Thoracostomy now retire BOTH ACE's native medical-menu PFH and ACME's generation-bound independent renderer **before** closing the old menu, preventing the stale ACE closeDialog call from destroying their new panel.
+- Chest-seal patient-owner enrollment retries only missing identical idempotent tokens, up to four times; a 30-second hard deadline or unexpected owner change yields full token-scoped cleanup and a visible retry reason. No clinical chest edits or supply debits are replayed.
+- Patient-owner closure retains a bounded short-lived session tombstone so an out-of-order delayed Begin cannot resurrect a canceled workspace and re-remove carrier gear. Deleted casualties are guarded before membership lookups.
+- Thoracostomy pre-open abort, timeout and failed panel creation now use the complete close path; late callbacks are lease-scoped and stale panel onUnload is display-identity guarded. Heavy modpack preparation is given up to 20 seconds before clean abort.
+- Cached/legacy ACM `ApplyChestSeal` and `PerformThoracostomy` requests normalize to ACME's canonical permission/supply-checked launchers, and the obsolete AI presenter no longer tries to animate these modal-only actions.
+- Modal eligibility, context and distance refusals produce a diagnostic; runtime compatibility check detects replacement of the ACE treatment bridge by another addon. This does not forcibly overwrite other mods.
+- Added B263 regression coverage and a multiplayer modpack acceptance matrix. Stable public version stays **1.2.4.1**; B263 remains a **candidate** until strict CI, HEMTT and dedicated multiplayer acceptance pass.
+
+## 1.2.4.1 — B262 (NRB kit oxygen / empty-cylinder compatibility)
+
+- Non-rebreather oxygen-source selection now accepts an ACM oxygen tank packed inside an Enhanced First Aid Kits (EFAK) kit, as long as EFAK's actual draw-charge API is loaded. The usual medic/patient donor order remains authoritative.
+- Loose cylinders with zero reserve no longer block an otherwise available EFAK cylinder (or cause the native reserve debit to select an empty magazine ahead of a charged magazine).
+- Added executable donor-selection regressions and reserve/source contract checks. This includes no-EFAK behavior, depleted tanks, a medic's kit vs a patient's cylinder, and correct donor-bound debit.
+- Ported the compatibility approach reported in community PR #32 without merging that PR into main. Public version remains 1.2.4.1, B262 candidate pending CI and dedicated-server/EFAK verification.
+
+## 1.2.4.1 — B261 (transfusion UI refresh / CI parity)
+
+- Restored the historical B34 ventilation-test identifier without discarding the revised advanced-ventilation assertions; fixes B260's sole known strict regression-parity blocker (an accidentally renamed test).
+- Transfuse Fluids: the Adjust Infusion button now receives its own reserved row below the ordinary fluid list, so the action control cannot overlap live bag rows.
+- Active medicated-bag labels now show the authoritative remaining mL of the physical hung bag, rather than an out-of-date infusion-entry amount.
+- Infusion-list rebuild identity excludes the changing volume suffix; remaining mL and tooltip update in place while retaining the selected row and avoiding list flicker.
+- Added executable geometry/signature regressions, live-volume source contracts, and a focused multiplayer verification checklist.
+- Public version remains 1.2.4.1. B261 is a candidate until strict CI, HEMTT and dedicated-server acceptance pass.
+
+
+## 1.2.4.1 — B260 (B259 regression stabilization)
+
+- Preserved exact measured push-dose epinephrine selector/debit semantics for extended-duration specialty syringes, rather than migrating them to the generic slow-push worker. Long normal calcium/other vascular pushes retain B259's incremental, acknowledged delivery; IM and short/default pushes remain unchanged.
+- When unsupported high-rate SIMV ventilation overlaps actual chest compressions, propagate its reduced gas-exchange fraction into the current respiratory-acidosis deficit calculation as well as PaCO2 clearance.
+- Updated the historical ventilation test from the retired Simple-only policy to require both Simple and advanced machine-owned ventilation to use their measured delivery, while hand BVM retains its fallback.
+- Fixed the B259 executed batch-cadence test harness for SQF-VM's unimplemented HashMap getOrDefault primitive without weakening the one-second normal / five-second Hardcore expectations.
+- Fixed a legacy HPMK inventory test's string-actor mock for B258's physical patient CPR gate. Native module ownership and dedicated-server acceptance remain required.
+- Public version stays 1.2.4.1; B260 is a candidate until CI and multiplayer acceptance pass.
+
+
+## 1.2.4.1 — B259 (live slow pushes / high-rate SIMV)
+
+- Normal-mode vascular syringe pushes with a selected duration longer than three seconds now use the existing provider-owned incremental/acknowledged plunger transaction, shared with Hardcore but with its own 1-second physiological batch cadence. Partial dosing enters circulation during the push, retains exact syringe inventory mass, supports Stop Push, and validates provider/line locality on every tick. Default/short 1–3-second actions and IM use their previous normal choreography.
+- High-rate SIMV now discounts useful alveolar gas exchange when expiratory time is too short for the modeled lung emptying time. Measured exhaled minute-volume remains separate from effective alveolar ventilation.
+- During CPR with a connected advanced ventilator, the acid-base model no longer substitutes a 75% hand-bagging floor for poor actual machine ventilation. Non-CPR modes at extreme rates lose additional effective gas transport due to compression/ventilator interference; IMV VC (CPR) is not penalized this way.
+- Retained oxygen-carrying blood and metabolic acidosis are unchanged by these corrections: ventilator settings alone must not directly restore circulation or neurologic consciousness.
+- Repaired B258 historical HPMK mocks with native CPR-provider reads, and corrected native circulation test paths in B257 regression coverage. New executed and structural B259 regressions added.
+- Public version stays 1.2.4.1. B259 is a dedicated-server candidate pending full CI and multiplayer physiology testing.
+
+
+## 1.2.4.1 — B258 (community-reported clinical bugs)
+
+- Pleural suction now requires an actual in-situ chest tube at both menu admission and the patient-owner fluid mutation. Explicit Extended left/right tube state overrides stale native ACM aggregates, while genuine legacy native-only tubes remain supported.
+- Pulling the last chest tube synchronizes ACM's aggregate thoracostomy state, retires the removed side's definitive pleural outlet, and rechecks residual PTX and ongoing leak. Removing one of two tubes preserves the other.
+- Needle decompression retains a higher residual PTX floor than an open finger-thoracostomy or functioning tube, including when a traumatic wound is chest-sealed.
+- A removed carrier's temporary model and cargo are retired when the patient is deleted, but not simply on death.
+- HPMK preparation/wrapping is refused during any active or paused CPR reservation, with inventory refund on a rejected preparation callback.
+- An awake patient with an ETT or bloody/vomitus-obstructed airway can use Check Airway; an awake obstructed patient can access suction.
+- Pupil examination displays a temporary arrest-related nonreactive finding even without permanent TBI.
+- A new, configurable native-blood compartment threshold prevents ROSC based solely on plasma/crystalloid preload immediately after severe exsanguination; deeper extended-time red-cell accounting still requires multiplayer physiology validation.
+- Added nine regression checks for these field reports. The separately reported transfusion-menu bar overlap/animation requires a reproducible screenshot and UI-specific repair; bag list and volume sync are already present in source and should not be replaced speculatively.
+- Public version remains 1.2.4.1. B258 is a candidate pending CI and dedicated-server testing.
+
+
+## 1.2.4.1 — B257 (final planned code audit)
+
+- Fixed B256's SQF-VM handoff-distance fixture (the game uses a real object distance; the VM uses a controlled scalar). The actual BVM → CPR admission/range logic is unchanged.
+- The CPR AnimDone event now verifies its live provider locality and recorded generation before reasserting compressions; a stale callback retires only its matching handler rather than overwriting another owner's animation.
+- The provider Local event immediately retires its own machine-local CPR AnimDone handler on both ownership edges, closing the gap before the CPR controller's next frame.
+- Added regression tests for valid/invalid CPR AnimDone re-entry and the owner Local retirement contract.
+- Added a 13-case dedicated-server multiplayer acceptance matrix. B257 remains a 1.2.4.1 release candidate until full CI and live multiplayer sign-off.
+
+
+## 1.2.4.1 — B256
+
+- CPR now binds its local per-frame episode to the provider-locality generation. A rapid away/back transfer cancels the old session without starting new compressions or a BVM swap.
+- BVM → CPR's 0.1-second delayed transition now checks the captured locality generation as well as the continuous-action epoch, preventing stale CPR launches following owner transfers.
+- B255 cleanup was moved to run after shared native patient-owner worker retirement, keeping locality event preflight and existing B209/B249/PTX contracts intact.
+- Corrected the B255 SQF-VM fixture extraction comment header and added six handoff/ownership tests.
+- Public version remains 1.2.4.1, candidate build B256.
+
+
+## 1.2.4.1 — B255
+
+- On both provider-locality edges, retire the exact Direct Pressure claim and cancel any pending ACK token, including rapid away/back changes that prevent the original worker from running.
+- Departing machines dispose of their own pressure input/PFH handles. The incoming owner retires inherited provider pressure state without clearing a replacement token.
+- Patient-owner invalid claim cleanup immediately clears matching torso/limb markers and recalculates external limb blood loss.
+- Normal stops and dedicated-server disconnect/death cleanup now replicate the body-part reset, preventing stale site labels.
+- Added SQF-VM/source regression coverage. Public version remains 1.2.4.1, candidate build B255.
+
+
+## 1.2.4.1 — B254
+
+- BVM provider tracking now remembers the owning machine and detects ownership migration with a server-side 1 Hz worker over **tracked BVM sessions only**. Old session tokens are released atomically; paused BVM still has no heartbeat expiry.
+- The same worker retires finished/canceled session records after the existing 3-second out-of-order network grace so abandoned registry entries no longer accumulate.
+- Added execution regressions for owner transfer, replacement-session safety, normal retirement and non-expiring paused BVM.
+- Fixed the SQF-VM-only B253 regression failure by adapting the unsupported finite check for the numeric timer fixture.
+- Public version remains 1.2.4.1; B254 / NA8-B254-1.2.4.1-candidate.
+
+
+## 1.2.4.1 — B253
+
+- Reconciler now compares a recorded continuous-action worker's original provider-locality generation with the current provider generation. A stopped worker can therefore release stale BVM/head-tilt/other continuous reservations after a rapid away/back transfer without waiting for its six-second heartbeat expiry (existing one-second invalid-state debounce retained).
+- Legacy continuous controllers with no locality-generation field retain their heartbeat recovery fallback.
+- Repaired the B72 historical stance regression contract to recognize B251's new locality parameter rather than demanding retired callback signatures. New SQF-VM checks cover new, healthy and legacy controller ownership.
+- Public version remains 1.2.4.1, B253 candidate.
+
+
+## 1.2.4.1 — B252
+
+- Continuous-treatment workers now bind to the provider's locality generation. Rapid away/back transfers cancel stale controllers and release their clinical reservation and global action gate instead of letting old PFHs continue.
+- Delayed crouch-entry animations and deferred animation-speed resets verify the original provider locality generation, so old callbacks cannot overwrite the returning/new owner's pose.
+- Repaired B250 SQF-VM test incompatibility with the unimplemented finite primitive; added collision-restoration assertions and five B252 regression checks.
+- Public version remains 1.2.4.1; B252 / NA8-B252-1.2.4.1-candidate.
+
+
+## 1.2.4.1 — B251
+
+- Delayed treatment-pose exits now capture and verify the provider's locality generation. The 0.12 s crouch correction, subsequent timed stance release, and both 0.35 s / 4.25 s handoff callbacks cannot change a provider after an away/back locality transition, even when the old treatment-pose epoch is unchanged.
+- Active, matching-owner callbacks retain their existing movement timing and cleanup behavior.
+- Added executed SQF-VM regression coverage for stale and valid callbacks. Public version stays 1.2.4.1; runtime marker B251 / NA8-B251-1.2.4.1-candidate.
+
+
+## 1.2.4.1 — B250
+
+- Expired patient-animation leases now use the token-checked owner-authoritative release helper instead of directly deleting only the lock. This restores animation speed and collision state when the patient owner reconciles a missed expiry.
+- Orphan speed tokens from malformed legacy leases are released only when no newer animation lease exists; natural expiry remains non-retiring.
+- Added SQF-VM and source regressions for expired, active, and malformed lease cleanup. Public version remains 1.2.4.1; candidate build B250.
+
+
+
+## 1.2.4.1 — B249
+
+- Explicitly release the patient breathing-sound per-frame handler on both locality-transition edges, preventing stale machine-local handles after dedicated-server/HC ownership changes.
+- Preserve the clinical breath-pattern state; only the local worker handle is retired and may be recreated by the new owner.
+- Added audio-locality regression coverage; release candidate B249, public version 1.2.4.1.
+
+
+## 1.2.4.1 — B248
+
+- Disabling Cheyne–Stokes now releases its active respiratory-rate drive on the owning machine instead of leaving an obsolete override pinned.
+- Cheyne–Stokes breath audio stops when the feature is disabled, while patient enrollment is preserved for later re-enable.
+- Added toggle lifecycle tests; version remains 1.2.4.1, B248 candidate.
+
+
+## 1.2.4.1 — B247
+
+- Cheyne–Stokes: unchanged rounded respiration rates no longer invoke the network publication helper at 10 Hz; actual RR changes still publish immediately.
+- Delayed post-ROSC Biot gasp audio now verifies patient locality, preventing a departed owner from emitting an extra sound after migration.
+- Added regression contracts. Public version stays 1.2.4.1, runtime build B247 (release candidate).
+
+
+
+## 1.2.4.1 — B246
+
+Updated 7 October 2026.
+
+- Consolidated circulation, coagulation, medicated-infusion, preoxygenation, aspiration, shock, and rhythm-threshold missed-transition discovery into one 1 Hz owner-registry pass. The hot 4-5 Hz clinical workers no longer rescan every server-owned unit.
+- Preserved the previous circulation fallback's one-second worst-case discovery latency while removing the duplicate 1 s / 2 s / 2 s broad scans.
+- Fixed medicated-infusion lifecycle retirement: after the final tracked bag disappears or completes, the owner publishes the final empty structured state and removes the patient from the 4 Hz infusion registry, preventing an indefinite post-treatment 1 Hz state heartbeat.
+- Gated chest-seal server maintenance when there are no live sessions and no pending edit outcomes, removing its otherwise permanent one-second `allPlayers` scan on healthy idle servers.
+- Added regression coverage that keeps healthy owned units out of every consolidated active registry, preserves direct treatment enrollments until their first worker tick, and rejects reintroduction of independent owner scans.
+- Public version remains 1.2.4.1; runtime marker is B246 / NA8-B246-1.2.4.1-candidate.
+
+## 1.2.4.1 — B243
+
+- IV component click capture widened to 1.8% while preserving the 5.2% attraction field and 0.4% hard-seat.
+- Field IV second-catheter placement keeps both 14g and 16g selections and supports direct gauge switching.
+- Extension/line geometry seats 20 authored pixels deeper into the catheter hub with aligned downstream targets.
+- Historical import-time regression modules are being converted to named current-behavior checks so collection can complete.
+- Public version remains 1.2.4.1; runtime marker is B243 / NA8-B243-1.2.4.1-candidate.
+
+
+## 1.2.4.1 — B207
+
+Updated 30 September 2026.
+
+- Direct Pressure and Hang Bag now share bounded owner-side claim validation and cancellation history. Duplicate replies, canceled requests arriving late, reordered renewals and old releases cannot reapply or replace a newer action.
+- Direct Pressure acceptance expires with its owner-granted reservation. Patient-side marker and clot updates carry the exact claim token so delayed work cannot overwrite or credit a replacement hold.
+- Fixed Hang Bag episode collisions during rapid restart and long mission uptime. Renewal sequence numbers prevent replayed requests from extending a lease or reapplying flow.
+- Continuous-action recovery tracks the actual provider and generation and runs the original cancellation worker. A second local medic cannot replace a live controller; failed startup and interrupted callbacks release the matching session once.
+- Direct Pressure's medical-menu bridge reports queued requests correctly. Its accepted-claim path owns the one-shot treatment sound, removing the remaining global sound broadcast from the core override.
+- Manual plate-carrier checks use an active patient registry with a 30-second recovery scan. Ventilator alarm discovery runs twice per second while retaining the existing 20 Hz beep scheduler and checking nearby vehicle occupants.
+- Added per-PBO build/protocol stamps and bounded server/client/headless-client verification. Mixed or unverified installations produce diagnostics without kicking players or disabling treatment.
+- Added opt-in, bounded local network diagnostics and a dedicated-server validation runbook. Strengthened CI to reject new failures, new skips, missing tests and incomplete runs while reporting the historical failing baseline separately.
+- Public version remains 1.2.4.1; runtime marker is B207 / NA7-B207-1.2.4.1-stable. Live dedicated-server validation remains required before broad rollout.
+
+## 1.2.4.1 — B206
+
+Updated 30 September 2026.
+
+- Fixed Direct Pressure failing to start on dedicated servers: provider requests now carry the originating client's ID, and acknowledgements target the provider object. Pending reservations remain protected on player and headless-client casualty owners.
+- Fixed the same client ownership mismatch in Hang Bag claims and seizure gesture validation.
+- Fixed HPMK preparation/removal callbacks interpreting ACE treatment arguments as internal transaction flags.
+- Fixed facility and evacuation modules parsing numeric position coordinates as strings.
+- Includes the B205 network snapshot, infusion queue, procedural handoff and cleanup fixes. Public version remains 1.2.4.1; runtime marker is B206 / NA6-B206-1.2.4.1-stable.
+
+## 1.2.4
+
+Updated 27 September 2026.
+
+### Stable release identity
+
+- Public and debug version is 1.2.4.
+- HEMTT package version is 1.2.4.0.
+- Stable runtime identity uses internal build B190 with no RC or hotfix suffix in the debug menu.
+- CPR now treats an HPMK in the `exposed` state as genuine chest access and normalizes the action to the Body selection before both menu eligibility and treatment execution. Fully wrapped HPMKs still block chest CPR.
+- IO fluid syncope is now one-shot per physical IO-line generation. Eligibility is decided only by the casualty's consciousness when the first admitted fluid enters that IO; an IO that first flowed while the casualty was unconscious can never make them pass out later after they wake.
+- A conscious casualty can experience at most one short IO fluid syncope event on that IO generation. ACE's timed unconscious transition is used with stable-vitals forced wake, so the event is transient rather than a repeatedly re-armed knockout.
+- Medication pushes through an IO no longer use the fluid-pressure syncope path or force raw pain to maximum. They use only a moderate IO medication-pain floor, allowing analgesics pushed through the IO to behave as medication rather than repeatedly recreating fluid syncope.
+- Fixed the remaining first-open Narc Box Seconds to Push over focus race. Deferred Draw-page tag controls are no longer created after Body Map takes ownership, and hidden medication/list refreshes are suspended while the duration editor owns keyboard focus.
+- A manually removed plate carrier can now be borrowed directly as the Semi-Fowler support when no backpack is present. The same saved vest and world prop are reused, so no duplicate carrier is spawned and manual custody remains authoritative.
+- Semi-Fowler now resumes automatically after manual carrier-removal choreography if it had been temporarily flattened for the removal. The casualty replays the normal patient lift/hold sequence, and the provider replays the normal supported Semi-Fowler lift.
+- The chest-access carrier watchdog no longer pulls a manually borrowed Semi-Fowler support prop back to the ground park while the patient is elevated.
+- Lowering/canceling Semi-Fowler returns a borrowed manual carrier to its parked manual-custody position instead of re-wearing it. The carrier still remains off until Replace Plate Carrier or an automatic wake/transport return.
+- Wake, Get Up, drag/carry, vehicle loading, or independent movement while Semi-Fowler is borrowing the manual carrier now retires Semi-Fowler first and then force-restores the carrier to the casualty.
+- Manual plate-carrier eligibility now uses explicit HEMTT-safe alive/awake checks instead of the previously ambiguous compound expression.
+- i-gel and ETT removal continue to sever Ventway clinical state and initiate ventilator custody return before the airway state is cleared.
+- Removing an i-gel or extubating an ETT now immediately stops patient-side Ventway ventilation and starts a full custody return of the mounted ventilator to the airway-removing medic.
+- ETT extubation no longer clears only the connected/driving flags; airway loss uses the same complete Ventway patient/custody teardown path for both ETT and i-gel removal.
+- Ventway's patient-as-BVM gas-exchange sentinel no longer counts as AED motion. Analyze can complete while the Ventway is ventilating in CPR mode, while real chest compressions and a real BVM provider still register as motion exactly as before.
+- Fixed a manual plate-carrier completion callback argument mismatch that unpacked the provider object into the lease slot. The resulting string-vs-object comparison threw every scheduler pass and stranded the provider animation.
+- Fixed manual plate-carrier medical log entries to pass ACE a string message instead of an array, eliminating the repeated `isLocalized: Type Array, expected String` medical-log errors.
+- Manual Plate Carrier eligibility now uses valid SQF lazy-evaluation syntax for the medic-awake guard, fixing the HEMTT `SPE2` parse failure in `fn_manualPlateCarrierCanToggle.sqf`.
+- Transient-state reconciliation now treats IV band presence as a boolean existence problem end-to-end. Malformed replicated band flags are type-normalized before logical use, and the old numeric `findIf >= 0` path that could throw `Type Bool, expected Number` has been removed.
+- Native treatment animation handling now canonicalizes non-string/blank animation config to an empty string and completely skips animation-duration lookup when no native provider animation exists. ACME-owned Chest Seal, Inspect Chest, Thoracostomy, IV minigame and similar modal actions no longer emit empty-animation duration warnings.
+- Structured item descriptions now XML-escape ampersands. The HPMK description no longer produces repeated `Unknown entity: Management Kit. Reusable warming blanket` log spam, and the AAJT-S description was corrected at the same boundary.
+- Remove/Replace Plate Carrier is now a global medical-menu control pinned above every category instead of living only under Advanced.
+- Manual carrier removal now uses the same chest-access medic4 provider choreography, patient lift/release animation and fixed above-head carrier prop as automatic chest access.
+- Manual removal is represented by a persistent chest-access lease. Later CPR/BVM, Chest Seal and other chest procedures reuse the already-open chest and skip the carrier-removal choreography instead of creating a second custody system.
+- A manually removed carrier is automatically and forcefully returned if the casualty wakes, starts Get Up, is dragged/carried, enters a vehicle, is externally moved away from the removal point, or another system restores a vest.
+- Manual carrier leases do not expire with provider lifetime or the ordinary 15-minute temporary chest-access stale-lease cleanup; another medic can still explicitly replace the carrier while the casualty remains down.
+- LifePak stock button hitboxes have been restored to ACM's native AED pixel grid. The separately tuned SYNC button/LED remains on the 1.05x rendered-background mapping; applying that mapping to the stock controls was what shifted them downward.
+- Provider animation speed now has an explicit ownership contract. Native treatment, treatment-pose and Semi-Fowler rate leases retire without leaving getAnimSpeedCoef above 1, preventing a completed medical action from making that player run/sprint abnormally fast.
+- Remove/Replace Plate Carrier uses the shared animated chest-access custody path: provider medic4 theater, patient lift/release, and the parked carrier above the casualty. It is pinned above every medical-menu category and automatically returns on wake, Get Up, movement or transport.
+- Deferred provider gestures now capture the treatment patient explicitly in the next-frame callback arguments. This removes the HEMTT undefined-`_patient` warning and prevents the gesture from depending on an out-of-scope local variable.
+- Applied bandages are now mechanically stable: platelet count, coagulopathy and ACE wound-reopen probability no longer schedule a dressing to fail or move a bandaged wound back to open state.
+- Clot popping now acts only on unsecured clotted wounds. One event can affect only one selected clot and can reopen at most 0.15 of one wound by default, hard-capped at 0.25.
+- The dilutional clot-pop roll is now genuinely rare: 0.1% base chance per 60-second evaluation, 0.3% hard ceiling after severity scaling, with a shared 10-minute casualty cooldown.
+- ACM native unstable-clot reopening now uses the same single partial-pop function and the same cooldown instead of independently scheduling multiple full-wound reopens.
+- TXA detection in native clot stability now reads the actual TXA medication count instead of an always-positive multiplier.
+- LifePak/AED physical buttons now use the exact same 1.05x background transform as the rendered device artwork, eliminating invisible hitbox drift at 1680x1050 and other nonstandard aspect ratios. Analyze, Charge, NIBP, Speed Dial/Cancel and Shock all resolve the actual monitor operator rather than the legacy casualty sentinel.
+- The Narc Box Seconds to Push over editor now owns an explicit focus lease from mouse-down through KillFocus. Carousel, stock-list and 25 Hz UI refreshes cannot move, hide, disable or rewrite the edit while typing, and the lease is cleared on dialog teardown.
+- Get Up is mutually exclusive with ACE carry ownership. An attached/carried casualty cannot clear lying state or force a new animation underneath the carry transaction, and the Get Up prompt retires while carry ownership is active.
+- Same-vehicle medical care is clinically allowed while provider/patient animation remains suppressed. Generic progress bars, chest-access preparation, Chest Seal and Thoracostomy now treat a shared vehicle as a valid interaction context rather than failing because the animation cannot run.
+- Penetrating chest-hole state is authoritatively capped at six front and six back. New impacts cannot bypass the cap, and existing over-cap casualties are migrated down to the first six records per side.
+- Accepted medical-menu treatments now start native treatment/progress immediately on the click frame. Provider weapon/stance preparation is presentation-only and can no longer hold a clinical button for 0.5–3 seconds before anything happens.
+- Suture Chest Tube no longer inherits the Thoracostomy launcher's one-second treatment delay; it uses a 0.001 s ACE treatment window so the state commit is effectively immediate while retaining the normal treatment callback path.
+- Intentionally timed transfusion assembly buttons repaint their active state on the click frame before their assembly timer begins. Existing deferred menu transitions already close the current UI or start the native move flow first.
+- Conscious patients retain ownership of their own body animation during native treatment. A conscious prone casualty may use the normal downed-target provider animation, but ACME/ACM no longer starts an `animationPatient` state on that conscious casualty.
+- Conscious casualties who are independently standing or crouched retain their worn plate carrier during chest-access interventions; if they wake and return to either stance while a carrier is already parked, it is restored immediately.
+- Chest Seal, NAR SPEAR, Thoracostomy and shared chest-access preparation recognize locally controlled NPC/Zeus medics through ACE's player-control predicate rather than requiring the provider object to equal the cached ACE_player object.
+- Conscious independently standing or crouched casualties use provider-only ambulatory treatment presentation instead of downed-casualty poses. Explicit treatments select validated vanilla `AinvPknl...medicUp0-5` empty-hands states and fall back safely if a state is unavailable.
+- Conscious prone casualties deliberately return to the normal downed-target provider animation family, but ACME does not take over or settle the patient's animation while that casualty remains independently conscious.
+- Standing/crouched auscultation uses the existing Semi-Fowler Putdown reach, freezes the frame already on screen without seeking backward into the RTM, then resumes directly through the authored Putdown return animation on close.
+- Ambulatory `medicUp` animations are now strict one-shot gestures: no hold recovery, no watchdog replay, no repeated seek, and no independent Chest Seal reassert loop. Chest Seal and NAR SPEAR no longer replay the ambulatory workspace animation after their one-shot gesture ends.
+- The debug overlay is now pinned to the absolute left safe edge and uses one height-based reference geometry across aspect ratios. Its panel width, typography and spacing scale uniformly instead of widening on ultrawide displays.
+- Debug rows dynamically expand their value columns before rendering, then the entire overlay receives one common width/height fit. Normal values no longer word-wrap, and the body control is hard-bounded to the panel bottom so 1680x1050 and other short safe areas cannot clip the final sections.
+- Launcher metadata now identifies the package as ACM Extended rather than the development fork.
+- The current stable thoracostomy preparation lifecycle and its providerless menu handoff are included in this release.
+
 ## 1.2.3
 
 Updated 24 September 2026.
@@ -132,7 +580,7 @@ These notes describe the combined current behavior. Later corrections take prece
 - Unified seizure presentation around the shared seizure state machine, including Sarin while preserving ACM's original Sarin onset threshold.
 - Reworked startup so a settled unconscious or spawned training patient can begin convulsing without needing CPR or a manual roll first. The driver starts the gesture directly and preserves a downed patient's supine, prone or elevated hold during the animation handoff.
 - Corrected seizure speed to 1.05 times each native clip's speed. The previous shared speed value made the clips much too fast. Spasm3–6 now last approximately 4.0, 4.1, 4.6 and 7.4 seconds.
-- Published seizure state before collapse, prevented patients from waking spontaneously during active seizures, and stopped generic pose settling or manikin pose maintenance from cancelling the episode.
+- Published seizure state before collapse, prevented patients from waking spontaneously during active seizures, and stopped generic pose settling or manikin pose maintenance from canceling the episode.
 - Seizures yield to CPR, active rolls, vehicles and drag/carry. Repeating the debug action can recover an interrupted visual driver without repeating the collapse.
 - Full heal, episode replacement and stop clear the seizure gesture and invalidate delayed callbacks, preventing an old episode from restarting.
 
@@ -147,7 +595,7 @@ These notes describe the combined current behavior. Later corrections take prece
 - In Adjust Thoracostomy, put down the held tool. Right click the surgical seal to remove it; scroll five notches to lift and burp a corner, and reverse the wheel to lay it flat. Select the finger and click the open tract to repeat the sweep.
 - Traumatic and surgical chest seal burping has no timer or cooldown. Each completed five-notch peel triggers one treatment, activity log entry and animation request. Scroll again to start another peel immediately, or reverse the wheel to lay the corner flat.
 - Accepted burps request the corresponding chest seal treatment animation on the provider. Scrolling a fully lifted corner immediately starts another peel cycle without moving off the seal. Both seal types remain usable on a corpse without restarting physiology.
-- Chest seal Flip waits for the actual provider roll animation before physically rolling the patient. Entry transitions no longer trigger the flip; closing, cancelling or timing out the panel cancels a pending roll.
+- Chest seal Flip waits for the actual provider roll animation before physically rolling the patient. Entry transitions no longer trigger the flip; closing, canceling or timing out the panel cancels a pending roll.
 - Aftercare acts on the selected side and preserves unrelated seals and a chest tube on the opposite side.
 - Current gameplay behavior: an open finger tract vents air, while sealing it can allow pressure to recur if an internal leak remains. No penalty is added for time spent open, and the tract does not close spontaneously. Continuous passive blood drainage belongs to chest tubes; inadequate preparation can flag the incision for infection.
 

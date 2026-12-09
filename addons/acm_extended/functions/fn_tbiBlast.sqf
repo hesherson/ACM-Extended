@@ -12,7 +12,7 @@ if (isNull _unit || {!local _unit} || {!alive _unit}) exitWith {};
 if (_severity <= 0) exitWith {};
 private _sev = (_severity max 0.05) min 1;
 
-private _state = _unit getVariable ["ACME_tbi_State", createHashMap];
+private _state = [_unit] call ACME_fnc_tbiStateRead;
 if (count _state == 0) then {
     [_unit, _sev, false] call ACME_fnc_tbiInit;
     // the activity-log line is removed, because it revealed the condition of the patient.

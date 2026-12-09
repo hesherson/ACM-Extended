@@ -1,11 +1,13 @@
+#include "..\main\script_build.hpp"
 #include "script_component.hpp"
 
 class CfgPatches {
     class ADDON {
+        ACME_BUILD_CONFIG("infection");
         name = COMPONENT_NAME;
         units[] = {};
         weapons[] = {};
-        magazines[] = {"ACM_Moxifloxacin"};
+        magazines[] = {"ACME_Moxifloxacin"};
         requiredVersion = REQUIRED_VERSION;
         requiredAddons[] = {
             "ACM_core",

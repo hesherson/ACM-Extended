@@ -8,7 +8,7 @@
 // ACM's own repositioning animations, matched loosely because they appear with suffixes and variants.
 // the recovery position cancels head elevation. the rest only suspend it and it returns afterward.
 ACME_headElev_acmCancelAnims = ["acm_recoveryposition"];
-ACME_headElev_acmYieldAnims  = ["acm_genericcontinuous", "acm_pronecontinuous", "acm_lyingstate", "acm_cpr", "acm_cpr_stop"];
+ACME_headElev_acmYieldAnims  = ["acm_genericcontinuous", "acm_pronecontinuous", "acm_lyingstate", "acme_litter_side", "acm_cpr", "acm_cpr_stop", "acme_cpr", "acme_cpr_l", "acme_cpr_in", "acme_cpr_in_l", "acme_cpr_hold", "acme_cpr_out"];
 
 // fentanyl as RSI pretreatment.
 // laryngoscopy is a noxious stimulus. the sympathetic response to it drives ICP up in a head injury, and
@@ -61,7 +61,7 @@ ACME_ETT_deflateSec   = 3.2;  // held right click on the pilot balloon to let it
 
 // tunables that were only ever inline defaults.
 // each of these was read with a fallback and never declared, so it worked and could not be changed.
-ACME_pi_bleedHalfLifeSec   = 150;  // pressure cuff half-life, seconds
+// B304: cuff pressure is volume anchored; no timed bleed setting.
 ACME_ettMainstemRate       = 0.55;  // saturation points per second lost to a one-lung tube
 ACME_ettMainstemSatDrop    = 22;  // and the ceiling on that
 ACME_ettMainstemCompliance = 0.55;  // compliance multiplier when one lung is doing the work
@@ -79,15 +79,3 @@ ACME_laryngo_proceduralSedation = 0.75; // sedation load at/above this suppresse
 ACME_laryngo_irritationSec = 45;        // duration after an awake/under-sedated tube attempt.
 ACME_laryngo_irritationPulseMin = 2.0;
 ACME_laryngo_irritationPulseMax = 3.5;
-
-// 1.3.0 adult vagal airway reflex. Routine adult laryngoscopy remains predominantly sympathetic.
-// These are rare-event gameplay probabilities, not pediatric values and not clinical incidence claims.
-ACME_laryngo_vagalPassChance       = missionNamespace getVariable ["ACME_laryngo_vagalPassChance",0.015];
-ACME_laryngo_vagalManipChance      = missionNamespace getVariable ["ACME_laryngo_vagalManipChance",0.025];
-ACME_laryngo_vagalHypoxiaAddMax    = missionNamespace getVariable ["ACME_laryngo_vagalHypoxiaAddMax",0.12];
-ACME_laryngo_vagalRepeatAddPerTry  = missionNamespace getVariable ["ACME_laryngo_vagalRepeatAddPerTry",0.003];
-ACME_laryngo_vagalRepeatAddMax     = missionNamespace getVariable ["ACME_laryngo_vagalRepeatAddMax",0.03];
-ACME_laryngo_vagalDurationSec      = missionNamespace getVariable ["ACME_laryngo_vagalDurationSec",12];
-ACME_laryngo_vagalBpmDrop          = missionNamespace getVariable ["ACME_laryngo_vagalBpmDrop",55];
-ACME_laryngo_vagalMinTargetHR      = missionNamespace getVariable ["ACME_laryngo_vagalMinTargetHR",28];
-ACME_laryngo_vagalResistDrop       = missionNamespace getVariable ["ACME_laryngo_vagalResistDrop",28];

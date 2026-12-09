@@ -14,9 +14,9 @@ def class_block(name: str) -> str:
 
 
 def test_native_io_rows_are_retired_after_iv_parent_is_hidden():
-    hidden = CFG.index('class RemoveIV_16_Upper { condition = "false"; };')
-    fast = CFG.index('class RemoveIO_FAST1 { condition = "false"; };', hidden)
-    ez = CFG.index('class RemoveIO_EZ { condition = "false"; };', fast)
+    hidden = CFG.index('class RemoveIV_16_Upper: InsertIV_16_Upper { condition = "false"; };')
+    fast = CFG.index('class RemoveIO_FAST1: RemoveIV_16_Upper { condition = "false"; };', hidden)
+    ez = CFG.index('class RemoveIO_EZ: RemoveIO_FAST1 { condition = "false"; };', fast)
     custom = CFG.index('class ACME_RemoveIO_FAST1 {', ez)
     assert hidden < fast < ez < custom
 

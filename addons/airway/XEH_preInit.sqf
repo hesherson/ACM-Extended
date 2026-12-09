@@ -6,7 +6,6 @@ PREP_RECOMPILE_START;
 #include "XEH_PREP.hpp"
 PREP_RECOMPILE_END;
 
-#define ACM_SETTINGS_CATEGORY LLSTRING(Category)
 
 // Basic
 
@@ -14,7 +13,7 @@ PREP_RECOMPILE_END;
     QGVAR(enable),
     "CHECKBOX",
     [LSTRING(SETTING_Enable), LSTRING(SETTING_Enable_Desc)],
-    [ACM_SETTINGS_CATEGORY, ""],
+    ["ACME: Systems", "Systems"],
     [true],
     true
 ] call CBA_fnc_addSetting;
@@ -23,7 +22,7 @@ PREP_RECOMPILE_END;
     QGVAR(airwayCollapseChance),
     "SLIDER",
     LSTRING(SETTING_AirwayCollapseChance),
-    [ACM_SETTINGS_CATEGORY, ""],
+    ["ACME: Airway & Breathing", "Airway"],
     [0, 2, 1, 1],
     true
 ] call CBA_fnc_addSetting;
@@ -32,7 +31,7 @@ PREP_RECOMPILE_END;
     QGVAR(airwayObstructionBloodChance),
     "SLIDER",
     LSTRING(SETTING_AirwayObstructionChance_Blood),
-    [ACM_SETTINGS_CATEGORY, ""],
+    ["ACME: Airway & Breathing", "Airway"],
     [0, 2, 1, 1],
     true
 ] call CBA_fnc_addSetting;
@@ -41,7 +40,7 @@ PREP_RECOMPILE_END;
     QGVAR(airwayObstructionVomitChance),
     "SLIDER",
     LSTRING(SETTING_AirwayObstructionChance_Vomit),
-    [ACM_SETTINGS_CATEGORY, ""],
+    ["ACME: Airway & Breathing", "Airway"],
     [0, 2, 1, 1],
     true
 ] call CBA_fnc_addSetting;
@@ -52,7 +51,7 @@ PREP_RECOMPILE_END;
     QGVAR(allowSuctionBag),
     "LIST",
     [LSTRING(SETTING_Allow_SuctionBag), LSTRING(SETTING_Allow_SuctionBag_Desc)],
-    [ACM_SETTINGS_CATEGORY, LLSTRING(Category_AirwayManagement)],
+    ["ACME: Airway & Breathing", "Airway management"],
     [SETTING_DROPDOWN_SKILL, 0],
     true
 ] call CBA_fnc_addSetting;
@@ -61,7 +60,7 @@ PREP_RECOMPILE_END;
     QGVAR(allowACCUVAC),
     "LIST",
     [LSTRING(SETTING_Allow_ACCUVAC), LSTRING(SETTING_Allow_ACCUVAC_Desc)],
-    [ACM_SETTINGS_CATEGORY, LLSTRING(Category_AirwayManagement)],
+    ["ACME: Airway & Breathing", "Airway management"],
     [SETTING_DROPDOWN_SKILL, 1],
     true
 ] call CBA_fnc_addSetting;
@@ -72,7 +71,7 @@ PREP_RECOMPILE_END;
     QGVAR(allowSurgicalAirway),
     "LIST",
     [LSTRING(SETTING_Allow_SurgicalAirway), LSTRING(SETTING_Allow_SurgicalAirway_Desc)],
-    [ACM_SETTINGS_CATEGORY, LLSTRING(Category_AirwayManagement)],
+    ["ACME: Airway & Breathing", "Airway management"],
     [SETTING_DROPDOWN_SKILL, 1],
     true
 ] call CBA_fnc_addSetting;
@@ -83,7 +82,7 @@ PREP_RECOMPILE_END;
     QGVAR(treatmentTimeOPA),
     "SLIDER",
     [LSTRING(SETTING_TreatmentTime_OPA), LSTRING(SETTING_TreatmentTime_OPA_Desc)],
-    [ACM_SETTINGS_CATEGORY, LLSTRING(Category_AirwayAdjunct)],
+    ["ACME: Airway & Breathing", "Airway adjuncts"],
     [1, 30, 3, 1],
     true
 ] call CBA_fnc_addSetting;
@@ -92,7 +91,7 @@ PREP_RECOMPILE_END;
     QGVAR(treatmentTimeNPA),
     "SLIDER",
     [LSTRING(SETTING_TreatmentTime_NPA), LSTRING(SETTING_TreatmentTime_NPA_Desc)],
-    [ACM_SETTINGS_CATEGORY, LLSTRING(Category_AirwayAdjunct)],
+    ["ACME: Airway & Breathing", "Airway adjuncts"],
     [1, 30, 3, 1],
     true
 ] call CBA_fnc_addSetting;
@@ -101,7 +100,7 @@ PREP_RECOMPILE_END;
     QGVAR(treatmentTimeSGA),
     "SLIDER",
     [LSTRING(SETTING_TreatmentTime_SGA), LSTRING(SETTING_TreatmentTime_SGA_Desc)],
-    [ACM_SETTINGS_CATEGORY, LLSTRING(Category_AirwayAdjunct)],
+    ["ACME: Airway & Breathing", "Airway adjuncts"],
     [1, 30, 5, 1],
     true
 ] call CBA_fnc_addSetting;
@@ -110,7 +109,7 @@ PREP_RECOMPILE_END;
     QGVAR(allowOPA),
     "LIST",
     [LSTRING(SETTING_Allow_OPA), LSTRING(SETTING_Allow_OPA_Desc)],
-    [ACM_SETTINGS_CATEGORY, LLSTRING(Category_AirwayAdjunct)],
+    ["ACME: Airway & Breathing", "Airway adjuncts"],
     [SETTING_DROPDOWN_SKILL, 0],
     true
 ] call CBA_fnc_addSetting;
@@ -119,7 +118,7 @@ PREP_RECOMPILE_END;
     QGVAR(allowNPA),
     "LIST",
     [LSTRING(SETTING_Allow_NPA), LSTRING(SETTING_Allow_NPA_Desc)],
-    [ACM_SETTINGS_CATEGORY, LLSTRING(Category_AirwayAdjunct)],
+    ["ACME: Airway & Breathing", "Airway adjuncts"],
     [SETTING_DROPDOWN_SKILL, 0],
     true
 ] call CBA_fnc_addSetting;
@@ -128,7 +127,7 @@ PREP_RECOMPILE_END;
     QGVAR(allowSGA),
     "LIST",
     [LSTRING(SETTING_Allow_SGA), LSTRING(SETTING_Allow_SGA_Desc)],
-    [ACM_SETTINGS_CATEGORY, LLSTRING(Category_AirwayAdjunct)],
+    ["ACME: Airway & Breathing", "Airway adjuncts"],
     [SETTING_DROPDOWN_SKILL, 1],
     true
 ] call CBA_fnc_addSetting;
@@ -137,7 +136,7 @@ PREP_RECOMPILE_END;
     QGVAR(airwayAdjunctReusable),
     "CHECKBOX",
     [LSTRING(SETTING_AirwayAdjunctsReusable), LSTRING(SETTING_AirwayAdjunctsReusable_Desc)],
-    [ACM_SETTINGS_CATEGORY, LLSTRING(Category_AirwayAdjunct)],
+    ["ACME: Airway & Breathing", "Airway adjuncts"],
     [false],
     true
 ] call CBA_fnc_addSetting;*/

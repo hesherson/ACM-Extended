@@ -35,9 +35,11 @@ if (uiNamespace getVariable ["ACME_Thora_KellyArmed", false]) exitWith {
     false
 };
 
-// stop prepping.
+// Commit applied prep once on release. The patient owner merges concurrent providers' trails.
 if (uiNamespace getVariable ["ACME_Thora_Prepping", false]) exitWith {
     uiNamespace setVariable ["ACME_Thora_Prepping", false];
+    private _side = uiNamespace getVariable ["ACME_Thora_Side", "right"];
+    [_side] call ACME_fnc_thoraPrepFlush;
     false
 };
 
@@ -80,7 +82,12 @@ if (uiNamespace getVariable ["ACME_Thora_Cutting", false]) exitWith {
         [_patient] call ACME_fnc_thoraBumpVer;
     };
     // the prep gate: cutting through an un-prepped site seeds infection, which needs antibiotics later.
-    private _prep = if (isNull _patient) then { [] } else { _patient getVariable [format ["ACME_thora_prep_%1", _side], []] };
+    private _prepLocal = uiNamespace getVariable ["ACME_Thora_PrepLocal", createHashMap];
+    private _prep = if (_prepLocal isEqualType createHashMap && {_side in keys _prepLocal}) then {
+        +(_prepLocal get _side)
+    } else {
+        if (isNull _patient) then {[]} else {+(_patient getVariable [format ["ACME_thora_prep_%1", _side], []])}
+    };
     private _near = 0;
     {
         _x params ["_pu", "_pv"];

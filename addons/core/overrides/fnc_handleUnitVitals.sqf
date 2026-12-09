@@ -30,6 +30,9 @@ if (_elapsed > 7 && (GVAR(NextWarningTime) < CBA_missionTime)) then {
     WARNING_1("VITALS TIME BETWEEN SYNC IS LONG (%1s)",_elapsed);
 };
 
+private _acmePerf = missionNamespace getVariable ["ACME_performance_enabled", false];
+private _acmePerfGeneration = if (_acmePerf) then {(missionNamespace getVariable ["ACME_performance_state", createHashMap]) get "generation"} else {-1};
+private _acmePerfStart = if (_acmePerf) then {diag_tickTime} else {0};
 BEGIN_COUNTER(Vitals);
 
 _unit setVariable [QACEGVAR(medical_vitals,lastTimeUpdated), CBA_missionTime];
@@ -78,6 +81,11 @@ if (_tourniquetPain > 0) then {
     [_unit, _tourniquetPain] call ACEFUNC(medical_status,adjustPainLevel);
 };
 
+private _pendingMeds = _unit getVariable ["ACME_medicationPendingFlow", []];
+if (_pendingMeds isNotEqualTo [] && {alive _unit}) then {
+    [_unit, _pendingMeds, _deltaT] call ACME_fnc_medicationTransportTick;
+};
+
 // Native vitals own toxicity timing, independent of Extended circulation switches.
 [_unit] call ACME_fnc_medicationToxicityTick;
 [_unit] call ACME_fnc_medicationCBRNTick;
@@ -90,20 +98,20 @@ private _coSensitivityAdjustment = 0;
 private _breathingEffectivenessAdjustment = 0;
 private _adjustments = _unit getVariable [VAR_MEDICATIONS,[]];
 
-private _HRAdjustmentMap = +GVAR(MedicationTypes_MaxHRAdjust);
-private _RRAdjustmentMap = +GVAR(MedicationTypes_MaxRRAdjust);
-private _painSuppressAdjustmentMap = +GVAR(MedicationTypes_MaxPainAdjust);
-
 if (_adjustments isNotEqualTo []) then {
+    // These working copies are consumed only by the medication branch. Untreated casualties need none.
+    private _HRAdjustmentMap = +GVAR(MedicationTypes_MaxHRAdjust);
+    private _RRAdjustmentMap = +GVAR(MedicationTypes_MaxRRAdjust);
+    private _painSuppressAdjustmentMap = +GVAR(MedicationTypes_MaxPainAdjust);
     private _deleted = false;
     {
-        _x params ["_medication", "_timeAdded", "_timeTillMaxEffect", "_maxTimeInSystem", "_hrAdjust", "_painAdjust", "_flowAdjust", "_administrationType", "_maxEffectTime", "_rrAdjust", "_coSensitivityAdjust", "_breathingEffectivenessAdjust", "_concentration", "_medicationType"];
-        private _timeInSystem = CBA_missionTime - _timeAdded;
-        if (_timeInSystem >= _maxTimeInSystem) then {
+        _x params ["", "_timeAdded", "", "", "_hrAdjust", "_painAdjust", "_flowAdjust", "", "", "_rrAdjust", "_coSensitivityAdjust", "_breathingEffectivenessAdjust", "", "_medicationType"];
+        private _timeInSystem = ([true] call ACME_fnc_clinicalClock) - _timeAdded;
+        if !([_x,_timeInSystem,"active"] call ACME_fnc_medicationKineticEffect) then {
             _deleted = true;
             _adjustments deleteAt _forEachIndex;
         } else {
-            private _effectRatio = ([_administrationType, _timeInSystem, _timeTillMaxEffect, _maxTimeInSystem, _maxEffectTime] call EFUNC(circulation,getMedicationEffect)) * ([_unit, _x] call ACME_fnc_medicationAvailability);
+            private _effectRatio = ([_x,_timeInSystem] call ACME_fnc_medicationKineticEffect) * ([_unit, _x] call ACME_fnc_medicationAvailability);
             if (_hrAdjust != 0 && (GET_HEART_RATE(_unit) > 0)) then {
                 private _HREffect = [(GET_HEART_RATE(_unit) / ((ACM_TARGETVITALS_HR(_unit) - 20) max 0.001)), ((ACM_TARGETVITALS_HR(_unit) + 20) / GET_HEART_RATE(_unit))] select (_hrAdjust > 0);
 
@@ -260,7 +268,7 @@ if (_targetVasoconstriction > _vasoconstriction) then {
     _vasoconstriction = (_vasoconstriction + _vasoconstrictionChange * (_deltaT min 1.2)) max _targetVasoconstriction;
 };
 
-_unit setVariable [QEGVAR(circulation,Vasoconstriction_State), _vasoconstriction, true];
+[_unit, QEGVAR(circulation,Vasoconstriction_State), _vasoconstriction, 0.25, 2] call ACME_fnc_setVarNetApprox;
 
 _peripheralResistanceAdjustment = _peripheralResistanceAdjustment + _vasoconstriction;
 
@@ -354,7 +362,14 @@ switch (true) do {
 
 END_COUNTER(Vitals);
 
-//placed outside the counter as 3rd-party code may be called from this event
+//placed outside the ACE counter as 3rd-party code may be called from this event.
+// The opt-in ACME total deliberately includes synchronous listeners; its nested event row isolates their cost.
+private _acmePerfEventStart = if (_acmePerf) then {diag_tickTime} else {0};
 [QACEGVAR(medical,handleUnitVitals), [_unit, _deltaT]] call CBA_fnc_localEvent;
+if (_acmePerf) then {
+    private _acmePerfEnd = diag_tickTime;
+    ["handleUnitVitalsEvent", (_acmePerfEnd - _acmePerfEventStart) * 1000, -1, _acmePerfGeneration] call ACME_fnc_performanceRecord;
+    ["handleUnitVitals", (_acmePerfEnd - _acmePerfStart) * 1000, -1, _acmePerfGeneration] call ACME_fnc_performanceRecord;
+};
 
 true

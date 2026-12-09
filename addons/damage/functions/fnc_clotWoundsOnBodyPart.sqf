@@ -10,6 +10,7 @@
  * 3: Maximum wound severity to treat <NUMBER>
  * 4: Clots are unstable <BOOL>
  * 5: Continued clotting <BOOL>
+ * 6: An earlier call in this chain fully closed a wound <BOOL>
  *
  * Return Value:
  * None
@@ -20,7 +21,7 @@
  * Public: No
  */
 
-params ["_patient", "_bodyPart", ["_woundsToClot", 1], ["_maxWoundSeverity", 1], ["_unstable", true], ["_continued", false]];
+params ["_patient", "_bodyPart", ["_woundsToClot", 1], ["_maxWoundSeverity", 1], ["_unstable", true], ["_continued", false], ["_clearedEarlier", false]];
 
 private _fnc_getWoundsToTreat = {
     params ["_woundsList", "_maximumSeverity"];
@@ -44,67 +45,36 @@ private _fnc_getWoundsToTreat = {
 private _fnc_handleReopening = {
     params ["_patient", "_bodyPart", "_id", "_unstable", "_plateletCount"];
 
-    private _reopenDelay = linearConversion [2.5, 1, _plateletCount, 480, 180, true];
+    // Stable B180: native clot formation may very rarely schedule ONE partial clot failure.
+    // Applied bandages/wraps/stitches are never involved, and all clot-pop sources share one cooldown.
+    if (!_unstable || {isNull _patient} || {!local _patient}) exitWith {};
+    if (serverTime < (_patient getVariable ["ACME_clotPop_nextServer", -1])) exitWith {};
 
-    if !(_unstable) then {
-        _reopenDelay = linearConversion [2, 0.5, _plateletCount, 600, 300, true];
-    };
+    private _baseChance = missionNamespace getVariable ["ACME_clotPop_nativeChance", 0.0015];
+    private _maxChance = missionNamespace getVariable ["ACME_clotPop_nativeMaxChance", 0.003];
+    private _strength = (_patient getVariable ["ACME_coag_clotStrength", 1]) max 0.08 min 1.15;
+    private _plateletF = linearConversion [2.5, 0.5, _plateletCount, 0.5, 1.5, true];
+    private _strengthF = linearConversion [1, 0.25, _strength, 0.5, 1.5, true];
+    private _chance = (_baseChance * _plateletF * _strengthF) min _maxChance;
+    if (random 1 >= _chance) exitWith {};
 
-    private _delay = random [(_reopenDelay - 30), _reopenDelay, (_reopenDelay + 30)];
+    private _delayMid = linearConversion [2.5, 0.5, _plateletCount, 480, 240, true];
+    private _delay = random [(_delayMid - 60) max 120, _delayMid, _delayMid + 60];
+    private _cooldown = missionNamespace getVariable ["ACME_clotPop_cooldown", 600];
+
+    // Reserve the casualty-wide cooldown now so recursive clotting cannot queue several delayed pops.
+    _patient setVariable ["ACME_clotPop_nextServer", serverTime + _delay + _cooldown, true];
 
     [{
         params ["_patient", "_bodyPart", "_id"];
-
-        private _clottedWounds = GET_CLOTTED_WOUNDS(_patient);
-        private _clottedWoundsOnPart = _clottedWounds getOrDefault [_bodyPart, []];
-
-        private _clottedIndex = _clottedWoundsOnPart findIf {(_x select 0) isEqualTo _id && {(_x select 1) > 0}};
-
-        if (_clottedIndex isEqualTo -1) exitWith {};
-
-        (_clottedWoundsOnPart select _clottedIndex) params ["", "_clottedAmountOf", "_clottedBleeding", "_clottedDamage"];
-
-        private _clottedWound = [_id, ((_clottedAmountOf - 1) max 0), _clottedBleeding, _clottedDamage];
-
-        _clottedWoundsOnPart set [_clottedIndex, _clottedWound];
-        _clottedWounds set [_bodyPart, _clottedWoundsOnPart];
-
-        _patient setVariable [VAR_CLOTTED_WOUNDS, _clottedWounds, true];
-
-        [_patient, 1] call FUNC(refreshWounds);
-
-        private _openWounds = GET_OPEN_WOUNDS(_patient);
-        private _openWoundsOnPart = _openWounds getOrDefault [_bodyPart, []];
-
-        private _index = _openWoundsOnPart findIf {(_x select 0) isEqualTo _id};
-
-        if (_index isEqualTo -1) exitWith {};
-
-        (_openWoundsOnPart select _index) params ["", "_woundAmountOf", "_woundBleeding", "_woundDamage"];
-
-        private _openWound = [_id, (_woundAmountOf + 1), _woundBleeding, _woundDamage];
-        _openWoundsOnPart set [_index, _openWound];
-        _openWounds set [_bodyPart, _openWoundsOnPart];
-
-        _patient setVariable [VAR_OPEN_WOUNDS, _openWounds, true];
-
-        [_patient] call ACEFUNC(medical_status,updateWoundBloodLoss);
-
-        private _partIndex = GET_BODYPART_INDEX(_bodyPart);
-
-        switch (_partIndex) do {
-            case 0: { [_patient, true, false, false, false] call ACEFUNC(medical_engine,updateBodyPartVisuals); };
-            case 1: { [_patient, false, true, false, false] call ACEFUNC(medical_engine,updateBodyPartVisuals); };
-            case 2;
-            case 3: { [_patient, false, false, true, false] call ACEFUNC(medical_engine,updateBodyPartVisuals); };
-            default { [_patient, false, false, false, true] call ACEFUNC(medical_engine,updateBodyPartVisuals); };
-        };
-
-        // Check if limping is caused by this wound re-opening
-        if ((ACEGVAR(medical,limping) == 1) && {_partIndex > 3}) then {
-            [_patient] call ACEFUNC(medical_engine,updateDamageEffects);
-        };
-    }, [_patient, _bodyPart, _id, _unstable], _delay] call CBA_fnc_waitAndExecute;
+        if (isNull _patient || {!alive _patient} || {!local _patient}) exitWith {};
+        [
+            _patient,
+            missionNamespace getVariable ["ACME_clotPop_fraction", 0.15],
+            _bodyPart,
+            _id
+        ] call ACME_fnc_popClots;
+    }, [_patient, _bodyPart, _id], _delay] call CBA_fnc_waitAndExecute;
 };
 
 private _fnc_finalUpdate = {
@@ -131,8 +101,9 @@ private _openWoundsOnPart = _openWounds getOrDefault [_bodyPart, []];
 private _woundIndex = [_openWoundsOnPart, _maxWoundSeverity] call _fnc_getWoundsToTreat;
 
 if (_woundIndex isEqualTo -1) exitWith {
+    // B400: only clear nearby interaction caches if a wound was actually closed earlier in this chain.
     if (_continued) then {
-        [_patient, _bodyPart, true] call _fnc_finalUpdate;
+        [_patient, _bodyPart, _clearedEarlier] call _fnc_finalUpdate;
     };
 };
 
@@ -155,11 +126,22 @@ if (_woundsRemaining <= 0) then {
     _clearConditionCache = true;
 };
 
-private _bloodVolumeEffect = (GET_EFF_BLOOD_VOLUME(_patient) / 5.2) min 1;
-private _TXAEffect = (1 + ([_patient, "TXA_IV", false] call ACEFUNC(medical_status,getMedicationCount))) min 1.5;
+// B399: a spontaneous clot holds more easily the lower the pressure behind it; TXA stabilises it a little. Low
+// blood volume no longer counts against it directly (it lowers pressure, which helps; the harm of blood loss is
+// in clot strength and shock fibrinolysis). Mechanical control (packing, hemostatics: _unstable false) keeps
+// the original roll.
+private _clotChanceMult = 1;
+if (_unstable) then {
+    ([_patient] call ACME_fnc_hemostasis) params ["_pressureF", "", "", "_txaStab"];
+    _clotChanceMult = (0.5 + (0.5 * _pressureF)) * (1 + (0.25 * _txaStab));
+} else {
+    private _bloodVolumeEffect = (GET_EFF_BLOOD_VOLUME(_patient) / 5.2) min 1;
+    private _TXAEffect = (1 + ([_patient, "TXA_IV", false] call ACEFUNC(medical_status,getMedicationCount))) min 1.5;
+    _clotChanceMult = _TXAEffect * _bloodVolumeEffect;
+};
 
 if (_woundSeverity > 1) then {
-    _clotSuccess = (random 1) <= ((1 - 0.9 * (_woundSeverity / 3)) * _TXAEffect * _bloodVolumeEffect);
+    _clotSuccess = (random 1) <= ((1 - 0.9 * (_woundSeverity / 3)) * _clotChanceMult);
 } else {
     _clotSuccess = true;
 };
@@ -199,24 +181,31 @@ if (_clotSuccess) then {
     _patient setVariable [VAR_OPEN_WOUNDS, _openWounds, true];
 
     private _plateletCount = _patient getVariable [QEGVAR(circulation,Platelet_Count), 3];
+    private _hasTXA = ([_patient, "TXA_IV", false] call ACEFUNC(medical_status,getMedicationCount)) > 0.05;
 
-    private _reopenChance = [0, (0.5 / _plateletCount)] select (_plateletCount < 2.5);
-
-    private _hasTXA = _TXAEffect > 0.15;
-
-    if (_hasTXA || !_unstable) then {
-        _reopenChance = _reopenChance * 0.5;
+    // Exactly one rare scheduling decision for this clotting episode. TXA-stabilized or explicitly stable clots
+    // do not enter the spontaneous-pop path at all.
+    if (_unstable && {!_hasTXA}) then {
+        [_patient, _bodyPart, _clottedID, true, _plateletCount] call _fnc_handleReopening;
     };
 
-    for "_i" from 1 to _amountClotted do {
-        if ((random 1) < _reopenChance) then {
-            [_patient, _bodyPart, _clottedID, (_unstable && !_hasTXA), _plateletCount] call _fnc_handleReopening;
-        };
+    // B399: fresh clots are the weakest against a rise in pressure; the rebleed watcher reads this age.
+    _patient setVariable ["ACME_hemo_lastClotAt", CBA_missionTime, true];
+    [_patient] call ACME_fnc_rebleedWatch;
+};
+
+// B400: a failed roll ends a spontaneous attempt. Upstream recursed on failure with the same wound and a smaller
+// amount, so it kept rolling until something clotted and the severity chance never decided whether a clot
+// happened. Mechanical control (_unstable false: the junctional wrap) keeps the old retry, so a finished wrap
+// still always seals part of the wound it covers.
+if (!_clotSuccess && {_unstable}) exitWith {
+    if (_continued) then {
+        [_patient, _bodyPart, _clearedEarlier] call _fnc_finalUpdate;
     };
 };
 
 if (_woundsToClot > 0) then { // Clot more wounds if able
-    [_patient, _bodyPart, _woundsToClot, _maxWoundSeverity, _unstable, true] call FUNC(clotWoundsOnBodyPart);
+    [_patient, _bodyPart, _woundsToClot, _maxWoundSeverity, _unstable, true, (_clearConditionCache || _clearedEarlier)] call FUNC(clotWoundsOnBodyPart);
 } else {
-    [_patient, _bodyPart, _clearConditionCache] call _fnc_finalUpdate;
+    [_patient, _bodyPart, (_clearConditionCache || _clearedEarlier)] call _fnc_finalUpdate;
 };

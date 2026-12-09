@@ -1,10 +1,10 @@
-// Enable Dust Injury
+// Enable ocular injuries (dust and structural blast trauma).
 [
     QGVAR(enable),
     "CHECKBOX",
     LLSTRING(setting_enable),
-    [CBA_SETTINGS_CAT, LSTRING(setting_subcategory_injury)],
-    [false],
+    ["ACME: Systems", "Systems"],
+    [true],
     true
 ] call CBA_fnc_addSetting;
 
@@ -13,7 +13,7 @@
     QGVAR(goggles_name_fallback),
     "CHECKBOX",
     LLSTRING(setting_goggles_name_fallback),
-    [CBA_SETTINGS_CAT, LSTRING(setting_subcategory_injury)],
+    ["ACME: Trauma", "Eye injuries"],
     [true],
     true
 ] call CBA_fnc_addSetting;
@@ -23,8 +23,8 @@
     QGVAR(probability_dust),
     "SLIDER",
     [LLSTRING(setting_probability_dust)],
-    [CBA_SETTINGS_CAT, LSTRING(setting_subcategory_injury)],
-    [1, 100, 5, 0],
+    ["ACME: Trauma", "Eye injuries"],
+    [1, 100, 3, 0],
     true
 ] call CBA_fnc_addSetting;
 
@@ -33,7 +33,7 @@
     QGVAR(probability_dust_heavy),
     "SLIDER",
     [LLSTRING(setting_probability_dust_heavy)],
-    [CBA_SETTINGS_CAT, LSTRING(setting_subcategory_injury)],
+    ["ACME: Trauma", "Eye injuries"],
     [1, 100, 1, 0],
     true
 ] call CBA_fnc_addSetting;
@@ -43,8 +43,18 @@
     QGVAR(probability_treatment_dust),
     "SLIDER",
     [LLSTRING(setting_probability_treatment_dust)],
-    [CBA_SETTINGS_CAT, LSTRING(setting_subcategory_injury)],
+    ["ACME: Trauma", "Eye injuries"],
     [1, 100, 20, 0],
+    true
+] call CBA_fnc_addSetting;
+
+// Natural clearance of eye irritation
+[
+    QGVAR(dustClearMinutes),
+    "SLIDER",
+    ["Eye irritation clear time", "Minutes for the worst light eye irritation (dust, rotor wash, blast debris) to clear on its own. Smaller amounts clear proportionally faster. A heavy foreign body takes five times as long. Blinking and eyewash clear it faster."],
+    ["ACME: Trauma", "Eye injuries"],
+    [0.5, 10, 2, 1],
     true
 ] call CBA_fnc_addSetting;
 
@@ -53,7 +63,7 @@
     QGVAR(eyewash_treatment_time),
     "SLIDER",
     [LLSTRING(setting_eyewash_treatment_time)],
-    [CBA_SETTINGS_CAT, LSTRING(setting_subcategory_manual_blink)],
+    ["ACME: Trauma", "Eye injuries"],
     [1, 10, 2, 0],
     true
 ] call CBA_fnc_addSetting;
@@ -63,7 +73,7 @@
     QGVAR(eyewash_medic_required),
     "LIST",
     [LLSTRING(setting_eyewash_medic_required)],
-    [CBA_SETTINGS_CAT, LSTRING(setting_subcategory_manual_blink)],
+    ["ACME: Trauma", "Eye injuries"],
     [[0, 1, 2], ["STR_ACE_Medical_Treatment_Anyone", "STR_ACE_Medical_Treatment_Medics", "STR_ACE_Medical_Treatment_Doctors"], 0],
     true
 ] call CBA_fnc_addSetting;
@@ -73,7 +83,7 @@
     QGVAR(eyeshield_treatment_time),
     "SLIDER",
     [LLSTRING(setting_eyeShield_treatment_time)],
-    [CBA_SETTINGS_CAT, LSTRING(setting_subcategory_manual_blink)],
+    ["ACME: Trauma", "Eye injuries"],
     [1, 10, 2, 0],
     true
 ] call CBA_fnc_addSetting;
@@ -84,7 +94,7 @@
     QGVAR(eyeshield_medic_required),
     "LIST",
     [LLSTRING(setting_eyeShield_medic_required)],
-    [CBA_SETTINGS_CAT, LSTRING(setting_subcategory_manual_blink)],
+    ["ACME: Trauma", "Eye injuries"],
     [[0, 1, 2], ["STR_ACE_Medical_Treatment_Anyone", "STR_ACE_Medical_Treatment_Medics", "STR_ACE_Medical_Treatment_Doctors"], 0],
     true
 ] call CBA_fnc_addSetting;
@@ -97,8 +107,7 @@
     QGVAR(structuralRecoveryMinutes),
     "SLIDER",
     ["Structural eye recovery time", "Minutes for structural eye trauma to recover in normal mode while protected by an eye shield. Unshielded recovery is slower. Has no field-healing effect when Persistent Ocular Trauma is enabled."],
-    [CBA_SETTINGS_CAT, LSTRING(setting_subcategory_injury)],
+    ["ACME: Trauma", "Eye injuries"],
     [5, 30, 12, 0],
     true
 ] call CBA_fnc_addSetting;
-

@@ -139,6 +139,17 @@ for "_i" from 1 to 130 do {
 };
 uiNamespace setVariable ["ACME_Thora_PrepDots", _prepDots];
 uiNamespace setVariable ["ACME_Thora_Prepping", false];
+// B204: chlorhexidine cursor painting is provider-local while the mouse is down. Publishing a growing 130-point
+// array every UI frame can saturate a multiplayer client's reliable queue. Seed the local working copy from the
+// durable patient state and commit once on mouse-up.
+private _prepPatient = uiNamespace getVariable ["ACME_Thora_Patient", objNull];
+uiNamespace setVariable ["ACME_Thora_PrepEpoch", [_prepPatient] call ACME_fnc_clinicalEpoch];
+uiNamespace setVariable ["ACME_Thora_RibPending", createHashMap];
+private _prepLocal = createHashMap;
+{
+    _prepLocal set [_x, if (isNull _prepPatient) then {[]} else {+(_prepPatient getVariable [format ["ACME_thora_prep_%1", _x], []])}];
+} forEach ["left", "right"];
+uiNamespace setVariable ["ACME_Thora_PrepLocal", _prepLocal];
 
 // the red incision line pool, drawn first, under the opening.
 private _segs = [];
@@ -226,8 +237,8 @@ uiNamespace setVariable ["ACME_Thora_SealMode", false];
     private _isTube = _tool == "tube";
     private _isSeal = _tool == "seal";
     private _count = -1;
-    if (_isTube) then {_count = if (_canTube) then {[_medic, uiNamespace getVariable ["ACME_Thora_Patient", objNull], "ACM_ChestTubeKit"] call ACME_fnc_treatmentSupplyCount} else {0};};
-    if (_isSeal) then {_count = if (_canSeal) then {[_medic, uiNamespace getVariable ["ACME_Thora_Patient", objNull], "ACM_ChestSeal"] call ACME_fnc_treatmentSupplyCount} else {0};};
+    if (_isTube) then {_count = if (_canTube) then {[_medic, uiNamespace getVariable ["ACME_Thora_Patient", objNull], "ACME_ChestTubeKit"] call ACME_fnc_treatmentSupplyCount} else {0};};
+    if (_isSeal) then {_count = if (_canSeal) then {[_medic, uiNamespace getVariable ["ACME_Thora_Patient", objNull], "ACME_ChestSeal"] call ACME_fnc_treatmentSupplyCount} else {0};};
     private _toolLocked = (_isTube || {_isSeal}) && {_count <= 0};
 
     private _bg = _display ctrlCreate ["RscText", -1];
@@ -331,5 +342,4 @@ _display displayAddEventHandler ["MouseButtonUp", {_this call ACME_fnc_thoraMous
 // Pictures can swallow wheel events before they reach the display. Bind all created controls as well.
 _display displayAddEventHandler ["MouseZChanged", {_this call ACME_fnc_thoraSealScroll}];
 {_x ctrlAddEventHandler ["MouseZChanged", {_this call ACME_fnc_thoraSealScroll}];} forEach allControls _display;
-_surface ctrlSetTooltip "Chest seal: empty hands, RMB to remove; scroll to lift a corner and burp, reverse to lay it down.";
-
+_surface ctrlSetTooltip "Chest seal: empty hands, RMB to remove; scroll one direction to lift and burp; move off to reset.";

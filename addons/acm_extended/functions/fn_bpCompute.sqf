@@ -27,6 +27,7 @@ if (_includeExtended) then {
     _cardiacOutput = _cardiacOutput * (_diseasePreloadFrac ^ 1.35);
 };
 
+
 private _resistance = _unit getVariable ["ace_medical_peripheralResistance", 100];
 if (!_includeExtended) then {_resistance = _unit getVariable ["ACME_nativeResistance", _resistance];};
 if (_includeExtended && {_omitTBI}) then {_resistance = _resistance - (_unit getVariable ["ACME_resistanceApplied_tbi", 0]);};

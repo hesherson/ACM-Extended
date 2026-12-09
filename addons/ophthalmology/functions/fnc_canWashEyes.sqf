@@ -15,5 +15,6 @@
 
 params ["_medic", "_patient"];
 
+if (isNull _patient || {!alive _patient}) exitWith {false};
 if !(missionNamespace getVariable [QGVAR(enable), false]) exitWith {false};
 GET_DUST_INJURY(_patient) > 0

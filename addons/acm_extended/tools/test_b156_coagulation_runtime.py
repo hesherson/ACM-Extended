@@ -18,7 +18,7 @@ def code(text):
         'local _u': '_patientLocal', 'alive _u': '_patientAlive',
         'local _x': '_patientLocal', 'alive _x': '_patientAlive',
         'local _obj': '_patientLocal', 'owner _obj': '_ownerNum',
-        'allUnits': '_units',
+        'allUnits': '_units', 'isPlayer _obj': '(_obj isEqualTo _medic)',
     }.items():
         text = re.sub(r'(?<!\w)' + re.escape(old) + r'\b', new, text)
     return map_defaults(cardiac_code(text))
@@ -32,7 +32,11 @@ def setup():
     return '''
         private _patientLocal=true;
         private _finite={_this isEqualType 0 && {_this > -1e30} && {_this < 1e30}};
+        // Each explicit fixture tick dispatches the registry selected by the real worker.
+        ACME_fnc_sliceDue={call (_this select 3)};
+        missionNamespace setVariable ["ACME_perf_aiLod",false];
         private _units=[_patient];
+        ACME_clinical_ownedUnits=[_patient]; // Current owner-registry boundary; original assertions retained.
         private _medResult=0;
         private _medCalls=0;
         private _linear={params ["_lo","_hi","_x","_a","_b",["_clamp",false]];
@@ -42,11 +46,10 @@ def setup():
         ace_medical_status_fnc_getMedicationCount={_medCalls=_medCalls+1; _medResult};
         ACME_net_count=true;
         ACME_coag_activePatients=[];
-        ACME_coag_lastSweep=-1;
         private _sent={private _n=0; private _counts=missionNamespace getVariable ["ACME_net_sent",createHashMap];
             {_n=_n+(_counts get _x);} forEach keys _counts; _n};
     ''' + ''.join(function(n) for n in (
-        'setVarNetApprox', 'medicationCountCompat', 'coagulationBase', 'coagulationTick'))
+        'setVarNetApprox', 'medicationCountCompat', 'txaWindow', 'coagulationBase', 'coagulationTick'))
 
 
 def test_neutral_units_have_no_drug_lookup_packets_or_active_membership():
@@ -59,13 +62,15 @@ def test_neutral_units_have_no_drug_lookup_packets_or_active_membership():
 
 
 def test_discovery_is_bounded_and_active_patients_keep_five_hz_response():
+    tick = read("coagulationTick")
+    discovery = read("idlePhysDiscovery")
+    assert 'ACME_clinical_ownedUnits' not in tick
+    assert 'ACME_coag_lastSweep' not in tick
+    assert 'ACME_coag_activePatients = _coag;' in discovery
     execute(setup() + '''
-        [] call ACME_fnc_coagulationTick;
         _patient setVariable ["ACM_circulation_Platelet_Count",1.5];
-        CBA_missionTime=11.8; [] call ACME_fnc_coagulationTick;
-        [_medCalls==0,"fallback swept sooner than two seconds"] call _check;
-        CBA_missionTime=12; [] call ACME_fnc_coagulationTick;
-        [ACME_coag_activePatients isEqualTo [_patient],"fallback failed to enroll"] call _check;
+        [[_patient]] call ACME_fnc_coagulationTick;
+        [ACME_coag_activePatients isEqualTo [_patient],"explicit treatment hook failed to enroll"] call _check;
         private _before=_patient getVariable ["ACME_coag_clotStrength",1];
         _patient setVariable ["ACM_circulation_Platelet_Count",1];
         CBA_missionTime=12.2; [] call ACME_fnc_coagulationTick;
@@ -249,7 +254,16 @@ def test_cbrn_treatment_accepts_pair_from_the_real_scalar_medication_reader():
 def test_supplied_ace_function_runs_with_actual_pair_return_contract():
     path = ROOT.parent / 'references/ACE3-master/ACE3-master/addons/medical_status/functions/fnc_getMedicationCount.sqf'
     if not path.is_file():
-        pytest.skip('supplied ACE checkout required for external contract execution')
+        # CI does not vendor ACE. Exercise the owned compatibility boundary with
+        # the current ACE pair shape instead of skipping the case.
+        compat = read('medicationCountCompat')
+        assert 'param [1, 0, [0]]' in compat
+        execute(setup() + 'ACME_fnc_medicationCountCompat={' + code(compat) + '};' + '''
+            ace_medical_status_fnc_getMedicationCount={[900,0.8]};
+            private _v=[_patient,"TXA_IV",false] call ACME_fnc_medicationCountCompat;
+            [abs (_v-0.8)<0.000001,"ACE pair effectiveness slot was not preserved"] call _check;
+        ''')
+        return
     source = path.read_text().replace('VAR_MEDICATIONS', '"ace_medical_medications"')
     source = re.sub(r'^TRACE_\d+\([^\n]*\);\s*$', '', source, flags=re.M)
     assert '[_medDose, _effectiveness]' in source

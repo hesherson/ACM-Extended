@@ -1,8 +1,4 @@
-/* DEV 1.3.0 PC1: eligibility for the persistent manual plate-carrier toggle.
- *
- * Manual custody is deliberately separate from ACME_chestAccess_* / ACME_CS_* temporary custody.
- * A manually removed carrier stays off across later chest interventions until Replace Plate Carrier is pressed.
- */
+/* Stable B183: eligibility for the persistent manual plate-carrier chest-access lease. */
 params [
     ["_medic", objNull, [objNull]],
     ["_patient", objNull, [objNull]],
@@ -10,36 +6,44 @@ params [
 ];
 
 if (isNull _medic || {isNull _patient} || {!(_patient isKindOf "CAManBase")}) exitWith {false};
-if (!alive _medic || {!([_medic] call ace_common_fnc_isAwake)}) exitWith {false};
+if (_medic isEqualTo _patient) exitWith {false};
+if (!(alive _medic)) exitWith {false};
+if (!([_medic] call ace_common_fnc_isAwake)) exitWith {false};
 
-// Never race temporary chest-access ownership. Manual custody can exist before/after these systems, not during them.
-private _accessSaved = +(_patient getVariable ["ACME_chestAccess_vestLoadout", []]);
-private _sealSaved = +(_patient getVariable ["ACME_CS_vestLoadout", []]);
-private _accessBusy = _patient getVariable ["ACME_chestAccess_vestBusy", ""];
-private _sealBusy = _patient getVariable ["ACME_CS_vestBusy", ""];
+private _state = _patient getVariable ["ACME_manualPlateCarrierState", ""];
+private _manualLease = _patient getVariable ["ACME_manualPlateCarrierLease", ""];
 private _leases = _patient getVariable ["ACME_chestAccess_leases", createHashMap];
 if !(_leases isEqualType createHashMap) then {_leases = createHashMap;};
+private _otherLeases = (keys _leases) select {_x != _manualLease};
 
 private _procedureBusy =
-    (count _accessSaved) == 2
-    || {(count _sealSaved) == 2}
-    || {_accessBusy != ""}
-    || {_sealBusy != ""}
-    || {_patient getVariable ["ACME_CS_ProcedureActive", false]}
+    (_patient getVariable ["ACME_CS_ProcedureActive", false])
     || {_patient getVariable ["ACME_Thora_ChestAccessActive", false]}
-    || {(count _leases) > 0}
-    || {[_patient] call ACME_fnc_chestAccessManeuverActive};
+    || {(count _otherLeases) > 0}
+    || {[_patient] call ACME_fnc_chestAccessManeuverActive}
+    || {(_patient getVariable ["ACME_CS_vestBusy", ""]) != ""}
+    || {(_patient getVariable ["ACME_CS_vestLoadout", []]) isNotEqualTo []};
 if (_procedureBusy) exitWith {false};
 
-private _saved = +(_patient getVariable ["ACME_manualPlateCarrierLoadout", []]);
-private _savedClass = _saved param [0, "", [""]];
-private _hasStored = (count _saved) == 2 && {_savedClass != ""};
+private _accessSaved = +(_patient getVariable ["ACME_chestAccess_vestLoadout", []]);
 private _worn = vest _patient;
 
 if (_restore) exitWith {
-    _hasStored && {_worn == ""}
+    _state == "off"
+        && {_manualLease != ""}
+        && {(count _accessSaved) == 2}
+        && {_worn == ""}
 };
 
-// Remove is available only while something is actually in the vest slot. If another script has already restored
-// the exact stored carrier, allow removal again and refresh the stored snapshot instead of leaving a dead toggle.
-_worn != "" && {!_hasStored || {_worn == _savedClass}}
+// A fresh removal is a down-casualty intervention. Once the casualty is awake or transported, the watchdog
+// immediately returns the carrier instead of allowing persistent chest exposure during independent movement.
+if (_state != "" || {_manualLease != ""} || {_worn == ""}) exitWith {false};
+if (!isNull objectParent _patient || {(!isNull attachedTo _patient || {!isNull (_patient getVariable ["acme_sked_litter",objNull])})}) exitWith {false};
+if (_patient call ace_common_fnc_isBeingDragged || {_patient call ace_common_fnc_isBeingCarried}) exitWith {false};
+
+private _awake = alive _patient && {!(_patient getVariable ["ACE_isUnconscious", false])}
+    && {!(_patient getVariable ["ace_medical_unconscious", false])};
+
+// If the casualty is already awake, persistent manual exposure is invalid by definition: the runtime would
+// immediately return the carrier. Keep Remove Plate Carrier out of the menu until the casualty is actually down.
+!_awake

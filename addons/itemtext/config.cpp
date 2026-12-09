@@ -1,8 +1,11 @@
+#include "..\main\script_build.hpp"
 // Late-loaded, low-risk config corrections owned by ACM Extended.
 // Requiring ACM_Extended guarantees the base item and treatment-action classes already exist before these patches.
 class CfgPatches {
     class ACM_itemtext {
-        name = "ACM Extended Late Config Patches";
+        ACME_BUILD_CONFIG("itemtext");
+        version = "1.4.0";
+        name = "ACME Late Config Patches";
         units[] = {};
         weapons[] = {};
         requiredVersion = 2.18;
@@ -16,7 +19,10 @@ class CfgPatches {
 // callbackSuccess starts ACME_DirectPressureHold. Emptying all four animation properties makes the button go
 // directly from the current provider state into the ACME-owned hold without a scripted weapon-selection prelude.
 class ace_medical_treatment_actions {
-    class ACME_DirectPressure {
+    // restate ACME_DirectPressure's own parent from ACM_Extended. a modify without it resets the base class
+    // (RPT: Updating base class CheckPulse->'') and the action loses everything it inherits from CheckPulse.
+    class CheckPulse;
+    class ACME_DirectPressure: CheckPulse {
         animationMedic = "";
         animationMedicProne = "";
         animationMedicSelf = "";

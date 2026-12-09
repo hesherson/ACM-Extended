@@ -11,6 +11,9 @@ if !(missionNamespace getVariable ["ACME_sys_vent", true]) exitWith {};  // the 
 if (isNull _patient || {!alive _patient} || {!(_patient isKindOf "CAManBase")}) exitWith {};
 
 // not configured or not connected means no machine and no alarms. a vent sitting in a bag is not alarming.
+// Idle: no configured+connected vent and the alarm list is already published empty.
+if ((!(_patient getVariable ["ACME_vent_configured", false]) || {!(_patient getVariable ["ACME_vent_connected", false])})
+    && {(_patient getVariable ["ACME_vent_alarms", 0]) isEqualTo []}) exitWith {};
 if (!(_patient getVariable ["ACME_vent_configured", false]) || {!(_patient getVariable ["ACME_vent_connected", false])}) exitWith {
     [_patient, "ACME_vent_alarms", []] call ACME_fnc_setVarNet;
 };
@@ -58,7 +61,12 @@ if (_dys > 0.35) then {
 // it is set to invasive and connected, and there is no tube in the airway. the machine is ventilating the open
 // air.
 if (((_simple || {_iface == "INVASIVE"}) && {!_securedAirway})
-    || {_simple && {!(_patient getVariable ["ACME_vent_circuit", false])}}) then {
+    || {_simple && {!(_patient getVariable ["ACME_vent_circuit", false])}}
+    || {(_patient getVariable ["ACME_vent_nivMask", false]) && {
+        !([_patient] call ACME_fnc_ventNivEligible) || {_mode != "CPAP PS HF"}
+        || {!(_iface in ["NON-INVASIVE", "NON INVASIVE"])}
+        || {!(_patient getVariable ["ACME_vent_circuit", false])}
+    }}) then {
     _alarms pushBack "CIRCUIT DISCONNECT";
 };
 
@@ -180,6 +188,9 @@ if !(_fresh isEqualTo []) then {
     // tell the clients about the freshly raised alarms, so the operating medic can write them into their device
     // logbook. the log lives on the operator, and only they should record the alarms of their own machine. each
     // client filters to the patient their device is actually on.
-    ["ACME_ventAlarmLog", [_patient, _fresh]] call CBA_fnc_globalEvent;
+    private _operator = _patient getVariable ["ACME_vent_operator", objNull];
+    if (!isNull _operator) then {
+        ["ACME_ventAlarmLog", [_patient, _fresh], _operator] call CBA_fnc_targetEvent;
+    };
 };
 [_patient, "ACME_vent_alarmsPrev", _alarms] call ACME_fnc_setVarNet;

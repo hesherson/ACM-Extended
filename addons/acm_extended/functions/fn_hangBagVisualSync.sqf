@@ -31,41 +31,30 @@ _medic setVariable ["ACME_hang_RemoteVisual", [_epoch, "hide", [], -1]];
 if (_operation != "show" || {!alive _medic} || {_medic getVariable ["ACE_isUnconscious", false]}
     || {!isNull objectParent _medic} || {_ownerChanged}) exitWith {};
 _data params ["_patient", "_bagModel", "_bagTexture", "_handOffset", "_handSel", "_bagEuler",
-    "_anchorClass", "_lineEnd", "_lineRot", "_lineTip", "_bagOut", "_ropeClass", "_lineLength", "_segments", "_useRope"];
+    "_bone", "_lineEnd", "_bagOut", "_ropeClass", "_lineLength", "_segments", "_useRope", ["_part",""], ["_line",[]]];
 if (isNull _patient || {_bagModel == ""}) exitWith {};
 private _bag = createSimpleObject [_bagModel, [0,0,0], true];
 if (isNull _bag) exitWith {};
-_bag setObjectTexture [0, _bagTexture];
-_bag attachTo [_medic, _handOffset, _handSel, true];
-[_bag, _bagEuler] call BIS_fnc_setObjectRotation;
-private _anchor = _anchorClass createVehicleLocal [0, 0, 0];
-private _bagHelper = _anchorClass createVehicleLocal [0, 0, 0];
-if (!isNull _anchor) then {
-    _anchor allowDamage false;
-    _anchor hideObject true;
-    _anchor attachTo [_patient, _lineEnd];
-    [_anchor, _lineRot] call BIS_fnc_setObjectRotation;
-    _anchor disableCollisionWith _patient;
-    _anchor disableCollisionWith _bag;
-};
+if (_bagTexture != "") then {_bag setObjectTexture [0,_bagTexture];};
+[_bag,_medic,_handOffset,_handSel,_bagEuler,_bagModel] call ACME_fnc_hangBagGrip;
+private _anchor = if (_bone == "") then {objNull} else {[_patient, _lineEnd, _bone] call ACME_fnc_ivLineAnchor};
+_bagOut = [_bag,_bagModel,_ropeClass,_patient,_line param [2,""],_part,_line] call ACME_fnc_ivDripChamber;
+private _bagHelper = [_bag, _bagOut] call ACME_fnc_ivLineAnchor;
 if (!isNull _bagHelper) then {
-    _bagHelper allowDamage false;
-    _bagHelper hideObject true;
-    _bagHelper attachTo [_bag, _bagOut];
-    _bagHelper disableCollisionWith _bag;
     _bagHelper disableCollisionWith _medic;
     if (!isNull _anchor) then {_bagHelper disableCollisionWith _anchor;};
 };
 private _rope = objNull;
 if (_useRope && {!isNull _anchor} && {!isNull _bagHelper}) then {
-    _rope = [_anchor, _lineTip, _bagHelper, [0,0,0], _lineLength, _segments, _ropeClass] call ACME_fnc_ivLineCreate;
+    _rope = [_anchor,_bagHelper,_bag,_bagOut,_lineLength,_segments,_ropeClass] call ACME_fnc_ivSetLine;
 };
 private _objects = [_bag, _anchor, _bagHelper, _rope];
+if (!isNull _rope) then {_rope setVariable ["ACME_ivLineBinding", [_objects, 3]];};
 private _record = [_epoch, "show", _objects, -1];
 _medic setVariable ["ACME_hang_RemoteVisual", _record];
 private _pfh = [{
     params ["_args", "_pfh"];
-    _args params ["_medic", "_patient", "_epoch", "_owner", "_objects"];
+    _args params ["_medic", "_patient", "_epoch", "_owner", "_objects", "_bone", "_handSel", "_lastPlacement"];
     // The captured local handles allow cleanup even after the provider object has been deleted.
     if (isNull _medic) exitWith {
         private _rope = _objects select 3;
@@ -78,6 +67,15 @@ private _pfh = [{
         || {!isNull objectParent _medic} || {_ownerChanged}
         || {!((_medic getVariable ["ACME_hang_VisualEpisode", []]) isEqualTo [_epoch, true])}) then {
         [_medic, _epoch, "hide"] call ACME_fnc_hangBagVisualSync;
+    } else {
+        private _placement = _medic getVariable ["ACME_hang_VisualPlacement", []];
+        if ((_placement param [0, -1]) == _epoch && {_placement isNotEqualTo _lastPlacement}) then {
+            _placement params ["", "_handOffset", "_bagEuler", "_lineEnd"];
+            _objects params ["_bag", "_anchor"];
+            [_bag,_medic,_handOffset,_handSel,_bagEuler] call ACME_fnc_hangBagGrip;
+            if (!isNull _anchor) then {_anchor attachTo [_patient, _lineEnd, _bone, true];};
+            _args set [7, _placement];
+        };
     };
-}, 0.2, [_medic, _patient, _epoch, _owner, _objects]] call CBA_fnc_addPerFrameHandler;
+}, 0.2, [_medic, _patient, _epoch, _owner, _objects, _bone, _handSel, []]] call CBA_fnc_addPerFrameHandler;
 _record set [3, _pfh];

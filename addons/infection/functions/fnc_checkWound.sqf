@@ -29,6 +29,9 @@ private _hasWounds =
     !(GET_STITCHED_WOUNDS(_patient) getOrDefault [_partLower, []] isEqualTo []);
 
 private _stage = _patient getVariable [QGVAR(Infection_Stage), 0];
+// Only the limb where the infection started shows its signs. Older saves have no site recorded.
+private _site = _patient getVariable [QGVAR(Infection_Site), ""];
+if (_site != "" && {_site != _partLower}) then {_stage = 0;};
 
 private _report = switch (true) do {
     case (!_hasWounds):  { LLSTRING(CheckWound_NoWounds) };
@@ -39,6 +42,13 @@ private _report = switch (true) do {
 };
 
 [_report, 2, _medic] call ACEFUNC(common,displayTextStructured);
+
+// Write to the triage card and log only when the finding changed since the last check of this limb,
+// so repeated checks do not fill the card with identical lines.
+private _last = _patient getVariable [QGVAR(CheckWound_Last), createHashMap];
+if ((_last getOrDefault [_partLower, ""]) == _report) exitWith {};
+_last set [_partLower, _report];
+_patient setVariable [QGVAR(CheckWound_Last), _last, true];
 
 private _medicName = [_medic, false, true] call ACEFUNC(common,getName);
 [_patient, format ["Wound check (%1): %2", _bodyPart, _report]] call ACEFUNC(medical_treatment,addToTriageCard);

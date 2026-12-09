@@ -1,7 +1,9 @@
 // Stow/remove the HPMK from prepped, wrapped or exposed state and recover the reusable kit.
 // Patient state is mutated only by the patient owner. Inventory recovery is targeted to the receiver's owner.
 // _automatic is used by Get Up/mobile-state cleanup; manual treatment already plays its removal SFX in callbackStart.
-params [
+// The ACE callback's third argument is bodyPart; only internal cleanup callers pass the automatic flag.
+private _entryArgs = if ((_this param [2, false]) isEqualType "") then {_this select [0, 2]} else {_this};
+_entryArgs params [
     ["_medic", objNull, [objNull]],
     ["_patient", objNull, [objNull]],
     ["_automatic", false, [false]]
@@ -37,7 +39,7 @@ if (_automatic) then {
         params ["_p"];
         if (!isNull _p) then { _p setVariable ["ACME_hpmk_returnPending", false, true]; };
     }, [_patient], 1] call CBA_fnc_waitAndExecute;
-    [_patient, "ACM_HPMK_Remove"] remoteExec ["ACME_fnc_remoteSay3D", 0];
+    private _near = allPlayers select {alive _x && {(_x distance _patient) <= 80}}; if !(_near isEqualTo []) then {["ACME_worldSfx", [_patient, "ACM_HPMK_Remove"], _near] call CBA_fnc_targetEvent;};
 } else {
     _patient setVariable ["ACME_hpmk_returnPending", false, true];
     [(["HPMK stowed.", "HPMK removed."] select (_state in ["wrapped", "exposed"])), 2.5, _medic] call ACME_fnc_netNotice;

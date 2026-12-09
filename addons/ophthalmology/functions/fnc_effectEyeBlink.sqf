@@ -16,6 +16,9 @@
 params ["_time", "_shock"];
 
 if (isNull findDisplay 46) exitWith {};
+GVAR(blinkGeneration) = (missionNamespace getVariable [QGVAR(blinkGeneration),0]) + 1;
+private _generation = GVAR(blinkGeneration);
+if (!_shock && {!isNil QGVAR(ppBlurBlink)}) then {GVAR(ppBlurBlink) ppEffectEnable false;};
 
 private _controls = uiNamespace getVariable [QGVAR(blinkControls), [controlNull, controlNull]];
 _controls params ["_upperLid", "_lowerLid"];
@@ -57,7 +60,8 @@ if (_shock) then {
 };
 
 [{
-    params ["_upperLid", "_lowerLid", "_shock", "_time"];
+    params ["_upperLid", "_lowerLid", "_shock", "_time", "_generation"];
+    if (_generation != GVAR(blinkGeneration) || {isNull _upperLid} || {isNull _lowerLid}) exitWith {};
 
     _upperLid ctrlSetPosition [safeZoneXAbs, (safeZoneY - safeZoneH), safeZoneWAbs, safeZoneH];
     _lowerLid ctrlSetPosition [safeZoneXAbs, (safeZoneY + safeZoneH), safeZoneWAbs, safeZoneH];
@@ -69,9 +73,12 @@ if (_shock) then {
         GVAR(ppBlurBlink) ppEffectAdjust [0];
         GVAR(ppBlurBlink) ppEffectCommit (_time * 4);
 
-        [{ GVAR(ppBlurBlink) ppEffectEnable false; }, [], (_time * 4)] call CBA_fnc_waitAndExecute;
+        [{
+            params ["_generation"];
+            if (_generation == GVAR(blinkGeneration)) then {GVAR(ppBlurBlink) ppEffectEnable false;};
+        }, [_generation], (_time * 4)] call CBA_fnc_waitAndExecute;
     } else {
         _upperLid ctrlCommit 0.04;
         _lowerLid ctrlCommit 0.04;
     };
-}, [_upperLid, _lowerLid, _shock, _time], _time] call CBA_fnc_waitAndExecute;
+}, [_upperLid, _lowerLid, _shock, _time, _generation], _time] call CBA_fnc_waitAndExecute;

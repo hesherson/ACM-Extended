@@ -181,8 +181,13 @@ if (_bodyPartInternalBleeding isEqualTo [0,0,0,0,0,0]) then {
 
     _unit setVariable [VAR_INTERNAL_BLEEDING, (_bodyBleedingRate + _limbBleedingRate), true];
 
-    if !(_unit getVariable [QGVAR(IBCoagulation_Active), false]) then {
-        [QEGVAR(damage,handleIBCoagulationPFH), [_unit], _unit] call CBA_fnc_targetEvent;
+    // B400: internal clotting follows the same "Enable Clotting" settings as external clotting (upstream started it
+    // regardless). The old guard read ACM_core_IBCoagulation_Active, which nothing sets; the loop's own local PFH id
+    // is the real guard, and unlike the public Active flag it can't be left stuck by a machine that disconnects.
+    if (EGVAR(circulation,coagulationClotting) && (EGVAR(circulation,coagulationClottingAffectAI) || {isPlayer _unit})) then {
+        if (!local _unit || {(_unit getVariable [QEGVAR(damage,IBCoagulation_PFH), -1]) == -1}) then {
+            [QEGVAR(damage,handleIBCoagulationPFH), [_unit], _unit] call CBA_fnc_targetEvent;
+        };
     };
 };
 
@@ -212,8 +217,32 @@ if (_bodyPartBleeding isEqualTo [0,0,0,0,0,0]) then {
     _unit setVariable [VAR_WOUND_BLEEDING, _bodyBleedingRate + _limbBleedingRate, true];
 
     if (EGVAR(circulation,coagulationClotting) && (EGVAR(circulation,coagulationClottingAffectAI) || (!(EGVAR(circulation,coagulationClottingAffectAI)) && isPlayer _unit))) then {
-        if !(_unit getVariable [QGVAR(Coagulation_Active), false]) then {
+        // B400: guard on the owner's local PFH id (the old ACM_core_Coagulation_Active guard was never set).
+        if (!local _unit || {(_unit getVariable [QEGVAR(damage,Coagulation_PFH), -1]) == -1}) then {
             [QEGVAR(damage,handleCoagulationPFH), [_unit], _unit] call CBA_fnc_targetEvent;
         };
+    };
+};
+
+// B399: injury clock and rebleed watch for native hemostasis.
+// ACME_hemo_injuredAt marks the first bleeding of this injury episode; ACME_fnc_txaWindow measures TXA timing from
+// it. It clears once nothing bleeds and no clot remains, so a later injury starts a new clock. Any clotted wound
+// gets a rebleed watcher on its owner; this also re-arms it after an ownership change.
+if (local _unit) then {
+    private _clottedNow = GET_CLOTTED_WOUNDS(_unit);
+    private _anyClot = (_clottedNow isEqualType createHashMap) && {((values _clottedNow) findIf {_x isNotEqualTo []}) >= 0};
+    if (GET_WOUND_BLEEDING(_unit) > 0 || {GET_INTERNAL_BLEEDING(_unit) > 0}) then {
+        if ((_unit getVariable ["ACME_hemo_injuredAt", -1]) < 0) then {
+            // Same clock as the ACE medication records ACME_fnc_txaWindow compares against.
+            private _now = if (isNil "ACME_fnc_clinicalClock") then {CBA_missionTime} else {[true] call ACME_fnc_clinicalClock};
+            _unit setVariable ["ACME_hemo_injuredAt", _now, true];
+        };
+    } else {
+        if (!_anyClot && {(_unit getVariable ["ACME_hemo_injuredAt", -1]) >= 0}) then {
+            _unit setVariable ["ACME_hemo_injuredAt", -1, true];
+        };
+    };
+    if (_anyClot && {!isNil "ACME_fnc_rebleedWatch"}) then {
+        [_unit] call ACME_fnc_rebleedWatch;
     };
 };

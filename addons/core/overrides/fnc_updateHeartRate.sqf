@@ -38,15 +38,14 @@ if (_circTarget >= 0 && {missionNamespace getVariable ["ACME_sys_circ", true]}) 
 // Shock phenotype contributes as its own additive chronotropic source. Keeping it here, in the single
 // authoritative HR endpoint, prevents a phenotype PFH from fighting circulation/rhythm target writers.
 _desiredHR = _desiredHR + (_unit getVariable ["ACME_shock_hrAdj", 0]);
-// Adult infection physiology publishes a source-separated fever/sepsis drive. This endpoint remains the only HR writer.
+// Disease workers publish source-separated drive; this remains the authoritative HR endpoint.
 _desiredHR = _desiredHR + (_unit getVariable ["ACM_infection_HR_Adjust", 0]);
-// Burn compensation is another source-separated adult combat-trauma drive.
 _desiredHR = _desiredHR + (_unit getVariable ["ACM_burns_HR_Adjust", 0]);
 private _preTbiDesired = _desiredHR;
 private _tbiTarget = _unit getVariable ["ACME_hrTarget_tbi", -1];
 if (_tbiTarget >= 0 && {missionNamespace getVariable ["ACME_sys_tbi", true]}) then {
     _desiredHR = _desiredHR + (_tbiTarget - _base);
-    private _tbiState = _unit getVariable ["ACME_tbi_State", createHashMap];
+    private _tbiState = [_unit] call ACME_fnc_tbiStateRead;
     private _tbiStage = _tbiState getOrDefault ["herniationStage", 0];
     if (_tbiStage < 3) then {
         private _floor = missionNamespace getVariable ["ACME_tbi_nonterminalMinHR", 42];
@@ -55,18 +54,6 @@ if (_tbiTarget >= 0 && {missionNamespace getVariable ["ACME_sys_tbi", true]}) th
     };
 };
 _desiredHR = _desiredHR + ([_unit] call ACME_fnc_laryngoStimulusEffect) * (missionNamespace getVariable ["ACME_laryngo_hrSurge", 10]);
-
-// A rare adult laryngeal/tracheal vagal reflex supplies a temporary HR ceiling. It is applied
-// again after native pain/hypoxia compensation below so those max() branches cannot erase it.
-private _vagalCeiling = -1;
-private _vagalUntil = _unit getVariable ["ACME_laryngo_vagalUntil",-1];
-if (CBA_missionTime < _vagalUntil) then {
-    private _vagalSeverity = (_unit getVariable ["ACME_laryngo_vagalSeverity",0]) max 0 min 1;
-    private _drop = (missionNamespace getVariable ["ACME_laryngo_vagalBpmDrop",55]) * _vagalSeverity;
-    private _floor = missionNamespace getVariable ["ACME_laryngo_vagalMinTargetHR",28];
-    _vagalCeiling = (_desiredHR - _drop) max _floor;
-};
-
 _desiredHR = (_desiredHR max 0) min (missionNamespace getVariable ["ACME_hrHardMax", 260]);
 _unit setVariable ["ACME_hrWrapLast", CBA_missionTime, false];
 
@@ -133,7 +120,6 @@ if (!(alive _unit) || !(HAS_PULSE(_unit)) || alive (_unit getVariable [QACEGVAR(
             };
         };
         if (_custom == 102) then {_targetHR = _targetHR min (_unit getVariable ["ACME_rhythm_targetHR",210]);};
-        if (_vagalCeiling >= 0) then {_targetHR = _targetHR min _vagalCeiling;};
 
         _hrChange = round(_targetHR - _heartRate) / 2;
     } else {
@@ -146,6 +132,11 @@ if (!(alive _unit) || !(HAS_PULSE(_unit)) || alive (_unit getVariable [QACEGVAR(
     };
 };
 
+// The LS contributes only at the native HR endpoint, after intrinsic physiology.
+if (!isNil "ACME_fnc_tempusLsPacingRate") then {
+    private _paced = [_unit, _heartRate] call ACME_fnc_tempusLsPacingRate;
+    if (_unit getVariable ["acme_tempusls_capture", false]) then {_heartRate = _paced;};
+};
 _unit setVariable [VAR_HEART_RATE, _heartRate, _syncValue];
 
 _heartRate

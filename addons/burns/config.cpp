@@ -1,13 +1,15 @@
 #include "script_component.hpp"
+#include "..\main\script_build.hpp"
 
 class CfgPatches {
     class ADDON {
         name = COMPONENT_NAME;
+        ACME_BUILD_CONFIG("burns");
         units[] = {};
         weapons[] = {};
         magazines[] = {
-            "ACM_SilverNylonDressing",
-            "ACM_BurnCream"
+            "ACME_SilverNylonDressing",
+            "ACME_BurnCream"
         };
         requiredVersion = REQUIRED_VERSION;
         requiredAddons[] = {

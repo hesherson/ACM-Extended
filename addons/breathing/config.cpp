@@ -1,18 +1,21 @@
+#include "..\main\script_build.hpp"
 #include "script_component.hpp"
 
 class CfgPatches {
     class ADDON {
+        ACME_BUILD_CONFIG("breathing");
         name = COMPONENT_NAME;
         units[] = {};
         weapons[] = {
-            "ACM_ChestSeal",
-            "ACM_PulseOximeter",
-            "ACM_Stethoscope",
-            "ACM_NCDKit",
-            "ACM_ChestTubeKit",
-            "ACM_ThoracostomyKit",
-            "ACM_PocketBVM",
-            "ACM_BVM"
+            "ACME_ChestSeal",
+            "ACME_PulseOximeter",
+            "ACME_Stethoscope",
+            "ACME_NCDKit",
+            "ACME_ChestTubeKit",
+            "ACME_ThoracostomyKit",
+            "ACME_PocketBVM",
+            "ACME_PocketBVM_Stored",
+            "ACME_BVM"
         };
         requiredVersion = REQUIRED_VERSION;
         requiredAddons[] = {

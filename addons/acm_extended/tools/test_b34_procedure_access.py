@@ -80,15 +80,15 @@ class ProcedureAccessContracts(unittest.TestCase):
 
     def test_shared_surgical_kit_is_optional_reusable_and_disposable_is_preferred(self):
         kit = source("thoraKitItem")
-        self.assertLess(kit.index('exitWith {"ACM_ThoracostomyKit"}'), kit.index('ACME_thora_allowSurgicalKit'))
+        self.assertLess(kit.index('exitWith {"ACME_ThoracostomyKit"}'), kit.index('ACME_thora_allowSurgicalKit'))
         self.assertIn('getVariable ["ACME_thora_allowSurgicalKit", false]', kit)
         self.assertEqual(kit.count('call ace_medical_treatment_fnc_hasItem'), 2)
         click = source("thoraMouseDown")
-        begin = click.index('private _usedKit = _kit == "ACM_ThoracostomyKit"')
-        end = click.index('[_patient, _side, "open", "finger"] call ACME_fnc_thoraSideStateCommit;', begin)
+        begin = click.index('private _usedKit = _kit == "ACME_ThoracostomyKit"')
+        end = click.index('call ACME_fnc_thoraAftercareRequest;', begin)
         debit = click[begin:end]
         self.assertIn('if (_usedKit) then', debit)
-        self.assertIn('call ace_medical_treatment_fnc_useItem', debit)
+        self.assertIn('call ACME_fnc_treatmentSupplyTake', debit)
         self.assertIn('if (_kit == "") exitWith {false}', debit)
         self.assertNotIn('removeItem "ACE_surgicalKit"', click)
 
@@ -105,13 +105,14 @@ class ProcedureAccessContracts(unittest.TestCase):
         text = source("thoraMouseDown")
         start = text.index('private _tubeMedic')
         tube = text[start:]
-        self.assertLess(tube.index('call ACME_fnc_thoraClosureMode'), tube.index('removeItem "ACM_ChestTubeKit"'))
-        self.assertLess(tube.index('>= _tubeBefore) exitWith'), tube.index('[_patient, _side, "tube", true] call ACME_fnc_thoraSideStateCommit;'))
+        self.assertLess(tube.index('call ACME_fnc_thoraClosureMode'), tube.index('call ACME_fnc_treatmentSupplyTake'))
+        self.assertLess(tube.index('if (_tubeReceipt isEqualTo []) exitWith {false};'), tube.index('[_patient, _side, "tube", true] call ACME_fnc_thoraSideStateCommit;'))
+        self.assertLess(tube.index('call ACME_fnc_treatmentSupplyRefund'), tube.index('[_patient, _side, "tube", true] call ACME_fnc_thoraSideStateCommit;'))
         self.assertIn('Thoracostomy_State", 0]) != 2', tube)
 
     def test_ncd_rechecks_at_authoritative_acceptance_before_snapshot_changes(self):
         request = source("chestSealRequest")
-        self.assertLess(request.index('call ACME_fnc_procedureAllowed'), request.index('_medic removeItem'))
+        self.assertLess(request.index('call ACME_fnc_procedureAllowed'), request.index('call ACME_fnc_treatmentSupplyTake'))
         server = source("chestSealEdit")
         self.assertLess(server.index('call ACME_fnc_procedureAllowed'), server.index('switch (_op)'))
         self.assertIn('ACME_CS_editResults set', server)
@@ -149,7 +150,7 @@ class ProcedureAccessContracts(unittest.TestCase):
 
     def test_bolus_callbacks_recheck_before_drug_or_item_changes(self):
         for name, marker in (("administerPushDoseEpi", 'call ACME_fnc_epinephrinePushStored'),
-                             ("tbiOsmoBolus", 'call ACME_fnc_tbiApplyOsmotherapy')):
+                             ("tbiOsmoBolus", 'call ACME_fnc_medicationRequest')):
             text = source(name)
             self.assertLess(text.index('call ACME_fnc_procedureAllowed'), text.index(marker))
 
@@ -160,9 +161,10 @@ class ProcedureAccessContracts(unittest.TestCase):
             self.assertIn('consumeItem = 0;', block)
         for name in ("tbiOsmoBolus", "thoraAftercare"):
             text = source(name)
-            self.assertEqual(text.count('call ace_medical_treatment_fnc_useItem'), 1)
+            debit = "call ACME_fnc_treatmentSupplyTake" if name == "tbiOsmoBolus" else "call ace_medical_treatment_fnc_useItem"
+            self.assertEqual(text.count(debit), 1)
             self.assertNotIn('removeItem', text)
-            self.assertLess(text.index('call ACME_fnc_procedureAllowed'), text.index('call ace_medical_treatment_fnc_useItem'))
+            self.assertLess(text.index('call ACME_fnc_procedureAllowed'), text.index(debit))
 
 
 if __name__ == "__main__":

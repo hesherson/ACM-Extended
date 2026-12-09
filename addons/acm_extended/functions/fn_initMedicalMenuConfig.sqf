@@ -16,7 +16,7 @@
 // Format: [key, label, category, exact fallback names, visibility code, color].
 // Group visibility is anatomy-only presentation. It prevents a stale cached dropdown from surviving a body-part
 // change (including death transitions) without touching any treatment row, condition, statement or callback.
-// Head: Airway, Breathing, Capnography. Body: Chest, Positioning. Medication route groups were already head-only.
+// Head and Body: Airway and Breathing. Capnography and medication routes remain head-only.
 ACME_menuGroups = [
     // airway
     ["adjuncts", "Airway", "airway", [
@@ -25,22 +25,18 @@ ACME_menuGroups = [
         "Insert OPA", "Insert NPA", "Insert i-gel",
         "Remove OPA", "Remove NPA", "Remove i-gel",
         "Intubate (Orotracheal)", "Remove Endotracheal Tube",
-        "Establish Surgical Airway", "Stitch Airway Incision"
-    ], {ace_medical_gui_selectedBodyPart == 0}, [0.53, 0.53, 0.95, 1]],
+        "Establish Surgical Airway", "Stitch Airway Incision",
+        "Establish Recovery Position", "Cancel Recovery Position"
+    ], {ace_medical_gui_selectedBodyPart in [0, 1]}, [0.53, 0.53, 0.95, 1]],
     ["ventilation", "Breathing", "airway", [
-        "Check Breathing",
+        "Check Breathing", "Measure Respirations",
         "Use BVM", "Use BVM with Oxygen", "Use BVM with Oxygen (Vehicle)", "Use BVM with Oxygen (Portable)",
-        "Apply Non-Rebreather Mask", "Remove Non-Rebreather Mask"
-    ], {ace_medical_gui_selectedBodyPart == 0}, [0.19, 0.65, 0.57, 1]],
-    ["chest", "Chest", "airway", [
+        "Apply Non-Rebreather Mask", "Remove Non-Rebreather Mask",
         "Apply Chest Seal", "Perform Needle-Chest-Decompression", "Perform NCD (NAR SPEAR)",
         "Perform Thoracostomy", "Perform Thoracostomy (Kit)", "Adjust Thoracostomy", "Insert Chest Tube",
         "Drain Fluid (ACCUVAC)", "Drain Fluid (Suction Bag)", "Re-Seal Chest Tube",
         "Close Thoracostomy Incision", "Close Incision (Suture)", "Suture Chest Tube"
-    ], {ace_medical_gui_selectedBodyPart == 1}, [0.58, 0.24, 0.92, 1]],
-    ["position", "Positioning", "airway", [
-        "Establish Recovery Position", "Cancel Recovery Position"
-    ], {ace_medical_gui_selectedBodyPart == 1}, [0.60, 0.88, 0.64, 1]],
+    ], {ace_medical_gui_selectedBodyPart in [0, 1]}, [0.19, 0.65, 0.57, 1]],
     ["capno", "Capnography", "airway", [
         "Attach EMMA to My BVM", "Remove EMMA from My BVM",
         "Attach EMMA to their i-gel", "Remove EMMA from their i-gel",
@@ -55,13 +51,36 @@ ACME_menuGroups = [
 
     // advanced.
     // the AED stays in advanced exactly where it is, in its own group.
-    ["aed", "AED", "advanced", [
-        "Apply AED Pads", "Remove AED Pads", "View AED Monitor", "Analyze Rhythm",
-        "Charge AED", "Administer Shock", "Cancel Charge",
-        "Measure Blood Pressure (AED)", "Auto Blood Pressure (AED)",
-        "Connect AED Pulse Oximeter", "Disconnect AED Pulse Oximeter",
-        "Connect AED Pressure Cuff", "Disconnect AED Pressure Cuff",
-        "Connect AED Capnograph", "Disconnect AED Capnograph"
+    ["aed", "LP15", "advanced", [
+        localize "STR_ACM_Circulation_AED_ApplyPads",
+        localize "STR_ACM_Circulation_AED_RemovePads",
+        localize "STR_ACM_Circulation_AED_ViewMonitor",
+        localize "STR_ACM_Circulation_AED_AnalyzeRhythm",
+        localize "STR_ACM_Circulation_AED_ManualCharge",
+        localize "STR_ACM_Circulation_AED_Shock",
+        localize "STR_ACM_Circulation_AED_CancelCharge",
+        localize "STR_ACM_Circulation_AED_MeasureBP",
+        "Auto Blood Pressure (LP15)",
+        localize "STR_ACM_Circulation_AED_ConnectPulseOximeter",
+        localize "STR_ACM_Circulation_AED_DisconnectPulseOximeter",
+        localize "STR_ACM_Circulation_AED_ConnectPressureCuff",
+        localize "STR_ACM_Circulation_AED_DisconnectPressureCuff",
+        localize "STR_ACM_Circulation_AED_ConnectCapnograph",
+        localize "STR_ACM_Circulation_AED_DisconnectCapnograph"
+    ], {true}, [0.85, 0.40, 0.18, 1]],
+    ["tempuspro", "Tempus Pro", "advanced", [
+        "Set Up Tempus Pro", "View Tempus Pro", "Disconnect Tempus Pro", "Measure NIBP (Tempus Pro)",
+        "Attach ECG leads (Tempus Pro)", "Remove ECG leads (Tempus Pro)",
+        "Attach SpO2 sensor (Tempus Pro)", "Remove SpO2 sensor (Tempus Pro)",
+        "Attach NIBP cuff (Tempus Pro)", "Remove NIBP cuff (Tempus Pro)",
+        "Attach EtCO2 line (Tempus Pro)", "Remove EtCO2 line (Tempus Pro)",
+        "Attach temperature probe (Tempus Pro)", "Remove temperature probe (Tempus Pro)"
+    ], {true}, [0.85, 0.40, 0.18, 1]],
+    ["tempusls", "Tempus LS", "advanced", [
+        "Set Up Tempus LS", "View Tempus LS", "Disconnect Tempus LS",
+        "Attach ECG leads (Tempus LS)", "Remove ECG leads (Tempus LS)",
+        "Attach defibrillator pads (Tempus LS)", "Remove defibrillator pads (Tempus LS)",
+        "Pair Tempus LS with Pro", "Connect Tempus USB cable", "Disconnect Tempus USB cable"
     ], {true}, [0.85, 0.40, 0.18, 1]],
     // debug is hidden outright unless the setting is on. no empty submenu is shown. with the setting
     // off the group header does not render at all, so a normal session never sees it.
@@ -70,6 +89,7 @@ ACME_menuGroups = [
         "Induce/Clear Peri-Arrest Shock",
         "Induce/Clear Over-Resuscitation (debug)",
         "Induce/Clear Obtunded Back (debug)",
+        "Induce/Clear Confused (debug)",
         "Induce/Clear Obtunded Prone (debug)",
         "Obtunded BACK pose only (debug)",
         "Force Shake (debug)",

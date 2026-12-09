@@ -3,6 +3,8 @@
    No recurring "five seconds then unconscious" loop for AI or players. */
 params ["_patient"];
 if (isNull _patient || {!local _patient} || {!alive _patient}) exitWith {};
+// Idle: no tube (never intolerant) and the published flag is already false.
+if (!(_patient getVariable ["ACME_ETT_Inserted", false]) && {(_patient getVariable ["ACME_ettIntolerant", true]) isEqualTo false}) exitWith {};
 private _intolerant = _patient getVariable ["ACME_ETT_Inserted", false]
     && {!(_patient getVariable ["ace_medical_inCardiacArrest", false])}
     && {!(_patient getVariable ["ACME_roc_paralyzed", false])}

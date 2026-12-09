@@ -6,9 +6,15 @@ if (!local _unit) exitWith {_unit getVariable ["ACM_breathing_RespirationRate", 
 // Native target remains authoritative; no separate rest-baseline writer exists.
 private _base = _unit getVariable ["ACM_core_TargetVitals_RespirationRate", 18];
 private _desired = _base max 1;
+// Atomic aspiration burden composes here, once, before central-command overrides. Reading is silent.
+private _aspiration = [_unit] call ACME_fnc_aspirationState;
+if !(_aspiration isEqualTo []) then {
+    private _injury = (_aspiration select 2) max (0.85 * (_aspiration select 3));
+    _desired = _desired + ((14 * _injury) min ((45 - _desired) max 0));
+};
 private _blast = if (missionNamespace getVariable ["ACME_sys_blastLung", true]) then {_unit getVariable ["ACME_blastLung_rrDrive", -1]} else {-1};
 if (_blast > 0) then {_desired = _desired max _blast;};
-// Fever/systemic infection raises neural respiratory drive; exact central apnea/TBI/seizure commands below still outrank it.
+// Infection composes once with existing aspiration/blast drives; central apnea/TBI commands still outrank it.
 _desired = _desired + (_unit getVariable ["ACM_infection_RR_Adjust", 0]);
 private _overload = _unit getVariable ["ACM_circulation_Overload_Volume", 0];
 private _edemaThreshold = missionNamespace getVariable ["ACME_edema_threshold", 0.5];
@@ -52,7 +58,9 @@ if (missionNamespace getVariable ["ACME_sys_vent", true] && {_unit getVariable [
     _rr = _unit getVariable ["ACME_vent_effectiveRR", 0];
 } else {
     if (_manual) then {_rr = count _manualTimes;} else {
-        if ([_unit] call ACM_core_fnc_bvmActive) then {_rr = 10;} else {
+        // (manual breaths, 2026-11-27: the rate is the provider's own, from his breaths of the last 20 s; a casualty
+        // who still breathes by himself keeps his own rate when he is bagged more slowly than that)
+        if ([_unit] call ACME_fnc_bvmVentilating) then {_rr = _effort max ([_unit, true] call ACME_fnc_bvmBreathNote);} else {
             if ([_unit] call ACM_core_fnc_cprActive) then {_rr = random [20,25,30];};
         };
     };

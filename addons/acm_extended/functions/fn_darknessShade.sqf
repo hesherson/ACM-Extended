@@ -26,7 +26,13 @@ if ((currentVisionMode ACE_player == 1 && {hmd ACE_player != ""})
 // there, do nothing rather than throw. no darkness is an annoyance and an error every frame is a broken
 // mission.
 if (isNil "ace_map_fnc_determineMapLight") exitWith {};
-([ACE_player] call ace_map_fnc_determineMapLight) params [["_apply", false], ["_lightLevel", [0,0,0,0]]];
+private _sample = _display getVariable ["ACME_lightingSample", []];
+if (_sample isEqualTo [] || {diag_tickTime >= (_sample select 0)} || {ACE_player isNotEqualTo (_sample select 1)}
+    || {vehicle ACE_player isNotEqualTo (_sample select 2)}) then {
+    _sample = [diag_tickTime + ((missionNamespace getVariable ["ACME_darkness_samplePeriod", 0.2]) max 0.05), ACE_player, vehicle ACE_player, [ACE_player] call ace_map_fnc_determineMapLight];
+    _display setVariable ["ACME_lightingSample", _sample];
+};
+(_sample select 3) params [["_apply", false], ["_lightLevel", [0,0,0,0]]];
 if (!(_lightLevel isEqualType []) || {(count _lightLevel) < 4}) exitWith {};
 private _ctrls = uiNamespace getVariable [_key, []];
 // a type guard, and it is not paranoia. an older build stored a single control under this key, and the rewrite

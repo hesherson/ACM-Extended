@@ -3,15 +3,19 @@
 class ACE_bloodIV: ACE_ItemCore {
     scope = 1;
 };
-class ACM_BloodBag_O_1000: ACE_bloodIV {
+class ACME_BloodBag_O_1000: ACE_bloodIV {
+    dlc = "ACM_Extended";
     scope = 2;
-    author = "Blue";
+    author = "mavis";
     displayName = __EVAL(call compile BLOODBAG_NAME_FORMAT('O+ (1000ml)'));
     descriptionShort = CSTRING(BloodBag_Desc);
+    class ItemInfo: CBA_MiscItem_ItemInfo {
+        mass = 10;
+    };
 };
 
 #define BLOODBAG_ENTRY(type,amount,name) \
-    class TRIPLES(ACM_BloodBag,type,amount): DOUBLES(ACM_BloodBag_O,amount) { \
+    class TRIPLES(ACME_BloodBag,type,amount): DOUBLES(ACME_BloodBag_O,amount) { \
         displayName = name; \
     }
 
@@ -26,11 +30,15 @@ BLOODBAG_ENTRY(ABN,1000,__EVAL(call compile BLOODBAG_NAME_FORMAT('AB- (1000ml)')
 class ACE_bloodIV_500: ACE_bloodIV {
     scope = 1;
 };
-class ACM_BloodBag_O_500: ACE_bloodIV_500 {
+class ACME_BloodBag_O_500: ACE_bloodIV_500 {
+    dlc = "ACM_Extended";
     scope = 2;
-    author = "Blue";
+    author = "mavis";
     displayName = __EVAL(call compile BLOODBAG_NAME_FORMAT('O+ (500ml)'));
     descriptionShort = CSTRING(BloodBag_Desc);
+    class ItemInfo: CBA_MiscItem_ItemInfo {
+        mass = 5;
+    };
 };
 
 BLOODBAG_ENTRY(ON,500,__EVAL(call compile BLOODBAG_NAME_FORMAT('O- (500ml)')));
@@ -44,11 +52,15 @@ BLOODBAG_ENTRY(ABN,500,__EVAL(call compile BLOODBAG_NAME_FORMAT('AB- (500ml)')))
 class ACE_bloodIV_250: ACE_bloodIV {
     scope = 1;
 };
-class ACM_BloodBag_O_250: ACE_bloodIV_250 {
+class ACME_BloodBag_O_250: ACE_bloodIV_250 {
+    dlc = "ACM_Extended";
     scope = 2;
-    author = "Blue";
+    author = "mavis";
     displayName = __EVAL(call compile BLOODBAG_NAME_FORMAT('O+ (250ml)'));
     descriptionShort = CSTRING(BloodBag_Desc);
+    class ItemInfo: CBA_MiscItem_ItemInfo {
+        mass = 2.5;
+    };
 };
 
 BLOODBAG_ENTRY(ON,250,__EVAL(call compile BLOODBAG_NAME_FORMAT('O- (250ml)')));
@@ -63,30 +75,42 @@ BLOODBAG_ENTRY(ABN,250,__EVAL(call compile BLOODBAG_NAME_FORMAT('AB- (250ml)')))
 #define FRESHBLOODBAG_NAME_FORMAT_S(string) QUOTE(format [ARR_2(C_LLSTRING(FreshBloodBag_Short),string)])
 
 #define FRESHBLOODBAG_ENTRY(id,amount,name,shortname) \
-    class TRIPLES(ACM_FreshBloodBag,amount,id): DOUBLES(ACM_FreshBloodBag,amount) { \
+    class TRIPLES(ACME_FreshBloodBag,amount,id): DOUBLES(ACME_FreshBloodBag,amount) { \
         displayName = name; \
         shortName = shortname; \
         uniqueBag = 1; \
     }
 
-class ACM_FreshBloodBag_500: ACE_bloodIV_500 {
+class ACME_FreshBloodBag_500: ACE_bloodIV_500 {
+    dlc = "ACM_Extended";
     scope = 1;
-    author = "Blue";
+    scopeArsenal = 0;
+    ace_arsenal_hide = 1;
+    author = "mavis";
     picture = QPATHTOF(ui\fieldBloodTransfusionKit_Full_ca.paa);
     displayName = __EVAL(call compile FRESHBLOODBAG_NAME_FORMAT('(500ml) [0]'));
     shortName = __EVAL(call compile FRESHBLOODBAG_NAME_FORMAT_S('(500ml) [0]'));
     descriptionShort = CSTRING(BloodBag_Desc);
+    class ItemInfo: CBA_MiscItem_ItemInfo {
+        mass = 5;
+    };
 };
 
 #include "CfgWeapons_Blood_500.hpp"
 
-class ACM_FreshBloodBag_250: ACE_bloodIV_250 {
+class ACME_FreshBloodBag_250: ACE_bloodIV_250 {
+    dlc = "ACM_Extended";
     scope = 1;
-    author = "Blue";
+    scopeArsenal = 0;
+    ace_arsenal_hide = 1;
+    author = "mavis";
     picture = QPATHTOF(ui\fieldBloodTransfusionKit_Full_ca.paa);
     displayName = __EVAL(call compile FRESHBLOODBAG_NAME_FORMAT('(250ml) [0]'));
     shortName = __EVAL(call compile FRESHBLOODBAG_NAME_FORMAT_S('(250ml) [0]'));
     descriptionShort = CSTRING(BloodBag_Desc);
+    class ItemInfo: CBA_MiscItem_ItemInfo {
+        mass = 2.5;
+    };
 };
 
 #include "CfgWeapons_Blood_250.hpp"

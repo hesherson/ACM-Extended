@@ -2,8 +2,19 @@
  * This is used only by delayed cleanup callbacks. A callback from an ended action must never release setUnitPos
  * underneath a newer treatment, Direct Pressure hold, Hang Bag, CPR, medical-menu crouch or head-position sequence.
  * Clinical state is deliberately not inferred from life state; the provider being alive is checked by the caller. */
-params [["_unit", objNull, [objNull]], ["_closingMenu", false, [false]]];
+params [["_unit", objNull, [objNull]], ["_closingMenu", false, [false]], ["_ignoreLitter", false, [false]]];
 if (isNull _unit) exitWith {false};
+// A finite litter pickup protects its own kneel, but never conceals another treatment from its cancellation check.
+private _litter = _unit getVariable ["ACME_litterCollect",[]];
+if (!_ignoreLitter && {count _litter == 5} && {(_litter select 2) == "anim"}
+    && {diag_tickTime < (_litter select 3)}
+    && {(_litter select 4) == (_unit getVariable ["ACME_providerLocalityEpoch",0])}) exitWith {true};
+
+// B213: the finite pressure release owns speed/stance only on its originating locality.
+private _pressureExit = _unit getVariable ["ACME_DP_Exit", []];
+if ((count _pressureExit) >= 7
+    && {(_pressureExit param [2, -1]) == (_unit getVariable ["ACME_providerLocalityEpoch", 0])}
+    && {(CBA_missionTime - (_pressureExit param [4, -1e6])) < ((_pressureExit param [6, 0]) + 2)}) exitWith {true};
 
 if ((_unit getVariable ["ACME_treatmentPoseState", []]) isNotEqualTo []) exitWith {true};
 if ((_unit getVariable ["ACME_nativeTreatmentRate", []]) isNotEqualTo []) exitWith {true};
@@ -46,7 +57,7 @@ if (_unit getVariable ["ACM_circulation_isPerformingCPR", false]) exitWith {true
 // clears the actual global gate.
 private _session = _unit getVariable ["ACM_core_ContinuousAction_Session", []];
 private _lastSeen = _unit getVariable ["ACM_core_ContinuousAction_LastSeen", -1e6];
-private _continuousOwned = hasInterface && {!isNil "ACE_player"} && {_unit isEqualTo ACE_player}
+private _continuousOwned = hasInterface && {local _unit} && {[_unit] call ace_common_fnc_isPlayer}
     && {missionNamespace getVariable ["ACM_core_ContinuousAction_Active", false]}
     && {(count _session) >= 2}
     && {(CBA_missionTime - _lastSeen) <= 4};

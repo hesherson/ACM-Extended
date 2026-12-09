@@ -8,9 +8,10 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import tempfile
 
 import pytest
-from test_menu_death_lifecycle import namespace_public_arguments
+from test_menu_death_lifecycle import namespace_public_arguments, adapt, read
 
 ROOT = Path(__file__).resolve().parents[3]
 F = ROOT / 'addons/circulation/functions'
@@ -19,6 +20,7 @@ F = ROOT / 'addons/circulation/functions'
 def source(name):
     s = (F / f'fnc_{name}.sqf').read_text()
     s = re.sub(r'^#include.*$', '', s, flags=re.M)
+    s = s.replace("isMultiplayer", "false")  # Explicit single-player engine boundary.
     for macro, prefix, quote in [('QACEGVAR', 'ace', True), ('QEGVAR', 'ACM', True), ('EGVAR', 'ACM', False), ('ACEGVAR', 'ace', False)]:
         s = re.sub(r'\b' + macro + r'\((\w+),\s*(\w+)\)', lambda m: ('"' if quote else '') + f'{prefix}_{m[1]}_{m[2]}' + ('"' if quote else ''), s)
     for macro, prefix, quote in [('QGVAR', 'ACM_circulation_', True), ('GVAR', 'ACM_circulation_', False), ('FUNC', 'ACM_circulation_fnc_', False)]:
@@ -37,6 +39,7 @@ def source(name):
         'alive _patient': '_patientAlive',
         'local _medic': '_local',
         'owner _medic': '_testOwner',
+        'clientOwner': '_testOwner',
         'currentWeapon _medic': '""',
         '_medic setUnitPos "AUTO";': '_stanceFreed = true;',
         'animationState _medic': '"amovpknlmstpsnonwnondnon"',
@@ -45,6 +48,7 @@ def source(name):
         'isServer': '_isServer',
         # All configured delay fixtures are finite; the VM lacks this command.
         'finite _lowerDelay': '(_lowerDelay isEqualType 0)',
+        'serverTime': 'CBA_missionTime',
         'addMissionEventHandler ["HandleDisconnect",': '_disconnectHandler = (["HandleDisconnect",',
     }.items():
         s = s.replace(a, b)
@@ -64,6 +68,15 @@ def source(name):
         # Server watchdog age must use the dedicated server's receive clock, not the provider's client clock.
         s = s.replace('CBA_missionTime', '_serverClock')
     return s
+
+
+def contact_source():
+    from test_menu_death_lifecycle import adapt
+    text=(ROOT/'addons/acm_extended/functions/fn_patientInteractionContact.sqf').read_text()
+    text=text.replace('objectParent _medic','_medicVehicle').replace('objectParent _patient','_patientVehicle')
+    text=text.replace('_medic distance _patient','_distance')
+    text=re.sub(r'\bfinite (_\w+)',r'(\1 isEqualType 0)',text)
+    return 'ACME_fnc_patientInteractionDistance={_distance};ACME_fnc_flightAirframe={objNull};ACME_fnc_patientInteractionContact={'+adapt(text)+'};'
 
 
 def execute(scenario, runtime=False):
@@ -110,11 +123,17 @@ def execute(scenario, runtime=False):
         CBA_missionTime = 20;
         private _serverClock = 1000;
         ACE_player = _medic;
+        ACME_fnc_controlledProvider = {ACE_player};
         ace_medical_gui_maxDistance = 3;
         ACM_breathing_SwapToCPR = false;
         ACM_core_ContinuousAction_Active = false;
         ace_common_fnc_isAwake = {_awake};
-        ACME_fnc_ownerDispatch = {_dispatches pushBack _this;};
+        ACME_fnc_ownerDispatch = {
+            _dispatches pushBack _this;
+            if ((_this select 1) == "headElevStop" && {!(_patient getVariable ["ACME_headElevated", false])}) then {
+                _patient setVariable ["ACME_cprLowerReady", [_medic, (_this select 2) select 6, CBA_missionTime]];
+            };
+        };
         ace_common_fnc_uniqueItems = {if (_hasBVM) then {["ACM_BVM"]} else {[]}};
         ace_common_fnc_displayTextStructured = {_texts pushBack (_this select 0);};
         ace_common_fnc_getName = {"Provider"};
@@ -150,7 +169,7 @@ def execute(scenario, runtime=False):
                 if (_id >= 0) then {
                     private _thisEventHandler = _id;
                     private _thisEvent = "AnimDone";
-                    [_medic, "ACM_CPR"] call (_anims select _id);
+                    [_medic, "ACME_CPR"] call (_anims select _id);
                 };
                 _duringSwitch = false;
             };
@@ -183,12 +202,18 @@ def execute(scenario, runtime=False):
             [ACM_circulation_CPR_LocalSession isEqualTo [] && {ACM_circulation_CPR_ControllerPFH == -1}, "controller retained"] call _check;
         };
     '''
+    code += contact_source()
+    # Load the actual inventory adapter added after this fixture was authored.
+    code += 'ACME_fnc_itemList = {' + adapt(read('itemList')).replace('objNull, [objNull]', 'objNull, [profileNamespace]') + '};\n'
     for name in ('cprSessionValid', 'cprRelease', 'cprCleanupLocal', 'registerCPRRuntime', 'beginCPR'):
         code += f'ACM_circulation_fnc_{name} = {{' + source(name) + '};\n'
     if runtime:
         code += '_isServer = true; call ACM_circulation_fnc_registerCPRRuntime;\n'
     code += scenario + '\ndiag_log (if (_ok) then {"CPR_FIX_OK"} else {"CPR_FIX_FAIL"});'
-    result = subprocess.run([vm, '--automated', '--suppress-welcome', '--no-execute-print', '--no-work-print', '--sqf', code], capture_output=True, text=True, timeout=15)
+    with tempfile.TemporaryDirectory(prefix="acme-resus-") as directory:
+        case = Path(directory) / "case.sqf"
+        case.write_text(code, encoding="utf-8")
+        result = subprocess.run([vm, '--automated', '--suppress-welcome', '--no-execute-print', '--no-work-print', '--input-sqf', str(case)], capture_output=True, text=True, timeout=15)
     output = result.stdout + result.stderr
     assert result.returncode == 0 and '[ERR]' not in output and '[FAT]' not in output, output
     assert 'CPR_FIX_OK' in output and 'CPR_FIX_FAIL' not in output, output
@@ -246,7 +271,7 @@ def test_escape_during_entry_cannot_start_delayed_compressions():
         call _start;
         ["ACM_circulation_CPRCancel_EscapeID"] call _key; call _tick;
         call _enter; call _freed;
-        [count _anims == 0 && {!("ACM_CPR" in _moves)}, "cancelled entry started compressions"] call _check;
+        [count _anims == 0 && {!("ACME_CPR" in _moves)}, "cancelled entry started compressions"] call _check;
     ''')
 
 
@@ -256,7 +281,7 @@ def test_pause_disables_animdone_before_switch_then_resume_and_stop(airway):
         call _start; call _enter;
         _fireAnimOnSwitch = true;
         ["ACM_circulation_CPRToggle_MouseID"] call _key; call _tick;
-        [(_moves select (count _moves - 1)) == "ACM_CPR_Stop", "pause restarted CPR"] call _check;
+        [(_moves select (count _moves - 1)) == "ACME_CPR_Hold", "pause restarted CPR"] call _check;
         [[_medic, _patient] call ACM_circulation_fnc_cprSessionValid, "paused patient released"] call _check;
         _fireAnimOnSwitch = false;
         ["ACM_circulation_CPRToggle_MouseID"] call _key; call _tick;
@@ -273,7 +298,7 @@ def test_delayed_animdone_and_input_cannot_restart_stopped_episode():
         call _cancel;
         private _count = count _moves;
         private _thisEventHandler = 0; private _thisEvent = "AnimDone";
-        [_medic, "ACM_CPR"] call _oldAnim;
+        [_medic, "ACME_CPR"] call _oldAnim;
         call _oldToggle;
         call _freed;
         [count _moves == _count, "stopped callback restarted animation"] call _check;

@@ -10,6 +10,14 @@
 #define ACM_AED_pxToScreen_W(X) (X / 2048 * ACM_GUI_AED_GRID_W)
 #define ACM_AED_pxToScreen_H(X) (X / 2048 * ACM_GUI_AED_GRID_H)
 
+// Runtime controls whose coordinates were measured directly on the rendered 1.05x panel (currently SYNC/LED)
+// use this background transform. Stock ACM LifePak buttons retain ACM_AED_pxToScreen_* because their authored
+// constants already compensate for the panel scale; applying the background transform to them shifts them down/right.
+#define ACM_AED_bgPxToScreen_X(X) (X / 2048 * (ACM_GUI_AED_GRID_W * ACM_GUI_AED_SIZEM) + ACM_GUI_AED_GRID_X)
+#define ACM_AED_bgPxToScreen_Y(X) (X / 2048 * (ACM_GUI_AED_GRID_H * ACM_GUI_AED_SIZEM) + ACM_GUI_AED_GRID_Y)
+#define ACM_AED_bgPxToScreen_W(X) (X / 2048 * (ACM_GUI_AED_GRID_W * ACM_GUI_AED_SIZEM))
+#define ACM_AED_bgPxToScreen_H(X) (X / 2048 * (ACM_GUI_AED_GRID_H * ACM_GUI_AED_SIZEM))
+
 #define IDC_LIFEPAK_MONITOR 70000
 
 #define AED_TOPLEFT_X 624

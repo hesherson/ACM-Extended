@@ -21,7 +21,7 @@ class B18Source(unittest.TestCase):
         self.assertIn('ctrlSetText "PInsp"',refresh)
     def test_mode_screen_resumes_actual_mode(self):
         s=read('functions/fn_ventPanelShowScreen.sqf')
-        self.assertIn('private _modeIdx = _modesNow find _modeNow',s)
+        self.assertIn('private _modeIdx = _rows find _modeNow',s)
         self.assertIn('setVariable ["ACME_vent_selIdx", _modeIdx]',s)
     def test_simv_supports_spontaneous_ps_breaths(self):
         s=read('functions/fn_ventDriveTick.sqf')

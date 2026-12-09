@@ -11,6 +11,10 @@ private _store = [ACE_player] call ACME_fnc_skStoreEnsureIds;
 private _n = count _store;
 if (_n < 1) exitWith {};
 
+// B405 S2: only an offset that is actually showing a card can be picked (fewer than five syringes hide the outer
+// slots instead of repeating syringes), so a pick always lands on a different syringe.
+private _range = _d getVariable ["ACME_SK_CarouselVisibleRange", [-2, 2]];
+if (_offset != 0 && {_offset < (_range param [0, -2]) || {_offset > (_range param [1, 2])}}) exitWith {};
 if (_offset != 0) exitWith {
     private _dir = if (_offset < 0) then {-1} else {1};
     [_dir, if (abs _offset > 1) then {2} else {1}] call ACME_fnc_skCarouselMove;

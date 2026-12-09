@@ -14,7 +14,20 @@ ACME_circ_shockProgressPerSec = 0.006;  // untreated crash creep -> arrest in ~1
 // shock heart-rate arc
 ACME_circ_shockTachyPeak = 120;  // compensatory tachycardia peak (~severity 0.5)
 ACME_circ_shockBradyFloor = 32;  // decompensated bradycardia at full severity. it is below ACM's hr 40 arrest line.
-ACME_circ_supportChronotropy = 0.8;  // bpm of hr rescue per mmhg of pressor/push-dose support
+ACME_circ_supportChronotropy = 0.8;  // bpm of hr rescue per mmhg of epi/push-dose support (norepi only lifts a decompensated rate, up to the peak)
+// baroreflex hr limb (fn_circhandle). MAP above the start slows the sinus rate, bounded, eased, never an arrest cause.
+ACME_baro_hrStartMAP = 100;  // MAP where reflex slowing begins (ACM's vascular limb starts at 94)
+ACME_baro_hrGainBpmPerMmHg = 1.5;  // bpm slower per mmhg above the start, so about 15 bpm at a MAP of 110
+ACME_baro_hrMaxDropBpm = 25;  // most the reflex can take off the resting rate
+ACME_baro_hrFloorBpm = 55;  // the reflex never pulls the rate below this
+ACME_baro_hrTauSec = 12;  // ease time constant, so it settles without fighting the vascular limb
+ACME_baro_volumeFullL = 5.7;  // full reflex at or above this blood volume
+ACME_baro_volumeGoneL = 5.1;  // reflex gone at class 2 hemorrhage, where compensatory tachycardia owns hr
+ACME_baro_sepsisBlunt = 0.5;  // fraction of the reflex lost at full sepsis
+// norepinephrine's small direct beta-1 chronotropy, well under epi's
+ACME_norepi_chronoOnsetMgMin = 0.001;
+ACME_norepi_chronoFullMgMin = 0.02;
+ACME_norepi_chronoBoostBpm = 6;
 ACME_circ_hrStepPerCall = 2;  // max bpm change per 0.25s tick (bounded nudge)
 // acidosis into catecholamine refractoriness. this is the sustained-shock death spiral, and it is capped.
 ACME_circ_acidosisMAPThreshold = 55;  // effective MAP below which acidosis accrues

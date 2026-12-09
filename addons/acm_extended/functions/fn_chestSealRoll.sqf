@@ -26,9 +26,23 @@ if !(_patient getVariable ["ACME_CS_ProcedureActive", false]) then {
     };
 };
 
+// B393: the workspace can be opened with him sitting up. A roll (to his back, or back to front) lays him flat first,
+// with the authored lowering, then rolls; the workspace's end sits him up again (fn_chestSealPatientEnd.sqf).
+if ((_patient getVariable ["ACME_CS_ProcedureActive", false])
+    && {_patient getVariable ["ACME_headElevated", false]}
+    && {!(_patient getVariable ["ACME_headElev_Suspended", false])}) exitWith {
+    [_patient, true] call ACME_fnc_headElevSuspend;
+    private _wait = ((_patient getVariable ["ACME_headElev_suspendReadyAt", CBA_missionTime + 1.5]) - CBA_missionTime + 0.1) max 0.3;
+    [{_this call ACME_fnc_chestSealRoll}, _this, _wait] call CBA_fnc_waitAndExecute;
+};
 private _actual = [_patient, _patient getVariable ["ACME_CS_facing", "front"]] call ACME_fnc_chestSealActualSide;
 _patient setVariable ["ACME_CS_facing", _actual, true];
-if (!_force && {_actual isEqualTo _target}) exitWith {};
+// A side-lying recovery pose can classify as front. It still needs a physical
+// roll to supine; a matching diagram side is not proof that the body is flat.
+private _recovery = _patient getVariable ["ACM_airway_RecoveryPosition_State", false]
+    || {(_patient getVariable ["ACM_airway_RecoveryPosition_Pending", []]) isNotEqualTo []}
+    || {(toLowerANSI animationState _patient) == "acm_recoveryposition"};
+if (!_force && {_actual isEqualTo _target} && {!_recovery}) exitWith {};
 
 // Never invent a different diagram side when the body itself cannot be animated.
 if ((!alive _patient) || {(lifeState _patient) isEqualTo "DEAD"} || {!isNull objectParent _patient}) exitWith {};
@@ -46,9 +60,9 @@ private _hold = if (_target isEqualTo "back") then {
     missionNamespace getVariable ["ACME_uncon_faceUp", "ACM_LyingState"]
 };
 
-// Ordinary callers keep the smooth priority-1 transition plus the scoped fallback. The chest-seal Flip button
-// passes _immediate=true: that path deliberately uses priority 2 and a higher lease priority on the first request,
- // because a requested physical flip must overwrite an existing casualty animation with no 0.15 s dead period.
+// Normal chest flips use the smooth priority-1 transition plus the scoped fallback. _immediate remains available
+// only for callers that explicitly need a hard patient-animation takeover; the interactive Flip button does not
+// use it because front/back rolls should interpolate into their authored motion rather than snap to frame zero.
 private _token = format ["%1:%2:%3", clientOwner, CBA_missionTime, random 1];
 private _rollTime = missionNamespace getVariable ["ACME_CS_rollTime", 1.85 / (call ACME_fnc_choreographyRate)];
 if (!(_rollTime isEqualType 0) || {!finite _rollTime} || {_rollTime <= 0}) then {_rollTime = 1.85 / (call ACME_fnc_choreographyRate);};
@@ -66,7 +80,8 @@ if (!_immediate) then {
         private _lock = _p getVariable ["ACME_patientAnimLock", []];
         if ((_lock param [0, ""]) != _tok) exitWith {};
         if !([_p] call ACME_fnc_chestSealCanPhysicalRoll) exitWith {};
-        if ((toLower animationState _p) != (toLower _trans)) then {
+        if ((missionNamespace getVariable ["ACME_interventionAnimations", true])
+            && {(toLower animationState _p) != (toLower _trans)}) then {
             [_p, _trans, 2] call ACME_fnc_doAnim;
         };
     }, [_patient, _token, _trans], 0.15] call CBA_fnc_waitAndExecute;
@@ -84,7 +99,9 @@ if (!_immediate) then {
     if (!alive _p || {!isNull objectParent _p}) exitWith {};
     private _stillRollable = [_p] call ACME_fnc_chestSealCanPhysicalRoll;
     if (_needsHold && {_stillRollable}) then {
-        ["ace_common_switchMove", [_p, _hold]] call CBA_fnc_globalEvent;
+        if (missionNamespace getVariable ["ACME_interventionAnimations", true]) then {
+            ["ace_common_switchMove", [_p, _hold]] call CBA_fnc_globalEvent;
+        };
         // Cache only while the patient is still legitimately under the authored lying/unconscious pose.
         _p setVariable ["ACME_CS_facing", _target, true];
     };

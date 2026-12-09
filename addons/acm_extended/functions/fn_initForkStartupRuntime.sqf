@@ -1,12 +1,31 @@
 ACME_infusion_version = getText (configFile >> "CfgPatches" >> "ACM_Extended" >> "version");
-if (ACME_infusion_version == "") then { ACME_infusion_version = "1.3.0"; };
-ACME_buildBatch = "DEV-130-PHYS1-PC4";
-ACME_debugRevision = "PHYS1-PC4";
-ACME_networkAuditRevision = "NA3-1.3.0-dev";
+if (ACME_infusion_version == "") then { ACME_infusion_version = "1.4.0"; };
+ACME_buildBatch = "B427";
+ACME_networkProtocol = getNumber (configFile >> "CfgPatches" >> "ACM_Extended" >> "acmeNetworkProtocol");
+ACME_debugRevision = "";
+ACME_networkAuditRevision = "NA8-B427-1.4.0-stable";
+if (call ACME_fnc_debugEnabled) then {diag_log format ["[ACME BUILD] version=%1 batch=%2 revision=%3",ACME_infusion_version,ACME_buildBatch,ACME_networkAuditRevision];};
+
+/*
+ * B199 physical-dressing invariant.
+ * ACE 3.21.2 compiles ace_medical_treatment_fnc_handleBandageOpening as final, so a CfgFunctions
+ * replacement is rejected before gameplay. Keep advanced bandages enabled for ACM's treated-wound
+ * bookkeeping, but make ACE's final reopening roll impossible on every machine. Only ACME's explicit
+ * unsecured-clot path may create a spontaneous reopen.
+ */
+call ACM_core_fnc_suppressPhysicalBandageReopening;
+// Re-assert after CBA's server-setting synchronization as well; this keeps JIP clients on the same invariant.
+["CBA_settingsInitialized", {
+    call ACM_core_fnc_suppressPhysicalBandageReopening;
+    if (isServer) then {call ACME_fnc_clinicalTimingSync;};
+}] call CBA_fnc_addEventHandler;
 call ACME_fnc_chestSealNetInit;
 [] call ACME_fnc_ventCustodyInit;
+[] call ACME_fnc_aiProtectionInit;
 [{ call ACME_fnc_ownerInit; }, []] call CBA_fnc_execNextFrame;
+[] call ACME_fnc_registerFlightContainmentRuntime;
 call ACME_fnc_registerManualPlateCarrierRuntime;
+call ACM_core_fnc_registerEquipmentKitRuntime;
 
 // ACE prepares ace_dragging_fnc_dropObject_carry from its own source during startup, so attempting to own that
 // function through CfgFunctions creates a load-order race. Preserve ACME's only required post-drop behavior on
@@ -22,7 +41,7 @@ if (isNil "ACME_dropCarryLyingEH") then {
         private _lying = if (_lyingRaw isEqualType true) then {_lyingRaw} else {_lyingRaw > 0};
 
         if (_unconscious && {!_lying}) then {
-            _target setVariable ["ACM_core_Lying_State", true, true];
+            [_target, true, true] call ACM_core_fnc_setLyingState;
             _lying = true;
         };
 
@@ -40,3 +59,6 @@ if (isNil "ACME_dropCarryLyingEH") then {
 // ACM Extended's current config.cpp inlines its XEH declarations; the legacy standalone
 // CfgEventHandlers.hpp is not the authoritative registration surface.
 call compile preprocessFileLineNumbers "\acm_extended\functions\fn_expansionBootstrap.sqf";
+
+// Independently verify the server/client/HC build manifests after event handlers are installed.
+[] call ACME_fnc_networkCompatInit;

@@ -6,7 +6,6 @@ PREP_RECOMPILE_START;
 #include "XEH_PREP.hpp"
 PREP_RECOMPILE_END;
 
-#define ACM_SETTINGS_CATEGORY LLSTRING(Category)
 
 // Basic
 
@@ -14,7 +13,7 @@ PREP_RECOMPILE_END;
     QGVAR(enable),
     "CHECKBOX",
     [LLSTRING(SETTING_Enable), LLSTRING(SETTING_Enable_Desc)],
-    [ACM_SETTINGS_CATEGORY, ""],
+    ["ACME: Systems", "Systems"],
     [false],
     true,
     {},
@@ -27,7 +26,7 @@ PREP_RECOMPILE_END;
     QGVAR(customPPEList_gasmask),
     "EDITBOX",
     [LLSTRING(SETTING_CustomPPEList_GasMask), LLSTRING(SETTING_CustomPPEList_GasMask_Desc)],
-    [ACM_SETTINGS_CATEGORY, ""],
+    ["ACME: CBRN", "Protection"],
     "",
     true,
     {},
@@ -38,7 +37,7 @@ PREP_RECOMPILE_END;
     QGVAR(customPPEList_suit),
     "EDITBOX",
     [LLSTRING(SETTING_CustomPPEList_Suit), LLSTRING(SETTING_CustomPPEList_Suit_Desc)],
-    [ACM_SETTINGS_CATEGORY, ""],
+    ["ACME: CBRN", "Protection"],
     "",
     true,
     {},
@@ -51,7 +50,7 @@ PREP_RECOMPILE_END;
     QGVAR(customVehicleList_CBRN),
     "EDITBOX",
     [LLSTRING(SETTING_CustomVehicleList_CBRN), LLSTRING(SETTING_CustomVehicleList_CBRN_Desc)],
-    [ACM_SETTINGS_CATEGORY, ""],
+    ["ACME: CBRN", "Protection"],
     "",
     true,
     {},
@@ -62,7 +61,7 @@ PREP_RECOMPILE_END;
     QGVAR(customVehicleList_sealed),
     "EDITBOX",
     [LLSTRING(SETTING_CustomVehicleList_Sealed), LLSTRING(SETTING_CustomVehicleList_Sealed_Desc)],
-    [ACM_SETTINGS_CATEGORY, ""],
+    ["ACME: CBRN", "Protection"],
     "",
     true,
     {},
@@ -75,7 +74,7 @@ PREP_RECOMPILE_END;
     QGVAR(allowATNAAutoinjector),
     "LIST",
     [LLSTRING(SETTING_Allow_ATNAAutoinjector), LLSTRING(SETTING_Allow_ATNAAutoinjector_Desc)],
-    [ACM_SETTINGS_CATEGORY, LLSTRING(Category_Autoinjectors)],
+    ["ACME: CBRN", "Autoinjectors"],
     [SETTING_DROPDOWN_SKILL, 0],
     true
 ] call CBA_fnc_addSetting;
@@ -84,7 +83,7 @@ PREP_RECOMPILE_END;
     QGVAR(allowMidazolamAutoinjector),
     "LIST",
     [LLSTRING(SETTING_Allow_MidazolamAutoinjector), LLSTRING(SETTING_Allow_MidazolamAutoinjector_Desc)],
-    [ACM_SETTINGS_CATEGORY, LLSTRING(Category_Autoinjectors)],
+    ["ACME: CBRN", "Autoinjectors"],
     [SETTING_DROPDOWN_SKILL, 0],
     true
 ] call CBA_fnc_addSetting;
@@ -95,7 +94,7 @@ PREP_RECOMPILE_END;
     QGVAR(chemicalAffectAI),
     "CHECKBOX",
     [LLSTRING(SETTING_ChemicalAffectAI), LLSTRING(SETTING_ChemicalAffectAI_Desc)],
-    [ACM_SETTINGS_CATEGORY, LLSTRING(Category_Chemical)],
+    ["ACME: CBRN", "Chemical agents"],
     [true],
     true,
     {},
@@ -106,7 +105,7 @@ PREP_RECOMPILE_END;
     QGVAR(chemicalAffectAISkill),
     "CHECKBOX",
     [LLSTRING(SETTING_ChemicalAffectAISkill), LLSTRING(SETTING_ChemicalAffectAISkill_Desc)],
-    [ACM_SETTINGS_CATEGORY, LLSTRING(Category_Chemical)],
+    ["ACME: CBRN", "Chemical agents"],
     [true],
     true,
     {},
@@ -119,7 +118,7 @@ PREP_RECOMPILE_END;
     QGVAR(CSCauseBlindness),
     "CHECKBOX",
     [LLSTRING(SETTING_CSCauseBlindness), LLSTRING(SETTING_CSCauseBlindness_Desc)],
-    [ACM_SETTINGS_CATEGORY, LLSTRING(Category_Chemical_CS)],
+    ["ACME: CBRN", "Chemical agents"],
     [true],
     true,
     {},
@@ -132,7 +131,7 @@ PREP_RECOMPILE_END;
     QGVAR(chlorineCauseBlindness),
     "CHECKBOX",
     [LLSTRING(SETTING_ChlorineCauseBlindness), LLSTRING(SETTING_ChlorineCauseBlindness_Desc)],
-    [ACM_SETTINGS_CATEGORY, LLSTRING(Category_Chemical_Chlorine)],
+    ["ACME: CBRN", "Chemical agents"],
     [true],
     true,
     {},
@@ -145,7 +144,7 @@ PREP_RECOMPILE_END;
     QGVAR(sarinIsColorless),
     "CHECKBOX",
     [LLSTRING(SETTING_SarinIsColorless), LLSTRING(SETTING_SarinIsColorless_Desc)],
-    [ACM_SETTINGS_CATEGORY, LLSTRING(Category_Chemical_Sarin)],
+    ["ACME: CBRN", "Chemical agents"],
     [true],
     true,
     {},
@@ -158,7 +157,7 @@ PREP_RECOMPILE_END;
     QGVAR(lewisiteCauseBlindness),
     "CHECKBOX",
     [LLSTRING(SETTING_LewisiteCauseBlindness), LLSTRING(SETTING_LewisiteCauseBlindness_Desc)],
-    [ACM_SETTINGS_CATEGORY, LLSTRING(Category_Chemical_Lewisite)],
+    ["ACME: CBRN", "Chemical agents"],
     [true],
     true,
     {},
@@ -169,7 +168,7 @@ PREP_RECOMPILE_END;
     QGVAR(lewisiteIsColorless),
     "CHECKBOX",
     [LLSTRING(SETTING_LewisiteIsColorless), LLSTRING(SETTING_LewisiteIsColorless_Desc)],
-    [ACM_SETTINGS_CATEGORY, LLSTRING(Category_Chemical_Lewisite)],
+    ["ACME: CBRN", "Chemical agents"],
     [true],
     true,
     {},

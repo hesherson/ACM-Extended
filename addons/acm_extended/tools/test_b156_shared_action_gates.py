@@ -14,10 +14,9 @@ from test_menu_death_lifecycle import ROOT, adapt, execute, read
 CONFIG = (ROOT / 'addons/acm_extended/config.cpp').read_text()
 ACTIONS = subtree(CONFIG, 'ace_medical_treatment_actions')['classes']
 CASES = {
-    'ACME_CheckTemperature': (['ACM_Thermometer'], ''),
     'ACME_ReadCoreTemp': (['ACM_Thermometer'], ''),
     'ACME_IntubateStart': (['ACME_Laryngoscope', 'ACME_ETTube'], ''),
-    'ACME_ConnectETVent': (['ACME_Ventilator'], '_patient setVariable ["ACME_ETT_Inserted",true];'),
+    'ACME_ConnectETVent': (['ACME_Ventilator'], '_patient setVariable ["ACE_isUnconscious",true];_patient setVariable ["ACME_ETT_Inserted",true];_patient setVariable ["ACME_ETT_CuffInflated",true];'),
     'ACME_PrepHPMK': (['ACM_HPMK'], '_patient setVariable ["ACE_isUnconscious",true];'),
     'ACME_AttachEMMA': (['ACM_EMMA'], ''),
     'ACME_FlushLine': (['ACM_SalineFlush_10'], ''),
@@ -29,10 +28,11 @@ CASES = {
 def setup(name):
     items, state = CASES.get(name, (['ACME_Ventilator'], '_patient setVariable ["ACME_vent_configured",true];'))
     definitions = ''
-    for helper in ('treatmentSupplyOrder', 'treatmentSupplyCount'):
+    for helper in ('ventCanAttach', 'itemCount', 'treatmentSupplyOrder', 'treatmentSupplyCount'):
         source = read(helper).replace('objectParent _x', 'objNull').replace('itemCargo _vehicle', '[]')
         definitions += 'ACME_fnc_' + helper + '={' + adapt(source) + '};'
     return definitions + '''
+        ACME_fnc_ivStartKitStock={[]};
         private _trained=false;
         private _roleAllowed=true;
         private _bodyPart="leftarm";
@@ -51,6 +51,8 @@ def setup(name):
 @pytest.mark.parametrize('mode,trained,allowed', [(0,False,True), (1,False,True), (2,False,False), (3,False,True), (3,True,True)])
 def test_patient_only_supplies_follow_the_actual_ace_equipment_mode(name, mode, trained, allowed):
     condition = adapt(ACTIONS[name]['props']['condition'])
+    if name == 'ACME_FlushLine':
+        allowed = False  # B229: obsolete syringe-flush menu action removed for every equipment mode.
     execute(setup(name) + f'ace_medical_treatment_allowSharedEquipment={mode}; _trained={str(trained).lower()};' +
         'private _condition={' + condition + '};' +
         f'[(call _condition)=={str(allowed).lower()},"patient-only config gate disagrees with equipment mode"] call _check;' + '''
@@ -90,7 +92,7 @@ def test_reopen_airway_and_affixed_ventilator_still_need_no_new_disposable():
 
 
 @pytest.mark.parametrize('mode', [0,1,2,3])
-def test_nonaffixed_ventilator_presets_require_the_provider_device(mode):
+def test_undeployed_device_cannot_open_the_patient_panel(mode):
     # An inventory preset panel stores settings on the provider. Shared devices are
     # acquired by Connect ET > Ventilator before opening their deployed panel.
     condition = adapt(ACTIONS['ACME_VentOpenPatient']['props']['condition'])
@@ -98,5 +100,5 @@ def test_nonaffixed_ventilator_presets_require_the_provider_device(mode):
         'private _condition={' + condition + '};' + '''
         [!(call _condition),"patient-only undeployed device opened provider presets"] call _check;
         _medic setVariable ["items",["ACME_Ventilator"]];
-        [call _condition,"personal ventilator preset flow blocked"] call _check;
+        [!(call _condition),"personal ventilator opened undeployed patient panel"] call _check;
     ''')

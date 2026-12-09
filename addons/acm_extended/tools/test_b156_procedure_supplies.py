@@ -26,13 +26,20 @@ def primitives(text):
 
 def supply_setup():
     functions=''
-    for name in ('treatmentSupplyOrder','treatmentSupplyCount','treatmentSupplyTake','treatmentSupplyRefund'):
+    for name in ('itemCount','treatmentSupplyOrder','treatmentSupplyCount','treatmentSupplyTake','treatmentSupplyRefund'):
         text=source(name).replace('objectParent _x','(_x getVariable ["fixtureParent",objNull])')
         text=text.replace('itemCargo _vehicle','(_vehicle call _cargoFor)')
         text=text.replace('_vehicle addItemCargoGlobal [_item, 1]','[_vehicle,_item] call _addCargo')
+        text=text.replace('_kitSource addItemCargoGlobal [_item, 1]','[_kitSource,_item] call _addCargo')
+        text=text.replace('_medic removeItem _x;', '[_medic,_x] call _removeWorn;')
         functions+='ACME_fnc_'+name+'={'+primitives(adapt(text))+'};'
     return '''
         private _debits=[]; private _refunds=[];
+        private _removeWorn={
+            params ["_unit","_item"]; private _items=+(_unit getVariable ["fixtureStock",[]]);
+            private _at=_items find _item;
+            if (_at>=0) then {_items deleteAt _at; _unit setVariable ["fixtureStock",_items]; _debits pushBack [_unit,_item,true]};
+        };
         private _cargoFor={if (_this isEqualTo objNull) exitWith {[]};_this getVariable ["fixtureCargo",[]]};
         private _mapDefault={params ["_map","_args"];_args params ["_key","_default"];private _value=_map get _key;if (isNil "_value") exitWith {_default};_value};
         private _addCargo={params ["_v","_item"];private _row=+(_v getVariable ["fixtureCargo",[]]);_row pushBack _item;_v setVariable ["fixtureCargo",_row];_refunds pushBack [_v,_item];};
@@ -118,6 +125,15 @@ def test_iv_registration_cannot_commit_without_final_stock(stock):
         call _register;
     '''+f'[(uiNamespace getVariable ["ACME_IV_RegOK",false]) isEqualTo {str(stock).lower()},"IV reports success without supply"] call _check;'+\
         f'[count _debits=={int(stock)} && {{count _dispatches=={2 if stock else 0}}},"IV did not reserve exactly one catheter before owner request"] call _check;')
+
+
+def test_iv_registration_does_not_debit_a_catheter_paid_at_puncture():
+    execute(iv_setup()+'''
+        uiNamespace setVariable ["ACME_IV_InsFunded",true];
+        call _register;
+        [uiNamespace getVariable ["ACME_IV_RegOK",false],"funded puncture could not be seated"] call _check;
+        [count _debits==0 && {count _dispatches==2},"seating charged a second catheter"] call _check;
+    ''')
 
 
 @pytest.mark.parametrize('cargo',[False,True])
@@ -208,8 +224,19 @@ def suction_setup():
     bulb=re.sub(r'\[_pat, \(_dev getOrDefault \["sfxSqueeze"[^;]+ remoteExec \["ACME_fnc_remoteSay3D", 0\];','_sounds pushBack "squeeze";',bulb)
     state=source('suctionStateLocal').replace('(_proof param [0, objNull]) == _patient','(_proof param [0, objNull]) isEqualTo _patient')
     return laryngo_setup()+supply_setup()+'''
-        private _drained=[];private _published=[];
+        private _drained=[];private _published=[];private _manualSounds=[];
+        // Discrete sound output is an engine boundary; B226 executes its emitter/cleanup separately.
+        ACME_fnc_manualSuctionSound={_manualSounds pushBack _this;};
         ACME_fnc_suctionSfxStop={};ACME_fnc_traySlotState={};ACME_fnc_ownerRegister={};
+        ACME_fnc_equipmentAvailable={
+            params ["","_patient"];
+            _patient getVariable ["fixtureAccuvacDeployed",false]
+        };
+        ACME_fnc_equipmentUseAccuvac={
+            params ["_medic","_patient"];
+            ([_medic,_patient] call ACME_fnc_equipmentAvailable)
+                || {([_medic,_patient,"ACM_ACCUVAC"] call ACME_fnc_treatmentSupplyCount) > 0}
+        };
         ACME_fnc_zeroPad={str (_this select 0)};
         ACME_fnc_laryngoFluidDrain={_drained pushBack _this;};
         ACME_fnc_suctionPublish={_published pushBack _this;};
@@ -239,16 +266,20 @@ def test_manual_suction_spends_one_patient_bag_only_at_first_squeeze(sharing):
     ''')
 
 
-def test_accuvac_patient_stock_has_priority_and_stays_reusable():
+def test_accuvac_patient_stock_has_priority_and_active_suction_requires_placement():
     execute(suction_setup()+'''
         _medic setVariable ["fixtureStock",["ACM_SuctionBag"]];
         _patient setVariable ["fixtureStock",["ACM_ACCUVAC"]];
         [([true] call ACME_fnc_suctionSelectDevice)==1,"shared ACCUVAC did not take priority"] call _check;
         [_patient,_medic,1,"pump-session",1,"hand",[0.1,0.2],1] call ACME_fnc_suctionStateLocal;
-        [_patient] call ACME_fnc_suctionPhysiologyTick;
-        [count (_patient getVariable ["ACME_suctionSessions",[]])==1,"patient-stock ACCUVAC session rejected by owner"] call _check;
-        [count _debits==0 && {([_patient,"ACM_ACCUVAC"] call ace_common_fnc_getCountOfItem)==1},"ACCUVAC consumed or moved"] call _check;
+        [count (_patient getVariable ["ACME_suctionSessions",[]])==0,"carried pump activated before placement"] call _check;
         _patient setVariable ["fixtureStock",[]];
+        _patient setVariable ["fixtureAccuvacDeployed",true];
+        [_patient,_medic,1,"pump-session",2,"hand",[0.1,0.2],1] call ACME_fnc_suctionStateLocal;
+        [_patient] call ACME_fnc_suctionPhysiologyTick;
+        [count (_patient getVariable ["ACME_suctionSessions",[]])==1,"deployed pump session rejected by owner"] call _check;
+        [count _debits==0,"suction spent a second device"] call _check;
+        _patient setVariable ["fixtureAccuvacDeployed",false];
         [_patient] call ACME_fnc_suctionPhysiologyTick;
         [count (_patient getVariable ["ACME_suctionSessions",[]])==0,"lost shared device retained suction session"] call _check;
     ''')

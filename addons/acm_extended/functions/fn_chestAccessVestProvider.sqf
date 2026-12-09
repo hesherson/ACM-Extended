@@ -17,6 +17,16 @@ if (!local _medic) exitWith {
     -1
 };
 
+if (_op == "manualstop") exitWith {
+    private _entry = _medic getVariable ["ACME_chestAccessProvider", []];
+    private _entryPatient = _entry param [0, objNull];
+    private _token = _entry param [2, ""];
+    private _prep = _medic getVariable ["ACME_chestAccessProviderPrepToken", ""];
+
+    if (_entryPatient isNotEqualTo _patient || {_token == ""} || {_prep != _preparationToken}) exitWith {-1};
+    [_medic, _patient, "stop", false, _token, _preparationToken] call ACME_fnc_chestAccessVestProvider;
+};
+
 if (_op == "stop") exitWith {
     private _entry = _medic getVariable ["ACME_chestAccessProvider", []];
     private _entryPatient = _entry param [0, objNull];
@@ -38,6 +48,7 @@ if (_op == "stop") exitWith {
 
     if (_entryPatient isEqualTo _patient) then {
         _medic setVariable ["ACME_chestAccessProvider", [], false];
+        _medic setVariable ["ACME_chestAccessProviderPrepToken", "", false];
     };
 
     private _ready = _medic getVariable ["ACME_chestAccessProviderReady", []];
@@ -64,20 +75,38 @@ if (_chestSealEntry && {
     || {(uiNamespace getVariable ["ACME_CS_EntryCancelToken", ""]) == _preparationToken}
 }) exitWith {-1};
 
+// Thoracostomy uses the long-lived UI lease as its presentation generation. If its provider-start packet arrives
+// after the panel entry was cancelled/closed, reject it here instead of starting a new frozen medic4 with no owner.
+private _thoracostomyEntry = (_episodeToken find "vest:access:") == 0
+    && {(_preparationToken find "thora:") == 0};
+if (_thoracostomyEntry && {
+    (uiNamespace getVariable ["ACME_Thora_ChestAccessLease", ""]) != _preparationToken
+    || {(uiNamespace getVariable ["ACME_Thora_Medic", objNull]) isNotEqualTo _medic}
+    || {(uiNamespace getVariable ["ACME_Thora_Patient", objNull]) isNotEqualTo _patient}
+}) exitWith {-1};
+
 // Ordinary chest-access start is routed through the casualty owner as well. Its
 // preflight can be cancelled or handed to clinical work before this packet reaches
-// the provider. Other callers (for example thoracostomy) have no preflight token.
-if ((_episodeToken find "vest:access:") == 0 && {_preparationToken != ""} && {
-    !(_medic getVariable ["ACME_chestAccessPreflightActive", false])
-    || {(_medic getVariable ["ACME_chestAccessPreflightToken", ""]) != _preparationToken}
-    || {((_medic getVariable ["ACME_chestAccess_treatment", []]) param [0, objNull]) isNotEqualTo _patient}
-}) exitWith {-1};
+// the provider. Thoracostomy is validated by its own UI lease above.
+private _manualEntry = (_preparationToken find "manualpc:") == 0;
+if (!_thoracostomyEntry
+    && {!_manualEntry}
+    && {(_episodeToken find "vest:access:") == 0}
+    && {_preparationToken != ""} && {
+        !(_medic getVariable ["ACME_chestAccessPreflightActive", false])
+        || {(_medic getVariable ["ACME_chestAccessPreflightToken", ""]) != _preparationToken}
+        || {((_medic getVariable ["ACME_chestAccess_treatment", []]) param [0, objNull]) isNotEqualTo _patient}
+    }) exitWith {-1};
 
 private _armReadyProbe = {
     params ["_m","_epoch","_token"];
     if (_token == "") exitWith {};
 
     _m setVariable ["ACME_chestAccessProviderReady", [_token, -1], true];
+    // The ownership-only pose is immediately ready. No exact engine animation will be emitted in this mode.
+    if !(missionNamespace getVariable ["ACME_interventionAnimations", true]) exitWith {
+        _m setVariable ["ACME_chestAccessProviderReady", [_token, serverTime], true];
+    };
     private _requiredStage = [1, 3] select (((_m getVariable ["ACME_chestAccess_treatment", []]) param [1, ""]) == "checkbreathing");
 
     [{
@@ -92,7 +121,8 @@ private _armReadyProbe = {
         (_state param [0,-2]) == _epoch
             && {(_state param [1,""]) == "chestAccess"}
             && {(_state param [3,-2]) >= _requiredStage}
-            && {(toLowerANSI animationState _m) == "ainvpknlmstpsnonwnondnon_medic4"}
+            && {(toLowerANSI (_state param [2, ""])) in ["ainvpknlmstpsnonwnondnon_medic4", "acm_pronecontinuous"]}
+            && {(toLowerANSI animationState _m) == (toLowerANSI (_state param [2, ""]))}
     }, {
         params ["_m","_epoch","_token","_requiredStage"];
         if (isNull _m || {!local _m} || {!alive _m}
@@ -102,7 +132,8 @@ private _armReadyProbe = {
         if ((_entry param [2,""]) == _token && {(_entry param [1,-1]) == _epoch}
             && {(_state param [0,-2]) == _epoch} && {(_state param [1,""]) == "chestAccess"}
             && {(_state param [3,-2]) >= _requiredStage}
-            && {(toLowerANSI animationState _m) == "ainvpknlmstpsnonwnondnon_medic4"}) then {
+            && {(toLowerANSI (_state param [2, ""])) in ["ainvpknlmstpsnonwnondnon_medic4", "acm_pronecontinuous"]}
+            && {(toLowerANSI animationState _m) == (toLowerANSI (_state param [2, ""]))}) then {
             _m setVariable ["ACME_chestAccessProviderReady", [_token, serverTime], true];
         };
     }, [_m,_epoch,_token,_requiredStage], 4.5, {
@@ -128,6 +159,7 @@ if ((_existingPatient isEqualTo _patient)
     && {(_pose param [1, ""]) == "chestAccess"}) exitWith {
     if (_episodeToken != "") then {
         _medic setVariable ["ACME_chestAccessProvider", [_patient, _existingEpoch, _episodeToken], false];
+        _medic setVariable ["ACME_chestAccessProviderPrepToken", _preparationToken, false];
         if (_chestSealEntry) then {
             uiNamespace setVariable ["ACME_CS_EntryProvider", [_existingEpoch, _episodeToken]];
         };
@@ -149,6 +181,7 @@ if (_priorMode in ["stethoscope","inspect","chestSealWorkspace","roll"]
 private _epoch = [_medic, "chestAccess", -1, _patient] call ACME_fnc_treatmentPoseStart;
 if (_epoch >= 0) then {
     _medic setVariable ["ACME_chestAccessProvider", [_patient, _epoch, _episodeToken], false];
+    _medic setVariable ["ACME_chestAccessProviderPrepToken", _preparationToken, false];
     if (_chestSealEntry) then {
         uiNamespace setVariable ["ACME_CS_EntryProvider", [_epoch, _episodeToken]];
     };

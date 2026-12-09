@@ -21,7 +21,8 @@
 
 params ["_unit", "_severity", ["_bodyPart", ""]];
 
-if (!local _unit || {!alive _unit} || {_severity <= 0}) exitWith {};
+if (!GVAR(burnsEnabled) || {isNull _unit} || {!local _unit} || {!alive _unit} || {_severity <= 0}) exitWith {};
+if (!(isDamageAllowed _unit) || {!(_unit getVariable [QACEGVAR(medical,allowDamage),true])}) exitWith {};
 
 if (_bodyPart isEqualTo "") then {
     _bodyPart = selectRandom ["body", "leftarm", "rightarm", "leftleg", "rightleg"];

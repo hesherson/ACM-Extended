@@ -3,7 +3,13 @@
  * setAnimSpeedCoef is local on each machine, including joining providers. */
 params ["_medic", "_epoch", "_operation", ["_main", ""], ["_phase", 0], ["_owner", -1], ["_rate", 1]];
 if (isNull _medic) exitWith {};
+// Dedicated servers do not render remote player theatre. The owner/client observers do; server-local AI still runs.
+if (!hasInterface && {!local _medic}) exitWith {};
 if !(_operation in ["run", "hold", "exit", "release"]) exitWith {};
+// A late JIP/freeze packet must not introduce theatre while presentation is disabled. Release packets still
+// retire any earlier visible episode through the normal ordered path below.
+if (_operation in ["run", "hold", "exit"]
+    && {!(missionNamespace getVariable ["ACME_interventionAnimations", true])}) exitWith {};
 private _record = _medic getVariable ["ACME_treatmentPoseRemote", [-1, "", -1]];
 if ((_record select 0) > _epoch) exitWith {};
 if ((_record select 0) == _epoch && {(_record select 1) == "release"}) exitWith {};
@@ -54,8 +60,17 @@ if (_operation != "hold") exitWith {
             if (isNull _medic) exitWith {};
             private _record = _medic getVariable ["ACME_treatmentPoseRemote", []];
             if !(_record isEqualTo [_epoch, "exit", -1]) exitWith {};
-            if (((_medic getVariable ["ACME_treatmentPoseEpisode", [-1, false]]) select 0) > _epoch) exitWith {};
-            if (local _medic && {[_medic] call ACME_fnc_providerStanceOwned}) exitWith {};
+
+            private _episode = _medic getVariable ["ACME_treatmentPoseEpisode", [-1, false]];
+            private _newerEpisode = (_episode param [0, -1]) > _epoch;
+            private _newerSpeedOwner = local _medic && {[_medic, _epoch] call ACME_fnc_providerAnimSpeedOwned};
+
+            // B182: an old exit record is retired even when a newer controller owns the coefficient. Leaving the
+            // record as "exit" made later cleanup believe the OLD pose still owned speed, so nobody restored 1.0.
+            if (_newerEpisode || {_newerSpeedOwner}) exitWith {
+                _medic setVariable ["ACME_treatmentPoseRemote", [_epoch, "release", -1]];
+            };
+
             _medic setAnimSpeedCoef 1;
             _medic setVariable ["ACME_treatmentPoseRemote", [_epoch, "release", -1]];
         }, [_medic, _epoch], if (_phase > 0) then {_phase} else {0.85 / _rate}] call CBA_fnc_waitAndExecute;
@@ -81,6 +96,7 @@ private _pfh = [{
     private _episodeActive = (_medic getVariable ["ACME_treatmentPoseEpisode", []]) isEqualTo [_epoch, true];
     private _ownerChanged = if (isServer) then {owner _medic != _owner} else {local _medic && {clientOwner != _owner}};
     private _hardRelease = !alive _medic
+        || {!(missionNamespace getVariable ["ACME_interventionAnimations", true])}
         || {_medic getVariable ["ACE_isUnconscious", false]}
         || {!isNull objectParent _medic}
         || {_ownerChanged}
@@ -100,7 +116,8 @@ private _pfh = [{
             [format ["ACME_treatmentPose_%1_%2", netId _medic, _epoch]] call CBA_fnc_removeGlobalEventJIP;
             if (local _medic && {alive _medic} && {!(_medic getVariable ["ACE_isUnconscious", false])}
                 && {isNull objectParent _medic} && {toLower animationState _medic == toLower _main}) then {
-                [_medic, "AmovPknlMstpSnonWnonDnon", 1] call ACME_fnc_doAnim;
+                private _prone = ((toLowerANSI _main) find "prone") >= 0 || {((toLowerANSI _main) find "ppne") >= 0};
+                [_medic, [_medic, "AmovPknlMstpSnonWnonDnon", _prone] call ACME_fnc_providerAnimation, 1] call ACME_fnc_doAnim;
             };
         };
     };

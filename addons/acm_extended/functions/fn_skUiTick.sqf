@@ -9,12 +9,24 @@ _acmeCanvas params ["_uiX", "_uiY", "_uiW", "_uiH"];
 params ["_args", "_handle"];
 _args params ["_d"];
 if (isNull _d) exitWith {[_handle] call CBA_fnc_removePerFrameHandler;};
+private _provider = _d getVariable ["ACME_SK_Provider", objNull];
+if (!isNull _provider && {_provider isNotEqualTo (call ACME_fnc_controlledProvider) || {!local _provider}}) exitWith {
+    [_handle] call CBA_fnc_removePerFrameHandler;
+    _d closeDisplay 2;
+};
 private _now = diag_tickTime;
 private _view = uiNamespace getVariable ["ACME_SK_View", "syringe"];
 private _body = _view == "body";
 private _carousel = false; // B60 retired standalone carousel view.
 private _infusion = !((_d getVariable ["ACME_SK_Return", []]) isEqualTo []);
 private _stage = uiNamespace getVariable ["ACME_SK_WasteStage", ""];
+
+// B189 keyboard-focus lease. While Seconds to Push over owns input, no hidden list/stock refresh may mutate
+// controls underneath it. MouseButtonDown sets the namespace lease before Arma resolves SetFocus, so this also
+// covers the exact first-open frame where another ctrlCreate/lbSetCurSel could otherwise steal the click.
+private _focusSensitiveCtrl = focusedCtrl _d;
+private _durationEditOwnsFocus = (uiNamespace getVariable ["ACME_SK_PushDurationEditing", false])
+    || {!isNull _focusSensitiveCtrl && {(ctrlIDC _focusSensitiveCtrl) == 84831}};
 // B62 explicit held-key repeat. A/D owns promotion while browsing. The expanded carousel cannot collapse while
 // the pointer is anywhere inside the full-width lower retention zone, over the active syringe, or inside tag UI.
 // Dedicated Edit Tag mode disables collapse completely until Done is pressed.
@@ -30,30 +42,51 @@ if (_body) then {
         uiNamespace setVariable ["ACME_SK_CarouselHeldDir", 0];
         uiNamespace setVariable ["ACME_SK_CarouselRepeatAt", 0];
     };
+    // B405 S5: a hold ends when the game loses focus or the key stops repeating (its KeyUp went elsewhere).
+    // KeyDown refreshes ACME_SK_CarouselHeldSeen on every engine key-repeat; 1.2 s covers the longest OS delay.
+    if ((uiNamespace getVariable ["ACME_SK_CarouselHeldDir", 0]) != 0
+        && {!isGameFocused || {(_now - (uiNamespace getVariable ["ACME_SK_CarouselHeldSeen", _now])) > 1.2}}) then {
+        uiNamespace setVariable ["ACME_SK_CarouselHeldDir", 0];
+        uiNamespace setVariable ["ACME_SK_CarouselRepeatAt", 0];
+    };
     private _heldDir = uiNamespace getVariable ["ACME_SK_CarouselHeldDir", 0];
     private _repeatAt = uiNamespace getVariable ["ACME_SK_CarouselRepeatAt", 0];
     if (!_tagEditMode && {_heldDir != 0} && {_now >= _repeatAt} && {!(uiNamespace getVariable ["ACME_SK_CarouselBusy", false])}) then {
         uiNamespace setVariable ["ACME_SK_CarouselRepeatAt", _now + 0.09];
         [_heldDir] call ACME_fnc_skCarouselMove;
     };
+    // B405 S7: mouse-wheel notches queue in ACME_SK_CarouselWheelQueue (MouseZChanged, fn_skInject) and drain one
+    // step per 0.08 s, so a fast spin stays one continuous glide rather than a burst of jumps.
+    private _wheel = uiNamespace getVariable ["ACME_SK_CarouselWheelQueue", 0];
+    if (_wheel != 0) then {
+        if (_tagEditMode || {_heldDir != 0} || {uiNamespace getVariable ["ACME_SK_InjectionBusy", false]}) then {
+            uiNamespace setVariable ["ACME_SK_CarouselWheelQueue", 0];
+        } else {
+            private _wheelDir = if (_wheel > 0) then {1} else {-1};
+            if (_now >= (uiNamespace getVariable ["ACME_SK_CarouselWheelAt", 0]) && {!(uiNamespace getVariable ["ACME_SK_CarouselBusy", false])}) then {
+                uiNamespace setVariable ["ACME_SK_CarouselWheelQueue", _wheel - _wheelDir];
+                uiNamespace setVariable ["ACME_SK_CarouselWheelAt", _now + 0.08];
+                [_wheelDir] call ACME_fnc_skCarouselMove;
+            };
+        };
+    };
 
     if (_tagEditMode) then {
         uiNamespace setVariable ["ACME_SK_CarouselExpanded", true];
         uiNamespace setVariable ["ACME_SK_CarouselCollapseAt", 0];
-        // B68: once any real tag text exists, pulse Done green as a soft acknowledgement. Empty tags remain valid.
+        // B68: once any real tag text exists, show Done green as a soft acknowledgement. Empty tags remain valid.
         private _done = _d displayCtrl 84472;
         if (!isNull _done) then {
             private _typed = false;
             {
-                // Pulse only for actual entered content, not an accidental blank/space in a transparent editor.
+                // Highlight only actual entered content, not an accidental blank/space in a transparent editor.
                 private _chars = toArray (ctrlText (_d displayCtrl _x));
                 if ((_chars findIf {_x > 32}) >= 0) exitWith {_typed = true;};
             } forEach [84460,84461,84462];
-            if (_typed) then {
-                private _a = 0.42 + 0.36 * (0.5 + 0.5 * sin (_now * 260));
-                _done ctrlSetBackgroundColor (["success", _a] call ACME_fnc_a11yColor);
-            } else {
-                _done ctrlSetBackgroundColor [0.05,0.05,0.05,0.65];
+            private _color = if (_typed) then {["success", 0.60] call ACME_fnc_a11yColor} else {[0.05,0.05,0.05,0.65]};
+            if (_color isNotEqualTo (_done getVariable ["ACME_SK_DoneColor",[]])) then {
+                _done ctrlSetBackgroundColor _color;
+                _done setVariable ["ACME_SK_DoneColor",_color];
             };
         };
     } else {
@@ -65,9 +98,19 @@ if (_body) then {
             private _focus = focusedCtrl _d;
             private _editingTag = !isNull _focus && {(ctrlIDC _focus) in [84460,84461,84462]};
             private _colorOpen = ctrlShown (_d displayCtrl 84471);
-            private _hover = uiNamespace getVariable ["ACME_SK_CarouselHover", false];
-            private _zoneHover = uiNamespace getVariable ["ACME_SK_CarouselZoneHover", false];
-            if (_hover || {_zoneHover} || {_editingTag} || {_colorOpen} || {_heldDir != 0}) then {
+            // B405 S4: retention follows the pointer's actual position over the carousel zone or any shown carousel
+            // hit box. MouseEnter/MouseExit bookkeeping on overlapping controls could report "outside" while inside.
+            private _mouse = getMousePosition;
+            _mouse params ["_mx", "_my"];
+            private _pointerIn = false;
+            {
+                private _zc = _d displayCtrl _x;
+                if (!isNull _zc && {ctrlShown _zc}) then {
+                    (ctrlPosition _zc) params ["_zx", "_zy", "_zw", "_zh"];
+                    if (_mx >= _zx && {_mx <= _zx + _zw} && {_my >= _zy} && {_my <= _zy + _zh}) exitWith {_pointerIn = true;};
+                };
+            } forEach [84481, 84480, 84408, 84418, 84438, 84448];
+            if (_pointerIn || {_editingTag} || {_colorOpen} || {_heldDir != 0} || {(uiNamespace getVariable ["ACME_SK_CarouselWheelQueue", 0]) != 0}) then {
                 uiNamespace setVariable ["ACME_SK_CarouselCollapseAt", _now + 0.90];
             } else {
                 private _collapseAt = uiNamespace getVariable ["ACME_SK_CarouselCollapseAt", 0];
@@ -95,15 +138,13 @@ if (_body) then {
     // KeyUp performs the one validation render needed for each actual edit. Outside text entry, 8 Hz is enough for
     // access/busy-state changes and prevents the visible repeated reload of the carousel/action controls.
     private _actionFocus = focusedCtrl _d;
-    private _durationEditing = !isNull _actionFocus && {(ctrlIDC _actionFocus) == 84831};
-    if (!_durationEditing && {_now >= (_d getVariable ["ACME_SK_NextBodyAction",0])}) then {
+    private _durationEditing = (uiNamespace getVariable ["ACME_SK_PushDurationEditing",false])
+        || {!isNull _actionFocus && {(ctrlIDC _actionFocus) == 84831}};
+    if (!_durationEditing && {!(uiNamespace getVariable ["ACME_SK_TagEditMode",false])} && {_now >= (_d getVariable ["ACME_SK_NextBodyAction",0])}) then {
         _d setVariable ["ACME_SK_NextBodyAction",_now + 0.12];
         call ACME_fnc_skBodyActionRender;
     };
 };
-private _navPulse = ["info", 0.30 + 0.45 * (0.5 + 0.5 * sin (_now * 220))] call ACME_fnc_a11yColor;
-(_d displayCtrl 84153) ctrlSetBackgroundColor _navPulse;
-(_d displayCtrl 84157) ctrlSetBackgroundColor _navPulse;
 // Native access changes can show Push again; retain the Narc Box's Save action and view.
 (_d displayCtrl 84005) ctrlShow _infusion;
 (_d displayCtrl 84005) ctrlEnable _infusion;
@@ -111,7 +152,7 @@ private _navPulse = ["info", 0.30 + 0.45 * (0.5 + 0.5 * sin (_now * 220))] call 
 (_d displayCtrl 84006) ctrlShow false;
 
 // Plain/native draw paths (not the compound PFH) stop at actual usable solution.
-if (_stage == "") then {
+if (!_body && {_stage == ""}) then {
     private _nativeList = _d displayCtrl 84006;
     private _sel = lbCurSel _nativeList;
     // Infusion prep can select the medication through ACME's visible row before ACM's hidden native listbox has
@@ -139,34 +180,30 @@ if (_stage == "") then {
     };
 };
 
-// Inventory can change while the box stays open. B41 delegates stock membership/order/identity to the same
-// authoritative row builder used by the visible overlay. Do not independently compare config-order medication
-// keys against the alphabetically sorted hidden list: that would make an unchanged list appear stale every 0.5 s
-// and repeatedly repaint/reset native selection state.
-if (!_infusion && {_now >= (_d getVariable ["ACME_SK_NextStockRefresh", 0])}) then {
-    _d setVariable ["ACME_SK_NextStockRefresh", _now + 0.5];
-    if !(uiNamespace getVariable ["ACME_SK_WasteMoving", false]) then {
-        [_d] call ACME_fnc_skMedicationSync;
-    };
-};
-
-// B25: no custom return resistance. ACM owns normal plunger feel in the plain/native path.
-
-if (_now >= (_d getVariable ["ACME_SK_NextRefresh", 0])) then {
+// The visible stock list also synchronizes the native selection list.
+if (!_body && {!_durationEditOwnsFocus} && {_now >= (_d getVariable ["ACME_SK_NextRefresh", 0])}) then {
     _d setVariable ["ACME_SK_NextRefresh", _now + 0.2];
     call ACME_fnc_skListRefresh;
 };
-// B48: stock text lives inside the native medication row. Refresh it often enough to follow the plunger
-// without rebuilding the list or disturbing selection.
-if (_now >= (_d getVariable ["ACME_SK_NextMedStock", 0])) then {
-    _d setVariable ["ACME_SK_NextMedStock", _now + 0.10];
-    [_d] call ACME_fnc_skMedicationStockRefresh;
-};
-if (_body && {_now >= (_d getVariable ["ACME_SK_NextBody", 0])}) then {
+// B405 L4: hotspots refresh at about 10 Hz in every Body Map state. skUpdateBody's own NextBody throttle is not set
+// while the body is hidden (tag editor), which used to run this full pass at the 25 Hz tick rate.
+if (_body && {!(uiNamespace getVariable ["ACME_SK_TagEditMode",false])} && {_now >= (_d getVariable ["ACME_SK_NextHotspots", 0])}) then {
+    _d setVariable ["ACME_SK_NextHotspots", _now + 0.1];
     call ACME_fnc_skBuildHotspots;
 };
+// B405 S3: a syringe added, used up or removed while the box is open repaints the carousel. Selection stays on the
+// same stable id when it still exists (fn_skSelectedIndex), otherwise the nearest index.
+if (_body && {_now >= (_d getVariable ["ACME_SK_NextIdCheck", 0])} && {(uiNamespace getVariable ["ACME_SK_SelFlush", ""]) == ""}) then {
+    _d setVariable ["ACME_SK_NextIdCheck", _now + 0.1];
+    private _idsNow = ([ACE_player] call ACME_fnc_skStoreEnsureIds) apply {_x param [11, "", [""]]};
+    if !(_idsNow isEqualTo (_d getVariable ["ACME_SK_CarouselIds", _idsNow])) then {
+        [0] call ACME_fnc_skCarouselRender;
+        _d setVariable ["ACME_SK_NextHotspots", 0];
+    };
+};
 
-private _alpha = 0.22 + 0.26 * (0.5 + 0.5 * sin (_now * 240));
+if (_body) exitWith {};
+private _alpha = 0.35; // Selected stock stays visibly selected without flashing.
 {
     _x params ["_kind", "_nativeID", "_data", "_value", "_back", "_visible", ["_text1", controlNull], ["_text2", controlNull], ["_stock", controlNull], ["_countText", controlNull]];
     if (!_visible) then {continue};
@@ -197,26 +234,31 @@ private _alpha = 0.22 + 0.26 * (0.5 + 0.5 * sin (_now * 240));
             _pv params ["_curMl", "_vials", "_total", ""];
             private _cnt = str (_vials max 0);
             while {count _cnt < 2} do {_cnt = "0" + _cnt;};
-            _stock ctrlSetText format ["%1 mL", _curMl toFixed 2];
-            if (!isNull _countText) then {_countText ctrlSetText ("x" + _cnt);};
-            private _font = safeZoneH / 44 * 0.68;
-            {
-                if (!isNull _x) then {
-                    _x ctrlSetFontHeight _font;
-                    private _w = (ctrlPosition _x) select 2;
-                    private _measured = ctrlTextWidth _x;
-                    if (_measured > _w) then {_x ctrlSetFontHeight (_font * (_w / _measured));};
-                    _x ctrlSetTextColor (if (_total > 0.000001 || {_reserved > 0.000001}) then {[0.86,0.90,0.93,1]} else {[0.50,0.50,0.50,1]});
-                };
-            } forEach [_stock, _countText];
+            private _amountText = format ["%1 mL", _curMl toFixed 2];
+            private _inStock = _total > 0.000001 || {_reserved > 0.000001};
+            private _stockPaint = [_amountText, _cnt, _inStock, (ctrlPosition _stock) select 2, safeZoneH];
+            if (_stockPaint isNotEqualTo (_stock getVariable ["ACME_SK_StockPaint", []])) then {
+                _stock setVariable ["ACME_SK_StockPaint", _stockPaint];
+                _stock ctrlSetText _amountText;
+                if (!isNull _countText) then {_countText ctrlSetText ("x" + _cnt);};
+                private _font = safeZoneH / 44 * 0.68;
+                {
+                    if (!isNull _x) then {
+                        _x ctrlSetFontHeight _font;
+                        private _w = (ctrlPosition _x) select 2;
+                        private _measured = ctrlTextWidth _x;
+                        if (_measured > _w) then {_x ctrlSetFontHeight (_font * (_w / _measured));};
+                        _x ctrlSetTextColor (if (_inStock) then {[0.86,0.90,0.93,1]} else {[0.50,0.50,0.50,1]});
+                    };
+                } forEach [_stock, _countText];
+            };
         };
     };
 
-    private _flash = _back getVariable ["ACME_SK_FlashAt", -1];
-    private _elapsed = _now - _flash;
-    private _red = _flash >= 0 && {_elapsed < 0.09 || {_elapsed >= 0.18 && {_elapsed < 0.27}}};
-    // B54: darker resting rows so the section reads as one dark panel.
-    _back ctrlSetBackgroundColor (if (_red) then {[1,0.05,0.05,0.85]} else {if (_selected) then {[0.12,0.75,0.25,_alpha]} else {[0,0,0,0.30]}});
+    if ((_back getVariable ["ACME_SK_SelectedTint",-1]) isNotEqualTo _selected) then {
+        _back setVariable ["ACME_SK_SelectedTint",_selected];
+        _back ctrlSetBackgroundColor (if (_selected) then {[0.12,0.75,0.25,_alpha]} else {[0,0,0,0.30]});
+    };
 
     // Small selected-row indent only; it does not resize or move the list/group itself.
     private _wasVisual = _back getVariable ["ACME_SK_SelectedVisual", false];
@@ -235,7 +277,6 @@ private _alpha = 0.22 + 0.26 * (0.5 + 0.5 * sin (_now * 240));
             };
         } forEach [_text1, _text2];
     };
-    if (_flash >= 0 && {_elapsed >= 0.36}) then {_back setVariable ["ACME_SK_FlashAt", -1];};
 } forEach (_d getVariable ["ACME_SK_PulseRows", []]);
 
 };

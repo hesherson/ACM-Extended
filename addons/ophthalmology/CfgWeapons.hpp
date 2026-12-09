@@ -2,9 +2,11 @@ class CfgWeapons {
     class ACE_ItemCore;
     class CBA_MiscItem_ItemInfo;
 
-    class kat_eyecovers: ACE_ItemCore {
+    class ACME_EyeCover: ACE_ItemCore {
+        dlc = "ACM_Extended";
         scope = 2;
-        author = "MrAdrianPL, Inferno";
+        author = "mavis";
+        authors[] = {"MrAdrianPL", "Inferno"};
         displayName = CSTRING(EyeCover_Item);
         picture = QPATHTOF(ui\icon_eyeshield.paa);
         model = QPATHTOF(models\eyecovers\kat_eyecovers.p3d);
@@ -16,8 +18,10 @@ class CfgWeapons {
     };
 
     class NVGoggles;
-    class kat_eyecovers_right: NVGoggles {
-        author = "MrAdrianPL, Inferno";
+    class ACME_EyeCover_Right: NVGoggles {
+        dlc = "ACM_Extended";
+        author = "mavis";
+        authors[] = {"MrAdrianPL", "Inferno"};
         displayName = CSTRING(EyeCover_Right);
         scope = 2;
         scopeArsenal = 0;
@@ -36,7 +40,7 @@ class CfgWeapons {
             mass = 0.1;
         };
     };
-    class kat_eyecovers_left: kat_eyecovers_right {
+    class ACME_EyeCover_Left: ACME_EyeCover_Right {
         displayName = CSTRING(EyeCover_Left);
         ace_nightvision_border = QPATHTOF(ui\LeftEyeNVG.paa);
         modelOptics = "\A3\Weapons_F\empty.p3d";

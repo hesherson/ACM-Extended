@@ -43,12 +43,12 @@ switch (_mode) do {
     case "squeeze": {
         if ((uiNamespace getVariable ["ACME_laryngo_held", ""]) isNotEqualTo "suction") exitWith {};
 
-        // Recheck at input time: a newly carried ACCUVAC takes priority before a bag is spent.
+        // Recheck the selected device at input time; explicit manual selection stays on the bag.
         if (([true] call ACME_fnc_suctionSelectDevice) != 0) exitWith {};
         private _medic = uiNamespace getVariable ["ACME_laryngo_medic", objNull];
         if (isNull _medic || {!local _medic}) exitWith {};
         if !((uiNamespace getVariable ["ACME_suction_bagOwner", []]) isEqualTo [_medic, _pat]) then {
-            private _receipt = [_medic, _pat, ["ACM_SuctionBag"]] call ACME_fnc_treatmentSupplyTake;
+            private _receipt = [_medic, _pat, ["ACME_SuctionBag"]] call ACME_fnc_treatmentSupplyTake;
             if (_receipt isNotEqualTo []) then {
                 [_receipt, false] call ACME_fnc_treatmentSupplyRefund;
                 uiNamespace setVariable ["ACME_suction_bagOwner", [_medic, _pat]];
@@ -71,7 +71,7 @@ switch (_mode) do {
 
         uiNamespace setVariable ["ACME_suction_sqT0", diag_tickTime];
         uiNamespace setVariable ["ACME_suction_sqBand", ([_vol] call _fnc_band)];
-        if (!isNull _pat) then { [_pat, (_dev getOrDefault ["sfxSqueeze", "ACME_ManualSuction"])] remoteExec ["ACME_fnc_remoteSay3D", 0]; };
+        [_medic] call ACME_fnc_manualSuctionSound;
 
         if (!_inMouth) exitWith {};
 

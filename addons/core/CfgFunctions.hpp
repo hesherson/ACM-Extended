@@ -13,6 +13,9 @@ class CfgFunctions {
     class overwrite_ace_common {
         tag = "ace_common";
         class ace_common {
+            class isAwake {
+                file = QPATHTOF(overrides\fnc_isAwake.sqf);
+            };
             class displayTextStructured {
                 file = QPATHTOF(overrides\fnc_displayTextStructured.sqf);
             };
@@ -89,6 +92,12 @@ class CfgFunctions {
     class overwrite_medical_treatment {
         tag = "ace_medical_treatment";
         class ace_medical_treatment {
+            class useItem { // Live removed-carrier supplies, preserving ACE policy and magazine semantics
+                file = QPATHTOF(overrides\fnc_useItem.sqf);
+            };
+            class hasItem {
+                file = QPATHTOF(overrides\fnc_hasItem.sqf);
+            };
             class treatment { // Add fixes and patient animations
                 file = QPATHTOF(overrides\fnc_treatment.sqf); //ace/addons/medical_treatment/functions/fnc_treatment.sqf
             };
@@ -128,9 +137,8 @@ class CfgFunctions {
             class getTriageStatus { // Deceased -> Expectant
                 file = QPATHTOF(overrides\fnc_getTriageStatus.sqf); //ace/addons/medical_treatment/functions/fnc_getTriageStatus.sqf
             };
-            class handleBandageOpening { // Bandage reopening chance with platelets
-                file = QPATHTOF(overrides\fnc_handleBandageOpening.sqf); //ace/addons/medical_treatment/functions/fnc_handleBandageOpening.sqf
-            };
+            // ACE 3.21.2 marks handleBandageOpening final. Do not register a dead override here.
+            // B199 disables native physical-dressing reopening through the ACE runtime multiplier instead.
             class placeInBodyBag { // Return medical items on body bag use
                 file = QPATHTOF(overrides\fnc_placeInBodyBag.sqf); //ace/addons/medical_treatment/functions/fnc_placeInBodyBag.sqf
             };

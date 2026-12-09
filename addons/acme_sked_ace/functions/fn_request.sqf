@@ -1,0 +1,252 @@
+/* Requests carry the local actor, followed by the action and its objects. */
+params [["_actor", objNull, [objNull]], ["_action", "", [""]], ["_target", objNull, [objNull]], ["_extra", objNull, [objNull]], ["_selectedPatient",objNull,[objNull]]];
+if (isNull _actor || {!(_actor isKindOf "CAManBase")}) exitWith {};
+if (!isServer) exitWith {
+    if (!isRemoteExecuted && {local _actor}) then {
+        if (_action == "dragEnd") exitWith {
+            [_actor,_action,_target,objNull,objNull,_this param [5,[],[[]]]] remoteExecCall ["acme_sked_fnc_request",2];
+        };
+        [_actor, _action, _target, _extra, _selectedPatient] remoteExecCall ["acme_sked_fnc_request", 2];
+    };
+};
+if (if (isRemoteExecuted) then {owner _actor != remoteExecutedOwner} else {!local _actor}) exitWith {};
+// a casualty held free on a still litter nearby is attached to it again before anything is done (fn_freeHold.sqf)
+if (!isNil "ACME_sked_freeHeld" && {ACME_sked_freeHeld isNotEqualTo []}) then {
+    {
+        private _on = _x getVariable ["acme_sked_freeOn", objNull];
+        if (isNull _on || {(_on distance _actor) < 8} || {_on isEqualTo _target} || {_on isEqualTo _extra}) then {[_x, _on] call acme_sked_fnc_freeRelease;};
+    } forEach +ACME_sked_freeHeld;
+};
+private _bearing = _actor getVariable ["acme_sked_bearing", objNull];
+if (_action == "letGo") exitWith {
+    if (!isNull _bearing) then {[_actor] call acme_sked_fnc_srvLetGo;};
+};
+if (_action in ["frontPlace","dragEnd","setDown"] && {!isNull _target} && {alive _actor} && {!(_actor getVariable ["ACE_isUnconscious",false])}
+    && {_target isEqualTo ([_actor] call acme_sked_fnc_carrierHeld)}) then {
+    private _carts = nearestObjects [_target,["ACME_WheeledLitterCarrier"],1.6,true];
+    private _near = _carts findIf {_target distance2D _x <= .70 && {[_actor,"cartDock",_x] call acme_sked_fnc_carrierCan}};
+    if (_near >= 0) then {[_actor,"cartDock",_carts#_near] call acme_sked_fnc_carrierCommand};
+};
+if (_action == "dragEnd") exitWith {
+    if (isNull _target || {_target isEqualTo (_actor getVariable ["acme_drag_target",objNull])}) then {
+        [_actor,_this param [5,[],[[]]]] call acme_sked_fnc_dragSrvEnd;
+    };
+};
+if (_action == "carryRearEnd") exitWith {[_actor] call acme_sked_fnc_carrySrvEnd;};
+if (_action == "stow") exitWith {[_actor] call acme_sked_fnc_srvStow;};
+if (_action == "restore") exitWith {[_actor] call acme_sked_fnc_srvRestore;};
+if (!alive _actor || {_actor getVariable ["ACE_isUnconscious", false]} || {!isNull objectParent _actor}) exitWith {};
+
+if (_action == "carryDock") exitWith {[_actor,"carryDock",_target] call acme_sked_fnc_carrierCommand;};
+if (_action in ["cartPark","cartDock","cartPull","cartMount","cartLift","caseOpen","caseClose","frameOut","frameIn","spreadFrame","foldFrame","wheelLOut","wheelLIn","wheelROut","wheelRIn"]) exitWith {
+    [_actor,_action,_target] call acme_sked_fnc_carrierCommand;
+};
+if (_action == "releaseWaist") exitWith {
+    if (_target getVariable ["acme_waistStowed",false] && {!(_target getVariable ["acme_hoistRigged",false])}
+        && {isNull attachedTo _target} && {_actor distance _target <= 3} && {[_actor,_target] call acme_sked_fnc_canUnstrapLitter}) then {
+        [_target,false] call acme_sked_fnc_skedWaist;
+        private _side = [-1,1] select (((_target worldToModel (getPosATL _actor))#0)>=0);
+        private _release = _target modelToWorldVisualWorld [_side*.43,.44,.24];
+        [_target,_actor,[_release,vectorDirVisual _target,[0,0,0],serverTime]] call acme_sked_fnc_towSaveDrop;
+    };
+};
+if (_action in ["hookSlings","slingBrace","slingGrip","slingLatch","slingAbort"]) exitWith {
+    [_actor,_action,_target,_extra] call acme_sked_fnc_hoistHandle;
+};
+if (_action == "unhookSlings") exitWith {
+    if (typeOf _target == "ACME_SKED_Wrapped" && {_actor distance _target <= 3}
+        && {isNull attachedTo _target} && {!isNull (_target getVariable ["acme_hoistHook",objNull])}) then {
+        [_target,objNull] call acme_sked_fnc_hoistLink;
+    };
+};
+if (_action in ["rigSlings","unrigSlings"]) exitWith {
+    if (typeOf _target == "ACME_SKED_Wrapped" && {_actor distance _target <= 3} && {(_target getVariable ["acme_slingWork",[]]) isEqualTo []} && {isNull attachedTo _target}
+        && {[_actor,_target] call acme_sked_fnc_canUnstrapLitter}
+        && {isNull (_target getVariable ["acme_hoistHook",objNull])} && {_action == "unrigSlings" || {((_target getVariable ["acme_strap_arcsFor",[0,0]])#1) >= 5 && {((_target getVariable ["acme_strap_arcsFor",[0,0]])#0) != 2}}}) then {
+        [_target,_action == "rigSlings"] call acme_sked_fnc_hoistRig;
+    };
+};
+if (_action == "frontLift") exitWith {[_actor,_target] call acme_sked_fnc_frontCarry};
+if (_action == "frontPlace") exitWith {
+    if (_target isEqualTo (_actor getVariable ["acme_frontObject",objNull])) then {[_actor,_target] call acme_sked_fnc_frontRelease};
+};
+if (_action == "transfer") exitWith {
+    private _patient = _target getVariable ["acme_sked_patient",objNull];
+    if (!isNull _selectedPatient && {_selectedPatient != _patient}) exitWith {};
+    switch ([_actor,_target,_extra] call acme_sked_fnc_transferKind) do {
+        case "cot";
+        case "litter": {[_actor,_patient,_extra,false,_target] call acme_sked_fnc_srvLoad;};
+        case "rack": {[_actor,_target,_extra,true] call acme_sked_fnc_srvVehicleLitter;};
+        case "seat": {
+            _target setVariable ["acme_transferPendingUntil",serverTime + 3,true];
+            [_patient,"loadLocal",[_patient,_extra,_actor,_target]] call acme_sked_fnc_sendLocal;
+        };
+    };
+};
+if (_action == "talonPickup") exitWith {
+    if (getNumber (configOf _target >> "acmeDragLift") > 0) then {
+        if (isNull (_target getVariable ["acme_drag_by",objNull])) then {
+            [_actor,_target] call acme_sked_fnc_dragSrvBegin;
+        } else {
+            [_actor,_target] call acme_sked_fnc_carrySrvBegin;
+        };
+    };
+};
+if (_action == "dragBegin") exitWith {[_actor, _target] call acme_sked_fnc_dragSrvBegin;};
+if (_action == "carryRear") exitWith {[_actor, _target] call acme_sked_fnc_carrySrvBegin;};
+if (_action in ["ACME_SKED_Item","ACME_TestZone_Talon","ACME_HPMK","deployGroundSked","deployGroundTalon"]) exitWith {
+    private _item = switch (_action) do {
+        case "deployGroundSked": {"ACME_SKED_Item"};
+        case "deployGroundTalon": {"ACME_TestZone_Talon"};
+        default {_action};
+    };
+    if (isNull _target || {_actor distance _target > 3.5} || {!isNull objectParent _target}
+        || {!(_target isKindOf "GroundWeaponHolder" || {_target isKindOf "WeaponHolderSimulated"} || {_target isKindOf "Item_Base_F"})}
+        || {!(_item in itemCargo _target)}) exitWith {};
+    if (_item == _action) exitWith {[_actor,_target,_item,true] call acme_sked_fnc_storeInventoryLitter;};
+
+    private _talon = _action == "deployGroundTalon";
+    private _pos = getPosASL _target;
+    ([_pos, (_pos select 2) + 0.15, _target, _actor] call acme_sked_fnc_dragSupport) params ["_height", "_up"];
+    _pos set [2, _height];
+    private _class = ["ACME_SKED_Open", "ACME_Talon_Folded"] select _talon;
+    private _litter = [_class, ASLToATL _pos, getDir _actor, _up] call acme_sked_fnc_place;
+    if (isNull _litter) exitWith {};
+    private _stock = {_x == _item} count itemCargo _target;
+    _target addItemCargoGlobal [_item, -1];
+    if (({_x == _item} count itemCargo _target) != _stock - 1) exitWith {deleteVehicle _litter;};
+    if (_talon) then {[_actor, _litter, false] call acme_sked_fnc_talonTransition;};
+};
+if (_action == "adoptPlacedLitter") exitWith {
+    if (typeOf _target in ["ACME_SKED_Open", "ACME_Talon_Folded"] && {owner _target == owner _actor}
+        && {_actor distance _target < 4} && {isNull attachedTo _target}) then {_target setOwner 2;};
+};
+if (_action == "bagTalon") exitWith {
+    // a folded Talon II on the ground goes into the carry bag in the actor's launcher slot (fn_talonBag.sqf)
+    if (isNull _target || {_actor distance _target > 3.5} || {typeOf _target != "ACME_Talon_Folded"}
+        || {secondaryWeapon _actor != ""} || {!([_actor, _target] call acme_sked_fnc_canHandleEmpty)}
+        || {_target getVariable ["acme_talon_busy", false]}) exitWith {};
+    _target setVariable ["acme_talon_busy", true, true];
+    deleteVehicle _target;
+    ["give", _actor] remoteExecCall ["acme_sked_fnc_talonBag", _actor];
+};
+if (_action in ["foldTalon", "deployTalon"]) exitWith {
+    if (isNull _target || {_actor distance _target > 3.5}
+        || {!([_actor, _target] call acme_sked_fnc_canHandleEmpty)}) exitWith {};
+    private _fold = _action == "foldTalon";
+    if ((typeOf _target) != (["ACME_Talon_Folded", "ACME_Talon_Open"] select _fold)) exitWith {};
+    [_actor, _target, _fold] call acme_sked_fnc_talonTransition;
+};
+if (_action in ["stageHpmk", "unstageHpmk"]) exitWith {
+    if (isNull _target || {_actor distance _target > 3.5}
+        || {!([_actor, _target] call acme_sked_fnc_canHandleEmpty)}) exitWith {};
+    [_actor, _target, ["unstage", "stage"] select (_action == "stageHpmk")] call acme_sked_fnc_stageHpmk;
+};
+if (_action in ["layOut", "pickUp", "rollUp"]) exitWith {
+    if (isNull _target || {_actor distance _target > 3.5}
+        || {!([_actor, _target] call acme_sked_fnc_canHandleEmpty)}) exitWith {};
+    if (_action == "rollUp") then {
+        if ((typeOf _target) != "ACME_SKED_Open") exitWith {};
+        if ([_actor, _target, "ACME_SKED_Item"] call acme_sked_fnc_storeInventoryLitter) exitWith {};
+        private _rolled = ["ACME_SKED_Rolled", getPosATL _target, (getDir _target) + 90] call acme_sked_fnc_place;
+        if (!isNull _rolled) then {deleteVehicle _target;};
+    } else {
+        if (_action == "pickUp") exitWith {
+            if (typeOf _target == "ACME_Talon_Folded") exitWith {
+                [_actor, _target, "ACME_TestZone_Talon"] call acme_sked_fnc_storeInventoryLitter;
+            };
+            if (_target isKindOf "ACME_SKED_Pack") then {
+                [_actor, _target, "ACME_SKED_Item"] call acme_sked_fnc_storeInventoryLitter;
+            };
+        };
+        if !(_target isKindOf "ACME_SKED_Pack") exitWith {};
+        private _open = ["ACME_SKED_Open", getPosATL _target, getDir _actor] call acme_sked_fnc_place;
+        if (!isNull _open) then {deleteVehicle _target;};
+    };
+};
+if (_action in ["strapBegin", "strapAbort"]) exitWith {
+    // The casualty is put on the litter when the timer starts (fn_placeLocal.sqf). The litter is held for this
+    // medic for as long as a timer can last, so a medic who vanishes does not block it for good.
+    if (isNull _target || {!(_target isKindOf "CAManBase")} || {isNull _extra} || {!(_extra isKindOf "ACME_SKED_Open")}) exitWith {};
+    (_extra getVariable ["acme_sked_placer", []]) params [["_holder", objNull], ["_since", -100]];
+    if (_action == "strapAbort") exitWith {
+        if (_holder isEqualTo _actor && {(_target getVariable ["acme_sked_placing", objNull]) isEqualTo _extra}) then {
+            _extra setVariable ["acme_sked_placer", nil, true];
+            _target setVariable ["acme_sked_placing", nil, true];
+            [_target, "placeAbort", [_target, _extra]] call acme_sked_fnc_sendLocal;
+            // straps that were closed over the casualty meanwhile are open again
+            _extra setVariable ["acme_strap_stage", (_extra getVariable ["acme_strap_stage", 0]) + 1];
+            [_extra, false, 0] call acme_sked_fnc_strapArcs;
+        };
+    };
+    // The casualty ends up on the litter, so the medic has to be within reach of the litter itself: a medic who
+    // is farther off gets the old behaviour (the casualty is put on the litter when the timer ends).
+    if (_actor distance _target > 3.5 || {_target distance _extra > 3.5} || {_actor distance _extra > 3}
+        || {_actor isEqualTo _target}
+        || {!([_actor, _extra,true] call acme_sked_fnc_canHandleEmpty)} || {!([_target] call acme_sked_fnc_validCasualty)}
+        || {!isNull attachedTo _target}
+        || {!isNull _holder && {_holder isNotEqualTo _actor} && {serverTime - _since < 30}}) exitWith {};
+    _extra setVariable ["acme_sked_placer", [_actor, serverTime], true];
+    _target setVariable ["acme_sked_placing", _extra, true];
+    [_target, "placeLocal", [_target, _extra]] call acme_sked_fnc_sendLocal;
+    [_target, _extra] call acme_sked_fnc_strapStage;
+};
+if (_action == "strap") exitWith {
+    if (!isNull _target && {_target isKindOf "CAManBase"} && {!isNull _extra}
+        && {_extra isKindOf "ACME_SKED_Open"} && {_actor distance _target <= 4}
+        && {_target distance _extra <= 3.5} && {_actor isNotEqualTo _target}) then {
+        [_actor, _target, _extra] call acme_sked_fnc_srvLoad;
+    };
+};
+if (isNull _target || {!(_target isKindOf "ACME_SKED_Wrapped") && {!(_action in ["selfGetUp","unstrap"] && {[_target] call acme_sked_fnc_isFieldCot})}} || {_actor distance _target > 4}) exitWith {};
+private _patient = _target getVariable ["acme_sked_patient", objNull];
+if (isNull _patient || {(_patient getVariable ["acme_sked_litter", objNull]) isNotEqualTo _target}) exitWith {};
+switch (_action) do {
+    case "selfGetUp": {
+        if (_patient isEqualTo _actor && {[_actor,_target] call acme_sked_fnc_canUnstrapLitter}) then {
+            [_target,true] call acme_sked_fnc_srvUnstrap;
+        };
+    };
+    case "unstrap": {
+        if ([_actor, _target] call acme_sked_fnc_canUnstrapLitter) then {[_target] call acme_sked_fnc_srvUnstrap;};
+    };
+    case "takeHandle": {
+        if ([_actor, _target] call acme_sked_fnc_canTakeHandle) then {[_actor, _target] call acme_sked_fnc_srvTakeHandle;};
+    };
+    case "takeHandleHead": {
+        if ([_actor, _target, 0] call acme_sked_fnc_canTakeHandle) then {[_actor, _target, 0] call acme_sked_fnc_srvTakeHandle;};
+    };
+    case "takeHandleFoot": {
+        if ([_actor, _target, 1] call acme_sked_fnc_canTakeHandle) then {[_actor, _target, 1] call acme_sked_fnc_srvTakeHandle;};
+    };
+    case "lift": {
+        if (_bearing isEqualTo _target) then {[_actor, _target] call acme_sked_fnc_srvLift;};
+    };
+    case "setDown": {
+        if (_bearing isEqualTo _target) then {[_target] call acme_sked_fnc_srvSetDown;};
+    };
+    case "reposition": {
+        [_patient, "reattach", [_patient, _target]] call acme_sked_fnc_sendLocal;
+    };
+    case "vehicleLitterIn": {
+        if (alive _extra && {_actor distance _extra < 12} && {_target distance _extra < 12}
+            && {[_actor, _target] call acme_sked_fnc_canUnstrapLitter}
+            && {_extra in ([_target] call acme_sked_fnc_vehicleLitterNear)}) then {
+            [_actor, _target, _extra, true] call acme_sked_fnc_srvVehicleLitter;
+        };
+    };
+    case "vehicleLitterOut": {
+        private _vehicle = _target getVariable ["acme_sked_inVehicle", objNull];
+        if (!isNull _vehicle && {abs (speed _vehicle) < 4} && {((getPosATL _vehicle) select 2) < 3}) then {
+            [_actor, _target, _vehicle, false] call acme_sked_fnc_srvVehicleLitter;
+        };
+    };
+    case "loadVehicle": {
+        if (alive _patient && {alive _extra} && {_extra isKindOf "AllVehicles"} && {!(_extra isKindOf "CAManBase")}
+            && {_actor distance _extra < 12} && {_patient distance _extra < 12}
+            && {[_actor, _target] call acme_sked_fnc_canUnstrapLitter}
+            && {_extra in ([_patient, 12] call ace_common_fnc_nearestVehiclesFreeSeat)}) then {
+            [_patient, "loadLocal", [_patient, _extra, _actor, _target]] call acme_sked_fnc_sendLocal;
+        };
+    };
+};

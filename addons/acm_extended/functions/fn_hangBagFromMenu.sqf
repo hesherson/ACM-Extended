@@ -11,7 +11,7 @@ if ((_ctx param [10, 0]) <= 0.5 || {_bagIndex < 0}) exitWith {};
 private _bag = ((_patient getVariable ["ACM_circulation_IV_Bags", createHashMap]) getOrDefault [_bodyPart, []]) param [_bagIndex, []];
 private _id = _bag param [8, ""];
 if (((_patient getVariable ["ACME_infusion_BagMedications", []]) findIf {(_x param [23, ""]) == _id && {_id != ""}}) >= 0) exitWith {};
-private _medic = ACE_player;
+private _medic = (call ACME_fnc_controlledProvider);
 if (isNull _patient || {isNull _medic}) exitWith {};
 
 if (_medic getVariable ["ACME_hang_Active", false]) exitWith {
@@ -22,12 +22,15 @@ if (!isNull objectParent _medic) exitWith {
 };
 
 
+if (!isNull (_patient getVariable ["ACME_hang_Stand", objNull])) exitWith {
+    ["This bag is hanging on an IV stand.", 2, _medic] call ace_common_fnc_displayTextStructured;
+};
 // there must be a bag to raise.
 if (!([_medic, _patient] call ACME_fnc_hangBagCanStart)) exitWith {
     ["No hung IV bag on this patient to raise.", 2, _medic] call ace_common_fnc_displayTextStructured;
 };
 
-private _fluidType = [_patient, _bodyPart, _accessSite] call ACME_fnc_hangBagFluidType;
+private _fluidType = [_patient, _bodyPart, _accessSite, _bag] call ACME_fnc_hangBagFluidType;
 
 closeDialog 0;
 
@@ -35,7 +38,7 @@ closeDialog 0;
 [_medic] call ACME_fnc_hangBagPrep;
 [
     (missionNamespace getVariable ["ACME_hang_raiseTime", 1.5]),
-    [_medic, _patient, _bodyPart, _fluidType],
+    [_medic, _patient, _bodyPart, _fluidType, [_accessSite, _bag select 4, _id]],
     { (_this select 0) call ACME_fnc_hangBagStart },
     { [((_this select 0) select 0)] call ACME_fnc_hangBagPrepStop },
     "Raising the bag...",

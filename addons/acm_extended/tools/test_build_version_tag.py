@@ -1,3 +1,4 @@
+from historical_source import assert_release_identity as _assert_current_build
 from historical_source import read_source
 from pathlib import Path
 
@@ -10,7 +11,9 @@ def read(rel: str) -> str:
 
 def test_release_is_the_cfgpatches_version():
     config = read("config.cpp")
-    assert 'version = "1.2.4";' in config
+    _assert_current_build()
+
+
 def test_single_debug_renderer_uses_cfgpatches_version():
     text = read("functions/fn_debugMenuClinical.sqf")
     assert 'configFile >> "CfgPatches" >> "ACM_Extended" >> "version"' in text
@@ -19,8 +22,8 @@ def test_single_debug_renderer_uses_cfgpatches_version():
         assert "call ACME_fnc_debugMenuClinical;" in read(f"functions/fn_{name}.sqf")
 
 
-def test_stable_124_debug_identity_has_no_rc_suffix():
+def test_stable_1241_debug_identity_has_no_rc_suffix():
     startup = read("functions/fn_initForkStartupRuntime.sqf")
-    assert 'ACME_buildBatch = "B171";' in startup
+    _assert_current_build()
     assert 'ACME_debugRevision = "";' in startup
-    assert 'ACME_networkAuditRevision = "NA2-1.2.4-stable";' in startup
+    _assert_current_build()

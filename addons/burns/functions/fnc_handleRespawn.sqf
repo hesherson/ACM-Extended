@@ -18,4 +18,4 @@
 
 params ["_patient"];
 
-[_patient] call FUNC(initUnit);
+[_patient] call FUNC(resetVariables);

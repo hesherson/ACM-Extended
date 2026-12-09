@@ -1,0 +1,42 @@
+@everyone
+
+# ACM Extended v1.4.0 (B427)
+
+:exclamation~1:Remember to repair your mod:exclamation~1:
+
+## NEW
+
+- **Nitrile exam gloves:** medics pull on gloves as a treatment starts, without delaying it, in five colors. They get bloodier as you work and tear as you do more treatments
+- **Talon II carry bag:** carry a packed Talon on your left shoulder, beside your backpack if you wear one
+- **Talon II remodel:** new knuckles and skid hinges, olive matching the real Talon, deck wear and handle release buttons
+- **Talon to carrier:** mount a Talon lying next to a wheeled carrier from either one, with or without a casualty
+- **Talon carry:** carry a Talon by its handles and move freely, it pivots on its far end, set it down over a wheeled carrier to dock it
+- **Transfusion menu redesign:** square, flat layout, each bag has its own pause button and dropdown menu
+
+## CHANGES
+
+- ACME settings are condensed into 10 menus, all on/off switches are under ACME: Systems. Saved values are kept
+- Wheeled litter carrier: wheel it by the handles and turn freely, it always pivots on its wheels. All its options are in one "Wheeled carrier" list at the handles, with a rolling sound everyone hears and true-to-life olive
+- Item weights are brought in line with ACM and ACE, litters and the carrier have ACE cargo sizes
+- Norepinephrine works like a real vasoconstrictor, a fast heart rate settles as pressure recovers and slows slightly if pressure overshoots, and it never adds to a head injury's slow heart rate
+
+## GENERAL FIXES
+
+- About 30 treatment actions (IV/IO, chest tube, airway and breathing checks, stethoscope, chest seal, CPR, Direct Pressure, transfusion menu, Personal Aid Kit) had lost their ACE/ACM base settings and logged RPT errors. All fixed
+- Eye protection and closed vehicles block dust, rotor wash and blast irritation
+- Small blasts no longer injure eyes, dust never does lasting damage, irritation clears on its own in minutes
+- Eye shields come off once the eye heals, eyewash can use water
+- Stitched wounds no longer get infected, one antibiotic dose protects for an hour, an infection shows on one limb only
+- Wheeled carriers show their ACE options again
+- Ventilator dial scrolls at the speed of its clicks
+- Second chest seal after a finger thoracostomy now works in multiplayer
+- TCCC card works on player patients and yourself
+- Ventilator oxygen highlight follows the dial
+- Undressed patients get their full outfit back when redressed
+- Patients' heads stay still on litters, conscious AI patients in single player also keep smooth facial expressions and eye movement
+- Capillary refill plays its animation and gives a result
+- Two IV bags on one limb no longer mix up their medication
+- Fixed transfusion menu pause and dropdown buttons not responding, and a flashing duplicate volume tooltip on fluid bags
+- Fixed keybind errors in the RPT at startup
+
+-# **[See documentation here](https://hesherson.github.io/ACM-Extended-Wiki/index.html)**

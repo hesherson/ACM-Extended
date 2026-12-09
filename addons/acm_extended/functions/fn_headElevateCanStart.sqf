@@ -5,7 +5,7 @@ if (isNull _patient || {!alive _patient}) exitWith {false};
 if !(_patient isKindOf "CAManBase") exitWith {false};
 if (_patient isEqualTo _medic) exitWith {false};
 if (_patient getVariable ["ACME_headElevated", false]) exitWith {false};
-if (!isNull objectParent _patient || {!isNull attachedTo _patient}) exitWith {false};
+if (!isNull objectParent _patient || {(!isNull attachedTo _patient || {!isNull (_patient getVariable ["acme_sked_litter",objNull])})}) exitWith {false};
 if (_patient call ace_common_fnc_isBeingDragged || {_patient call ace_common_fnc_isBeingCarried}) exitWith {false};
 // Do not start a new placement while the previous lay-flat/lift or another intervention still owns the casualty's
 // animation. B165 could make headElevated=false before the old animation lease retired, allowing an immediate second

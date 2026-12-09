@@ -6,6 +6,7 @@
  * Arguments:
  * 0: Interaction Object <OBJECT>
  * 1: Spawn Reference Object <OBJECT>
+ * 2: Fixed training terminal (optional, default false) <BOOL>
  *
  * Return Value:
  * None
@@ -16,9 +17,19 @@
  * Public: No
  */
 
-params ["_object", "_spawnLocation"];
+params ["_object", "_spawnLocation", ["_spawnOnly", false]];
+if (_spawnOnly) then {
+    [_object, false] call ace_dragging_fnc_setCarryable;
+    [_object, false] call ace_dragging_fnc_setDraggable;
+};
+if (!hasInterface) exitWith {};
 
 private _actions = [];
+private _register = {
+    {
+        [_object, 0, ["ACE_MainActions"], _x] call ACEFUNC(interact_menu,addActionToObject);
+    } forEach _actions;
+};
 
 _actions pushBack (["ACM_Training_SpawnPatient",
 "Spawn Patient",
@@ -27,7 +38,7 @@ _actions pushBack (["ACM_Training_SpawnPatient",
     params ["_object", "_unit", "_args"];
     _args params ["_spawnPos"];
 
-    [_object, _spawnPos, _unit, 0, 0] call FUNC(generatePatient);
+    [_object, _spawnPos, _unit, 1, 0, 0] call FUNC(requestTrainingPatient);
 },
 {true},
 {
@@ -45,7 +56,7 @@ _actions pushBack (["ACM_Training_SpawnPatients",
     params ["_object", "_unit", "_args"];
     _args params ["_spawnPos"];
 
-    [_object, _spawnPos, _unit, 0, 0] call FUNC(generatePatients);
+    [_object, _spawnPos, _unit, 0, 0, 0] call FUNC(requestTrainingPatient);
 },
 {true},
 {
@@ -103,6 +114,8 @@ _actions pushBack (["ACM_Training_HealPatient",
 },
 [_spawnLocation], [0,0,0], 5] call ACEFUNC(interact_menu,createAction));
 
+if (_spawnOnly) exitWith {call _register;};
+
 _actions pushBack (["ACM_Training_ClearPatients",
 "Clear Patient(s)",
 "",
@@ -117,6 +130,4 @@ _actions pushBack (["ACM_Training_ClearPatients",
     count (_object getVariable [QGVAR(ActivePatients), []]) > 0;
 }, {}, [], [0,0,0], 5] call ACEFUNC(interact_menu,createAction));
 
-{
-    [_object, 0, ["ACE_MainActions"], _x] call ACEFUNC(interact_menu,addActionToObject);
-} forEach _actions;
+call _register;

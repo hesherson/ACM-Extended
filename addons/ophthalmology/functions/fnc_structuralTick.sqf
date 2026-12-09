@@ -8,21 +8,32 @@ params ["_patient"];
 if (isNull _patient || {!local _patient} || {!alive _patient}) exitWith {};
 
 private _eyes = _patient getVariable [QGVAR(eyeInjuries),[1,1]];
-if !(_eyes isEqualType [] && {count _eyes == 2}) exitWith {};
+if !(_eyes isEqualType [] && {count _eyes == 2}
+    && {(_eyes findIf {!(_x isEqualType 0) || {!finite _x}}) == -1}) exitWith {};
+// Recovery mutates its working array. Keep the stored anatomy unchanged until
+// the comparison/publication below; getVariable arrays are reference values.
+_eyes = +_eyes;
 private _injured = ({_x < 0.999} count _eyes) > 0;
 private _shieldItem = _patient getVariable [QGVAR(eyeShieldItem),""];
-private _shieldIndex = (_patient getVariable [QGVAR(eyeShieldIndex),-1]) max -1 min 1;
-private _shieldActive = _shieldItem != "" && {(hmd _patient) == _shieldItem} && {_shieldIndex >= 0};
+private _shieldIndex = _patient getVariable [QGVAR(eyeShieldIndex),-1];
+private _shieldActive = _shieldIndex in [0,1]
+    && {_shieldItem == (["ACME_EyeCover_Right","ACME_EyeCover_Left"] select _shieldIndex)}
+    && {(hmd _patient) == _shieldItem};
+private _permanent = _patient getVariable [QGVAR(ocularPermanent),false];
 
-if (!_injured) exitWith {
-    _patient setVariable [QGVAR(eyeInjurySevere),false,true];
-    _patient setVariable [QGVAR(ocularPermanent),false,true];
-    if (!_shieldActive) then {
-        _patient setVariable [QGVAR(eyeShieldItem),"",true];
-        _patient setVariable [QGVAR(eyeShieldIndex),-1,true];
+if (!_injured && {!_permanent}) exitWith {
+    // The worker's tolerance must not strand a tiny residual injury/GUI label forever.
+    if !(_eyes isEqualTo [1,1]) then {_patient setVariable [QGVAR(eyeInjuries),[1,1],true];};
+    if (_patient getVariable [QGVAR(eyeInjurySevere),false]) then {
+        _patient setVariable [QGVAR(eyeInjurySevere),false,true];
     };
-    if (hasInterface && {_patient isEqualTo ACE_player} && {!_shieldActive}) then {
-        [] call FUNC(hideEyeShieldOverlay);
+    if (_shieldActive) then {
+        // The eye has recovered: take the shield off so it stops blocking that eye, and give back
+        // the NVG it displaced.
+        [_patient] call FUNC(removeEyeShieldLocal);
+    } else {
+        if (_shieldItem != "") then {_patient setVariable [QGVAR(eyeShieldItem),"",true];};
+        if (_shieldIndex != -1) then {_patient setVariable [QGVAR(eyeShieldIndex),-1,true];};
     };
 };
 
@@ -32,7 +43,6 @@ private _dt = ((_now - _last) max 0) min 5;
 _patient setVariable [QGVAR(structuralLastTick),_now,false];
 
 private _hardcore = missionNamespace getVariable ["ACME_hcEff_ophthalmology",false];
-private _permanent = _patient getVariable [QGVAR(ocularPermanent),false];
 
 if (_hardcore && {!_permanent}) then {
     // Hardcore causes the permanent field limitation. Once latched, changing a mission setting
@@ -55,7 +65,6 @@ if (_permanent) then {
     // at half speed. This is deliberately game-compressed and not a claim of real ocular healing time.
     private _minutes = GVAR(structuralRecoveryMinutes) max 1;
     private _rate = 1 / (_minutes * 60);
-    if (!_shieldActive) then {_rate = _rate * 0.5;};
 
     for "_i" from 0 to 1 do {
         private _v = (_eyes select _i) max 0 min 1;
@@ -63,21 +72,20 @@ if (_permanent) then {
             // A shield preferentially protects/treats the covered eye; the other eye can still
             // recover slowly in ordinary gameplay.
             private _mult = if (_shieldActive && {_i == _shieldIndex}) then {1} else {0.5};
-            _eyes set [_i, (_v + (_rate * _mult * _dt)) min 1];
+            private _next = (_v + (_rate * _mult * _dt)) min 1;
+            if (_next >= 0.999) then {_next = 1;};
+            _eyes set [_i,_next];
         };
     };
-    _patient setVariable [QGVAR(eyeInjuries),_eyes,true];
+    if !(_eyes isEqualTo (_patient getVariable [QGVAR(eyeInjuries),[1,1]])) then {
+        _patient setVariable [QGVAR(eyeInjuries),_eyes,true];
+    };
 };
 
 private _severe = ({_x < 0.25} count _eyes) >= 2;
-_patient setVariable [QGVAR(eyeInjurySevere),_severe,true];
-
-// Shield overlay is presentation-only and follows the affected local player.
-if (hasInterface && {_patient isEqualTo ACE_player}) then {
-    if (_shieldActive) then {
-        private _displayId = [17103,17102] select _shieldIndex;
-        [_displayId] call FUNC(showEyeShieldOverlay);
-    } else {
-        [] call FUNC(hideEyeShieldOverlay);
-    };
+if !(_severe isEqualTo (_patient getVariable [QGVAR(eyeInjurySevere),false])) then {
+    _patient setVariable [QGVAR(eyeInjurySevere),_severe,true];
 };
+
+// updateVisualEffects is the single presentation worker. It follows controlled-unit,
+// consciousness and HMD changes without the slower physiology worker reopening an old overlay.

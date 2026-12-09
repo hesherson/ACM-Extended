@@ -46,3 +46,15 @@ if !(_state) then {
         _patient setVariable [QGVAR(WasWounded), true, true];
     };
 };
+
+// B224 presentation runs only after the actual wake edge and existing awake-state bookkeeping.
+if (!isNil "ACME_fnc_wakeAnimationEvent") then {[_patient,_state] call ACME_fnc_wakeAnimationEvent;};
+
+// Arm only a real wake into medical lying. A scripted, always-conscious casualty keeps its pose.
+if (!_state && {_patient getVariable [QGVAR(Lying_State), false]}
+    && {!([_patient] call ace_common_fnc_isPlayer)} && {!(_patient getVariable ["ACME_trainingCrouchOnly", false])}) then {
+    _patient setVariable ["ACME_aiGetUpPending", true, true];
+};
+
+// Compose ACME medical lying protection with ACE's unconscious reason.
+if (!isNil "ACME_fnc_aiProtectionSync") then {[_patient] call ACME_fnc_aiProtectionSync;};

@@ -13,7 +13,8 @@ def read(path: Path) -> str:
 def test_fbtk_is_rejected_on_io_before_inventory_is_consumed():
     s = read(CIRC / "fnc_TransfusionMenu_AddBag.sqf")
     gate = s.index('FBTK blood collection requires IV access')
-    consume = s.index('removeItem _itemClassname')
+    # FBTK exits before the ordinary fluid inventory target and debit path are even selected.
+    consume = s.index('private _vehicle = objectParent _medic;')
     assert gate < consume
     assert '(_itemClassname in FBTK_ARRAY)' in s
     assert '!GVAR(TransfusionMenu_SelectIV)' in s
@@ -24,7 +25,7 @@ def test_fbtk_full_boundary_yields_nominal_bag_size():
     assert 'ACME_fbtk_fullToleranceMl' in s
     assert '_tol = (_tol max 0) min 5;' in s
     assert '_remainingVolume >= ((_volume - _tol) max 0)' in s
-    assert 'format ["ACM_FieldBloodTransfusionKit_%1", _volume]' in s
+    assert 'format ["ACME_FieldBloodTransfusionKit_%1", _volume]' in s
 
 
 def test_fbtk_collection_conserves_volume_and_cannot_overdraw_donor():

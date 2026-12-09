@@ -17,7 +17,7 @@ if (_locked && {hasInterface} && {_patient isEqualTo ACE_player}
 if (local _patient && {alive _patient} && {_patient getVariable ["ACME_AAJT_collapseOwned", false]}
     && {!(_patient getVariable ["ACE_isUnconscious", false])}
     && {!(_patient getVariable ["ACME_obtunded", false])}
-    && {isNull attachedTo _patient} && {isNull objectParent _patient}) then {
+    && {(isNull attachedTo _patient && {isNull (_patient getVariable ["acme_sked_litter",objNull])})} && {isNull objectParent _patient}) then {
     if (!isNil "ace_medical_engine_fnc_setUnconsciousAnim") then {
         [_patient, false] call ace_medical_engine_fnc_setUnconsciousAnim;
     };

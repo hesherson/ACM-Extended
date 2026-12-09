@@ -1,8 +1,10 @@
 class CfgMagazines {
     class CA_Magazine;
 
-    class KAT_Eyewasher: CA_Magazine {
-        author = "Katalam, Inferno";
+    class ACME_Eyewasher: CA_Magazine {
+        dlc = "ACM_Extended";
+        author = "mavis";
+        authors[] = {"Katalam", "Inferno"};
         scope = 2;
 
         displayName = CSTRING(eyewasher_display);

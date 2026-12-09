@@ -6,14 +6,13 @@ PREP_RECOMPILE_START;
 #include "XEH_PREP.hpp"
 PREP_RECOMPILE_END;
 
-#define ACM_SETTINGS_CATEGORY LLSTRING(Category)
 
 // Show inactive patient statuses
 [
     QGVAR(showInactiveStatuses),
     "CHECKBOX",
     [LLSTRING(SETTING_ShowInactiveStatuses), LLSTRING(SETTING_ShowInactiveStatuses_Desc)],
-    [ACM_SETTINGS_CATEGORY, ""],
+    ["ACME: Interface", "Medical menu"],
     [false],
     true
 ] call CBA_fnc_addSetting;
@@ -23,7 +22,7 @@ PREP_RECOMPILE_END;
     QGVAR(showExactPainAmount),
     "CHECKBOX",
     [LLSTRING(SETTING_ShowExactPainAmount), LLSTRING(SETTING_ShowExactPainAmount_Desc)],
-    [ACM_SETTINGS_CATEGORY, ""],
+    ["ACME: Interface", "Medical menu"],
     [true],
     true
 ] call CBA_fnc_addSetting;
@@ -33,7 +32,7 @@ PREP_RECOMPILE_END;
     QGVAR(showFracture),
     "CHECKBOX",
     [LLSTRING(SETTING_ShowFracture), LLSTRING(SETTING_ShowFracture_Desc)],
-    [ACM_SETTINGS_CATEGORY, ""],
+    ["ACME: Interface", "Medical menu"],
     [true],
     true
 ] call CBA_fnc_addSetting;
@@ -43,7 +42,7 @@ PREP_RECOMPILE_END;
     QGVAR(showActionItemIcons),
     "CHECKBOX",
     [LLSTRING(SETTING_ShowActionItemIcons), LLSTRING(SETTING_ShowActionItemIcons_Desc)],
-    [ACM_SETTINGS_CATEGORY, ""],
+    ["ACME: Interface", "Medical menu"],
     [true],
     false,
     {},
@@ -55,7 +54,7 @@ PREP_RECOMPILE_END;
     QGVAR(overlayBodyPart),
     "CHECKBOX",
     LLSTRING(SETTING_OverlayBodyPart),
-    [ACM_SETTINGS_CATEGORY, ""],
+    ["ACME: Interface", "Medical menu"],
     [false],
     false
 ] call CBA_fnc_addSetting;
@@ -65,7 +64,7 @@ PREP_RECOMPILE_END;
     QGVAR(showPatientSideLabels),
     "CHECKBOX",
     [LLSTRING(SETTING_ShowPatientSideLabels), LLSTRING(SETTING_ShowPatientSideLabels_Desc)],
-    [ACM_SETTINGS_CATEGORY, ""],
+    ["ACME: Interface", "Medical menu"],
     [false],
     false
 ] call CBA_fnc_addSetting;

@@ -1,0 +1,8 @@
+# The medical UI build fingerprints its source bytes and ships a single HTML file.
+/frontend/medical-ui/*.jsx text eol=lf
+/frontend/medical-ui/*.mjs text eol=lf
+/frontend/medical-ui/*.css text eol=lf
+/frontend/medical-ui/*.json text eol=lf
+/frontend/medical-ui/assets/OFL.txt text eol=lf
+/addons/acm_extended/ui/react/*.html text eol=lf
+/addons/acm_extended/ui/react/*.txt text eol=lf

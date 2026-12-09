@@ -1,5 +1,5 @@
 /* B76: one contextual button directly above Draw Syringe on Body Map.
-   Default: blinking red two-press Discard Syringe. After a site is chosen: explicit Push/Inject confirmation for
+   Default: red two-press Discard Syringe. After a site is chosen: explicit Push/Inject confirmation for
    the currently selected carousel syringe. */
 disableSerialization;
 private _d = findDisplay 84000;
@@ -28,16 +28,20 @@ if (isNull _durEdit) then {
     _durEdit ctrlSetText "";
     _durEdit ctrlSetTextColor [1,1,1,1];
     _durEdit ctrlSetBackgroundColor [0.02,0.03,0.06,0.94];
-    _durEdit ctrlSetTooltip "Optional: type whole seconds to push over (1-300). Leave it blank for 3 seconds. Grey text is the recommended value.";
+    _durEdit ctrlSetTooltip "Optional: type whole seconds to push over (1-300). Leave it blank for 3 seconds. Gray text is the recommended value.";
     // Recommendations live on a separate noninteractive control, never in the editable value.
     _durEdit setVariable ["ACME_SK_GhostActive",false];
     _durEdit ctrlAddEventHandler ["MouseButtonDown", {
         params ["_ctrl","_button"];
-        if (_button == 0) then {ctrlSetFocus _ctrl;};
+        if (_button == 0) then {
+            uiNamespace setVariable ["ACME_SK_PushDurationEditing",true];
+            ctrlSetFocus _ctrl;
+        };
         false
     }];
     _durEdit ctrlAddEventHandler ["SetFocus", {
         params ["_ctrl"];
+        uiNamespace setVariable ["ACME_SK_PushDurationEditing",true];
         uiNamespace setVariable ["ACME_SK_CarouselHeldDir",0];
         uiNamespace setVariable ["ACME_SK_CarouselRepeatAt",0];
         ((ctrlParent _ctrl) displayCtrl 84832) ctrlShow false;
@@ -45,6 +49,7 @@ if (isNull _durEdit) then {
     _durEdit setVariable ["ACME_SK_PushDurationFor",""];
     _durEdit ctrlAddEventHandler ["KeyUp", {
         params ["_ctrl"];
+        uiNamespace setVariable ["ACME_SK_PushDurationEditing",true];
         private _raw = ctrlText _ctrl;
         private _clean = toString ((toArray _raw) select {_x >= 48 && {_x <= 57}});
         if (_clean != _raw) then {_ctrl ctrlSetText _clean;};
@@ -66,6 +71,20 @@ if (isNull _durEdit) then {
         if (!isNull _display) then {_display setVariable ["ACME_SK_NextBodyAction",0];};
         false
     }];
+    _durEdit ctrlAddEventHandler ["KillFocus", {
+        params ["_ctrl"];
+        private _draftId = _ctrl getVariable ["ACME_SK_PushDurationFor",""];
+        if (_draftId != "") then {
+            private _drafts = uiNamespace getVariable ["ACME_SK_PushDurationDrafts",createHashMap];
+            if !(_drafts isEqualType createHashMap) then {_drafts = createHashMap;};
+            _drafts set [_draftId,ctrlText _ctrl];
+            uiNamespace setVariable ["ACME_SK_PushDurationDrafts",_drafts];
+        };
+        uiNamespace setVariable ["ACME_SK_PushDurationEditing",false];
+        private _display = ctrlParent _ctrl;
+        if (!isNull _display) then {_display setVariable ["ACME_SK_NextBodyAction",0];};
+        false
+    }];
 };
 if (isNull _durHint) then {
     _durHint = _d ctrlCreate ["RscText",84832];
@@ -76,6 +95,13 @@ if (isNull _durHint) then {
 };
 private _durFocusCtrl = focusedCtrl _d;
 private _durFocused = !isNull _durFocusCtrl && {_durFocusCtrl isEqualTo _durEdit};
+private _durEditing = _durFocused || {uiNamespace getVariable ["ACME_SK_PushDurationEditing",false]};
+
+// The editor owns the entire action surface while typing. Any stock-list/carousel/inventory refresh that calls this
+// renderer during text entry is presentation-only and must not move, hide, disable, recreate or rewrite the edit.
+if (_durEditing) exitWith {
+    _durHint ctrlShow false;
+};
 
 private _body = (uiNamespace getVariable ["ACME_SK_View","syringe"]) == "body";
 private _editMode = uiNamespace getVariable ["ACME_SK_TagEditMode",false];
@@ -221,7 +247,7 @@ if (_pending isEqualType [] && {count _pending >= 3}) then {
             "Blood is present in this line. Finish or remove the blood bag before pushing medication."
         } else {
             if (_validPushTime) then {"Confirm administration. If no push time is entered, 3 seconds is used."}
-            else {"Push duration must be 1-300 seconds. Grey text is only the recommendation."}
+            else {"Push duration must be 1-300 seconds. Gray text is only the recommendation."}
         }
     );
     _back ctrlSetBackgroundColor (if (_bloodBusy) then {[0.22,0.08,0.08,0.82]} else {["success",0.82] call ACME_fnc_a11yColor});
@@ -238,7 +264,7 @@ if (_pending isEqualType [] && {count _pending >= 3}) then {
     _btn ctrlSetText (if (_armed == _id) then {"Confirm discard?"} else {"Discard Syringe"});
     _btn ctrlSetTooltip "Discard the currently selected syringe. Requires two presses.";
     _btn ctrlEnable (!_busy);
-    private _a = 0.48 + 0.42 * (0.5 + 0.5 * sin (diag_tickTime * 300));
+    private _a = 0.69; // Keep the discard warning steady; retain two-press confirmation.
     _back ctrlSetBackgroundColor (["danger",_a] call ACME_fnc_a11yColor);
 };
 _back ctrlShow true;

@@ -33,7 +33,7 @@ class RscTitles
             class EyeShieldRight: RscPicture
             {
                 idc = 17102;
-                text = "\x\ACM\addons\ophthalmology\UI\RightEyeShield.paa";
+                text = "\x\ACM\addons\ophthalmology\ui\RightEyeShield.paa";
                 show = 0;
                 x = QUOTE(safeZoneXAbs);
                 y = QUOTE(safeZoneY);
@@ -43,7 +43,7 @@ class RscTitles
             class EyeShieldLeft: EyeShieldRight
             {
                 idc = 17103;
-                text = "\x\ACM\addons\ophthalmology\UI\LeftEyeShield.paa";
+                text = "\x\ACM\addons\ophthalmology\ui\LeftEyeShield.paa";
             };
         };
     };

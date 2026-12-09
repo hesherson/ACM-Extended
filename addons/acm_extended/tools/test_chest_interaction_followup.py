@@ -24,7 +24,9 @@ def test_patient_flip_preempts_old_pose_then_uses_standard_medic4_sequence():
     dispatch = wait.index("call ACME_fnc_chestSealRoll")
     assert '_work == "ainvpknlmstpsnonwnondnon_medic4"' in wait[:dispatch]
     assert '(toLowerANSI animationState _provider) == _work' in wait[:dispatch]
-    assert '[_patient,_side,false,_provider,false,true] call ACME_fnc_chestSealRoll;' in wait
+    assert '[_patient,_side,false,_provider,false] call ACME_fnc_chestSealRoll;' in wait
+    assert '[_provider,"roll",_epoch] call ACME_fnc_treatmentPoseStop;' in wait
+    assert '[_provider,"roll",_epoch,true] call ACME_fnc_treatmentPoseStop;' not in wait
 
 
 def test_closing_a_panel_invalidates_pending_roll_before_restoration():
@@ -46,8 +48,8 @@ def test_both_burp_paths_check_patient_ownership_without_a_timer():
     assert "local _patient" in gate
     assert not any(t.kind == "ident" and t.value in ("serverTime", "CBA_missionTime", "diag_tickTime") for t in lex(gate))
     assert "ACME_CS_burpCooldown" not in gate
-    assert '_medic, 0] call ACME_fnc_chestSealLogOnce' in traumatic
-    assert '_medic,0] call ACME_fnc_chestSealLogOnce' in surgical
+    assert '_medic, 0, _session] call ACME_fnc_chestSealLogOnce' in traumatic
+    assert 'format ["thoraBurp:%1",_side],_message,_logArgs,_medic,10] call ACME_fnc_chestSealLogOnce' in surgical
     # Burping never reuses the seal-placement medic3 theatre. Traumatic seal work stays in the
     # persistent workspace; thoracostomy aftercare performs its owner-authoritative clinical transaction in place.
     assert '"chestSealBurpGesture"' not in traumatic
@@ -56,8 +58,10 @@ def test_both_burp_paths_check_patient_ownership_without_a_timer():
 
 
 def test_seal_validation_still_allows_laying_the_corner_flat():
-    assert 'if (_fr <= 0 && {' in fn("chestSealScroll")
+    assert 'if (_frame == 0 && {' in fn("chestSealScroll")
+    assert 'call ACME_fnc_chestSealScrollStep' in fn("chestSealScroll")
     assert 'if (_frame == 0 && {' in fn("thoraSealScroll")
+    assert 'call ACME_fnc_chestSealScrollStep' in fn("thoraSealScroll")
 
 
 def test_scope_input_is_hold_based_and_display_owned():
@@ -75,13 +79,17 @@ def test_scope_input_is_hold_based_and_display_owned():
 
 def test_scope_mixes_playing_channels_and_preserves_pathology_and_cleanup():
     tick = fn("stethoscopeTick")
-    assert "say3D" in tick
-    assert not any(t.kind == "ident" and t.value == "fadeSound" for t in lex(tick))
+    audio = fn("stethoscopeAudioUpdate")
+    stop = fn("stethoscopeAudioStop")
+    assert "call ACME_fnc_stethoscopeAudioUpdate" in tick
+    assert "playSoundUI [_path,_level,_pitch,true]" in audio
+    assert not any(t.kind == "ident" and t.value in ("say3D", "fadeSound", "fadeRadio")
+                   for source in (tick, audio, stop) for t in lex(source))
     assert "ACME_stethNextBeat" in tick and "ACME_stethNextBreath" in tick
     assert "ACME_aspiration_edema" in tick and "ACM_circulation_Overload_Volume" in tick
     assert '"Shallow","Dull","Crackles"' in tick
-    assert "deleteVehicle _sound" in fn("stethoscopeClose")
-    assert "deleteVehicle _emitter" in fn("stethoscopeClose")
+    assert '[_display getVariable ["ACME_stethChannels",[]]] call ACME_fnc_stethoscopeAudioStop;' in fn("stethoscopeClose")
+    assert "call ACME_fnc_stethoscopeAudioOwned" in stop and "stopSound (_x select 0)" in stop
     assert "ACME_stethChannels" in fn("stethoscopeClose")
     weights = fn("stethoscopeWeights")
     assert "_diaphragm" in weights and "_centerline" in weights
@@ -91,6 +99,7 @@ def test_scope_mixes_playing_channels_and_preserves_pathology_and_cleanup():
 def test_new_sqf_functions_are_registered_and_balanced():
     config = (ADDON / "config.cpp").read_text()
     for name in ("chestSealFlipTick", "chestSealBurpReady",
-                 "stethoscopeInit", "stethoscopeTick", "stethoscopeWeights", "stethoscopeClose"):
+                 "stethoscopeInit", "stethoscopeTick", "stethoscopeWeights", "stethoscopeClose",
+                 "stethoscopeAudioOwned", "stethoscopeAudioStop", "stethoscopeAudioUpdate"):
         assert config.count(f"class {name} {{}};") == 1
         matching(lex(fn(name)))
