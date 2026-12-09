@@ -37,7 +37,9 @@ def test_team_limits_and_hatchet_preference():
 
 
 def test_guard_repairs_old_dragger_and_leaves_seated_casualty_alone():
-    root = read("patientRoot").replace("attachedTo _litter", "_litterParent")
+    # The fixture's carriers are people (the medic), never a wheeled litter carrier, whose casualty stays on the litter.
+    root = read("patientRoot").replace("attachedTo _litter", "_litterParent").replace(
+        'typeOf _root == "ACME_WheeledLitterCarrier"', "false")
     guard = read("poseGuard").replace("objectParent _patient", "_seat").replace(
         "attachedTo _patient", "_patientParent"
     )

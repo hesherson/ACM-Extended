@@ -102,9 +102,11 @@ def test_shared_ui_worker_keeps_expensive_refresh_at_four_hz_and_registration_id
     source=read('registerTransfusionUiRuntime').replace('hasInterface','true')
     source=source.replace('findDisplay 86000','missionNamespace').replace('findDisplay 86200','objNull')
     source=source.replace('!isNull _display','_display isNotEqualTo objNull')
+    # Bag and infusion list sizes are native list controls; an empty access polls stock once a second.
+    source=source.replace('lbSize (_display displayCtrl 86004)','_bagRows').replace('lbSize (_display displayCtrl 86129)','_infusionRows')
     source=primitives(adapt(source))
     execute(r'''
-      private _registered=[];private _refreshCount=0;private _visualCount=0;
+      private _registered=[];private _refreshCount=0;private _visualCount=0;private _bagRows=1;private _infusionRows=0;
       missionNamespace setVariable ["ACME_transfusionUiRuntimeRegistered",false];
       missionNamespace setVariable ["ACME_txNextRefresh",0];
       CBA_fnc_addPerFrameHandler={_registered pushBack _this;count _registered};
@@ -120,4 +122,7 @@ def test_shared_ui_worker_keeps_expensive_refresh_at_four_hz_and_registration_id
       missionNamespace setVariable ["ACME_txNextRefresh",0];_refreshCount=0;
       for "_i" from 0 to 10 do {_nowTime=_i*.05;call _run;};
       [_refreshCount==3 && {_visualCount==11},"animation increased expensive refresh frequency"] call _check;
+      _bagRows=0;missionNamespace setVariable ["ACME_txNextRefresh",0];_refreshCount=0;
+      for "_i" from 0 to 10 do {_nowTime=_i*.05;call _run;};
+      [_refreshCount==1,"an empty access refreshed faster than its once-a-second stock poll"] call _check;
     ''')
