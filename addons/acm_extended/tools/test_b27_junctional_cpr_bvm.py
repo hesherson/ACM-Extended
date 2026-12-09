@@ -84,8 +84,9 @@ class B27JunctionalCPRBVM(unittest.TestCase):
             _patient setVariable ["ace_medical_CPR_provider",missionNamespace];
             [_medic,_patient,false,false] call ACM_breathing_fnc_useBVM;
             [ACM_core_ContinuousAction_Active,"CPR blocked BVM start"] call _check;
-            CBA_missionTime=13; call _tick;
-            CBA_missionTime=20; call _tick;
+            // one breath per left click (B408)
+            CBA_missionTime=13; ACM_breathing_BVM_BreathRequest=true; call _tick;
+            CBA_missionTime=20; ACM_breathing_BVM_BreathRequest=true; call _tick;
             [_squeezes==2,"CPR blocked ventilation"] call _check;
             [(_patient getVariable ["ace_medical_CPR_provider",objNull]) isEqualTo missionNamespace,"BVM cleared another CPR provider"] call _check;
         ''')

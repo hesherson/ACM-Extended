@@ -114,17 +114,15 @@ def test_old_completion_does_not_stop_newer_pose():
     ''')
 
 
-def test_carrier_readiness_publishes_at_removal_while_lowering_completes_later():
+# B393: Check Breathing is done with the casualty as he lies; the carrier comes off at once and the timer starts.
+def test_carrier_readiness_publishes_at_removal_without_lifting_the_casualty():
     execute(patient_setup()+function('chestAccessVestAcquire')+r'''
         _vest="Vest_A"; _loadout set [4,["Vest_A",[]]];
+        _serverClock=1200;
         [_patient,objNull,"access",true,"checkbreathing"] call ACME_fnc_chestAccessVestAcquire;
-        private _start=call _take; [_start] call _deliver;
-        [count _waits==1,"breathing lower completion scheduled before actual removal"] call _check;
-        private _lift=call _take; _serverClock=1200; [_lift] call _deliver;
         [count _commits==1 && {(_patient getVariable ["ACME_chestAccess_readyServer",0])==1200},"removed carrier did not release assessment timer"] call _check;
-        [(_patient getVariable ["ACME_chestAccess_vestBusy",""])!="" && {count _waits==1},"readiness skipped patient lowering"] call _check;
-        private _lower=call _take; _serverClock=1201; [_lower] call _deliver;
-        [(_patient getVariable ["ACME_chestAccess_vestBusy","bad"])=="","lowering never finished"] call _check;
+        [count _waits==0 && {count _animRequests==0} && {count _pins==0},"breathing check lifted or lowered the casualty"] call _check;
+        [(_patient getVariable ["ACME_chestAccess_vestBusy",""])=="","carrier removal left a busy body transaction"] call _check;
     ''')
 
 
