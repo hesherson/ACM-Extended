@@ -34,6 +34,9 @@ def test_repeated_bootstrap_keeps_bindings_and_registers_handlers_once():
             _intervals pushBack (_this select 1);
             _handlers pushBack [_this select 0,_this select 2,true];count _handlers-1
         }};
+        // B407: the workers run every frame over the casualties that are due; one is due in each slice here.
+        ACME_fnc_sliceDue = {{[objNull]}};
+        ACME_fnc_sliceRun = {{[] call (_this select 1)}};
         private _eventRegistrations = [];
         CBA_fnc_addEventHandler = {{_eventRegistrations pushBack _this;}};
         ACME_fnc_expansionRegisterRuntime = {{ {adapt(read('expansionRegisterRuntime'))} }};
@@ -50,7 +53,7 @@ def test_repeated_bootstrap_keeps_bindings_and_registers_handlers_once():
             "bootstrap replaced a compiled binding"] call _check;
         // Discovery and preoxygenation share one 1 Hz callback, retaining both ticks.
         [count _handlers == 5, "missing or duplicate expansion tick handlers"] call _check;
-        [_intervals isEqualTo [1,0.5,0.2,0.5,1], "expansion tick cadence changed"] call _check;
+        [_intervals isEqualTo [0,0,0,0,1], "expansion tick cadence changed"] call _check;
         [count _eventRegistrations == 1, "missing or duplicate reset event handler"] call _check;
         [(_eventRegistrations select 0 select 0) == "ACME_megacodeAARReset", "wrong reset event"] call _check;
         {(_x select 1) call (_x select 0);} forEach _handlers;

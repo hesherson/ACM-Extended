@@ -279,13 +279,19 @@ def test_battery_panel_close_refunds_only_unsubmitted_reservation():
 
 
 def test_nrb_cylinder_selection_follows_supply_order_and_actual_reserve():
+    # The donor's charged tank is read by ACME_fnc_oxygenTankCarried (the rule the debit uses); this check
+    # covers the donor order, so the tank reader is a fixture over worn containers.
     source = (FUNCTIONS / "fn_nrbOxygenSource.sqf").read_text().replace("objNull", '""')
-    source = source.replace("magazinesAmmoCargo _x", '(_bottles getOrDefault [_x, []])')
-    for container in ["uniform", "vest", "backpack"]:
-        source = source.replace(f"{container}Container _unit", f'(_unit + ":{container}")')
     execute('''
         private _bottles = createHashMapFromArray [["patient:backpack", [["ACME_OxygenTank_425", 5]]],
             ["medic:uniform", [["ACME_OxygenTank_425", 0]]]];
+        ACME_fnc_oxygenTankCarried = {
+            private _unit = _this select 0;
+            private _charged = ["uniform", "vest", "backpack"] findIf {
+                ((_bottles getOrDefault [_unit + ":" + _x, []]) findIf {(_x select 1) > 0}) >= 0
+            };
+            ["", "M9"] select (_charged >= 0)
+        };
         ACME_fnc_nrbOxygenSource = {''' + source + '''};
         ace_medical_treatment_allowSharedEquipment = 0;
         [(["medic", "patient"] call ACME_fnc_nrbOxygenSource) == "patient", "patient cylinder unavailable"] call _check;
