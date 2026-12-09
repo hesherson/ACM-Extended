@@ -46,7 +46,7 @@ def execute(scenario):
         // No removed-carrier fixture in this legacy string-object harness.
         ACME_fnc_carrierInventoryGet = {""};
         ACME_fnc_carrierSupplyTake = {["", "", false, ""]};
-        ACME_fnc_ivStartKitStock = {[[], []]};
+        ACME_fnc_ivStartKitStock = {[]};  // rows of [kit class, contents]; none carried
         ACME_fnc_ivStartKitUnpack = {""};
         private _actorVariables = createHashMap;
         private _actorGetVariable = {
@@ -212,7 +212,7 @@ def test_hpmk_owner_rejection_refunds_patient_and_acceptance_commits_once():
         };
         ACME_fnc_hpmkPrep = {''' + source + '''};
         ace_medical_treatment_allowSharedEquipment = 0;
-        _inventory set ["patient", ["ACM_HPMK", "ACM_HPMK"]];
+        _inventory set ["patient", ["ACME_HPMK", "ACME_HPMK"]];
         _inventory set ["medic", []]; _inventory set ["second", []];
         _patientLocal = false;
         ["medic", "patient"] call ACME_fnc_hpmkPrep;
@@ -284,14 +284,14 @@ def test_nrb_cylinder_selection_follows_supply_order_and_actual_reserve():
     for container in ["uniform", "vest", "backpack"]:
         source = source.replace(f"{container}Container _unit", f'(_unit + ":{container}")')
     execute('''
-        private _bottles = createHashMapFromArray [["patient:backpack", [["ACM_OxygenTank_425", 5]]],
-            ["medic:uniform", [["ACM_OxygenTank_425", 0]]]];
+        private _bottles = createHashMapFromArray [["patient:backpack", [["ACME_OxygenTank_425", 5]]],
+            ["medic:uniform", [["ACME_OxygenTank_425", 0]]]];
         ACME_fnc_nrbOxygenSource = {''' + source + '''};
         ace_medical_treatment_allowSharedEquipment = 0;
         [(["medic", "patient"] call ACME_fnc_nrbOxygenSource) == "patient", "patient cylinder unavailable"] call _check;
         ace_medical_treatment_allowSharedEquipment = 2;
         [(["medic", "patient"] call ACME_fnc_nrbOxygenSource) == "", "forbidden sharing or empty cylinder accepted"] call _check;
-        _bottles set ["medic:uniform", [["ACM_OxygenTank_425", 8]]];
+        _bottles set ["medic:uniform", [["ACME_OxygenTank_425", 8]]];
         ace_medical_treatment_allowSharedEquipment = 3; _isMedic = true;
         [(["medic", "patient"] call ACME_fnc_nrbOxygenSource) == "medic", "medic conditional priority lost"] call _check;
     ''')

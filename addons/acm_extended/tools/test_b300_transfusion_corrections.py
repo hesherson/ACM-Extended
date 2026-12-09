@@ -15,9 +15,9 @@ PALETTE='0d1e5fc04a11514ed06ca98d1188699d0c78ea4a'
 
 BOTTLE=r'''
 _configuredType="ACME_Propofol";_configuredVolume=50;_validClasses pushBack "Propofol_IV";
-_prepared=["set1","ACM_Vial_Propofol","ACME_PropofolIV_50","Propofol",500,600,20,0,0,10,50,0,_medic,objNull,[["Propofol",500,1]],"set1",50,"propofol-bottle"];
-_set set [1,"ACM_Vial_Propofol"];_set set [2,"ACME_PropofolIV_50"];_set set [8,"propofol"];_set set [9,50];
-_prepared set [1,"ACM_Vial_Propofol"];_prepared set [2,"ACME_PropofolIV_50"];_prepared set [3,"Propofol"];
+_prepared=["set1","ACME_Vial_Propofol","ACME_PropofolIV_50","Propofol",500,600,20,0,0,10,50,0,_medic,objNull,[["Propofol",500,1]],"set1",50,"propofol-bottle"];
+_set set [1,"ACME_Vial_Propofol"];_set set [2,"ACME_PropofolIV_50"];_set set [8,"propofol"];_set set [9,50];
+_prepared set [1,"ACME_Vial_Propofol"];_prepared set [2,"ACME_PropofolIV_50"];_prepared set [3,"Propofol"];
 _prepared set [4,500];_prepared set [10,50];_prepared set [14,[["Propofol",500,1]]];
 _prepared set [16,50];_prepared set [17,"propofol-bottle"];
 '''

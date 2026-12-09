@@ -73,12 +73,12 @@ def controls():
 def setup():
     return controls()+'''
         private _allowTube=true; private _allowSeal=true; private _allowOpen=true;
-        private _tubeStock=1; private _sealStock=1; private _kit="ACM_ThoracostomyKit";
+        private _tubeStock=1; private _sealStock=1; private _kit="ACME_ThoracostomyKit";
         private _countReads=[]; private _permissionReads=[];
         ACME_fnc_procedureAllowed={params ["_who","_which"];_permissionReads pushBack _who;
             switch (_which) do {case "chestTube":{_allowTube};case "thoracostomySeal":{_allowSeal};default{_allowOpen}}};
         ace_common_fnc_getCountOfItem={params ["_who","_item"];_countReads pushBack _who;
-            if (_item=="ACM_ChestTubeKit") then {_tubeStock} else {_sealStock}};
+            if (_item=="ACME_ChestTubeKit") then {_tubeStock} else {_sealStock}};
         ace_medical_treatment_fnc_isMedic={true};
         ACME_fnc_treatmentSupplyCount={params ["_who","_patient","_item"];[_who,_item] call ace_common_fnc_getCountOfItem};
         ACME_fnc_thoraKitItem={_kit};

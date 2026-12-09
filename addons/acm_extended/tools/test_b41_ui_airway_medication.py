@@ -56,7 +56,7 @@ def test_requested_alternating_pale_red_is_runtime_default():
 def test_full_medication_registry_is_config_derived_and_immutable():
     # Exercise the real native writer, including startup fallback and independent snapshot copies.
     from test_historical_medication_rows import test_initializer_publishes_real_native_catalog_and_snapshot, test_restore_repairs_the_real_native_registry_without_mutating_snapshot
-    for initial in ['[]','["ACM_Vial_Ketamine","ACM_Vial_EpinephrineCardiac"]']:
+    for initial in ['[]','["ACME_Vial_Ketamine","ACME_Vial_EpinephrineCardiac"]']:
         test_initializer_publishes_real_native_catalog_and_snapshot(initial)
     for damage in ['[]','["ForeignOnly"]']:
         test_restore_repairs_the_real_native_registry_without_mutating_snapshot(damage)

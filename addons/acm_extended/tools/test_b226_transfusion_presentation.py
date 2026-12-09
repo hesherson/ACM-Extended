@@ -417,7 +417,7 @@ def test_actual_manual_bulb_emits_audio_only_for_an_accepted_squeeze(reason):
     change={'normal':'','mid-squeeze':'uiNamespace setVariable ["ACME_suction_sqT0",_nowTime];',
             'full':'uiNamespace setVariable ["ACME_suction_bagMl",1000];','no-bag':'_medic setVariable ["fixtureStock",[]];'}[reason]
     execute(suction_setup()+'''
-      _medic setVariable ["fixtureStock",["ACM_SuctionBag"]];
+      _medic setVariable ["fixtureStock",["ACME_SuctionBag"]];
       uiNamespace setVariable ["ACME_suctionRequestedDevice","bulb"];
       [true] call ACME_fnc_suctionSelectDevice;
     '''+change+'''

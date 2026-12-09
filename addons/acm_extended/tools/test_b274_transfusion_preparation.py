@@ -91,9 +91,9 @@ def test_native_inventory_only_shows_saline_while_pairing_and_restores_all_sourc
       uiNamespace setVariable ["ACME_preparedListMode",false];
       _vehicleNow=missionNamespace;
       ACM_circulation_TransfusionMenu_Selected_Inventory={mode};
-      _medic setVariable ["stock",["SalineIV","BloodIV","PlasmaIV","ACME_PlasmaLyteBag_500","ACM_Vial_Propofol"]];
-      _patient setVariable ["stock",["SalineIV","BloodIV","PlasmaIV","ACME_PlasmaLyteBag_500","ACM_Vial_Propofol"]];
-      _vehicleCargo=[["SalineIV","BloodIV","PlasmaIV","ACME_PlasmaLyteBag_500","ACM_Vial_Propofol"],[1,1,1,1,1]];
+      _medic setVariable ["stock",["SalineIV","BloodIV","PlasmaIV","ACME_PlasmaLyteBag_500","ACME_Vial_Propofol"]];
+      _patient setVariable ["stock",["SalineIV","BloodIV","PlasmaIV","ACME_PlasmaLyteBag_500","ACME_Vial_Propofol"]];
+      _vehicleCargo=[["SalineIV","BloodIV","PlasmaIV","ACME_PlasmaLyteBag_500","ACME_Vial_Propofol"],[1,1,1,1,1]];
       missionNamespace setVariable ["ACME_yPending","BloodIV"];
       missionNamespace setVariable ["ACME_yPendingSaline",""];
       [false] call _switchInventory;
@@ -101,7 +101,7 @@ def test_native_inventory_only_shows_saline_while_pairing_and_restores_all_sourc
       [ACM_circulation_TransfusionMenu_Selected_Inventory=={mode},"filter changed selected inventory source"] call _check;
       missionNamespace setVariable ["ACME_yPendingSaline","SalineIV"];
       [false] call _switchInventory;
-      [count _rows==5 && {{"BloodIV" in _rows}} && {{"PlasmaIV" in _rows}} && {{"ACM_Vial_Propofol" in _rows}},"ordinary inventory not restored"] call _check;
+      [count _rows==5 && {{"BloodIV" in _rows}} && {{"PlasmaIV" in _rows}} && {{"ACME_Vial_Propofol" in _rows}},"ordinary inventory not restored"] call _check;
     ''')
 
 

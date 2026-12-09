@@ -92,7 +92,7 @@ def test_insertion_protocol_boundaries(mode):
     begin='["begin","field16","f",_needle,"ivhub:7:1",7,190] call _invoke;'
     body=f'''
     _row set [15,{field_state(dressed=True)}];_patient setVariable ["ACME_IV_Marks",[_row]];
-    private _needle=[_medic,"ACM_IV_16g",objNull,"needle1"];
+    private _needle=[_medic,"ACME_IV_16g",objNull,"needle1"];
     '''
     if mode=='no_needle':body+='_needle=[];'
     if mode=='reused_receipt':body+='_patient setVariable ["ACME_IV_FinishReceipts",[["old",_medic,"oldhub","field16",7,190,true,"field_insert","done","needle1"]]];'
@@ -166,7 +166,7 @@ def test_active_port_and_direct_flush_transform(second,ext):
 def test_local_click_reserves_second_catheter_once():
     run(START_SETUP+'ACME_fnc_ivFinishStart={'+start_source()+r'''};
     _row set [15,[false,false,true,false,true,0]];_patient setVariable ["ACME_IV_Marks",[_row]];
-    _testSupplyReceipt=[_medic,"ACM_IV_14g",objNull,"second"];
+    _testSupplyReceipt=[_medic,"ACME_IV_14g",objNull,"second"];
     [0,0,"field14","ivhub:7:1"] call ACME_fnc_ivFinishStart;
     [0,0,"field14","ivhub:7:1"] call ACME_fnc_ivFinishStart;
     [_takes==1 && {count _events==1},"one reservation"] call _check;
@@ -254,7 +254,7 @@ def test_real_manual_push_thread_retract_commits_only_hardware(abort_at):
     uiNamespace setVariable ["ACME_IV_CathCtrl",_d];
     _d setVariable ["ACME_IV_FinishCtrls",[]];
     _row set [15,[false,false,true,false,true,0]];_patient setVariable ["ACME_IV_Marks",[_row]];
-    _testSupplyReceipt=[_medic,"ACM_IV_16g",objNull,"needle1"];
+    _testSupplyReceipt=[_medic,"ACME_IV_16g",objNull,"needle1"];
     [0,0,"field16","ivhub:7:1"] call ACME_fnc_ivFinishStart;
     [(uiNamespace getVariable ["ACME_IV_InsStage",""])=="advance","native advance started after owner ACK"] call _check;
     [count _refunds==1 && {!((_refunds select 0) select 1)},"one catheter consumed"] call _check;

@@ -22,7 +22,7 @@ def unique_slice(text,start,end):
 def thora_setup():
     return '''
         private _permission = true;
-        private _kit = "ACM_ThoracostomyKit";
+        private _kit = "ACME_ThoracostomyKit";
         private _writes = [];
         private _renders = 0;
         ACME_fnc_minigameInputMouse = {false};
@@ -41,7 +41,7 @@ def thora_setup():
 @pytest.mark.parametrize('tool',['Cutting','KellyArmed'])
 @pytest.mark.parametrize('permission,kit',[(False,True),(True,False),(False,False)])
 def test_lost_permission_or_kit_cancels_inflight_thoracostomy_before_commit(tool,permission,kit):
-    execute(thora_setup() + f'_permission={str(permission).lower()}; _kit="'+('ACM_ThoracostomyKit' if kit else '')+'";' +
+    execute(thora_setup() + f'_permission={str(permission).lower()}; _kit="'+('ACME_ThoracostomyKit' if kit else '')+'";' +
             f'uiNamespace setVariable ["ACME_Thora_{tool}",true];' +
             'private _release = {'+adapt(source('thoraMouseUp'))+'};' + '''
         [objNull,0] call _release;
@@ -61,8 +61,8 @@ def test_accepted_kelly_release_still_commits_existing_tract():
     ''')
 
 @pytest.mark.parametrize('kit,receipt,expected',[
-    ('ACM_ThoracostomyKit','ACM_ThoracostomyKit',True),
-    ('ACM_ThoracostomyKit','',False),
+    ('ACME_ThoracostomyKit','ACME_ThoracostomyKit',True),
+    ('ACME_ThoracostomyKit','',False),
     ('ACE_surgicalKit','',True),('', '',False)])
 def test_finger_tract_consumes_only_disposable_and_requires_verified_receipt(kit,receipt,expected):
     text=source('thoraMouseDown')
@@ -71,12 +71,12 @@ def test_finger_tract_consumes_only_disposable_and_requires_verified_receipt(kit
     execute(thora_setup() + f'_kit="{kit}"; private _receipt="{receipt}";' + '''
         private _uses = 0; private _requests = [];
         private _side = "right";
-        ACME_fnc_treatmentSupplyTake = {_uses=_uses+1; if (_receipt=="ACM_ThoracostomyKit") then {[_medic,_receipt,objNull,"receipt1"]} else {[]}};
+        ACME_fnc_treatmentSupplyTake = {_uses=_uses+1; if (_receipt=="ACME_ThoracostomyKit") then {[_medic,_receipt,objNull,"receipt1"]} else {[]}};
         ACME_fnc_thoraAftercareRequest = {_requests pushBack _this;};
     ''' + 'private _commit = {'+adapt(body)+'}; call _commit;' +
             f'[count _requests=={int(expected)},"unverified or missing kit requested tract"] call _check;' +
             '[count _writes==0,"provider changed owner tract before acceptance"] call _check;' +
-            f'[_uses=={int(kit=="ACM_ThoracostomyKit")},"reusable/absent kit was consumed"] call _check;')
+            f'[_uses=={int(kit=="ACME_ThoracostomyKit")},"reusable/absent kit was consumed"] call _check;')
 
 @pytest.mark.parametrize('allowed,consumed',[(False,False),(True,False),(True,True)])
 def test_tube_requires_permission_and_actual_inventory_debit_before_projection(allowed,consumed):
@@ -88,7 +88,7 @@ def test_tube_requires_permission_and_actual_inventory_debit_before_projection(a
         ACME_fnc_thoraClosureMode = {["tube","",_allowed]};
         ACME_fnc_treatmentSupplyTake = {
             _takes=_takes+1;
-            if (_consumed) then {[_tubeMedic,"ACM_ChestTubeKit",objNull,"tube-receipt"]} else {[]}
+            if (_consumed) then {[_tubeMedic,"ACME_ChestTubeKit",objNull,"tube-receipt"]} else {[]}
         };
         ACME_fnc_treatmentSupplyRefund = {_refunds=_refunds+1; true};
     '''+'private _commit={'+adapt(body)+'}; call _commit;'+

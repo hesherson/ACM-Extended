@@ -83,8 +83,8 @@ call _begin;_serverTime=108;call _finish;
 [count (call _credits)==1,"supported source lost"] call _check;
 ''')
 
-@pytest.mark.parametrize('receipt',['[]','[objNull,"ACM_SalineFlush_10",objNull,""]','[objNull,"ACM_SalineFlush_10",objNull,5]',
- '[objNull,"ACM_Syringe_10",objNull,"stock1"]','[objNull,"ACM_SalineFlush_10",0,"stock1"]','[0,"ACM_SalineFlush_10",objNull,"stock1"]'])
+@pytest.mark.parametrize('receipt',['[]','[objNull,"ACME_SalineFlush_10",objNull,""]','[objNull,"ACME_SalineFlush_10",objNull,5]',
+ '[objNull,"ACME_Syringe_10",objNull,"stock1"]','[objNull,"ACME_SalineFlush_10",0,"stock1"]','[0,"ACME_SalineFlush_10",objNull,"stock1"]'])
 def test_malformed_or_wrong_item_never_passes_owner_scope(receipt):
     run(PREP+f'''
 private _r={receipt};
@@ -184,7 +184,7 @@ _ack call ACME_fnc_ivFinishReply;_ack call ACME_fnc_ivFinishReply;
 [(_medic getVariable "ACME_IV_SupplyBindings") isEqualTo [],"negative reply releases scope"] call _check;
 [!(call _bind),"refunded old receipt cannot be rebound"] call _check;
 _row set [15,[true,false,false,false]];_patient setVariable ["ACME_IV_Marks",[_row]];
-private _next=[_medic,"ACM_SalineFlush_10",objNull,"stock2"];
+private _next=[_medic,"ACME_SalineFlush_10",objNull,"stock2"];
 // Engine inventory boundary: a fresh Take issues a distinct canonical ID.
 (missionNamespace getVariable "ACME_supplyReceipts") set ["stock2",+_next];
 [[_medic,_patient,"ivhub:7:1","flush","retry",7,130,_next] call ACME_fnc_ivSupplyBind,"fresh reservation admitted"] call _check;

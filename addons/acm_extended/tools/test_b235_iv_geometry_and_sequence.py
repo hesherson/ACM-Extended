@@ -69,7 +69,7 @@ def test_owner_rechecks_covered_empty_lock_at_manual_completion(mutation):
             'secondary':'_state set [5,14];','primary_gauge':'_current set [7,18];'}[mutation]
     run('''
     _row set [15,[false,false,true,false,true,0]];_patient setVariable ["ACME_IV_Marks",[_row]];
-    private _needle=[_medic,"ACM_IV_16g",objNull,"needle1"];
+    private _needle=[_medic,"ACME_IV_16g",objNull,"needle1"];
     ["begin","field16","f",_needle,"ivhub:7:1",7,190] call _invoke;
     _serverTime=101;
     {[_x,"field16","f",[],"ivhub:7:1",7,190] call _invoke;} forEach ["advance","thread","retract"];
@@ -303,7 +303,7 @@ def test_real_in_place_flush_texture_switch_restores_each_normal_barrel(size):
     ACME_fnc_skCompoundBegin={};ACME_fnc_skPendingTagRender={};ACME_fnc_skListRefresh={};
     ACME_fnc_skCompoundCommit={true};ACME_fnc_skPendingTagReset={};ACME_fnc_skRefreshDrawn={};
     '''+'ACME_fnc_skApplySize={'+s+'};'+f'''
-    [10,"ACM_SalineFlush_10"] call ACME_fnc_skApplySize;
+    [10,"ACME_SalineFlush_10"] call ACME_fnc_skApplySize;
     private _texts=_writes select {{(_x select 1)=="ctrlSetText"}};
     [count _texts==1 && {{(((_texts select 0) select 2) find "syringe_flush_10_barrel_ca.paa")>=0}},"dedicated flush selected without reopening"] call _check;
     uiNamespace setVariable ["ACME_SK_WasteStage","ready"];

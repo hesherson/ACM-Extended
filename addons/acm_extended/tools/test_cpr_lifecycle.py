@@ -23,11 +23,13 @@ def source(name):
     s = s.replace("isMultiplayer", "false")  # Explicit single-player engine boundary.
     for macro, prefix, quote in [('QACEGVAR', 'ace', True), ('QEGVAR', 'ACM', True), ('EGVAR', 'ACM', False), ('ACEGVAR', 'ace', False)]:
         s = re.sub(r'\b' + macro + r'\((\w+),\s*(\w+)\)', lambda m: ('"' if quote else '') + f'{prefix}_{m[1]}_{m[2]}' + ('"' if quote else ''), s)
-    for macro, prefix, quote in [('QGVAR', 'ACM_circulation_', True), ('GVAR', 'ACM_circulation_', False), ('FUNC', 'ACM_circulation_fnc_', False)]:
+    for macro, prefix, quote in [('QGVAR', 'ACM_circulation_', True), ('GVAR', 'ACM_circulation_', False),
+                                 ('QFUNC', 'ACM_circulation_fnc_', True), ('FUNC', 'ACM_circulation_fnc_', False)]:
         s = re.sub(r'\b' + macro + r'\((\w+)\)', lambda m: ('"' if quote else '') + prefix + m[1] + ('"' if quote else ''), s)
     for macro, prefix in [('ACEFUNC', 'ace'), ('EFUNC', 'ACM')]:
         s = re.sub(r'\b' + macro + r'\((\w+),\s*(\w+)\)', lambda m: f'{prefix}_{m[1]}_fnc_{m[2]}', s)
     s = re.sub(r'\bLLSTRING\((\w+)\)', lambda m: '"' + m[1] + '"', s)
+    s = re.sub(r'\battachedTo _\w+', 'objNull', s)  # nobody is on a carried litter in this fixture
     for a, b in {
         'IS_UNCONSCIOUS(_patient)': '_patientUnconscious',
         'IS_UNCONSCIOUS(_medic)': '!_awake',
@@ -41,6 +43,8 @@ def source(name):
         'owner _medic': '_testOwner',
         'clientOwner': '_testOwner',
         'currentWeapon _medic': '""',
+        # The casualty wears no carrier here; the vest route has its own chest access tests.
+        'vest _patient': '""',
         '_medic setUnitPos "AUTO";': '_stanceFreed = true;',
         'animationState _medic': '"amovpknlmstpsnonwnondnon"',
         'closeDialog 0;': '_closed = _closed + 1;',
