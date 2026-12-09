@@ -75,7 +75,7 @@ def test_deploy_and_pack_preserve_exact_token_coolant_and_warm_exposure():
     private _sid=call _issueCooler;call _flush;
     private _originalToken=((_medic getVariable "native") select 0) select 0;
     ["deploy",_medic,_sid] call ACME_fnc_coolerBoxRequest;call _flushBoxes;
-    [(_medic getVariable "native") isEqualTo [] && {(_boxFixture getVariable "cargo") isEqualTo ["ACM_BloodBag_ON_500"]},"deployment duplicated or lost source"] call _check;
+    [(_medic getVariable "native") isEqualTo [] && {(_boxFixture getVariable "cargo") isEqualTo ["ACME_BloodBag_ON_500"]},"deployment duplicated or lost source"] call _check;
     [(_boxFixture getVariable "ACME_boxCoolerState") isEqualTo _state,"deployment changed elapsed/warm state"] call _check;
     ["pack",_medic,"",_boxFixture] call ACME_fnc_coolerBoxRequest;call _flushBoxes;
     [(_medic getVariable "native") isEqualTo [[_originalToken,"cooler"]],"packing reminted identity"] call _check;
@@ -91,7 +91,7 @@ def test_duplicate_deploy_message_does_not_create_another_box_or_carrier():
     private _message=+(_boxQueue select 0);call _flushBoxes;
     _message call ACME_fnc_coolerBoxBroker;
     while {count _boxReplies>0} do {(_boxReplies deleteAt 0) call ACME_fnc_coolerBoxReply;};
-    [(_boxFixture getVariable "cargo") isEqualTo ["ACM_BloodBag_ON_500"] && {count (_medic getVariable "native")==0},"duplicate deploy replayed source"] call _check;
+    [(_boxFixture getVariable "cargo") isEqualTo ["ACME_BloodBag_ON_500"] && {count (_medic getVariable "native")==0},"duplicate deploy replayed source"] call _check;
     [(missionNamespace getVariable "ACME_inventoryTokenSequence")==1,"deployment allocated another token"] call _check;
     ''')
 
@@ -104,7 +104,7 @@ def test_pending_pack_is_unusable_until_server_observes_native_placement():
     (_boxQueue deleteAt 0) call ACME_fnc_coolerBoxBroker;
     (_boxReplies deleteAt 0) call ACME_fnc_coolerBoxReply;
     [count (_medic getVariable "native")==1 && {([_medic] call ACME_fnc_coolerRows) isEqualTo []},"packing token became usable before source was retired"] call _check;
-    [!(_boxFixture getVariable ["deleted",false]) && {(_boxFixture getVariable "cargo") isEqualTo ["ACM_BloodBag_ON_500"]},"source cleared before placement proof"] call _check;
+    [!(_boxFixture getVariable ["deleted",false]) && {(_boxFixture getVariable "cargo") isEqualTo ["ACME_BloodBag_ON_500"]},"source cleared before placement proof"] call _check;
     call _flushBoxes;
     [count ([_medic] call ACME_fnc_coolerRows)==1,"placement proof did not finish custody"] call _check;
     ''')
@@ -114,9 +114,9 @@ def test_pack_with_unrelated_or_spoiled_cargo_preserves_source_untouched():
     execute(setup()+r'''
     private _sid=call _issueCooler;call _flush;
     ["deploy",_medic,_sid] call ACME_fnc_coolerBoxRequest;call _flushBoxes;
-    _boxFixture setVariable ["cargo",["ACM_BloodBag_ON_500","ACME_SpoiledBlood","Radio"]];
+    _boxFixture setVariable ["cargo",["ACME_BloodBag_ON_500","ACME_SpoiledBlood","Radio"]];
     ["pack",_medic,"",_boxFixture] call ACME_fnc_coolerBoxRequest;call _flushBoxes;
-    [(_boxFixture getVariable "cargo") isEqualTo ["ACM_BloodBag_ON_500","ACME_SpoiledBlood","Radio"] && {count (_medic getVariable "native")==0},"pack discarded unrelated cargo or created carrier"] call _check;
+    [(_boxFixture getVariable "cargo") isEqualTo ["ACME_BloodBag_ON_500","ACME_SpoiledBlood","Radio"] && {count (_medic getVariable "native")==0},"pack discarded unrelated cargo or created carrier"] call _check;
     [!(_boxFixture getVariable ["ACME_coolerPacking",false]),"rejected pack locked source"] call _check;
     ''')
 
@@ -126,10 +126,10 @@ def test_draw_debits_one_bag_and_duplicate_network_delivery_is_inert():
     private _sid=call _issueCooler;call _flush;
     ["deploy",_medic,_sid] call ACME_fnc_coolerBoxRequest;call _flushBoxes;
     private _calls=0;
-    ["draw",_medic,"ACM_BloodBag_ON_500",_boxFixture,[{params ["_ok"];if (_ok) then {_calls=_calls+1;}},[]]] call ACME_fnc_coolerBoxRequest;
+    ["draw",_medic,"ACME_BloodBag_ON_500",_boxFixture,[{params ["_ok"];if (_ok) then {_calls=_calls+1;}},[]]] call ACME_fnc_coolerBoxRequest;
     private _message=+(_boxQueue select 0);call _flushBoxes;
     _message call ACME_fnc_coolerBoxBroker;call _flushBoxes;
-    [(_boxFixture getVariable "cargo") isEqualTo [] && {_given isEqualTo [["ACM_BloodBag_ON_500",123]]} && {_calls==1},"draw duplicated native bag or callback"] call _check;
+    [(_boxFixture getVariable "cargo") isEqualTo [] && {_given isEqualTo [["ACME_BloodBag_ON_500",123]]} && {_calls==1},"draw duplicated native bag or callback"] call _check;
     ''')
 
 
@@ -138,12 +138,12 @@ def test_full_inventory_keeps_draw_in_durable_receipt_until_placement_succeeds()
     private _sid=call _issueCooler;call _flush;
     ["deploy",_medic,_sid] call ACME_fnc_coolerBoxRequest;call _flushBoxes;
     _giveCapacity=false;
-    ["draw",_medic,"ACM_BloodBag_ON_500",_boxFixture] call ACME_fnc_coolerBoxRequest;
+    ["draw",_medic,"ACME_BloodBag_ON_500",_boxFixture] call ACME_fnc_coolerBoxRequest;
     private _message=+(_boxQueue select 0);call _flushBoxes;
     [count _given==0 && {count (_medic getVariable "ACME_coolerBoxRequests")==1},"full inventory lost durable draw"] call _check;
     CBA_missionTime=110;_giveCapacity=true;
     _message call ACME_fnc_coolerBoxBroker;call _flushBoxes;
-    [_given isEqualTo [["ACM_BloodBag_ON_500",133]] && {count (_medic getVariable "ACME_coolerBoxRequests")==0},"retry reset freshness, lost bag or did not finish"] call _check;
+    [_given isEqualTo [["ACME_BloodBag_ON_500",133]] && {count (_medic getVariable "ACME_coolerBoxRequests")==0},"retry reset freshness, lost bag or did not finish"] call _check;
     ''')
 
 
@@ -187,7 +187,7 @@ def test_kit_change_before_pack_reply_cancels_without_native_placement_or_lock()
     _medic setVariable ["ACME_equipmentKitEpoch",1];
     call _flushBoxes;
     [count (_medic getVariable "native")==0 && {!(_boxFixture getVariable ["ACME_coolerPacking",false])},"stale pack replenished new kit or left source locked"] call _check;
-    [(_boxFixture getVariable "cargo") isEqualTo ["ACM_BloodBag_ON_500"] && {count (_medic getVariable "ACME_coolerBoxRequests")==0},"cancelled packing lost source or retry retirement"] call _check;
+    [(_boxFixture getVariable "cargo") isEqualTo ["ACME_BloodBag_ON_500"] && {count (_medic getVariable "ACME_coolerBoxRequests")==0},"cancelled packing lost source or retry retirement"] call _check;
     ''')
 
 
@@ -198,9 +198,9 @@ def test_final_overcapacity_revalidation_rolls_back_native_carrier_and_unlocks_b
     ["pack",_medic,"",_boxFixture] call ACME_fnc_coolerBoxRequest;
     (_boxQueue deleteAt 0) call ACME_fnc_coolerBoxBroker;
     (_boxReplies deleteAt 0) call ACME_fnc_coolerBoxReply;
-    private _over=[_base,20,[["ACM_BloodBag_ON_500",123],["ACM_BloodBag_ON_500",123],["ACM_BloodBag_ON_500",123]],100];
+    private _over=[_base,20,[["ACME_BloodBag_ON_500",123],["ACME_BloodBag_ON_500",123],["ACME_BloodBag_ON_500",123]],100];
     _boxFixture setVariable ["ACME_boxCoolerState",_over];
-    _boxFixture setVariable ["cargo",["ACM_BloodBag_ON_500","ACM_BloodBag_ON_500","ACM_BloodBag_ON_500"]];
+    _boxFixture setVariable ["cargo",["ACME_BloodBag_ON_500","ACME_BloodBag_ON_500","ACME_BloodBag_ON_500"]];
     call _flushBoxes;
     [count (_medic getVariable "native")==0 && {!(_boxFixture getVariable ["ACME_coolerPacking",false])},"invalid final packing left carrier usable or source locked"] call _check;
     [count (_boxFixture getVariable "cargo")==3 && {count (_medic getVariable "ACME_coolerBoxRequests")==0},"rollback lost cargo or retained stale request"] call _check;
@@ -217,7 +217,7 @@ def test_failed_native_box_debit_rolls_back_and_retains_exact_cargo():
     _removeCargo={};
     call _flushBoxes;
     [count (_medic getVariable "native")==0 && {!(_boxFixture getVariable ["ACME_coolerPacking",false])},"failed native source debit kept a duplicate carrier or locked box"] call _check;
-    [(_boxFixture getVariable "cargo") isEqualTo ["ACM_BloodBag_ON_500"],"failed debit rollback changed real cargo"] call _check;
+    [(_boxFixture getVariable "cargo") isEqualTo ["ACME_BloodBag_ON_500"],"failed debit rollback changed real cargo"] call _check;
     ''')
 
 
@@ -225,8 +225,8 @@ def test_draw_after_expiry_converts_source_to_spoiled_without_transfusion_callba
     execute(setup()+r'''
     private _sid=call _issueCooler;call _flush;
     ["deploy",_medic,_sid] call ACME_fnc_coolerBoxRequest;call _flushBoxes;
-    _boxFixture setVariable ["ACME_boxCoolerState",[_base,20,[["ACM_BloodBag_ON_500",1800]],100]];
-    ["draw",_medic,"ACM_BloodBag_ON_500",_boxFixture] call ACME_fnc_coolerBoxRequest;call _flushBoxes;
+    _boxFixture setVariable ["ACME_boxCoolerState",[_base,20,[["ACME_BloodBag_ON_500",1800]],100]];
+    ["draw",_medic,"ACME_BloodBag_ON_500",_boxFixture] call ACME_fnc_coolerBoxRequest;call _flushBoxes;
     [count _given==0 && {(_boxFixture getVariable "cargo") isEqualTo ["ACME_SpoiledBlood_500"]},"expired blood was issued as a transfusable bag"] call _check;
     ''')
 
@@ -248,10 +248,10 @@ def test_final_expiry_rolls_back_physical_carrier_and_preserves_world_blood():
     ["pack",_medic,"",_boxFixture] call ACME_fnc_coolerBoxRequest;
     (_boxQueue deleteAt 0) call ACME_fnc_coolerBoxBroker;
     (_boxReplies deleteAt 0) call ACME_fnc_coolerBoxReply;
-    _boxFixture setVariable ["ACME_boxCoolerState",[_base,20,[["ACM_BloodBag_ON_500",1800]],100]];
+    _boxFixture setVariable ["ACME_boxCoolerState",[_base,20,[["ACME_BloodBag_ON_500",1800]],100]];
     call _flushBoxes;
     [count (_medic getVariable "native")==0 && {!(_boxFixture getVariable ["ACME_coolerPacking",false])},"expired final state was issued or source remained locked"] call _check;
-    [(_boxFixture getVariable "cargo") isEqualTo ["ACM_BloodBag_ON_500"],"expiry rollback destroyed physical blood"] call _check;
+    [(_boxFixture getVariable "cargo") isEqualTo ["ACME_BloodBag_ON_500"],"expiry rollback destroyed physical blood"] call _check;
     ''')
 
 
@@ -274,7 +274,7 @@ def test_proven_kit_retirement_fences_moved_old_alias_before_source_unlock():
     [_newToken != _oldToken && {!(_boxFixture getVariable ["ACME_coolerPacking",false])},"retired packing failed to fence alias before unlock"] call _check;
     [([_receiver] call ACME_fnc_coolerRows) isEqualTo [] && {(_boxFixture getVariable "ACME_boxCoolerState") isEqualTo _state},"old moved alias remained usable or source was refreshed"] call _check;
     private _late=["placed",_medic,_sid,_boxFixture,_pack select 4];_late call ACME_fnc_coolerBoxBroker;call _flushBoxes;
-    [(_boxFixture getVariable "ACME_boxCoolerToken")==_newToken && {(_boxFixture getVariable "cargo") isEqualTo ["ACM_BloodBag_ON_500"]},"late original proof changed replacement source"] call _check;
+    [(_boxFixture getVariable "ACME_boxCoolerToken")==_newToken && {(_boxFixture getVariable "cargo") isEqualTo ["ACME_BloodBag_ON_500"]},"late original proof changed replacement source"] call _check;
     [_receiver] call ACME_fnc_coolerRecover;
     [count (_receiver getVariable "native")==0,"retired alias was not cleaned on native recovery"] call _check;
     ''')

@@ -327,6 +327,10 @@ def execute(code):
         for helper in ("rememberTransfusionReceipt", "oxygenTankFamily", "oxygenTankTypes", "debugEnabled", "bvmVentilating", "clinicalEpoch"):
             if f"ACME_fnc_{helper}" in code:
                 resource_dependencies += f"\nACME_fnc_{helper}={{" + adapt(read(helper)) + "};"
+        # ivPreparedContents reads bag pictures from config for the prepared-set list; the VM has no config
+        # and the pictures are presentation only, so a set shows no pictures unless a test supplies its own.
+        if "ACME_fnc_ivPreparedContents" in code and not re.search(r"ACME_fnc_ivPreparedContents\s*=", code):
+            resource_dependencies += "\nACME_fnc_ivPreparedContents={[]};"
         source_path.write_text(VM_GET_OR_DEFAULT + vm_fallbacks(PREAMBLE + aspiration_definitions() + resource_dependencies + code) + '\ndiag_log (if (_ok) then {"MENU_FIX_OK"} else {"MENU_FIX_FAIL"});', encoding="utf-8")
         result = subprocess.run([vm, '--automated', '--suppress-welcome', '--no-execute-print', '--no-work-print', '--input-sqf', str(source_path)], capture_output=True, text=True, timeout=15)
     output = result.stdout + result.stderr
