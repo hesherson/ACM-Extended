@@ -27,12 +27,15 @@ def ui_code(text):
     edits = []
     for i,t in enumerate(ts):
         if t.kind != 'ident': continue
-        metadata = t.value in ('getVariable','setVariable') and i > 0 and ts[i-1].value in ('_bg','_btn')
+        # Variables kept on a control (button state, the tooltip last written to a hit area, B411).
+        metadata = t.value in ('getVariable','setVariable') and i > 0 and ts[i-1].value in ('_bg','_btn','_hit','_activeHit','_input','_done')
         if t.value not in commands and not metadata: continue
         a = i-1
         if ts[a].value in (')',']'): a = reverse[a]
         j = i+1
-        while j < len(ts) and ts[j].value not in (';','}'):
+        # A variable read or write takes exactly its one array; it can sit inside a larger expression.
+        if metadata and ts[j].value == '[' and j in pairs: j = pairs[j]+1
+        while not metadata and j < len(ts) and ts[j].value not in (';','}'):
             if ts[j].value in ('[','(','{') and j in pairs: j = pairs[j]+1
             else: j += 1
         left = text[ts[a].offset:t.offset].strip()

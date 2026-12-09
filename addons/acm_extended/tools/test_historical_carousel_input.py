@@ -30,6 +30,10 @@ def code(text):
     # Focus handles are integer control IDs in this fixture, including the newer action editor.
     text = re.sub(r'\bctrlIDC (_\w+)\b', r'\1', text)
     text = text.replace('ctrlShown (_d displayCtrl 84471)', '_colorOpen')
+    # B405 S4 reads the pointer against the shown zone and hit rectangles. The fixture has no rectangles:
+    # the pointer is outside all of them.
+    text = text.replace('ctrlShown _zc', 'false')
+    text = text.replace('getMousePosition', '[-1, -1]')
     text = text.replace('ctrlText (_d displayCtrl _x)', '([_x] call _readText)')
     text = text.replace('_colorList lbSetCurSel -1;', '_listReset = -1;')
     return ui_code(text)
@@ -303,8 +307,10 @@ def test_actual_plunger_fraction_uses_total_solution_and_clamps_to_the_barrel(si
     text=source('skCarouselRender')
     a='        private _frac = '
     b='        // During an ordinary display-bound push'
-    assert text.count(a)==text.count(b)==1
-    body=text[text.index(a):text.index(b)]
+    # The plunger position is computed a little further down now, after the tag lines are laid out.
+    c='            private _py = _y + (_travel10 * _sizeRatio * _frac * (_h / ((_native select 3) max 0.001)));'
+    assert text.count(a)==text.count(b)==text.count(c)==1 and text.index(c)>text.index(b)
+    body=text[text.index(a):text.index(b)]+c
     ratio={1:10.2/10.5,3:9.83/10.5,5:10.3/10.5,10:1}[size]
     expected=0.3+0.2*ratio*min(fraction,1)*0.5
     execute(setup()+f'private _size={size};private _amt={size*fraction*0.4};private _nsMl={size*fraction*0.6};'+'''

@@ -40,13 +40,6 @@ def setup():
     end=text.index('\n',text.index('private _curHasTag = ',start))
     identity=text[start:end]
     active=text[text.index('private _remembered = '):text.index('private _hitW = ')]
-    # B411 caches the last tooltip on the hit control. Controls are numbers here, so the cache lives
-    # beside the recorded control writes; the compare-then-write logic itself is production code.
-    cached='_activeHit getVariable ["ACME_SK_Tip", -1]'
-    stored='_activeHit setVariable ["ACME_SK_Tip", _activeTip];'
-    assert active.count(cached)==1 and active.count(stored)==1
-    active=active.replace(cached,'if ("84480:tipCache" in _controlValues) then {_controlValues get "84480:tipCache"} else {-1}')
-    active=active.replace(stored,'_controlValues set ["84480:tipCache", _activeTip];')
     return controls()+'''
         private _activeHit=84480; private _store=[]; private _idx=0;
         private _dictionary=createHashMapFromArray [["Ketamine","Ketamine label"],["Other",""]];
