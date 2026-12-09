@@ -44,7 +44,9 @@ def test_bound_medication_keeps_recorded_dose_separate_from_effect(raw, expected
         _patient setVariable ["ACME_sug_bindings",[["roc",1]]];
     """ + f"""
         private _result=[_patient,{str(raw).lower()}] call ace_medical_status_fnc_getAllMedicationCount;
-        [_result isEqualTo [["Rocuronium_IV",2,{expected}]],"bound effect replaced recorded dose or effect mode was ignored"] call _check;
+        // B318: the raw count is the dose still in the body, so elimination has already begun by now.
+        [count _result==1 && {{((_result select 0) select [0,2]) isEqualTo ["Rocuronium_IV",2]}}
+            && {{abs (((_result select 0) select 2)-{expected})<0.05}},"bound effect replaced recorded dose or effect mode was ignored"] call _check;
     """)
 
 
