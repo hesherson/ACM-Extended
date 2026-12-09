@@ -18,7 +18,8 @@ def test_missing_owner_ack_retries_bounded_then_releases_without_compressions():
         call _start;
         for "_i" from 1 to 100 do {CBA_missionTime = 20 + _i / 10; call _tick;};
         call _freed;
-        [count (_dispatches select {(_x select 1) == "headElevStop"}) == 4, "unbounded or missing lower retries"] call _check;
+        // The first request and four retries (B407: at 0.25, 0.75, 1.75 and 3.75 s).
+        [count (_dispatches select {(_x select 1) == "headElevStop"}) == 5, "unbounded or missing lower retries"] call _check;
         [count _anims == 0 && {!("CPR_ActionLog_Started" in _logs)}, "unacknowledged lowering started CPR"] call _check;
     ''')
 
@@ -34,6 +35,8 @@ def test_delayed_owner_ack_waits_for_owner_finish_clock():
         CBA_missionTime = 25.9; call _tick;
         [count _anims == 0, "provider ignored owner finish time"] call _check;
         CBA_missionTime = 26; call _tick;
+        // B373: the hands come down on the sternum (1.22 s) before compressions count.
+        CBA_missionTime = 27.3; call _tick;
         [count _anims == 1 && {[_patient] call ACM_core_fnc_cprActive}, "owner completion did not start CPR"] call _check;
         call _cancel; call _freed;
     ''')

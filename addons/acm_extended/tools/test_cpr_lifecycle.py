@@ -17,6 +17,21 @@ ROOT = Path(__file__).resolve().parents[3]
 F = ROOT / 'addons/circulation/functions'
 
 
+def attach_as_variable(s):
+    """`_unit attachTo [anchor, offset...]` becomes a variable write naming the anchor."""
+    out, at = [], 0
+    for m in re.finditer(r'(_\w+) attachTo \[', s):
+        if m.start() < at:
+            continue
+        depth, i = 1, m.end()
+        while depth:
+            depth += {'[': 1, ']': -1}.get(s[i], 0)
+            i += 1
+        out.append(s[at:m.start()] + f'{m[1]} setVariable ["ACME_testAttachedTo", ([{s[m.end():i]}) select 0]')
+        at = i
+    return ''.join(out) + s[at:]
+
+
 def source(name):
     s = (F / f'fnc_{name}.sqf').read_text()
     s = re.sub(r'^#include.*$', '', s, flags=re.M)
@@ -29,7 +44,18 @@ def source(name):
     for macro, prefix in [('ACEFUNC', 'ace'), ('EFUNC', 'ACM')]:
         s = re.sub(r'\b' + macro + r'\((\w+),\s*(\w+)\)', lambda m: f'{prefix}_{m[1]}_fnc_{m[2]}', s)
     s = re.sub(r'\bLLSTRING\((\w+)\)', lambda m: '"' + m[1] + '"', s)
-    s = re.sub(r'\battachedTo _\w+', 'objNull', s)  # nobody is on a carried litter in this fixture
+    # Engine placement (B385 to B403: the provider is attached to the casualty or the litter and walked into
+    # position). Namespaces stand in for the units, so the attachment is kept as a variable and positions are
+    # the origin; the ownership and timing logic around them is production code.
+    s = re.sub(r'\bisNull attachedTo (_\w+)', r'((attachedTo \1) isEqualTo objNull)', s)
+    s = re.sub(r'(_\w+) worldToModel \(ASLToAGL getPosASL _\w+\)', '[0, 0, 0]', s)
+    s = re.sub(r'\bget(?:PosWorld|PosASL) _\w+', '[0, 0, 0]', s)
+    s = re.sub(r'\(getDir _\w+\)|\bgetDir _\w+', '0', s)
+    s = attach_as_variable(s)
+    s = re.sub(r'\bdetach (_\w+);', r'\1 setVariable ["ACME_testAttachedTo", objNull];', s)
+    s = re.sub(r'\battachedTo (_\w+)', r'(\1 getVariable ["ACME_testAttachedTo", objNull])', s)
+    s = re.sub(r'_\w+ setDir [^;]+;', '', s)
+    s = s.replace('stance _medic', '"CROUCH"')
     for a, b in {
         'IS_UNCONSCIOUS(_patient)': '_patientUnconscious',
         'IS_UNCONSCIOUS(_medic)': '!_awake',
@@ -40,6 +66,14 @@ def source(name):
         'alive _medic': '_alive',
         'alive _patient': '_patientAlive',
         'local _medic': '_local',
+        # The main display only carries the swallow-next-mouse-up flag.
+        '(findDisplay 46)': 'missionNamespace',
+        'toLowerANSI': 'toLower',
+        # The body left behind on respawn is the same provider fixture.
+        'local _old': '_local',
+        'alive _old': '_alive',
+        'objectParent _old': '_medicVehicle',
+        'animationState _old': '"amovpknlmstpsnonwnondnon"',
         'owner _medic': '_testOwner',
         'clientOwner': '_testOwner',
         'currentWeapon _medic': '""',
@@ -79,6 +113,7 @@ def contact_source():
     text=(ROOT/'addons/acm_extended/functions/fn_patientInteractionContact.sqf').read_text()
     text=text.replace('objectParent _medic','_medicVehicle').replace('objectParent _patient','_patientVehicle')
     text=text.replace('_medic distance _patient','_distance')
+    text=text.replace('attachedTo _patient','objNull')  # no litter fixed to the provider's vehicle here
     text=re.sub(r'\bfinite (_\w+)',r'(\1 isEqualType 0)',text)
     return 'ACME_fnc_patientInteractionDistance={_distance};ACME_fnc_flightAirframe={objNull};ACME_fnc_patientInteractionContact={'+adapt(text)+'};'
 
@@ -128,6 +163,10 @@ def execute(scenario, runtime=False):
         private _serverClock = 1000;
         ACE_player = _medic;
         ACME_fnc_controlledProvider = {ACE_player};
+        // Pose and camera helpers added since this fixture was written; they move nothing here.
+        ACME_fnc_poseReattach = {}; ACME_fnc_poseFreeWatch = {}; ACME_fnc_bvmWatch = {};
+        // The rendered casualty is already lying still (the sampler reads bone positions).
+        ACME_fnc_resusPoseSettled = {true};
         ace_medical_gui_maxDistance = 3;
         ACM_breathing_SwapToCPR = false;
         ACM_core_ContinuousAction_Active = false;
@@ -138,13 +177,13 @@ def execute(scenario, runtime=False):
                 _patient setVariable ["ACME_cprLowerReady", [_medic, (_this select 2) select 6, CBA_missionTime]];
             };
         };
-        ace_common_fnc_uniqueItems = {if (_hasBVM) then {["ACM_BVM"]} else {[]}};
+        ace_common_fnc_uniqueItems = {if (_hasBVM) then {["ACME_BVM"]} else {[]}};
         ace_common_fnc_displayTextStructured = {_texts pushBack (_this select 0);};
         ace_common_fnc_getName = {"Provider"};
         ace_weaponselect_fnc_putWeaponAway = {};
         ace_common_fnc_doAnimation = {
             _moves pushBack (_this select 1);
-            [!(_medic getVariable ["ACM_circulation_CPR_Loop", false]) || {(_this select 1) != "AinvPknlMstpSnonWnonDnon_medicEnd"}, "exit while loop enabled"] call _check;
+            [!(_medic getVariable ["ACM_circulation_CPR_Loop", false]) || {!((_this select 1) in ["AinvPknlMstpSnonWnonDnon_medicEnd", "ACME_CPR_Out"])}, "exit while loop enabled"] call _check;
         };
         ace_medical_treatment_fnc_addToLog = {_logs pushBack (_this select 2);};
         BIS_fnc_secondsToString = {"00:10"};
@@ -196,7 +235,8 @@ def execute(scenario, runtime=False):
         };
         private _key = {private _id = missionNamespace getVariable (_this select 0); private _entry = _keys select {_x select 0 == _id}; call ((_entry select 0) select 1);};
         private _start = {[_medic, _patient] call ACM_circulation_fnc_beginCPR;};
-        private _enter = {CBA_missionTime = CBA_missionTime + 2; call _tick;};
+        // Ready after the start delay, then the hands come down on the sternum (B373, 1.22 s) before compressions count.
+        private _enter = {CBA_missionTime = CBA_missionTime + 2; call _tick; CBA_missionTime = CBA_missionTime + 1.3; call _tick;};
         private _cancel = {["ACM_circulation_CPRCancel_MouseID"] call _key; call _tick;};
         private _freed = {
             [(_patient getVariable ["ACM_circulation_CPR_Medic", objNull]) isEqualTo objNull, "patient reserved"] call _check;
@@ -254,7 +294,7 @@ def test_stop_with_string_ids_releases_patient_loop_and_requests_native_exit():
         call _start; call _enter;
         call _cancel; call _freed;
         [count _removedKeys == 4 && {count _removedAnims == 1}, "handlers not removed"] call _check;
-        [(_moves select [count _moves - 2,2]) isEqualTo ["AinvPknlMstpSnonWnonDnon_medicEnd","AmovPknlMstpSnonWnonDnon"], "release and controllable idle missing"] call _check;
+        [(_moves select [count _moves - 2,2]) isEqualTo ["ACME_CPR_Out","AmovPknlMstpSnonWnonDnon"], "release and controllable idle missing"] call _check;
         [_stanceFreed, "stance lock retained"] call _check;
         ["CPR_ActionLog_Stopped" in _logs && {_reopens == 1}, "normal stop completion missing"] call _check;
     ''')
