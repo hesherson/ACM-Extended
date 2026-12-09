@@ -70,7 +70,7 @@ def setup():
         private _holderAlive=true; private _leaseMedicAlive=true;
         private _holderPerson=true; private _drawDisplay=objNull;
         private _medicVehicle=objNull; private _holderVehicle=objNull;
-        private _inventoryCounts=createHashMapFromArray [["ACM_Vial_Ketamine",2]];
+        private _inventoryCounts=createHashMapFromArray [["ACME_Vial_Ketamine",2]];
         private _stockWrites=0; private _inventoryDebits=0;
         private _finite={_this isEqualType 0 && {_this > -1e30} && {_this < 1e30}};
         private _mapDefault={params ["_map","_args"]; _args params ["_key","_default"];

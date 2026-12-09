@@ -72,20 +72,27 @@ def request_fixture():
         request = request.replace(engine, stand_in)
         transition = transition.replace(engine, stand_in)
     transition = re.sub(r'deleteVehicle ([^;]+);', r'_deleted pushBack (\1);', transition)
+    # The ten modeled latches (B364) are model animations; the fixture keeps each one's phase on the cabinet.
+    latch = r'_cabinet animateSource \[(format \["latch_%1", _number\]), ([^,]+), true\];'
+    assert re.search(latch, transition) and re.search(latch, motion)
+    transition = re.sub(latch, r'_cabinet setVariable [\1, \2];', transition)
+    motion = re.sub(latch, r'_cabinet setVariable [\1, \2];', motion)
     definitions = (
         "private _request = {" + request + "};"
         "ACME_fnc_medicalChestSetOpen = {" + transition + "};"
         "ACME_fnc_medicalChestLidMotion = {" + motion + "};"
         "ACME_fnc_medicalChestLidBase = {" + lid_base + "};"
+        "ACME_fnc_medicalChestRest = {" + adapt(read("medicalChestRest")) + "};"
         "ACME_fnc_medicalChestView = {" + view + "};"
         "ACME_fnc_medicalChestDrawerTick = {" + drawer_tick + "};"
     )
     return definitions + r'''
         private _fixtureFloor = 0;
+        // The ground query answers with the point, and with its normal as well only when asked (sixth argument).
         ACME_fnc_medicalChestGround = {
             private _point = +(_this select 0);
             _point set [2, _fixtureFloor];
-            [_point, [0, 0, 1]]
+            if (_this param [5, false]) then {[_point, [0, 0, 1]]} else {_point}
         };
         private _chest = _patient;
         private _cargo = missionNamespace;
@@ -135,6 +142,8 @@ def request_fixture():
         };
         ACME_fnc_medicalChestLidSeat = {[[20, 11.88, 0.43], [0,-1,0], [1,0,0]]};
         ACME_fnc_medicalChestDrawerPlan = { [["drawer"], [0.63], true]};
+        // Which cabinet a chest opens into is read from its config; this one has the standard eight drawers.
+        ACME_fnc_medicalChestCabinetClass = {"ACME_MedicalChest8Drawers"};
         ACME_fnc_medicalChestDrawers = {_drawers pushBack _this;};
         CBA_fnc_addPerFrameHandler = {
             if (count (_this select 2) == 4) exitWith {_drawerMotion = _this; 31};
@@ -167,7 +176,7 @@ def test_chest_reopen_retains_live_supply_container_and_ignores_stale_requests()
         [(_open getVariable ["fixtureFrozen", false]) && {(_drawers select 0 select 2) == 0}, "cabinet was free to tip or drawers began open"] call _check;
         [_open, _medic, false, 1] call _request;
         [_gearRequests isEqualTo [], "early close or Gear interrupted the animation"] call _check;
-        1.00 call _tickLid;
+        2.90 call _tickLid;
         [(_chest getVariable "ACME_medicalChestState") isEqualTo [1,true] && {_hidden}, "opening did not publish the finished cabinet"] call _check;
         [_gearRequests isEqualTo [["ACME_medicalChestOpened", [_medic, _chest, _cargo, 1], _medic]], "open did not send exactly one Gear request to the initiating player"] call _check;
         _cargo setVariable ["stock", ["ACM_ACCUVAC", "ACE_tourniquet"]];
@@ -175,7 +184,7 @@ def test_chest_reopen_retains_live_supply_container_and_ignores_stale_requests()
         [_open, _medic, false, 1] call _request;
         [(_chest getVariable "ACME_medicalChestTransition") && {_hidden}
             && {_events isEqualTo [["ACME_medicalChestClosing", [_cargo, 1]]]}, "closing swapped models or missed the Gear close signal"] call _check;
-        1.00 call _tickLid;
+        2.90 call _tickLid;
         [(_chest getVariable "fixtureTexture") isEqualTo "fixture_body_co.paa", "closing changed the original finish"] call _check;
         [(_chest getVariable "ACME_medicalChestState") isEqualTo [2,false] && {!_hidden}, "close left the chest open"] call _check;
         [_chest, _medic, true, 0] call _request;
@@ -201,7 +210,7 @@ def test_lid_only_request_and_inventory_request_offer_different_gear_behavior():
         };
         CBA_fnc_localEvent = {_gearRequests pushBack _this;};
         [_chest, _medic, true, 0, false] call _request;
-        1.00 call _tickLid;
+        2.90 call _tickLid;
         [(_chest getVariable "ACME_medicalChestState") isEqualTo [1,true] && {_gearRequests isEqualTo []},
             "the lid-only ACE action opened Gear"] call _check;
         private _cabinet = _chest getVariable "ACME_medicalChestCabinet";
@@ -209,10 +218,10 @@ def test_lid_only_request_and_inventory_request_offer_different_gear_behavior():
         [_gearRequests isEqualTo [["ACME_medicalChestOpened", [_medic, _chest, _cargo, 1]]],
             "Inventory on an uncovered chest did not reuse its live cargo"] call _check;
         [_cabinet, _medic, false, 1] call _request;
-        1.00 call _tickLid;
+        2.90 call _tickLid;
         [_chest, _medic] call _inventory;
         [count _gearRequests == 1 && {(_chest getVariable "ACME_medicalChestTransition")}, "Inventory skipped the lid motion"] call _check;
-        1.00 call _tickLid;
+        2.90 call _tickLid;
         [(count _gearRequests == 2) && {(_gearRequests select 1) isEqualTo ["ACME_medicalChestOpened", [_medic, _chest, _cargo, 3], _medic]},
             "Inventory on a covered chest failed to request Gear after the lid opened"] call _check;
     ''')
@@ -237,6 +246,10 @@ def test_lid_clears_the_cabinet_before_turning_and_retraces_the_path_on_close():
                 "the lid lost its native paint during motion"] call _check;
             [_pos, _axes]
         };
+        // B364: the ten latches undo one after another (1.9 s) before the lid moves at all.
+        (1.9 call _sample) params ["_latched", "_latchedAxes"];
+        [_latched isEqualTo _start && {_latchedAxes isEqualTo _upright} && {(_cab getVariable "latch_10") == 1},
+            "the lid moved before the last latch was undone"] call _check;
         (0.10 call _sample) params ["_earlyPull", "_earlyAxes"];
         [(_earlyPull select 0) == 20 && {(_earlyPull select 1) < 11.88} && {(_earlyPull select 1) > 11.8} && {(_earlyPull select 2) == (_start select 2)}
             && {_earlyAxes isEqualTo _upright}, "the lid finished the straight pull too early"] call _check;
@@ -272,8 +285,11 @@ def test_lid_clears_the_cabinet_before_turning_and_retraces_the_path_on_close():
         [(_reverse vectorDistance _turn) < 0.001 && {((_reverseAxes select _faceIndex) vectorDistance (_turnAxes select _faceIndex)) < 0.001},
             "closing did not retrace the opening motion"] call _check;
         (0.70 call _sample) params ["_seated", "_seatedAxes"];
-        [_seated isEqualTo _start && {_seatedAxes isEqualTo _upright} && {!_hidden}
-            && {(_chest getVariable "ACME_medicalChestState") isEqualTo [2,false]}, "lid did not reseat before the shell swap"] call _check;
+        [_seated isEqualTo _start && {_seatedAxes isEqualTo _upright} && {_hidden}
+            && {(_cab getVariable "latch_10") > 0}, "lid did not reseat before the latches were done up"] call _check;
+        1.9 call _tickLid;
+        [(_cab getVariable "latch_1") == 0 && {!_hidden}
+            && {(_chest getVariable "ACME_medicalChestState") isEqualTo [2,false]}, "latches were not done up before the shell swap"] call _check;
     ''')
 
 
@@ -305,6 +321,7 @@ def test_lid_rises_over_a_step_in_its_release_path():
         _fixtureFloor = 0.26;
         [_chest, _medic, true, 0] call _request;
         private _cover = _chest getVariable "ACME_medicalChestLid";
+        1.9 call _tickLid; // latches first (B364)
         0.181 call _tickLid;
         private _pop = _cover getVariable "fixturePosition";
         [(_pop select 1) < 11.78 && {(_pop select 2) < .431},
@@ -320,6 +337,10 @@ def test_one_drawer_always_has_a_clear_lead_at_full_extension():
     source = adapt(read("medicalChestDrawerPlan"))
     source = re.sub(r"configProperties \[[\s\S]+?\n\];", "_drawerNames;", source, count=1)
     source = source.replace("configName _x", "_x")
+    # Drawers a chest keeps shut are named in its config; this one has none.
+    locked = '(getArray (configOf _cabinet >> "acmeChestLockedDrawers"))'
+    assert locked in source
+    source = source.replace(locked, "[]")
     # Force the highest secondary phase to test the worst case for tied extension.
     source = re.sub(r"selectRandom (\[[^\]]+\])", r"(selectMax \1)", source)
     execute("private _planDrawers={" + source + "};" + r'''
@@ -340,7 +361,7 @@ def test_one_drawer_always_has_a_clear_lead_at_full_extension():
 def test_drawers_follow_multiple_viewers_and_retract_before_the_lid_moves():
     execute(request_fixture() + r'''
         [_chest, _medic, true, 0] call _request;
-        1.00 call _tickLid;
+        2.90 call _tickLid;
         private _cab = _chest getVariable "ACME_medicalChestCabinet";
         private _lid = _chest getVariable "ACME_medicalChestLid";
         private _rest = _lid getVariable "fixturePosition";
@@ -372,7 +393,7 @@ def test_drawers_follow_multiple_viewers_and_retract_before_the_lid_moves():
             "lid moved over extended drawers or Gear opened during closing"] call _check;
         0.15 call _tickDrawers;
         [(_chest getVariable "ACME_medicalChestDrawerFraction") == 0, "drawers were still extended after closing Gear"] call _check;
-        1.00 call _tickLid;
+        2.90 call _tickLid;
         [(_chest getVariable "ACME_medicalChestState") isEqualTo [2,false] && {!_hidden}, "lid failed to close after the drawers retracted"] call _check;
     ''')
 
@@ -380,7 +401,7 @@ def test_drawers_follow_multiple_viewers_and_retract_before_the_lid_moves():
 def test_drawers_retract_if_the_viewer_stops_reporting():
     execute(request_fixture() + r'''
         [_chest, _medic, true, 0] call _request;
-        1.00 call _tickLid;
+        2.90 call _tickLid;
         [_cargo, _medic, 1, true] call ACME_fnc_medicalChestView;
         0.25 call _tickDrawers;
         [(_chest getVariable "ACME_medicalChestDrawerFraction") == 1, "view did not extend drawers"] call _check;
@@ -477,7 +498,7 @@ def test_missing_lid_cancels_the_motion_and_allows_a_fresh_open():
             && {_gearRequests isEqualTo []} && {_removedMotion isEqualTo [30]},
             "interrupted opening did not restore the closed shell"] call _check;
         [_chest, _medic, true, 1] call _request;
-        1.00 call _tickLid;
+        2.90 call _tickLid;
         [(_chest getVariable "ACME_medicalChestState") isEqualTo [2,true] && {count _gearRequests == 1},
             "interrupted opening blocked future use"] call _check;
     ''')
@@ -496,7 +517,7 @@ def test_mission_start_open_and_later_close_share_the_same_cargo():
         [(_cargo getVariable "fixtureAttached") isEqualTo (_chest getVariable "ACME_medicalChestCabinet"), "open chest did not expose the live cargo"] call _check;
         private _open = _chest getVariable "ACME_medicalChestCabinet";
         [_open, _medic, false, 1] call _request;
-        1.00 call _tickLid;
+        2.90 call _tickLid;
         [(_chest getVariable "ACME_medicalChestState") isEqualTo [2,false] && {(_cargo getVariable "stock") isEqualTo ["ACM_IV_18g", "ACM_ACCUVAC"]}, "initially open chest failed to close with stock intact"] call _check;
     ''')
 
@@ -650,23 +671,24 @@ def test_live_catalog_routes_generous_medical_stock_to_matching_containers():
     execute('private _stock={' + adapt(source) + '};' + r'''
         private _itemsOut = []; private _magazinesOut = []; private _packsOut = [];
         missionNamespace setVariable ["ACME_medicalChestCatalog",
-            [["ACME_TempusLS_Item","ACME_IVStartKit_18g","ACM_ETTube","ACM_CombatGauze","ACM_BloodBag_ON_500",
-              "ACME_Vial_Propofol","ACME_SalineBag_100","ACM_Syringe_5"],
-             ["ACM_OxygenTank_425","ACM_Syringe_5_Epinephrine"],["MedicalBackpack","HealthVehicle"]]];
+            [["ACME_TempusLS_Item","ACME_IVStartKit_18g","ACME_ETTube","ACME_CombatGauze","ACME_BloodBag_ON_500",
+              "ACME_Vial_Propofol","ACME_SalineBag_100","ACME_Syringe_5"],
+             ["ACME_OxygenTank_425","ACME_Syringe_5_Epinephrine"],["MedicalBackpack","HealthVehicle"]]];
         [_patient] call _stock;
         [["ACME_TempusLS_Item",4] in _itemsOut && {["ACME_IVStartKit_18g",24] in _itemsOut}
             && {["ACME_Vial_Propofol",8] in _itemsOut} && {count _itemsOut==8}, "generic stock is incomplete"] call _check;
-        [_magazinesOut isEqualTo [["ACM_OxygenTank_425",4],["ACM_Syringe_5_Epinephrine",8]], "charge-bearing cargo used the wrong type or count"] call _check;
+        [_magazinesOut isEqualTo [["ACME_OxygenTank_425",4],["ACME_Syringe_5_Epinephrine",8]], "charge-bearing cargo used the wrong type or count"] call _check;
         [_packsOut isEqualTo [["MedicalBackpack",4]], "whole vehicles treated as backpacks"] call _check;
         _itemsOut=[]; _magazinesOut=[]; _packsOut=[];
         [_patient,"airway"] call _stock;
-        [_itemsOut isEqualTo [["ACM_ETTube",8]] && {_magazinesOut isEqualTo [["ACM_OxygenTank_425",4]]}, "airway stock was missing supplies or included unrelated items"] call _check;
+        // A chest stocked for one purpose carries twelve of each of its supplies (four of each device).
+        [_itemsOut isEqualTo [["ACME_ETTube",12]] && {_magazinesOut isEqualTo [["ACME_OxygenTank_425",4]]}, "airway stock was missing supplies or included unrelated items"] call _check;
         _itemsOut=[]; _magazinesOut=[];
         [_patient,"blood"] call _stock;
-        [["ACM_BloodBag_ON_500",8] in _itemsOut && {["ACM_Syringe_5",8] in _itemsOut} && {_magazinesOut isEqualTo []}, "blood stock omitted supplies or included unrelated medicines"] call _check;
+        [["ACME_BloodBag_ON_500",12] in _itemsOut && {["ACME_Syringe_5",12] in _itemsOut} && {_magazinesOut isEqualTo []}, "blood stock omitted supplies or included unrelated medicines"] call _check;
         _itemsOut=[];
         [_patient,"fluids"] call _stock;
-        [["ACME_SalineBag_100",8] in _itemsOut && {(["ACM_BloodBag_ON_500",8] in _itemsOut) isEqualTo false}, "fluid chest did not prioritize crystalloid stock"] call _check;
+        [["ACME_SalineBag_100",12] in _itemsOut && {(_itemsOut findIf {(_x select 0)=="ACME_BloodBag_ON_500"})<0}, "fluid chest did not prioritize crystalloid stock"] call _check;
     ''')
 
 
@@ -802,6 +824,9 @@ def test_new_wear_is_on_the_exterior_atlas_of_every_lid(monkeypatch):
     horizontal = [layout for layout in LONG_RESIDUE.values() if abs(layout[3]) < 8]
     assert len(horizontal) == 1 and horizontal[0][0][1] > 1300
     glyphs = stencil_glyphs(ROOT / "tools/assets/hardigg_stencil.png")
+    # The handwriting fonts for the lid sheets are local source assets that are not in the repository.
+    if not (ROOT / "tools/assets/fonts").is_dir():
+        pytest.skip("tools/assets/fonts (lid sheet handwriting fonts) is not present")
     monkeypatch.setattr(lid_artwork, "inventory_card", lambda *_: image.new("RGBA", (502, 207)))
     assert all(lid_artwork.artwork(i, glyphs, None, None) for i in range(12))
     assert sum(piece.over_card for piece in lid_artwork.artwork(2, glyphs, None, None)) == 4

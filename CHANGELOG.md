@@ -2,18 +2,19 @@
 
 See the [current development and Workshop versions](README.md#current-version). The entries below document this branch’s patch history.
 
-## v1.4.0 (B427)
+## v1.4.0 (B432)
 
 Everything below is new since B419.
 
 ### New
 
-* **Nitrile exam gloves:** medics pull on gloves as a treatment starts, without delaying it, in blue, purple, black, gray or khaki (ACE Arsenal or ACME: Equipment). They get bloodier as you work and tear as you do more treatments
+* **Nitrile exam gloves:** medics pull on gloves as a treatment starts, without delaying it, in blue, purple, black, gray or khaki (ACE Arsenal or ACME: Equipment). They get bloodier as you work and tear as you do more treatments, with small bunched wrinkles around the wrist and less wrist skin showing through the cuff during direct pressure
 * **Talon II carry bag:** a packed Talon is carried on your left shoulder in the launcher slot, beside your backpack if you wear one
 * **Talon II remodel:** new knuckles and skid hinges, olive matching the real Talon, deck wear and handle release buttons
 * **Talon to carrier:** a Talon lying next to a wheeled carrier can be mounted from the Talon's handles or from the carrier, with or without a casualty
 * **Talon carry:** carry a Talon by its handles and move freely, it pivots on its far end, spin around without it turning, and it docks when set down over a wheeled carrier
 * **Transfusion menu redesign:** square, flat layout, each bag has its own pause button and dropdown menu
+* **Two bags up:** while you hold an IV or blood bag up, Hang Bag on another bag of the same casualty raises it in your other hand, each bag with its own tubing. A bag that runs dry or pulls free comes down alone and the other stays up
 
 ### Changes
 
@@ -26,9 +27,14 @@ Everything below is new since B419.
 * Testing Zone: field hospital medics keep their positions, a 550 cord hangs over each ward bed and there is a new loadout
 * Item weights are brought in line with ACM and ACE, litters and the carrier have ACE cargo sizes
 * Norepinephrine works like a real vasoconstrictor, a fast heart rate settles as pressure recovers and slows slightly if pressure overshoots, and it never adds to a head injury's slow heart rate
+* "Load into nearby litter" is in the ACE menu only, no longer in the medical menu
+* Oxygen tubing is built like IV tubing, the same short segments and the same movement, and its first segment at the regulator and at the mask or BVM is rigid and stays in place on the fitting
 
 ### Fixes
 
+* Fixed a crash to desktop (stack overflow) in the transfusion menu when a selected bag card was removed or hidden, for example when its bag ran empty
+* A bag held up has its drip chamber and tubing on the raised bag again, the tubing had stayed at hip height and lay on the ground, with or without an oxygen mask on the casualty
+* Tubing to an arm IO or an upper arm IV ends on the arm, not on the ground under the casualty
 * About 30 treatment actions ACME changes had lost their ACE and ACM base settings (and logged errors in the RPT): IV and IO insert and remove, chest tube, Check Airway, Check Breathing, stethoscope, Inspect Chest, chest seal, CPR, Direct Pressure, the transfusion menu and the Personal Aid Kit. All work as intended again
 * Eye protection (glasses, goggles, visors, masks, protective helmets) and closed vehicles now block dust, rotor wash and blast irritation
 * Small blasts no longer injure eyes, only a strong blast can do lasting damage, and only a bare face gets both eyes hurt
@@ -44,13 +50,20 @@ Everything below is new since B419.
 * TCCC card works on player patients and yourself
 * Ventilator oxygen highlight follows the dial
 * Undressed patients get their full outfit back when redressed
-* Patients' heads stay still on litters, conscious AI patients in single player also keep smooth facial expressions and eye movement
+* Conscious patients on litters keep a calm, natural face with eye and head movement, also on the wheeled carrier and while pushed or dragged; eyes and mouth no longer come off the face
 * Wheeled carrier casts proper shadows
 * Capillary refill plays its animation and gives a result
 * Two IV bags on one limb no longer mix up their medication
 * LifeWarmer works on every clip of a 550 cord rig
 * Fixed transfusion menu pause and dropdown buttons not responding, and a flashing duplicate volume tooltip on fluid bags
 * Fixed keybind errors in the RPT at startup
+* The bag placement tuner no longer pops up when you raise a bag with debug features on
+* Fixed stray characters in the "Elevate Head to 30°" action name and in the label of a running bag on an IV pole
+* Stethoscope lowers outside sound again while you listen (lost since B418)
+* Exam gloves: fixed the wrist skin clipping through the cuff
+* Bandaging and other short treatments animate when they are the first treatment
+* Transfusion menu dropdown rows highlight instantly as you move over them
+* A blood cooler that had been picked up no longer throws a script error when its contents change
 
 ## v1.3.3 hotfix (B419)
 

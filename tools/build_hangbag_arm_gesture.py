@@ -18,6 +18,12 @@ Source: the game's binarized RTMs (BMTR v5) in Jets\\Addons\\anims_f_jets.pbo. T
 the parent bone; the chain is composed with the man skeleton's parents below. Our RTM_0101 files use the same
 model space turned half round the vertical (x and z negated), measured against our own CPR RTMs.
 
+B430, two bags up (one per hand): the left arm is the right arm's mirror image (each bone's turn and place
+reflected through the man's middle plane, the arm carried to that stance's own left shoulder). Beside the three
+right-arm files there are, per stance: the left arm alone (acme_hangbag_larm_hold / _out) and both arms together
+(acme_hangbag_2_hold, _2_out with both lowering, _2_lin / _2_rin with one arm held and the other rising, _2_lout /
+_2_rout with one held and the other lowering). Their masks are ACME_HangBagArmL and ACME_HangBagArms.
+
 Run: python tools/build_hangbag_arm_gesture.py   (reads the game install, writes addons/acm_extended/animations)
 """
 import os
@@ -50,11 +56,17 @@ PARENT = {
     "righthandmiddle1": "righthand", "righthandmiddle2": "righthandmiddle1", "righthandmiddle3": "righthandmiddle2",
     "righthandindex1": "righthand", "righthandindex2": "righthandindex1", "righthandindex3": "righthandindex2",
     "righthandthumb1": "righthand", "righthandthumb2": "righthandthumb1", "righthandthumb3": "righthandthumb2",
+    "leftshoulder": "spine3",
     "spine3": "spine2", "spine2": "spine1", "spine1": "spine", "spine": "pelvis", "pelvis": None,
 }
 ARM = [b for b in PARENT if b.startswith("right") and b != "rightshoulder"]
 TORSO = ["pelvis", "spine", "spine1", "spine2", "spine3", "rightshoulder"]
 FLIP = np.diag([-1.0, 1.0, -1.0])
+MIRROR = np.diag([-1.0, 1.0, 1.0])   # through the man's middle plane (x is his left-right axis)
+
+
+def left_name(bone):
+    return "left" + bone[5:]
 
 
 def pbo_file(path, name):
@@ -276,27 +288,69 @@ def main():
                 fr[b] = grip[b]
     for suffix, idle_file in IDLE.items():
         idle = read_bmtr(pbo_file(IDLE_PBO, idle_file))[1][0]
-        torso = {b: glob(idle, b) for b in TORSO}
+        torso = {b: glob(idle, b) for b in TORSO + ["leftshoulder"]}
         Ri, ti = torso["rightshoulder"]
         target = Ri @ shoulder + ti   # where this stance's idle puts the shoulder joint
-        for key, out, take in (("in", "acme_hangbag_arm_in%s.rtm", None), ("loop", "acme_hangbag_arm_hold%s.rtm", 1),
-                               ("out", "acme_hangbag_arm_out%s.rtm", None)):
+        Rl, tl = torso["leftshoulder"]
+        target_l = Rl @ (MIRROR @ shoulder) + tl
+
+        def arms(key, take):
+            """Per frame: the right arm's bones, and the left arm's as their mirror image."""
             phases, frames = anims[key]
             if take:
                 frames = [frames[0], frames[0]]
                 phases = [0.0, 1.0]
-            poses = []
+            right, left = [], []
             for fr in frames:
                 Rs, ts = glob(fr, "rightshoulder")
-                delta = target - (Rs @ shoulder + ts)   # carry the shoulder joint to this stance's shoulder
-                pose = dict(torso)
+                joint = Rs @ shoulder + ts
+                delta = target - joint   # carry the shoulder joint to this stance's shoulder
+                delta_l = target_l - MIRROR @ joint
+                r, lf = {}, {}
                 for b in ARM:
                     R, t = glob(fr, b)
-                    pose[b] = (R, t + delta)
+                    r[b] = (R, t + delta)
+                    lf[left_name(b)] = (MIRROR @ R @ MIRROR, MIRROR @ t + delta_l)
+                right.append(r)
+                left.append(lf)
+            return list(phases), right, left
+
+        sets = {"in": arms("in", None), "hold": arms("loop", 1), "out": arms("out", None)}
+
+        def write(out, right_key, left_key, clock):
+            """One file: each arm plays its own set, or stays out of the file (None). clock: whose frames time it."""
+            phases = sets[clock][0]
+            poses = []
+            for f in range(len(phases)):
+                # (the right-arm-only files keep their B395 content: no left shoulder in them)
+                pose = {b: v for b, v in torso.items() if b != "leftshoulder" or left_key is not None}
+                for key, side in ((right_key, 1), (left_key, 2)):
+                    if key is None:
+                        continue
+                    frames = sets[key][side]
+                    pose.update(frames[f] if key == clock else frames[0])
                 poses.append(pose)
             write_rtm(os.path.join(OUT, out % suffix), names, phases, poses)
-            wrist = poses[0]["righthand"][0] @ np.array([0.587, 0.065, -0.074]) + poses[0]["righthand"][1]
-            print(out % suffix, len(frames), "frames; first-frame wrist", np.round(wrist, 3), "shoulder", np.round(target, 3))
+            return poses
+
+        for out, right_key, left_key, clock in (
+                ("acme_hangbag_arm_in%s.rtm", "in", None, "in"),
+                ("acme_hangbag_arm_hold%s.rtm", "hold", None, "hold"),
+                ("acme_hangbag_arm_out%s.rtm", "out", None, "out"),
+                ("acme_hangbag_larm_hold%s.rtm", None, "hold", "hold"),
+                ("acme_hangbag_larm_out%s.rtm", None, "out", "out"),
+                ("acme_hangbag_2_hold%s.rtm", "hold", "hold", "hold"),
+                ("acme_hangbag_2_out%s.rtm", "out", "out", "out"),
+                ("acme_hangbag_2_lin%s.rtm", "hold", "in", "in"),
+                ("acme_hangbag_2_rin%s.rtm", "in", "hold", "in"),
+                ("acme_hangbag_2_lout%s.rtm", "hold", "out", "out"),
+                ("acme_hangbag_2_rout%s.rtm", "out", "hold", "out")):
+            poses = write(out, right_key, left_key, clock)
+            note = []
+            for hand, grip_at in (("righthand", np.array([0.587, 0.065, -0.074])), ("lefthand", np.array([-0.587, 0.065, -0.074]))):
+                if hand in poses[-1]:
+                    note.append("%s last-frame wrist %s" % (hand, np.round(poses[-1][hand][0] @ grip_at + poses[-1][hand][1], 3)))
+            print(out % suffix, len(poses), "frames;", "; ".join(note), "shoulders", np.round(target, 3), np.round(target_l, 3))
 
 
 if __name__ == "__main__":

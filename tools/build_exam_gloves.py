@@ -96,9 +96,16 @@ CUFF_BACK = 0.0
 # while room on the back changed nothing (rounds 37-38, 2026-12-09).
 ULNAR_ROOM = 0.0
 RADIAL_ROOM = 0.0040
+SECTOR_ROOM = 0.0070
+SECTOR2_ROOM = 0.0055
+RIM_ROOM = 0.0030
+RIM_SHARE = 0.4
 # Small bunched folds round the cuff (2026-12-09, mavis's photo: "add more small folds like this on the wrist"): ridges
 # standing out up to FOLD_AMP, FOLD_WAVE apart, wavy and uneven round the arm, none at the seam or at the rim.
-FOLD_AMP = 0.0009
+FOLD_AMP = 0.0             # 0.9 mm rings stood in the mesh for rounds 39-40 and read as ribbing: off, the creases
+                            # are drawn in the normal map instead (fold_height)
+CUFF_LIFT = 0.0008          # the room the mesh rings gave, kept as a smooth lift (without it one more tooth, round 41)
+CUFF_CREASES = 0.85         # how strongly the gathered wrist creases stand in the normal map
 FOLD_WAVE = 0.0042
 FOLD_RINGS = 26
 CUFF_PALM = 0.0
@@ -437,10 +444,16 @@ def glove(res, side, tear=0):
             ca, cn = dirs[j] @ thumbward, dirs[j] @ palmward
             oval = up * (CUFF_ACROSS * ca * ca + (CUFF_PALM if cn > 0 else CUFF_BACK) * cn * cn)
             side_room = min(1.0, up / 0.008) * (ULNAR_ROOM if ca < 0 else RADIAL_ROOM) * ca * ca
+            sect = max(0.0, (-ca - cn) / math.sqrt(2.0))
+            side_room = side_room + min(1.0, up / 0.008) * SECTOR_ROOM * sect ** 1.5
+            sect2 = max(0.0, (-ca + cn) / math.sqrt(2.0))
+            side_room = side_room + min(1.0, up / 0.008) * SECTOR2_ROOM * sect2 ** 3
+            side_room = side_room + RIM_ROOM * (up / cuff_on) ** 2 * max(0.0, -ca) * (1.0 if k_step < body else RIM_SHARE)
             ang_j = 2 * math.pi * j / m
             phase = 2.2 * math.sin(ang_j) + 1.3 * math.sin(2 * ang_j + 0.7) + 0.6 * math.sin(5 * ang_j + 2.1)
             ridge = 0.5 + 0.5 * math.sin(2 * math.pi * up / FOLD_WAVE + phase)
             fold = (FOLD_AMP if folds else 0.0) * env * ridge ** 1.5 * (0.6 + 0.4 * math.sin(3 * ang_j + 1.1))
+            fold = fold + (CUFF_LIFT if folds else 0.0) * env
             oval = oval + side_room + fold
             points.append(base[j] + shift + d * back + dirs[j] * (out + oval + own * (rad_edge[j] - rad[j])))
             mixed = {bone: x * (1 - t) for bone, x in wts[j].items()}
@@ -1543,7 +1556,16 @@ def fold_height(pos, along, webs):
     # taut and smooth over most of the hand; the creases gather at the knuckles, the webs and the wrist (in-game
     # check 2026-12-06: folds everywhere read as crumpled foil)
     knuckle = np.exp(-((along - FRAME.knuckles) / 0.011) ** 2)
-    return 0.32 * cuff * bunch + hand * (0.06 + 0.55 * webs + 0.40 * knuckle) * palm
+    # round the wrist the rubber gathers in many thin creases that wander, lean, run into each other and end (mavis's
+    # photo 2026-12-09: "add more small folds like this on the wrist"); even rings read as ribbing in game (rounds
+    # 39-40), so these are lines of noise drawn out round the arm, two sizes, sheared two ways, over the faint rings
+    q = pos + np.multiply.outer(along * 5.0 + 0.55 * (pos @ FRAME.ac), FRAME.al)
+    q2 = pos + np.multiply.outer(along * 8.0 - 0.9 * (pos @ FRAME.ac) + 0.5 * (pos @ FRAME.n), FRAME.al)
+    gather = (0.9 * ridges(q, 0.016, 36, 5.0) + 0.6 * ridges(q2, 0.011, 37, 6.0)
+              + 0.35 * ridges(q + 0.003, 0.007, 38, 7.0)) * (0.35 + 0.65 * noise3(pos, 0.014, 39))
+    wrist_band = smoothstep(0.012, -0.006, along) * (0.55 + 0.45 * smoothstep(-0.050, -0.020, along))
+    return (0.12 * cuff * bunch + CUFF_CREASES * wrist_band * np.clip(gather, 0, 1.4)
+            + hand * (0.06 + 0.55 * webs + 0.40 * knuckle) * palm)
 
 
 def blur(a, r):

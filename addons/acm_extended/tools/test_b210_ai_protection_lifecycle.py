@@ -51,6 +51,7 @@ def lifecycle():
         ace_common_fnc_doAnimation={_moves pushBack _this;};
         ACME_fnc_animBlocked={params ["_unit"];!((_unit getVariable ["TEST_vehicle",objNull]) isEqualTo objNull)};
         CBA_fnc_execNextFrame={_nextFrames pushBack _this;};
+        ace_common_fnc_isPlayer={false};  // the fixture casualty is AI (an AI wake arms its own Get Up)
     '''
     for name in ('setLyingState', 'onUnconscious', 'getUp'):
         source += 'ACM_core_fnc_' + name + '={' + core(name) + '};'

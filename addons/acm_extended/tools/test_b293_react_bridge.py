@@ -135,7 +135,7 @@ def snapshot_setup():
         private _nativeRows=[["active","leftarm",true,1,"uid-a"],["line","leftarm",true,1,"line-b"],["active","leftarm",true,1,"uid-c"]];
         private _selected=0;
         ACME_fnc_transfusionCardIdentity={_nativeRows select (_this select 1)};
-        ACME_fnc_transfusionCardData={["Saline 750 mL","Primary","Running","LW Quantum / Inline",[1,1,1,1],"bag.paa","",0.75,1000]};
+        ACME_fnc_transfusionCardData={["Saline 750 mL","Primary","Running","LW Quantum / Inline",[1,1,1,1],"bag.paa","",0.75,1000,true,""]};  // + flowing, medication details
     '''
 
 
@@ -146,7 +146,8 @@ def test_snapshot_uses_native_two_card_window_and_graduations():
         [count _cards==2 && {_state get "canNext"},"native viewport/overflow changed"] call _check;
         [((_cards select 0) get "name")=="Saline 750 mL" && {(_cards select 0) get "selected"},"native card presentation/selection lost"] call _check;
         [count ((_cards select 0) get "marks")==11,"native graduation model lost"] call _check;
-        [count _state==7 && {count (_cards select 0)==13 && {((_cards select 0) get "flowing") isEqualType true}},"raw patient state leaked"] call _check;
+        // the card carries its medication details since the 1.4.0 transfusion styling
+        [count _state==7 && {count (_cards select 0)==14 && {((_cards select 0) get "flowing") isEqualType true}},"raw patient state leaked"] call _check;
     ''')
 
 

@@ -35,9 +35,12 @@ class Extended_InitPost_EventHandlers {
 
 // Use the same lip opening the airway models are fitted to. Only the lower face
 // takes the stock DeadFace transform, so an awake patient keeps their eyes open.
+class MaskFace_A3;
+class LipMask_A3;
 class CfgHeads {
     class Default_A3 {
         class Grimaces {
+            class RTM_Face;
             class ACME_OralAirway {
                 type = "compound";
                 class Items {
@@ -49,34 +52,140 @@ class CfgHeads {
                     };
                 };
             };
-            class ACME_OralResting: ACME_OralAirway {
-                class Items: Items {
-                    class NeutralFace {
-                        // eyes only: the game's still clips also turn neck and head, which fights the litter pose
-                        mask[] = {"eyeleft",1,"eyeright",1,
-                            "face_eyelids",1,"face_eyelidupperright",1,"face_eyelidupperleft",1,
-                            "face_eyelidlowerright",1,"face_eyelidlowerleft",1};
-                    };
-                };
+            // The awake face of a casualty strapped to a litter (fn_casualtyVisualTick.sqf): the game's whole face
+            // mask, neck and head included, with the calm "still" clips the game gives a player's face, for an AI
+            // too. Two things make the game's own "neutral" unusable there (measured in stills, 2026-12-09):
+            //  - for an AI it plays the look-around clips (animsAI: head turns of a man on watch), and
+            //  - a man's animations, the face included, run twice as fast for every further link of the chain
+            //    of attachments he hangs on: 1x on a litter on the ground or on his own anchor, 2x on a litter
+            //    on a carrier, 4x and 8x while that is pushed. That is the head "freaking out" while he is rolled.
+            // The number after a clip is its length in seconds (a clip given 4 times the length moves a quarter
+            // as fast), so ACME_LitterCalm<N> holds the same clips N times as long, for a chain that runs N times
+            // as fast. Never a mask with the eyes or mouth but without "neck", "neck1" and "head": that lets the
+            // eyeballs and mouth come off the face (2026-12-08).
+            class ACME_LitterStill1: RTM_Face {
+                anims[] = {
+                    "A3\Characters_F\Heads\Anim\male\still1_02.rtm",3, "A3\Characters_F\Heads\Anim\male\still1_05.rtm",4, "A3\Characters_F\Heads\Anim\male\still1_06.rtm",2.6,
+                    "A3\Characters_F\Heads\Anim\male\still1_08.rtm",3.3, "A3\Characters_F\Heads\Anim\male\still1_09.rtm",3.6, "A3\Characters_F\Heads\Anim\male\still2_01.rtm",2.6,
+                    "A3\Characters_F\Heads\Anim\male\still2_05.rtm",4, "A3\Characters_F\Heads\Anim\male\still2_07.rtm",3, "A3\Characters_F\Heads\Anim\male\still2_08.rtm",3.3,
+                    "A3\Characters_F\Heads\Anim\male\still4_01.rtm",4, "A3\Characters_F\Heads\Anim\male\still4_02.rtm",5, "A3\Characters_F\Heads\Anim\male\still4_03.rtm",6,
+                    "A3\Characters_F\Heads\Anim\male\still4_04.rtm",4, "A3\Characters_F\Heads\Anim\male\still4_05.rtm",5, "A3\Characters_F\Heads\Anim\male\still4_06.rtm",6,
+                    "A3\Characters_F\Heads\Anim\male\still4_07.rtm",4, "A3\Characters_F\Heads\Anim\male\still4_08.rtm",6, "A3\Characters_F\Heads\Anim\male\still4_09.rtm",4,
+                    "A3\Characters_F\Heads\Anim\male\still4_10.rtm",6};
+                animsAI[] = {
+                    "A3\Characters_F\Heads\Anim\male\still1_02.rtm",3, "A3\Characters_F\Heads\Anim\male\still1_05.rtm",4, "A3\Characters_F\Heads\Anim\male\still1_06.rtm",2.6,
+                    "A3\Characters_F\Heads\Anim\male\still1_08.rtm",3.3, "A3\Characters_F\Heads\Anim\male\still1_09.rtm",3.6, "A3\Characters_F\Heads\Anim\male\still2_01.rtm",2.6,
+                    "A3\Characters_F\Heads\Anim\male\still2_05.rtm",4, "A3\Characters_F\Heads\Anim\male\still2_07.rtm",3, "A3\Characters_F\Heads\Anim\male\still2_08.rtm",3.3,
+                    "A3\Characters_F\Heads\Anim\male\still4_01.rtm",4, "A3\Characters_F\Heads\Anim\male\still4_02.rtm",5, "A3\Characters_F\Heads\Anim\male\still4_03.rtm",6,
+                    "A3\Characters_F\Heads\Anim\male\still4_04.rtm",4, "A3\Characters_F\Heads\Anim\male\still4_05.rtm",5, "A3\Characters_F\Heads\Anim\male\still4_06.rtm",6,
+                    "A3\Characters_F\Heads\Anim\male\still4_07.rtm",4, "A3\Characters_F\Heads\Anim\male\still4_08.rtm",6, "A3\Characters_F\Heads\Anim\male\still4_09.rtm",4,
+                    "A3\Characters_F\Heads\Anim\male\still4_10.rtm",6};
             };
-            // An awake casualty on a litter: the game's own awake face (its still clips: expressions, glances,
-            // blinks) on every face bone and the eyes, but not "neck", "neck1" and "head", which those clips turn
-            // against the litter pose ("still head is fine, facial expressions and eye movement is extremely
-            // important", 2026-12-07).
-            class ACME_LitterAwake {
+            class ACME_LitterCalm1 {
                 type = "compound";
                 class Items {
-                    class NeutralFace {
-                        mask[] = {"face_hub",1,"face_jawbone",1,"face_jowl",1,"face_chopright",1,"face_chopleft",1,
-                            "face_liplowermiddle",1,"face_liplowerright",1,"face_liplowerleft",1,"face_chin",1,"face_tongue",1,
-                            "face_cornerright",1,"face_cheeksideright",1,"face_cornerleft",1,"face_cheeksideleft",1,
-                            "face_cheekfrontright",1,"face_cheekfrontleft",1,"face_cheekupperright",1,"face_cheekupperleft",1,
-                            "face_lipuppermiddle",1,"face_lipupperright",1,"face_lipupperleft",1,"face_nostrilright",1,
-                            "face_nostrilleft",1,"face_forehead",1,"face_browfrontright",1,"face_browfrontleft",1,
-                            "face_browmiddle",1,"face_browsideright",1,"face_browsideleft",1,"face_eyelids",1,
-                            "face_eyelidupperright",1,"face_eyelidupperleft",1,"face_eyelidlowerright",1,
-                            "face_eyelidlowerleft",1,"eyeleft",1,"eyeright",1};
-                    };
+                    class ACME_LitterStill1: MaskFace_A3 {};
+                    class Lipsync: LipMask_A3 {};
+                };
+            };
+            class ACME_LitterStill2: RTM_Face {
+                anims[] = {
+                    "A3\Characters_F\Heads\Anim\male\still1_02.rtm",6, "A3\Characters_F\Heads\Anim\male\still1_05.rtm",8, "A3\Characters_F\Heads\Anim\male\still1_06.rtm",5.2,
+                    "A3\Characters_F\Heads\Anim\male\still1_08.rtm",6.6, "A3\Characters_F\Heads\Anim\male\still1_09.rtm",7.2, "A3\Characters_F\Heads\Anim\male\still2_01.rtm",5.2,
+                    "A3\Characters_F\Heads\Anim\male\still2_05.rtm",8, "A3\Characters_F\Heads\Anim\male\still2_07.rtm",6, "A3\Characters_F\Heads\Anim\male\still2_08.rtm",6.6,
+                    "A3\Characters_F\Heads\Anim\male\still4_01.rtm",8, "A3\Characters_F\Heads\Anim\male\still4_02.rtm",10, "A3\Characters_F\Heads\Anim\male\still4_03.rtm",12,
+                    "A3\Characters_F\Heads\Anim\male\still4_04.rtm",8, "A3\Characters_F\Heads\Anim\male\still4_05.rtm",10, "A3\Characters_F\Heads\Anim\male\still4_06.rtm",12,
+                    "A3\Characters_F\Heads\Anim\male\still4_07.rtm",8, "A3\Characters_F\Heads\Anim\male\still4_08.rtm",12, "A3\Characters_F\Heads\Anim\male\still4_09.rtm",8,
+                    "A3\Characters_F\Heads\Anim\male\still4_10.rtm",12};
+                animsAI[] = {
+                    "A3\Characters_F\Heads\Anim\male\still1_02.rtm",6, "A3\Characters_F\Heads\Anim\male\still1_05.rtm",8, "A3\Characters_F\Heads\Anim\male\still1_06.rtm",5.2,
+                    "A3\Characters_F\Heads\Anim\male\still1_08.rtm",6.6, "A3\Characters_F\Heads\Anim\male\still1_09.rtm",7.2, "A3\Characters_F\Heads\Anim\male\still2_01.rtm",5.2,
+                    "A3\Characters_F\Heads\Anim\male\still2_05.rtm",8, "A3\Characters_F\Heads\Anim\male\still2_07.rtm",6, "A3\Characters_F\Heads\Anim\male\still2_08.rtm",6.6,
+                    "A3\Characters_F\Heads\Anim\male\still4_01.rtm",8, "A3\Characters_F\Heads\Anim\male\still4_02.rtm",10, "A3\Characters_F\Heads\Anim\male\still4_03.rtm",12,
+                    "A3\Characters_F\Heads\Anim\male\still4_04.rtm",8, "A3\Characters_F\Heads\Anim\male\still4_05.rtm",10, "A3\Characters_F\Heads\Anim\male\still4_06.rtm",12,
+                    "A3\Characters_F\Heads\Anim\male\still4_07.rtm",8, "A3\Characters_F\Heads\Anim\male\still4_08.rtm",12, "A3\Characters_F\Heads\Anim\male\still4_09.rtm",8,
+                    "A3\Characters_F\Heads\Anim\male\still4_10.rtm",12};
+            };
+            class ACME_LitterCalm2 {
+                type = "compound";
+                class Items {
+                    class ACME_LitterStill2: MaskFace_A3 {};
+                    class Lipsync: LipMask_A3 {};
+                };
+            };
+            class ACME_LitterStill4: RTM_Face {
+                anims[] = {
+                    "A3\Characters_F\Heads\Anim\male\still1_02.rtm",12, "A3\Characters_F\Heads\Anim\male\still1_05.rtm",16, "A3\Characters_F\Heads\Anim\male\still1_06.rtm",10.4,
+                    "A3\Characters_F\Heads\Anim\male\still1_08.rtm",13.2, "A3\Characters_F\Heads\Anim\male\still1_09.rtm",14.4, "A3\Characters_F\Heads\Anim\male\still2_01.rtm",10.4,
+                    "A3\Characters_F\Heads\Anim\male\still2_05.rtm",16, "A3\Characters_F\Heads\Anim\male\still2_07.rtm",12, "A3\Characters_F\Heads\Anim\male\still2_08.rtm",13.2,
+                    "A3\Characters_F\Heads\Anim\male\still4_01.rtm",16, "A3\Characters_F\Heads\Anim\male\still4_02.rtm",20, "A3\Characters_F\Heads\Anim\male\still4_03.rtm",24,
+                    "A3\Characters_F\Heads\Anim\male\still4_04.rtm",16, "A3\Characters_F\Heads\Anim\male\still4_05.rtm",20, "A3\Characters_F\Heads\Anim\male\still4_06.rtm",24,
+                    "A3\Characters_F\Heads\Anim\male\still4_07.rtm",16, "A3\Characters_F\Heads\Anim\male\still4_08.rtm",24, "A3\Characters_F\Heads\Anim\male\still4_09.rtm",16,
+                    "A3\Characters_F\Heads\Anim\male\still4_10.rtm",24};
+                animsAI[] = {
+                    "A3\Characters_F\Heads\Anim\male\still1_02.rtm",12, "A3\Characters_F\Heads\Anim\male\still1_05.rtm",16, "A3\Characters_F\Heads\Anim\male\still1_06.rtm",10.4,
+                    "A3\Characters_F\Heads\Anim\male\still1_08.rtm",13.2, "A3\Characters_F\Heads\Anim\male\still1_09.rtm",14.4, "A3\Characters_F\Heads\Anim\male\still2_01.rtm",10.4,
+                    "A3\Characters_F\Heads\Anim\male\still2_05.rtm",16, "A3\Characters_F\Heads\Anim\male\still2_07.rtm",12, "A3\Characters_F\Heads\Anim\male\still2_08.rtm",13.2,
+                    "A3\Characters_F\Heads\Anim\male\still4_01.rtm",16, "A3\Characters_F\Heads\Anim\male\still4_02.rtm",20, "A3\Characters_F\Heads\Anim\male\still4_03.rtm",24,
+                    "A3\Characters_F\Heads\Anim\male\still4_04.rtm",16, "A3\Characters_F\Heads\Anim\male\still4_05.rtm",20, "A3\Characters_F\Heads\Anim\male\still4_06.rtm",24,
+                    "A3\Characters_F\Heads\Anim\male\still4_07.rtm",16, "A3\Characters_F\Heads\Anim\male\still4_08.rtm",24, "A3\Characters_F\Heads\Anim\male\still4_09.rtm",16,
+                    "A3\Characters_F\Heads\Anim\male\still4_10.rtm",24};
+            };
+            class ACME_LitterCalm4 {
+                type = "compound";
+                class Items {
+                    class ACME_LitterStill4: MaskFace_A3 {};
+                    class Lipsync: LipMask_A3 {};
+                };
+            };
+            class ACME_LitterStill8: RTM_Face {
+                anims[] = {
+                    "A3\Characters_F\Heads\Anim\male\still1_02.rtm",24, "A3\Characters_F\Heads\Anim\male\still1_05.rtm",32, "A3\Characters_F\Heads\Anim\male\still1_06.rtm",20.8,
+                    "A3\Characters_F\Heads\Anim\male\still1_08.rtm",26.4, "A3\Characters_F\Heads\Anim\male\still1_09.rtm",28.8, "A3\Characters_F\Heads\Anim\male\still2_01.rtm",20.8,
+                    "A3\Characters_F\Heads\Anim\male\still2_05.rtm",32, "A3\Characters_F\Heads\Anim\male\still2_07.rtm",24, "A3\Characters_F\Heads\Anim\male\still2_08.rtm",26.4,
+                    "A3\Characters_F\Heads\Anim\male\still4_01.rtm",32, "A3\Characters_F\Heads\Anim\male\still4_02.rtm",40, "A3\Characters_F\Heads\Anim\male\still4_03.rtm",48,
+                    "A3\Characters_F\Heads\Anim\male\still4_04.rtm",32, "A3\Characters_F\Heads\Anim\male\still4_05.rtm",40, "A3\Characters_F\Heads\Anim\male\still4_06.rtm",48,
+                    "A3\Characters_F\Heads\Anim\male\still4_07.rtm",32, "A3\Characters_F\Heads\Anim\male\still4_08.rtm",48, "A3\Characters_F\Heads\Anim\male\still4_09.rtm",32,
+                    "A3\Characters_F\Heads\Anim\male\still4_10.rtm",48};
+                animsAI[] = {
+                    "A3\Characters_F\Heads\Anim\male\still1_02.rtm",24, "A3\Characters_F\Heads\Anim\male\still1_05.rtm",32, "A3\Characters_F\Heads\Anim\male\still1_06.rtm",20.8,
+                    "A3\Characters_F\Heads\Anim\male\still1_08.rtm",26.4, "A3\Characters_F\Heads\Anim\male\still1_09.rtm",28.8, "A3\Characters_F\Heads\Anim\male\still2_01.rtm",20.8,
+                    "A3\Characters_F\Heads\Anim\male\still2_05.rtm",32, "A3\Characters_F\Heads\Anim\male\still2_07.rtm",24, "A3\Characters_F\Heads\Anim\male\still2_08.rtm",26.4,
+                    "A3\Characters_F\Heads\Anim\male\still4_01.rtm",32, "A3\Characters_F\Heads\Anim\male\still4_02.rtm",40, "A3\Characters_F\Heads\Anim\male\still4_03.rtm",48,
+                    "A3\Characters_F\Heads\Anim\male\still4_04.rtm",32, "A3\Characters_F\Heads\Anim\male\still4_05.rtm",40, "A3\Characters_F\Heads\Anim\male\still4_06.rtm",48,
+                    "A3\Characters_F\Heads\Anim\male\still4_07.rtm",32, "A3\Characters_F\Heads\Anim\male\still4_08.rtm",48, "A3\Characters_F\Heads\Anim\male\still4_09.rtm",32,
+                    "A3\Characters_F\Heads\Anim\male\still4_10.rtm",48};
+            };
+            class ACME_LitterCalm8 {
+                type = "compound";
+                class Items {
+                    class ACME_LitterStill8: MaskFace_A3 {};
+                    class Lipsync: LipMask_A3 {};
+                };
+            };
+            class ACME_LitterStill16: RTM_Face {
+                anims[] = {
+                    "A3\Characters_F\Heads\Anim\male\still1_02.rtm",48, "A3\Characters_F\Heads\Anim\male\still1_05.rtm",64, "A3\Characters_F\Heads\Anim\male\still1_06.rtm",41.6,
+                    "A3\Characters_F\Heads\Anim\male\still1_08.rtm",52.8, "A3\Characters_F\Heads\Anim\male\still1_09.rtm",57.6, "A3\Characters_F\Heads\Anim\male\still2_01.rtm",41.6,
+                    "A3\Characters_F\Heads\Anim\male\still2_05.rtm",64, "A3\Characters_F\Heads\Anim\male\still2_07.rtm",48, "A3\Characters_F\Heads\Anim\male\still2_08.rtm",52.8,
+                    "A3\Characters_F\Heads\Anim\male\still4_01.rtm",64, "A3\Characters_F\Heads\Anim\male\still4_02.rtm",80, "A3\Characters_F\Heads\Anim\male\still4_03.rtm",96,
+                    "A3\Characters_F\Heads\Anim\male\still4_04.rtm",64, "A3\Characters_F\Heads\Anim\male\still4_05.rtm",80, "A3\Characters_F\Heads\Anim\male\still4_06.rtm",96,
+                    "A3\Characters_F\Heads\Anim\male\still4_07.rtm",64, "A3\Characters_F\Heads\Anim\male\still4_08.rtm",96, "A3\Characters_F\Heads\Anim\male\still4_09.rtm",64,
+                    "A3\Characters_F\Heads\Anim\male\still4_10.rtm",96};
+                animsAI[] = {
+                    "A3\Characters_F\Heads\Anim\male\still1_02.rtm",48, "A3\Characters_F\Heads\Anim\male\still1_05.rtm",64, "A3\Characters_F\Heads\Anim\male\still1_06.rtm",41.6,
+                    "A3\Characters_F\Heads\Anim\male\still1_08.rtm",52.8, "A3\Characters_F\Heads\Anim\male\still1_09.rtm",57.6, "A3\Characters_F\Heads\Anim\male\still2_01.rtm",41.6,
+                    "A3\Characters_F\Heads\Anim\male\still2_05.rtm",64, "A3\Characters_F\Heads\Anim\male\still2_07.rtm",48, "A3\Characters_F\Heads\Anim\male\still2_08.rtm",52.8,
+                    "A3\Characters_F\Heads\Anim\male\still4_01.rtm",64, "A3\Characters_F\Heads\Anim\male\still4_02.rtm",80, "A3\Characters_F\Heads\Anim\male\still4_03.rtm",96,
+                    "A3\Characters_F\Heads\Anim\male\still4_04.rtm",64, "A3\Characters_F\Heads\Anim\male\still4_05.rtm",80, "A3\Characters_F\Heads\Anim\male\still4_06.rtm",96,
+                    "A3\Characters_F\Heads\Anim\male\still4_07.rtm",64, "A3\Characters_F\Heads\Anim\male\still4_08.rtm",96, "A3\Characters_F\Heads\Anim\male\still4_09.rtm",64,
+                    "A3\Characters_F\Heads\Anim\male\still4_10.rtm",96};
+            };
+            class ACME_LitterCalm16 {
+                type = "compound";
+                class Items {
+                    class ACME_LitterStill16: MaskFace_A3 {};
+                    class Lipsync: LipMask_A3 {};
                 };
             };
             class ACME_LitterAsleep {
@@ -143,6 +252,24 @@ class CfgMovesBasic {
         ACME_HangBagArmUpK[] = {"ACME_HangBagArmUpK", "Gesture"};
         ACME_HangBagArmHoldK[] = {"ACME_HangBagArmHoldK", "Gesture"};
         ACME_HangBagArmDownK[] = {"ACME_HangBagArmDownK", "Gesture"};
+        // B430 two bags up, one per hand: the left arm alone (after the right bag has come down), both arms, and
+        // one arm rising or lowering while the other keeps holding (tools/build_hangbag_arm_gesture.py).
+        ACME_HangBagLArmHold[] = {"ACME_HangBagLArmHold", "Gesture"};
+        ACME_HangBagLArmDown[] = {"ACME_HangBagLArmDown", "Gesture"};
+        ACME_HangBag2Hold[] = {"ACME_HangBag2Hold", "Gesture"};
+        ACME_HangBag2Down[] = {"ACME_HangBag2Down", "Gesture"};
+        ACME_HangBag2LUp[] = {"ACME_HangBag2LUp", "Gesture"};
+        ACME_HangBag2RUp[] = {"ACME_HangBag2RUp", "Gesture"};
+        ACME_HangBag2LDown[] = {"ACME_HangBag2LDown", "Gesture"};
+        ACME_HangBag2RDown[] = {"ACME_HangBag2RDown", "Gesture"};
+        ACME_HangBagLArmHoldK[] = {"ACME_HangBagLArmHoldK", "Gesture"};
+        ACME_HangBagLArmDownK[] = {"ACME_HangBagLArmDownK", "Gesture"};
+        ACME_HangBag2HoldK[] = {"ACME_HangBag2HoldK", "Gesture"};
+        ACME_HangBag2DownK[] = {"ACME_HangBag2DownK", "Gesture"};
+        ACME_HangBag2LUpK[] = {"ACME_HangBag2LUpK", "Gesture"};
+        ACME_HangBag2RUpK[] = {"ACME_HangBag2RUpK", "Gesture"};
+        ACME_HangBag2LDownK[] = {"ACME_HangBag2LDownK", "Gesture"};
+        ACME_HangBag2RDownK[] = {"ACME_HangBag2RDownK", "Gesture"};
     };
 };
 class CfgMovesMaleSdr: CfgMovesBasic {
@@ -2286,6 +2413,29 @@ class CfgGesturesMale {
             "RightHandIndex1", 1, "RightHandIndex2", 1, "RightHandIndex3", 1,
             "RightHandThumb1", 1, "RightHandThumb2", 1, "RightHandThumb3", 1
         };
+        // B430: the same bones of the left arm, and both arms
+        ACME_HangBagArmL[] = {
+            "LeftShoulder", 1, "LeftArm", 1, "LeftArmRoll", 1, "LeftForeArm", 1, "LeftForeArmRoll", 1, "LeftHand", 1,
+            "LeftHandRing", 1, "LeftHandPinky1", 1, "LeftHandPinky2", 1, "LeftHandPinky3", 1,
+            "LeftHandRing1", 1, "LeftHandRing2", 1, "LeftHandRing3", 1,
+            "LeftHandMiddle1", 1, "LeftHandMiddle2", 1, "LeftHandMiddle3", 1,
+            "LeftHandIndex1", 1, "LeftHandIndex2", 1, "LeftHandIndex3", 1,
+            "LeftHandThumb1", 1, "LeftHandThumb2", 1, "LeftHandThumb3", 1
+        };
+        ACME_HangBagArms[] = {
+            "RightShoulder", 1, "RightArm", 1, "RightArmRoll", 1, "RightForeArm", 1, "RightForeArmRoll", 1, "RightHand", 1,
+            "RightHandRing", 1, "RightHandPinky1", 1, "RightHandPinky2", 1, "RightHandPinky3", 1,
+            "RightHandRing1", 1, "RightHandRing2", 1, "RightHandRing3", 1,
+            "RightHandMiddle1", 1, "RightHandMiddle2", 1, "RightHandMiddle3", 1,
+            "RightHandIndex1", 1, "RightHandIndex2", 1, "RightHandIndex3", 1,
+            "RightHandThumb1", 1, "RightHandThumb2", 1, "RightHandThumb3", 1,
+            "LeftShoulder", 1, "LeftArm", 1, "LeftArmRoll", 1, "LeftForeArm", 1, "LeftForeArmRoll", 1, "LeftHand", 1,
+            "LeftHandRing", 1, "LeftHandPinky1", 1, "LeftHandPinky2", 1, "LeftHandPinky3", 1,
+            "LeftHandRing1", 1, "LeftHandRing2", 1, "LeftHandRing3", 1,
+            "LeftHandMiddle1", 1, "LeftHandMiddle2", 1, "LeftHandMiddle3", 1,
+            "LeftHandIndex1", 1, "LeftHandIndex2", 1, "LeftHandIndex3", 1,
+            "LeftHandThumb1", 1, "LeftHandThumb2", 1, "LeftHandThumb3", 1
+        };
     };
     class States {
         class GestureFreezeStand;  // vanilla upper-body arm gesture base. it inherits the movement-friendly mask.
@@ -2329,7 +2479,7 @@ class CfgGesturesMale {
             looped = 1;
             speed = -1000000;
             connectTo[] = {};
-            interpolateTo[] = {"ACME_HangBagArmDown", 0.02, "GestureEmpty", 0.1, "ACME_HangBagArmHoldK", 0.05};
+            interpolateTo[] = {"ACME_HangBagArmDown", 0.02, "GestureEmpty", 0.1, "ACME_HangBagArmHoldK", 0.05, "ACME_HangBag2LUp", 0.05};
         };
         class ACME_HangBagArmDown: ACME_HangBagArmUp {
             file = "\acm_extended\animations\acme_hangbag_arm_out.rtm";
@@ -2345,11 +2495,90 @@ class CfgGesturesMale {
         };
         class ACME_HangBagArmHoldK: ACME_HangBagArmHold {
             file = "\acm_extended\animations\acme_hangbag_arm_hold_k.rtm";
-            interpolateTo[] = {"ACME_HangBagArmDownK", 0.02, "GestureEmpty", 0.1, "ACME_HangBagArmHold", 0.05};
+            interpolateTo[] = {"ACME_HangBagArmDownK", 0.02, "GestureEmpty", 0.1, "ACME_HangBagArmHold", 0.05, "ACME_HangBag2LUpK", 0.05};
         };
         class ACME_HangBagArmDownK: ACME_HangBagArmDown {
             file = "\acm_extended\animations\acme_hangbag_arm_out_k.rtm";
             interpolateTo[] = {"ACME_HangBagArmUpK", 0.1, "GestureEmpty", 0.1};
+        };
+        // B430 two bags up, one per hand. The left arm is the right arm's mirror image. "2" states move both arms:
+        // 2LUp / 2RUp raise one arm while the other keeps its hold, 2LDown / 2RDown lower one and go on to the
+        // other arm's own hold, 2Down lowers both. fn_hangBagArms.sqf picks the state for the hands in use.
+        class ACME_HangBagLArmHold: ACME_HangBagArmHold {
+            file = "\acm_extended\animations\acme_hangbag_larm_hold.rtm";
+            mask = "ACME_HangBagArmL";
+            interpolateTo[] = {"ACME_HangBagLArmDown", 0.02, "GestureEmpty", 0.1, "ACME_HangBagLArmHoldK", 0.05, "ACME_HangBag2RUp", 0.05};
+        };
+        class ACME_HangBagLArmDown: ACME_HangBagArmDown {
+            file = "\acm_extended\animations\acme_hangbag_larm_out.rtm";
+            mask = "ACME_HangBagArmL";
+            interpolateTo[] = {"GestureEmpty", 0.1};
+        };
+        class ACME_HangBag2Hold: ACME_HangBagArmHold {
+            file = "\acm_extended\animations\acme_hangbag_2_hold.rtm";
+            mask = "ACME_HangBagArms";
+            interpolateTo[] = {"ACME_HangBag2Down", 0.02, "ACME_HangBag2LDown", 0.02, "ACME_HangBag2RDown", 0.02, "GestureEmpty", 0.1, "ACME_HangBag2HoldK", 0.05};
+        };
+        class ACME_HangBag2Down: ACME_HangBagArmDown {
+            file = "\acm_extended\animations\acme_hangbag_2_out.rtm";
+            mask = "ACME_HangBagArms";
+            interpolateTo[] = {"GestureEmpty", 0.1};
+        };
+        class ACME_HangBag2LUp: ACME_HangBagArmUp {
+            file = "\acm_extended\animations\acme_hangbag_2_lin.rtm";
+            mask = "ACME_HangBagArms";
+            connectTo[] = {"ACME_HangBag2Hold", 0.02};
+            interpolateTo[] = {"ACME_HangBag2Hold", 0.02, "ACME_HangBag2Down", 0.1};
+        };
+        class ACME_HangBag2RUp: ACME_HangBag2LUp {
+            file = "\acm_extended\animations\acme_hangbag_2_rin.rtm";
+        };
+        class ACME_HangBag2LDown: ACME_HangBagArmDown {
+            file = "\acm_extended\animations\acme_hangbag_2_lout.rtm";
+            mask = "ACME_HangBagArms";
+            connectTo[] = {"ACME_HangBagArmHold", 0.02};
+            interpolateTo[] = {"ACME_HangBagArmHold", 0.02, "ACME_HangBagArmDown", 0.1, "GestureEmpty", 0.1};
+        };
+        class ACME_HangBag2RDown: ACME_HangBagArmDown {
+            file = "\acm_extended\animations\acme_hangbag_2_rout.rtm";
+            mask = "ACME_HangBagArms";
+            connectTo[] = {"ACME_HangBagLArmHold", 0.02};
+            interpolateTo[] = {"ACME_HangBagLArmHold", 0.02, "ACME_HangBagLArmDown", 0.1, "GestureEmpty", 0.1};
+        };
+        // (the same against the crouch torso)
+        class ACME_HangBagLArmHoldK: ACME_HangBagLArmHold {
+            file = "\acm_extended\animations\acme_hangbag_larm_hold_k.rtm";
+            interpolateTo[] = {"ACME_HangBagLArmDownK", 0.02, "GestureEmpty", 0.1, "ACME_HangBagLArmHold", 0.05, "ACME_HangBag2RUpK", 0.05};
+        };
+        class ACME_HangBagLArmDownK: ACME_HangBagLArmDown {
+            file = "\acm_extended\animations\acme_hangbag_larm_out_k.rtm";
+        };
+        class ACME_HangBag2HoldK: ACME_HangBag2Hold {
+            file = "\acm_extended\animations\acme_hangbag_2_hold_k.rtm";
+            interpolateTo[] = {"ACME_HangBag2DownK", 0.02, "ACME_HangBag2LDownK", 0.02, "ACME_HangBag2RDownK", 0.02, "GestureEmpty", 0.1, "ACME_HangBag2Hold", 0.05};
+        };
+        class ACME_HangBag2DownK: ACME_HangBag2Down {
+            file = "\acm_extended\animations\acme_hangbag_2_out_k.rtm";
+        };
+        class ACME_HangBag2LUpK: ACME_HangBag2LUp {
+            file = "\acm_extended\animations\acme_hangbag_2_lin_k.rtm";
+            connectTo[] = {"ACME_HangBag2HoldK", 0.02};
+            interpolateTo[] = {"ACME_HangBag2HoldK", 0.02, "ACME_HangBag2DownK", 0.1};
+        };
+        class ACME_HangBag2RUpK: ACME_HangBag2RUp {
+            file = "\acm_extended\animations\acme_hangbag_2_rin_k.rtm";
+            connectTo[] = {"ACME_HangBag2HoldK", 0.02};
+            interpolateTo[] = {"ACME_HangBag2HoldK", 0.02, "ACME_HangBag2DownK", 0.1};
+        };
+        class ACME_HangBag2LDownK: ACME_HangBag2LDown {
+            file = "\acm_extended\animations\acme_hangbag_2_lout_k.rtm";
+            connectTo[] = {"ACME_HangBagArmHoldK", 0.02};
+            interpolateTo[] = {"ACME_HangBagArmHoldK", 0.02, "ACME_HangBagArmDownK", 0.1, "GestureEmpty", 0.1};
+        };
+        class ACME_HangBag2RDownK: ACME_HangBag2RDown {
+            file = "\acm_extended\animations\acme_hangbag_2_rout_k.rtm";
+            connectTo[] = {"ACME_HangBagLArmHoldK", 0.02};
+            interpolateTo[] = {"ACME_HangBagLArmHoldK", 0.02, "ACME_HangBagLArmDownK", 0.1, "GestureEmpty", 0.1};
         };
 
         class ACME_IV_Gesture: GestureFreezeStand {
@@ -2465,6 +2694,7 @@ class CfgFunctions {
             class ivRigAim {};
             class ivRigControls {};
             class pinnedCord {};
+            class hoseLay {};
             class ivRigSurface {};
             class ivRigLayout {};
             class ivRigClear {};
@@ -2995,8 +3225,10 @@ class CfgFunctions {
             class transfusionCardResolve {};
             class transfusionCardWindow {};
             class transfusionCardSelect {};
+            class transfusionCardFlag {};
             class transfusionCardFlow {};
             class transfusionCardMenu {};
+            class transfusionButtonFrame {};
             class transfusionGlass {};
             class transfusionMenuSlots {};
             class transfusionCardData {};
@@ -3729,6 +3961,9 @@ class CfgFunctions {
             class hangBagClaimAck {};
             class hangBagVisualSync {};
             class hangBagGrip {};
+            class hangBagArms {};
+            class hangBagSecond {};
+            class hangBagSecondDrop {};
             class hangBagTick {};
             class hangBagStop {};
             class hangBagRestoreWeapons {};
@@ -5638,7 +5873,7 @@ class ACM_circulation_TransfusionMenu_Dialog {
             // at every interface size.
             sizeEx = "(((((safeZoneW / safeZoneH) min 1.2) / 1.2) / 25) * 0.9) * (0.55 / (getResolution select 5))";
             action = "call ACME_fnc_hangBagFromMenu";
-            tooltip = "Raise the selected hung IV/blood bag (gravity-assisted high flow). One bag at a time.";
+            tooltip = "Raise the selected hung IV/blood bag (gravity-assisted high flow). A second bag of the same casualty goes up in your other hand.";
         };
         // pressure infuser, directly under hang bag, because they are the two ways to make a bag run fast and the
         // medic should choose between them in one place. it uses the same column and width, one row down.
@@ -9861,7 +10096,7 @@ class ace_medical_treatment_actions {
         ACM_rollToBack = 0;
         // The renderer resolves clinical wording by action class, in both flat
         // and indented lists, without depending on this label's case or glyphs.
-        displayName = "Elevate Head to 30Â°";
+        displayName = "Elevate Head to 30°";
         displayNameProgress = "Elevating head...";
         category = "examine";
         treatmentLocations[] = {"All"};

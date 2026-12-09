@@ -71,6 +71,7 @@ switch (_action) do {
     case "carryRearStop": {_args call acme_sked_fnc_carryRearStop;};
     case "placeAbort": {_args call acme_sked_fnc_placeAbort;};
     case "reattach": {_args call acme_sked_fnc_reattach;};
+    case "freeRelease": {_args call acme_sked_fnc_freeRelease;};
     case "releaseLocal": {_args call acme_sked_fnc_releaseLocal;};
     case "hpmkSwap": {_args call acme_sked_fnc_hpmkSwap;};
     case "bearerLocal": {_args call acme_sked_fnc_bearerLocal;};

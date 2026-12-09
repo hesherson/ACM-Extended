@@ -91,6 +91,8 @@ class TreatmentAnimationContracts(unittest.TestCase):
         self.assertIn('ACM_core_openMedicalMenu', CONTINUOUS)
         steth = read_source(ROOT / 'overrides/fn_useStethoscope.sqf')
         self.assertIn('call ACME_fnc_beginStethoscopeAction', steth)
+        # Outside audio drops to 10% while listening and hearing is restored on cancel and on close.
+        self.assertIn('ace_hearing_volumeAttenuation = 0.1;', steth)
         self.assertIn('ace_hearing_fnc_updateHearingProtection', steth)
 
 

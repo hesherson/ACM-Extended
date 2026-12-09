@@ -42,7 +42,8 @@ private _sum = 0;
             private _level = 0.85 * _gain / (_sum max 1);
             if (_level >= 0.001 && {_chunk != (_ch select 7)} && {_now >= (_ch select 9)}) then {
                 private _path = format ["acm_extended\sound\scope\%1_%2.wav",_class,_chunk];
-                private _id = playSoundUI [_path,_level,_pitch,true];
+                // UI channel (not an effect): ACE's lowered outside audio must not turn the chest sounds down.
+                private _id = playSoundUI [_path,_level,_pitch,false];
                 _ch set [9,_now + 0.045];
                 if (_id >= 0) then {
                     private _info = soundParams _id;

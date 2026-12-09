@@ -143,6 +143,7 @@ def test_delayed_raise_does_not_reassert_after_new_kit():
     execute(hang_setup()+kit_code()+r'''
         private _localUnit=true;
         _stance="STAND"; _animation="standing-idle";
+        missionNamespace setVariable ["ACME_hang_useGesture",false];  // B395 default is the arm gesture; this covers the crouched hold
         [_medic] call ACME_fnc_hangBagPrep;
         [count _waits==1,"missing delayed stand-to-kneel preparation"] call _check;
         private _old=_waits select 0;

@@ -212,4 +212,5 @@ def test_actual_medication_line_routes_only_io_and_debounces_receipts(site,opera
         [_patient,_medic,1,"one",_operation,"leftarm",_doses,_site,_id] call ACME_fnc_medicationLineLocal;
     '''+(f'[_ioCalls isEqualTo [[_patient,"leftarm","{expected_mode}"]],"wrong IO response or duplicate receipt"] call _check;' if expected_mode else
         '[count _ioCalls==0,"non-IO medication caused IO response"] call _check;')+
-        f'[count _waits=={int(expected_mode=="fluid")},"bolus/flush syncope distinction lost"] call _check;')
+        # B418: a push through the IO is the first fluid on that IO generation too, so both may faint once.
+        f'[count _waits=={int(bool(expected_mode))},"IO push or flush did not arm its one syncope"] call _check;')

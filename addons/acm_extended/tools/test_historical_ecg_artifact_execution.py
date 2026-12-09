@@ -51,6 +51,7 @@ def setup():
         ACME_fnc_ownerRegister={};
         ace_common_fnc_getCountOfItem={1};
         ACME_fnc_treatmentSupplyCount={1}; // supply availability is external to the artifact reader
+        ACME_fnc_equipmentAvailable={true}; // so is the deployed suction unit the powered modes now need
     '''+''.join(function(n) for n in ('seizureMotorMode','ecgJostleLocal','ecgJostleRequest','ecgMotionStrength','ecgArtifactStrength','ecgArtifactApply','suctionStateLocal'))
 
 

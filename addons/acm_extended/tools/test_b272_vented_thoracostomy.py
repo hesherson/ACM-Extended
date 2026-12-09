@@ -26,6 +26,10 @@ def function(name, native=False):
         original = '_cache getOrDefault [_key, []]'
         assert source.count(original) == 1
         source = source.replace(original, '[_cache, _key, []] call _getDefault')
+        # B407 holds back approximate publications for an AI casualty with nobody near. The casualty here is
+        # a player's, so every tick publishes as it did when these checks were written.
+        assert source.count('!isPlayer _obj') == 1
+        source = source.replace('!isPlayer _obj', 'false')
     return source
 
 

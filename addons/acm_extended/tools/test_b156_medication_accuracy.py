@@ -24,12 +24,12 @@ def setup():
 
 def test_saved_flush_cannot_debit_a_second_flush_before_delayed_feedback_finishes():
     execute(commit_setup()+'''
-        _inventoryCounts set ["ACM_SalineFlush_10",2];
+        _inventoryCounts set ["ACME_SalineFlush_10",2];
         uiNamespace setVariable ["ACME_SK_CompoundComponents",[["Ketamine",2]]];
         call ACME_fnc_skFlushSave;
         call ACME_fnc_skFlushSave;
         [_storeWrites==1,"repeat flush save created a duplicate syringe"] call _check;
-        [(_inventoryCounts get "ACM_SalineFlush_10")==1,"repeat flush save consumed another container"] call _check;
+        [(_inventoryCounts get "ACME_SalineFlush_10")==1,"repeat flush save consumed another container"] call _check;
         [([_medic,"Ketamine"] call ACME_fnc_infusionVialVolume)==18,"repeat flush save consumed another source dose"] call _check;
     ''')
 
@@ -79,7 +79,7 @@ def test_patient_vial_and_container_receipts_refund_the_same_donors_after_close_
             if (_refund) then {_returned pushBack _r; [_r select 0,_r select 1] call ace_common_fnc_addToInventory;}; true};
         uiNamespace setVariable ["ACME_SK_Patient",_patient];
         missionNamespace setVariable ["ACME_vialLeaseAccepted",[_patient,"lease",20]];
-        _inventoryCounts set ["ACM_Vial_Ketamine",0];
+        _inventoryCounts set ["ACME_Vial_Ketamine",0];
         _medic setVariable ["ACME_infusion_openVials",createHashMapFromArray [["Ketamine",3]]];
         _patient setVariable ["ACME_infusion_openVials",createHashMapFromArray [["Ketamine",5]]];
         private _receipt=[_medic,"Ketamine",2.5,10] call ACME_fnc_infusionTakeSupplies;
@@ -92,7 +92,7 @@ def test_patient_vial_and_container_receipts_refund_the_same_donors_after_close_
         [_receipt] call ACME_fnc_infusionRefundSupplies;
         [([_patient,"Ketamine"] call ACME_fnc_infusionVialVolume)==5,"late or duplicate ACK changed source mass"] call _check;
         [count _returned==1 && {((_returned select 0) select 0) isEqualTo _patient},"late refund changed or duplicated container donor"] call _check;
-        [(_inventoryCounts get "ACM_Syringe_10")==1,"late container refund lost or created stock"] call _check;
+        [(_inventoryCounts get "ACME_Syringe_10")==1,"late container refund lost or created stock"] call _check;
     ''')
 
 
@@ -111,7 +111,7 @@ def test_container_race_rolls_back_exact_source_volume():
         private _receipt=[_medic,"Ketamine",2,10] call ACME_fnc_infusionTakeSupplies;
         [_receipt isEqualTo [],"missing container accepted"] call _check;
         [([_medic,"Ketamine"] call ACME_fnc_infusionVialVolume)==20,"late missing container lost source volume"] call _check;
-        [(_inventoryCounts get "ACM_Syringe_10")==1,"failed container reservation changed container"] call _check;
+        [(_inventoryCounts get "ACME_Syringe_10")==1,"failed container reservation changed container"] call _check;
     ''')
 
 
@@ -179,7 +179,7 @@ def test_patient_source_fallback_cannot_debit_provider_for_an_existing_draw(clos
         // The resolver falls back to Self when the selected patient is gone.
         ACME_fnc_vialHolder={_medic};
     '''+('_drawDisplay=objNull;' if closed else '')+'''
-        [!([_medic,[["Ketamine",2]],"ACM_Syringe_10",true] call ACME_fnc_medicationTakeSources),"source fallback silently changed donor"] call _check;
+        [!([_medic,[["Ketamine",2]],"ACME_Syringe_10",true] call ACME_fnc_medicationTakeSources),"source fallback silently changed donor"] call _check;
         [_stockWrites==0 && {_inventoryDebits==0},"source fallback consumed another kit"] call _check;
     ''')
 
@@ -259,8 +259,8 @@ def test_real_source_lease_and_supply_helpers_share_patient_policy_and_settle_do
         };
         ACM_circulation_fnc_setLocalUiState={};
         _medic setVariable ["testInventory",[]];
-        _patient setVariable ["testInventory",["ACM_Syringe_10"]];
-        _inventoryCounts set ["ACM_Vial_Ketamine",0];
+        _patient setVariable ["testInventory",["ACME_Syringe_10"]];
+        _inventoryCounts set ["ACME_Vial_Ketamine",0];
         _patient setVariable ["ACME_infusion_openVials",createHashMapFromArray [["Ketamine",5]]];
         uiNamespace setVariable ["ACME_SK_Patient",_patient];
         missionNamespace setVariable ["ACM_circulation_SyringeDraw_Target",_patient];
@@ -280,7 +280,7 @@ def test_real_source_lease_and_supply_helpers_share_patient_policy_and_settle_do
     ''' if allowed else '''
         [_receipt isEqualTo [],"medic-only mode used patient equipment"] call _check;
     ''')+'''
-        [(_sourcePatient getVariable ["testInventory",[]]) isEqualTo ["ACM_Syringe_10"],"source policy/refund duplicated or lost container"] call _check;
+        [(_sourcePatient getVariable ["testInventory",[]]) isEqualTo ["ACME_Syringe_10"],"source policy/refund duplicated or lost container"] call _check;
         [([_sourcePatient,"Ketamine"] call ACME_fnc_infusionVialVolume)==5,"source policy/refund changed patient volume"] call _check;
         [(_medic getVariable ["testInventory",[]]) isEqualTo [],"patient equipment moved to provider"] call _check;
     ''')
@@ -289,7 +289,7 @@ def test_real_source_lease_and_supply_helpers_share_patient_policy_and_settle_do
 @pytest.mark.parametrize('settle',['release','expiry'])
 def test_source_owner_queues_refund_until_second_provider_finishes_without_overwriting_draw(settle):
     execute(setup()+'''
-        _inventoryCounts set ["ACM_Vial_Ketamine",0];
+        _inventoryCounts set ["ACME_Vial_Ketamine",0];
         _patient setVariable ["ACME_infusion_openVials",createHashMapFromArray [["Ketamine",10]]];
         _patient setVariable ["ACME_vialLease",[_medic,"provider-b",14]];
         missionNamespace setVariable ["ACME_vialLeaseAccepted",[_patient,"provider-b",14]];
@@ -314,7 +314,7 @@ def test_source_owner_queues_refund_until_second_provider_finishes_without_overw
 
 def test_queued_source_refund_follows_locality_and_stale_owner_wake_is_inert():
     execute(setup()+'''
-        _inventoryCounts set ["ACM_Vial_Ketamine",0];
+        _inventoryCounts set ["ACME_Vial_Ketamine",0];
         _patient setVariable ["ACME_infusion_openVials",createHashMapFromArray [["Ketamine",3]]];
         _patient setVariable ["ACME_vialLease",[_medic,"drawing",14]];
         [_patient,"migrating-refund",[["Ketamine",2]]] call ACME_fnc_vialRefundLocal;

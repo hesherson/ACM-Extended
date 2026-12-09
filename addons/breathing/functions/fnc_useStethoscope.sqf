@@ -123,6 +123,12 @@ if (!_entryReady && {[_patient] call ACME_fnc_chestSealCanPhysicalRoll}) then {
         _medic setVariable ["ACME_stethPatientAnimLease", [], false];
     };
 
+    // Reduce surrounding audio while the scope is in use. The chest sounds play on the UI channel,
+    // which ACE's hearing mix does not lower. ACE applies the value on its own volume update; closing the
+    // scope recomputes hearing from the wearer's gear (stethoscopeClose and on cancel).
+    ace_hearing_volumeAttenuation = 0.1;
+    [(localize "STR_ACE_Volume_Lowered"), 1.5, _medic] call ace_common_fnc_displayTextStructured;
+
     private _initialSide = [_patient, _patient getVariable ["ACME_CS_facing", "front"]] call ACME_fnc_chestSealActualSide;
     [_display, _initialSide] call ACME_fnc_stethoscopeSetView;
     private _ctrlText = _display displayCtrl 81001;
@@ -148,6 +154,7 @@ if (!_entryReady && {[_patient] call ACME_fnc_chestSealCanPhysicalRoll}) then {
 
     ["STR_ACM_breathing_Stethoscope_Stopped", 1.5, _medic] call ace_common_fnc_displayTextStructured;
 
+    [-1] call ace_hearing_fnc_updateHearingProtection;
 }, {  // per frame.
     params ["_medic", "_patient", "_bodyPart"];
 

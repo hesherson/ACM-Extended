@@ -23,7 +23,15 @@ _length = 6;
 _rope = [_from,[0,0,0],_to,[0,0,0],_length,63,"ACME_OxygenHose"] call ACME_fnc_ivLineCreate;
 if (isNull _rope) exitWith {deleteVehicle _from; deleteVehicle _to; []};
 private _lineState = [_rope,_from,_to,_length];
+// B431: the hose is the IV tube's kind of line (5 cm links, the same solving), and its first link at each fitting is
+// rigid along the fitting, pushed on over it. Where each fitting points, in its model's own axes: the regulator's
+// barb back along the cylinder, the Pocket BVM's nipple out of the inlet valve's side, the NRB mask's out of the
+// valve housing to the casualty's right (measured from the models; test_b431_oxygen_hose.py holds them to that).
+// The barb points at the cylinder's shoulder, 6 mm inside the cylinder's radius, so the rigid link off it leans
+// 12 degrees out from the cylinder: straight on it went into the shoulder after 3 cm.
+private _barbAxis = [-0.2079,-0.9781,0];
+private _portAxis = [[0.9929,0.0683,-0.0976],[1,0,0]] select (_inlet isKindOf "ACME_PBVM_Bag_Visual");
 private _barb = (_cylinder selectionPosition ["o2_barb","Memory"]) vectorAdd [0,0.008,0];
-private _port = _inlet selectionPosition ["o2_inlet","Memory"];
-[_rope,_cylinder,_inlet,_length,true,_barb,_port] call ACME_fnc_pinnedCord;
+private _port = (_inlet selectionPosition ["o2_inlet","Memory"]) vectorDiff (_portAxis vectorMultiply 0.006);
+[_rope,_cylinder,_inlet,_length,true,_barb,_port,-1,"acm_extended\models\acme_o2_tube_link.p3d",_barbAxis,_portAxis] call ACME_fnc_pinnedCord;
 _lineState

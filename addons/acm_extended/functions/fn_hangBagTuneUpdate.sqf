@@ -39,8 +39,7 @@ if (!isNull _bag) then {
 private _patient = _medic getVariable ["ACME_hang_Patient", objNull];
 private _anchor = _medic getVariable ["ACME_hang_LineAnchor", objNull];
 if (!isNull _patient && {!isNull _anchor}) then {
-    detach _anchor;
-    _anchor attachTo [_patient, _lineEnd, _bone, true];
+    [_patient, _lineEnd, _bone, _anchor] call ACME_fnc_ivLineAnchor;
 };
 private _placement = [_medic getVariable ["ACME_hang_VisualEpoch", -1], _off, _rot, _lineEnd];
 if (_placement isNotEqualTo (_medic getVariable ["ACME_hang_VisualPlacement", []])) then {

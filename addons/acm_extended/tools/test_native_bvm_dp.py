@@ -61,6 +61,9 @@ def setup():
         private _serverTime = 1000;
         private _dpNativeElapsed = -1;
         private _dpNativeDuration = -1;
+        // One breath per left click (B408), through the real key handler (_toggle below). There is no pause
+        // any more: not clicking is the pause.
+        private _squeeze = {call _toggle;};
         ACME_fnc_animBlocked = {false};
         ACME_fnc_medicAnimationPrep = {0};
         ACME_fnc_doAnim = {_moves pushBack (_this select 1);};
@@ -168,18 +171,17 @@ def test_pressure_to_bvm_yields_then_resumes_after_stop_and_repeat(part):
             [(_medic getVariable "ACME_DP_PoseToken") >= _pressurePoseToken,"BVM regressed the DP pose generation"] call _check;
 
             private _before = _squeezes;
-            CBA_missionTime = CBA_missionTime + 3; call _tick;
-            CBA_missionTime = CBA_missionTime + 7; call _tick;
+            CBA_missionTime = CBA_missionTime + 3; call _squeeze;
+            CBA_missionTime = CBA_missionTime + 7; call _squeeze;
             [_squeezes == _before + 2,"BVM failed after DP yield"] call _check;
 
-            call _toggle;
-            [(_patient getVariable ["ACM_breathing_BVM_Medic",objNull]) isEqualTo _medic,"pause lost reservation"] call _check;
             CBA_missionTime = CBA_missionTime + 30; call _tick;
+            [(_patient getVariable ["ACM_breathing_BVM_Medic",objNull]) isEqualTo _medic,"pause lost reservation"] call _check;
             [_squeezes == _before + 2 && {ACM_core_ContinuousAction_Active},"pause stopped BVM or delivered breath"] call _check;
             call _pressTick;
             _part call _pressYielded;
 
-            call _toggle;
+            call _squeeze;
             [_squeezes == _before + 3,"resume failed"] call _check;
             call _stopBVM;
             [!ACM_core_ContinuousAction_Active,"BVM stop retained controller"] call _check;
@@ -209,7 +211,7 @@ def test_pending_pressure_workers_and_pose_callback_cannot_disturb_bvm():
         [_exit select 1,_exitID] call (_exit select 0);
         {(_x select 1) call (_x select 0);} forEach _waits;
         [count _moves == _before,"old pressure callback changed BVM animation"] call _check;
-        CBA_missionTime = 13; call _tick;
+        CBA_missionTime = 13; call _squeeze;
         [ACM_core_ContinuousAction_Active && {_squeezes == 1},"old pressure callback cancelled BVM"] call _check;
     ''')
 
@@ -278,7 +280,7 @@ def test_another_providers_pressure_is_untouched():
         _patient setVariable ["ACME_DP_LimbMedic",_other];
         _patient setVariable ["ACME_DP_press_leftarm",_other];
         [_medic,_patient] call ACM_breathing_fnc_useBVM;
-        CBA_missionTime = 13; call _tick;
+        CBA_missionTime = 13; call _squeeze;
         [_squeezes == 1,"BVM failed alongside another provider's DP"] call _check;
         [_other getVariable "ACME_DP_Active","other provider's DP stopped"] call _check;
         [(_patient getVariable "ACME_DP_press_leftarm") isEqualTo _other,"other provider's pressure effect cleared"] call _check;
@@ -295,7 +297,7 @@ def test_pressure_cannot_start_over_an_existing_bvm(part):
         [!(_medic getVariable ["ACME_DP_Active",false]),"pressure started on BVM provider"] call _check;
         [(_patient getVariable [format ["ACME_DP_press_%1",_part],objNull]) isEqualTo objNull,"rejected DP applied clinical effect"] call _check;
         [count _moves == _before && {count _keys == _keyCount},"rejected DP changed BVM animation or inputs"] call _check;
-        CBA_missionTime = 13; call _tick;
+        CBA_missionTime = 13; call _squeeze;
         [_squeezes == 1 && {ACM_core_ContinuousAction_Active},"rejected DP interrupted BVM"] call _check;
     ''')
 
@@ -312,7 +314,7 @@ def test_late_legacy_pressure_stop_preserves_bvm_controls_and_pose():
         [ACM_core_ContinuousAction_Active,"legacy DP stop cancelled BVM controller"] call _check;
         [_hidden == 0 && {count _moves == _before},"legacy DP stop changed BVM controls or pose"] call _check;
         [count _waits == 0,"legacy DP stop queued menu reopen"] call _check;
-        CBA_missionTime = 13; call _tick;
+        CBA_missionTime = 13; call _squeeze;
         [_squeezes == 1,"legacy DP stop prevented BVM breath"] call _check;
     ''')
 
@@ -327,7 +329,7 @@ def test_delayed_treatment_completion_cannot_restore_released_pressure():
         call _finishWaits; call _tick; call _pressTick;
         "leftarm" call _pressYielded;
         [!_dialog && {ACM_core_ContinuousAction_Active},"old completion reopened menu or ended BVM"] call _check;
-        CBA_missionTime = 13; call _tick;
+        CBA_missionTime = 13; call _squeeze;
         [_squeezes == 1,"old completion blocked ventilation"] call _check;
     ''')
 
@@ -363,7 +365,7 @@ def test_native_awake_patient_eligibility_after_pressure(lying):
         [[_medic,_patient] call ACM_breathing_fnc_canUseBVM isEqualTo _lying,"native awake eligibility changed"] call _check;
         if (_lying) then {
             [_medic,_patient] call ACM_breathing_fnc_useBVM;
-            CBA_missionTime = 13; call _tick;
+            CBA_missionTime = 13; call _squeeze;
             [_squeezes == 1 && {ACM_core_ContinuousAction_Active},"awake lying patient could not receive BVM"] call _check;
             _patient setVariable ["ACM_core_Lying_State",false];
             call _tick; call _tick;

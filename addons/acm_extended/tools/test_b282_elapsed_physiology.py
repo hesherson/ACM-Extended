@@ -37,6 +37,10 @@ def function(name):
     source = read(name).replace("local _patient", "_patientLocal")
     source = source.replace("clientOwner", "_fixtureOwner")
     source = source.replace("diag_deltaTime", "_frameDelta")
+    # SQF-VM warns on a private set to nil and has no getOrDefault; an empty cache reads the same as a missing one.
+    source = source.replace('_patient getVariable "ACME_net_approxCache"', '_patient getVariable ["ACME_net_approxCache", createHashMap]')
+    source = source.replace('(_netCache getOrDefault ["acme_hc_pressordebt", []])',
+                            '(if ("acme_hc_pressordebt" in (keys _netCache)) then {_netCache get "acme_hc_pressordebt"} else {[]})')
     return "ACME_fnc_" + name + "={\n" + adapt(source) + "\n};\n"
 
 

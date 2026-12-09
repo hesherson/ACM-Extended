@@ -24,6 +24,8 @@ def source(name):
         'isNull _medic': '(_medic isEqualTo objNull)',
         'isNull _patient': '(_patient isEqualTo objNull)',
         'isNull _unit': '(_unit isEqualTo objNull)',
+        'isNull _old': '(_old isEqualTo objNull)',
+        'local _old': 'true',
         'alive _medic': '_alive',
         'owner _medic': '_testOwner',
         'objectParent _medic': '_medicVehicle',
@@ -49,6 +51,8 @@ def contact_source():
     text=(ROOT/'addons/acm_extended/functions/fn_patientInteractionContact.sqf').read_text()
     text=text.replace('objectParent _medic','_medicVehicle').replace('objectParent _patient','_patientVehicle')
     text=text.replace('_medic distance _patient','_distance')
+    assert 'attachedTo _patient' in text
+    text=text.replace('attachedTo _patient','objNull')  # the casualty is not on a litter or being carried
     text=re.sub(r'\bfinite (_\w+)',r'(\1 isEqualType 0)',text)
     return 'ACME_fnc_patientInteractionDistance={_distance};ACME_fnc_flightAirframe={objNull};ACME_fnc_patientInteractionContact={'+adapt(text)+'};'
 

@@ -14,8 +14,24 @@ if (((_patient getVariable ["ACME_infusion_BagMedications", []]) findIf {(_x par
 private _medic = (call ACME_fnc_controlledProvider);
 if (isNull _patient || {isNull _medic}) exitWith {};
 
+// B430: with a bag already up, the other hand takes a second bag of the same casualty (fn_hangBagSecond.sqf).
+// The weapon is stowed already, so there is no second preparation, only the short raise.
 if (_medic getVariable ["ACME_hang_Active", false]) exitWith {
-    ["Already holding a bag. Lower it first.", 2, _medic] call ace_common_fnc_displayTextStructured;
+    private _line = [_accessSite, _bag select 4, _id];
+    private _refusal = [_medic, _patient, _bodyPart, _line, true] call ACME_fnc_hangBagSecond;
+    if (_refusal != "") exitWith {[_refusal, 2, _medic] call ace_common_fnc_displayTextStructured;};
+    closeDialog 0;
+    [
+        (missionNamespace getVariable ["ACME_hang_raiseTime", 1.5]),
+        [_medic, _patient, _bodyPart, _line],
+        {
+            private _refusal = (_this select 0) call ACME_fnc_hangBagSecond;
+            if (_refusal != "") then {[_refusal, 2, (_this select 0) select 0] call ace_common_fnc_displayTextStructured;};
+        },
+        {},
+        "Raising the second bag...",
+        {alive (_this select 0 select 1) && {(_this select 0 select 0) getVariable ["ACME_hang_Active", false]}}
+    ] call ace_common_fnc_progressBar;
 };
 if (!isNull objectParent _medic) exitWith {
     ["Can't hold a bag up from inside a vehicle.", 2, _medic] call ace_common_fnc_displayTextStructured;

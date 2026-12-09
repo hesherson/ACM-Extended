@@ -82,8 +82,13 @@ def test_talon_tows_on_runners_until_wheel_lift():
         wheel = wheel.replace(old, new)
     update = (level + update).replace("isNull _mate","(!_joined)").replace("diag_deltaTime","0.05")
     update = update.replace("eyePos _unit","[0,0,1.8]").replace("eyePos _mate","[0,0,1.7]")
+    # SQF-VM namespaces take no public flag on setVariable.
+    update = update.replace('setVariable ["acme_drag_clear",_clear,true]', 'setVariable ["acme_drag_clear",_clear]')
     execute('''
         private _target=missionNamespace; private _unit=_medic; private _joined=false;
+        // B411: the lift update publishes acme_drag_clear on the dragged body (drag sound
+        // stops scraping once both ends are off the ground), so the fixture needs _body.
+        private _body=_target;
         private _lift=.65; private _adjusting=true; private _state=[];
         _state resize 22; _state set [20,0]; _state set [21,0];
         _unit setVariable ["acme_drag_target",_target]; _target setVariable ["acme_drag_by",_unit];
@@ -91,6 +96,7 @@ def test_talon_tows_on_runners_until_wheel_lift():
     ''' + update + '}; private _wheel={'+wheel+'};'+'''
         for "_i" from 1 to 40 do {call _tick};
         [abs ((_state select 20)-.65)<.001 && {(_state select 21)==0},"pickup raised trailing end"] call _check;
+        [!(_body getVariable ["acme_drag_clear",false]),"runners towing reported clear of the ground"] call _check;
         _joined=true; call _tick;
         [(_state select 21)==0,"second handle automatically raised the litter"] call _check;
         _joined=false; [-.1] call _wheel; call _tick;
@@ -98,6 +104,7 @@ def test_talon_tows_on_runners_until_wheel_lift():
         [.1] call _wheel; [.1] call _wheel;
         for "_i" from 1 to 25 do {call _tick};
         [(_state select 21)>.65 && {abs ((_state select 20)-(_state select 21))<.001},"wheel failed to level litter"] call _check;
+        [_body getVariable ["acme_drag_clear",false],"leveled litter not reported clear of the ground"] call _check;
         private _h=_state select 21; for "_i" from 1 to 20 do {call _tick};
         [(_state select 21)<_h && {(_state select 21)>_h-.15},"solo sink rate"] call _check;
     ''')

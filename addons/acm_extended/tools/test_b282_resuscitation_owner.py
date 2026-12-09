@@ -173,18 +173,19 @@ def test_retired_repeated_and_batched_breaths_cannot_credit_new_or_burst_ventila
     ''')
 
 
-def test_first_bvm_breath_at_mission_zero_and_exact_four_second_spacing():
+# B408: breaths are manual (one per left click, 2 s cooldown on the provider); the server keeps 1 s apart.
+def test_first_bvm_breath_at_mission_zero_and_exact_one_second_spacing():
     execute(setup()+r'''
         _networkTime=0;["bvm"] call _begin;
         ["bvm","breath",[true,1]] call _command;
         [count _clinical==1 && {(_patient getVariable ["ACME_bvm_lastBreathServer",-1])==0},"first mission-zero breath was delayed"] call _check;
         ["bvm","breath",[true,1]] call _command;
-        _networkTime=3.99;["bvm","breath",[true,2]] call _command;
-        [count _clinical==1,"duplicate or sub-four-second breath credited"] call _check;
-        _networkTime=4;["bvm","breath",[true,2]] call _command;
-        [count _clinical==2 && {(_patient getVariable ["ACME_bvm_lastBreathServer",-1])==4},"next breath at exact four seconds was rejected"] call _check;
+        _networkTime=0.99;["bvm","breath",[true,2]] call _command;
+        [count _clinical==1,"duplicate or sub-one-second breath credited"] call _check;
+        _networkTime=1;["bvm","breath",[true,2]] call _command;
+        [count _clinical==2 && {(_patient getVariable ["ACME_bvm_lastBreathServer",-1])==1},"next breath at exactly one second was rejected"] call _check;
         ["bvm","breath",[true,3]] call _command;
-        _networkTime=8;["bvm","breath",[true,2]] call _command;
+        _networkTime=2;["bvm","breath",[true,2]] call _command;
         [count _clinical==2,"same-frame or later duplicate breath credited"] call _check;
         ["bvm","breath",[true,3]] call _command;
         [count _clinical==3,"fresh spaced breath after duplicate was lost"] call _check;

@@ -69,7 +69,7 @@ def test_all_vial_math_paths_use_one_capacity_resolver():
 def test_visible_stock_has_physical_inventory_fail_safe():
     s = txt('functions/fn_skListRefresh.sqf')
     assert 'physical item that created this row is indisputable stock evidence' in s
-    assert '[_holder, _physicalClass] call ACME_fnc_vialItemCount' in s
+    assert '_directCount = [_holder,_class] call ACME_fnc_vialItemCount;' in s
     assert 'private _cap = [_med] call ACME_fnc_vialCapacity;' in s
     assert '_vials = _directCount;' in s
     assert '_curMl = _cap;' in s

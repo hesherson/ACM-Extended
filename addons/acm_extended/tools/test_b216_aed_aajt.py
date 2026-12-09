@@ -230,6 +230,7 @@ def test_other_aed_descendants_do_not_acquire_chest_access(classname):
     ''')
 
 
+# B393: pads go on with the casualty as he lies; the carrier comes off at once, then readiness is published.
 def test_aed_owner_preparation_removes_carrier_before_publishing_readiness():
     execute(patient_setup() + function("chestAccessVestAcquire") + function("chestAccessVestEvent") + '''
         // Provider engine entry/readiness is an explicit network boundary here.
@@ -241,9 +242,9 @@ def test_aed_owner_preparation_removes_carrier_before_publishing_readiness():
         };
         _vest="Vest_A"; _loadout set [4,["Vest_A",[]]];
         [_patient,_medic,"pads:1",true,"aed_applypads"] call ACME_fnc_chestAccessVestEvent;
-        [(_patient getVariable ["ACME_chestAccess_readyServer",0])==-1,"pads marked ready before carrier removal"] call _check;
-        call _drain;
         [count _commits==1 && {_vest==""},"pads did not perform chest carrier transaction"] call _check;
+        [count _waits==0 && {count _animRequests==0},"pads lifted the casualty to take the carrier off"] call _check;
+        call _drain;
         [(_patient getVariable ["ACME_chestAccess_readyLease",""])=="pads:1" && {(_patient getVariable ["ACME_chestAccess_readyServer",-1])==1000},"pads lacked completed exact-lease readiness"] call _check;
     ''')
 

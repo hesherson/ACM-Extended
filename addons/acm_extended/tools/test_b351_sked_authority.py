@@ -53,6 +53,10 @@ def test_server_checks_actor_ownership_and_distance_before_strapping():
         "_actor distance _target": "_patientDistance",
         "_target distance _extra": "_skedDistance",
         '[_actor, _action, _target, _extra, _selectedPatient] remoteExecCall ["acme_sked_fnc_request", 2]': "{}",
+        # (the litters in the world, and how far each is: a casualty on his own anchor beside one, fn_freeHold.sqf)
+        'entities [["ACME_SKED_Wrapped"], [], false, true]': "_littersInWorld",
+        "(_x distance _actor)": "_litterDistance",
+        "(attachedTo _x)": "objNull",
     }
     for original, fixture in replacements.items():
         assert original in source
@@ -70,9 +74,19 @@ def test_server_checks_actor_ownership_and_distance_before_strapping():
         private _skedDistance = 1;
         private _loaded = [];
         acme_sked_fnc_srvLoad = {_loaded pushBack _this};
+        // a casualty on his own anchor beside a parked carrier's litter: put back before a request is acted on
+        private _docked = "Thing" createVehicle [0,0,0];
+        private _held = "Man" createVehicle [0,0,0];
+        _docked setVariable ["acme_sked_patient", _held];
+        _held setVariable ["acme_sked_freeOn", _docked];
+        private _littersInWorld = [_docked];
+        private _litterDistance = 3;
+        private _released = [];
+        acme_sked_fnc_freeRelease = {_released pushBack _this};
 
         [_medic, "strap", _patient, uiNamespace] call _request;
         [_loaded isEqualTo [], "an impersonated actor strapped a patient in"] call _check;
+        [_released isEqualTo [], "an impersonated actor took a casualty off his anchor"] call _check;
         _sender = 8;
         _skedDistance = 4;
         [_medic, "strap", _patient, uiNamespace] call _request;
@@ -84,6 +98,18 @@ def test_server_checks_actor_ownership_and_distance_before_strapping():
         _awake = true;
         [_medic, "strap", _patient, uiNamespace] call _request;
         [_loaded isEqualTo [[_medic, _patient, uiNamespace]], "authorized nearby rescue failed"] call _check;
+        [count _released == 3 && {(_released select 0) isEqualTo [_held, _docked]}, "a request near a held litter did not put its casualty back first"] call _check;
+        _released = [];
+        _litterDistance = 30;
+        [_medic, "strap", _patient, uiNamespace] call _request;
+        [_released isEqualTo [], "a far litter's casualty was taken off his anchor"] call _check;
+        [_medic, "strap", _held, uiNamespace] call _request;
+        [_released isEqualTo [[_held, _docked]], "a request naming the held casualty did not put him back"] call _check;
+        _released = [];
+        _held setVariable ["acme_sked_freeOn", objNull];
+        _litterDistance = 3;
+        [_medic, "strap", _patient, uiNamespace] call _request;
+        [_released isEqualTo [], "a casualty who is not on an anchor was released"] call _check;
     ''')
 
 

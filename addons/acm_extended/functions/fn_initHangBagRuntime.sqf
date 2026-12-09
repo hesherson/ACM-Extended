@@ -65,7 +65,6 @@ ACME_hang_lineSagSegs   = 48;  // B395: rope segments (fn_ivLineCreate passes it
 // "ace_refuel_fuelHose"  ACE's stock black hose.
 ACME_hang_ropeClass = "ACME_IVLine_Rope";
 ACME_hang_anchorClass = "ace_fastroping_helper";  // PhysX rope endpoint, used at both the patient anchor and the bag outlet. ropecreate needs rope-capable physics objects, and a plain ThingX or soldier returns objnull.
-ACME_hang_autoTuner = true;  // auto-open the placement tuner on raise. f2 also opens it.
 // The old cinematic _in state is retained as a compatibility/tuning name but is intentionally not used by
 // fn_hangBagStart: its RTM translates the provider root. Entry now blends directly into the stationary hold.
 ACME_hang_inAnim  = "ACME_Acts_JetsCrewaidFCrouchThumbup_in";
@@ -112,6 +111,13 @@ if (isServer) then {
             _unit setVariable ["ACME_hang_VisualEpisode", [_epoch, false], true];
             [format ["ACME_hangVisual_%1_%2", netId _unit, _epoch]] call CBA_fnc_removeGlobalEventJIP;
             ["ACME_hangBagVisualSync", [_unit, _epoch, "hide"]] call CBA_fnc_globalEvent;
+        };
+        // (B430: and a second bag in the other hand)
+        private _epoch2 = _unit getVariable ["ACME_hang2_VisualEpoch", -1];
+        if (_epoch2 >= 0) then {
+            _unit setVariable ["ACME_hang2_VisualEpisode", [_epoch2, false], true];
+            [format ["ACME_hangVisual2_%1_%2", netId _unit, _epoch2]] call CBA_fnc_removeGlobalEventJIP;
+            ["ACME_hangBagVisualSync", [_unit, _epoch2, "hide", [], -1, 1]] call CBA_fnc_globalEvent;
         };
         private _patient = _unit getVariable ["ACME_hang_Patient", objNull];
         private _episodeStart = _unit getVariable ["ACME_hang_Start", -1];

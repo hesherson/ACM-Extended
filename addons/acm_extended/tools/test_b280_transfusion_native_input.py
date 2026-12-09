@@ -193,6 +193,9 @@ def test_card_hit_is_last_enabled_face_above_disabled_artwork():
     assert 'class Hit: ACME_TransfusionActionButton' in card
     execute(renderer_setup() + r'''
         [missionNamespace]call ACME_fnc_updateTransfusionCards;
+        // The prepared-infusion pane (86530) is laid out only while it is shown.
+        uiNamespace setVariable ["ACME_preparedListMode",true];
+        [missionNamespace]call ACME_fnc_updateTransfusionCards;
         {[_controlValues get format ["%1:enable",_x] isEqualTo true,"card ancestor remained disabled"]call _check;}forEach [86500,86510,86520,86530,86540];
         {[_controlValues get format ["%1:enable",[_x,9]] isEqualTo true,"native card button remained disabled"]call _check;}forEach [86500,86510,86520,86530,86540];
         for "_child" from 10 to 40 do {
@@ -240,6 +243,7 @@ def test_native_blood_and_saline_cards_feed_all_three_config_y_actions(io):
 
 def assert_native_input_diagnostics_bounded():
     execute(input_setup() + r'''
+        ACME_fnc_debugEnabled={true};  // the input trace is written only with ACME debug output on (1.4.0)
         _medic setVariable ["fixtureStock",["ACM_BloodBag_ON_500","ACM_SalineBag_500","ACME_YTubing"]];
         [_medic,_patient,"body"]call _nativeOpen;
         for "_refresh" from 0 to 20 do {call ACME_fnc_updateTransfusionControls;};

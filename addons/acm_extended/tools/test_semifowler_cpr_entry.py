@@ -51,7 +51,6 @@ def test_cancel_during_patient_lower_never_starts_compressions(cancel_key):
     '_local = false;',
     '_distance = 10;',
     '_medicVehicle = missionNamespace;',
-    '_dialog = true;',
 ])
 def test_interruption_during_lower_retires_cpr_entry(interruption):
     execute(SETUP + 'call _start;' + interruption + '''
@@ -62,6 +61,21 @@ def test_interruption_during_lower_retires_cpr_entry(interruption):
     ''')
 
 
+def test_window_opened_during_start_is_closed_and_does_not_end_cpr():
+    # Since 2026-11-27 the medical menu coming back between the click and the first compression is closed
+    # instead of ending the start (beginCPR, _dialogGrace).
+    execute(SETUP + '''
+        call _start;
+        private _before = _closed;
+        _dialog = true; call _tick;
+        [_closed > _before, "window opened during start was left open"] call _check;
+        _dialog = false;
+        call _enter;
+        [[_medic, _patient] call ACM_circulation_fnc_cprSessionValid, "window during start ended CPR"] call _check;
+        call _cancel; call _freed;
+    ''')
+
+
 def test_compressions_wait_for_configured_patient_lower_once():
     execute(SETUP + '''
         ACME_headElev_lowerAnimTime = 3;
@@ -69,6 +83,9 @@ def test_compressions_wait_for_configured_patient_lower_once():
         CBA_missionTime = 22; call _tick;
         [count _anims == 0, "provider entry bypassed longer patient lower"] call _check;
         CBA_missionTime = 23.06; call _tick;
+        [count _anims == 0 && {"ACME_CPR_In" in _moves}, "hands did not come down after the lower"] call _check;
+        // B373: the hands come down on the sternum (1.22 s) before the compression loop is installed.
+        CBA_missionTime = 24.3; call _tick;
         [count _anims == 1 && {_lowers == 1}, "lower did not finish exactly once"] call _check;
         call _cancel; call _freed;
     ''')

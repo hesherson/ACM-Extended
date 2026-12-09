@@ -78,11 +78,11 @@ def test_native_magazine_conversion_uses_exact_hundredths_once_and_preserves_tag
     execute(setup()+'''
         private _native=["Fentanyl",3,1.23,"native","","","","blue_opioid","written","dose","time","id-native"];
         _native set [4,0]; _native set [5,[]];
-        _nativeRows=[["ACM_Syringe_3_Fentanyl",123],["ACM_Syringe_3_Fentanyl",124]];
+        _nativeRows=[["ACME_Syringe_3_Fentanyl",123],["ACME_Syringe_3_Fentanyl",124]];
         [_medic,[_native,_row]] call ACME_fnc_narcStoreCommit;
         private _after=_medic getVariable "ACME_narcStore";
-        [_removedMags isEqualTo [["ACM_Syringe_3_Fentanyl",123]],"conversion debited wrong amount or duplicate native magazine"] call _check;
-        [_nativeRows isEqualTo [["ACM_Syringe_3_Fentanyl",124]],"conversion consumed another partial syringe"] call _check;
+        [_removedMags isEqualTo [["ACME_Syringe_3_Fentanyl",123]],"conversion debited wrong amount or duplicate native magazine"] call _check;
+        [_nativeRows isEqualTo [["ACME_Syringe_3_Fentanyl",124]],"conversion consumed another partial syringe"] call _check;
         [((_after select 0) select [0,12]) isEqualTo _native,"conversion altered exact drug/tag/stable identity"] call _check;
         [count ((_ledgerCalls select 0) select 2)==2,"native and medicated flush not both materialized"] call _check;
         [_medic,_after] call ACME_fnc_narcStoreCommit;
@@ -172,7 +172,7 @@ def test_incremental_push_waits_for_all_receipts_then_returns_token_without_nati
         _medic setVariable ["ACME_narcStore",[_partial]];
         private _job=createHashMapFromArray [["medic",_medic],["stableId","id-owned"],["pendingAcks",1],
             ["unsentDelta",[0,0,[]]],["virtual",false],["inventoryBacked",true],["inventoryRequest","reserved-push"],
-            ["magClass","ACM_Syringe_10_Ketamine"],["magContainer",objNull]];
+            ["magClass","ACME_Syringe_10_Ketamine"],["magContainer",objNull]];
         missionNamespace setVariable ["ACME_HCMedPushJob",_job];
         missionNamespace setVariable ["ACME_HCMedPushPFH",-1];
         [!(call ACME_fnc_hardcorePushFinalize),"carrier was released before patient receipt"] call _check;
@@ -189,17 +189,17 @@ def test_legacy_push_import_protects_exact_fresh_native_tuple_through_delayed_re
     execute(setup()+function('skInventoryImportNative')+'''
         private _older=+_row; _older set [2,1.5]; _older set [4,0]; _older set [5,[]]; _older set [6,""];
         _medic setVariable ["ACME_narcStore",[_older]];
-        _nativeRows=[["ACM_Syringe_10_Ketamine",124],["ACM_Syringe_10_Ketamine",200]];
-        _medic setVariable ["ACME_nativeSyringePending",[["ACM_Syringe_10_Ketamine",124,"fresh-push",40]]];
+        _nativeRows=[["ACME_Syringe_10_Ketamine",124],["ACME_Syringe_10_Ketamine",200]];
+        _medic setVariable ["ACME_nativeSyringePending",[["ACME_Syringe_10_Ketamine",124,"fresh-push",40]]];
         _nowTime=10;
         private _imported=[_medic,[_older]] call ACME_fnc_skInventoryImportNative;
         [count _imported==2 && {(_imported select 1 select 2)==2},"legacy importer upgraded fresh syringe during push timer"] call _check;
         [_medic,_imported] call ACME_fnc_narcStoreCommit;
-        [_nativeRows isEqualTo [["ACM_Syringe_10_Ketamine",124]],"pending token allocation consumed protected fresh draw"] call _check;
+        [_nativeRows isEqualTo [["ACME_Syringe_10_Ketamine",124]],"pending token allocation consumed protected fresh draw"] call _check;
         [count _removedMags==1 && {(_removedMags select 0 select 1)==200},"background import removed wrong raw volume"] call _check;
         // No allocation ACK is delivered; the exact raw push syringe still exists.
         [_medic,_medic getVariable "ACME_narcStore"] call ACME_fnc_skInventoryImportNative;
-        [_nativeRows isEqualTo [["ACM_Syringe_10_Ketamine",124]],"delayed ACK protection expired while timer owns syringe"] call _check;
+        [_nativeRows isEqualTo [["ACME_Syringe_10_Ketamine",124]],"delayed ACK protection expired while timer owns syringe"] call _check;
     ''')
 
 
@@ -217,10 +217,10 @@ def test_legacy_fresh_push_uses_captured_raw_dose_before_older_same_drug_token()
         ACME_fnc_medicationRouteAllowed={true}; ACM_circulation_fnc_hasIV={true}; ACM_circulation_fnc_hasIO={true};
         private _older=+_row; _older set [2,1.5]; _older set [4,0]; _older set [5,[]]; _older set [6,""];
         _medic setVariable ["ACME_narcStore",[_older]];
-        _nativeRows=[["ACM_Syringe_10_Ketamine",124],["ACM_Syringe_10_Ketamine",200]];
-        [_medic,_patient,"leftarm","Ketamine",10,true,false,["ACM_Syringe_10_Ketamine",124,"fresh-push"]] call _nativeInject;
+        _nativeRows=[["ACME_Syringe_10_Ketamine",124],["ACME_Syringe_10_Ketamine",200]];
+        [_medic,_patient,"leftarm","Ketamine",10,true,false,["ACME_Syringe_10_Ketamine",124,"fresh-push"]] call _nativeInject;
         [count _deliveries==1 && {((_deliveries select 0 select 3) select 0 select 1)==62},"legacy push delivered older token or largest unrelated raw volume"] call _check;
-        [_removedMags isEqualTo [["ACM_Syringe_10_Ketamine",124]],"fresh push debited wrong native syringe"] call _check;
+        [_removedMags isEqualTo [["ACME_Syringe_10_Ketamine",124]],"fresh push debited wrong native syringe"] call _check;
         [(_medic getVariable "ACME_narcStore") isEqualTo [_older],"native direct push deleted an older token row"] call _check;
     ''')
 

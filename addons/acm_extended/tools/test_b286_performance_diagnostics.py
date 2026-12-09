@@ -167,8 +167,12 @@ def test_instrumented_native_vitals_include_event_and_skip_medication_clones_whe
 def callback_containing(name, target):
     text=source(name);tokens=lex(text);pairs=matching(tokens)
     index=next(i for i,t in enumerate(tokens) if t.kind == "ident" and t.value == target)
+    # B407 runs each worker body through ACME_fnc_sliceRun as an inline block; the timed callback is the
+    # smallest enclosing block that owns the performance switch.
     opening,closing=min(((a,b) for a,b in pairs.items()
-                         if tokens[a].value == "{" and a < index < b), key=lambda pair: pair[1]-pair[0])
+                         if tokens[a].value == "{" and a < index < b
+                         and "ACME_performance_enabled" in text[tokens[a].offset:tokens[b].offset]),
+                        key=lambda pair: pair[1]-pair[0])
     return text[tokens[opening].offset+1:tokens[closing].offset]
 
 
@@ -187,6 +191,7 @@ def test_actual_worker_callbacks_preserve_work_counts_when_diagnostics_off_or_on
         ACME_fnc_coagulationTick={_calls pushBack "coagulationTick";};
         ACME_fnc_flightTick={_calls pushBack "flightTick";};
         ACME_fnc_circHandle={_calls pushBack "circHandle";};
+        ACME_fnc_sliceRun={[] call (_this select 1)};ACME_fnc_sliceDue={[objNull]};  // one casualty due this frame
     '''
     if enabled:
         code+='["start",5] call ACME_fnc_performanceDiagnostics;'

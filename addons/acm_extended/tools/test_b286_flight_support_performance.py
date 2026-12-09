@@ -35,6 +35,8 @@ def test_actual_paired_callback_queries_each_patient_once_and_discards_the_conte
         for "_i" from 1 to {patients} do {{_patients pushBack ("CAManBase" createVehicle [0,0,0]);}};
         _geom=[];
         private _order=[];
+        // B407: discovery only runs for the owned casualties the scheduler says are due this frame.
+        missionNamespace setVariable ["ACME_clinical_ownedUnits",_patients];
         ACME_fnc_idlePhysDiscovery={{
             _order pushBack "discovery";
             {{[([_x] call ACME_fnc_flightSupport) isEqualTo [],"ground discovery captured air"] call _check;}} forEach _patients;
@@ -49,8 +51,9 @@ def test_actual_paired_callback_queries_each_patient_once_and_discards_the_conte
         private _callback=(_handlers select 0) select 0;
         call _callback;
         [count _rays=={patients * 3},"paired discovery/preoxygenation repeated raw floor rays"] call _check;
-        [_order isEqualTo ["discovery","preoxygenation"],"paired physiology order changed"] call _check;
+        [_order isEqualTo {'["discovery","preoxygenation"]' if patients else '["preoxygenation"]'},"paired physiology order changed"] call _check;
         [isNil "_acmeFlightSupportSamples","geometry context escaped callback scope"] call _check;
+        CBA_missionTime=CBA_missionTime+1; // preoxygenation keeps its own one-second cadence
         call _callback;
         [count _rays=={patients * 6},"later invocation reused old scene rays"] call _check;
     ''')

@@ -279,7 +279,7 @@ def test_custom_ecg_proxy_respects_native_visual_precedence(visual):
         missionNamespace setVariable ["ACM_circulation_AED_Monitor_Target",_patient];
         ACME_fnc_rhythmGet={104};
     '''+f'private _visual={visual};'+
-        'private _select={params ["_rhythm"];'+code(text[a:b])+'_rhythm};'+
+        'private _select={params ["_rhythm",["_sampleContext",[]]];'+code(text[a:b])+'_rhythm};'+
         f'private _result=[_visual] call _select; [_result=={expected},"proxy overrode native visual priority"] call _check;')
 
 

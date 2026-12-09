@@ -119,12 +119,14 @@ def iv_setup():
         'private _register={'+adapt(source('ivMinigameRegister'))+'};'
 
 
+# B411: the catheter comes out of the provider's own worn gear, never the casualty's or a vehicle's.
 @pytest.mark.parametrize('stock',[False,True])
 def test_iv_registration_cannot_commit_without_final_stock(stock):
-    execute(iv_setup()+f'_patient setVariable ["fixtureStock",{["ACM_IV_16g"] if stock else []}];'.replace("'",'"')+'''
+    execute(iv_setup()+f'_medic setVariable ["fixtureStock",{["ACME_IV_16g"] if stock else []}];'.replace("'",'"')+'''
+        _patient setVariable ["fixtureStock",["ACME_IV_16g"]];
         call _register;
-    '''+f'[(uiNamespace getVariable ["ACME_IV_RegOK",false]) isEqualTo {str(stock).lower()},"IV reports success without supply"] call _check;'+\
-        f'[count _debits=={int(stock)} && {{count _dispatches=={2 if stock else 0}}},"IV did not reserve exactly one catheter before owner request"] call _check;')
+        [(_patient getVariable "fixtureStock") isEqualTo ["ACME_IV_16g"],"IV took the casualty's own catheter"] call _check;
+    '''+f'[(uiNamespace getVariable ["ACME_IV_RegOK",false]) isEqualTo {str(stock).lower()},"IV reports success without supply"] call _check;'+        f'[count _debits=={int(stock)} && {{count _dispatches=={2 if stock else 0}}},"IV did not reserve exactly one catheter before owner request"] call _check;')
 
 
 def test_iv_registration_does_not_debit_a_catheter_paid_at_puncture():
@@ -136,20 +138,16 @@ def test_iv_registration_does_not_debit_a_catheter_paid_at_puncture():
     ''')
 
 
-@pytest.mark.parametrize('cargo',[False,True])
 @pytest.mark.parametrize('rejected',[False,True])
-def test_iv_owner_acceptance_settles_exact_patient_or_vehicle_receipt_once(cargo,rejected):
-    seed='_patient setVariable ["fixtureParent",missionNamespace]; missionNamespace setVariable ["fixtureCargo",["ACM_IV_16g"]];' if cargo else '_patient setVariable ["fixtureStock",["ACM_IV_16g"]];'
-    execute(iv_setup()+seed+'''
+def test_iv_owner_acceptance_settles_exact_provider_receipt_once(rejected):
+    execute(iv_setup()+'''
+        _medic setVariable ["fixtureStock",["ACME_IV_16g"]];
         call _register;
         private _request=(_dispatches select 0) select 2;
-        _patient setVariable ["fixtureParent",objNull];
     '''+('_patient setVariable ["ACME_clinicalEpoch",2];' if rejected else '')+'''
         _request call ACME_fnc_ivPlacementLocal;
         _request call ACME_fnc_ivPlacementLocal;
-    '''+f'[count _refunds=={int(rejected)},"IV rejection refund duplicated or valid insertion refunded"] call _check;'+\
-        (f'[((_refunds select 0) select 0) isEqualTo {"missionNamespace" if cargo else "_patient"},"IV refund changed original donor"] call _check;' if rejected else '')+'''
-        [([_medic,"ACM_IV_16g"] call ace_common_fnc_getCountOfItem)==0,"IV transferred casualty supply to provider"] call _check;
+    '''+f'[count _refunds=={int(rejected)},"IV rejection refund duplicated or valid insertion refunded"] call _check;'+        ('[((_refunds select 0) select 0) isEqualTo _medic,"IV refund changed original donor"] call _check;' if rejected else '')+        f'[([_medic,"ACME_IV_16g"] call ace_common_fnc_getCountOfItem)=={int(rejected)},"IV catheter count wrong after settlement"] call _check;'+'''
         [count (missionNamespace getVariable ["ACME_supplyReceipts",createHashMap])==0,"IV receipt was never settled"] call _check;
     ''')
 
@@ -166,7 +164,7 @@ def io_setup():
     start=callbacks['callbackStart'].replace('isNull objectParent _itemUser','((_itemUser getVariable ["fixtureParent",objNull]) isEqualTo objNull)').replace('objectParent _itemUser','(_itemUser getVariable ["fixtureParent",objNull])')
     callbacks['callbackFailure']=callbacks['callbackFailure'].replace("['ACME_ioSupplySource', nil]","['ACME_ioSupplySource', []]")
     return laryngo_setup()+supply_setup()+'''
-        private _bodyPart="body";private _itemUser=_patient;private _usedItem="ACM_IO_FAST";private _createLitter=true;private _isInZeus=false;
+        private _bodyPart="body";private _itemUser=_patient;private _usedItem="ACME_IO_FAST";private _createLitter=true;private _isInZeus=false;
         private _occupied=true;private _nativePlacements=[];
         ACM_IV_14G_M=2;ACM_IO_FAST1_M=4;ACM_IO_EZ_M=3;
         ACM_circulation_fnc_hasIO={_occupied};ACM_circulation_fnc_hasIV={false};
@@ -183,9 +181,9 @@ def io_setup():
 @pytest.mark.parametrize('cargo',[False,True])
 @pytest.mark.parametrize('occupied',[False,True])
 def test_native_io_uses_ace_debit_and_refunds_original_source_once(cargo,occupied):
-    seed='_patient setVariable ["fixtureParent",missionNamespace];missionNamespace setVariable ["fixtureCargo",["ACM_IO_FAST"]];' if cargo else '_patient setVariable ["fixtureStock",["ACM_IO_FAST"]];'
+    seed='_patient setVariable ["fixtureParent",missionNamespace];missionNamespace setVariable ["fixtureCargo",["ACME_IO_FAST"]];' if cargo else '_patient setVariable ["fixtureStock",["ACME_IO_FAST"]];'
     execute(io_setup()+seed+f'_occupied={str(occupied).lower()};'+'''
-        private _native=[_medic,_patient,["ACM_IO_FAST"]] call ace_medical_treatment_fnc_useItem;
+        private _native=[_medic,_patient,["ACME_IO_FAST"]] call ace_medical_treatment_fnc_useItem;
         _native params ["_itemUser","_usedItem","_createLitter"];
         call _ioStart;
         _patient setVariable ["fixtureParent",objNull];
@@ -194,14 +192,14 @@ def test_native_io_uses_ace_debit_and_refunds_original_source_once(cargo,occupie
     '''+f'[count _refunds=={int(occupied)},"IO rejection refund missing or duplicated"] call _check;'+\
         f'[count _nativePlacements=={int(not occupied)},"IO acceptance repeated or rejection placed access"] call _check;'+\
         (f'[((_refunds select 0) select 0) isEqualTo {"missionNamespace" if cargo else "_patient"},"IO refunded replacement/current actor instead of original donor"] call _check;' if occupied else '')+'''
-        [([_medic,"ACM_IO_FAST"] call ace_common_fnc_getCountOfItem)==0,"IO transferred patient supply to provider"] call _check;
+        [([_medic,"ACME_IO_FAST"] call ace_common_fnc_getCountOfItem)==0,"IO transferred patient supply to provider"] call _check;
     ''')
 
 
 def test_native_io_cancel_keeps_ace_refund_and_rejects_late_success():
     execute(io_setup()+'''
-        _patient setVariable ["fixtureStock",["ACM_IO_FAST"]];
-        private _native=[_medic,_patient,["ACM_IO_FAST"]] call ace_medical_treatment_fnc_useItem;
+        _patient setVariable ["fixtureStock",["ACME_IO_FAST"]];
+        private _native=[_medic,_patient,["ACME_IO_FAST"]] call ace_medical_treatment_fnc_useItem;
         _native params ["_itemUser","_usedItem","_createLitter"];
         call _ioStart;
         // ACE treatmentFailure refunds before its callbackFailure hook.
@@ -235,7 +233,7 @@ def suction_setup():
         ACME_fnc_equipmentUseAccuvac={
             params ["_medic","_patient"];
             ([_medic,_patient] call ACME_fnc_equipmentAvailable)
-                || {([_medic,_patient,"ACM_ACCUVAC"] call ACME_fnc_treatmentSupplyCount) > 0}
+                || {([_medic,_patient,"ACME_ACCUVAC"] call ACME_fnc_treatmentSupplyCount) > 0}
         };
         ACME_fnc_zeroPad={str (_this select 0)};
         ACME_fnc_laryngoFluidDrain={_drained pushBack _this;};
@@ -255,7 +253,7 @@ def suction_setup():
 @pytest.mark.parametrize('sharing',[0,2])
 def test_manual_suction_spends_one_patient_bag_only_at_first_squeeze(sharing):
     execute(suction_setup()+f'ace_medical_treatment_allowSharedEquipment={sharing};'+'''
-        _patient setVariable ["fixtureStock",["ACM_SuctionBag"]];
+        _patient setVariable ["fixtureStock",["ACME_SuctionBag"]];
         private _device=[true] call ACME_fnc_suctionSelectDevice;
         [count _debits==0,"selecting manual suction spent disposable"] call _check;
         ["squeeze"] call ACME_fnc_suctionBulb;
@@ -268,8 +266,8 @@ def test_manual_suction_spends_one_patient_bag_only_at_first_squeeze(sharing):
 
 def test_accuvac_patient_stock_has_priority_and_active_suction_requires_placement():
     execute(suction_setup()+'''
-        _medic setVariable ["fixtureStock",["ACM_SuctionBag"]];
-        _patient setVariable ["fixtureStock",["ACM_ACCUVAC"]];
+        _medic setVariable ["fixtureStock",["ACME_SuctionBag"]];
+        _patient setVariable ["fixtureStock",["ACME_ACCUVAC"]];
         [([true] call ACME_fnc_suctionSelectDevice)==1,"shared ACCUVAC did not take priority"] call _check;
         [_patient,_medic,1,"pump-session",1,"hand",[0.1,0.2],1] call ACME_fnc_suctionStateLocal;
         [count (_patient getVariable ["ACME_suctionSessions",[]])==0,"carried pump activated before placement"] call _check;

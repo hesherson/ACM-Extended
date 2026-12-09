@@ -17,7 +17,8 @@ from test_menu_death_lifecycle import ROOT, adapt, execute, read
 
 CANCEL_IDS = (86006, 86007, 86146, 86120, 86147, 86134, 86148,
               86132, 86133, 86149, 86131, 86142, 86950, 86951)
-DISMISS_IDS = (86007, 86146, 86120, 86147, 86134, 86148, 86132, 86133, 86149)
+# The two pressure buttons (86148, 86149) leave the compact menu open since B304: pressure is set in it.
+DISMISS_IDS = (86007, 86146, 86120, 86147, 86134, 86132, 86133)
 CONFIG_CLASSES = {
     86006: 'StopTransfusionButton',
     86007: 'MoveBagButton',
@@ -183,7 +184,7 @@ def test_actual_navigation_handler_still_routes_once_with_cleanup(target_id, dir
 
 
 def test_deferred_dismissal_tolerates_destroyed_display_without_claiming_input():
-    execute(setup(86148) + observers() + dispatch() + r'''
+    execute(setup(86134) + observers() + dispatch() + r'''
         private _queued=_deferred select 0;
         private _result=[objNull]call (_queued select 0);
         [_result isEqualTo false && {_reflows==0},"closed display dismissal claimed input or reflowed"]call _check;

@@ -41,7 +41,7 @@ def test_mobile_arm_hold_retires_menu_and_releases_kneel_before_raising():
     assert '"acm_genericcontinuous"' in stage and '"AmovPknlMstpSnonWnonDnon"' in stage
     keys=(directory/"fn_hangBagInputLock.sqf").read_text()
     assert '_blockedKeys = _blockedKeys - _movement;' in keys
-    assert 'ACME_fnc_ivLineCreate' in hold
+    assert 'call ACME_fnc_ivSetLine;' in hold  # the shared line builder (replaced ivLineCreate here)
 
 
 def test_conscious_casualty_drag_eligibility():

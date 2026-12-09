@@ -63,6 +63,11 @@ REVIEWED_ACME_RENAME_UPDATES = {
 # Current stable behavior has intentionally evolved beyond the September source snapshot.
 # A changed protected file is accepted only when its behavior is explicitly covered by one
 # or more modules in the mandatory current-regression gate. Unmapped hash drift still fails.
+# B428: the scope again lowers outside audio through ACE hearing while listening (set on open, restored on
+# cancel and close); test_b31_treatment_animations.py and test_b270_stethoscope_audio.py own the current contract.
+REVIEWED_B418_UPDATES = {
+    'addons/breathing/functions/fnc_useStethoscope.sqf': '754d2752caa5d796c83fc0a17624193ca31291ac20e688107781c0c80e8e75f6',
+}
 REVIEWED_CURRENT_COVERAGE = {
     'addons/acm_extended/functions/fn_initHangBagRuntime.sqf': ['addons/acm_extended/tools/test_b206_hang_bag_network_owner.py', 'tools/test_fork_phase129_hang_bag_visual_animation.py'],
     'addons/gui/overrides/fnc_updateInjuryList.sqf': ['tools/test_fork_phase161_medical_ui_performance.py'],
@@ -163,6 +168,7 @@ def test_prior_fix_restored_without_rewrite(path, expected):
     expected = REVIEWED_B216_UPDATES.get(path, expected)
     expected = REVIEWED_ACME_RENAME_UPDATES.get(path, expected)
     expected = REVIEWED_B395_UPDATES.get(path, expected)
+    expected = REVIEWED_B418_UPDATES.get(path, expected)
     data = (ROOT / path).read_bytes().replace(b"\r\n", b"\n")
     actual = hashlib.sha256(data).hexdigest()
     if actual == expected:

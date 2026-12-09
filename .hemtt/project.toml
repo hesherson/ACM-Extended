@@ -24,3 +24,9 @@ include = [
 
 [version]
 git_hash = 0
+
+# Releases are signed after the build with the one permanent key:
+# python tools/sign_release.py (see tools/signing_key.json). HEMTT must not
+# create a new key per build.
+[hemtt.release]
+sign = false

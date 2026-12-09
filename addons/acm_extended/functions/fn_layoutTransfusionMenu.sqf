@@ -464,10 +464,11 @@ private _roundButtons = [86006,86007,86146,86120,86147,86121,86122,86131,86132,8
         if !(_button getVariable ["ACME_txRoundedHooks",false]) then {
             _button setVariable ["ACME_txRoundedHooks",true];
             _button ctrlSetBackgroundColor [0,0,0,0];
-            _button ctrlAddEventHandler ["MouseEnter",{(_this select 0) setVariable ["ACME_txRoundHover",true];}];
-            _button ctrlAddEventHandler ["MouseExit",{(_this select 0) setVariable ["ACME_txRoundHover",false];}];
-            _button ctrlAddEventHandler ["SetFocus",{(_this select 0) setVariable ["ACME_txRoundFocus",true];}];
-            _button ctrlAddEventHandler ["KillFocus",{(_this select 0) setVariable ["ACME_txRoundFocus",false];}];
+            // The frame follows the pointer and focus at once, not at the next layout refresh.
+            _button ctrlAddEventHandler ["MouseEnter",{[_this select 0,"ACME_txRoundHover",true] call ACME_fnc_transfusionButtonFrame;}];
+            _button ctrlAddEventHandler ["MouseExit",{[_this select 0,"ACME_txRoundHover",false] call ACME_fnc_transfusionButtonFrame;}];
+            _button ctrlAddEventHandler ["SetFocus",{[_this select 0,"ACME_txRoundFocus",true] call ACME_fnc_transfusionButtonFrame;}];
+            _button ctrlAddEventHandler ["KillFocus",{[_this select 0,"ACME_txRoundFocus",false] call ACME_fnc_transfusionButtonFrame;}];
         };
         private _selectedFrame = (_button getVariable ["ACME_txTabSelected",false])
             || {_button getVariable ["ACME_txRoundHover",false]} || {_button getVariable ["ACME_txRoundFocus",false]};
@@ -486,6 +487,7 @@ private _roundButtons = [86006,86007,86146,86120,86147,86121,86122,86131,86132,8
             _frameProfile = "button";
         };
         [_frame,_frameRect,_frameProfile,0.007,ctrlShown _button && {_selectedFrame || {!_flatRow}},_tint] call ACME_fnc_transfusionRoundedFrame;
+        _button setVariable ["ACME_txRoundPaint",[_frame,_frameRect,_frameProfiles,_flatRow,_tint]];
         private _enabled = ctrlEnabled _button;
         if ((_frame getVariable ["ACME_txButtonEnabled",-1]) isNotEqualTo _enabled) then {
             _frame setVariable ["ACME_txButtonEnabled",_enabled];

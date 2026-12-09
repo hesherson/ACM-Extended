@@ -27,12 +27,15 @@ def ui_code(text):
     edits = []
     for i,t in enumerate(ts):
         if t.kind != 'ident': continue
-        metadata = t.value in ('getVariable','setVariable') and i > 0 and ts[i-1].value in ('_bg','_btn')
+        # Variables kept on a control (button state, the tooltip last written to a hit area, B411).
+        metadata = t.value in ('getVariable','setVariable') and i > 0 and ts[i-1].value in ('_bg','_btn','_hit','_activeHit','_input','_done')
         if t.value not in commands and not metadata: continue
         a = i-1
         if ts[a].value in (')',']'): a = reverse[a]
         j = i+1
-        while j < len(ts) and ts[j].value not in (';','}'):
+        # A variable read or write takes exactly its one array; it can sit inside a larger expression.
+        if metadata and ts[j].value == '[' and j in pairs: j = pairs[j]+1
+        while not metadata and j < len(ts) and ts[j].value not in (';','}'):
             if ts[j].value in ('[','(','{') and j in pairs: j = pairs[j]+1
             else: j += 1
         left = text[ts[a].offset:t.offset].strip()
@@ -73,12 +76,12 @@ def controls():
 def setup():
     return controls()+'''
         private _allowTube=true; private _allowSeal=true; private _allowOpen=true;
-        private _tubeStock=1; private _sealStock=1; private _kit="ACM_ThoracostomyKit";
+        private _tubeStock=1; private _sealStock=1; private _kit="ACME_ThoracostomyKit";
         private _countReads=[]; private _permissionReads=[];
         ACME_fnc_procedureAllowed={params ["_who","_which"];_permissionReads pushBack _who;
             switch (_which) do {case "chestTube":{_allowTube};case "thoracostomySeal":{_allowSeal};default{_allowOpen}}};
         ace_common_fnc_getCountOfItem={params ["_who","_item"];_countReads pushBack _who;
-            if (_item=="ACM_ChestTubeKit") then {_tubeStock} else {_sealStock}};
+            if (_item=="ACME_ChestTubeKit") then {_tubeStock} else {_sealStock}};
         ace_medical_treatment_fnc_isMedic={true};
         ACME_fnc_treatmentSupplyCount={params ["_who","_patient","_item"];[_who,_item] call ace_common_fnc_getCountOfItem};
         ACME_fnc_thoraKitItem={_kit};

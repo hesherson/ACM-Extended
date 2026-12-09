@@ -130,11 +130,11 @@ def test_all_iv_tray_labels_share_one_native_typography_and_no_runtime_size_over
 def test_finishing_labels_read_real_stock_and_match_existing_count_spacing_and_empty_alpha():
     source=read('ivMinigameRefreshBandSlot')
     block=source[source.rindex('{\n    _x params ["_tool","_pic","_label","_button"];'):]
-    execute(ui_commands('''
+    execute('ACME_fnc_ivTrayItem={' + read('ivTrayItem') + '};' + ui_commands('''
         private _dlg=missionNamespace;private _writes=[];private _write={_writes pushBack _this;};
         private _slots=[];ACME_fnc_traySlotState={_slots pushBack _this;};
         private _held="none";
-        private _stock=createHashMapFromArray [["ACME_IVExtension",2],["ACME_Tegaderm",0],["ACME_IVLine",3],["ACME_SalineLock",4],["ACM_SalineFlush_10",5]];
+        private _stock=createHashMapFromArray [["ACME_IVExtension",2],["ACME_Tegaderm",0],["ACME_IVLine",3],["ACME_SalineLock",4],["ACME_SalineFlush_10",5]];
         private _count={_stock get (_this select 0)};
         _dlg setVariable ["ACME_IV_FinishTray",[["extension",10,11,12],["dressing",20,21,22],["line",30,31,32],["lock",40,41,42],["flush",50,51,52]]];
     ''' + block) + '''

@@ -33,6 +33,8 @@ if (!_stop && {!isNull _outlet}) then {
     private _span = [_medic getVariable ["ACME_hang_LineAnchor", objNull], _outlet,
         _medic getVariable ["ACME_hang_Rope", objNull]] call ACME_fnc_ivLineSpan;
     if ([_outlet, _span select 0, _span select 1, CBA_missionTime] call ACME_fnc_ivLinePulled) then {
+        // (B430: with a bag in the other hand too, only this one comes down)
+        if ((_medic getVariable ["ACME_hang2_Active", false]) && {[_medic, 0, "IV line pulled free. Bag lowered."] call ACME_fnc_hangBagSecondDrop}) exitWith {};
         _stop = true;
         _why = "IV line pulled free. Bag lowered.";
     };
@@ -44,6 +46,16 @@ if (!_stop && {!isNull objectParent _medic || {_medic getVariable ["ACE_isUncons
 if (_stop) exitWith {
     if (_why != "") then { [_why, 2, _medic] call ace_common_fnc_displayTextStructured; };
     [true, _medic] call ACME_fnc_hangBagStop;
+};
+// B430: the bag in the other hand has its own line and its own reach
+if (_medic getVariable ["ACME_hang2_Active", false]) then {
+    private _outlet2 = _medic getVariable ["ACME_hang2_BagHelper", objNull];
+    if (isNull _outlet2) exitWith {};
+    private _span2 = [_medic getVariable ["ACME_hang2_LineAnchor", objNull], _outlet2,
+        _medic getVariable ["ACME_hang2_Rope", objNull]] call ACME_fnc_ivLineSpan;
+    if ([_outlet2, _span2 select 0, _span2 select 1, CBA_missionTime] call ACME_fnc_ivLinePulled) then {
+        [_medic, 1, "IV line pulled free. Bag lowered."] call ACME_fnc_hangBagSecondDrop;
+    };
 };
 
 // The owner reply, not replicated holder writes from another client, determines acceptance.
@@ -80,6 +92,13 @@ if (_medic getVariable ["ACME_hang_sawFlow", false]) then {
     private _line = _medic getVariable ["ACME_hang_Line", []];
     _doneTransfusing = ([_patient, _part, _line] call ACME_fnc_ivRunningBag) isEqualTo [];
 };
+// B430: with two bags up, the one that ran dry or was disconnected comes down and the other stays up
+if ((_medic getVariable ["ACME_hang2_Active", false])
+    && {([_patient, _medic getVariable ["ACME_hang2_Part", ""], _medic getVariable ["ACME_hang2_Line", []]] call ACME_fnc_ivRunningBag) isEqualTo []}) then {
+    [_medic, 1, "Transfusion complete. Bag lowered."] call ACME_fnc_hangBagSecondDrop;
+};
+if (_doneTransfusing && {_medic getVariable ["ACME_hang2_Active", false]}
+    && {[_medic, 0, "Transfusion complete. Bag lowered."] call ACME_fnc_hangBagSecondDrop}) then {_doneTransfusing = false;};
 if (_doneTransfusing) exitWith {
     ["Transfusion complete. Bag lowered.", 2, _medic] call ace_common_fnc_displayTextStructured;
     [true, _medic] call ACME_fnc_hangBagStop;  // this hides the hint. the exitwith here means the tick will not re-assert it.
@@ -109,7 +128,8 @@ if (_medic getVariable ["ACME_hang_GestureMode", false]) exitWith {
         [true, _medic] call ACME_fnc_hangBagStop;
     };
     if (CBA_missionTime < (_medic getVariable ["ACME_hang_GestureAssertAt", 0])) exitWith {};
-    private _hold = missionNamespace getVariable ["ACME_hang_gesture", "ACME_HangBagArmHold"];
+    // (B430: the hold for the hands in use: right arm, left arm or both, fn_hangBagArms.sqf)
+    private _hold = [_medic, "hold"] call ACME_fnc_hangBagArms;
     // tell the other machines (late joiners included) every few seconds; they only act if theirs differs
     if (CBA_missionTime >= (_medic getVariable ["ACME_hang_GestureShareAt", 0])) then {
         _medic setVariable ["ACME_hang_GestureShareAt", CBA_missionTime + 5];

@@ -31,6 +31,16 @@ def pending(route):
             _patient setVariable ["ACME_CS_rollToken",""];
             private _deliverRetry={(_retry select 2) call (_retry select 1);};
         '''
+    elif route == "denied":
+        # B393: a roll refused by another provider's hold on the casualty is no longer forced. The start waits
+        # for that hold to end (up to 8 s) and then tries again.
+        setup += '''
+            [count _untils==1 && {count _waits==0},"denied roll did not wait for the other provider's hold"] call _check;
+            private _retry=_untils select 0; _untils=[];
+            [(_retry select 3)==8,"wait for the other provider's hold lost its limit"] call _check;
+            // By the time the hold ends the casualty has been laid on his back again.
+            private _deliverRetry={_actualSide="front"; (_retry select 2) call (_retry select 1);};
+        '''
     else:
         if route == "timeout":
             setup += '''
@@ -96,11 +106,10 @@ def test_current_normalization_still_places_once_and_duplicate_delivery_is_inert
 
 @pytest.mark.parametrize("route", ["physical", "nonphysical", "denied", "timeout"])
 def test_automatic_transport_restore_keeps_providerless_supported_placement(route):
-    update = (
-        '(_retry select 2) set [3,objNull]; (_retry select 2) set [5,true];'
-        if route == "physical" else
-        '(_retry select 1) set [0,objNull]; (_retry select 1) set [3,true];'
-    )
+    update = {
+        "physical": '(_retry select 2) set [3,objNull]; (_retry select 2) set [5,true];',
+        "denied": '(_retry select 2) set [0,objNull]; (_retry select 2) set [3,true];',
+    }.get(route, '(_retry select 1) set [0,objNull]; (_retry select 1) set [3,true];')
     execute(pending(route) + update + RESET_EFFECTS + '''
         _alive=false; _unconscious=true; _distance=100;
         call _deliverRetry;
@@ -190,7 +199,8 @@ def test_seated_bridge_preserves_native_self_and_passenger_eligibility(action, s
         ACME_fnc_chestSealOpen={{_launches pushBack _this;}};
         ACME_fnc_thoraOpen={{_launches pushBack _this;}};
         ACME_fnc_ventPanelOpen={{_launches pushBack _this;}};
-        ACME_fnc_ventConnectPatient={{_launches pushBack _this;}};
+        // The connector reports its own acceptance; the bridge returns that answer.
+        ACME_fnc_ventConnectPatient={{_launches pushBack _this; true}};
         ACME_fnc_ventRecoveryNear={{true}};
         private _entry={{ {bridge()} }};
         private _accepted=[_medic,_patient,"body","{action}"] call _entry;

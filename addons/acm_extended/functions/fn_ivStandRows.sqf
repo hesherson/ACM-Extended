@@ -52,7 +52,7 @@ private _seen = (_actor getVariable ["ACME_preparedIVSets",[]]) apply {_x select
                 private _fluidClass = if ((_second select 0) == "blood") then {"ACE_bloodIV"} else {"ACE_salineIV"};
                 _pictures pushBack getText (configFile >> "CfgWeapons" >> _fluidClass >> "picture");
             };
-            _out pushBack ["pole:active:" + _stamp,_sourceTag + format ["%1 Ã‚Â· %2 (%3)",_bag select 0,name _patient,_part],
+            _out pushBack ["pole:active:" + _stamp,_sourceTag + format ["%1 · %2 (%3)",_bag select 0,name _patient,_part],
                 _stand,_slot,_stamp,_patient,_part,_line,_pictures];
         };
     } forEach [0,1];

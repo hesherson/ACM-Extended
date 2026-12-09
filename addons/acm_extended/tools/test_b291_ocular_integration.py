@@ -21,6 +21,10 @@ def source(name, component="ophthalmology", instrument_public=False):
     path = folder / (name if name.endswith(".sqf") else f"functions/fnc_{name}.sqf")
     text = path.read_text()
     text = re.sub(r"^TRACE_.*$", "", text, flags=re.M)
+    # The component's own constants (blast thresholds, eyewear keywords) are preprocessor defines.
+    header = (folder / "script_component.hpp").read_text()
+    for constant, value in re.findall(r"^#define (EYE_\w+) (.+)$", header, flags=re.M):
+        text = re.sub(rf"\b{constant}\b", lambda _: value.strip(), text)
     text = re.sub(r"\bLINKFUNC\((\w+)\)", lambda m: f"ACM_{component}_fnc_{m[1]}", text)
     text = re.sub(r"\bGET_DUST_INJURY\((\w+)\)", lambda m: f'(({m[1]} getVariable ["ACM_ophthalmology_dustInjuryLight",0])+({m[1]} getVariable ["ACM_ophthalmology_dustInjuryHeavy",0]))', text)
     text = re.sub(r"\bACELSTRING\([^)]*\)", '"text"', text)
@@ -38,6 +42,7 @@ def source(name, component="ophthalmology", instrument_public=False):
     text = text.replace("_unit == ACE_player", "(_unit isEqualTo ACE_player)")
     text = text.replace("_patient unlinkItem _existingHmd;", '_unlinked pushBack _existingHmd;_hmd="";')
     text = text.replace("_patient unlinkItem _shield;", '_unlinked pushBack _shield;_hmd="";')
+    text = text.replace("_patient unlinkItem _hmd;", '_unlinked pushBack _hmd;_hmd="";')
     text = text.replace("_patient linkItem _shieldItem;", "_linked pushBack _shieldItem;_hmd=_shieldItem;")
     text = text.replace("allUnits", "_allUnits")
     text = text.replace("allDeadMen", "_allDeadMen")
@@ -118,14 +123,14 @@ def funded_shield():
         ace_common_fnc_getName={"name"};
         ace_common_fnc_addToInventory={
             _stowed pushBack (_this select 1);
-            if ((_this select 1)=="kat_eyecovers") then {_realStock=_realStock+1;_returns pushBack _this;};
+            if ((_this select 1)=="ACME_EyeCover") then {_realStock=_realStock+1;_returns pushBack _this;};
             [false,missionNamespace]
         };
         ACME_fnc_treatmentSupplyTake={
             params ["_m","_p","_items"];
             if (_realStock<=0) exitWith {[]};
             _realStock=_realStock-1;_debits=_debits+1;_serial=_serial+1;
-            private _receipt=[_m,"kat_eyecovers",_reserveVehicle,format ["7:%1",_serial]];
+            private _receipt=[_m,"ACME_EyeCover",_reserveVehicle,format ["7:%1",_serial]];
             private _ledger=missionNamespace getVariable ["ACME_supplyReceipts",createHashMap];
             _ledger set [_receipt select 3,+_receipt];missionNamespace setVariable ["ACME_supplyReceipts",_ledger];
             _receipt
@@ -151,7 +156,7 @@ def funded_shield():
     '''
 
 
-@pytest.mark.parametrize("eyes,index,item", [([0, 1], 0, "kat_eyecovers_right"), ([1, 0], 1, "kat_eyecovers_left"), ([0, 0], 0, "kat_eyecovers_right"), ([0.6, 0.2], 1, "kat_eyecovers_left")])
+@pytest.mark.parametrize("eyes,index,item", [([0, 1], 0, "ACME_EyeCover_Right"), ([1, 0], 1, "ACME_EyeCover_Left"), ([0, 0], 0, "ACME_EyeCover_Right"), ([0.6, 0.2], 1, "ACME_EyeCover_Left")])
 def test_shield_callback_dispatches_the_correct_anatomical_eye_with_its_epoch(eyes, index, item):
     execute(funded_shield() + f'''
         _patient setVariable ["ACM_ophthalmology_eyeInjuries",{json.dumps(eyes)}];
@@ -174,7 +179,7 @@ def test_owner_refuses_stale_or_invalid_shield_application(invalid):
     changes = {
         "epoch": '_patient setVariable ["ACME_clinicalEpoch",8];', "kit_epoch": '_patient setVariable ["ACME_equipmentKitEpoch",4];', "healthy": '_patient setVariable ["ACM_ophthalmology_eyeInjuries",[1,1]];',
         "remote": "_patientLocal=false;", "dead": "_livePatient=false;", "index": "_request set [10,2];",
-        "wrong_item": '_request set [8,[_medic,"wrong",objNull,"7:1"]];', "already_shielded": '_hmd="kat_eyecovers_left";',
+        "wrong_item": '_request set [8,[_medic,"wrong",objNull,"7:1"]];', "already_shielded": '_hmd="ACME_EyeCover_Left";',
     }
     execute(funded_shield() + shield_handler() + '''
         _patient setVariable ["ACM_ophthalmology_eyeInjuries",[0,1]];
@@ -193,7 +198,7 @@ def test_owner_application_is_idempotent_and_uses_ace_full_inventory_fallback():
         _hmd="NVG_modded";
         call _start;call _finish;call _dispatch;call _dispatch;
         call _ack;call _ack;
-        [_linked isEqualTo ["kat_eyecovers_right"],"duplicate event equipped twice"] call _check;
+        [_linked isEqualTo ["ACME_EyeCover_Right"],"duplicate event equipped twice"] call _check;
         [_stowed isEqualTo ["NVG_modded"],"displaced HMD skipped ACE inventory/holder handling"] call _check;
         [(_patient getVariable "ACM_ophthalmology_eyeShieldIndex")==0,"right-eye index changed"] call _check;
         [ACM_ophthalmology_activePatients isEqualTo [_patient],"patient not registered once"] call _check;
@@ -232,9 +237,9 @@ def test_normal_recovery_is_faster_only_for_the_protected_eye(shield):
     execute(definitions("structuralTick") + f'''
         _patient setVariable ["ACM_ophthalmology_eyeInjuries",[0,0]];
         _patient setVariable ["ACM_ophthalmology_structuralLastTick",99];
-        _patient setVariable ["ACM_ophthalmology_eyeShieldItem","kat_eyecovers_right"];
+        _patient setVariable ["ACM_ophthalmology_eyeShieldItem","ACME_EyeCover_Right"];
         _patient setVariable ["ACM_ophthalmology_eyeShieldIndex",0];
-        _hmd={json.dumps('kat_eyecovers_right' if shield else '')};
+        _hmd={json.dumps('ACME_EyeCover_Right' if shield else '')};
         [_patient] call ACM_ophthalmology_fnc_structuralTick;
         private _eyes=_patient getVariable "ACM_ophthalmology_eyeInjuries";
         [abs ((_eyes select 0)-{1/60 if shield else 1/120})<0.000001,"protected/unprotected recovery mismatch"] call _check;
@@ -283,7 +288,7 @@ def test_disabled_setting_rejects_new_injury_even_for_already_registered_handler
 
 @pytest.mark.parametrize("index,idc", [(0, 17102), (1, 17103)])
 def test_visual_worker_follows_actual_shield_and_clears_on_unconsciousness(index, idc):
-    item = ["kat_eyecovers_right", "kat_eyecovers_left"][index]
+    item = ["ACME_EyeCover_Right", "ACME_EyeCover_Left"][index]
     execute(definitions("updateVisualEffects") + f'''
         missionNamespace setVariable ["ACE_player",_patient];
         missionNamespace setVariable ["ACM_ophthalmology_visualPlayer",_patient];
@@ -418,7 +423,25 @@ def test_new_blink_and_reset_retire_old_delayed_open_and_blur_callbacks():
     ''')
 
 
-@pytest.mark.parametrize("kind", ["handleDustInjury", "handleExplosion"])
+def test_dust_needs_repeated_exposure_and_stays_irritation_only():
+    # 1.4.0: one puff of dust does nothing, repeated dust over 10 s irritates, and dust never becomes a
+    # structural eye injury (only a close blast does).
+    execute(definitions("handleDustInjury") + """
+        ACE_player=_patient;
+        ACM_ophthalmology_probability_dust=100;ACM_ophthalmology_probability_dust_heavy=100;
+        private _dust={(_patient getVariable ["ACM_ophthalmology_dustInjuryLight",0])+(_patient getVariable ["ACM_ophthalmology_dustInjuryHeavy",0])};
+        [_patient,"dust"] call ACM_ophthalmology_fnc_handleDustInjury;
+        [(call _dust)==0,"one puff of dust irritated the eyes"] call _check;
+        CBA_missionTime=CBA_missionTime+6;[_patient,"dust"] call ACM_ophthalmology_fnc_handleDustInjury;
+        [(call _dust)==0,"dust irritated before ten seconds of exposure"] call _check;
+        CBA_missionTime=CBA_missionTime+6;[_patient,"dust"] call ACM_ophthalmology_fnc_handleDustInjury;
+        [(call _dust)>0,"repeated dust left no irritation"] call _check;
+        [ACM_ophthalmology_activePatients isEqualTo [_patient],"irritated patient left outside recovery worker"] call _check;
+        [({_x<1} count (_patient getVariable ["ACM_ophthalmology_eyeInjuries",[1,1]]))==0,"dust became a structural eye injury"] call _check;
+    """)
+
+
+@pytest.mark.parametrize("kind", ["handleExplosion"])
 def test_enabled_injury_handlers_register_real_structural_casualty_for_recovery(kind):
     execute(definitions(kind) + '''
         ACE_player=_patient;
@@ -460,7 +483,7 @@ def test_locality_rerouting_is_bounded_and_never_refreshes_original_epochs(kind)
         _packet set [2,4];_events=[];_packet call _applyShield;
         [count _events==0,"shield reroute has no hop bound"] call _check;
         _patientLocal=true;_packet call _applyShield;
-        [_linked isEqualTo ["kat_eyecovers_right"],"new owner failed to apply original valid shield"] call _check;
+        [_linked isEqualTo ["ACME_EyeCover_Right"],"new owner failed to apply original valid shield"] call _check;
     ''' if kind == "shield" else '''
         _patientLocal=false;
         [_patient,7,0] call ACM_ophthalmology_fnc_clearEyeInjury;
@@ -514,7 +537,7 @@ def test_two_funded_medics_consume_one_shield_and_refund_only_the_rejected_donor
         _second call ACM_ophthalmology_fnc_shieldCommit;call _ack;
         [_debits==2 && {count _returns==1} && {_realStock==3},"race did not spend one and refund one exact reservation"] call _check;
         [((_returns select 0) select 0) isEqualTo missionNamespace,"rejected shield refunded the wrong donor"] call _check;
-        [_linked isEqualTo ["kat_eyecovers_right"],"race equipped extra shields"] call _check;
+        [_linked isEqualTo ["ACME_EyeCover_Right"],"race equipped extra shields"] call _check;
         [count (missionNamespace getVariable ["ACME_supplyReceipts",createHashMap])==0,"settled race retained a real supply receipt"] call _check;
     ''')
 
@@ -632,7 +655,7 @@ def test_rejected_vehicle_supply_returns_to_its_original_vehicle_once():
         _reserveVehicle=missionNamespace;call _start;call _finish;
         _patient setVariable ["ACME_clinicalEpoch",8];
         call _dispatch;call _ack;call _ack;
-        [_vehicleReturns isEqualTo [[missionNamespace,"kat_eyecovers",1]],"vehicle-funded rejection changed donor or refunded twice"] call _check;
+        [_vehicleReturns isEqualTo [[missionNamespace,"ACME_EyeCover",1]],"vehicle-funded rejection changed donor or refunded twice"] call _check;
         [_realStock==4 && {count _returns==0},"vehicle reservation became provider stock"] call _check;
     ''')
 
@@ -670,7 +693,7 @@ def test_early_cleanup_event_waits_for_late_settled_publication_then_prunes_key_
 
 @pytest.mark.parametrize("reset", [False, True])
 def test_applied_before_ack_handoff_adopts_original_decision_even_after_definitive_reset(reset):
-    execute(funded_shield() + function("fullHealLocal") + '''
+    execute(funded_shield() + function("removeEyeShieldLocal") + function("fullHealLocal") + '''
         _patient setVariable ["ACM_ophthalmology_eyeInjuries",[0,1]];
         call _start;call _finish;call _dispatch;
         private _request=((_events select 0) select 1) select 1;
@@ -695,7 +718,7 @@ def test_applied_before_ack_handoff_adopts_original_decision_even_after_definiti
         private _results=_ownerEvents select {(_x select 0)=="ACM_ophthalmology_shieldResult"};
         ["result",(_results select ((count _results)-1)) select 1] call ACM_ophthalmology_fnc_shieldSource;
         [_realStock==3 && {count _returns==0} && {count _linked==1},"original applied outcome was refunded or applied twice"] call _check;
-    ''' + ('[_stowed isEqualTo ["kat_eyecovers_right"],"definitive reset lost the real previously fitted shield"] call _check;' if reset else ''))
+    ''' + ('[_unlinked isEqualTo ["ACME_EyeCover_Right"] && {count _stowed==0},"definitive reset left the fitted shield on or handed back a used dressing"] call _check;' if reset else ''))
 
 
 def test_patient_custody_survives_deleted_provider_and_orphan_peer_retires_spent_without_free_stock():
@@ -753,7 +776,7 @@ def test_remote_provider_uses_public_owner_period_not_another_machines_private_c
         // On the casualty owner this private value belongs to a different local machine.
         _medicLocal=false;_medic setVariable ["ACME_providerLocalityEpoch",0];
         call _dispatch;call _ack;
-        [_realStock==3 && {count _returns==0} && {_linked isEqualTo ["kat_eyecovers_right"]},"remote local-counter mismatch rejected a valid public provider period"] call _check;
+        [_realStock==3 && {count _returns==0} && {_linked isEqualTo ["ACME_EyeCover_Right"]},"remote local-counter mismatch rejected a valid public provider period"] call _check;
     ''')
 
 

@@ -40,19 +40,25 @@ private _add = {
 private _addIV = {
     params ["_a", "_b", "_holder", "_kind", ["_hook", ""]];
     if (isNull _b || {_b in _movers}) exitWith {};
-    private _ends = if (_hook != "") then {
-        (ACME_ivStand_local getOrDefault [_hook, []]) select [1,3]
+    // (B430: a provider can hold two bags, one per hand: each line pulls with its own reach)
+    private _sets = if (_hook != "") then {
+        [(ACME_ivStand_local getOrDefault [_hook, []]) select [1,3]]
     } else {
-        if (local _holder) then {
-            [_holder getVariable ["ACME_hang_LineAnchor",objNull], _holder getVariable ["ACME_hang_BagHelper",objNull],
-                _holder getVariable ["ACME_hang_Rope",objNull]]
-        } else {
-            ((_holder getVariable ["ACME_hang_RemoteVisual", []]) param [2,[]]) select [1,3]
+        ["ACME_hang_", "ACME_hang2_"] apply {
+            if (local _holder) then {
+                [_holder getVariable [_x + "LineAnchor",objNull], _holder getVariable [_x + "BagHelper",objNull],
+                    _holder getVariable [_x + "Rope",objNull]]
+            } else {
+                ((_holder getVariable [_x + "RemoteVisual", []]) param [2,[]]) select [1,3]
+            }
         }
     };
-    if (count _ends != 3) exitWith {};
-    (_ends call ACME_fnc_ivLineSpan) params ["_span","_reach"];
-    if (_reach > 0) then {_lines pushBack [_a,_b,_reach,_kind,_span];};
+    {
+        if (count _x == 3 && {!isNull (_x select 1)}) then {
+            (_x call ACME_fnc_ivLineSpan) params ["_span","_reach"];
+            if (_reach > 0) then {_lines pushBack [_a,_b,_reach,_kind,_span];};
+        };
+    } forEach _sets;
 };
 private _poleLines = {
     params ["_stand","_mover"];

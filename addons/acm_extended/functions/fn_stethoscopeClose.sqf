@@ -122,3 +122,5 @@ if (_temporaryCarrier && {_continuousEpoch >= 0}
 if ((uiNamespace getVariable ["ACM_breathing_Stethoscope_DLG",displayNull]) isEqualTo _display) then {
     [[["stethoscopeDisplay", displayNull]]] call ACM_breathing_fnc_setLocalUiState;
 };
+// Restore outside audio (the scope lowered it on open).
+[-1] call ace_hearing_fnc_updateHearingProtection;

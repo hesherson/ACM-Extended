@@ -234,15 +234,18 @@ def mask_apply_setup():
     '''
 
 
-def test_attached_mask_acks_one_reach_and_does_not_start_power_or_buy_device():
+# B411 retired the patient mask action (ACME_VentMaskCPAP has condition "false"); a stale request is refused
+# by the owner without changing the circuit or playing the reach.
+def test_retired_mask_request_is_refused_without_reach_or_circuit_change():
+    config=(ROOT/'addons/acm_extended/config.cpp').read_text()
+    assert re.search(r'class ACME_VentMaskCPAP: ACME_ConnectETVent \{\s*condition = "false";', config)
     execute(mask_apply_setup()+'''
-      [[_medic,_patient] call ACME_fnc_ventMaskApplyStart,"mask request refused"] call _check;
-      [count _replies==1 && {count _reaches==0},"reach not gated by owner ACK"] call _check;
-      [!([_medic,_patient] call ACME_fnc_ventMaskApplyStart),"pending request spammable"] call _check;
+      [_medic,_patient] call ACME_fnc_ventMaskApplyStart;
+      [count _replies==1 && {!((_replies select 0) select 2)},"owner accepted the retired mask action"] call _check;
       (_replies select 0) call ACME_fnc_ventMaskApplyReply;(_replies select 0) call ACME_fnc_ventMaskApplyReply;
-      [count _reaches==1 && {(_reaches select 0 select 1)=="mask"},"ACK replayed/did not play mask reach"] call _check;
-      [_patient getVariable ["ACME_vent_nivMask",false],"accepted selection did not fit mask"] call _check;
-      [!(_patient getVariable ["ACME_vent_powerOn",false]),"mask selection switched on power"] call _check;
+      [count _reaches==0,"refused mask request played the reach"] call _check;
+      [!(_patient getVariable ["ACME_vent_nivMask",false]) && {!(_patient getVariable ["ACME_vent_powerOn",false])},"refused mask request changed the circuit"] call _check;
+      [count _messages==1,"refusal was not shown once"] call _check;
     ''')
 
 
@@ -338,21 +341,23 @@ def test_testing_mission_loadout_has_training_stock_and_retains_partial_magazine
     stock = [row for _, inventory in loadout[0][3:6] for row in inventory]
     counts = {row[0]: row[1] for row in stock}
     assert len(counts) == len(stock)
-    for name in ('ACE_fieldDressing', 'ACE_elasticBandage', 'ACE_packingBandage', 'ACE_quikclot',
-                 'ACME_CombatGauze', 'ACME_EmergencyTraumaDressing', 'ACME_ElasticWrap',
+    # B411: the Testing Zone loadout carries only the ACME dressing set (the ACE bandage names are gone).
+    for name in ('ACME_CombatGauze', 'ACME_EmergencyTraumaDressing', 'ACME_ElasticWrap',
                  'ACME_PressureBandage', 'ACME_SilverNylonDressing'):
         assert counts[name] == 60
     for name in ('ACME_AED', 'ACME_Ventilator', 'ACME_TempusPro_Item', 'ACME_TempusLS_Item',
                  'ACME_Stethoscope', 'ACME_PocketBVM_Stored', 'ACME_PulseOximeter', 'ACME_DragStraps'):
         assert counts[name] == 1
-    assert counts['ACME_SKED_Item'] == counts['ACME_TestZone_Talon'] == 2
+    # 2026-12-08 loadout: the Talon II rides in its carry bag in the launcher slot.
+    assert counts['ACME_SKED_Item'] == 2
+    assert loadout[0][1][0] == 'ACME_TalonCarryBag_Pack'
     backpack=loadout[0][5][1]
     assert ['ACME_OxygenTank_425',1,283] in backpack
     assert ['ACME_OxygenTank_255',1,170] in backpack
     assert ['ACME_AmmoniaInhalant',4,8] in backpack
     assert ['ACME_Paracetamol',4,10] in backpack
     assert loadout[0][2][4]==['11Rnd_45ACP_Mag',15]
-    assert loadout[1]==[['ace_arsenal_voice','ACE_NoVoice'],['ace_arsenal_face','WhiteHead_24']]
+    assert loadout[1]==[['ace_arsenal_voice','ACE_NoVoice'],['ace_arsenal_face','Kerry']]
     init=(file.parent/'init.sqf').read_text()
     assert '[_unit, _kit, false] call CBA_fnc_setLoadout;' in init
     assert 'ACME_testZoneKitApplied' in init
@@ -367,11 +372,15 @@ def test_debug_layout_remains_unchanged():
 def test_ground_wake_animation_preserved_outside_transport():
     import subprocess
     path = 'addons/acm_extended/functions/fn_wakeAnimationEvent.sqf'
-    before = subprocess.check_output(['git', 'show', 'f6a9e8d3659ed768d3eaaf452b574a8a14d481ba:' + path], cwd=ROOT, text=True)
+    # Base is the reviewed NPC wake update ("Restore NPC movement after waking"), which already carries the guard.
+    before = subprocess.check_output(['git', 'show', 'f1cd9ec8fec9f45ff5e8e087f392d8b229d603a9:' + path], cwd=ROOT, text=True)
     guard = 'if (!isNull (_patient getVariable ["acme_sked_litter",objNull]) || {_patient getVariable ["acme_sked_stowed",false]}) exitWith {false};\n'
     current = read('wakeAnimationEvent')
     assert current.count(guard) == 1
-    assert current.replace(guard, '') == before
+    # B427: a casualty on a SKED litter is treated like an attached one by the same clause.
+    litter = '(!isNull attachedTo _patient || {!isNull (_patient getVariable ["acme_sked_litter",objNull])})'
+    assert current.count(litter) == 1
+    assert current.replace(litter, '!isNull attachedTo _patient') == before
 
 
 @pytest.mark.parametrize('weapon',["rifle","pistol"])

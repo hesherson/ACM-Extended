@@ -311,14 +311,17 @@ def test_runtime_reload_replaces_flight_pfh_and_runs_before_circulation():
         ACME_fnc_flightTick={_order pushBack "flight";};
         ACME_fnc_circHandle={_order pushBack "circ";};
         ACME_fnc_autoBPTick={_order pushBack "bp";};
+        ACME_fnc_sliceHotSweep={_order pushBack "sweep";};
     ''' + function("registerCirculationRuntime") + r'''
         call ACME_fnc_registerCirculationRuntime;
         private _flightID=missionNamespace getVariable ["ACME_PFH_flightTick",-1];
-        [((_registered select 1) select 1)==0.25,"flight PFH cadence changed"] call _check;
+        // B407: flight and circulation run every frame and the worker scheduler spreads their patients out;
+        // the sweep that marks casualties near a player is the fifth handler.
+        [((_registered select 1) select 1)==0 && {((_registered select 2) select 1)==0},"flight PFH cadence changed"] call _check;
         {call (_x select 0);} forEach _registered;
-        [_order isEqualTo ["saline","flight","circ","bp"],"flight state ran after clinical circulation"] call _check;
+        [_order isEqualTo ["saline","flight","circ","bp","sweep"],"flight state ran after clinical circulation"] call _check;
         call ACME_fnc_registerCirculationRuntime;
-        [_flightID in _removedIDs && {count _removedIDs==4},"reload left duplicate runtime PFHs"] call _check;
+        [_flightID in _removedIDs && {count _removedIDs==5},"reload left duplicate runtime PFHs"] call _check;
         [(missionNamespace getVariable ["ACME_PFH_flightTick",-1])!=_flightID,"reload reused stale flight handler"] call _check;
     ''')
 

@@ -21,10 +21,10 @@ def test_delayed_first_draw_cannot_debit_source_for_replaced_input_period(field,
         private _sid=call _issueCooler;call _flush;
         ["deploy",_medic,_sid] call ACME_fnc_coolerBoxRequest;call _flushBoxes;
         private _called=[];
-        ["draw",_medic,"ACM_BloodBag_ON_500",_boxFixture,[{_called pushBack (_this select 0)},[]]] call ACME_fnc_coolerBoxRequest;
+        ["draw",_medic,"ACME_BloodBag_ON_500",_boxFixture,[{_called pushBack (_this select 0)},[]]] call ACME_fnc_coolerBoxRequest;
     '''+f'_medic setVariable ["{field}",{value}];'+r'''
         call _flushBoxes;
-        [(_boxFixture getVariable "cargo") isEqualTo ["ACM_BloodBag_ON_500"],"retired draw debited shared source"] call _check;
+        [(_boxFixture getVariable "cargo") isEqualTo ["ACME_BloodBag_ON_500"],"retired draw debited shared source"] call _check;
         [_given isEqualTo [] && {count (_medic getVariable "ACME_coolerBoxRequests")==0},"retired draw materialized blood or left retry"] call _check;
         [_called isEqualTo [],"retired input callback ran"] call _check;
     ''')
@@ -34,13 +34,13 @@ def test_accepted_draw_receipt_survives_later_owner_period_without_second_debit(
     execute(setup()+r'''
         private _sid=call _issueCooler;call _flush;
         ["deploy",_medic,_sid] call ACME_fnc_coolerBoxRequest;call _flushBoxes;
-        ["draw",_medic,"ACM_BloodBag_ON_500",_boxFixture] call ACME_fnc_coolerBoxRequest;
+        ["draw",_medic,"ACME_BloodBag_ON_500",_boxFixture] call ACME_fnc_coolerBoxRequest;
         private _message=+(_boxQueue deleteAt 0);
         _message call ACME_fnc_coolerBoxBroker;
         _medic setVariable ["ACME_providerLocalityEpoch",2];
         call _flushBoxes;
         _message call ACME_fnc_coolerBoxBroker;call _flushBoxes;
-        [_given isEqualTo [["ACM_BloodBag_ON_500",123]] && {(_boxFixture getVariable "cargo") isEqualTo []},"accepted draw lost custody or duplicate debit"] call _check;
+        [_given isEqualTo [["ACME_BloodBag_ON_500",123]] && {(_boxFixture getVariable "cargo") isEqualTo []},"accepted draw lost custody or duplicate debit"] call _check;
     ''')
 
 
@@ -239,9 +239,9 @@ def test_checkpoint_freeze_blocks_new_cooler_draw_without_debit():
     execute(setup()+r'''
         private _sid=call _issueCooler;call _flush;
         ["deploy",_medic,_sid] call ACME_fnc_coolerBoxRequest;call _flushBoxes;
-        ["draw",_medic,"ACM_BloodBag_ON_500",_boxFixture] call ACME_fnc_coolerBoxRequest;
+        ["draw",_medic,"ACME_BloodBag_ON_500",_boxFixture] call ACME_fnc_coolerBoxRequest;
         _medic setVariable ["ACME_persistenceFrozen",true];call _flushBoxes;
-        [_given isEqualTo [] && {(_boxFixture getVariable "cargo") isEqualTo ["ACM_BloodBag_ON_500"]},"frozen inventory admitted new cooler source debit"] call _check;
+        [_given isEqualTo [] && {(_boxFixture getVariable "cargo") isEqualTo ["ACME_BloodBag_ON_500"]},"frozen inventory admitted new cooler source debit"] call _check;
     ''')
 
 

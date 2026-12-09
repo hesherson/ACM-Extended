@@ -167,6 +167,7 @@ CBA_fnc_waitUntilAndExecute = {_waits pushBack [_this select 1,_this select 2,_t
 CBA_fnc_addEventHandler = {_track = _this select 1;};
 CBA_fnc_serverEvent = {_events pushBack _this; (_this select 1) call _track;};
 CBA_fnc_targetEvent = {_events pushBack _this;};
+CBA_fnc_ownerEvent = {_events pushBack _this;};
 CBA_fnc_localEvent = {};
 CBA_fnc_globalEvent = {};
 ace_common_fnc_doAnimation = {_moves pushBack (_this select 1);};
@@ -241,6 +242,65 @@ PREAMBLE += 'ACME_fnc_flightAirframe={objNull};ACME_fnc_patientInteractionContac
 # New read-only aspiration authority is executed by retained production paths.
 # Delayed import inside execute avoids the fixture module's intentional import of this adapter.
 
+def vm_fallbacks(code):
+    """Engine commands this SQF-VM build does not implement, where a test left them in.
+
+    Applied to the finished case, after every test's own substitutions, so a test that models one of these
+    (an attachment, a mouse position) keeps its model. What is left gets the neutral engine answer: nothing is
+    attached, the game window has focus, a string table key stands for its text.
+    """
+    code = re.sub(r'\blocalize\s+(?=["(_])', '', code)
+    code = re.sub(r'\battachedTo\s+_\w+', 'objNull', code)
+    code = re.sub(r'\bisGameFocused\b', 'true', code)
+    code = re.sub(r'\bgetMousePosition\b', '[0.5, 0.5]', code)
+    code = re.sub(r'\beyePos\s+_\w+', '[0, 0, 0]', code)
+    code = re.sub(r'\bhashValue\b', 'str', code)
+    # The stand-in units are namespaces: they are people (and nothing else), and they are players, so nothing
+    # written for an AI casualty with nobody near (B407) applies unless a test sets that up itself.
+    code = re.sub(r'\b(_\w+|ACE_player|player) isKindOf ("[^"]+")', r'(\2 in ["CAManBase","Man"])', code)
+    code = re.sub(r'\bisPlayer\s+_\w+', 'true', code)
+    return hashmap_defaults(code)
+
+
+VM_GET_OR_DEFAULT = 'ACME_vm_getOrDefault = {params ["_m", "_k", "_d"]; if (_k in _m) then {_m get _k} else {_d}};\n'
+
+
+def hashmap_defaults(code):
+    """`map getOrDefault [key, default]` through `get`, which this SQF-VM build has.
+
+    Handles a variable or a parenthesised expression on the left; anything else is left as it is.
+    """
+    pairs = {')': '(', ']': '['}
+    for match in reversed(list(re.finditer(r'\bgetOrDefault\b', code))):
+        end = match.end()
+        while code[end].isspace():
+            end += 1
+        if code[end] != '[':
+            continue
+        depth, stop = 1, end + 1
+        while depth and stop < len(code):
+            depth += {'[': 1, ']': -1}.get(code[stop], 0)
+            stop += 1
+        start = match.start()
+        while start and code[start - 1].isspace():
+            start -= 1
+        if start and code[start - 1] == ')':
+            depth, start = 1, start - 1
+            while depth and start:
+                start -= 1
+                depth += {')': 1, '(': -1}.get(code[start], 0)
+        else:
+            left = re.search(r'\w+$', code[:start])
+            if not left:
+                continue
+            start = left.start()
+        if depth:
+            continue
+        receiver = code[start:match.start()].strip()
+        code = f'{code[:start]}([{receiver}] + {code[end:stop]} call ACME_vm_getOrDefault){code[stop:]}'
+    return code
+
+
 def execute(code):
     vm = os.environ.get('SQFVM') or shutil.which('sqfvm')
     if not vm:
@@ -256,10 +316,22 @@ def execute(code):
             resource_dependencies = resource_definitions()
         if "ACME_fnc_tbiStateRead" in code and "ACME_fnc_tbiStateRead=" not in code:
             resource_dependencies += "\nACME_fnc_tbiStateRead={" + adapt(read("tbiStateRead")) + "};"
-        for helper in ("rememberTransfusionReceipt", "oxygenTankFamily"):
+        # B407 worker scheduler: every registered patient is due in every tick unless a test schedules itself
+        # (the scheduler has its own tests, test_b407_worker_scheduler).
+        # reconcileProviderContinuousPose (B418) recovers a provider stuck in a treatment pose nobody owns; the
+        # stand-in providers hold no pose, so there is nothing to recover unless a test supplies its own.
+        for scheduler, passthrough in (("sliceDue", "{call (_this select 3)}"), ("sliceRun", "{call (_this select 1)}"),
+                                       ("reconcileProviderContinuousPose", "{false}")):
+            if f"ACME_fnc_{scheduler}" in code and not re.search(rf"ACME_fnc_{scheduler}\s*=", code):
+                resource_dependencies += f"\nACME_fnc_{scheduler}={passthrough};"
+        for helper in ("rememberTransfusionReceipt", "oxygenTankFamily", "oxygenTankTypes", "debugEnabled", "bvmVentilating", "clinicalEpoch"):
             if f"ACME_fnc_{helper}" in code:
                 resource_dependencies += f"\nACME_fnc_{helper}={{" + adapt(read(helper)) + "};"
-        source_path.write_text(PREAMBLE + aspiration_definitions() + resource_dependencies + code + '\ndiag_log (if (_ok) then {"MENU_FIX_OK"} else {"MENU_FIX_FAIL"});', encoding="utf-8")
+        # ivPreparedContents reads bag pictures from config for the prepared-set list; the VM has no config
+        # and the pictures are presentation only, so a set shows no pictures unless a test supplies its own.
+        if "ACME_fnc_ivPreparedContents" in code and not re.search(r"ACME_fnc_ivPreparedContents\s*=", code):
+            resource_dependencies += "\nACME_fnc_ivPreparedContents={[]};"
+        source_path.write_text(VM_GET_OR_DEFAULT + vm_fallbacks(PREAMBLE + aspiration_definitions() + resource_dependencies + code) + '\ndiag_log (if (_ok) then {"MENU_FIX_OK"} else {"MENU_FIX_FAIL"});', encoding="utf-8")
         result = subprocess.run([vm, '--automated', '--suppress-welcome', '--no-execute-print', '--no-work-print', '--input-sqf', str(source_path)], capture_output=True, text=True, timeout=15)
     output = result.stdout + result.stderr
     assert result.returncode == 0 and '[ERR]' not in output and '[FAT]' not in output, output

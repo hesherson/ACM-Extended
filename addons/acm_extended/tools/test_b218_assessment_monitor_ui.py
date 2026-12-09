@@ -172,6 +172,8 @@ def test_quick_view_retains_multiple_assessments_and_replaces_only_matching_sens
 @pytest.mark.parametrize('assessment',['feelSkin','tbiAssessPupils','readCoreTemp'])
 def test_completed_findings_are_written_to_activity_and_quick_view(assessment):
     s=adapt(read(assessment))
+    # SQF-VM has no lifeState or serverTime: the fixture casualty is alive, and the server clock is mission time.
+    s=s.replace('lifeState _patient == "DEAD"','false').replace('serverTime','CBA_missionTime')
     # Normal pupil fixture has no TBI map; only state selection/logging executes.
     execute(r'''
         private _logs=[]; private _hints=[];

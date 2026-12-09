@@ -110,9 +110,12 @@ def test_canonical_flow_holds_unknown_fresh_bag_and_preserves_capacity_tail():
     execute(delivery_setup(group=False,kind="FreshBlood")+setup()+native_bag_worker()+r'''
     private _map=_patient getVariable "ACM_circulation_IV_Bags";
     _map set ["leftarm",[["FreshBlood",300,1,0,true,0,500,3,"primary",500,["freshMissingV1"]]]];
-    private _before=str (_map get "leftarm");
+    private _before=str ((_map get "leftarm") select 0);
     private _result=call _integrate;
-    [str (_result select 0)==_before,"unknown fresh bag drained or lost metadata"] call _check;
+    // A hung blood bag now also carries its time-out-of-the-cooler clock (B309) after the original fields.
+    private _row=(_result select 0) select 0;
+    [str (_row select [0,11])==_before,"unknown fresh bag drained or lost metadata"] call _check;
+    [((_row select 12) select 0)=="bloodUseV1","hung blood bag did not start its use clock"] call _check;
     [(_result select 4)==0,"unknown fresh bag credited blood"] call _check;
     ''')
 

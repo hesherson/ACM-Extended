@@ -34,6 +34,9 @@ def source(name):
     text = text.replace('createDialog (if (_page == 1) then {"DD1380_Card2_dlg"} else {"DD1380_Card1_dlg"})',
                         '[(if (_page == 1) then {"DD1380_Card2_dlg"} else {"DD1380_Card1_dlg"})] call _createDialog')
     text = text.replace('findDisplay 38580', '_sourceDisplayFixture')
+    # an already open card (1380/13802) is a native display; none is open in these fixtures
+    text = text.replace('findDisplay 13802', 'objNull').replace('findDisplay 1380', 'objNull')
+    text = text.replace('closeDialog 0', '_dialog = false')
     text = re.sub(r'\bdialog\b', '_dialog', text)
     text = text.replace('serverTime', 'CBA_missionTime')
     text = text.replace('finite (_document select 0)', '((_document select 0) call _nativeFinite)')
@@ -257,7 +260,7 @@ def test_source_configs_keep_public_namespace_and_exact_font_assets():
 def test_dead_casualty_document_remains_openable_and_writable():
     execute(setup() + r'''
         _patientAlive=false;
-        uiNamespace setVariable ["DD1380_openRequest",[_medic,_patient,0,"open1",objNull]];
+        uiNamespace setVariable ["DD1380_openRequest",[_medic,_patient,0,"open1"]];
         [_medic,_patient,0,"open1",[_patient,false] call DD1380_card_fnc_getDocument] call DD1380_card_fnc_openReady;
         [_opened isEqualTo ["DD1380_Card1_dlg"],"dead casualty card could not open"] call _check;
         (_data select 4) set [1651,"Recorded after death"];
@@ -276,8 +279,9 @@ def test_owner_commit_freezes_local_cba_packet_maps():
 
 
 @pytest.mark.parametrize('change', [
-    'uiNamespace setVariable ["DD1380_openRequest",[_medic,_patient,0,"new-open",_sourceDisplayFixture]];',
-    '_sourceDisplayFixture=uiNamespace;',
+    'uiNamespace setVariable ["DD1380_openRequest",[_medic,_patient,0,"new-open"]];',
+    # 1.4.0: the request no longer names the menu it came from; another dialog that is not the medical menu stops it
+    '_sourceDisplayFixture=objNull;_dialog=true;',
     'ace_medical_gui_target=missionNamespace;',
     '_patient setVariable ["ACME_clinicalEpoch",1];',
     '_medicLocal=false;',
@@ -286,7 +290,7 @@ def test_owner_commit_freezes_local_cba_packet_maps():
 def test_delayed_owner_snapshot_cannot_hijack_changed_patient_or_dialog(change):
     execute(setup() + r'''
         _sourceDisplayFixture=missionNamespace;ace_medical_gui_target=_patient;
-        uiNamespace setVariable ["DD1380_openRequest",[_medic,_patient,0,"open1",_sourceDisplayFixture]];
+        uiNamespace setVariable ["DD1380_openRequest",[_medic,_patient,0,"open1"]];
         private _reply=[_medic,_patient,0,"open1",[_patient,false] call DD1380_card_fnc_getDocument];
     ''' + change + r'''
         _reply call DD1380_card_fnc_openReady;
@@ -297,7 +301,7 @@ def test_delayed_owner_snapshot_cannot_hijack_changed_patient_or_dialog(change):
 def test_owner_snapshot_opens_captured_document_and_retires_source_medical_pfh():
     execute(setup() + r'''
         _sourceDisplayFixture=missionNamespace;ace_medical_gui_target=_patient;
-        uiNamespace setVariable ["DD1380_openRequest",[_medic,_patient,0,"open1",_sourceDisplayFixture]];
+        uiNamespace setVariable ["DD1380_openRequest",[_medic,_patient,0,"open1"]];
         (_data select 2) set [1107,"owner snapshot"];
         _patient setVariable ["DD1380_Text",createHashMapFromArray [[1107,"mixed mirror"]]];
         [_medic,_patient,0,"open1",[4,_data]] call DD1380_card_fnc_openReady;
@@ -361,7 +365,7 @@ def test_initial_open_waits_for_snapshot_and_does_not_close_the_source_menu_earl
         [_medic,_patient] call DD1380_card_fnc_openCardLocal;
         [count _events==1 && {(_events select 0 select 0)=="LNX_DD1380_DocumentRequest"},"open skipped owner snapshot"] call _check;
         [count _opened==0 && {count _removed==0} && {_dialog},"open closed UI before snapshot admission"] call _check;
-        [count (uiNamespace getVariable "DD1380_openRequest")==5,"pending request lost source display identity"] call _check;
+        [(uiNamespace getVariable "DD1380_openRequest") isEqualTo [_medic,_patient,0,(uiNamespace getVariable "DD1380_openRequest") select 3],"pending request lost its medic, patient or episode"] call _check;
     ''')
 
 

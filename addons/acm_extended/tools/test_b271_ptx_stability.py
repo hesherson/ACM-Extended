@@ -93,6 +93,8 @@ private _getDefault={params ["_map","_key","_default"]; if (_key in _map) then {
 private _check={params ["_condition","_message"]; if (!_condition) then {_ok=false;diag_log format ["B271_PTX_FAIL %1",_message]};};
 CBA_fnc_removePerFrameHandler={};
 CBA_fnc_targetEvent={_events pushBack _this;};
+// The aftercare ack is addressed to the requesting machine's ID since the multiplayer seal fix.
+CBA_fnc_ownerEvent={_events pushBack _this;};
 ACM_breathing_fnc_updateLungState={};
 ACM_breathing_fnc_setChestInjuryState={params ["_patient","_value"]; _patient setVariable ["ACM_breathing_ChestInjury_State",_value];};
 ACME_fnc_chestSealLogOnce={_logs pushBack _this;false};

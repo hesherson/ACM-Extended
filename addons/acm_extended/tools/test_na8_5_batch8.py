@@ -49,7 +49,7 @@ class SourceContracts(unittest.TestCase):
     def test_legacy_is_only_null_object_sentinel(self):self.assertIn('if (_viaIV isEqualType objNull) exitWith {isNull _viaIV}',source('vesicantRouteAllows'))
     def test_event_retains_first_four_fields(self):
         s=read_source(ROOT/'overrides/fn_medicationLocal.sqf')
-        self.assertIn('[QEGVAR(circulation,handleMedicationEffects), [_patient, _bodyPart, _classname, _dose, _iv, _delivery]] call CBA_fnc_localEvent;',s)
+        self.assertIn('[QEGVAR(circulation,handleMedicationEffects), [_patient, _bodyPart, _classname, _dose, _iv, _delivery, _transport]] call CBA_fnc_localEvent;',s)
     def test_systemic_medication_is_recorded_before_event(self):
         s=read_source(ROOT/'overrides/fn_medicationLocal.sqf')
         self.assertLess(s.index('call ACEFUNC(medical_status,addMedicationAdjustment)'),s.index('[QEGVAR(circulation,handleMedicationEffects)'))
@@ -83,7 +83,7 @@ class SourceContracts(unittest.TestCase):
         s=read_source(ROOT/'config.cpp');self.assertNotIn('only catheter a wrist vein will take',s);self.assertNotIn('only one that fits a wrist',s)
         self.assertIn('Wrist placement requires an extremely accurate central stick',s)
     def test_gauge_availability_is_inventory_only(self):
-        s=source('ivMinigameGrabNeedle');self.assertIn('ACME_fnc_treatmentSupplyCount',s);self.assertIn('format ["ACME_IV_%1g", _gauge]',s);self.assertNotIn('maxG',code('ivMinigameGrabNeedle'))
+        s=source('ivMinigameGrabNeedle');self.assertIn('call ACME_fnc_itemCount',s);self.assertIn('format ["ACME_IV_%1g", _gauge]',s);self.assertNotIn('maxG',code('ivMinigameGrabNeedle'))
     def test_puncture_uses_actual_site_margin(self):
         s=source('ivMinigameClick');self.assertIn('_gauge',source('ivSiteDifficulty'))
         self.assertIn('[_patientStick, _bpStick, _gaugeStick, _diffSite] call ACME_fnc_ivSiteDifficulty',s)

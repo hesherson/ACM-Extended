@@ -113,7 +113,7 @@ def test_native_direct_push_keeps_exact_receipt_and_retires_pending_even_when_co
     [1] call _draw;
     private _job=_waits deleteAt 0;(_job select 1) call (_job select 0);
     private _pending=uiNamespace getVariable ["ACME_nativeSyringePending",[]];
-    [count _pending==1 && {((_pending select 0) select [0,2]) isEqualTo ["ACM_Syringe_3_Ketamine",123]},"exact pending receipt lost"] call _check;
+    [count _pending==1 && {((_pending select 0) select [0,2]) isEqualTo ["ACME_Syringe_3_Ketamine",123]},"exact pending receipt lost"] call _check;
     ''' + ('_controlled=profileNamespace;' if switch_control else '') + r'''
     ACM_circulation_SyringeDraw_Target=missionNamespace;
     ACM_circulation_SyringeDraw_TargetPart="RightLeg";
@@ -336,8 +336,9 @@ def test_bvm_without_theatre_starts_same_continuous_lifecycle_and_delivers_breat
     [_medic,_patient,{str(oxygen).lower()},false] call ACM_breathing_fnc_useBVM;
     [ACM_core_ContinuousAction_Active,"disabled BVM failed admission"] call _check;
     for "_i" from 1 to 4 do {{call _tick;}};
-    CBA_missionTime=13;call _tick;
-    CBA_missionTime=20;call _tick;
+    // one breath per left click (B408)
+    CBA_missionTime=13;ACM_breathing_BVM_BreathRequest=true;call _tick;
+    CBA_missionTime=20;ACM_breathing_BVM_BreathRequest=true;call _tick;
     [_squeezes==2 && {{count _moves==0}},"disabled BVM lost breaths or emitted RTM"] call _check;
     [(_patient getVariable ["ACM_breathing_BVM_lastBreath",-1])==20,"disabled BVM failed clinical delivery"] call _check;
     ''')

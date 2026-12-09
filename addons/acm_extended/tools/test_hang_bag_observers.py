@@ -26,7 +26,6 @@ def execute(scenario):
         'alive _medic': '_alive',
         'hasInterface': '_interface',
         'createSimpleObject [_bagModel, [0,0,0], true]': '([_bagModel] call _create)',
-        '_anchor attachTo [_patient, _lineEnd, _bone, true];': '_patientEnd = [_patient, _lineEnd, _bone];',
         '_bag setObjectTexture [0,_bagTexture];': '_texture = _bagTexture;',
     }
     for a,b in replacements.items():
@@ -62,6 +61,8 @@ def execute(scenario):
         private _patientEnd = [];
         private _bagEnd = [];
         ACME_fnc_ivLineAnchor = {
+            // B430: a fourth argument re-seats an existing helper (placement tuning) instead of making one
+            if (count _this == 4) exitWith {_patientEnd = _this select [0,3]; _this select 3};
             if (count _this == 3) then {_patientEnd = +_this;} else {_bagEnd = +_this;};
             ["helper"] call _create
         };

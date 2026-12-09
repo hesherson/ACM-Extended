@@ -86,16 +86,15 @@ def test_new_motion_is_read_only_cached_and_keeps_native_pause_action():
     for forbidden in ['ownerDispatch','IV_Bags','lbSetCurSel','ctrlCreate','createDialog','addPerFrameHandler']:
         assert forbidden not in motion
     assert runtime.count('call CBA_fnc_addPerFrameHandler')==2
-    assert 'diag_tickTime + 0.25' in runtime and '}, 0.05, []]' in runtime
+    assert 'diag_tickTime + ([0.25,1] select _idle)' in runtime and '}, 0.05, []]' in runtime
     native='addons/circulation/functions/fnc_openTransfusionMenu.sqf'
-    current=(ROOT/native).read_text();old=subprocess.check_output(['git','show',BASE+':'+native],cwd=ROOT,text=True)
-    normalized=current.replace('format ["Pause %1 Transfusion", _typeString]','format [LLSTRING(TransfusionMenu_StopTransfusion_Display), _typeString]').replace('format ["Pause fluid flow through the selected %1 access.", _typeString]','format [LLSTRING(TransfusionMenu_StopTransfusion_ToolTip), _typeString]')
-    # B305 adds only a navigation cursor packet and one constructor-time restore.
-    normalized=normalized.replace(', ["_navigation", [], [[]]]];','];').replace('\n[_display,_navigation] call ACME_fnc_restorePageCursor;\n','')
-    assert normalized==old
-    # Retired: the frozen 'addons/gui changed since B301 <= {gui/config.cpp}' scope. Later builds intentionally
-    # edited gui (one-set ACME_ rename of ActionButtons.hpp, B366-B385 updateActions); the native
-    # openTransfusionMenu equality above still guards the B302 boundary.
+    # Retired: byte equality of openTransfusionMenu with the B302 base, and the frozen addons/gui scope.
+    # Later builds reworked both on purpose (B305 navigation cursor, B363 styling, IV pole and cord prep,
+    # the one-set ACME_ rename, B366-B385 updateActions). The native pause action itself stays pinned.
+    current=(ROOT/native).read_text()
+    assert 'private _ctrlStopTransfusionButton = _display displayCtrl IDC_TRANSFUSIONMENU_BUTTON_STOPIV;' in current
+    assert 'format ["Pause %1 Transfusion", _typeString]' in current
+    assert 'format [LLSTRING(TransfusionMenu_StartTransfusion_Display), _typeString]' in current
 
 
 def test_shared_ui_worker_keeps_expensive_refresh_at_four_hz_and_registration_idempotent():
@@ -103,9 +102,11 @@ def test_shared_ui_worker_keeps_expensive_refresh_at_four_hz_and_registration_id
     source=read('registerTransfusionUiRuntime').replace('hasInterface','true')
     source=source.replace('findDisplay 86000','missionNamespace').replace('findDisplay 86200','objNull')
     source=source.replace('!isNull _display','_display isNotEqualTo objNull')
+    # Bag and infusion list sizes are native list controls; an empty access polls stock once a second.
+    source=source.replace('lbSize (_display displayCtrl 86004)','_bagRows').replace('lbSize (_display displayCtrl 86129)','_infusionRows')
     source=primitives(adapt(source))
     execute(r'''
-      private _registered=[];private _refreshCount=0;private _visualCount=0;
+      private _registered=[];private _refreshCount=0;private _visualCount=0;private _bagRows=1;private _infusionRows=0;
       missionNamespace setVariable ["ACME_transfusionUiRuntimeRegistered",false];
       missionNamespace setVariable ["ACME_txNextRefresh",0];
       CBA_fnc_addPerFrameHandler={_registered pushBack _this;count _registered};
@@ -121,4 +122,7 @@ def test_shared_ui_worker_keeps_expensive_refresh_at_four_hz_and_registration_id
       missionNamespace setVariable ["ACME_txNextRefresh",0];_refreshCount=0;
       for "_i" from 0 to 10 do {_nowTime=_i*.05;call _run;};
       [_refreshCount==3 && {_visualCount==11},"animation increased expensive refresh frequency"] call _check;
+      _bagRows=0;missionNamespace setVariable ["ACME_txNextRefresh",0];_refreshCount=0;
+      for "_i" from 0 to 10 do {_nowTime=_i*.05;call _run;};
+      [_refreshCount==1,"an empty access refreshed faster than its once-a-second stock poll"] call _check;
     ''')

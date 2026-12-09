@@ -240,7 +240,7 @@ def test_explicit_suction_action_uses_selected_device_when_both_are_carried(requ
     from test_b156_procedure_supplies import suction_setup
     execute(suction_setup()+f'''
         ace_medical_treatment_allowSharedEquipment={sharing};
-        _medic setVariable ["fixtureStock",["ACM_SuctionBag","ACM_ACCUVAC"]];
+        _medic setVariable ["fixtureStock",["ACME_SuctionBag","ACME_ACCUVAC"]];
         uiNamespace setVariable ["ACME_suction_standalone",true];
         uiNamespace setVariable ["ACME_suction_requestedType",{requested}];
         [([true] call ACME_fnc_suctionSelectDevice)=={requested},"standalone device selection was overridden"] call _check;
@@ -248,7 +248,7 @@ def test_explicit_suction_action_uses_selected_device_when_both_are_carried(requ
     ''')
 
 
-@pytest.mark.parametrize('requested,other', [(0,'ACM_ACCUVAC'),(1,'ACM_SuctionBag')])
+@pytest.mark.parametrize('requested,other', [(0,'ACME_ACCUVAC'),(1,'ACME_SuctionBag')])
 def test_missing_requested_suction_device_never_silently_substitutes_other(requested,other):
     from test_b156_procedure_supplies import suction_setup
     execute(suction_setup()+f'''
@@ -263,7 +263,7 @@ def test_missing_requested_suction_device_never_silently_substitutes_other(reque
 def test_manual_bag_stays_manual_after_first_squeeze_with_accuvac_still_carried():
     from test_b156_procedure_supplies import suction_setup
     execute(suction_setup()+'''
-        _medic setVariable ["fixtureStock",["ACM_SuctionBag","ACM_ACCUVAC"]];
+        _medic setVariable ["fixtureStock",["ACME_SuctionBag","ACME_ACCUVAC"]];
         uiNamespace setVariable ["ACME_suction_standalone",true];
         uiNamespace setVariable ["ACME_suction_requestedType",0];
         [true] call ACME_fnc_suctionSelectDevice;
@@ -272,7 +272,7 @@ def test_manual_bag_stays_manual_after_first_squeeze_with_accuvac_still_carried(
         uiNamespace setVariable ["ACME_suction_sqT0",-1];
         ["squeeze"] call ACME_fnc_suctionBulb;
         [count _debits==1 && {count _drained==2},"bag was spent twice or stopped after first squeeze"] call _check;
-        [([_medic,"ACM_ACCUVAC"] call ace_common_fnc_getCountOfItem)==1,"manual suction consumed ACCUVAC"] call _check;
+        [([_medic,"ACME_ACCUVAC"] call ace_common_fnc_getCountOfItem)==1,"manual suction consumed ACCUVAC"] call _check;
     ''')
 
 

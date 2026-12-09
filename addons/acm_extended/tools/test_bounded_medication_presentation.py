@@ -19,7 +19,8 @@ def require(text,fragment):
 
 def renderer_contract(text=None):
     text=source('skListRefresh') if text is None else text
-    for fragment in ('[84006,84303,"medication"]', '[_d] call ACME_fnc_skMedicationSync;',
+    for fragment in ('[84006,84303,"medication"]', '[_d, _snapshot] call ACME_fnc_skMedicationSync;',  # B411: one shared stock snapshot per refresh
+                    
                      '_nativeMedB50 ctrlShow false;', '_list ctrlShow false;',
                      '_d ctrlCreate ["ACME_SK_RowGroup", _groupID]',
                      'private _metaRows = _d getVariable ["ACME_SK_MedicationRows", []];',

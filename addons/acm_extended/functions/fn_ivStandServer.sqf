@@ -298,7 +298,7 @@ switch (_mode) do {
         _args params ["_actor","_token","_request"];
         private _key = format ["ACME_inventoryToken_%1",_token];
         private _record = missionNamespace getVariable [_key,[]];
-        if (isNull _actor || {!(_record param [9,false])} || {(_record select 3) isNotEqualTo _actor}
+        if (isNull _actor || {(_record param [9,false]) isNotEqualTo true} || {(_record select 3) isNotEqualTo _actor}
             || {(_record select 4) != _request} || {(_record select 5) != "held"}
             || {(_record param [10,""]) == _request}) exitWith {};
         private _escrow = (_actor getVariable ["ACME_inventoryEscrow",createHashMap]) getOrDefault [_request,[]];

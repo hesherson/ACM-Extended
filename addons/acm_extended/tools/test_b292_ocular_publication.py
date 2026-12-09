@@ -31,7 +31,7 @@ def setup():
 @pytest.mark.parametrize('side', [0, 1])
 def test_healthy_shield_has_no_repeated_structural_or_empty_terminal_publications(side):
     execute(setup() + f'''
-        _hmd=["kat_eyecovers_right","kat_eyecovers_left"] select {side};
+        _hmd=["ACME_EyeCover_Right","ACME_EyeCover_Left"] select {side};
         _patient setVariable ["ACM_ophthalmology_eyeShieldItem",_hmd];
         _patient setVariable ["ACM_ophthalmology_eyeShieldIndex",{side}];
         for "_i" from 1 to 60 do {{CBA_missionTime=100+_i;call _step;}};
@@ -85,7 +85,7 @@ def test_recovery_publishes_exact_endpoint_and_severity_transition_before_retiri
 
 def test_removed_shield_metadata_clears_once_without_repeated_empty_state():
     execute(setup() + r'''
-        _patient setVariable ["ACM_ophthalmology_eyeShieldItem","kat_eyecovers_left"];
+        _patient setVariable ["ACM_ophthalmology_eyeShieldItem","ACME_EyeCover_Left"];
         _patient setVariable ["ACM_ophthalmology_eyeShieldIndex",1];
         _hmd="NVGoggles";
         call _step;call _step;

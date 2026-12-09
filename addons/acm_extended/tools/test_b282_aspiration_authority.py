@@ -138,7 +138,8 @@ def test_owner_clock_handoff_has_no_elapsed_backlog_and_low_fps_is_capped():
     ('paralysis','_a setVariable ["ACME_roc_paralyzed",true];',0),
     ('arrest','_a setVariable ["ace_medical_inCardiacArrest",true];',0),
     ('vent','_a setVariable ["ACME_roc_paralyzed",true];_a setVariable ["ACME_vent_driving",true];_a setVariable ["ACME_vent_effectiveRR",17];',17),
-    ('bvm','_a setVariable ["ACME_roc_paralyzed",true];ACM_core_fnc_bvmActive={true};',10),
+    # manual breaths (B408): the delivered rate is the provider's own, here 10 squeezes a minute
+    ('bvm','_a setVariable ["ACME_roc_paralyzed",true];ACM_core_fnc_bvmActive={true};ACME_fnc_bvmVentilating={true};ACME_fnc_bvmBreathNote={10};',10),
     ('blocked','ACM_airway_fnc_getAirwayState={0};',0),
     ('foreign_high_baseline','_a setVariable ["ACM_core_TargetVitals_RespirationRate",55];',55),
 ])

@@ -50,7 +50,7 @@ def test_medication_source_mirrors_acm_vial_membership_and_never_requires_extra_
     assert 'ACM_circulation_MedicationVialList' in s
     assert 'configClasses (configFile >> "CfgWeapons")' in s
     assert 'getNumber (_cfg >> "ACM_isVial")' in s
-    assert '[_holder, _class] call ACME_fnc_vialItemCount' in s
+    assert '[_holder,_physical] call ACME_fnc_vialItemCount' in s
     assert 'if (_label == "") then {_label = _med;};' in s
     # B49's concentration-class display gate was removed; concentration belongs to draw math, not row visibility.
     assert 'if !(isClass _conc) then {continue}' not in s
@@ -95,7 +95,8 @@ def test_prepared_iv_sets_button_counts_and_pulses_green():
         ACE_player setVariable ["ACME_preparedIVSets",[_normal,_bottle]];
         ACE_player setVariable ["ACME_infusion_PreparedBags",[_prepared]];
         private _sets=ACE_player getVariable ["ACME_preparedIVSets",[]];
-        private _tgtNet="";private _poleRows=[];
+        private _tgtNet="";private _poleRows=[];private _returnedBlood=[];
+        ACME_fnc_bloodUseRow={false};ACME_fnc_bloodRecipientKey={""};
         private _targetPatient=_patient;private _targetBodyPart="leftarm";private _flIV=true;private _flSite=0;
         private _selectingPiggyback=false;private _preparedMode=false;
         private _display=missionNamespace;private _restoredSelection=-1;
@@ -107,7 +108,8 @@ def test_prepared_iv_sets_button_counts_and_pulses_green():
         ACME_fnc_formatPreparedLabel={(_this select 0) param [0,""];};
     ''' + classify + adapt(count + shown + entries + prepared_filter + restore_identity + rows) + r'''
         [_preparedSetCountB50==1,"paired bottle incorrectly counted as a plain IV set"] call _check;
-        [_shown isEqualTo [["saline-set","Saline prepared"]],"bottle leaked into the plain Prepared IV Sets overlay"] call _check;
+        // a shown row is [id, label, pole row, bag pictures...] since the prepared-set list shows its bags
+        [(_shown apply {_x select [0,2]}) isEqualTo [["saline-set","Saline prepared"]],"bottle leaked into the plain Prepared IV Sets overlay"] call _check;
         [_renderedPrepared isEqualTo ["prop-bottle"] && {_renderedPreparedIndices isEqualTo [0]},"prepared bottle is missing or duplicated in Prepared Infusions"] call _check;
         [_restoredSelection==0,"prepared selection mapping was lost"] call _check;
         [count (ACE_player getVariable "ACME_preparedIVSets")==2,"UI filtering destroyed paired bottle custody"] call _check;

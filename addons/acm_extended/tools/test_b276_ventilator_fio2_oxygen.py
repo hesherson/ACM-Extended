@@ -31,7 +31,7 @@ def fixture():
         };
         ACME_fnc_itemCount = {
             params ["_unit", "_class"];
-            if (_class=="ACM_OxygenTank_425_Empty") exitWith {_unit getVariable ["fixtureEmpty",0]};
+            if (_class=="ACME_OxygenTank_425_Empty") exitWith {_unit getVariable ["fixtureEmpty",0]};
             if (_unit isEqualTo _medic) then {_kitMedic} else {_kitPatient}
         };
         ACME_fnc_ownerDispatch = {_ownerRequests pushBack _this;(_this select 2) call ACME_fnc_ventOxygenCommit;};
@@ -92,7 +92,7 @@ def test_no_tank_refuses_each_fio2_edit_entry(screen, entry):
 @pytest.mark.parametrize("direction", [-1, 1])
 def test_removing_tank_during_edit_refuses_wheel_write_and_preserves_setting(screen, direction):
     execute(fixture() + r'''
-        _cargoMedic = [[["ACM_OxygenTank_425", 9]]];
+        _cargoMedic = [[["ACME_OxygenTank_425", 9]]];
         [call _attachVerified,"real cylinder attachment failed"] call _check;
         [0] call ACME_fnc_ventPanelListClick;
         [0] call ACME_fnc_ventPanelListClick;
@@ -120,9 +120,9 @@ def test_removing_tank_during_edit_refuses_wheel_write_and_preserves_setting(scr
 
 
 @pytest.mark.parametrize("cargo,allowed", [
-    ('[[["ACM_OxygenTank_425", 0]]]', False),
-    ('[[["ACM_OxygenTank_425_Empty", 100]]]', False),
-    ('[[["ACM_OxygenTank_425", 1]]]', True),
+    ('[[["ACME_OxygenTank_425", 0]]]', False),
+    ('[[["ACME_OxygenTank_425_Empty", 100]]]', False),
+    ('[[["ACME_OxygenTank_425", 1]]]', True),
 ])
 def test_only_positive_compatible_portable_reserve_authorizes_fio2(cargo, allowed):
     execute(fixture() + f'''
@@ -138,7 +138,7 @@ def test_only_positive_compatible_portable_reserve_authorizes_fio2(cargo, allowe
 @pytest.mark.parametrize("sharing,allowed", [(0, True), (1, True), (2, False), (3, True)])
 def test_patient_tank_uses_actual_ace_supply_sharing(sharing, allowed):
     execute(fixture() + f'''
-        _cargoPatient = [[["ACM_OxygenTank_425", 12]]];
+        _cargoPatient = [[["ACME_OxygenTank_425", 12]]];
         missionNamespace setVariable ["ace_medical_treatment_allowSharedEquipment", {sharing}];
         [call _attachVerified isEqualTo {str(allowed).lower()},"source attachment bypassed supply sharing"] call _check;
         [call ACME_fnc_ventOxygenGate isEqualTo {str(allowed).lower()},
@@ -152,7 +152,7 @@ def test_efak_tank_counts_after_empty_loose_tank_and_never_draws_charge(donor):
         private _draws = 0;
         efak_medical_fnc_drawCharge = {{_draws = _draws + 1; 10}};
         _kit{donor} = 1;
-        _cargo{donor} = [[["ACM_OxygenTank_425", 0]]];
+        _cargo{donor} = [[["ACME_OxygenTank_425", 0]]];
         [!(call ACME_fnc_ventOxygenGate), "packed carried cylinder authorized an unattached ventilator"] call _check;
         [call _attachVerified,"packed source attachment failed"] call _check;
         [call ACME_fnc_ventOxygenGate, "EFAK source rejected behind empty loose tank"] call _check;
@@ -164,7 +164,7 @@ def test_efak_tank_counts_after_empty_loose_tank_and_never_draws_charge(donor):
 @pytest.mark.parametrize("initial,direction,want", [(40,1,41),(40,-1,39),(95,1,95),(21,-1,21)])
 def test_authorized_wheel_stays_within_sparrow_range(screen, initial, direction, want):
     execute(fixture() + f'''
-        _cargoMedic = [[["ACM_OxygenTank_425", 9]]];
+        _cargoMedic = [[["ACME_OxygenTank_425", 9]]];
         [call _attachVerified,"cylinder attachment failed"] call _check;
         uiNamespace setVariable ["ACME_vent_screen", "{screen}"];
         uiNamespace setVariable ["ACME_vent_editingParam", 0];
@@ -177,7 +177,7 @@ def test_authorized_wheel_stays_within_sparrow_range(screen, initial, direction,
             "authorized FiO2 dial changed range or ignored tank"] call _check;
         [count _ownerRequests == 1 && {{((_ownerRequests select 0) select 2) select 1 == "fio2"}},
             "FiO2 writer bypassed verified owner command"] call _check;
-        [_cargoMedic isEqualTo [[["ACM_OxygenTank_425", 9]]],
+        [_cargoMedic isEqualTo [[["ACME_OxygenTank_425", 9]]],
             "FiO2 writer consumed oxygen"] call _check;
     ''')
 

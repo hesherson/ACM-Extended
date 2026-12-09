@@ -14,14 +14,14 @@ from test_menu_death_lifecycle import ROOT, adapt, execute, read
 CONFIG = (ROOT / 'addons/acm_extended/config.cpp').read_text()
 ACTIONS = subtree(CONFIG, 'ace_medical_treatment_actions')['classes']
 CASES = {
-    'ACME_ReadCoreTemp': (['ACM_Thermometer'], ''),
+    'ACME_ReadCoreTemp': (['ACME_Thermometer'], ''),
     'ACME_IntubateStart': (['ACME_Laryngoscope', 'ACME_ETTube'], ''),
     'ACME_ConnectETVent': (['ACME_Ventilator'], '_patient setVariable ["ACE_isUnconscious",true];_patient setVariable ["ACME_ETT_Inserted",true];_patient setVariable ["ACME_ETT_CuffInflated",true];'),
-    'ACME_PrepHPMK': (['ACM_HPMK'], '_patient setVariable ["ACE_isUnconscious",true];'),
-    'ACME_AttachEMMA': (['ACM_EMMA'], ''),
-    'ACME_FlushLine': (['ACM_SalineFlush_10'], ''),
+    'ACME_PrepHPMK': (['ACME_HPMK'], '_patient setVariable ["ACE_isUnconscious",true];'),
+    'ACME_AttachEMMA': (['ACME_EMMA'], ''),
+    'ACME_FlushLine': (['ACME_SalineFlush_10'], ''),
     'ACME_ApplyXStat': (['ACME_XStat'], '_patient setVariable ["ACME_Junc_leftarm","open"];'),
-    'ACME_ApplyNRB': (['ACM_NRBMask'], ''),
+    'ACME_ApplyNRB': (['ACME_NRBMask'], ''),
 }
 
 

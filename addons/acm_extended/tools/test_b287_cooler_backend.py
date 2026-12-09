@@ -50,7 +50,7 @@ def setup():
     private _addInput={params ["_owner","_base"];private _items=+(_owner getVariable ["inputItems",[]]);_items pushBack _base;_owner setVariable ["inputItems",_items];};
     ACME_fnc_coolerAdvance={params ["_state",["_now",CBA_missionTime]]; [_state select 0,_state select 1,(_state select 2) apply {+_x},_now]};
     private _base="ACME_BloodCooler_CSWB2U";
-    private _state=[_base,20,[["ACM_BloodBag_ON_500",123]],100];
+    private _state=[_base,20,[["ACME_BloodBag_ON_500",123]],100];
     '''
     text += '\n'.join(function(n) for n in ['coolerStateCommit','coolerRows','coolerIssue','coolerMutate','coolerRecover'])
     return text
@@ -60,7 +60,7 @@ def test_same_class_coolers_receive_independent_tokens_and_exact_payloads():
     execute(setup()+r'''
     _medic setVariable ["inputItems",[_base,_base]];
     private _one=[_medic,_base,_state] call ACME_fnc_coolerIssue;
-    private _second=[_base,50,[["ACM_BloodBag_A_500",456]],100];
+    private _second=[_base,50,[["ACME_BloodBag_A_500",456]],100];
     private _two=[_medic,_base,_second] call ACME_fnc_coolerIssue;
     call _flush;
     [_one != "" && {_two != ""} && {_one != _two},"same-class issue reused SID"] call _check;
@@ -83,12 +83,12 @@ def test_legacy_class_state_is_adopted_once_and_clock_rebased():
     execute(setup()+r'''
     _medic setVariable ["inputItems",[_base,_base]];
     _medic setVariable ["ACME_coolerCoolant",createHashMapFromArray [[_base,-99]]];
-    _medic setVariable ["ACME_coolerStore",createHashMapFromArray [[_base,[["ACM_BloodBag_ON_500",777]]]]];
+    _medic setVariable ["ACME_coolerStore",createHashMapFromArray [[_base,[["ACME_BloodBag_ON_500",777]]]]];
     private _one=[_medic,_base] call ACME_fnc_coolerIssue;
     private _two=[_medic,_base] call ACME_fnc_coolerIssue;
     call _flush;
     private _rows=[_medic] call ACME_fnc_coolerRows;
-    [((_rows select 0) select 1 select 1)==0 && {((_rows select 0) select 1 select 2) isEqualTo [["ACM_BloodBag_ON_500",777]]},"migration reset legacy age or start"] call _check;
+    [((_rows select 0) select 1 select 1)==0 && {((_rows select 0) select 1 select 2) isEqualTo [["ACME_BloodBag_ON_500",777]]},"migration reset legacy age or start"] call _check;
     [((_rows select 1) select 1 select 1)==100 && {count ((_rows select 1) select 1 select 2)==2},"second independent cooler inherited legacy state"] call _check;
     [!(_base in (_medic getVariable "ACME_coolerStore")) && {!(_base in (_medic getVariable "ACME_coolerCoolant"))},"legacy source was replayable"] call _check;
     ''')

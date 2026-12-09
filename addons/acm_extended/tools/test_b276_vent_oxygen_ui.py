@@ -18,6 +18,8 @@ def function(name):
     text = re.sub(r'playSound "[^"]+";', "", text)
     text = text.replace("disableSerialization;", "")
     if name == "ventPanelOxygenRefresh":
+        # Comments name the commands too ("no ctrlEnable here: ..."); drop them before the command rewrite.
+        text = re.sub(r'//[^\n]*', '', text)
         text = text.replace("ctrlText _supply", '(_supply get "text")')
         text = text.replace("(_dlg displayCtrl 87756)", "_backCtl")
         for command, key in (("ctrlSetText", "text"), ("ctrlEnable", "enabled"),

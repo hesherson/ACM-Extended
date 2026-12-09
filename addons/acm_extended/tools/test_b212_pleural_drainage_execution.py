@@ -186,7 +186,7 @@ def test_first_ui_finger_click_sends_one_owner_transaction_without_redebiting_ki
     execute(drain_setup()+function('thoraAftercareRequest',extended=True)+function('thoraMouseDown',extended=True)+'''
         private _kitUses=0;
         ACME_fnc_minigameInputMouse={false}; ACME_fnc_thoraCanSweep={false};
-        ACME_fnc_thoraKitItem={"ACM_ThoracostomyKit"};
+        ACME_fnc_thoraKitItem={"ACME_ThoracostomyKit"};
         ACME_fnc_thoraCursorUV={[0.3,0.4]};
         ACME_fnc_treatmentSupplyTake={_kitUses=_kitUses+1; ["receipt"]};
         ACME_fnc_treatmentSupplyRefund={};
@@ -213,7 +213,7 @@ def owner_receipt_setup():
         private _getDefault={params ["_map","_key","_default"];if (_key in _map) then {_map get _key} else {_default}};
         private _refunds=0;
         ace_common_fnc_addToInventory={_refunds=_refunds+1;};
-        private _receipt=[_medic,"ACM_ThoracostomyKit",objNull,"kit1"];
+        private _receipt=[_medic,"ACME_ThoracostomyKit",objNull,"kit1"];
         missionNamespace setVariable ["ACME_supplyReceipts",createHashMapFromArray [["kit1",_receipt]]];
         private _args=[_patient,_medic,"left","widen",1,[7,1,100],true,_receipt];
         uiNamespace setVariable ["ACME_Thora_WidenPending",[_patient,"left",1,10,[7,1,100]]];
