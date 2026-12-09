@@ -202,8 +202,8 @@ def test_admission_revalidates_after_inventory_claim_waits(change):
 
 
 @pytest.mark.parametrize('bag,existing', [
-    ('ACM_BloodBag_ON_1000', '[]'),
-    pytest.param('ACM_BloodBag_ON_500', '[["ACM_FreshBloodBag_250_7",70]]', id='ACM_BloodBag_ON_500-[["ACM_FreshBloodBag_A_250",70]]'),
+    ('ACME_BloodBag_ON_1000', '[]'),
+    pytest.param('ACME_BloodBag_ON_500', '[["ACME_FreshBloodBag_250_7",70]]', id='ACME_BloodBag_ON_500-[["ACME_FreshBloodBag_A_250",70]]'),
 ])
 def test_loading_enforces_total_millilitres_before_native_debit(bag, existing):
     execute(fixture() + f'_bag="{bag}";' + pending() + f'''
@@ -277,7 +277,7 @@ def test_spoiled_withdrawal_materializes_inert_item_without_age_seed():
     'uiNamespace setVariable ["ACME_preparedListMode",true];',
     'missionNamespace setVariable ["ACME_piggybackPending",["armed"]];',
     '_rowDataFixture=_bag+"|Blood500|USED|other";',
-    '_rowDataFixture="ACM_BloodBag_AN_500|Blood500|COOLER";',
+    '_rowDataFixture="ACME_BloodBag_AN_500|Blood500|COOLER";',
     '_rowDataFixture=_bag+"|Blood1000|COOLER";',
     'missionNamespace setVariable ["ACM_circulation_TransfusionMenu_Selected_AccessSite",1];',
     'missionNamespace setVariable ["ACM_circulation_TransfusionMenu_Target",objNull];',
@@ -304,9 +304,9 @@ def test_draw_done_resumes_only_original_bag_action_and_access_once_invoked():
 
 
 @pytest.mark.parametrize('shown,current', [
-    ('[["ACM_BloodBag_ON_500",0]]', '[["ACM_BloodBag_AN_500",0]]'),
-    ('[["ACM_BloodBag_ON_500",0]]', '[["ACM_BloodBag_ON_500",100]]'),
-    ('[["ACM_BloodBag_ON_500",0]]', '[]'),
+    ('[["ACME_BloodBag_ON_500",0]]', '[["ACME_BloodBag_AN_500",0]]'),
+    ('[["ACME_BloodBag_ON_500",0]]', '[["ACME_BloodBag_ON_500",100]]'),
+    ('[["ACME_BloodBag_ON_500",0]]', '[]'),
 ])
 def test_unload_rejects_stale_displayed_entry_without_withdrawing_another_bag(shown, current):
     execute(fixture() + f'''
@@ -347,7 +347,7 @@ def test_unload_full_inventory_retains_the_same_cooler_entry():
 
 def test_auto_store_skips_an_oversized_bag_and_admits_a_later_fitting_bag():
     execute(fixture() + 'ACME_fnc_coolerAutoStore={' + source('coolerAutoStore') + '};' + r'''
-        _holder setVariable ["fixtureCargo",["ACM_BloodBag_ON_1000",_bag]];
+        _holder setVariable ["fixtureCargo",["ACME_BloodBag_ON_1000",_bag]];
         call ACME_fnc_coolerAutoStore;
         [count _events==1,"available volume was never filled"] call _check;
         private _args=(_events # 0) # 1;

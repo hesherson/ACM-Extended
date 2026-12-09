@@ -23,7 +23,7 @@ def production(name):
     s = s.replace('_fridge getVariable ["ACME_bf_restoreRestockDelayMins",_intervalMins]', '([_fridge,"ACME_bf_restoreRestockDelayMins",_intervalMins] call _nativeVariable)')
     s = s.replace('itemCargo _holder', '(_holder getVariable ["cargo",[]])')
     s = s.replace('netId _holder', '"holder"').replace('owner _holder', '7')
-    s = s.replace('isClass (configFile >> "CfgWeapons" >> _class)', '(_class in ["ACM_BloodBag_ON_500","ACM_BloodBag_A_500"])')
+    s = s.replace('isClass (configFile >> "CfgWeapons" >> _class)', '(_class in ["ACME_BloodBag_ON_500","ACME_BloodBag_A_500"])')
     s = re.sub(r'\bfinite (\([^\n]*?\)|_\w+)', r'(\1 call _finite)', s)
     s = re.sub(r'values (\([^;\n]+? getVariable \[[^\n]+?\]\))', r'(\1 call _values)', s)
     s = re.sub(r'values (_\w+)', r'(\1 call _values)', s)
@@ -46,7 +46,7 @@ def setup():
     private _hooks=createHashMap;
     CBA_fnc_addEventHandler={_hooks set [_this select 0,_this select 1];};
     ACME_fnc_persistenceJournalsReady={true};
-    ACME_fnc_coolerBagVolume={params ["_c"];if (_c in ["ACM_BloodBag_ON_500","ACM_BloodBag_A_500"]) then {500} else {0}};
+    ACME_fnc_coolerBagVolume={params ["_c"];if (_c in ["ACME_BloodBag_ON_500","ACME_BloodBag_A_500"]) then {500} else {0}};
     ACME_fnc_coolerSnapshot={params ["_u"];_u getVariable ["coolers",[1,"holder",[]]]};
     ACME_fnc_inventorySnapshot={params ["_u"];_u getVariable ["inventory",[1,[]]]};
     ACME_fnc_equipmentSnapshot={params ["_u"];_u getVariable ["equipment",[1,[],[],[],[]]]};
@@ -62,13 +62,13 @@ def setup():
     _medic setVariable ["nativeLoadout",[[],[],[],[],[],[],[],[],[],[]]];
     _medic setVariable ["ACME_bloodFridge",true];
     _medic setVariable ["ACME_bf_setup",true];
-    _medic setVariable ["ACME_bf_stock",[["ACM_BloodBag_ON_500",2]]];
-    _medic setVariable ["ACME_bf_default",[["ACM_BloodBag_ON_500",6]]];
+    _medic setVariable ["ACME_bf_stock",[["ACME_BloodBag_ON_500",2]]];
+    _medic setVariable ["ACME_bf_default",[["ACME_BloodBag_ON_500",6]]];
     _medic setVariable ["ACME_bf_restock",true];
     _medic setVariable ["ACME_bf_regenMins",120];
     _medic setVariable ["ACME_bf_lastRestockGH",4382];
     _medic setVariable ["cargo",[]];
-    private _savedFridge=[2,[["ACM_BloodBag_ON_500",2]],[["ACM_BloodBag_ON_500",6]],true,120,60,0];
+    private _savedFridge=[2,[["ACME_BloodBag_ON_500",2]],[["ACME_BloodBag_ON_500",6]],true,120,60,0];
     ''' + '\n'.join('ACME_fnc_' + n + '={' + production(n) + '};' for n in [
         'bloodFridgeSnapshotValid', 'bloodFridgeSnapshot', 'bloodFridgeRestore', 'bloodFridgeTick', 'bloodFridgeStockTick', 'bloodFridgeExpire',
         'bloodExposureSnapshotValid', 'bloodExposureSnapshot', 'bloodExposureRestore',
@@ -82,9 +82,9 @@ def test_fridge_roundtrip_rebases_remaining_schedule_and_replay_never_refills():
     _gameDate=0;
     [([_patient,_savedFridge] call ACME_fnc_bloodFridgeRestore),"fridge import failed"] call _check;
     [_patient getVariable "ACME_bf_lastRestockGH"==0 && {_patient getVariable "ACME_bf_restoreRestockDelayMins"==60},"fridge schedule reused old mission date"] call _check;
-    _patient setVariable ["ACME_bf_stock",[["ACM_BloodBag_ON_500",1]]];
+    _patient setVariable ["ACME_bf_stock",[["ACME_BloodBag_ON_500",1]]];
     [([_patient,_savedFridge] call ACME_fnc_bloodFridgeRestore),"fridge replay failed"] call _check;
-    [(_patient getVariable "ACME_bf_stock") isEqualTo [["ACM_BloodBag_ON_500",1]],"fridge replay refilled consumed stock"] call _check;
+    [(_patient getVariable "ACME_bf_stock") isEqualTo [["ACME_BloodBag_ON_500",1]],"fridge replay refilled consumed stock"] call _check;
     ''')
 
 
@@ -102,8 +102,8 @@ def test_fridge_refuses_unresolved_grants_even_after_theatre_lease(block):
 @pytest.mark.parametrize('bad', [
     '[]', '[2,[],[],true,120,60]', '[1,[],[],true,-2,60]',
     '[1,[],[],true,120,-1]', '[1,[["NotBlood",1]],[],true,120,60]',
-    '[1,[["ACM_BloodBag_ON_500",-1]],[],true,120,60]',
-    '[1,[["ACM_BloodBag_ON_500",1],["ACM_BloodBag_ON_500",2]],[],true,120,60]',
+    '[1,[["ACME_BloodBag_ON_500",-1]],[],true,120,60]',
+    '[1,[["ACME_BloodBag_ON_500",1],["ACME_BloodBag_ON_500",2]],[],true,120,60]',
     '[1,[],[],"yes",120,60]',
 ])
 def test_fridge_malformed_snapshot_cannot_change_live_state(bad):
@@ -117,17 +117,17 @@ def test_fridge_malformed_snapshot_cannot_change_live_state(bad):
 def test_fridge_explicit_offline_game_time_can_complete_one_refill():
     execute(setup() + r'''
     [([_patient,_savedFridge,90] call ACME_fnc_bloodFridgeRestore),"offline import failed"] call _check;
-    [(_patient getVariable "ACME_bf_stock") isEqualTo [["ACM_BloodBag_ON_500",6]],"offline due refill not applied"] call _check;
+    [(_patient getVariable "ACME_bf_stock") isEqualTo [["ACME_BloodBag_ON_500",6]],"offline due refill not applied"] call _check;
     [_patient getVariable "ACME_bf_restoreRestockDelayMins"==120,"due refill retained stale delay"] call _check;
     ''')
 
 
 def test_loose_blood_roundtrip_retains_age_and_has_no_raw_timestamp():
     execute(setup() + r'''
-    _medic setVariable ["cargo",["ACM_BloodBag_ON_500","ACM_BloodBag_ON_500"]];
-    _medic setVariable ["ACME_bloodExposure",[[["ACM_BloodBag_ON_500",500,700],["ACM_BloodBag_ON_500",500,30]],90]];
+    _medic setVariable ["cargo",["ACME_BloodBag_ON_500","ACME_BloodBag_ON_500"]];
+    _medic setVariable ["ACME_bloodExposure",[[["ACME_BloodBag_ON_500",500,700],["ACME_BloodBag_ON_500",500,30]],90]];
     private _s=[_medic] call ACME_fnc_bloodExposureSnapshot;
-    [_s isEqualTo [1,[["ACM_BloodBag_ON_500",710],["ACM_BloodBag_ON_500",40]]],"loose age export lost elapsed time"] call _check;
+    [_s isEqualTo [1,[["ACME_BloodBag_ON_500",710],["ACME_BloodBag_ON_500",40]]],"loose age export lost elapsed time"] call _check;
     _serverTime=1;
     [([_medic,_s,20] call ACME_fnc_bloodExposureRestore),"loose age import failed"] call _check;
     private _row=(missionNamespace getVariable "ACME_ccByHolder") get "holder";
@@ -141,9 +141,9 @@ def test_loose_blood_roundtrip_retains_age_and_has_no_raw_timestamp():
 
 def test_loose_blood_import_preserves_older_existing_same_class_age():
     execute(setup() + r'''
-    _medic setVariable ["cargo",["ACM_BloodBag_ON_500"]];
-    missionNamespace setVariable ["ACME_ccByHolder",createHashMapFromArray [["holder",[[["ACM_BloodBag_ON_500",500,1000,90]],[]]]]];
-    [([_medic,[1,[["ACM_BloodBag_ON_500",1]]]] call ACME_fnc_bloodExposureRestore),"valid loose import failed"] call _check;
+    _medic setVariable ["cargo",["ACME_BloodBag_ON_500"]];
+    missionNamespace setVariable ["ACME_ccByHolder",createHashMapFromArray [["holder",[[["ACME_BloodBag_ON_500",500,1000,90]],[]]]]];
+    [([_medic,[1,[["ACME_BloodBag_ON_500",1]]]] call ACME_fnc_bloodExposureRestore),"valid loose import failed"] call _check;
     [((((_medic getVariable "ACME_bloodExposure") select 0) select 0) select 2)==1010,"same-class import made older blood fresh"] call _check;
     ''')
 
@@ -155,7 +155,7 @@ def test_loose_blood_snapshot_defers_unknown_or_inflight_inventory(case):
         'count': '_medic setVariable ["ACME_bloodExposure",[[],100]];',
         'seed': '_medic setVariable ["ACME_bloodSeedPending",createHashMapFromArray [["seed",true]]];',
     }[case]
-    execute(setup() + '_medic setVariable ["cargo",["ACM_BloodBag_ON_500"]];' + body + r'''
+    execute(setup() + '_medic setVariable ["cargo",["ACME_BloodBag_ON_500"]];' + body + r'''
     [([_medic] call ACME_fnc_bloodExposureSnapshot) isEqualTo [],"unknown loose bag saved as fresh"] call _check;
     ''')
 
@@ -320,7 +320,7 @@ def test_barrier_cannot_validate_expired_or_invalidated_save(fault):
 
 def test_checkpoint_refuses_native_fresh_blood_without_mission_registry_adapter():
     execute(setup() + r'''
-    _medic setVariable ["nativeLoadout",["ACM_FreshBloodBag_500_1"]];
+    _medic setVariable ["nativeLoadout",["ACME_FreshBloodBag_500_1"]];
     [([_medic] call ACME_fnc_persistenceSnapshot) isEqualTo [],"native donorID silently persisted without global metadata"] call _check;
     [_medic getVariable ["ACME_persistenceBlockReason",""]!="","missing donor adapter has no reason"] call _check;
     ''')
@@ -328,7 +328,7 @@ def test_checkpoint_refuses_native_fresh_blood_without_mission_registry_adapter(
 
 def test_server_ready_blocks_pending_fridge_after_source_object_deletion():
     execute(setup() + r'''
-    missionNamespace setVariable ["ACME_bf_serverGrants",createHashMapFromArray [["g",[_medic,[7,1],"ACM_BloodBag_ON_500","pending",0,objNull]]]];
+    missionNamespace setVariable ["ACME_bf_serverGrants",createHashMapFromArray [["g",[_medic,[7,1],"ACME_BloodBag_ON_500","pending",0,objNull]]]];
     [!([_medic] call ACME_fnc_persistenceReady),"deleted fridge erased unresolved delivery"] call _check;
     ''')
 
@@ -344,7 +344,7 @@ def test_loose_import_retries_until_native_replication_and_owner_ack():
     execute(setup() + r'''
     call ACME_fnc_coolerPersistenceInit;
     _server=false;
-    private _saved=[1,[["ACM_BloodBag_ON_500",900]]];
+    private _saved=[1,[["ACME_BloodBag_ON_500",900]]];
     [([_medic,_saved] call ACME_fnc_bloodPersistenceRequest),"client import refused"] call _check;
     private _p=_pfhs select 0;[(_p select 2),1] call (_p select 0);
     [count _events==1 && {!([_medic] call ACME_fnc_persistenceReady)},"unacknowledged import failed to block save"] call _check;
@@ -352,7 +352,7 @@ def test_loose_import_retries_until_native_replication_and_owner_ack():
     _server=true;
     _message call (_hooks get "ACME_bloodPersistenceImport");
     [count _events==1,"missing native blood falsely acknowledged"] call _check;
-    _medic setVariable ["cargo",["ACM_BloodBag_ON_500"]];
+    _medic setVariable ["cargo",["ACME_BloodBag_ON_500"]];
     _message call (_hooks get "ACME_bloodPersistenceImport");
     [count _events==2,"visible native blood was not acknowledged"] call _check;
     _server=false;
@@ -364,7 +364,7 @@ def test_loose_import_retries_until_native_replication_and_owner_ack():
 def test_expired_loose_import_retains_unresolved_metadata_and_no_fresh_fallback():
     execute(setup() + r'''
     _server=false;
-    [_medic,[1,[["ACM_BloodBag_ON_500",900]]]] call ACME_fnc_bloodPersistenceRequest;
+    [_medic,[1,[["ACME_BloodBag_ON_500",900]]]] call ACME_fnc_bloodPersistenceRequest;
     private _p=_pfhs select 0;_nowTime=_nowTime+31;
     [(_p select 2),1] call (_p select 0);
     private _state=_medic getVariable "ACME_bloodRestoreOutbox";
@@ -375,10 +375,10 @@ def test_expired_loose_import_retains_unresolved_metadata_and_no_fresh_fallback(
 def test_loose_import_old_ack_cannot_clear_successor_kit_job():
     execute(setup() + r'''
     call ACME_fnc_coolerPersistenceInit;_server=false;
-    [_medic,[1,[["ACM_BloodBag_ON_500",900]]]] call ACME_fnc_bloodPersistenceRequest;
+    [_medic,[1,[["ACME_BloodBag_ON_500",900]]]] call ACME_fnc_bloodPersistenceRequest;
     private _old=(_medic getVariable "ACME_bloodRestoreOutbox") select 4;
     _medic setVariable ["ACME_equipmentKitEpoch",1];
-    [_medic,[1,[["ACM_BloodBag_ON_500",10]]]] call ACME_fnc_bloodPersistenceRequest;
+    [_medic,[1,[["ACME_BloodBag_ON_500",10]]]] call ACME_fnc_bloodPersistenceRequest;
     private _before=str (_medic getVariable "ACME_bloodRestoreOutbox");
     [_medic,_old] call (_hooks get "ACME_bloodPersistenceImported");
     [str (_medic getVariable "ACME_bloodRestoreOutbox")==_before,"old ack erased new import"] call _check;
@@ -436,13 +436,13 @@ def test_restored_fridge_tick_uses_remaining_delay_once_then_normal_interval():
     _patient setVariable ["ACME_bloodFridge",true];
     missionNamespace setVariable ["ACME_bloodFridges",[_patient]];
     _gameDate=(59/60)/(365.25*24);call ACME_fnc_bloodFridgeStockTick;
-    [(_patient getVariable "ACME_bf_stock") isEqualTo [["ACM_BloodBag_ON_500",2]],"restore restocked before remaining delay"] call _check;
+    [(_patient getVariable "ACME_bf_stock") isEqualTo [["ACME_BloodBag_ON_500",2]],"restore restocked before remaining delay"] call _check;
     _gameDate=(61/60)/(365.25*24);call ACME_fnc_bloodFridgeStockTick;
-    [(_patient getVariable "ACME_bf_stock") isEqualTo [["ACM_BloodBag_ON_500",6]],"restored remaining delay never elapsed"] call _check;
+    [(_patient getVariable "ACME_bf_stock") isEqualTo [["ACME_BloodBag_ON_500",6]],"restored remaining delay never elapsed"] call _check;
     [isNil {_patient getVariable "ACME_bf_restoreRestockDelayMins"},"restored short delay reused for future cycles"] call _check;
-    _patient setVariable ["ACME_bf_stock",[["ACM_BloodBag_ON_500",1]]];
+    _patient setVariable ["ACME_bf_stock",[["ACME_BloodBag_ON_500",1]]];
     _gameDate=(161/60)/(365.25*24);call ACME_fnc_bloodFridgeStockTick;
-    [(_patient getVariable "ACME_bf_stock") isEqualTo [["ACM_BloodBag_ON_500",1]],"next cycle did not resume configured interval"] call _check;
+    [(_patient getVariable "ACME_bf_stock") isEqualTo [["ACME_BloodBag_ON_500",1]],"next cycle did not resume configured interval"] call _check;
     ''')
 
 
@@ -473,7 +473,7 @@ def test_unscoped_native_supply_receipt_blocks_owner_checkpoint_without_discardi
 
 def test_known_expired_iv_scope_retires_by_existing_commit_unknown_policy_without_refund():
     execute(setup() + r'''
-    private _receipt=[_medic,"ACM_SalineFlush_10",objNull,"supply1"];
+    private _receipt=[_medic,"ACME_SalineFlush_10",objNull,"supply1"];
     private _scope=[_receipt,_patient,"site","flush","token",0,69,_medic];
     missionNamespace setVariable ["ACME_supplyReceipts",createHashMapFromArray [["supply1",_receipt]]];
     missionNamespace setVariable ["ACME_IV_SupplyScopes",createHashMapFromArray [["supply1",_scope]]];
@@ -540,7 +540,7 @@ def test_machine_private_return_outbox_remains_busy_after_both_actor_objects_del
 @pytest.mark.parametrize("state", ["applying", "pending", "stockUncertain", "unknownFutureState", ""])
 def test_fridge_native_bridge_refuses_every_nonterminal_stock_state(state):
     execute(setup() + f'private _state="{state}";' + r'''
-    private _grant=[_medic,[7,1],"ACM_BloodBag_ON_500",_state,0,_medic,"fridge-bridge",[]];
+    private _grant=[_medic,[7,1],"ACME_BloodBag_ON_500",_state,0,_medic,"fridge-bridge",[]];
     _medic setVariable ["ACME_bf_grants",createHashMapFromArray [["grant",_grant]]];
     missionNamespace setVariable ["ACME_bf_serverGrants",createHashMapFromArray [["grant",_grant]]];
     [([_medic] call ACME_fnc_bloodFridgeSnapshot) isEqualTo [],"nonterminal stock snapshot accepted"] call _check;
@@ -552,7 +552,7 @@ def test_fridge_native_bridge_refuses_every_nonterminal_stock_state(state):
 @pytest.mark.parametrize("state", ["delivered", "failed"])
 def test_fridge_native_bridge_terminal_stock_states_allow_settled_checkpoint(state):
     execute(setup() + f'private _state="{state}";' + r'''
-    private _grant=[_medic,[7,1],"ACM_BloodBag_ON_500",_state,0,_medic,"fridge-bridge",[]];
+    private _grant=[_medic,[7,1],"ACME_BloodBag_ON_500",_state,0,_medic,"fridge-bridge",[]];
     _medic setVariable ["ACME_bf_grants",createHashMapFromArray [["grant",_grant]]];
     missionNamespace setVariable ["ACME_bf_serverGrants",createHashMapFromArray [["grant",_grant]]];
     [([_medic] call ACME_fnc_bloodFridgeSnapshot) isEqualTo _savedFridge,"terminal stock snapshot refused"] call _check;
@@ -564,14 +564,14 @@ def test_fridge_native_bridge_terminal_stock_states_allow_settled_checkpoint(sta
 @pytest.mark.parametrize("state", ["applying", "stockUncertain"])
 def test_deleted_fridge_keeps_nonterminal_native_bridge_in_authoritative_preflight(state):
     execute(setup() + f'private _state="{state}";' + r'''
-    missionNamespace setVariable ["ACME_bf_serverGrants",createHashMapFromArray [["grant",[_medic,[7,1],"ACM_BloodBag_ON_500",_state,0,objNull,"fridge-bridge",[]]]]];
+    missionNamespace setVariable ["ACME_bf_serverGrants",createHashMapFromArray [["grant",[_medic,[7,1],"ACME_BloodBag_ON_500",_state,0,objNull,"fridge-bridge",[]]]]];
     [!([_medic] call ACME_fnc_persistenceReady),"source deletion erased unresolved stock funding"] call _check;
     ''')
 
 
 def test_anchor_mirror_keeps_unresolved_stock_bridge_busy_before_global_journal_arrives():
     execute(setup() + r'''
-    _patient setVariable ["ACME_bf_grants",createHashMapFromArray [["grant",[_medic,[7,1],"ACM_BloodBag_ON_500","stockUncertain",0,_patient,"fridge-bridge",[]]]]];
+    _patient setVariable ["ACME_bf_grants",createHashMapFromArray [["grant",[_medic,[7,1],"ACME_BloodBag_ON_500","stockUncertain",0,_patient,"fridge-bridge",[]]]]];
     missionNamespace setVariable ["ACME_bloodFridges",[_patient]];
     [!([_medic] call ACME_fnc_persistenceReady),"anchor mirror was treated as settled while stock outcome uncertain"] call _check;
     ''')

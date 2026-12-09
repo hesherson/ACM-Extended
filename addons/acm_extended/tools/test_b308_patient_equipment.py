@@ -101,7 +101,7 @@ def test_invalid_setup_cannot_debit_inventory(change):
 def test_late_inventory_delivery_requires_current_pending_identity():
     execute(setup()+'''
       _medic setVariable ["ACME_equipmentWorldPending","current"];
-      _caller=2;[_medic,"retired","take","ACM_ACCUVAC"] call ACME_fnc_equipmentInventory;
+      _caller=2;[_medic,"retired","take","ACME_ACCUVAC"] call ACME_fnc_equipmentInventory;
       [_stock==1 && {count _acks==0},"retired inventory command stole a later item"] call _check;
     ''')
 
@@ -151,7 +151,7 @@ def test_persistent_cooling_and_warm_use_are_real_time():
 @pytest.mark.parametrize('volume',[250,500,1000])
 def test_spoiled_class_preserves_original_volume(volume):
     execute(cold_fixture()+f'''
-      private _class=["ACM_BloodBag_ON_{volume}"] call ACME_fnc_bloodSpoiledClass;
+      private _class=["ACME_BloodBag_ON_{volume}"] call ACME_fnc_bloodSpoiledClass;
       [[_class] call ACME_fnc_coolerBagVolume=={volume},"spoilage altered cooler capacity"] call _check;
     ''')
 
@@ -218,13 +218,13 @@ def test_spoiled_bag_stays_in_its_original_full_inventory_container():
     text=text.replace('itemCargo _x','_inventory').replace('_unit canAdd _new','false')
     text=text.replace('_destination addItemCargoGlobal [_new,1]','_inventory pushBack _new')
     execute('''
-      private _inventory=["ACM_BloodBag_ON_500"];
+      private _inventory=["ACME_BloodBag_ON_500"];
       ACME_fnc_itemTake={params ["","_class"];private _at=_inventory find _class;if (_at<0) exitWith {false};_inventory deleteAt _at;true};
       ace_common_fnc_displayTextStructured={};
       ACME_fnc_ccApply={'''+adapt(text)+'''};
-      [_medic,["ACM_BloodBag_ON_500"],["ACME_SpoiledBlood_500"]] call ACME_fnc_ccApply;
+      [_medic,["ACME_BloodBag_ON_500"],["ACME_SpoiledBlood_500"]] call ACME_fnc_ccApply;
       [_inventory isEqualTo ["ACME_SpoiledBlood_500"],"spoiled bag was dropped, lost or duplicated"] call _check;
-      [_medic,["ACM_BloodBag_ON_500"],["ACME_SpoiledBlood_500"]] call ACME_fnc_ccApply;
+      [_medic,["ACME_BloodBag_ON_500"],["ACME_SpoiledBlood_500"]] call ACME_fnc_ccApply;
       [_inventory isEqualTo ["ACME_SpoiledBlood_500"],"failed removal created duplicate spoiled blood"] call _check;
     ''')
 

@@ -182,7 +182,7 @@ def fbtk_setup(capacity=250):
         ACM_circulation_fnc_generateBloodType={_generated=_generated+1;_patient setVariable ["ACM_circulation_BloodType",0];};
         ACME_fnc_treatmentSupplyRefund={_settlements pushBack _this;};
         _patient setVariable ["ACM_circulation_BloodType",-1];
-    '''+f'private _req=[_patient,_medic,"leftarm",0,"ACM_FieldBloodTransfusionKit_{capacity}","fbtk:1",1,110];'
+    '''+f'private _req=[_patient,_medic,"leftarm",0,"ACME_FieldBloodTransfusionKit_{capacity}","fbtk:1",1,110];'
 
 @pytest.mark.parametrize('capacity',[250,500])
 @pytest.mark.parametrize('case',['normal','nil_return','duplicate','expired','bad_epoch','no_iv','occupied','y_line','out_of_range','unconscious','wrong_class','future'])
@@ -211,7 +211,7 @@ def test_native_fbtk_attaches_once_immediately_or_preserves_state(capacity,case)
 @pytest.mark.parametrize('ok',[False,True])
 def test_fbtk_ack_settles_only_matching_pending_receipt_once(ok):
     execute(fbtk_setup()+f'''
-        private _receipt=[_medic,"ACM_FieldBloodTransfusionKit_250",objNull,"stock1"];
+        private _receipt=[_medic,"ACME_FieldBloodTransfusionKit_250",objNull,"stock1"];
         _medic setVariable ["ACME_fbtkPending",[_patient,"fbtk:1",_receipt,[],objNull]];
         [_medic,_patient,"wrong",true,""] call ACME_fnc_fbtkHangReply;
         [count _settlements==0,"unsolicited ACK inert"] call _check;

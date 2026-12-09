@@ -42,8 +42,8 @@ def mass_selector():
         private _unknownMass=false;
         private _sourceMass={{params ["_class"];
             if (_unknownMass) exitWith {{5.03}};
-            if ((_class find "ACM_FreshBloodBag_500")==0) exitWith {{12.9}};
-            if ((_class find "ACM_FreshBloodBag_250")==0) exitWith {{6.7}};
+            if ((_class find "ACME_FreshBloodBag_500")==0) exitWith {{12.9}};
+            if ((_class find "ACME_FreshBloodBag_250")==0) exitWith {{6.7}};
             5
         }};
         ACME_fnc_inventoryLedgerClass={{''' + adapted(text) + '};'
@@ -286,8 +286,8 @@ def test_fresh_bag_retains_portable_donor_metadata_before_owner_hang():
     execute(setup() + r'''
         _fixtureType="FreshBlood";
         missionNamespace setVariable ["fixtureFresh",createHashMapFromArray [[17,[objNull,500,2,true,3]]]];
-        _medic setVariable ["fixtureStock",["ACM_FreshBloodBag_500_17","ACME_IVLine"]];
-        [["ACM_FreshBloodBag_500_17","FreshBloodBag_500_17","ivhub-one"]call ACME_fnc_attachBagToLine,"fresh bag conversion refused valid donor metadata"]call _check;
+        _medic setVariable ["fixtureStock",["ACME_FreshBloodBag_500_17","ACME_IVLine"]];
+        [["ACME_FreshBloodBag_500_17","FreshBloodBag_500_17","ivhub-one"]call ACME_fnc_attachBagToLine,"fresh bag conversion refused valid donor metadata"]call _check;
         [((_medic getVariable "ACME_preparedIVSets")select 0 select 11) isEqualTo ["freshV1",true,3,2],"prepared donor bag lost portable provenance"]call _check;
         missionNamespace setVariable ["fixtureFresh",createHashMapFromArray [[17,[objNull,500,0,false,100]]]];
         call _complete;
@@ -348,8 +348,8 @@ def test_fresh_id_zero_uses_the_real_base_item_and_keeps_donor_metadata(volume):
     execute(setup() + f'''
         _fixtureType="FreshBlood";_fixtureVolume={volume};
         missionNamespace setVariable ["fixtureFresh",createHashMapFromArray [[0,[objNull,{volume},2,true,3]]]];
-        _medic setVariable ["fixtureStock",["ACM_FreshBloodBag_{volume}","ACME_IVLine"]];
-        [["ACM_FreshBloodBag_{volume}","FreshBloodBag_{volume}_0","ivhub-one"]call ACME_fnc_attachBagToLine,"first donor bag's real base item was rejected"]call _check;
+        _medic setVariable ["fixtureStock",["ACME_FreshBloodBag_{volume}","ACME_IVLine"]];
+        [["ACME_FreshBloodBag_{volume}","FreshBloodBag_{volume}_0","ivhub-one"]call ACME_fnc_attachBagToLine,"first donor bag's real base item was rejected"]call _check;
         [(_medic getVariable "fixtureStock") isEqualTo ["ACME_IVLine"] && {{count _debits==1}},"first donor bag debit charged a tube or a second item"]call _check;
         [((_medic getVariable "ACME_preparedIVSets")select 0 select 11) isEqualTo ["freshV1",true,3,2],"first donor bag lost immutable metadata"]call _check;
         call _complete;

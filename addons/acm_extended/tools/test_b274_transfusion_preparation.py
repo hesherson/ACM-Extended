@@ -118,8 +118,8 @@ def test_production_cooler_and_used_overlay_inputs_obey_the_temporary_saline_fil
       private _display=missionNamespace;
       private _heldInventory=["ACME_BloodCooler_CSWB1U"];
       private _nearbyBoxes=[missionNamespace];
-      missionNamespace setVariable ["fixtureCargo",["ACM_BloodBag_ON_500"]];
-      private _coolerStock=[["cooler-one",["ACME_BloodCooler_CSWB1U",0,[["ACM_BloodBag_ON_500",500]],0]]];
+      missionNamespace setVariable ["fixtureCargo",["ACME_BloodBag_ON_500"]];
+      private _coolerStock=[["cooler-one",["ACME_BloodCooler_CSWB1U",0,[["ACME_BloodBag_ON_500",500]],0]]];
       private _savedCooler=+_coolerStock;
       ACME_fnc_coolerRows={+_coolerStock};
       ACME_fnc_coolerAdvance={_this select 0};
@@ -164,8 +164,8 @@ def stage_setup():
 
 
 @pytest.mark.parametrize("bag,action,kind", [
-    ("ACM_SalineBag_500", "SalineIV_500", "saline"),
-    ("ACM_BloodBag_ON_500", "BloodIV_ON_500", "blood"),
+    ("ACME_SalineBag_500", "SalineIV_500", "saline"),
+    ("ACME_BloodBag_ON_500", "BloodIV_ON_500", "blood"),
     ("ACME_PlasmaLyteBag_500", "PlasmaLyteIV_500", "premixed"),
 ])
 def test_successful_single_bag_spike_opens_prepared_sets_without_hanging(bag, action, kind):
@@ -185,10 +185,10 @@ def test_successful_single_bag_spike_opens_prepared_sets_without_hanging(bag, ac
 
 @pytest.mark.parametrize("missing", ["bag", "line"])
 def test_disappearing_single_bag_components_do_not_switch_view_or_create_a_set(missing):
-    remaining = '["ACME_IVLine"]' if missing == "bag" else '["ACM_SalineBag_500"]'
+    remaining = '["ACME_IVLine"]' if missing == "bag" else '["ACME_SalineBag_500"]'
     execute(stage_setup() + r'''
-      _rowData=["ACM_SalineBag_500|SalineIV_500"];
-      _medic setVariable ["fixtureStock",["ACM_SalineBag_500","ACME_IVLine"]];
+      _rowData=["ACME_SalineBag_500|SalineIV_500"];
+      _medic setVariable ["fixtureStock",["ACME_SalineBag_500","ACME_IVLine"]];
       [] call ACME_fnc_transfusionSpikeOrAdd;
     ''' + f'_medic setVariable ["fixtureStock",{remaining}];' + r'''
       (_waits select 0 select 1) call (_waits select 0 select 0);
@@ -200,8 +200,8 @@ def test_disappearing_single_bag_components_do_not_switch_view_or_create_a_set(m
 
 def test_complete_y_build_opens_prepared_sets_and_leaves_existing_fluids_untouched():
     execute(stage_setup() + r'''
-      _rowData=["ACM_BloodBag_ON_500|BloodIV_ON_500","ACM_SalineBag_500|SalineIV_500"];
-      _medic setVariable ["fixtureStock",["ACM_BloodBag_ON_500","ACM_SalineBag_500","ACME_YTubing"]];
+      _rowData=["ACME_BloodBag_ON_500|BloodIV_ON_500","ACME_SalineBag_500|SalineIV_500"];
+      _medic setVariable ["fixtureStock",["ACME_BloodBag_ON_500","ACME_SalineBag_500","ACME_YTubing"]];
       [] call ACME_fnc_transfusionYTubing;
       [call ACME_fnc_transfusionFilterInventory && {!(uiNamespace getVariable ["ACME_preparedListMode",true])},"blood arm skipped saline picker"] call _check;
       _selection=1;[] call ACME_fnc_transfusionYTubing;

@@ -113,7 +113,7 @@ def test_native_direct_push_keeps_exact_receipt_and_retires_pending_even_when_co
     [1] call _draw;
     private _job=_waits deleteAt 0;(_job select 1) call (_job select 0);
     private _pending=uiNamespace getVariable ["ACME_nativeSyringePending",[]];
-    [count _pending==1 && {((_pending select 0) select [0,2]) isEqualTo ["ACM_Syringe_3_Ketamine",123]},"exact pending receipt lost"] call _check;
+    [count _pending==1 && {((_pending select 0) select [0,2]) isEqualTo ["ACME_Syringe_3_Ketamine",123]},"exact pending receipt lost"] call _check;
     ''' + ('_controlled=profileNamespace;' if switch_control else '') + r'''
     ACM_circulation_SyringeDraw_Target=missionNamespace;
     ACM_circulation_SyringeDraw_TargetPart="RightLeg";

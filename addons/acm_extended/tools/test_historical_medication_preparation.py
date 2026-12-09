@@ -42,8 +42,8 @@ def prep_function(name):return 'ACME_fnc_'+name+'={'+prep_code(source(name))+'};
 def transaction_setup():
     return setup()+'''
         _inventoryCounts set ["ACM_Vial_Propofol",1];
-        _inventoryCounts set ["ACM_Syringe_10",1];
-        _inventoryCounts set ["ACM_SalineFlush_10",1];
+        _inventoryCounts set ["ACME_Syringe_10",1];
+        _inventoryCounts set ["ACME_SalineFlush_10",1];
         _configNumber={params ["_med","_field"];
             if !(_med in ["Ketamine","Propofol"]) exitWith {0};
             if (_field=="volume") then {10} else {if (_med=="Ketamine") then {50} else {10}}};
@@ -65,29 +65,29 @@ def transaction_setup():
     '[]','[["",1]]','[["Ketamine",0]]','[["Ketamine",-1]]','[["Ketamine"]]',
     '[["Unknown",1]]','[["Ketamine",5],["Propofol",11]]','[["Ketamine",12],["Ketamine",10]]'])
 def test_complete_source_validation_precedes_any_component_or_container_debit(parts):
-    execute(transaction_setup()+f'private _result=[_medic,{parts},"ACM_Syringe_10",true] call ACME_fnc_medicationTakeSources;'+'''
+    execute(transaction_setup()+f'private _result=[_medic,{parts},"ACME_Syringe_10",true] call ACME_fnc_medicationTakeSources;'+'''
         [!_result,"invalid complete batch accepted"] call _check;
         [_stockWrites==0 && {_inventoryDebits==0},"failed validation consumed some inventory"] call _check;
-        [(_inventoryCounts get "ACM_Syringe_10")==1,"failed batch consumed barrel"] call _check;
+        [(_inventoryCounts get "ACME_Syringe_10")==1,"failed batch consumed barrel"] call _check;
     ''')
 
 
 @pytest.mark.parametrize('consume',[False,True])
 def test_repeated_components_aggregate_before_debit_and_reusable_container_is_retained(consume):
     execute(transaction_setup()+f'private _consume={str(consume).lower()};'+'''
-        private _okResult=[_medic,[["Ketamine",2],["Propofol",3],["Ketamine",4]],"ACM_Syringe_10",_consume] call ACME_fnc_medicationTakeSources;
+        private _okResult=[_medic,[["Ketamine",2],["Propofol",3],["Ketamine",4]],"ACME_Syringe_10",_consume] call ACME_fnc_medicationTakeSources;
         [_okResult,"funded combination rejected"] call _check;
         [([_medic,"Ketamine"] call ACME_fnc_infusionVialVolume)==14,"repeated ketamine component not aggregated"] call _check;
         [([_medic,"Propofol"] call ACME_fnc_infusionVialVolume)==7,"propofol debit wrong"] call _check;
-        [(_inventoryCounts get "ACM_Syringe_10")==([1,0] select _consume),"reusable/disposable container rule changed"] call _check;
+        [(_inventoryCounts get "ACME_Syringe_10")==([1,0] select _consume),"reusable/disposable container rule changed"] call _check;
         [_stockWrites==2,"same drug debited separately instead of complete aggregated need"] call _check;
     ''')
 
 
 def test_missing_container_rejects_without_touching_source_even_when_reusable():
     execute(transaction_setup()+'''
-        _inventoryCounts set ["ACM_Syringe_10",0];
-        [!([_medic,[["Ketamine",2]],"ACM_Syringe_10",false] call ACME_fnc_medicationTakeSources),"missing reusable barrel accepted"] call _check;
+        _inventoryCounts set ["ACME_Syringe_10",0];
+        [!([_medic,[["Ketamine",2]],"ACME_Syringe_10",false] call ACME_fnc_medicationTakeSources),"missing reusable barrel accepted"] call _check;
         [_stockWrites==0 && {_inventoryDebits==0},"missing barrel consumed medication"] call _check;
     ''')
 
@@ -96,11 +96,11 @@ def test_late_component_failure_refunds_previously_debited_solution_and_preserve
     execute(transaction_setup()+'''
         private _realTake=ACME_fnc_vialTake; private _calls=0;
         ACME_fnc_vialTake={_calls=_calls+1; if (_calls==2) exitWith {false}; _this call _realTake};
-        private _result=[_medic,[["Ketamine",2],["Propofol",3]],"ACM_Syringe_10",true] call ACME_fnc_medicationTakeSources;
+        private _result=[_medic,[["Ketamine",2],["Propofol",3]],"ACME_Syringe_10",true] call ACME_fnc_medicationTakeSources;
         [!_result && {_calls==2},"late failure not reported"] call _check;
         [([_medic,"Ketamine"] call ACME_fnc_infusionVialVolume)==20,"rollback lost ketamine"] call _check;
         [([_medic,"Propofol"] call ACME_fnc_infusionVialVolume)==10,"rollback lost propofol"] call _check;
-        [(_inventoryCounts get "ACM_Syringe_10")==1,"rollback lost barrel"] call _check;
+        [(_inventoryCounts get "ACME_Syringe_10")==1,"rollback lost barrel"] call _check;
     ''')
 
 
@@ -113,7 +113,7 @@ def test_preparation_receipt_refunds_original_provider_after_control_switch(reus
         ACE_player=_patient;
         [_receipt] call ACME_fnc_infusionRefundSupplies;
         [([_medic,"Ketamine"] call ACME_fnc_infusionVialVolume)==20,"late receipt lost original provider medication"] call _check;
-        [(_inventoryCounts get "ACM_Syringe_10")==1,"late receipt lost/duplicated barrel"] call _check;
+        [(_inventoryCounts get "ACME_Syringe_10")==1,"late receipt lost/duplicated barrel"] call _check;
         [count (keys (_patient getVariable ["ACME_infusion_openVials",createHashMap]))==0,"refund went to newly controlled patient"] call _check;
     ''')
 
@@ -173,7 +173,7 @@ def test_flush_draw_only_stages_and_save_funds_all_components_and_saline_carrier
         private _row=(_medic getVariable ["ACME_narcStore",[]]) select 0;
         [(_row select 2)==3 && {(_row select 4)==5} && {(_row select 5) isEqualTo [["Ketamine",2],["Propofol",1]]},"flush lost saline or components"] call _check;
         [(_row select 6)=="dilutionB13" && {(_row select 12)=="flush"},"flush marker lost"] call _check;
-        [(_inventoryCounts get "ACM_SalineFlush_10")==0 && {(_inventoryCounts get "ACM_Syringe_10")==1},"flush consumed wrong container"] call _check;
+        [(_inventoryCounts get "ACME_SalineFlush_10")==0 && {(_inventoryCounts get "ACME_Syringe_10")==1},"flush consumed wrong container"] call _check;
         [_specialEpiCalls==0,"generic mixture redirected through named-recipe gate"] call _check;
     ''')
 
@@ -277,7 +277,7 @@ def test_bag_injection_over_available_stock_or_explicit_quota_requires_reconfirm
     'missionNamespace setVariable ["ACM_circulation_SyringeDraw_Moving",true];',
     'missionNamespace setVariable ["ACME_infusion_pendingInject","pending"];',
     '_medic setVariable ["ACME_preparedIVSets",[]];',
-    '_inventoryCounts set ["ACM_Syringe_10",0];',
+    '_inventoryCounts set ["ACME_Syringe_10",0];',
 ])
 def test_bag_injection_refuses_inflight_missing_bag_or_missing_barrel_before_debit(blocked):
     execute(inject_setup()+'''
@@ -299,7 +299,7 @@ def test_bag_injection_preserves_selected_identity_rounds_source_ml_before_debit
         [abs ((_request select 2)-62)<0.000001 && {abs ((_request select 3)-1.24)<0.000001},"source volume/dose disagree"] call _check;
         private _expected=if (_bagAccept) then {18.76} else {20};
         [abs (([_medic,"Ketamine"] call ACME_fnc_infusionVialVolume)-_expected)<0.000001,"bag source mass lost/created"] call _check;
-        [(_inventoryCounts get "ACM_Syringe_10")==([1,0] select _bagAccept),"rejected bag lost container or accepted one retained it"] call _check;
+        [(_inventoryCounts get "ACME_Syringe_10")==([1,0] select _bagAccept),"rejected bag lost container or accepted one retained it"] call _check;
         [count _clamps==([0,1] select _bagAccept),"rejected request cleared UI dose"] call _check;
     ''')
 
