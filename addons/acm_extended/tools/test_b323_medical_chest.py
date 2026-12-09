@@ -802,6 +802,9 @@ def test_new_wear_is_on_the_exterior_atlas_of_every_lid(monkeypatch):
     horizontal = [layout for layout in LONG_RESIDUE.values() if abs(layout[3]) < 8]
     assert len(horizontal) == 1 and horizontal[0][0][1] > 1300
     glyphs = stencil_glyphs(ROOT / "tools/assets/hardigg_stencil.png")
+    # The handwriting fonts for the lid sheets are local source assets that are not in the repository.
+    if not (ROOT / "tools/assets/fonts").is_dir():
+        pytest.skip("tools/assets/fonts (lid sheet handwriting fonts) is not present")
     monkeypatch.setattr(lid_artwork, "inventory_card", lambda *_: image.new("RGBA", (502, 207)))
     assert all(lid_artwork.artwork(i, glyphs, None, None) for i in range(12))
     assert sum(piece.over_card for piece in lid_artwork.artwork(2, glyphs, None, None)) == 4

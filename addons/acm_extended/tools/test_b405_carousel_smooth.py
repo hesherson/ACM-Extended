@@ -118,7 +118,8 @@ def test_step_relayouts_only_on_expansion_change_and_caches_presentation():
 
 def test_tick_hotspots_ids_retention_hold_and_wheel():
     t = src('skUiTick')
-    assert has(t, 'if (_body && {_now >= (_d getVariable ["ACME_SK_NextHotspots", 0])}) then {')
+    # B411: no hotspot pass while the tag editor covers the body.
+    assert has(t, 'if (_body && {!(uiNamespace getVariable ["ACME_SK_TagEditMode",false])} && {_now >= (_d getVariable ["ACME_SK_NextHotspots", 0])}) then {')
     assert not has(t, 'if (_body && {_now >= (_d getVariable ["ACME_SK_NextBody", 0])}) then {')
     assert has(t, 'if !(_idsNow isEqualTo (_d getVariable ["ACME_SK_CarouselIds", _idsNow])) then {')
     assert has(t, 'private _mouse = getMousePosition;')

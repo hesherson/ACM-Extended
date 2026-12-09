@@ -2,13 +2,13 @@
 
 See the [current development and Workshop versions](README.md#current-version). The entries below document this branch’s patch history.
 
-## v1.4.0 (B427)
+## v1.4.0 (B428)
 
 Everything below is new since B419.
 
 ### New
 
-* **Nitrile exam gloves:** medics pull on gloves as a treatment starts, without delaying it, in blue, purple, black, gray or khaki (ACE Arsenal or ACME: Equipment). They get bloodier as you work and tear as you do more treatments
+* **Nitrile exam gloves:** medics pull on gloves as a treatment starts, without delaying it, in blue, purple, black, gray or khaki (ACE Arsenal or ACME: Equipment). They get bloodier as you work and tear as you do more treatments, with small bunched wrinkles around the wrist and less wrist skin showing through the cuff during direct pressure
 * **Talon II carry bag:** a packed Talon is carried on your left shoulder in the launcher slot, beside your backpack if you wear one
 * **Talon II remodel:** new knuckles and skid hinges, olive matching the real Talon, deck wear and handle release buttons
 * **Talon to carrier:** a Talon lying next to a wheeled carrier can be mounted from the Talon's handles or from the carrier, with or without a casualty
@@ -51,6 +51,7 @@ Everything below is new since B419.
 * LifeWarmer works on every clip of a 550 cord rig
 * Fixed transfusion menu pause and dropdown buttons not responding, and a flashing duplicate volume tooltip on fluid bags
 * Fixed keybind errors in the RPT at startup
+* Fixed stray characters in the "Elevate Head to 30°" action name and in the label of a running bag on an IV pole
 
 ## v1.3.3 hotfix (B419)
 

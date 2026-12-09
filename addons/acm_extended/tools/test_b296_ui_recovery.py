@@ -30,9 +30,15 @@ def test_acme_navigation_selection_done_and_discard_stay_steady_over_time():
     tick = read('skUiTick')
     nav = (ROOT / 'addons/circulation/functions/fnc_openTransfusionMenu.sqf').read_text()
     discard = read('skBodyActionRender')
+    # B411: the tick no longer repaints the navigation backs each frame. skInject paints them once
+    # with the same info color, and the Done color is cached and painted only when it changes.
+    inject = read('skInject')
+    for back in ('_pulseBack', '_pulseBackR'):
+        assert back + ' ctrlSetBackgroundColor (["info", 0.52] call ACME_fnc_a11yColor);' in inject
+    assert 'if (_color isNotEqualTo (_done getVariable ["ACME_SK_DoneColor",[]])) then {' in tick
     declarations = '\n'.join([
-        declaration(tick, '_navColor'), declaration(tick, '_alpha'),
-        declaration(tick, '_a').replace('_a =', '_doneAlpha ='),
+        declaration(nav, '_navColor'), declaration(tick, '_alpha'),
+        'private _typed = true;', declaration(tick, '_color'), 'private _doneAlpha = _color select 1;',
         declaration(nav, '_navColor').replace('_navColor =', '_transfuseNav ='),
         declaration(discard, '_a').replace('_a =', '_discardAlpha ='),
     ])
@@ -85,13 +91,10 @@ def test_salinity_hint_steady_and_native_actions_retained():
     assert 'Requires two presses.' in read('skBodyActionRender')
 
 
-def test_rejected_selection_shows_one_steady_cue_then_clears():
-    red=declaration(read('skUiTick'), '_red')
-    execute(r'''
-        private _flash=10;
-        {
-            private _elapsed=_x;
-    '''+red+r'''
-            [_red isEqualTo (_elapsed<0.36),"rejection cue blinked or persisted"] call _check;
-        } forEach [0,0.04,0.09,0.12,0.17,0.18,0.24,0.27,0.30,0.35,0.36,1];
-    ''')
+def test_rejected_selection_is_ignored_without_a_flash():
+    # B411 removed the red rejection flash: a rejected click does nothing and leaves no flash state.
+    select = read('skListSelect')
+    assert 'if (!_available) exitWith {};' in select
+    assert 'if (_index < 0) exitWith {};' in select
+    for name in ('skUiTick', 'skListSelect', 'skListRefresh'):
+        assert 'ACME_SK_FlashAt' not in read(name), name

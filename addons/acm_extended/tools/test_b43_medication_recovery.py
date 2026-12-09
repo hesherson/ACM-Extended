@@ -43,7 +43,9 @@ def test_invalid_inventory_source_falls_back_to_self_instead_of_ghost_rows():
 
 def test_rows_are_only_emitted_for_positive_physical_or_open_stock():
     s = text('functions/fn_medicationSourceRows.sqf')
-    assert "private _sealed = [_holder, _class] call ACME_fnc_vialItemCount;" in s
+    # B411: sealed counts come from the refresh snapshot, with the single-item count as the fallback.
+    assert "[_holder,_physical] call ACME_fnc_vialItemCount" in s
+    assert "_sealedCounts getOrDefault [_physical,0]" in s
     assert "private _openMl = (_open getOrDefault [_med, 0]) max 0;" in s
     assert 'if (_sealed <= 0 && {_openMl <= 0.000001}) then {continue};' in s
     assert '_rows pushBack [_label, _med, _picture, _displayClass];' in s

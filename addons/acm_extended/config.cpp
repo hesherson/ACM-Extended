@@ -9861,7 +9861,7 @@ class ace_medical_treatment_actions {
         ACM_rollToBack = 0;
         // The renderer resolves clinical wording by action class, in both flat
         // and indented lists, without depending on this label's case or glyphs.
-        displayName = "Elevate Head to 30Â°";
+        displayName = "Elevate Head to 30°";
         displayNameProgress = "Elevating head...";
         category = "examine";
         treatmentLocations[] = {"All"};

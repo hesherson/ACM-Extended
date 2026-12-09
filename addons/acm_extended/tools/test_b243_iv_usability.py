@@ -15,7 +15,9 @@ def test_switching_large_bore_needles_keeps_selected_gauge():
     g=read("ivMinigameGrabNeedle")
     assert g.index('uiNamespace getVariable ["ACME_IV_Gauge",16]) == _gauge') < g.index('private _grabMedic =') < g.index('uiNamespace setVariable ["ACME_IV_Gauge", _gauge];')
 def test_both_field_gauges_have_owner_supply_and_commit_paths():
-    a=read("ivFinishStart"); b=read("ivFinishCommit"); c=read("ivSupplyScopeCheck")
+    # The start path maps the held tool to its item through the shared tray helper.
+    assert "[_action] call ACME_fnc_ivTrayItem" in read("ivFinishStart")
+    a=read("ivFinishStart")+read("ivTrayItem"); b=read("ivFinishCommit"); c=read("ivSupplyScopeCheck")
     for action,item in (("field14","ACME_IV_14g"),("field16","ACME_IV_16g")):
         assert action in a and item in a and action in b and item in b and action in c and item in c
 def test_extension_seats_twenty_authored_pixels_deeper():

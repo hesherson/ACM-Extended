@@ -231,7 +231,7 @@ def test_hpmk_owner_rejection_refunds_patient_and_acceptance_commits_once():
 
 def test_deleted_ai_vent_donor_falls_back_to_original_operator_at_last_position():
     source = (FUNCTIONS / "fn_ventCustodyTick.sqf").read_text()
-    source = 'if (_phase == "attached" && {_gone}) then {' + source.split('if (_phase == "attached" && {_gone}) then {', 1)[1].split('    if (_phase == "finalizing")', 1)[0]
+    source = 'if (_phase == "refund" || {_phase == "attached" && {_gone}}) then {' + source.split('if (_phase == "refund" || {_phase == "attached" && {_gone}}) then {', 1)[1].split('    if (_phase == "finalizing")', 1)[0]
     for unit in ["_patient", "_supplier", "_found"]:
         source = source.replace(f"isNull {unit}", f'({unit} isEqualTo "")')
     source = source.replace("alive _supplier", "true").replace("alive _x", "true")

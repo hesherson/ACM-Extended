@@ -119,6 +119,6 @@ def test_no_live_z_acm_resource_reference_outside_compat_texture_map():
 def test_b41_stock_refresh_does_not_compare_unsorted_registry_to_sorted_ui():
     s = text('functions/fn_skUiTick.sqf')
     assert 'call ACME_fnc_skListRefresh' in s
-    assert '[_d] call ACME_fnc_skMedicationSync' in text('functions/fn_skListRefresh.sqf')
+    assert '[_d, _snapshot] call ACME_fnc_skMedicationSync' in text('functions/fn_skListRefresh.sqf')
     assert 'private _wantedStock = []' not in s
     assert '_presentStock isEqualTo _wantedStock' not in s

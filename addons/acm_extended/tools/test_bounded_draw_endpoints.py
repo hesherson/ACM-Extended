@@ -27,7 +27,7 @@ def assert_native_endpoints(native, tick):
     assert contains(drag,'if ((_effectiveMax - _amountDrawn) <= 0.015 && {_newY >= _bottomLimit - (2 * pixelH)}) then {_amountDrawn = _effectiveMax;};')
     assert contains(drag,'if (_amountDrawn <= 0.015 && {_newY <= GVAR(SyringeDraw_Ctrl_LimitTop) + (2 * pixelH)}) then {_amountDrawn = 0;};')
     assert contains(drag,'GVAR(SyringeDraw_DrawnAmount) = _amountDrawn;')
-    repair=block(tick,'if (_stage == "") then {')
+    repair=block(tick,'if (!_body && {_stage == ""}) then {')  # B411: skipped while the Body Map is up
     assert contains(repair,'if (_drawnNow > _hardMax + 0.0001) then { [_hardMax, _d, false] call ACME_fnc_syringeDrawSetAmount; };')
     assert not contains(repair,'ACM_circulation_SyringeDraw_DrawnAmount =')
     assert not contains(repair,'setMousePosition')

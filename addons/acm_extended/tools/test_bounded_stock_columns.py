@@ -85,10 +85,13 @@ def tick_contract(text=None):
     text = source('skUiTick') if text is None else text
     for fragment in ('if (_kind == "medication" && {_selected} && {!isNull _stock}) then',
                      '["preview", _data, _reserved, _d] call ACME_fnc_vialSession;',
-                     '_stock ctrlSetText format ["%1 mL", _curMl toFixed 2];',
-                     'if (!isNull _countText) then {_countText ctrlSetText ("x" + _cnt);};',
-                     '[_d] call ACME_fnc_skMedicationStockRefresh;'):
+                     'private _amountText = format ["%1 mL", _curMl toFixed 2];',
+                     '_stock ctrlSetText _amountText;',  # painted only when the cached text changes
+                     'if (!isNull _countText) then {_countText ctrlSetText ("x" + _cnt);};'):
         require(text, fragment)
+    # B411: the tick paints the selected row itself; the full stock refresh runs on sync and selection only.
+    require(source('skMedicationSync'), '[_display] call ACME_fnc_skMedicationStockRefresh;')
+    require(source('skListSelect'), '[_d] call ACME_fnc_skMedicationStockRefresh;')
 
 
 @pytest.mark.parametrize('height', [0.8, 1, 1.4])

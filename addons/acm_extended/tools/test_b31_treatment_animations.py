@@ -91,7 +91,8 @@ class TreatmentAnimationContracts(unittest.TestCase):
         self.assertIn('ACM_core_openMedicalMenu', CONTINUOUS)
         steth = read_source(ROOT / 'overrides/fn_useStethoscope.sqf')
         self.assertIn('call ACME_fnc_beginStethoscopeAction', steth)
-        self.assertIn('ace_hearing_fnc_updateHearingProtection', steth)
+        # B418: the scope no longer touches ACE hearing attenuation (neither on open nor on close).
+        self.assertNotIn('ace_hearing_volumeAttenuation', steth)
 
 
 if __name__ == '__main__':

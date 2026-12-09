@@ -50,7 +50,7 @@ def test_medication_source_mirrors_acm_vial_membership_and_never_requires_extra_
     assert 'ACM_circulation_MedicationVialList' in s
     assert 'configClasses (configFile >> "CfgWeapons")' in s
     assert 'getNumber (_cfg >> "ACM_isVial")' in s
-    assert '[_holder, _class] call ACME_fnc_vialItemCount' in s
+    assert '[_holder,_physical] call ACME_fnc_vialItemCount' in s
     assert 'if (_label == "") then {_label = _med;};' in s
     # B49's concentration-class display gate was removed; concentration belongs to draw math, not row visibility.
     assert 'if !(isClass _conc) then {continue}' not in s

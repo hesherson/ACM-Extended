@@ -64,13 +64,13 @@ def test_stethoscope_dialog_does_not_depend_on_pose_episode():
 def test_io_insertion_has_moderate_floor_and_fluid_has_max_pain_syncope():
     from test_historical_io_lifecycle import (
         test_placement_keeps_existing_floor_without_scheduling_syncope,
-        test_flow_and_medication_preserve_pain_but_only_awake_fluid_schedules,
+        test_flow_and_medication_share_pain_and_only_schedule_when_awake,
         test_syncope_uses_public_transition_once_after_the_existing_delay,
     )
     for pain in (0, 0.35, 1):
         test_placement_keeps_existing_floor_without_scheduling_syncope(pain, False)
     for mode in ("fluid", "medication"):
-        test_flow_and_medication_preserve_pain_but_only_awake_fluid_schedules(mode, False)
+        test_flow_and_medication_share_pain_and_only_schedule_when_awake(mode, False)
     test_syncope_uses_public_transition_once_after_the_existing_delay(3)
     # Preserve current policy constants and native placement event registration.
     p = text('functions/fn_postInit.sqf')
