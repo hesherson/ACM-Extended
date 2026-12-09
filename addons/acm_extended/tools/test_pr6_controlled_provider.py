@@ -336,8 +336,9 @@ def test_bvm_without_theatre_starts_same_continuous_lifecycle_and_delivers_breat
     [_medic,_patient,{str(oxygen).lower()},false] call ACM_breathing_fnc_useBVM;
     [ACM_core_ContinuousAction_Active,"disabled BVM failed admission"] call _check;
     for "_i" from 1 to 4 do {{call _tick;}};
-    CBA_missionTime=13;call _tick;
-    CBA_missionTime=20;call _tick;
+    // one breath per left click (B408)
+    CBA_missionTime=13;ACM_breathing_BVM_BreathRequest=true;call _tick;
+    CBA_missionTime=20;ACM_breathing_BVM_BreathRequest=true;call _tick;
     [_squeezes==2 && {{count _moves==0}},"disabled BVM lost breaths or emitted RTM"] call _check;
     [(_patient getVariable ["ACM_breathing_BVM_lastBreath",-1])==20,"disabled BVM failed clinical delivery"] call _check;
     ''')

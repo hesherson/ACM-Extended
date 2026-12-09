@@ -52,7 +52,8 @@ def test_real_bvm_start_breath_and_cancel_never_request_kneeling(oxygen, portabl
     execute(setup() + f'_cprActive={str(cpr).lower()};' + f'''
         [_medic,_patient,{str(oxygen).lower()},{str(portable).lower()}] call ACM_breathing_fnc_useBVM;
         [ACM_core_ContinuousAction_Active && {{"ACM_ProneContinuous" in _moves}},"prone BVM was not admitted"] call _check;
-        CBA_missionTime=13;call _tick;CBA_missionTime=20;call _tick;
+        // one breath per left click (B408)
+        CBA_missionTime=13;ACM_breathing_BVM_BreathRequest=true;call _tick;CBA_missionTime=20;ACM_breathing_BVM_BreathRequest=true;call _tick;
         [_squeezes==2,"prone BVM failed clinical breaths"] call _check;
         private _cancel=(_keys select {{(_x select 0)==ACM_breathing_BVMCancel_MouseID}}) select 0;
         call (_cancel select 1);call _tick;call _drainWaits;
