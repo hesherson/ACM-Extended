@@ -24,9 +24,11 @@ def test_inventory_has_six_compact_rows_with_exact_scroll_binding_and_no_refresh
         }};
         private _p=_positions get 86005;
         [_last<=(_p select 1)+(_p select 3)+.00001,"sixth item outside viewport"] call _check;
-        private _before=count _writes;
+        // The card and handler totals follow the layout (the 1.4.0 square layout made them 33 and 234); the
+        // contract is that an identical refresh allocates and registers nothing more.
+        private _before=count _writes;private _created=_creationCount;private _registered=count _events;
         [missionNamespace] call ACME_fnc_updateTransfusionCards;
-        [count _writes==_before && {{_creationCount==38}} && {{count _events==161}},"refresh resized or duplicated inventory"] call _check;
+        [count _writes==_before && {{_creationCount==_created}} && {{count _events==_registered}},"refresh resized or duplicated inventory"] call _check;
     ''')
 
 @pytest.mark.parametrize('change,accepted',[

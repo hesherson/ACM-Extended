@@ -22,7 +22,8 @@ def test_five_compact_cards_scroll_with_exact_identity_and_stable_controls(pane,
             [(_id select 2)==((_window select 1) select _slot),"scrolled slot targets wrong bag"] call _check;
             [(_rect select 1)>=_last,"compact cards overlap"] call _check;
             _last=(_rect select 1)+(_rect select 3);
-            [(_rect select 3)<.05,"compact row still oversized"] call _check;
+            // 1.4.0 square layout: five rows and four 8 px gaps fill the pane, about 56 px each at 1080 lines
+            [(_rect select 3)<.055,"compact row still oversized"] call _check;
         }};
         private _viewport=_positions get {pane};
         [_last<=(_viewport select 1)+(_viewport select 3)+.00001,"fifth card escaped list"] call _check;
