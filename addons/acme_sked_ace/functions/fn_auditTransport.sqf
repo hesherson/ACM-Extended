@@ -23,7 +23,9 @@ private _issues = 0;
             _notes pushBack "missing casualty or reciprocal link";
         } else {
             if (isNull objectParent _patient && {!(_patient getVariable ["acme_sked_loading", false])}
-                && {_actual isNotEqualTo _expected}) then {
+                && {_actual isNotEqualTo _expected}
+                // (on his own anchor beside a parked carrier: fn_freeHold.sqf)
+                && {(_patient getVariable ["acme_sked_freeOn", objNull]) isNotEqualTo _x}) then {
                 _notes pushBack "casualty attachment differs from litter root";
             };
         };

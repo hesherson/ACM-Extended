@@ -205,33 +205,29 @@ if (hasInterface) then {
 };
 // A casualty lies the right way round on his litter on every machine (fn_orientLocal.sqf).
 [{call acme_sked_fnc_orientLocal}, 0.5] call CBA_fnc_addPerFrameHandler;
-// An awake AI casualty on a still litter is held free so his face and eyes animate every frame (fn_freeHold.sqf).
-if (isServer) then {
-    ACME_sked_freeHeld = [];
-    [{call acme_sked_fnc_freeHold}, 0.5] call CBA_fnc_addPerFrameHandler;
-    addMissionEventHandler ["EachFrame", {
-        if (ACME_sked_freeHeld isEqualTo []) exitWith {};
-        {call {
-            private _hold = _x getVariable ["acme_sked_freeHold", []];
-            private _litter = _x getVariable ["acme_sked_freeOn", objNull];
-            if (_hold isEqualTo [] || {isNull _litter}) exitWith {};
-            _hold params ["_pos", "_dir", "_up", "_seen"];
-            // the litter is moved, turned, lifted: attach him to it again in this frame
-            if (((getPosWorld _litter) distance (_seen#0)) > 0.01 || {((vectorDir _litter) vectorDotProduct (_seen#1)) < 0.9999}) exitWith {
-                [_x, _litter] call acme_sked_fnc_freeRelease;
-            };
-            _x setPosWorld _pos;
-            _x setVectorDirAndUp [_dir, _up];
-            _x setVelocity [0, 0, 0];
-        }} forEach +ACME_sked_freeHeld;
-    }];
-    // he passes out: attach him before the game lets him fall
-    ["ace_unconscious", {
-        params ["_unit", "_state"];
-        private _on = _unit getVariable ["acme_sked_freeOn", objNull];
-        if (_state && {!isNull _on}) then {[_unit, _on] call acme_sked_fnc_freeRelease;};
-    }] call CBA_fnc_addEventHandler;
-};
+// An awake AI casualty on a litter that stands on a parked carrier gets an anchor of his own, so his face, eyes and
+// head move every frame (fn_freeHold.sqf). Every machine does this for the casualties that are local to it.
+ACME_sked_freeHeld = [];
+[{call acme_sked_fnc_freeHold}, 0.5] call CBA_fnc_addPerFrameHandler;
+addMissionEventHandler ["EachFrame", {
+    if (ACME_sked_freeHeld isEqualTo []) exitWith {};
+    {call {
+        private _seen = _x getVariable ["acme_sked_freeHold", []];
+        private _litter = _x getVariable ["acme_sked_freeOn", objNull];
+        if (_seen isEqualTo [] || {isNull _litter}) exitWith {};
+        // the litter is moved, turned, lifted: attach him to it again in this frame (the anchor stays where it is)
+        if (((getPosWorld _litter) distance (_seen#0)) > 0.01 || {((vectorDir _litter) vectorDotProduct (_seen#1)) < 0.9999}
+            || {((vectorUp _litter) vectorDotProduct (_seen#2)) < 0.9999}) then {
+            [_x, _litter] call acme_sked_fnc_freeRelease;
+        };
+    }} forEach +ACME_sked_freeHeld;
+}];
+// he passes out: back on the litter at once
+["ace_unconscious", {
+    params ["_unit", "_state"];
+    private _on = _unit getVariable ["acme_sked_freeOn", objNull];
+    if (_state && {local _unit} && {!isNull _on}) then {[_unit, _on] call acme_sked_fnc_freeRelease;};
+}] call CBA_fnc_addEventHandler;
 // (while he is being strapped in he lies on the laid out litter: fn_placeLocal.sqf sends his turn)
 ["acme_sked_laidTurn", {
     params ["_patient", "_litter", "_dir", "_up"];

@@ -785,29 +785,3 @@ class CfgVehicles {
         };
     };
 };
-
-// ACE medical menu, Body: "Strap into nearby litter" (a laid out SKED within 3.5 m).
-class ace_medical_treatment_actions {
-    class BasicBandage;
-    class ACME_SKED_StrapIn: BasicBandage {
-        displayName = "Load into nearby litter";
-        displayNameProgress = "Packaging casualty in litter...";
-        icon = "\acme_sked\data\ui\icon_sked_ca.paa";
-        category = "advanced";
-        items[] = {};
-        consumeItem = 0;
-        medicRequired = 0;
-        allowSelfTreatment = 0;
-        allowedSelections[] = {"Body"};
-        treatmentLocations = 0;
-        treatmentTime = 10;
-        condition = "[_medic, _patient] call acme_sked_fnc_canStrapIn";
-        // The casualty is laid on the litter while the timer runs; a broken off timer leaves them lying on it.
-        callbackStart = "acme_sked_fnc_strapBegin";
-        // the medic's animation lasts as long as the timer
-        callbackProgress = "acme_sked_fnc_strapProgress";
-        callbackFailure = "acme_sked_fnc_strapAbort";
-        callbackSuccess = "acme_sked_fnc_strapIn";
-        litter[] = {};
-    };
-};

@@ -280,7 +280,12 @@ def test_native_button_tab_focus_keeps_visible_frame_and_no_treatment_action():
     skin = skin.replace('ctrlEnabled _button', 'true').replace('ctrlText _button', '"Other"')
     focus = focus.replace('ctrlParent (_this select 0)', 'missionNamespace')
     blur = blur.replace('ctrlParent (_this select 0)', 'missionNamespace')
-    execute(r'''
+    # The handlers paint through the production frame function, at once and without a layout refresh.
+    paint = (FUN / "fn_transfusionButtonFrame.sqf").read_text()
+    paint = paint.replace('disableSerialization;', '').replace('isNull _button', 'false').replace('ctrlShown _button', 'true')
+    assert '[_this select 0,"ACME_txRoundHover",true] call ACME_fnc_transfusionButtonFrame;' in source
+    assert '_button setVariable ["ACME_txRoundPaint",[_frame,_frameRect,_frameProfiles,_flatRow,_tint]];' in source
+    execute('ACME_fnc_transfusionButtonFrame={' + adapt(paint) + '};' + r'''
         private _button=profileNamespace;private _frame=missionNamespace;
         private _refreshes=0;private _profile="";private _treatments=0;
         ACME_fnc_layoutTransfusionMenu={_refreshes=_refreshes+1;};

@@ -29,10 +29,11 @@ private _mouse = _display displayAddEventHandler ["MouseButtonDown",{
                 if (isNull _patient) exitWith {false};
                 private _lit = _patient getVariable ["acme_sked_litter",objNull];
                 switch (_kind) do {
-                    case "cot": {!isNull _dest && {_lit == _dest} && {attachedTo _patient == _dest}};
+                    case "cot": {!isNull _dest && {_lit == _dest} && {attachedTo _patient == _dest || {(_patient getVariable ["acme_sked_freeOn",objNull]) isEqualTo _dest}}};
                     case "seat": {!isNull _dest && {objectParent _patient == _dest}};
                     case "rack": {!isNull _dest && {attachedTo _patient == _dest}};
-                    default {!isNull _lit && {_lit != _source} && {attachedTo _patient == _lit}};
+                    // (or already on his own anchor beside it: fn_freeHold.sqf)
+                    default {!isNull _lit && {_lit != _source} && {attachedTo _patient == _lit || {(_patient getVariable ["acme_sked_freeOn",objNull]) isEqualTo _lit}}};
                 }
             }, {(_this select 4) set [4,false]; ["Patient transferred.",2] call ace_common_fnc_displayTextStructured;},
             [_patient,_source,_dest,_kind,_selection],15,{(_this select 4) set [4,false]; ["Patient transfer could not be confirmed.",3] call ace_common_fnc_displayTextStructured;}] call CBA_fnc_waitUntilAndExecute;

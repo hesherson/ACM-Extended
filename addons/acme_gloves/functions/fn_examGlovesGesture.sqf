@@ -5,6 +5,9 @@
 // Setting ACME_examGloves_gestures turns them off.
 params [["_unit", objNull, [objNull]], ["_which", "on", [""]]];
 if (isNull _unit || {!local _unit} || {!alive _unit}) exitWith {false};
+// a treatment too short to show both the donning and its own animation starts with the gloves simply on
+// (ACME_fnc_examGlovesDonFirst sets this for the one call)
+if (_which == "on" && {_unit getVariable ["ACME_examGloves_quiet", false]}) exitWith {false};
 if !(missionNamespace getVariable ["ACME_examGloves_gestures", true]) exitWith {false};
 if (!isNull objectParent _unit || {stance _unit == "PRONE"} || {_unit getVariable ["ACE_isUnconscious", false]}) exitWith {false};
 private _action = ["ACME_GlovesOn", "ACME_GlovesOff"] select (_which == "off");

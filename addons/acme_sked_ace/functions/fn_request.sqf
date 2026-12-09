@@ -10,13 +10,17 @@ if (!isServer) exitWith {
     };
 };
 if (if (isRemoteExecuted) then {owner _actor != remoteExecutedOwner} else {!local _actor}) exitWith {};
-// a casualty held free on a still litter nearby is attached to it again before anything is done (fn_freeHold.sqf)
-if (!isNil "ACME_sked_freeHeld" && {ACME_sked_freeHeld isNotEqualTo []}) then {
-    {
-        private _on = _x getVariable ["acme_sked_freeOn", objNull];
-        if (isNull _on || {(_on distance _actor) < 8} || {_on isEqualTo _target} || {_on isEqualTo _extra}) then {[_x, _on] call acme_sked_fnc_freeRelease;};
-    } forEach +ACME_sked_freeHeld;
-};
+// A casualty on an anchor of his own beside a still litter nearby (fn_freeHold.sqf) is attached to the litter again
+// before anything is done: at once when he is the server's, by word to his machine when he is another's (that
+// word goes ahead of whatever this request then sends there).
+{
+    private _held = _x getVariable ["acme_sked_patient", objNull];
+    if (!isNull _held && {(_held getVariable ["acme_sked_freeOn", objNull]) isEqualTo _x}
+        && {(_x distance _actor) < 8 || {_x in [_target, _extra]} || {(attachedTo _x) in [_target, _extra]}
+            || {_held in [_target, _extra, _selectedPatient]}}) then {
+        [_held, _x] call acme_sked_fnc_freeRelease;
+    };
+} forEach (entities [["ACME_SKED_Wrapped"], [], false, true]);
 private _bearing = _actor getVariable ["acme_sked_bearing", objNull];
 if (_action == "letGo") exitWith {
     if (!isNull _bearing) then {[_actor] call acme_sked_fnc_srvLetGo;};

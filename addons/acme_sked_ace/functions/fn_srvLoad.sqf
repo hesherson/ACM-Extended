@@ -44,7 +44,13 @@ if (_vacateLitter) then {
     [{
         params ["_args","_id"];
         _args params ["_patient","_old","_empty","_new","_retryAt"];
-        if (isNull _patient || {attachedTo _patient != _old} || {isNull _old}) exitWith {
+        // (another machine's casualty still on his own anchor, fn_freeHold.sqf: his machine has yet to put him
+        // back on the old litter, fn_freeRelease.sqf; that is not "switched to the new one")
+        private _on = attachedTo _patient;
+        if (isNull _patient || {isNull _old}
+            || {_on != _old && {isNull _on || {(_on getVariable ["acme_sked_freeFor",objNull]) isNotEqualTo _patient}
+                // (his anchor is by the NEW litter: he was on the new litter before he got that)
+                || {!isNull _new && {(_patient getVariable ["acme_sked_freeOn",objNull]) isEqualTo _new}}}}) exitWith {
             _empty hideObjectGlobal false;
             deleteVehicle _old;
             [_id] call CBA_fnc_removePerFrameHandler;

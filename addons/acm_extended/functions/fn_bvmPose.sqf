@@ -133,7 +133,12 @@ switch (_what) do {
 
         private _litter = _patient getVariable ["acme_sked_litter", objNull];
         private _raised = !isNull _litter && {getNumber (configOf _litter >> "acmeLitterBedHeight") >= 0.1};
-        private _anchor = _patient;
+        // (on his own anchor beside a parked carrier, acme_sked_ace fn_freeHold.sqf: from the litter, as if he
+        // hung on it; that anchor is deleted whenever he is put back, and nobody may be fixed to it)
+        private _anchor = _patient getVariable ["acme_sked_freeOn", objNull];
+        // (his machine names the litter a moment after it attaches him to the anchor: go by what he hangs on too)
+        if (isNull _anchor && {(attachedTo _patient) isKindOf "Logic"}) then {_anchor = _litter;};
+        if (isNull _anchor) then {_anchor = _patient;};
         while {!isNull attachedTo _anchor} do {_anchor = attachedTo _anchor;};
         private _base = "";
         // which set: the face's height over where he kneels (ACE's unconscious pose has it 6 cm lower than ACM's)

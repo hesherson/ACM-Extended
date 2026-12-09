@@ -96,6 +96,10 @@ CUFF_BACK = 0.0
 # while room on the back changed nothing (rounds 37-38, 2026-12-09).
 ULNAR_ROOM = 0.0
 RADIAL_ROOM = 0.0040
+SECTOR_ROOM = 0.0070
+SECTOR2_ROOM = 0.0055
+RIM_ROOM = 0.0030
+RIM_SHARE = 0.4
 # Small bunched folds round the cuff (2026-12-09, mavis's photo: "add more small folds like this on the wrist"): ridges
 # standing out up to FOLD_AMP, FOLD_WAVE apart, wavy and uneven round the arm, none at the seam or at the rim.
 FOLD_AMP = 0.0             # 0.9 mm rings stood in the mesh for rounds 39-40 and read as ribbing: off, the creases
@@ -440,6 +444,11 @@ def glove(res, side, tear=0):
             ca, cn = dirs[j] @ thumbward, dirs[j] @ palmward
             oval = up * (CUFF_ACROSS * ca * ca + (CUFF_PALM if cn > 0 else CUFF_BACK) * cn * cn)
             side_room = min(1.0, up / 0.008) * (ULNAR_ROOM if ca < 0 else RADIAL_ROOM) * ca * ca
+            sect = max(0.0, (-ca - cn) / math.sqrt(2.0))
+            side_room = side_room + min(1.0, up / 0.008) * SECTOR_ROOM * sect ** 1.5
+            sect2 = max(0.0, (-ca + cn) / math.sqrt(2.0))
+            side_room = side_room + min(1.0, up / 0.008) * SECTOR2_ROOM * sect2 ** 3
+            side_room = side_room + RIM_ROOM * (up / cuff_on) ** 2 * max(0.0, -ca) * (1.0 if k_step < body else RIM_SHARE)
             ang_j = 2 * math.pi * j / m
             phase = 2.2 * math.sin(ang_j) + 1.3 * math.sin(2 * ang_j + 0.7) + 0.6 * math.sin(5 * ang_j + 2.1)
             ridge = 0.5 + 0.5 * math.sin(2 * math.pi * up / FOLD_WAVE + phase)

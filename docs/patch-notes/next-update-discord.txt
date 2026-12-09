@@ -1,6 +1,6 @@
 @everyone
 
-# ACM Extended v1.4.0 (B428)
+# ACM Extended v1.4.0 (B429)
 
 :exclamation~1:Remember to repair your mod:exclamation~1:
 
@@ -19,6 +19,7 @@
 - Wheeled litter carrier: wheel it by the handles and turn freely, it always pivots on its wheels. All its options are in one "Wheeled carrier" list at the handles, with a rolling sound everyone hears and true-to-life olive
 - Item weights are brought in line with ACM and ACE, litters and the carrier have ACE cargo sizes
 - Norepinephrine works like a real vasoconstrictor, a fast heart rate settles as pressure recovers and slows slightly if pressure overshoots, and it never adds to a head injury's slow heart rate
+- "Load into nearby litter" is in the ACE menu only, no longer in the medical menu
 
 ## GENERAL FIXES
 
@@ -33,12 +34,16 @@
 - TCCC card works on player patients and yourself
 - Ventilator oxygen highlight follows the dial
 - Undressed patients get their full outfit back when redressed
-- Patients' heads stay still on litters, conscious AI patients in single player also keep smooth facial expressions and eye movement
+- Conscious patients on litters keep a calm, natural face with eye and head movement, also on the wheeled carrier and while pushed or dragged; eyes and mouth no longer come off the face
 - Capillary refill plays its animation and gives a result
 - Two IV bags on one limb no longer mix up their medication
 - Fixed transfusion menu pause and dropdown buttons not responding, and a flashing duplicate volume tooltip on fluid bags
 - Fixed keybind errors in the RPT at startup
 - Fixed stray characters in the "Elevate Head to 30°" action name and in the label of a running bag on an IV pole
 - Stethoscope lowers outside sound again while you listen (lost since B418)
+- Exam gloves: fixed the wrist skin clipping through the cuff
+- Bandaging and other short treatments animate when they are the first treatment
+- Transfusion menu dropdown rows highlight instantly as you move over them
+- A blood cooler that had been picked up no longer throws a script error when its contents change
 
 -# **[See documentation here](https://hesherson.github.io/ACM-Extended-Wiki/index.html)**

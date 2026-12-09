@@ -11,7 +11,8 @@
  *                along him, or on the litter he lies on if there is a model of it for that litter (config value
  *                acmeHpmkUnder). The half he lies on is pressed flat (tools/build_hpmk_staged.py).
  * His mouth is held open while an OPA, an i-gel or an ET tube is in it.
- * Looked at: men within 40 m of the camera, alive or dead. Nothing is shown of one who sits in a vehicle.
+ * Looked at: men within 40 m of the camera, alive or dead, and those strapped to a litter within 150 m. Nothing is
+ * shown of one who sits in a vehicle.
  * Settings for tests: ACME_faceVisual_<npa|opa|igel|ett> = [point of his head, offset, direction, up].
  * Arguments: none.
  */
@@ -29,10 +30,19 @@ private _releaseFace = {
         _unit setMimic "";
         _unit setVariable ["ACME_managedFace", nil];
         _unit setVariable ["ACME_mouthOpen", nil];
+        _unit setVariable ["ACME_faceLinks", nil];
     };
 };
 private _nearby = if (missionNamespace getVariable ["ACME_sys_casualtyVisuals", true]) then {
-    (positionCameraToWorld [0, 0, 0]) nearObjects ["CAManBase", 40]
+    private _camera = positionCameraToWorld [0, 0, 0];
+    private _men = _camera nearObjects ["CAManBase", 40];
+    // (one strapped to a litter is looked at from further off, through optics or by a Zeus: left to the game, his
+    // face would play the game's own clips at the speed of the chain he hangs on, see below)
+    {
+        private _held = _x getVariable ["acme_sked_patient", objNull];
+        if (!isNull _held && {(_x distance _camera) < 150}) then {_men pushBackUnique _held;};
+    } forEach (entities [["ACME_SKED_Wrapped"], [], false, true]);
+    _men
 } else {[]};
 private _seen = [];
 {
@@ -76,28 +86,51 @@ private _seen = [];
     };
     if (_oral || {_still}) then {
         private _awake = alive _unit && {lifeState _unit != "INCAPACITATED"} && {!(_unit getVariable ["ACE_isUnconscious", false])};
-        // The game's own faces ("neutral", "unconscious", "dead", the AI's moods) drive his neck and head bones as
-        // well as the face (CfgHeads Default_A3 MaskFace_A3), on top of the body pose. On a moving litter that is
-        // the head "freaking out" on an awake casualty (2026-12-07, SKED, Talon, Talon on the wheeled carrier):
-        // a casualty who lies still for transport only ever gets ACME's faces, whose masks leave neck and head
-        // to the pose, whether or not the litter is seen to move (a carrier's push or a carry has no drag owner).
+        // An awake casualty strapped to a litter keeps a living face: eyes, blinks, small movements of the face and
+        // of the head ("facial expressions and eye movement is extremely important", "just allow the animations of
+        // them doing their normal head animations", 2026-12-07/09). What that takes (config.cpp CfgHeads, stills
+        // of 2026-12-08/09):
+        //  - The whole face mask, head and neck included. A face cut down to the eyes and mouth lets the eyeballs
+        //    and mouth come off the face ("a huge issue with the eyeballs and mouth literally disconnecting with
+        //    the face"): the game places those bones for the head its own clip turned.
+        //  - The calm clips of a player's face (ACME_LitterCalm<N>), not the game's "neutral": for an AI that plays
+        //    the look-around clips of a man on watch.
+        //  - The clips N times as long where his animations run N times as fast: twice as fast for every further
+        //    link of the chain of attachments he hangs on (1x on a litter on the ground or on his own anchor, 2x on
+        //    a litter on a carrier, 8x on a carrier that is pushed). That speed was the head "freaking out" while
+        //    he was rolled.
+        //  - None at all where that chain ends in a "house" object (a parked wheeled carrier before his anchor is
+        //    there, acme_sked_ace fn_freeHold.sqf, or where he gets none: a player): there the game draws his
+        //    animation about twice a second ("plays at like 1 frame a second"). None under a mask seal or while
+        //    he is dragged without a litter either: the mask and the drag's head rest need his head still.
+        // The mouth round an oral airway and closed eyelids are still poses of the game's own "dead" and
+        // "unconscious" clips, which do not turn the head, so those partial faces stay in place.
+        private _top = _unit;
+        private _links = 0;
+        while {!isNull attachedTo _top} do {_top = attachedTo _top; _links = _links + 1;};
+        private _live = _secured && {!_seal} && {(toLowerANSI getText (configOf _top >> "simulation")) != "house"};
         private _mimic = if (_oral) then {
-            if (_awake) then {["acme_oralairway", "acme_oralresting"] select (_secured && {!_seal} && {!_moving})} else {["dead", "acme_oralasleep"] select _secured}
+            if (_awake) then {"acme_oralairway"} else {["dead", "acme_oralasleep"] select _secured}
         } else {
-            ["acme_litterasleep", "acme_litterawake"] select _awake
+            if (_awake) then {
+                ["acme_off", format ["acme_littercalm%1", [1, 1, 2, 4, 8, 16] select (_links min 5)]] select _live
+            } else {"acme_litterasleep"}
         };
         private _head = getText (configFile >> "CfgFaces" >> getText (configOf _unit >> "faceType") >> face _unit >> "head");
-        // A head without ACME's faces (a modded head, a woman's head): no face animation at all while he is held
-        // still, so nothing turns his head against the pose; the mouth round an airway still needs "dead".
-        if !(isClass (configFile >> "CfgHeads" >> _head >> "Grimaces" >> _mimic)) then {
-            _mimic = ["acme_off", "dead"] select _oral;
+        // A head without ACME's faces (a modded head, a woman's head): the game's own face where it runs at its
+        // own speed (one link), else none while he is held still; the mouth round an airway still needs "dead".
+        if (_mimic != "acme_off" && {!(isClass (configFile >> "CfgHeads" >> _head >> "Grimaces" >> _mimic))}) then {
+            _mimic = if (_oral) then {"dead"} else {["acme_off", "acme_free"] select (_awake && {_live} && {_links <= 1})};
         };
         if ((_unit getVariable ["ACME_managedFace", ""]) != _mimic) then {
             _unit enableMimics (_mimic != "acme_off");
-            if (_mimic != "acme_off") then {_unit setMimic _mimic;};
+            if (_mimic in ["acme_off", "acme_free"]) then {_unit setMimic "";} else {_unit setMimic _mimic;};
             _unit setVariable ["ACME_managedFace", _mimic];
         };
         _unit setVariable ["ACME_mouthOpen", _oral];
+        // (the length of chain this face was chosen for: fn_registerCasualtyVisualRuntime.sqf chooses anew in the
+        // frame it changes)
+        _unit setVariable ["ACME_faceLinks", _links];
     } else {
         [_unit] call _releaseFace;
     };

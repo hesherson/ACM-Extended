@@ -25,7 +25,9 @@ def observer_code():
         visual = visual.replace(end, f"}} forEach (keys {mapping});")
     visual = visual.replace("values (_y select 1)", "(keys (_y select 1)) apply {(_y select 1) get _x}")
     substitutions = {
-        '(positionCameraToWorld [0, 0, 0]) nearObjects ["CAManBase", 40]': "_near",
+        '_camera nearObjects ["CAManBase", 40]': "(+_near)",
+        "positionCameraToWorld [0, 0, 0]": "[0, 0, 0]",
+        "(_x distance _camera)": "_litterDistance",
         'entities [["ACME_SKED_Wrapped"], [], false, true]': "_littersInWorld",
         "hashValue _unit": '"patient"',
         "isNull objectParent _unit": "!_inVehicle",
@@ -49,6 +51,9 @@ def observer_code():
         '_unit setVariable ["ACME_managedFace", nil]': '_unit setVariable ["ACME_managedFace", ""]',
         "_unit enableMimics true": "_enabled = true",
         '_unit enableMimics (_mimic != "acme_off")': '_enabled = (_mimic != "acme_off")',
+        '(toLowerANSI getText (configOf _top >> "simulation"))': '_topSimulation',
+        # (the chain of attachments he hangs on: its length is given, its end is _topSimulation)
+        "while {!isNull attachedTo _top} do {_top = attachedTo _top; _links = _links + 1;};": "_links = _chainLinks;",
         'createSimpleObject [[_y, _y select [1]] select ((_y select [0, 1]) == "\\"), getPosWorld _unit, true]':
             '"Thing" createVehicle [0,0,0]',
         "_object attachTo [_unit, _offset, _point, true]": "true",
@@ -86,26 +91,31 @@ def test_airway_lifecycle_and_litter_head_hold():
         private _gestureState = "gestureempty";
         private _expression = "";
         private _enabled = true;
+        // (not strapped: what he hangs on does not matter, a mask seal or a drag holds his face still)
+        private _topSimulation = "soldier";
+        private _chainLinks = 1;
+        // (how far the litters are from the camera: one strapped in is looked at out to 150 m)
+        private _litterDistance = 5;
         private _getDefault = {params ["_map","_key","_default"]; if (_key in _map) then {_map get _key} else {_default}};
         ACME_casualtyVisuals = createHashMap;
         private _expect = {
             params ["_mimic","_mimicsOn","_rest","_label"];
             [[_expression,_enabled,_gestureState == "acme_litterheadrest"] isEqualTo [_mimic,_mimicsOn,_rest], _label] call _check;
-            [(_unit getVariable ["ACME_mouthOpen",false]) == (_mimic in ["dead","acme_oralairway","acme_oralresting","acme_oralasleep"]), _label + " ownership"] call _check;
+            [(_unit getVariable ["ACME_mouthOpen",false]) == (_mimic in ["dead","acme_oralairway","acme_oralasleep"]), _label + " ownership"] call _check;
         };
 
         _unit setVariable ["ACME_bvmFaceSeal",true];
         call _visual;
-        ["acme_litterawake",true,false,"conscious BVM without litter"] call _expect;
+        ["",false,false,"conscious BVM without litter: face held still under the mask"] call _expect;
         _unit setVariable ["ACME_bvmFaceSeal",false];
         call _visual;
         ["",true,false,"normal expression after BVM"] call _expect;
         _unit setVariable ["acme_drag_by",_stretcher];
         call _visual;
-        [_expression == "acme_litterawake" && {_gestureState == "acme_dragheadrest"},"awake drag"] call _check;
+        [_expression == "" && {!_enabled} && {_gestureState == "acme_dragheadrest"},"awake drag"] call _check;
         _towSpeed = 1;
         call _visual;
-        [_gestureState == "gestureempty" && {_expression == "acme_litterawake"},"moving drag leaves head on body pose"] call _check;
+        [_gestureState == "gestureempty" && {_expression == ""} && {!_enabled},"moving drag leaves head on body pose"] call _check;
         _towSpeed = 0;
         _unit setVariable ["ACME_dragHeadLastMove",-10];
         call _visual;
@@ -117,7 +127,7 @@ def test_airway_lifecycle_and_litter_head_hold():
         call _visual;
         _unit setVariable ["acme_drag_by",objNull];
         call _visual;
-        [_gestureState == "gestureempty" && {_expression == ""},"released conscious drag"] call _check;
+        [_gestureState == "gestureempty" && {_expression == ""} && {_enabled},"released conscious drag"] call _check;
         _unit setVariable ["ACM_airway_AirwayItem_Nasal","NPA"];
         call _visual;
         ["",true,false,"NPA alone"] call _expect;
@@ -130,13 +140,59 @@ def test_airway_lifecycle_and_litter_head_hold():
         ["acme_oralairway",true,false,"oral airway before strapping"] call _expect;
         _unit setVariable ["ACM_airway_AirwayItem_Oral",""];
         call _visual;
-        ["acme_litterawake",true,false,"awake with NPA only: no game face on the neck"] call _expect;
+        ["acme_littercalm1",true,false,"awake on a litter on the ground: the calm face at its own speed"] call _expect;
+        _topSimulation = "house";
+        _chainLinks = 2;
+        call _visual;
+        ["",false,false,"awake on a litter whose chain ends in a house object: no face animation"] call _expect;
+        _topSimulation = "invisible";
+        _chainLinks = 1;
+        call _visual;
+        ["acme_littercalm1",true,false,"awake on his own anchor: the calm face at its own speed"] call _expect;
+        [(_unit getVariable ["ACME_managedFace",""]) == "acme_littercalm1","the face is tracked"] call _check;
+        // every further link doubles the speed of his animations: the clips are that many times as long
+        {
+            _x params ["_n", "_face"];
+            _topSimulation = "soldier";
+            _chainLinks = _n;
+            call _visual;
+            [_face,true,false,format ["%1 links: %2", _n, _face]] call _expect;
+        } forEach [[0,"acme_littercalm1"],[1,"acme_littercalm1"],[2,"acme_littercalm2"],[3,"acme_littercalm4"],[4,"acme_littercalm8"],[5,"acme_littercalm16"],[9,"acme_littercalm16"]];
+        // a head without ACME's faces: the game's own where it runs at its own speed, none on a faster chain
         _supportedHead = false;
+        _chainLinks = 1;
         call _visual;
-        ["acme_litterawake",false,false,"awake on a head without ACME faces: mimics off"] call _expect;
+        ["",true,false,"unsupported head, one link: the game's own face"] call _expect;
+        [(_unit getVariable ["ACME_managedFace",""]) == "acme_free","the game's own face is tracked"] call _check;
+        _chainLinks = 3;
+        call _visual;
+        ["",false,false,"unsupported head on a fast chain: no face animation"] call _expect;
+        _chainLinks = 2;
+        call _visual;
+        ["",false,false,"unsupported head, two links: no face animation"] call _expect;
+        _chainLinks = 1;
+        _unit setVariable ["ACE_isUnconscious",true];
+        call _visual;
+        ["",false,false,"unsupported head, asleep: no face animation"] call _expect;
+        _unit setVariable ["ACE_isUnconscious",false];
         _supportedHead = true;
+        _chainLinks = 1;
+        _unit setVariable ["ACME_bvmFaceSeal",true];
         call _visual;
-        ["acme_litterawake",true,false,"mimics back on a supported head"] call _expect;
+        ["",false,false,"mask seal: face held still"] call _expect;
+        _unit setVariable ["ACME_bvmFaceSeal",false];
+        call _visual;
+        ["acme_littercalm1",true,false,"seal released: the calm face again"] call _expect;
+        _topSimulation = "house";
+        call _visual;
+        ["",false,false,"back on a parked carrier: no face animation"] call _expect;
+        {
+            _topSimulation = _x;
+            call _visual;
+            ["acme_littercalm1",true,false,"the calm face on a chain ending in " + _x] call _expect;
+        } forEach ["thingx","soldier","helicopterrtd"];
+        _topSimulation = "house";
+        call _visual;
         _unit setVariable ["ACE_isUnconscious",true];
         call _visual;
         ["acme_litterasleep",true,false,"asleep with NPA only"] call _expect;
@@ -144,13 +200,13 @@ def test_airway_lifecycle_and_litter_head_hold():
         _unit setVariable ["ACM_airway_AirwayItem_Oral","SGA"];
         call _visual;
         call _orient;
-        ["acme_oralresting",true,false,"i-gel after strapping"] call _expect;
+        ["acme_oralairway",true,false,"i-gel after strapping"] call _expect;
         _unit setVariable ["ACME_bvmFaceSeal",true];
         call _visual;
         ["acme_oralairway",true,false,"strapped airway sealed"] call _expect;
         _unit setVariable ["ACME_bvmFaceSeal",false];
         call _visual;
-        ["acme_oralresting",true,false,"head released after seal"] call _expect;
+        ["acme_oralairway",true,false,"after seal"] call _expect;
 
         _unit setVariable ["ACE_isUnconscious",true];
         call _visual;
@@ -159,7 +215,7 @@ def test_airway_lifecycle_and_litter_head_hold():
         _unit setVariable ["ACM_airway_AirwayItem_Oral",""];
         _unit setVariable ["ACME_ETT_Inserted",true];
         call _visual;
-        ["acme_oralresting",true,false,"awake ETT"] call _expect;
+        ["acme_oralairway",true,false,"awake ETT"] call _expect;
         _supportedHead = false;
         call _visual;
         ["dead",true,false,"head without custom grimace"] call _expect;
@@ -169,7 +225,13 @@ def test_airway_lifecycle_and_litter_head_hold():
         private _tube = _objects get "ett";
         private _npa = _objects get "npa";
         [!isNull _tube && {!isNull _npa}, "ETT and NPA both visible"] call _check;
+        // beyond 40 m but strapped to a litter within 150 m: still looked at, his face stays managed
         _near = [];
+        _litterDistance = 120;
+        call _visual;
+        [!isNull _tube && {(_unit getVariable ["ACME_managedFace",""]) == "acme_oralairway"}, "strapped casualty beyond 40 m was let go of"] call _check;
+        [(_unit getVariable ["ACME_faceLinks",-1]) == _chainLinks, "the chain length the face was chosen for is not kept"] call _check;
+        _litterDistance = 200;
         call _visual;
         [isNull _tube && {isNull _npa}, "out-of-range objects left in world"] call _check;
         ["",true,false,"out of range"] call _expect;
@@ -206,4 +268,71 @@ def test_airway_lifecycle_and_litter_head_hold():
         _near = [];
         call _visual;
         [count ACME_casualtyVisuals == 0, "deleted patient retained"] call _check;
+    ''')
+
+
+def test_no_awake_face_without_the_head():
+    """A face mask with eyes but without neck and head lets the eyeballs come off the face (2026-12-08)."""
+    config = (ADDONS / "acm_extended/config.cpp").read_text(encoding="utf-8")
+    grimaces = config.split("class Grimaces {", 1)[1].split("class Cfg3DEN", 1)[0]
+    assert "NeutralFace" not in grimaces and '"eyeleft"' not in grimaces and '"eyeright"' not in grimaces
+    assert "ACME_LitterAwake" not in grimaces.replace("// ", "") and "ACME_OralResting" not in grimaces
+
+
+def test_calm_litter_faces_use_the_whole_mask_and_scale_with_the_chain():
+    """The awake litter face: whole game mask, a player's calm clips for AI too, N times as long for an N-fold chain."""
+    config = (ADDONS / "acm_extended/config.cpp").read_text(encoding="utf-8")
+    assert re.search(r"^class MaskFace_A3;\nclass LipMask_A3;\nclass CfgHeads \{", config, re.M)
+    grimaces = config.split("class Grimaces {", 1)[1].split("class Cfg3DEN", 1)[0]
+    assert "class RTM_Face;" in grimaces
+    clips = {}
+    for n in (1, 2, 4, 8, 16):
+        still = grimaces.split(f"class ACME_LitterStill{n}: RTM_Face {{", 1)[1].split("};\n            };", 1)[0]
+        player, ai = still.split("animsAI[]", 1)
+        pairs = re.findall(r'"(A3.Characters_F.Heads.Anim.male.still[^"]+)",([0-9.]+)', player)
+        assert len(pairs) == 19 and pairs == re.findall(r'"(A3.Characters_F.Heads.Anim.male.still[^"]+)",([0-9.]+)', ai)
+        clips[n] = [(name, float(length)) for name, length in pairs]
+        face = grimaces.split(f"class ACME_LitterCalm{n} {{", 1)[1].split("};\n            };", 1)[0]
+        assert 'type = "compound"' in face and "mask[]" not in face
+        assert f"class ACME_LitterStill{n}: MaskFace_A3 {{}};" in face and "class Lipsync: LipMask_A3 {};" in face
+    for n in (2, 4, 8, 16):
+        assert [name for name, _ in clips[n]] == [name for name, _ in clips[1]]
+        assert all(abs(long - n * base) < 0.011 * n for (_, long), (_, base) in zip(clips[n], clips[1]))
+    tick = CASUALTY.read_text(encoding="utf-8")
+    assert 'format ["acme_littercalm%1", [1, 1, 2, 4, 8, 16] select (_links min 5)]' in tick
+
+
+def test_face_is_chosen_anew_in_the_frame_the_chain_length_changes():
+    """A litter taken up runs his face 4 or 8 times as fast at once: the tick must not wait half a second."""
+    source = (ADDONS / "acm_extended/functions/fn_registerCasualtyVisualRuntime.sqf").read_text(encoding="utf-8")
+    watch = source.split("ACME_faceLinksPFH = [{", 1)[1].split("}, 0, []] call CBA_fnc_addPerFrameHandler;", 1)[0]
+    for native, stand_in in (
+        ("while {!isNull attachedTo _top} do {_top = attachedTo _top; _links = _links + 1;};", "_links = _chainLinks;"),
+        ("private _unit = _y select 0;", "private _y = ACME_casualtyVisuals get _x; private _unit = _y select 0;"),
+        ("} forEach ACME_casualtyVisuals;", "} forEach (keys ACME_casualtyVisuals);"),
+    ):
+        assert native in watch, native
+        watch = watch.replace(native, stand_in)
+    execute("private _watch = {" + watch + "};" + r'''
+        private _unit = "Man" createVehicle [0,0,0];
+        private _other = "Man" createVehicle [0,0,0];
+        ACME_casualtyVisuals = createHashMap;
+        ACME_casualtyVisuals set ["a", [_other, createHashMap]];
+        ACME_casualtyVisuals set ["b", [_unit, createHashMap]];
+        private _ticks = 0;
+        private _chainLinks = 1;
+        ACME_fnc_casualtyVisualTick = {_ticks = _ticks + 1; _unit setVariable ["ACME_faceLinks", _chainLinks];};
+        call _watch;
+        [_ticks == 0, "a casualty whose face is not managed started a tick"] call _check;
+        _unit setVariable ["ACME_faceLinks", 1];
+        call _watch;
+        [_ticks == 0, "an unchanged chain started a tick"] call _check;
+        _chainLinks = 4;
+        call _watch;
+        [_ticks == 1, "a carrier taken in hand did not choose the face anew in that frame"] call _check;
+        call _watch;
+        [_ticks == 1, "the tick was run again for a chain it had already seen"] call _check;
+        _chainLinks = 1;
+        call _watch;
+        [_ticks == 2, "a litter set down did not choose the face anew"] call _check;
     ''')

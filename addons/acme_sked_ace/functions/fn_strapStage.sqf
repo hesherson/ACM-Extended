@@ -10,7 +10,8 @@ private _straps = count getArray (configOf _litter >> "acmeStrapArcBare");
 if (_straps == 0) exitWith {};
 private _token = (_litter getVariable ["acme_strap_stage", 0]) + 1;
 _litter setVariable ["acme_strap_stage", _token];
-private _seconds = getNumber (configFile >> "ace_medical_treatment_actions" >> "ACME_SKED_StrapIn" >> "treatmentTime");
+// the strap-in timer (fn_strapNearest.sqf): no longer a medical menu treatment, only the ACE interaction
+private _seconds = 10;
 for "_i" from 1 to _straps do {
     [{
         params ["_patient", "_litter", "_count", "_token"];

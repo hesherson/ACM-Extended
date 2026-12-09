@@ -2,7 +2,7 @@
 
 See the [current development and Workshop versions](README.md#current-version). The entries below document this branch’s patch history.
 
-## v1.4.0 (B428)
+## v1.4.0 (B429)
 
 Everything below is new since B419.
 
@@ -26,6 +26,7 @@ Everything below is new since B419.
 * Testing Zone: field hospital medics keep their positions, a 550 cord hangs over each ward bed and there is a new loadout
 * Item weights are brought in line with ACM and ACE, litters and the carrier have ACE cargo sizes
 * Norepinephrine works like a real vasoconstrictor, a fast heart rate settles as pressure recovers and slows slightly if pressure overshoots, and it never adds to a head injury's slow heart rate
+* "Load into nearby litter" is in the ACE menu only, no longer in the medical menu
 
 ### Fixes
 
@@ -44,7 +45,7 @@ Everything below is new since B419.
 * TCCC card works on player patients and yourself
 * Ventilator oxygen highlight follows the dial
 * Undressed patients get their full outfit back when redressed
-* Patients' heads stay still on litters, conscious AI patients in single player also keep smooth facial expressions and eye movement
+* Conscious patients on litters keep a calm, natural face with eye and head movement, also on the wheeled carrier and while pushed or dragged; eyes and mouth no longer come off the face
 * Wheeled carrier casts proper shadows
 * Capillary refill plays its animation and gives a result
 * Two IV bags on one limb no longer mix up their medication
@@ -53,6 +54,10 @@ Everything below is new since B419.
 * Fixed keybind errors in the RPT at startup
 * Fixed stray characters in the "Elevate Head to 30°" action name and in the label of a running bag on an IV pole
 * Stethoscope lowers outside sound again while you listen (lost since B418)
+* Exam gloves: fixed the wrist skin clipping through the cuff
+* Bandaging and other short treatments animate when they are the first treatment
+* Transfusion menu dropdown rows highlight instantly as you move over them
+* A blood cooler that had been picked up no longer throws a script error when its contents change
 
 ## v1.3.3 hotfix (B419)
 

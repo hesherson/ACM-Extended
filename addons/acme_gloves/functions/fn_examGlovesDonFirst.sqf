@@ -12,7 +12,25 @@ if ((_medic getVariable ["ACME_examGloves_state", []]) isNotEqualTo []) exitWith
 if (_classname in ["ACME_StopDirectPressure", "OpenTransfusionMenu", "ACME_OpenPlateCarrierInventory", "ACME_FlushLine",
     "ACME_DebugInduceSeizure", "ACM_ContinuousAction"]) exitWith {false};
 if (isNull _patient || {!(_args call ace_medical_treatment_fnc_canTreatCached)}) exitWith {false};
-if ([_medic, _patient] call ACME_fnc_examGlovesOn) then {
-    diag_log format ["[ACME gloves] gloves on with %1 (no delay)", _classname];
+// The donning gesture holds the arms for about 1.8 s. A treatment shorter than GESTURE_MIN would never show its own
+// animation under it (2026-12-09, mavis: "bandaging animation does not work when starting it as the initial
+// treatment option"), so there the gloves are simply on and the treatment's animation plays as usual.
+#define GESTURE_MIN 5
+private _time = 0;
+private _config = configFile >> "ace_medical_treatment_actions" >> _classname >> "treatmentTime";
+if (isNumber _config) then {_time = getNumber _config;};
+if (isText _config) then {
+    private _code = getText _config;
+    // the text names a function, names a setting (a number, e.g. ace_medical_treatment_treatmentTimeTourniquet) or is code
+    private _fnc = if (isNil _code) then {compile _code} else {missionNamespace getVariable _code};
+    private _got = if (_fnc isEqualType {}) then {[_medic, _patient, _bodyPart, _classname, objNull, ""] call _fnc} else {_fnc};
+    if (!isNil "_got" && {_got isEqualType 0}) then {_time = _got;};
+};
+private _quiet = _time < GESTURE_MIN;
+_medic setVariable ["ACME_examGloves_quiet", _quiet];
+private _on = [_medic, _patient] call ACME_fnc_examGlovesOn;
+_medic setVariable ["ACME_examGloves_quiet", nil];
+if (_on) then {
+    diag_log format ["[ACME gloves] gloves on with %1 (no delay, %2 s, gesture %3)", _classname, _time, !_quiet];
 };
 false
