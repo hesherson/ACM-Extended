@@ -63,7 +63,8 @@ def test_bvm_requires_this_patients_pose_or_a_deliberate_bypass():
 
 def test_last_charge_is_paid_next_source_or_room_air():
     native = (ROOT / "addons/breathing/functions/fnc_useOxygenTankReserve.sqf").read_text()
-    native = native.replace("[uniformContainer _unit, vestContainer _unit, backpackContainer _unit]", "[0,1,2]")
+    # the fourth slot is an oxygen bottle held in hand
+    native = native.replace('[uniformContainer _unit, vestContainer _unit, backpackContainer _unit, _unit getVariable ["ACME_nrb_handBottle",objNull]]', "[0,1,2,3]")
     native = native.replace("_container addMagazineAmmoCargo [_fullClass, -1, _charge]", "_charges set [_container,0]")
     native = native.replace("_container addMagazineAmmoCargo [_fullClass, 1, _newCount]", "_charges set [_container,_newCount]")
     execute("private _draw={"+adapt(native)+"};"+'''

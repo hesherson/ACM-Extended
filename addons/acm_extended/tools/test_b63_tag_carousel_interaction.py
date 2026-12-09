@@ -92,5 +92,7 @@ def test_single_syringe_only_nudges_and_does_not_duplicate_neighbors():
     for direction in (-1,1):
         test_keyboard_steps_keep_wraparound_and_never_mutate_the_store(1,direction)
     render=txt('functions/fn_skCarouselRender.sqf')
-    assert '_n == 1 && {_slot != 2}' in render
+    # The visible range follows the count: one syringe gives [0,0], so only the center slot is drawn.
+    assert 'if (_n < 5) then {_lo = -(floor ((_n - 1) / 2)); _hi = ceil ((_n - 1) / 2);};' in render
+    assert '|| {_off < _lo} || {_off > _hi}) then {' in render
     assert 'ctrlShow false' in render

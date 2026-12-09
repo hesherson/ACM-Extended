@@ -121,6 +121,9 @@ def test_render_paths_share_only_the_same_display_cache(first,second,available):
 def test_selected_font_reaches_all_three_actual_text_controls(kind,available):
     block=static_loop() if kind=='static' else snippet(kind)
     block=re.sub(r'_d displayCtrl \(([^;]+?)\)',r'(\1)',block)
+    # Controls are plain ids here, so the per-control paint caches start empty and are not kept.
+    block=block.replace('(_tc getVariable ["ACME_SK_FontKey", []])','[]').replace('(_tc getVariable ["ACME_SK_Tex", -1])','-1')
+    block=re.sub(r'_tc setVariable \[[^;]+\];','',block)
     block=re.sub(r'(_e|_edit|_tc) (ctrlSet\w+|ctrlShow|ctrlEnable|ctrlCommit)\s*([^;]+);',
                  lambda m:'_writes pushBack ['+m[1]+',"'+m[2]+'",'+m[3]+'];',block)
     prefix=setup()+f'''
