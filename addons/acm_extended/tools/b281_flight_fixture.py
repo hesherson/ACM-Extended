@@ -23,7 +23,11 @@ def execute(code):
         pytest.skip('SQF-VM required')
     with tempfile.TemporaryDirectory(prefix='acme-b281-flight-') as directory:
         path = Path(directory) / 'case.sqf'
-        path.write_text(PREAMBLE + code + '\ndiag_log (if (_ok) then {"B281_FLIGHT_OK"} else {"B281_FLIGHT_FAIL"});')
+        # B407 worker scheduler: every patient is due in every tick unless a test schedules itself.
+        scheduler = ''
+        if 'ACME_fnc_sliceDue' in code and not re.search('ACME_fnc_sliceDue *=', code):
+            scheduler = 'ACME_fnc_sliceDue={call (_this select 3)};'
+        path.write_text(PREAMBLE + scheduler + code + '\ndiag_log (if (_ok) then {"B281_FLIGHT_OK"} else {"B281_FLIGHT_FAIL"});')
         result = subprocess.run([vm, '--automated', '--suppress-welcome', '--no-execute-print',
                                  '--no-work-print', '--input-sqf', str(path)], capture_output=True, text=True, timeout=20)
     output = result.stdout + result.stderr
@@ -133,6 +137,7 @@ def flight_setup():
       ACME_fnc_ventEffectiveSettings={["SIMV",12,500,5,_patient getVariable ["fixtureFiO2",21]]};
       ACM_breathing_fnc_updateRespirationRate={(_this select 0) getVariable ["fixtureRR",18]};
       ACM_core_fnc_bvmActive={false}; ACM_core_fnc_cprActive={false}; ACM_CBRN_enable=false;
+      ACME_fnc_bvmVentilating={false}; // nobody is bagging in the flight fixture
       ACME_fnc_ventShuntCommit={};
       ACME_fnc_ptxEnsure={_patient getVariable ["ACME_ptx_state",[1,0,0,0,0,0,0,0,0]]};
       ACME_fnc_ptxContext={[0,0,0,0,1,false,false,false]};

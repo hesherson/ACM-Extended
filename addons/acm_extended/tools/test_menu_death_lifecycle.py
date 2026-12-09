@@ -255,6 +255,10 @@ def vm_fallbacks(code):
     code = re.sub(r'\bgetMousePosition\b', '[0.5, 0.5]', code)
     code = re.sub(r'\beyePos\s+_\w+', '[0, 0, 0]', code)
     code = re.sub(r'\bhashValue\b', 'str', code)
+    # The stand-in units are namespaces: they are people (and nothing else), and they are players, so nothing
+    # written for an AI casualty with nobody near (B407) applies unless a test sets that up itself.
+    code = re.sub(r'\b(_\w+|ACE_player|player) isKindOf ("[^"]+")', r'(\2 in ["CAManBase","Man"])', code)
+    code = re.sub(r'\bisPlayer\s+_\w+', 'true', code)
     return hashmap_defaults(code)
 
 
@@ -314,10 +318,13 @@ def execute(code):
             resource_dependencies += "\nACME_fnc_tbiStateRead={" + adapt(read("tbiStateRead")) + "};"
         # B407 worker scheduler: every registered patient is due in every tick unless a test schedules itself
         # (the scheduler has its own tests, test_b407_worker_scheduler).
-        for scheduler, passthrough in (("sliceDue", "{call (_this select 3)}"), ("sliceRun", "{call (_this select 1)}")):
+        # reconcileProviderContinuousPose (B418) recovers a provider stuck in a treatment pose nobody owns; the
+        # stand-in providers hold no pose, so there is nothing to recover unless a test supplies its own.
+        for scheduler, passthrough in (("sliceDue", "{call (_this select 3)}"), ("sliceRun", "{call (_this select 1)}"),
+                                       ("reconcileProviderContinuousPose", "{false}")):
             if f"ACME_fnc_{scheduler}" in code and not re.search(rf"ACME_fnc_{scheduler}\s*=", code):
                 resource_dependencies += f"\nACME_fnc_{scheduler}={passthrough};"
-        for helper in ("rememberTransfusionReceipt", "oxygenTankFamily", "oxygenTankTypes", "debugEnabled"):
+        for helper in ("rememberTransfusionReceipt", "oxygenTankFamily", "oxygenTankTypes", "debugEnabled", "bvmVentilating", "clinicalEpoch"):
             if f"ACME_fnc_{helper}" in code:
                 resource_dependencies += f"\nACME_fnc_{helper}={{" + adapt(read(helper)) + "};"
         source_path.write_text(VM_GET_OR_DEFAULT + vm_fallbacks(PREAMBLE + aspiration_definitions() + resource_dependencies + code) + '\ndiag_log (if (_ok) then {"MENU_FIX_OK"} else {"MENU_FIX_FAIL"});', encoding="utf-8")
