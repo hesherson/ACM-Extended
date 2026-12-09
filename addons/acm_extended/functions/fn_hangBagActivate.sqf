@@ -178,11 +178,9 @@ private _visualData = [_patient, _bagModel, _bagTexture, _handOffset,
 // a persistent on-screen cancel prompt, up for the whole hold.
 [true] call ACME_fnc_hangBagHint;
 
-private _debugOn = missionNamespace getVariable ["ACME_debug_enabled", false];
-[format ["Bag up. Flow boosted x%1. IV line: %2 m.%3",
+[format ["Bag up. Flow boosted x%1. IV line: %2 m.",
     (_patient getVariable ["ACME_hang_flowMult", 1.75]) toFixed 2,
-    _deployed toFixed 2,
-    (if (_debugOn) then { " F2 opens placement tuning." } else { "" })], 5, _medic] call ace_common_fnc_displayTextStructured;
+    _deployed toFixed 2], 5, _medic] call ace_common_fnc_displayTextStructured;
 if (!isNil "ace_medical_treatment_fnc_addToLog") then {
     [_patient, "activity",
  "%1 raised the IV bag (gravity-assisted high flow)",
@@ -190,8 +188,4 @@ if (!isNil "ace_medical_treatment_fnc_addToLog") then {
  [[_medic, false, true] call ace_common_fnc_getName]] call ACME_fnc_medLog;
 };
 
-// the placement tuner is a debug dev tool, so only auto-open it when debug features are enabled and the toggle is
-// on. in normal play, hanging a bag must not pop the slider dialog.
-if (_debugOn && {missionNamespace getVariable ["ACME_hang_autoTuner", true]}) then {
-    [{ if ((call ACME_fnc_controlledProvider) getVariable ["ACME_hang_Active", false]) then { [] call ACME_fnc_hangBagTuneOpen; }; }, [], 0.8] call CBA_fnc_waitAndExecute;
-};
+// (B432: the bag placement tuner no longer opens on a raise, also with debug features on.)

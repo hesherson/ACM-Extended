@@ -65,7 +65,6 @@ ACME_hang_lineSagSegs   = 48;  // B395: rope segments (fn_ivLineCreate passes it
 // "ace_refuel_fuelHose"  ACE's stock black hose.
 ACME_hang_ropeClass = "ACME_IVLine_Rope";
 ACME_hang_anchorClass = "ace_fastroping_helper";  // PhysX rope endpoint, used at both the patient anchor and the bag outlet. ropecreate needs rope-capable physics objects, and a plain ThingX or soldier returns objnull.
-ACME_hang_autoTuner = true;  // auto-open the placement tuner on raise. f2 also opens it.
 // The old cinematic _in state is retained as a compatibility/tuning name but is intentionally not used by
 // fn_hangBagStart: its RTM translates the provider root. Entry now blends directly into the stationary hold.
 ACME_hang_inAnim  = "ACME_Acts_JetsCrewaidFCrouchThumbup_in";

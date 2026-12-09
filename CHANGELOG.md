@@ -2,7 +2,7 @@
 
 See the [current development and Workshop versions](README.md#current-version). The entries below document this branch’s patch history.
 
-## v1.4.0 (B431)
+## v1.4.0 (B432)
 
 Everything below is new since B419.
 
@@ -57,6 +57,7 @@ Everything below is new since B419.
 * LifeWarmer works on every clip of a 550 cord rig
 * Fixed transfusion menu pause and dropdown buttons not responding, and a flashing duplicate volume tooltip on fluid bags
 * Fixed keybind errors in the RPT at startup
+* The bag placement tuner no longer pops up when you raise a bag with debug features on
 * Fixed stray characters in the "Elevate Head to 30°" action name and in the label of a running bag on an IV pole
 * Stethoscope lowers outside sound again while you listen (lost since B418)
 * Exam gloves: fixed the wrist skin clipping through the cuff

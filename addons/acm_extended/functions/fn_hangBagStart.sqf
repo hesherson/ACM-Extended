@@ -42,14 +42,10 @@ _medic setVariable ["ACME_hang_Start", _episode];
 _medic setVariable ["ACME_hang_sawFlow", false];
 _medic setVariable ["ACME_hang_LastPos", getPosASL _medic];
 
-// the manual release and the placement tuner.
+// the manual release.
 private _ids = [];
 _ids pushBack ([0x01, [false,false,false], { [false] call ACME_fnc_hangBagStop; }, "keydown", "", false, 0] call CBA_fnc_addKeyHandler);
 _ids pushBack ([0xF1, [false,false,false], { (findDisplay 46) setVariable ["ACME_cancelMouseUp",true]; [false] call ACME_fnc_hangBagStop; true }, "keydown", "", false, 0] call CBA_fnc_addKeyHandler);
-// the placement tuner, with sliders, is a debug dev tool. only bind f2 to it when debug features are enabled.
-if (missionNamespace getVariable ["ACME_debug_enabled", false]) then {
-    _ids pushBack ([0x3C, [false,false,false], { [] call ACME_fnc_hangBagTuneOpen; }, "keydown", "", false, 0] call CBA_fnc_addKeyHandler);
-};
 _medic setVariable ["ACME_hang_KeyIDs", _ids];
 
 private _pfh = [ACME_fnc_hangBagTick, 0.05, [_medic, _patient]] call CBA_fnc_addPerFrameHandler;
