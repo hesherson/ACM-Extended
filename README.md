@@ -17,7 +17,7 @@ ACM Extended is an Arma 3 medical mod built on Blue’s Advanced Combat Medicine
 
 ## Current version
 
-**Development build** · v1.4.0 (B429)
+**Development build** · v1.4.0 (B430)
 
 **Steam Workshop release** · v1.4.0 (B429) on both main and dev.
 

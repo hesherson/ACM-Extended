@@ -2,7 +2,7 @@
 
 See the [current development and Workshop versions](README.md#current-version). The entries below document this branch’s patch history.
 
-## v1.4.0 (B429)
+## v1.4.0 (B430)
 
 Everything below is new since B419.
 
@@ -14,6 +14,7 @@ Everything below is new since B419.
 * **Talon to carrier:** a Talon lying next to a wheeled carrier can be mounted from the Talon's handles or from the carrier, with or without a casualty
 * **Talon carry:** carry a Talon by its handles and move freely, it pivots on its far end, spin around without it turning, and it docks when set down over a wheeled carrier
 * **Transfusion menu redesign:** square, flat layout, each bag has its own pause button and dropdown menu
+* **Two bags up:** while you hold an IV or blood bag up, Hang Bag on another bag of the same casualty raises it in your other hand, each bag with its own tubing. A bag that runs dry or pulls free comes down alone and the other stays up
 
 ### Changes
 
@@ -30,6 +31,9 @@ Everything below is new since B419.
 
 ### Fixes
 
+* Fixed a crash to desktop (stack overflow) in the transfusion menu when a selected bag card was removed or hidden, for example when its bag ran empty
+* A bag held up has its drip chamber and tubing on the raised bag again, the tubing had stayed at hip height and lay on the ground, with or without an oxygen mask on the casualty
+* Tubing to an arm IO or an upper arm IV ends on the arm, not on the ground under the casualty
 * About 30 treatment actions ACME changes had lost their ACE and ACM base settings (and logged errors in the RPT): IV and IO insert and remove, chest tube, Check Airway, Check Breathing, stethoscope, Inspect Chest, chest seal, CPR, Direct Pressure, the transfusion menu and the Personal Aid Kit. All work as intended again
 * Eye protection (glasses, goggles, visors, masks, protective helmets) and closed vehicles now block dust, rotor wash and blast irritation
 * Small blasts no longer injure eyes, only a strong blast can do lasting damage, and only a bare face gets both eyes hurt

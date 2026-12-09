@@ -198,7 +198,13 @@ def test_card_rendering_is_bounded_change_only_and_preserves_popup_guards():
     assert 'lbClear' not in render and 'lbDelete' not in render
     assert 'call ACME_fnc_updateTransfusionCards' in layout
     assert '[86126,86213,86176,86177,86178]' in layout
-    assert 'ctrlParentControlsGroup' in render
+    # B430: the hover and focus handlers go through fn_transfusionCardFlag.sqf (change-only), and the pass refuses
+    # to run inside itself: a hidden card that held focus fired its focus handler from within the pass.
+    flag = (FUN / 'fn_transfusionCardFlag.sqf').read_text()
+    assert 'ctrlParentControlsGroup' in flag and 'isEqualTo _on}) exitWith' in flag
+    assert render.count('call ACME_fnc_transfusionCardFlag') == 6
+    assert 'ACME_txCardsPass' in render and 'CBA_fnc_execNextFrame' in render
+    assert render.index('ACME_txCardsPass') < render.index('ctrlCreate')
 
 
 @pytest.mark.parametrize("width,height", [(1280,960),(1920,1080),(3440,1440),(5120,1440)])

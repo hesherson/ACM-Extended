@@ -113,6 +113,13 @@ if (isServer) then {
             [format ["ACME_hangVisual_%1_%2", netId _unit, _epoch]] call CBA_fnc_removeGlobalEventJIP;
             ["ACME_hangBagVisualSync", [_unit, _epoch, "hide"]] call CBA_fnc_globalEvent;
         };
+        // (B430: and a second bag in the other hand)
+        private _epoch2 = _unit getVariable ["ACME_hang2_VisualEpoch", -1];
+        if (_epoch2 >= 0) then {
+            _unit setVariable ["ACME_hang2_VisualEpisode", [_epoch2, false], true];
+            [format ["ACME_hangVisual2_%1_%2", netId _unit, _epoch2]] call CBA_fnc_removeGlobalEventJIP;
+            ["ACME_hangBagVisualSync", [_unit, _epoch2, "hide", [], -1, 1]] call CBA_fnc_globalEvent;
+        };
         private _patient = _unit getVariable ["ACME_hang_Patient", objNull];
         private _episodeStart = _unit getVariable ["ACME_hang_Start", -1];
         if (!isNull _patient) then {

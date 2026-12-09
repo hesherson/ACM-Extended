@@ -814,7 +814,7 @@ if (_txSelected) then {
     if (_id != "" && {((_targetPatient getVariable ["ACME_infusion_BagMedications", []]) findIf {(_x param [23, ""]) == _id}) >= 0}) then {_txSelected = false;};
 };
 if (!isNull _ctrlHang) then {
-    [_ctrlHang,"enable",(_selectedAccessValid && {_txSelected} && {(_txCtx param [10, 0]) > 0.5} && {(_txCtx param [3, ""]) in ["Blood","FreshBlood","Saline","Plasma","PlasmaLyte"]} && {!(ACE_player getVariable ["ACME_hang_Active", false])} && {isNull objectParent ACE_player})] call ACME_fnc_transfusionUiSet;
+    [_ctrlHang,"enable",(_selectedAccessValid && {_txSelected} && {(_txCtx param [10, 0]) > 0.5} && {(_txCtx param [3, ""]) in ["Blood","FreshBlood","Saline","Plasma","PlasmaLyte"]} && {!(ACE_player getVariable ["ACME_hang2_Active", false])} && {isNull objectParent ACE_player})] call ACME_fnc_transfusionUiSet;
 };
 [(_display displayCtrl 86148),"enable",(_txSelected && {[_txCtx, false] call ACME_fnc_pressureInfuserCan})] call ACME_fnc_transfusionUiSet;
 if (!isNull _ctrlInfPressure) then {

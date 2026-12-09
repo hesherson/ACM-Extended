@@ -74,14 +74,17 @@ if (_gestureMode && {local _medic}) then {
     // provider just drops the gesture.
     if ((missionNamespace getVariable ["ACME_interventionAnimations", true]) && {!_kitReset} && {alive _medic}
         && {!(_medic getVariable ["ACE_isUnconscious", false])} && {isNull objectParent _medic}
-        && {((toLowerANSI gestureState _medic) find "acme_hangbagarm") == 0}) then {
-        _outAnim = missionNamespace getVariable ["ACME_hang_gestureOut", "ACME_HangBagArmDown"];
+        && {((toLowerANSI gestureState _medic) find "acme_hangbag") == 0}) then {
+        // (B430: the lowering for the hands in use: right arm, left arm or both, fn_hangBagArms.sqf)
+        _outAnim = [_medic, "down"] call ACME_fnc_hangBagArms;
         [_medic, _outAnim] call ACME_fnc_hangBagGesture;
         _playedOut = true;
     } else {
-        if (((toLowerANSI gestureState _medic) find "acme_hangbagarm") == 0) then {[_medic, "ACME_HangBagArmNone"] call ACME_fnc_hangBagGesture;};
+        if (((toLowerANSI gestureState _medic) find "acme_hangbag") == 0) then {[_medic, "ACME_HangBagArmNone"] call ACME_fnc_hangBagGesture;};
     };
 };
+// B430: a second bag in the other hand comes down with the first; its pieces stay in the hand while the arm lowers
+[_medic, 2, "", [0, missionNamespace getVariable ["ACME_hang_gestureOutTime", 0.8]] select (_playedOut && {_gestureMode})] call ACME_fnc_hangBagSecondDrop;
 if (!_gestureMode && {missionNamespace getVariable ["ACME_interventionAnimations", true]} && {!_kitReset} && {local _medic} && {alive _medic} && {!(_medic getVariable ["ACE_isUnconscious", false])} && {isNull objectParent _medic} && {(toLower animationState _medic) find "jetscrewaidfcrouchthumbup" >= 0}) then {
     // The loop now exposes an explicit interpolateTo edge to this state, and the out state has a ConnectTo edge
     // back to normal crouch. Do not delete props or restore the loadout until this authored lower-bag move has
@@ -237,6 +240,7 @@ _medic setVariable ["ACME_hang_Pose", nil];
 _medic setVariable ["ACME_hang_PoseRetryAt", nil];
 _medic setVariable ["ACME_hang_Raising", false];
 _medic setVariable ["ACME_hang_GestureMode", false];
+_medic setVariable ["ACME_hang_Hand", nil];
 
 if (!isNull _patient) then {
     // Release only this exact claim. A delayed stop from an earlier episode cannot clear a newer Hang Bag.

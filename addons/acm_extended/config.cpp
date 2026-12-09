@@ -252,6 +252,24 @@ class CfgMovesBasic {
         ACME_HangBagArmUpK[] = {"ACME_HangBagArmUpK", "Gesture"};
         ACME_HangBagArmHoldK[] = {"ACME_HangBagArmHoldK", "Gesture"};
         ACME_HangBagArmDownK[] = {"ACME_HangBagArmDownK", "Gesture"};
+        // B430 two bags up, one per hand: the left arm alone (after the right bag has come down), both arms, and
+        // one arm rising or lowering while the other keeps holding (tools/build_hangbag_arm_gesture.py).
+        ACME_HangBagLArmHold[] = {"ACME_HangBagLArmHold", "Gesture"};
+        ACME_HangBagLArmDown[] = {"ACME_HangBagLArmDown", "Gesture"};
+        ACME_HangBag2Hold[] = {"ACME_HangBag2Hold", "Gesture"};
+        ACME_HangBag2Down[] = {"ACME_HangBag2Down", "Gesture"};
+        ACME_HangBag2LUp[] = {"ACME_HangBag2LUp", "Gesture"};
+        ACME_HangBag2RUp[] = {"ACME_HangBag2RUp", "Gesture"};
+        ACME_HangBag2LDown[] = {"ACME_HangBag2LDown", "Gesture"};
+        ACME_HangBag2RDown[] = {"ACME_HangBag2RDown", "Gesture"};
+        ACME_HangBagLArmHoldK[] = {"ACME_HangBagLArmHoldK", "Gesture"};
+        ACME_HangBagLArmDownK[] = {"ACME_HangBagLArmDownK", "Gesture"};
+        ACME_HangBag2HoldK[] = {"ACME_HangBag2HoldK", "Gesture"};
+        ACME_HangBag2DownK[] = {"ACME_HangBag2DownK", "Gesture"};
+        ACME_HangBag2LUpK[] = {"ACME_HangBag2LUpK", "Gesture"};
+        ACME_HangBag2RUpK[] = {"ACME_HangBag2RUpK", "Gesture"};
+        ACME_HangBag2LDownK[] = {"ACME_HangBag2LDownK", "Gesture"};
+        ACME_HangBag2RDownK[] = {"ACME_HangBag2RDownK", "Gesture"};
     };
 };
 class CfgMovesMaleSdr: CfgMovesBasic {
@@ -2395,6 +2413,29 @@ class CfgGesturesMale {
             "RightHandIndex1", 1, "RightHandIndex2", 1, "RightHandIndex3", 1,
             "RightHandThumb1", 1, "RightHandThumb2", 1, "RightHandThumb3", 1
         };
+        // B430: the same bones of the left arm, and both arms
+        ACME_HangBagArmL[] = {
+            "LeftShoulder", 1, "LeftArm", 1, "LeftArmRoll", 1, "LeftForeArm", 1, "LeftForeArmRoll", 1, "LeftHand", 1,
+            "LeftHandRing", 1, "LeftHandPinky1", 1, "LeftHandPinky2", 1, "LeftHandPinky3", 1,
+            "LeftHandRing1", 1, "LeftHandRing2", 1, "LeftHandRing3", 1,
+            "LeftHandMiddle1", 1, "LeftHandMiddle2", 1, "LeftHandMiddle3", 1,
+            "LeftHandIndex1", 1, "LeftHandIndex2", 1, "LeftHandIndex3", 1,
+            "LeftHandThumb1", 1, "LeftHandThumb2", 1, "LeftHandThumb3", 1
+        };
+        ACME_HangBagArms[] = {
+            "RightShoulder", 1, "RightArm", 1, "RightArmRoll", 1, "RightForeArm", 1, "RightForeArmRoll", 1, "RightHand", 1,
+            "RightHandRing", 1, "RightHandPinky1", 1, "RightHandPinky2", 1, "RightHandPinky3", 1,
+            "RightHandRing1", 1, "RightHandRing2", 1, "RightHandRing3", 1,
+            "RightHandMiddle1", 1, "RightHandMiddle2", 1, "RightHandMiddle3", 1,
+            "RightHandIndex1", 1, "RightHandIndex2", 1, "RightHandIndex3", 1,
+            "RightHandThumb1", 1, "RightHandThumb2", 1, "RightHandThumb3", 1,
+            "LeftShoulder", 1, "LeftArm", 1, "LeftArmRoll", 1, "LeftForeArm", 1, "LeftForeArmRoll", 1, "LeftHand", 1,
+            "LeftHandRing", 1, "LeftHandPinky1", 1, "LeftHandPinky2", 1, "LeftHandPinky3", 1,
+            "LeftHandRing1", 1, "LeftHandRing2", 1, "LeftHandRing3", 1,
+            "LeftHandMiddle1", 1, "LeftHandMiddle2", 1, "LeftHandMiddle3", 1,
+            "LeftHandIndex1", 1, "LeftHandIndex2", 1, "LeftHandIndex3", 1,
+            "LeftHandThumb1", 1, "LeftHandThumb2", 1, "LeftHandThumb3", 1
+        };
     };
     class States {
         class GestureFreezeStand;  // vanilla upper-body arm gesture base. it inherits the movement-friendly mask.
@@ -2438,7 +2479,7 @@ class CfgGesturesMale {
             looped = 1;
             speed = -1000000;
             connectTo[] = {};
-            interpolateTo[] = {"ACME_HangBagArmDown", 0.02, "GestureEmpty", 0.1, "ACME_HangBagArmHoldK", 0.05};
+            interpolateTo[] = {"ACME_HangBagArmDown", 0.02, "GestureEmpty", 0.1, "ACME_HangBagArmHoldK", 0.05, "ACME_HangBag2LUp", 0.05};
         };
         class ACME_HangBagArmDown: ACME_HangBagArmUp {
             file = "\acm_extended\animations\acme_hangbag_arm_out.rtm";
@@ -2454,11 +2495,90 @@ class CfgGesturesMale {
         };
         class ACME_HangBagArmHoldK: ACME_HangBagArmHold {
             file = "\acm_extended\animations\acme_hangbag_arm_hold_k.rtm";
-            interpolateTo[] = {"ACME_HangBagArmDownK", 0.02, "GestureEmpty", 0.1, "ACME_HangBagArmHold", 0.05};
+            interpolateTo[] = {"ACME_HangBagArmDownK", 0.02, "GestureEmpty", 0.1, "ACME_HangBagArmHold", 0.05, "ACME_HangBag2LUpK", 0.05};
         };
         class ACME_HangBagArmDownK: ACME_HangBagArmDown {
             file = "\acm_extended\animations\acme_hangbag_arm_out_k.rtm";
             interpolateTo[] = {"ACME_HangBagArmUpK", 0.1, "GestureEmpty", 0.1};
+        };
+        // B430 two bags up, one per hand. The left arm is the right arm's mirror image. "2" states move both arms:
+        // 2LUp / 2RUp raise one arm while the other keeps its hold, 2LDown / 2RDown lower one and go on to the
+        // other arm's own hold, 2Down lowers both. fn_hangBagArms.sqf picks the state for the hands in use.
+        class ACME_HangBagLArmHold: ACME_HangBagArmHold {
+            file = "\acm_extended\animations\acme_hangbag_larm_hold.rtm";
+            mask = "ACME_HangBagArmL";
+            interpolateTo[] = {"ACME_HangBagLArmDown", 0.02, "GestureEmpty", 0.1, "ACME_HangBagLArmHoldK", 0.05, "ACME_HangBag2RUp", 0.05};
+        };
+        class ACME_HangBagLArmDown: ACME_HangBagArmDown {
+            file = "\acm_extended\animations\acme_hangbag_larm_out.rtm";
+            mask = "ACME_HangBagArmL";
+            interpolateTo[] = {"GestureEmpty", 0.1};
+        };
+        class ACME_HangBag2Hold: ACME_HangBagArmHold {
+            file = "\acm_extended\animations\acme_hangbag_2_hold.rtm";
+            mask = "ACME_HangBagArms";
+            interpolateTo[] = {"ACME_HangBag2Down", 0.02, "ACME_HangBag2LDown", 0.02, "ACME_HangBag2RDown", 0.02, "GestureEmpty", 0.1, "ACME_HangBag2HoldK", 0.05};
+        };
+        class ACME_HangBag2Down: ACME_HangBagArmDown {
+            file = "\acm_extended\animations\acme_hangbag_2_out.rtm";
+            mask = "ACME_HangBagArms";
+            interpolateTo[] = {"GestureEmpty", 0.1};
+        };
+        class ACME_HangBag2LUp: ACME_HangBagArmUp {
+            file = "\acm_extended\animations\acme_hangbag_2_lin.rtm";
+            mask = "ACME_HangBagArms";
+            connectTo[] = {"ACME_HangBag2Hold", 0.02};
+            interpolateTo[] = {"ACME_HangBag2Hold", 0.02, "ACME_HangBag2Down", 0.1};
+        };
+        class ACME_HangBag2RUp: ACME_HangBag2LUp {
+            file = "\acm_extended\animations\acme_hangbag_2_rin.rtm";
+        };
+        class ACME_HangBag2LDown: ACME_HangBagArmDown {
+            file = "\acm_extended\animations\acme_hangbag_2_lout.rtm";
+            mask = "ACME_HangBagArms";
+            connectTo[] = {"ACME_HangBagArmHold", 0.02};
+            interpolateTo[] = {"ACME_HangBagArmHold", 0.02, "ACME_HangBagArmDown", 0.1, "GestureEmpty", 0.1};
+        };
+        class ACME_HangBag2RDown: ACME_HangBagArmDown {
+            file = "\acm_extended\animations\acme_hangbag_2_rout.rtm";
+            mask = "ACME_HangBagArms";
+            connectTo[] = {"ACME_HangBagLArmHold", 0.02};
+            interpolateTo[] = {"ACME_HangBagLArmHold", 0.02, "ACME_HangBagLArmDown", 0.1, "GestureEmpty", 0.1};
+        };
+        // (the same against the crouch torso)
+        class ACME_HangBagLArmHoldK: ACME_HangBagLArmHold {
+            file = "\acm_extended\animations\acme_hangbag_larm_hold_k.rtm";
+            interpolateTo[] = {"ACME_HangBagLArmDownK", 0.02, "GestureEmpty", 0.1, "ACME_HangBagLArmHold", 0.05, "ACME_HangBag2RUpK", 0.05};
+        };
+        class ACME_HangBagLArmDownK: ACME_HangBagLArmDown {
+            file = "\acm_extended\animations\acme_hangbag_larm_out_k.rtm";
+        };
+        class ACME_HangBag2HoldK: ACME_HangBag2Hold {
+            file = "\acm_extended\animations\acme_hangbag_2_hold_k.rtm";
+            interpolateTo[] = {"ACME_HangBag2DownK", 0.02, "ACME_HangBag2LDownK", 0.02, "ACME_HangBag2RDownK", 0.02, "GestureEmpty", 0.1, "ACME_HangBag2Hold", 0.05};
+        };
+        class ACME_HangBag2DownK: ACME_HangBag2Down {
+            file = "\acm_extended\animations\acme_hangbag_2_out_k.rtm";
+        };
+        class ACME_HangBag2LUpK: ACME_HangBag2LUp {
+            file = "\acm_extended\animations\acme_hangbag_2_lin_k.rtm";
+            connectTo[] = {"ACME_HangBag2HoldK", 0.02};
+            interpolateTo[] = {"ACME_HangBag2HoldK", 0.02, "ACME_HangBag2DownK", 0.1};
+        };
+        class ACME_HangBag2RUpK: ACME_HangBag2RUp {
+            file = "\acm_extended\animations\acme_hangbag_2_rin_k.rtm";
+            connectTo[] = {"ACME_HangBag2HoldK", 0.02};
+            interpolateTo[] = {"ACME_HangBag2HoldK", 0.02, "ACME_HangBag2DownK", 0.1};
+        };
+        class ACME_HangBag2LDownK: ACME_HangBag2LDown {
+            file = "\acm_extended\animations\acme_hangbag_2_lout_k.rtm";
+            connectTo[] = {"ACME_HangBagArmHoldK", 0.02};
+            interpolateTo[] = {"ACME_HangBagArmHoldK", 0.02, "ACME_HangBagArmDownK", 0.1, "GestureEmpty", 0.1};
+        };
+        class ACME_HangBag2RDownK: ACME_HangBag2RDown {
+            file = "\acm_extended\animations\acme_hangbag_2_rout_k.rtm";
+            connectTo[] = {"ACME_HangBagLArmHoldK", 0.02};
+            interpolateTo[] = {"ACME_HangBagLArmHoldK", 0.02, "ACME_HangBagLArmDownK", 0.1, "GestureEmpty", 0.1};
         };
 
         class ACME_IV_Gesture: GestureFreezeStand {
@@ -3104,6 +3224,7 @@ class CfgFunctions {
             class transfusionCardResolve {};
             class transfusionCardWindow {};
             class transfusionCardSelect {};
+            class transfusionCardFlag {};
             class transfusionCardFlow {};
             class transfusionCardMenu {};
             class transfusionButtonFrame {};
@@ -3839,6 +3960,9 @@ class CfgFunctions {
             class hangBagClaimAck {};
             class hangBagVisualSync {};
             class hangBagGrip {};
+            class hangBagArms {};
+            class hangBagSecond {};
+            class hangBagSecondDrop {};
             class hangBagTick {};
             class hangBagStop {};
             class hangBagRestoreWeapons {};
@@ -5748,7 +5872,7 @@ class ACM_circulation_TransfusionMenu_Dialog {
             // at every interface size.
             sizeEx = "(((((safeZoneW / safeZoneH) min 1.2) / 1.2) / 25) * 0.9) * (0.55 / (getResolution select 5))";
             action = "call ACME_fnc_hangBagFromMenu";
-            tooltip = "Raise the selected hung IV/blood bag (gravity-assisted high flow). One bag at a time.";
+            tooltip = "Raise the selected hung IV/blood bag (gravity-assisted high flow). A second bag of the same casualty goes up in your other hand.";
         };
         // pressure infuser, directly under hang bag, because they are the two ways to make a bag run fast and the
         // medic should choose between them in one place. it uses the same column and width, one row down.

@@ -7,7 +7,9 @@
 params [["_unit", objNull, [objNull]], ["_action", "", [""]], ["_remoteOnly", false, [false]]];
 if (isNull _unit || {_action == ""}) exitWith {""};
 // the crouching provider gets the set made against the crouch's torso (tools/build_hangbag_arm_gesture.py)
-if (_action in ["ACME_HangBagArmUp", "ACME_HangBagArmHold", "ACME_HangBagArmDown"] && {stance _unit == "CROUCH"}) then {
+// (B430: every arm gesture that has a crouch version, the left arm's and the two-arm ones too)
+if ((_action find "ACME_HangBag") == 0 && {stance _unit == "CROUCH"}
+    && {isArray (configFile >> "CfgMovesBasic" >> "ManActions" >> (_action + "K"))}) then {
     _action = _action + "K";
 };
 private _state = (getArray (configFile >> "CfgMovesBasic" >> "ManActions" >> _action)) param [0, _action];
@@ -18,7 +20,7 @@ if (local _unit && {!_remoteOnly}) then {
         params ["_unit", "_state"];
         if (isNull _unit) exitWith {};
         private _now = toLowerANSI gestureState _unit;
-        if (_now != toLowerANSI _state && {!(_state == "GestureEmpty" && {(_now find "acme_hangbagarm") != 0})}) then {
+        if (_now != toLowerANSI _state && {!(_state == "GestureEmpty" && {(_now find "acme_hangbag") != 0})}) then {
             _unit switchGesture [_state, 0, 1, false];
         };
     }, [_unit, _state], 0.15] call CBA_fnc_waitAndExecute;

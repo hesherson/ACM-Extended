@@ -3,6 +3,25 @@
 disableSerialization;
 params [["_display",findDisplay 86000]];
 if (isNull _display || {!isNull (findDisplay 86200)} || {!isNull (findDisplay 84000)}) exitWith {};
+// B430: one layout pass at a time. Hiding or disabling a control that has the keyboard focus makes the engine move
+// the focus before that write is finished. A card's focus or hover handler then called this function again from
+// inside its own pass, the nested pass did the same write, and so on about 2,300 calls deep until the game ended
+// with a stack overflow (0xC00000FD, crash report of 2026-12-09). A call that arrives while a pass is running is
+// noted and answered with one more pass on the next frame. The marker is the time the running pass began and is
+// cleared when it ends; one that a script error left behind stops counting after a second.
+private _passAt = _display getVariable ["ACME_txCardsPass",-1];
+if (_passAt >= 0 && {diag_tickTime - _passAt < 1}) exitWith {
+    if !(_display getVariable ["ACME_txCardsAgain",false]) then {
+        _display setVariable ["ACME_txCardsAgain",true];
+        [{
+            params ["_display"];
+            if (isNull _display) exitWith {};
+            _display setVariable ["ACME_txCardsAgain",false];
+            [_display] call ACME_fnc_updateTransfusionCards;
+        },[_display]] call CBA_fnc_execNextFrame;
+    };
+};
+_display setVariable ["ACME_txCardsPass",diag_tickTime];
 private _menu = _display getVariable ["ACME_txActionMenu",""];
 private _preparedMode = uiNamespace getVariable ["ACME_preparedListMode",false];
 private _patient = missionNamespace getVariable ["ACM_circulation_TransfusionMenu_Target",objNull];
@@ -97,10 +116,10 @@ private _panes = [[86004,5,_menu != "bag"],[86129,2,_menu != "infusion"],[86005,
                 _hit ctrlAddEventHandler ["ButtonClick",{[_this select 0] call ACME_fnc_transfusionCardSelect;}];
                 _hit ctrlAddEventHandler ["MouseZChanged",{[_this select 0,"wheel",_this select 1] call ACME_fnc_transfusionCardSelect;}];
                 _hit ctrlAddEventHandler ["KeyDown",{[_this select 0,"key",_this select 1] call ACME_fnc_transfusionCardSelect;}];
-                _hit ctrlAddEventHandler ["MouseEnter",{(ctrlParentControlsGroup (_this select 0)) setVariable ["ACME_txHover",true];[ctrlParent (_this select 0)] call ACME_fnc_updateTransfusionCards;}];
-                _hit ctrlAddEventHandler ["MouseExit",{(ctrlParentControlsGroup (_this select 0)) setVariable ["ACME_txHover",false];[ctrlParent (_this select 0)] call ACME_fnc_updateTransfusionCards;}];
-                _hit ctrlAddEventHandler ["SetFocus",{(ctrlParentControlsGroup (_this select 0)) setVariable ["ACME_txFocus",true];[ctrlParent (_this select 0)] call ACME_fnc_updateTransfusionCards;}];
-                _hit ctrlAddEventHandler ["KillFocus",{(ctrlParentControlsGroup (_this select 0)) setVariable ["ACME_txFocus",false];[ctrlParent (_this select 0)] call ACME_fnc_updateTransfusionCards;}];
+                _hit ctrlAddEventHandler ["MouseEnter",{[_this select 0,"ACME_txHover",true] call ACME_fnc_transfusionCardFlag;}];
+                _hit ctrlAddEventHandler ["MouseExit",{[_this select 0,"ACME_txHover",false] call ACME_fnc_transfusionCardFlag;}];
+                _hit ctrlAddEventHandler ["SetFocus",{[_this select 0,"ACME_txFocus",true] call ACME_fnc_transfusionCardFlag;}];
+                _hit ctrlAddEventHandler ["KillFocus",{[_this select 0,"ACME_txFocus",false] call ACME_fnc_transfusionCardFlag;}];
                 for "_child" from 10 to 40 do {(_group controlsGroupCtrl _child) ctrlEnable false;};
                 private _flowHit = _group controlsGroupCtrl 42;
                 _flowHit ctrlAddEventHandler ["ButtonClick",{[_this select 0] call ACME_fnc_transfusionCardFlow;}];
@@ -108,8 +127,8 @@ private _panes = [[86004,5,_menu != "bag"],[86129,2,_menu != "infusion"],[86005,
                 _menuHit ctrlAddEventHandler ["ButtonClick",{[_this select 0] call ACME_fnc_transfusionCardMenu;}];
                 // The buttons are part of the card: it stays highlighted while the pointer is on them.
                 {
-                    _x ctrlAddEventHandler ["MouseEnter",{(ctrlParentControlsGroup (_this select 0)) setVariable ["ACME_txHover",true];[ctrlParent (_this select 0)] call ACME_fnc_updateTransfusionCards;}];
-                    _x ctrlAddEventHandler ["MouseExit",{(ctrlParentControlsGroup (_this select 0)) setVariable ["ACME_txHover",false];[ctrlParent (_this select 0)] call ACME_fnc_updateTransfusionCards;}];
+                    _x ctrlAddEventHandler ["MouseEnter",{[_this select 0,"ACME_txHover",true] call ACME_fnc_transfusionCardFlag;}];
+                    _x ctrlAddEventHandler ["MouseExit",{[_this select 0,"ACME_txHover",false] call ACME_fnc_transfusionCardFlag;}];
                 } forEach [_flowHit,_menuHit];
             };
             [_group,"show",_visible && {!_reactPane}] call ACME_fnc_transfusionUiSet;
@@ -322,6 +341,7 @@ _display setVariable ["ACME_txVisualRefresh",diag_tickTime];
 _display setVariable ["ACME_txCardsReady",true];
 _display setVariable ["ACME_txCardEndpoints",_endpoints];
 _display setVariable ["ACME_txCardLayout",_layout];
+_display setVariable ["ACME_txCardsPass",-1];
 // B294: the optional React renderer occupies this existing pane only. Keep native data,
 // endpoints, rails and handlers current so fallback never reconstructs a workflow.
 if (missionNamespace getVariable ["ACME_reactTransfusion",false] || {_display getVariable ["ACME_reactActive",false]}) then {
