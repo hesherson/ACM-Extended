@@ -41,7 +41,7 @@ def prep_function(name):return 'ACME_fnc_'+name+'={'+prep_code(source(name))+'};
 
 def transaction_setup():
     return setup()+'''
-        _inventoryCounts set ["ACM_Vial_Propofol",1];
+        _inventoryCounts set ["ACME_Vial_Propofol",1];
         _inventoryCounts set ["ACME_Syringe_10",1];
         _inventoryCounts set ["ACME_SalineFlush_10",1];
         _configNumber={params ["_med","_field"];
@@ -264,7 +264,7 @@ def inject_setup():
 
 @pytest.mark.parametrize('limit,stock,drawn',[(2,20,3),(10,2,3),(1,20,1.5)])
 def test_bag_injection_over_available_stock_or_explicit_quota_requires_reconfirmation(limit,stock,drawn):
-    execute(inject_setup()+f'_limit={limit}; _inventoryCounts set ["ACM_Vial_Ketamine",0];'+
+    execute(inject_setup()+f'_limit={limit}; _inventoryCounts set ["ACME_Vial_Ketamine",0];'+
         f'_medic setVariable ["ACME_infusion_openVials",createHashMapFromArray [["Ketamine",{stock}]]];'+
         f'missionNamespace setVariable ["ACM_circulation_SyringeDraw_DrawnAmount",{drawn}];'+'''
         call ACME_fnc_injectIntoBag;

@@ -77,7 +77,7 @@ def test_actual_medicated_flush_save_retains_tag_and_source_volumes(color,long_t
         [(_row select 2)==3 && {{(_row select 4)==5}} && {{(_row select 5) isEqualTo [["Ketamine",2],["Propofol",1]]}},"tag changed fluid quantities"] call _check;
         [(_row select 6)=="dilutionB13" && {{(_row select 12)=="flush"}},"saved flush identity changed"] call _check;
         [([_medic,"Ketamine"] call ACME_fnc_infusionVialVolume)==18 && {{([_medic,"Propofol"] call ACME_fnc_infusionVialVolume)==9}},"tag changed source funding"] call _check;
-        [(_inventoryCounts get "ACM_SalineFlush_10")==0,"flush container debit wrong"] call _check;
+        [(_inventoryCounts get "ACME_SalineFlush_10")==0,"flush container debit wrong"] call _check;
     ''')
 
 
