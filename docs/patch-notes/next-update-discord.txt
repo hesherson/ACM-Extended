@@ -1,6 +1,6 @@
 @everyone
 
-# ACM Extended v1.4.0 (B429)
+# ACM Extended v1.4.0 (B431)
 
 :exclamation~1:Remember to repair your mod:exclamation~1:
 
@@ -12,6 +12,7 @@
 - **Talon to carrier:** mount a Talon lying next to a wheeled carrier from either one, with or without a casualty
 - **Talon carry:** carry a Talon by its handles and move freely, it pivots on its far end, set it down over a wheeled carrier to dock it
 - **Transfusion menu redesign:** square, flat layout, each bag has its own pause button and dropdown menu
+- **Two bags up:** while you hold an IV or blood bag up, Hang Bag on another bag of the same casualty raises it in your other hand, each with its own tubing
 
 ## CHANGES
 
@@ -20,9 +21,13 @@
 - Item weights are brought in line with ACM and ACE, litters and the carrier have ACE cargo sizes
 - Norepinephrine works like a real vasoconstrictor, a fast heart rate settles as pressure recovers and slows slightly if pressure overshoots, and it never adds to a head injury's slow heart rate
 - "Load into nearby litter" is in the ACE menu only, no longer in the medical menu
+- Oxygen tubing is built like IV tubing, and its first segment at the regulator and at the mask or BVM stays rigid on the fitting
 
 ## GENERAL FIXES
 
+- Fixed a crash to desktop in the transfusion menu when a selected bag card was removed, for example when its bag ran empty
+- A bag held up has its drip chamber and tubing on the raised bag again, no longer on the ground
+- Tubing to an arm IO or an upper arm IV ends on the arm
 - About 30 treatment actions (IV/IO, chest tube, airway and breathing checks, stethoscope, chest seal, CPR, Direct Pressure, transfusion menu, Personal Aid Kit) had lost their ACE/ACM base settings and logged RPT errors. All fixed
 - Eye protection and closed vehicles block dust, rotor wash and blast irritation
 - Small blasts no longer injure eyes, dust never does lasting damage, irritation clears on its own in minutes
