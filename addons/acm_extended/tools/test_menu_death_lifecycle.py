@@ -167,6 +167,7 @@ CBA_fnc_waitUntilAndExecute = {_waits pushBack [_this select 1,_this select 2,_t
 CBA_fnc_addEventHandler = {_track = _this select 1;};
 CBA_fnc_serverEvent = {_events pushBack _this; (_this select 1) call _track;};
 CBA_fnc_targetEvent = {_events pushBack _this;};
+CBA_fnc_ownerEvent = {_events pushBack _this;};
 CBA_fnc_localEvent = {};
 CBA_fnc_globalEvent = {};
 ace_common_fnc_doAnimation = {_moves pushBack (_this select 1);};
