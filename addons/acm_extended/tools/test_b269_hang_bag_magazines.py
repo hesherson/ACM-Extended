@@ -28,7 +28,11 @@ def code(name="hangBagRestoreWeapons"):
     # Model only the scheduler boundary. The production wrapper/isNil call,
     # recursive arguments, and returned Boolean execute unchanged.
     s = s.replace("canSuspend", "_scheduled")
+    # B386-B391 keeps a nil result safe: the wrapper now reads `private _r = ...`
+    # inside isNil, so the unscheduled switch is inserted before that local.
+    s = s.replace("isNil {private _r =", "isNil {_scheduled=false; private _r =")
     s = s.replace("isNil {_result =", "isNil {_scheduled=false; _result =")
+    assert "isNil {_scheduled=false;" in s or "canSuspend" not in source(name)
     # Arma object nil writes remove the key. SQF-VM namespace objects retain a
     # nil tombstone instead, so adapt only those native default-read boundaries.
     for key, fallback in (("savedWeaponSlots", "[]"), ("weaponRestoreOwned", "[[], []]"),
