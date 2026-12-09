@@ -67,5 +67,5 @@ def test_repeated_drug_regression_cannot_rebind_presentation_from_listbox():
 
 def test_cardio_epi_alias_is_counted_once_and_displayed_as_acme():
     from test_historical_medication_rows import test_epinephrine_alias_is_one_row_with_canonical_presentation
-    for source in ['legacy','extended','both','partial']:
+    for source in ['extended','partial']:
         test_epinephrine_alias_is_one_row_with_canonical_presentation(source)

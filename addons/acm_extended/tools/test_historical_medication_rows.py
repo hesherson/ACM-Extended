@@ -82,7 +82,8 @@ def registry_setup():
 
 
 @pytest.mark.parametrize('initial',[
-    '[]', '["ACM_Vial_Ketamine","ACM_Vial_EpinephrineCardiac"]',
+    # No ACM_ vial class exists any more (one ACME_ item set); an old kit's names are translated when it loads.
+    '[]', '["ACM_Vial_Ketamine","ACME_Vial_EpinephrineCardiac"]',
     '["THIRD_Vial_Drug_With_Suffix","ACME_Vial_EpinephrineCardiac"]'])
 def test_initializer_publishes_real_native_catalog_and_snapshot(initial):
     execute(registry_setup()+f'missionNamespace setVariable ["ACM_circulation_MedicationVialList",{initial}];'+'''
@@ -159,11 +160,10 @@ def test_catalog_fallbacks_and_duplicate_entries_do_not_change_medication_identi
     ''')
 
 
-@pytest.mark.parametrize('source',['legacy','extended','both','partial'])
+# The old ACM_Vial_EpinephrineCardiac item no longer exists (one ACME_ item set), so it cannot be carried.
+@pytest.mark.parametrize('source',['extended','partial'])
 def test_epinephrine_alias_is_one_row_with_canonical_presentation(source):
-    changes={'legacy':'_selfCounts set ["ACM_Vial_EpinephrineCardiac",1];',
-             'extended':'_selfCounts set ["ACME_Vial_EpinephrineCardiac",1];',
-             'both':'_selfCounts set ["ACM_Vial_EpinephrineCardiac",1];_selfCounts set ["ACME_Vial_EpinephrineCardiac",2];',
+    changes={'extended':'_selfCounts set ["ACME_Vial_EpinephrineCardiac",1];',
              'partial':'_medic setVariable ["ACME_infusion_openVials",createHashMapFromArray [["EpinephrineCardiac",0.5]]];'}
     execute(row_setup()+changes[source]+'''
         private _rows=false call _getRows;
