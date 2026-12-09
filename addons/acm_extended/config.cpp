@@ -2694,6 +2694,7 @@ class CfgFunctions {
             class ivRigAim {};
             class ivRigControls {};
             class pinnedCord {};
+            class hoseLay {};
             class ivRigSurface {};
             class ivRigLayout {};
             class ivRigClear {};

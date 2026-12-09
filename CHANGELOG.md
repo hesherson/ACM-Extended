@@ -2,7 +2,7 @@
 
 See the [current development and Workshop versions](README.md#current-version). The entries below document this branch’s patch history.
 
-## v1.4.0 (B430)
+## v1.4.0 (B431)
 
 Everything below is new since B419.
 
@@ -28,6 +28,7 @@ Everything below is new since B419.
 * Item weights are brought in line with ACM and ACE, litters and the carrier have ACE cargo sizes
 * Norepinephrine works like a real vasoconstrictor, a fast heart rate settles as pressure recovers and slows slightly if pressure overshoots, and it never adds to a head injury's slow heart rate
 * "Load into nearby litter" is in the ACE menu only, no longer in the medical menu
+* Oxygen tubing is built like IV tubing, the same short segments and the same movement, and its first segment at the regulator and at the mask or BVM is rigid and stays in place on the fitting
 
 ### Fixes
 

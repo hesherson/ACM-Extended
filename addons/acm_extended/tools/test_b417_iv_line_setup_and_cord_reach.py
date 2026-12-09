@@ -275,8 +275,8 @@ def test_the_tube_handler_hides_lays_and_limits_as_the_port_does():
     # one way of laying the line, used when it is made and by the handler
     assert made.count("private _lay = {") == 1 and "_points resize 0;" in made and "_prev resize 0;" in made
     assert "[_a,_b,_length,_count,_oxygen,_pinnedTube,_points,_prev] call _lay;" in made
-    assert '"_luer","_placed","_shown","_made","_lay"];' in handler
-    assert handler.rstrip().endswith("_outletWorld,_luer,0,false,_length,_lay]] call CBA_fnc_addPerFrameHandler;")
+    assert '"_luer","_placed","_shown","_made","_lay","_ends"];' in handler
+    assert handler.rstrip().endswith("_outletWorld,_luer,0,false,_length,_lay,_ends]] call CBA_fnc_addPerFrameHandler;")
     # the guard comes before anything is solved or drawn
     guard = handler.index("if (!_inPlace) exitWith {")
     assert handler.index("private _span = _a vectorDistance _b;") < guard < handler.index("if (_placed == 0) then {") \
@@ -287,7 +287,7 @@ def test_the_tube_handler_hides_lays_and_limits_as_the_port_does():
         assert line in out
     relay = handler[handler.index("if (_placed == 0) then {"):handler.index("private _thermal =")]
     assert "private _want = (ceil ((_length max _span) / 0.15) max 3) min 40;" in relay
-    assert "[_a,_b,_length max _made,_count,_oxygen,_pinnedTube,_points,_prev] call _lay;" in relay and "_quiet = 0;" in relay
+    assert "[_a,_b,_length max _made,_count,_oxygen,_pinnedTube,_points,_prev,_dirA,_dirB] call _lay;" in relay and "_quiet = 0;" in relay
     # links swapped for another mesh are made hidden too and shown by the same rule, in the same pass
     swap = handler[handler.index("if (_desired != _renderMesh) then {"):handler.index("// The engine may publish rope segments")]
     assert "_link hideObject true;" in swap and "_shown = false;" in swap and "_state set [22,false];" in swap
@@ -320,7 +320,9 @@ def test_the_other_lines_that_use_the_handler_keep_within_its_limits():
     # the cord being walked out (40 links for up to 5.85 m) and the 6 m oxygen hose: under 1 and well in reach
     assert 5.85 / 40 / 0.15 < 1 and 6 / point_count(6) / 0.15 <= 1
     hose = fn("bvmTubeDraw")
-    assert "_length = 6;" in hose and "[_rope,_cylinder,_inlet,_length,true,_barb,_port] call ACME_fnc_pinnedCord;" in hose
+    # (B431: the hose is drawn as the IV tube is, three 5 cm links a point, less one rigid link at each fitting)
+    assert "_length = 6;" in hose and "[_rope,_cylinder,_inlet,_length,true,_barb,_port,-1," in hose
+    assert (6 - 0.1) / (3 * point_count(6) - 2) / 0.05 <= 1
 
 
 def test_the_helper_and_the_pole_bag_are_put_by_their_parent_before_they_are_attached():
