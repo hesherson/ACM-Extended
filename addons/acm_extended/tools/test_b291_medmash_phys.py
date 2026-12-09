@@ -298,7 +298,10 @@ def test_disease_shock_classifies_once_without_duplicating_hemodynamic_drives_or
         for "_i" from 1 to 20 do {{CBA_missionTime=10+_i;_nowTime=CBA_missionTime;call ACME_fnc_shockPhenotypeTick;}};
         [(call _sent)==_first,"stable disease generated heartbeat packets"] call _check;
         _patient setVariable ["{field}",0];call ACME_fnc_shockPhenotypeTick;
-        [(_patient getVariable "ACME_shock_phenotype")=="none" && {{ACME_shock_activePatients isEqualTo []}},"resolved disease label did not neutralize/retire"] call _check;
+        [(_patient getVariable "ACME_shock_phenotype")=="none","resolved disease label did not neutralize"] call _check;
+        // B407: the active list is rebuilt when the next slice starts, so a resolved patient leaves it one tick later.
+        call ACME_fnc_shockPhenotypeTick;
+        [ACME_shock_activePatients isEqualTo [],"resolved disease label did not retire"] call _check;
         [(_patient getVariable "ACM_infection_HR_Adjust")==18 && {{(_patient getVariable "ACM_burns_HR_Adjust")==14}},"phenotype observer overwrote independent endpoint sources"] call _check;
     ''')
 
