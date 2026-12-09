@@ -119,12 +119,14 @@ def iv_setup():
         'private _register={'+adapt(source('ivMinigameRegister'))+'};'
 
 
+# B411: the catheter comes out of the provider's own worn gear, never the casualty's or a vehicle's.
 @pytest.mark.parametrize('stock',[False,True])
 def test_iv_registration_cannot_commit_without_final_stock(stock):
-    execute(iv_setup()+f'_patient setVariable ["fixtureStock",{["ACME_IV_16g"] if stock else []}];'.replace("'",'"')+'''
+    execute(iv_setup()+f'_medic setVariable ["fixtureStock",{["ACME_IV_16g"] if stock else []}];'.replace("'",'"')+'''
+        _patient setVariable ["fixtureStock",["ACME_IV_16g"]];
         call _register;
-    '''+f'[(uiNamespace getVariable ["ACME_IV_RegOK",false]) isEqualTo {str(stock).lower()},"IV reports success without supply"] call _check;'+\
-        f'[count _debits=={int(stock)} && {{count _dispatches=={2 if stock else 0}}},"IV did not reserve exactly one catheter before owner request"] call _check;')
+        [(_patient getVariable "fixtureStock") isEqualTo ["ACME_IV_16g"],"IV took the casualty's own catheter"] call _check;
+    '''+f'[(uiNamespace getVariable ["ACME_IV_RegOK",false]) isEqualTo {str(stock).lower()},"IV reports success without supply"] call _check;'+        f'[count _debits=={int(stock)} && {{count _dispatches=={2 if stock else 0}}},"IV did not reserve exactly one catheter before owner request"] call _check;')
 
 
 def test_iv_registration_does_not_debit_a_catheter_paid_at_puncture():
@@ -136,20 +138,16 @@ def test_iv_registration_does_not_debit_a_catheter_paid_at_puncture():
     ''')
 
 
-@pytest.mark.parametrize('cargo',[False,True])
 @pytest.mark.parametrize('rejected',[False,True])
-def test_iv_owner_acceptance_settles_exact_patient_or_vehicle_receipt_once(cargo,rejected):
-    seed='_patient setVariable ["fixtureParent",missionNamespace]; missionNamespace setVariable ["fixtureCargo",["ACME_IV_16g"]];' if cargo else '_patient setVariable ["fixtureStock",["ACME_IV_16g"]];'
-    execute(iv_setup()+seed+'''
+def test_iv_owner_acceptance_settles_exact_provider_receipt_once(rejected):
+    execute(iv_setup()+'''
+        _medic setVariable ["fixtureStock",["ACME_IV_16g"]];
         call _register;
         private _request=(_dispatches select 0) select 2;
-        _patient setVariable ["fixtureParent",objNull];
     '''+('_patient setVariable ["ACME_clinicalEpoch",2];' if rejected else '')+'''
         _request call ACME_fnc_ivPlacementLocal;
         _request call ACME_fnc_ivPlacementLocal;
-    '''+f'[count _refunds=={int(rejected)},"IV rejection refund duplicated or valid insertion refunded"] call _check;'+\
-        (f'[((_refunds select 0) select 0) isEqualTo {"missionNamespace" if cargo else "_patient"},"IV refund changed original donor"] call _check;' if rejected else '')+'''
-        [([_medic,"ACME_IV_16g"] call ace_common_fnc_getCountOfItem)==0,"IV transferred casualty supply to provider"] call _check;
+    '''+f'[count _refunds=={int(rejected)},"IV rejection refund duplicated or valid insertion refunded"] call _check;'+        ('[((_refunds select 0) select 0) isEqualTo _medic,"IV refund changed original donor"] call _check;' if rejected else '')+        f'[([_medic,"ACME_IV_16g"] call ace_common_fnc_getCountOfItem)=={int(rejected)},"IV catheter count wrong after settlement"] call _check;'+'''
         [count (missionNamespace getVariable ["ACME_supplyReceipts",createHashMap])==0,"IV receipt was never settled"] call _check;
     ''')
 

@@ -70,7 +70,7 @@ def test_real_owner_field_insertion_has_one_access_and_inherits_patency(second,m
     run(f'''
     _row set [15,{field_state(dressed=True)}];_patient setVariable ["ACME_IV_Marks",[_row]];
     _patient setVariable ["ACME_ivCompromised_leftarm_1",{str(missed).lower()}];
-    private _needle=[_medic,"ACM_IV_{second}g",objNull,"needle1"];
+    private _needle=[_medic,"ACME_IV_{second}g",objNull,"needle1"];
     ["begin","field{second}","f",_needle,"ivhub:7:1",7,190] call _invoke;
     _serverTime=101;
     ["finish","field{second}","f",[],"ivhub:7:1",7,190] call _invoke;

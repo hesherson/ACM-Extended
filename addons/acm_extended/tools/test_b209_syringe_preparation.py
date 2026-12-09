@@ -67,7 +67,7 @@ def test_native_draw_callback_saves_same_volume_as_physical_item_and_source(dose
         [count _store=={int(ammo>0)} && {{count _magazines=={int(ammo>0)}}},"row/item count differs or zero-volume syringe created"] call _check;
         [abs (([_medic,"Ketamine"] call ACME_fnc_infusionVialVolume)-(20-{ammo}/100))<0.000001,
             "source debit does not match physical syringe"] call _check;
-        [(_inventoryCounts get "ACM_Syringe_10")=={int(ammo==0)},"zero draw consumed a barrel or successful draw retained it"] call _check;
+        [(_inventoryCounts get "ACME_Syringe_10")=={int(ammo==0)},"zero draw consumed a barrel or successful draw retained it"] call _check;
     ''' + (f'''
         private _row=_store select 0;
         [abs ((_row select 2)-{ammo}/100)<0.000001,"saved row retained unrepresentable precision"] call _check;
@@ -95,9 +95,9 @@ def test_invalid_or_unrepresentable_native_preparation_preserves_supplies(dose, 
 def test_failed_barrel_removal_refunds_source_and_does_not_create_filled_item():
     execute(setup() + '''
         private _realTake=ACME_fnc_itemTake;
-        ACME_fnc_itemTake={if ((_this select 1)=="ACM_Syringe_10") exitWith {false};_this call _realTake;};
+        ACME_fnc_itemTake={if ((_this select 1)=="ACME_Syringe_10") exitWith {false};_this call _realTake;};
         private _result=[_medic,"Ketamine",1.237,10] call ACM_circulation_fnc_Syringe_PrepareFinish;
         [!_result,"failed barrel reservation accepted"] call _check;
         [([_medic,"Ketamine"] call ACME_fnc_infusionVialVolume)==20,"failed barrel reservation lost solution"] call _check;
-        [count _magazines==0 && {(_inventoryCounts get "ACM_Syringe_10")==1},"failed barrel reservation duplicated item"] call _check;
+        [count _magazines==0 && {(_inventoryCounts get "ACME_Syringe_10")==1},"failed barrel reservation duplicated item"] call _check;
     ''')
