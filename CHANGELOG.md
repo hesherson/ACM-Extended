@@ -52,6 +52,7 @@ Everything below is new since B419.
 * Fixed transfusion menu pause and dropdown buttons not responding, and a flashing duplicate volume tooltip on fluid bags
 * Fixed keybind errors in the RPT at startup
 * Fixed stray characters in the "Elevate Head to 30°" action name and in the label of a running bag on an IV pole
+* Stethoscope lowers outside sound again while you listen (lost since B418)
 
 ## v1.3.3 hotfix (B419)
 

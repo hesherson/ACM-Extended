@@ -151,14 +151,14 @@ def test_lifted_bell_never_launches_audio_or_consumes_diagnostic_cadence():
 
 
 @pytest.mark.parametrize('point', [(15.5,1.3,'front'),(24.5,1.3,'front'),(25,1.5,'back')])
-def test_anatomical_lungs_use_the_same_nonspatial_effects_dispatch(point):
+def test_anatomical_lungs_use_the_same_nonspatial_ui_dispatch(point):
     x,y,view=point
     execute(fixture() + f'''
         [{x},{y},"{view}"] call _atPoint; [10.1,true] call _advance;
         [count (call _plays)>0,"contact produced no UI diagnostic voices"] call _check;
         [(_native findIf {{(_x select 0)!="UI"}})==-1,"contact still uses spatial emitters"] call _check;
-        [((call _plays) findIf {{!((_x select 1) select 4) || {{((_x select 1) select 2)<=0}}}})==-1,
-            "speech routing or zero-gain UI voice dispatched"] call _check;
+        [((call _plays) findIf {{((_x select 1) select 4) || {{((_x select 1) select 2)<=0}}}})==-1,
+            "effects routing (lowered with outside audio) or zero-gain UI voice dispatched"] call _check;
         [count _createdEmitters==0,"UI session created spatial emitters"] call _check;
     ''')
 
