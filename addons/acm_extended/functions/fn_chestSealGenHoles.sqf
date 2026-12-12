@@ -72,15 +72,37 @@ private _maxPerSide = missionNamespace getVariable ["ACME_CS_maxHolesPerSide", 6
 if !(_maxPerSide isEqualType 0 && {finite _maxPerSide} && {_maxPerSide >= 1}) then {_maxPerSide = 6;};
 _maxPerSide = (floor _maxPerSide) min 6;
 
+// ACME dev (acme_torso): a located hit puts its hole where the round struck. The chest map's [th, dcm] maps onto this
+// body image at about 0.0052 UV per cm (notch at v 0.215; the casualty's right is screen left from the front and
+// screen right from the back), then stays inside the seal-safe field like every other hole.
+private _fnc_tzPoint = {
+    params ["_th", "_dcm", "_view"];
+    private _lat = 15 * (sin _th);
+    private _u = if (_view == "back") then {0.5 + _lat * 0.0052} else {0.5 - _lat * 0.0052};
+    [_u, 0.215 + _dcm * 0.0052] call _fnc_confinePoint
+};
 private _fnc_mkHole = {
-    params ["_side", ["_sealed", false]];
+    params ["_side", ["_sealed", false], ["_want", []]];
     private _icon = format ["\acm_extended\ui\holes\hole%1_ca.paa", 1 + floor random 8];
     // spacing: same-side seals must not stack. try several biased candidates, keep the one furthest from the existing
     // same-side holes, and stop early once a candidate clears _minSep. _frontPts and _backPts are seeded below.
     private _pts = if (_side == "back") then { _backPts } else { _frontPts };
-    private _best = call _fnc_randomPoint;
+    private _best = if (count _want == 2) then {_want} else {call _fnc_randomPoint};
     private _bestSep = 99;
     { private _d = [_best, _x] call _fnc_clearance; if (_d < _bestSep) then {_bestSep = _d}; } forEach _pts;
+    // A located hole that would stack on another moves out in small steps around its own spot first.
+    if (count _want == 2 && {_minSep > 0} && {count _pts > 0} && {_bestSep < _minSep}) then {
+        for "_ring" from 1 to 4 do {
+            for "_k" from 0 to 7 do {
+                if (_bestSep < _minSep) then {
+                    private _cand = [(_want select 0) + (cos (_k * 45)) * 0.015 * _ring, (_want select 1) + (sin (_k * 45)) * 0.015 * _ring] call _fnc_confinePoint;
+                    private _sep = 99;
+                    { private _d = [_cand, _x] call _fnc_clearance; if (_d < _sep) then {_sep = _d}; } forEach _pts;
+                    if (_sep > _bestSep) then { _best = _cand; _bestSep = _sep; };
+                };
+            };
+        };
+    };
     if (_minSep > 0 && {count _pts > 0} && {_bestSep < _minSep}) then {
         for "_try" from 1 to 48 do {
             private _cand = call _fnc_randomPoint;
@@ -141,6 +163,21 @@ private _existingCounts = createHashMap;
 } forEach _tracked;
 
 private _open = (_patient getVariable ["ace_medical_openWounds", createHashMap]) getOrDefault ["body", []];
+// ACME dev (acme_torso): ACE lists abdomen and pelvis wounds under "Body" too. Those located below the chest are no
+// chest wounds, so the backfill never turns them into chest-seal holes.
+private _tzBudget = 1e9;
+if (!isNil "ACME_fnc_tzActive") then {
+    private _below = {(_x select 0) in ["abdomenLower", "pelvis"]} count ([_patient] call ACME_fnc_tzActive);
+    if (_below > 0) then {
+        private _eligible = 0;
+        {
+            if (_x isEqualType [] && {count _x >= 2} && {(_x param [0, -1]) in _eligibleIDs} && {(_x param [1, 0]) isEqualType 0}) then {
+                _eligible = _eligible + (((ceil (_x param [1, 0])) max 0) min _maxPerSide);
+            };
+        } forEach _open;
+        _tzBudget = (_eligible - _below - (count _tracked)) max 0;
+    };
+};
 {
     if (_x isEqualType [] && {count _x >= 2}) then {
         private _id = _x param [0, -1];
@@ -149,7 +186,10 @@ private _open = (_patient getVariable ["ace_medical_openWounds", createHashMap])
             private _wanted = ((ceil _amount) max 1) min _maxPerSide;
             private _have = _existingCounts getOrDefault [_id, 0];
             for "_i" from (_have + 1) to _wanted do {
-                _tracked pushBack [_id, -1, -1];
+                if (_tzBudget > 0) then {
+                    _tracked pushBack [_id, -1, -1];
+                    _tzBudget = _tzBudget - 1;
+                };
             };
             if (_wanted > _have) then {_existingCounts set [_id, _wanted];};
         };
@@ -242,16 +282,31 @@ for "_recordIndex" from _processed to ((count _tracked) - 1) do {
     };
     if !(_injuryChance isEqualType 0 && {finite _injuryChance}) then {_injuryChance = _maxChance;};
 
-    // Every front entry is bounded by the same authoritative per-side cap.
-    if (_frontCount < _maxPerSide) then {
-        _holes pushBack ((["front", _coveredRecord] call _fnc_mkHole) + [controlNull, controlNull]);
-        _frontCount = _frontCount + 1;
+    // ACME dev (acme_torso): a located record enters on the face it was struck and exits on the other face, on the
+    // same side of the body a little lower. Unlocated records keep the native front entry / random back exit.
+    private _place = _record param [3, []];
+    private _located = _place isEqualType [] && {count _place == 3} && {(_place select 0) isEqualType 0} && {(_place select 1) isEqualType 0};
+    private _entryFace = "front";
+    private _entryAt = [];
+    private _exitAt = [];
+    if (_located) then {
+        _place params ["_pth", "_pdcm", ["_pface", "front"]];
+        _entryFace = ["front", "back"] select (_pface == "back");
+        _entryAt = [_pth, _pdcm, _entryFace] call _fnc_tzPoint;
+        _exitAt = [_pth, _pdcm + 2 + random 4, ["back", "front"] select (_entryFace == "back")] call _fnc_tzPoint;
+    };
+    private _exitFace = ["back", "front"] select (_entryFace == "back");
+
+    // Every entry is bounded by the same authoritative per-side cap.
+    if (([_frontCount, _backCount] select (_entryFace == "back")) < _maxPerSide) then {
+        _holes pushBack (([_entryFace, _coveredRecord, _entryAt] call _fnc_mkHole) + [controlNull, controlNull]);
+        if (_entryFace == "back") then {_backCount = _backCount + 1;} else {_frontCount = _frontCount + 1;};
     };
 
     private _exitChance = (_injuryChance * _exitFactor) max 0 min 1;
-    if (_backCount < _maxPerSide && {random 1 < _exitChance}) then {
-        _holes pushBack ((["back", _coveredRecord] call _fnc_mkHole) + [controlNull, controlNull]);
-        _backCount = _backCount + 1;
+    if (([_frontCount, _backCount] select (_exitFace == "back")) < _maxPerSide && {random 1 < _exitChance}) then {
+        _holes pushBack (([_exitFace, _coveredRecord, _exitAt] call _fnc_mkHole) + [controlNull, controlNull]);
+        if (_exitFace == "back") then {_backCount = _backCount + 1;} else {_frontCount = _frontCount + 1;};
     };
 };
 _processed = count _tracked;

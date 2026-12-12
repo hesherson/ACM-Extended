@@ -16,7 +16,7 @@
  * Public: No
  */
 
-params ["_medic", "_patient", ["_usedKit", false], ["_report", true]];
+params ["_medic", "_patient", ["_usedKit", false], ["_report", true], ["_side", ""]];
 if (isNull _patient) exitWith {};
 if (!local _patient) exitWith {
     ["ACM_breathing_Thoracostomy_startLocal", _this, _patient] call CBA_fnc_targetEvent;
@@ -96,7 +96,7 @@ private _logArray = ["STR_ACM_Breathing_ThoracostomySweep_ActionLog"];
 _logArray append _hintLogArray;
 
 if (_report) then {
-    private _drained = [_patient, _medic, "finger", [_patient] call ACME_fnc_clinicalEpoch, [], false] call ACME_fnc_thoraDrainBloodLocal;
+    private _drained = [_patient, _medic, "finger", [_patient] call ACME_fnc_clinicalEpoch, [], false, _side] call ACME_fnc_thoraDrainBloodLocal;
     _hintArray set [0, (_hintArray select 0) + format ["<br/>Blood drained: %1 mL", (round ((_drained max 0) * 10000)) / 10]];
     ["ace_common_displayTextStructured", [_hintArray, _height, _medic, 13], _medic] call CBA_fnc_targetEvent;
     [_patient, "quick_view", _hintLogFormat, _logArray] call ace_medical_treatment_fnc_addToLog;
@@ -114,5 +114,5 @@ if (_anestheticEffect < 0.7) then {
 };
 
 _patient setVariable ["ACM_breathing_Thoracostomy_UsedKit", _usedKit, true];
-[_patient, "thora"] call ACME_fnc_ptxTreat;
+[_patient, "thora", _side] call ACME_fnc_ptxTreat;
 [_patient] call ACM_breathing_fnc_updateLungState;

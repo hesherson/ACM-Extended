@@ -54,8 +54,24 @@ if !(_state isEqualType []) then {_state = [];};
 private _ncdPatency = _state param [5, 0, [0]];
 if !(finite _ncdPatency) then {_ncdPatency = 0;};
 _ncdPatency = _ncdPatency max 0 min 1;
-private _hasDrain = _ncdPatency > 0;
-_ventCapacity = _ventCapacity max (1.4 * _ncdPatency);
+// ACME dev (acme_torso): an outlet only vents the side it is on. _tzShare is each side's share of the pleural air
+// (1/1 when nothing is known, the native single-pool behavior); a side under 0.15 holds no air worth venting.
+private _tzShare = [1, 1];
+if (!isNil "ACME_fnc_tzPleuraRead") then {
+    private _r = [_patient] call ACME_fnc_tzPleuraRead;
+    private _t = (_r select 0) + (_r select 1);
+    private _w = (_r select 4) + (_r select 5);
+    if (_t > 0.05) then {_tzShare = [(_r select 0) / _t, (_r select 1) / _t];} else {
+        if (_w > 0) then {_tzShare = [(_r select 4) / _w, (_r select 5) / _w];};
+    };
+};
+private _ncdSides = _patient getVariable ["ACME_CS_ncdPlacedSides", []];
+if !(_ncdSides isEqualType []) then {_ncdSides = [];};
+private _ncdShare = if (count _ncdSides == 0) then {1} else {
+    ((_tzShare select 0) * ([0, 1] select ("right" in _ncdSides))) + ((_tzShare select 1) * ([0, 1] select ("left" in _ncdSides)))
+};
+private _hasDrain = _ncdPatency > 0 && {_ncdShare >= 0.15};
+_ventCapacity = _ventCapacity max (1.4 * _ncdPatency * (_ncdShare min 1));
 
 // Explicit tract/tube state outranks ACM's single aggregate, which can remain
 // latched after a tube is removed or an open tract is sealed. Partial dissection
@@ -64,6 +80,8 @@ private _hasSideState = false;
 private _hasDefinitiveDrain = false;
 private _hasOpenSurgicalDrain = false;
 private _hasCoveredFinger = false;
+private _surgicalShare = 0;
+private _coveredShare = 0;
 {
     private _side = _x;
     private _tract = _patient getVariable [format ["ACME_thora_open_%1", _side], ""];
@@ -84,7 +102,20 @@ private _hasCoveredFinger = false;
         || {_tract == "finger" && {!_sealed} && {!_closed}};
     _hasCoveredFinger = _hasCoveredFinger
         || {!_tube && {_sealed} && {_tract in ["finger", "sealed"]}};
+    // ACME dev (acme_torso): remember which side this outlet is on.
+    private _sh = _tzShare select (["right", "left"] find _side);
+    if (_tube || {_tract == "finger" && {!_sealed} && {!_closed}}) then {_surgicalShare = _surgicalShare + _sh;};
+    if (!_tube && {_sealed} && {_tract in ["finger", "sealed"]}) then {_coveredShare = _coveredShare + _sh;};
 } forEach ["left", "right"];
+if (_hasSideState) then {
+    _surgicalShare = _surgicalShare min 1;
+    _coveredShare = _coveredShare min 1;
+    if (_surgicalShare < 0.15) then {_hasOpenSurgicalDrain = false;};
+    if (_coveredShare < 0.15) then {_hasCoveredFinger = false;};
+} else {
+    _surgicalShare = 1;
+    _coveredShare = 1;
+};
 if (!_hasSideState) then {
     private _nativeThora = _patient getVariable ["ACM_breathing_Thoracostomy_State", 0];
     if (_nativeThora isEqualType 0 && {finite _nativeThora}) then {_hasOpenSurgicalDrain = _nativeThora in [1, 2];};
@@ -92,7 +123,7 @@ if (!_hasSideState) then {
 if (_hasCoveredFinger) then {
     // Capacity is bounded per casualty, not multiplied by icons or sides. The
     // dressing protects surgical access without covering unrelated wounds.
-    private _coveredCapacity = 2.0 * (1 - _occ);
+    private _coveredCapacity = 2.0 * (1 - _occ) * _coveredShare;
     _hasSealOutlet = true;
     _ventCapacity = _ventCapacity max _coveredCapacity;
     if (_coveredCapacity > 0) then {_hasDrain = true;_hasDefinitiveDrain = true;};
@@ -100,7 +131,7 @@ if (_hasCoveredFinger) then {
 if (_hasOpenSurgicalDrain) then {
     _hasDrain = true;
     _hasDefinitiveDrain = true;
-    _ventCapacity = _ventCapacity max 5.0;
+    _ventCapacity = _ventCapacity max (5.0 * _surgicalShare);
 };
 
 // ACE open wounds carry [classID,amount,bleeding,...]. Use ongoing external

@@ -27,6 +27,13 @@ if (!([_patient] call ACME_fnc_thoraHasTube)) exitWith {};
 
 private _hint = LSTRING(ThoracostomyDrain_Complete);
 private _fluid = _patient getVariable [QGVAR(Hemothorax_Fluid), 0];
+// ACME dev (acme_torso): suction drains the sides that have a tube; the other side's blood stays.
+private _keep = 0;
+if (!isNil "ACME_fnc_tzTubeDrain") then {
+    private _out = [_patient, -1] call ACME_fnc_tzTubeDrain;
+    _keep = (_fluid - _out) max 0;
+    _fluid = _out;
+};
 private _width = 10;
 private _amount = "";
 
@@ -57,5 +64,5 @@ if (_type == 0) then {
 [_patient, "quick_view", LSTRING(ThoracostomyDrain_QuickViewLog), [_amount]] call ACEFUNC(medical_treatment,addToLog);
 [QACEGVAR(common,displayTextStructured), [["%1<br/>%2", _hint, _amount], 2, _medic], _medic] call CBA_fnc_targetEvent;
 
-_patient setVariable [QGVAR(Hemothorax_Fluid), 0, true];
+_patient setVariable [QGVAR(Hemothorax_Fluid), _keep, true];
 [_patient] call FUNC(updateLungState);

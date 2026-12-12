@@ -25,7 +25,7 @@ if (_operation == "burp" && {!([_patient,true] call ACME_fnc_chestSealBurpReady)
 // Measure pressure and debit retained blood BEFORE relieving PTX. One accepted
 // click is one debit; a delayed replay cannot drain blood that accumulated later.
 private _mode = if (_operation in ["sweep", "widen"]) then {"finger"} else {"seal"};
-private _drained = [_patient, _medic, _mode, _epoch, _request] call ACME_fnc_thoraDrainBloodLocal;
+private _drained = [_patient, _medic, _mode, _epoch, _request, true, _side] call ACME_fnc_thoraDrainBloodLocal;
 if (_drained < 0) exitWith {false};
 if (_operation == "burp") then {
     _patient setVariable ["ACME_CS_lastBurp",CBA_missionTime,true];
@@ -37,7 +37,7 @@ if (_operation == "widen") then {
     [_patient] call ACME_fnc_thoraBumpVer;
     if ((_patient getVariable ["ACM_breathing_Thoracostomy_State", 0]) < 1) then {
         if (alive _patient) then {
-            [_medic, _patient, _usedKit, false] call ACM_breathing_fnc_Thoracostomy_startLocal;
+            [_medic, _patient, _usedKit, false, _side] call ACM_breathing_fnc_Thoracostomy_startLocal;
         } else {
             [_patient, [["thoracostomyState", 1], ["thoracostomyUsedKit", _usedKit]], true] call ACM_breathing_fnc_setRuntimeState;
         };
@@ -63,7 +63,7 @@ if (alive _patient) then {
         case "burp": {"burp"};
         default {"thoraAftercare"};
     };
-    [_patient, _ptxOperation] call ACME_fnc_ptxTreat;
+    [_patient, _ptxOperation, _side] call ACME_fnc_ptxTreat;
     [_patient] call ACM_breathing_fnc_updateLungState;
 };
 private _message = switch (_operation) do {

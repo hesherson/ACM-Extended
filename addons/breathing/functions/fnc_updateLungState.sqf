@@ -61,7 +61,13 @@ private _edemaActive = (_overload > (missionNamespace getVariable ["ACME_edema_t
 // Rebuild the presentation so draining fluid can remove an old traumatic or edema finding.
 // Preserve the native affected side while trauma remains, and broadcast only actual changes.
 _lungState = [[0,0],[3,3]] select _edemaActive;
-if (_state > 0) then {_lungState set [_affectedIndex,_state];};
+// ACME dev (acme_torso): each lung gets its own finding from the air and blood on its side.
+private _sided = if (isNil "ACME_fnc_tzLungState") then {[]} else {[_patient] call ACME_fnc_tzLungState};
+if (count _sided == 2) then {
+    for "_i" from 0 to 1 do {if ((_sided select _i) > 0) then {_lungState set [_i, _sided select _i];};};
+} else {
+    if (_state > 0) then {_lungState set [_affectedIndex,_state];};
+};
 if !(_lungState isEqualTo _previous) then {
     _patient setVariable ["ACM_breathing_Stethoscope_LungState",_lungState,true];
 };

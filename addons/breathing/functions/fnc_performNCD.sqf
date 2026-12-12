@@ -16,9 +16,9 @@
  * Public: No
  */
 
-params ["_medic", "_patient"];
+params ["_medic", "_patient", ["_side", ""]];
 
 [_patient, LSTRING(NCD_Needle_Decompression)] call ACEFUNC(medical_treatment,addToTriageCard);
 [_patient, "activity", LSTRING(NCD_ActionLog), [[_medic, false, true] call ACEFUNC(common,getName)]] call ACEFUNC(medical_treatment,addToLog);
 
-[QGVAR(performNCDLocal), [_medic, _patient], _patient] call CBA_fnc_targetEvent;
+[QGVAR(performNCDLocal), [_medic, _patient, _side], _patient] call CBA_fnc_targetEvent;

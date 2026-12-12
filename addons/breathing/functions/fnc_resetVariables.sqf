@@ -63,4 +63,7 @@ _patient setVariable ["ACME_aspiration_tickAt", nil, false];
 
 _patient setVariable [QGVAR(RespirationRate), (ACM_TARGETVITALS_RR(_patient)), true];
 
+// ACME dev (acme_torso): a full heal forgets the torso wound places and the lung side ledger.
+if (!isNil "ACME_fnc_tzReset") then {[_patient] call ACME_fnc_tzReset;};
+
 [_patient, true] call FUNC(updateLungState);

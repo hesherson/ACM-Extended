@@ -67,6 +67,11 @@ private _crackles = (_patient getVariable ["ACME_edema_crackles",false])
 // ACM stores pooled pleural fluid in liters and one native affected lung, not separate per-side volumes.
 private _fluid = (_patient getVariable ["ACM_breathing_Hemothorax_Fluid",0]) max 0;
 private _affected = _lungStates findIf {_x in [1,2]};
+// ACME dev (acme_torso): blood is known per side; each lung base crackles with its own pool.
+private _sideFluid = if (isNil "ACME_fnc_tzPleuraRead") then {[]} else {
+    private _r = [_patient] call ACME_fnc_tzPleuraRead;
+    [_r select 2, _r select 3]
+};
 private _fluidBlend = sqrt (linearConversion [0.3,1.1,_fluid,0,1,true]);
 private _basal = linearConversion [6.8,10.0,_gy,0,1,true];
 _basal = _basal * _basal * (3 - 2 * _basal);
@@ -77,7 +82,11 @@ for "_i" from 0 to 1 do {
         case 1: {0.8}; case 2: {0.3}; default {1};
     };
     private _gain = (_gains select _i) * _breathGain;
-    private _blend = if (_i == _affected) then {_fluidBlend * _basal} else {0};
+    private _blend = if (count _sideFluid == 2) then {
+        (sqrt (linearConversion [0.3,1.1,_sideFluid select _i,0,1,true])) * _basal
+    } else {
+        if (_i == _affected) then {_fluidBlend * _basal} else {0}
+    };
     // Keep the underlying upper-lung finding; crossfade to crackles only at the affected lung's base.
     _gains set [_i,_gain * _modifier * (1 - _blend)];
     _gains set [3 + _i,_gain * _blend];

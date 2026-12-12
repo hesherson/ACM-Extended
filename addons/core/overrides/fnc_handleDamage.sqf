@@ -207,6 +207,8 @@ if (_context == 2) then {
     // TODO check if this needs to be changed for burning damage (occurs as lots of small events that we add together)
     if ((_allDamages select 0 select 0) > 1E-3) then {
         TRACE_1("received",_allDamages);
+        // ACME dev (acme_torso): tag a torso hit with its real place while ACE's per-hitpoint damages still exist.
+        if (!isNil "ACME_fnc_tzCapture") then {[_unit, _shooter, _instigator, _ammo] call ACME_fnc_tzCapture;};
         [QACEGVAR(medical,woundReceived), [_unit, _allDamages, _shooter, _ammo]] call CBA_fnc_localEvent;
     };
 

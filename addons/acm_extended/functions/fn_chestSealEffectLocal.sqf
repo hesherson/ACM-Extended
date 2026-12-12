@@ -66,7 +66,11 @@ switch (_op) do {
         private _hadTension = _patient getVariable ["ACM_breathing_TensionPneumothorax_State", false];
         private _hadPtx = _patient getVariable ["ACM_breathing_Pneumothorax_State", 0];
         private _indicated = _hadTension || {_hadPtx > 0};
-        [_medic, _patient] call ACM_breathing_fnc_performNCD;
+        // ACME dev (acme_torso): only the side holding the air is an indicated decompression.
+        if (_indicated && {!isNil "ACME_fnc_tzSideShare"}) then {
+            _indicated = ([_patient, _patientSide, "air"] call ACME_fnc_tzSideShare) >= 0.15;
+        };
+        [_medic, _patient, _patientSide] call ACM_breathing_fnc_performNCD;
         if (!_indicated) then {
             // The native owner callback creates the injury exactly once and applies
             // the actual catheter drainage. This edit records laterality only.

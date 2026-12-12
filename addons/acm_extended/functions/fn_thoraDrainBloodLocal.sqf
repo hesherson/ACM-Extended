@@ -7,7 +7,7 @@
  * tension-hemothorax threshold), clamped to 0..1. This is gameplay scaling; it does
  * not continuously drain a finger tract or turn a seal into a chest tube.
  */
-params ["_patient", "_medic", "_mode", "_epoch", ["_request", []], ["_show", true]];
+params ["_patient", "_medic", "_mode", "_epoch", ["_request", []], ["_show", true], ["_side", ""]];
 if (isNull _patient || {!local _patient} || {isNull _medic}
     || {_epoch != ([_patient] call ACME_fnc_clinicalEpoch)}
     || {!(_mode in ["finger", "seal"])}) exitWith {-1};
@@ -37,6 +37,13 @@ if (_mode == "") exitWith {-1};
 private _fluid = _patient getVariable ["ACM_breathing_Hemothorax_Fluid", 0];
 if !(_fluid isEqualType 0 && {finite _fluid}) exitWith {-1};
 _fluid = _fluid max 0;
+// ACME dev (acme_torso): a tract drains only the blood on its own side.
+private _tzIdx = if (isNil "ACME_fnc_tzPleuraRead") then {-1} else {["right", "left"] find _side};
+private _poolFluid = _fluid;
+if (_tzIdx >= 0) then {
+    [_patient] call ACME_fnc_tzPleuraCommit;
+    _fluid = (([_patient] call ACME_fnc_tzPleuraRead) select (2 + _tzIdx)) min _poolFluid;
+};
 private _fraction = 1;
 if (_mode == "seal") then {
     private _state = _patient getVariable ["ACME_ptx_state", []];
@@ -46,7 +53,8 @@ if (_mode == "seal") then {
     _fraction = (_pressure max (_fluid / ACM_TENSIONHEMOTHORAX_THRESHOLD)) max 0 min 1;
 };
 private _drained = (_fluid * _fraction) min _fluid;
-private _remaining = (_fluid - _drained) max 0;
+private _remaining = (_poolFluid - _drained) max 0;
+if (_tzIdx >= 0 && {_drained > 0}) then {[_patient, 2 + _tzIdx, (_fluid - _drained) max 0] call ACME_fnc_tzPleuraSet;};
 if (_drained > 0) then {
     [_patient, [["hemothoraxFluid", _remaining]], true] call ACM_breathing_fnc_setRuntimeState;
     // Do not double-count a finger/seal spill as measured chest-tube output.

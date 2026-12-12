@@ -60,6 +60,8 @@ private _pfh = [{
     // naturally equals the hemothorax inflow. Above capacity, only the cap leaves through the tube and the excess
     // remains in Hemothorax_Fluid. A pre-existing pool uses spare capacity until it has been evacuated.
     private _drained = (_fluid min _capacityThisTick) max 0;
+    // ACME dev (acme_torso): a tube only drains blood from its own side.
+    if (_drained > 0 && {!isNil "ACME_fnc_tzTubeDrain"}) then {_drained = ([_patient, _drained] call ACME_fnc_tzTubeDrain) min _drained;};
     private _newFluid = (_fluid - _drained) max 0;
 
     if (_drained > 0) then {
