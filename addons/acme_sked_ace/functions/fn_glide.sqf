@@ -3,7 +3,9 @@
  * network stable and not hard on server performance", mavis 2026-12-12). Until B436 a side lift, Lift in Front and the
  * Talon's let-go moved it 0.3 to 1.1 m in one frame on every machine (measured on a dedicated server, B436).
  *
- * Run on one machine: the one where what it ends on is local (the lead rescuer's), or the server. The thing rides an
+ * Run on one machine: the server (B442: lifts, set downs and Lift in Front, fn_glideServer.sqf; a player's machine that
+ * made the logic below was kicked by BattlEye), or a dragging player's machine on his drag's own carrier
+ * (fn_dragStop.sqf, which makes no new logic). The thing rides an
  * invisible logic unit (ACME_GlideCarrier) that this machine sets in the world every frame, from where the thing lies
  * to where it ends, eased in and out. The engine passes that logic's place on to the other machines by itself, smooth
  * and 0.05 s late, as for the drag's carrier (fn_dragLocal.sqf): nothing is sent by script per frame. At the end it is

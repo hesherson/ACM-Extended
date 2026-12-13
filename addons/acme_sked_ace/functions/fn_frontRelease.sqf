@@ -65,7 +65,8 @@ if (!_docking) then {
         _object setVariable ["acme_glideUntil", serverTime + _time + 2.5, true];
         // (he goes onto the litter first, where it hangs now: fn_patientRoot.sqf gives the litter while it glides)
         if (!isNull _patient) then {[_patient,"reattach",[_patient,_object]] call acme_sked_fnc_sendLocal};
-        [_actor, "glide", [_actor, _object, ["world", _at, _dir, _up], _time, _patient]] call acme_sked_fnc_sendLocal;
+        // (B442: on the server, fn_glideServer.sqf)
+        [_actor, _object, ["world", _at, _dir, _up], _time, _patient] call acme_sked_fnc_glideServer;
         if (!isNull _patient) then {
             [{
                 params ["_patient", "_object"];

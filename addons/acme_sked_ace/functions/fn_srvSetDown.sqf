@@ -93,7 +93,8 @@ private _goTo = {
     _litter setVariable ["acme_glideUntil", serverTime + _time + 2.5, true];
     // (he goes onto the litter first, where it hangs now: fn_patientRoot.sqf gives the litter while it glides)
     if (!isNull _patient) then {[_patient, "reattach", [_patient, _litter]] call acme_sked_fnc_sendLocal;};
-    [_lead, "glide", [_lead, _litter, ["world", _at, _ahead, _up], _time, _patient]] call acme_sked_fnc_sendLocal;
+    // (B442: on the server, fn_glideServer.sqf)
+    [_lead, _litter, ["world", _at, _ahead, _up], _time, _patient] call acme_sked_fnc_glideServer;
 };
 if (!_glide) then {detach _litter;};
 if (_onObject) then {

@@ -16,7 +16,8 @@ private _time = missionNamespace getVariable ["acme_sked_liftTime", 0.45];
 _object setVariable ["acme_glideUntil", serverTime + _time + 1.5, true];
 // (B439: a litter held across his front, turned a quarter on him, sits on a seat point made on him and turned there as it
 // comes up: fn_glide.sqf, fn_seatMake.sqf; nothing turns it once it is there)
-[_actor, "glide", [_actor, _object, ["attach", _actor, [0,.32+_halfWidth,.99-((_bounds#0)#2)], [[0,1,0],[1,0,0]] select _litter, [0,0,1]], _time, objNull, true]] call acme_sked_fnc_sendLocal;
+// (B442: on the server, the seat point too: fn_glideServer.sqf)
+[_actor, _object, ["attach", _actor, [0,.32+_halfWidth,.99-((_bounds#0)#2)], [[0,1,0],[1,0,0]] select _litter, [0,0,1]], _time, objNull, true] call acme_sked_fnc_glideServer;
 if (isPlayer _actor) then {[_actor,"frontControls",[_actor,_object]] call acme_sked_fnc_sendLocal};
 private _patient = _object getVariable ["acme_sked_patient",objNull];
 if (!isNull _patient) then {

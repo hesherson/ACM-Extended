@@ -152,10 +152,20 @@ switch (_action) do {
         _litter setVariable ["ace_cargo_canLoad",nil,true];
         // B422: taken off with ACE's Carry (its smooth height control), not the old lift in front
         _litter setVariable ["ace_dragging_canCarry",true,true];
-        // B437: it stays in the clamps until his machine lifts it out to where he holds it, over half a second, and only
-        // then does ACE's Carry take it (fn_applyLocal.sqf aceCarry; until B436 it was taken off here and was in his
-        // hands, 0.8 m higher, in one frame)
-        [_actor,"aceCarry",[_actor,_litter,true]] call acme_sked_fnc_sendLocal;
+        // B437: it is lifted out of the clamps to where he will hold it, over half a second, and only then does ACE's
+        // Carry take it on his machine (fn_applyLocal.sqf aceCarry; until B436 it was taken off here and was in his
+        // hands, 0.8 m higher, in one frame). B442: the lift out runs here, on the server (fn_glideServer.sqf): run on his
+        // machine it made a helper object there that BattlEye kicked him for.
+        private _at = +(_litter getVariable ["ace_dragging_carryPosition", getArray (configOf _litter >> "ace_dragging_carryPosition")]);
+        if (count _at != 3) then {_at = [0, 1.4, 0.8];};
+        _at set [2, (_at select 2) - (((boundingBoxReal _litter) select 0) select 2)];
+        private _yaw = _litter getVariable ["ace_dragging_carryDirection", 0];
+        private _lifted = [_actor, _litter, ["attach", _actor, _at, [sin _yaw, cos _yaw, 0], [0, 0, 1]], 0.5, objNull, false, {
+            params ["_object", "_end"];
+            private _unit = _end select 1;
+            [_unit,"aceCarry",[_unit,_object]] call acme_sked_fnc_sendLocal;
+        }] call acme_sked_fnc_glideServer;
+        if (!_lifted) then {[_actor,"aceCarry",[_actor,_litter]] call acme_sked_fnc_sendLocal;};
         private _patient = _litter getVariable ["acme_sked_patient",objNull];
         if (!isNull _patient) then {[_patient,"reattach",[_patient,_litter]] call acme_sked_fnc_sendLocal};
     };

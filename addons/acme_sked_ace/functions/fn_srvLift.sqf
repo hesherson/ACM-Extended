@@ -38,7 +38,9 @@ _litter setVariable ["acme_sked_lead", _lead, true];
 // and is fixed on him once it is up.
 private _time = missionNamespace getVariable ["acme_sked_liftTime", 0.45];
 _litter setVariable ["acme_glideUntil", serverTime + _time + 1.5, true];
-[_lead, "glide", [_lead, _litter, ["attach", _lead, _offset, vectorNormalized _facing, [0, 0, 1]], _time]] call acme_sked_fnc_sendLocal;
+// (B442: run here, on the server: a glide run on his machine made objects there that BattlEye kicked him for,
+// fn_glideServer.sqf)
+[_lead, _litter, ["attach", _lead, _offset, vectorNormalized _facing, [0, 0, 1]], _time] call acme_sked_fnc_glideServer;
 private _patient = _litter getVariable ["acme_sked_patient", objNull];
 if (!isNull _patient) then {
     [{
