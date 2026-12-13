@@ -11,7 +11,7 @@ private _dir = getDir _litter;
 private _open = [getText (configOf _litter >> "acmeLitterOpen"), _pos, _dir] call acme_sked_fnc_place;
 if (isNull _open) exitWith {};
 if ([_litter] call acme_sked_fnc_carrierParked) then {
-    private _cart = attachedTo _litter;
+    private _cart = [_litter] call acme_sked_fnc_holder;
     [_cart,_open] call acme_sked_fnc_carrierMount;
 };
 [_litter, false, _getUp] call acme_sked_fnc_srvRelease;

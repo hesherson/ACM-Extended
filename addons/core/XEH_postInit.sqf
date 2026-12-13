@@ -22,6 +22,9 @@ if (GVAR(ignoreIncompatibleAddonWarning)) then {
 
 [QGVAR(openMedicalMenu), {
     params ["_target"];
+    // B439: not after a treatment that ended because the casualty is being moved (acme_sked_ace "acme_patient_moving"):
+    // the menu came back, and with it the provider's kneeling menu pose, beside a litter that was being wheeled away.
+    if (!isNull _target && {CBA_missionTime - (_target getVariable ["ACME_movedAt", -100]) < 3}) exitWith {};
 
     ACEGVAR(medical_gui,pendingReopen) = false;
     [ACEFUNC(medical_gui,openMenu), _target] call CBA_fnc_execNextFrame;

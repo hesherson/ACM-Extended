@@ -57,9 +57,28 @@ def test_let_go_keeps_the_place_and_remembers_the_way_back():
     assert WATCH.index("detach _medic;", free) < WATCH.index("_medic setPosWorld _pos;", free)
     assert '_medic setVariable ["ACME_poseFree", [_anchor, _offset, _relDir, _pos, _dir, _anchorPos, getDir _anchor, -1], false];' in WATCH
     # displaced or turned: put back; what he was attached to moves: attached again
-    assert "if (((getPosWorld _medic) distance _pos) > POSE_FREE_POS_TOL) then {" in WATCH
+    # (B435: only across the ground; his height is the game's)
+    assert "if (!_refuse && {(_at distance2D _pos) > POSE_FREE_POS_TOL}) then {" in WATCH
+    assert "_medic setPosWorld [_pos select 0, _pos select 1, _at select 2];" in WATCH
     assert "if (([getDir _medic, _dir] call _fnc_angle) > POSE_FREE_DIR_TOL) then {_medic setDir _dir;};" in WATCH
     assert "[_medic] call ACME_fnc_poseReattach;" in WATCH
+
+
+def test_b435_no_fight_with_the_ground():
+    # "when we are doing CPR or BVM on a casualty on the ground, sometimes we vibrate or bounce" (2026-12-11):
+    # never put back up or down every frame against the game's own ground height
+    hold = WATCH[WATCH.index("// ---- held free"):WATCH.index("// ---- attached by the pose code")]
+    assert "_medic setPosWorld _pos;" not in hold
+    assert "private _refuse = abs ((_at select 2) - (_pos select 2)) > POSE_FREE_Z_TOL;" in hold
+    assert "if (count _fights > POSE_FREE_FIGHT_MAX) then {_refuse = true;}" in hold
+    # a refused place stays attached and is not let go again until the place or the casualty changes
+    assert hold.index("if (_refuse) exitWith {") < hold.index("_medic setDir _dir;")
+    assert '_medic setVariable ["ACME_poseFreeRefused", [_anchor, _offset], false];' in hold
+    let_go = WATCH[WATCH.index("// ---- attached by the pose code"):]
+    assert "if (_refused isNotEqualTo []) exitWith {};" in let_go
+    # let go only where the ground under him is at his height
+    assert let_go.index("if (abs ((_feet select 2) - _ground) > POSE_FREE_Z_TOL) exitWith {") < let_go.index("detach _medic;")
+    assert "#define POSE_FREE_Z_TOL 0.03" in WATCH
 
 
 def test_free_on_a_litter_too_but_not_inside_a_vehicle():

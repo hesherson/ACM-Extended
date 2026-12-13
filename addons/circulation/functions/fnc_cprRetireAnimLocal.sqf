@@ -15,7 +15,9 @@ if (isNull _held && {local _unit} && {!isNull attachedTo _unit}) then {
         detach _unit;
         _unit setVariable ["ACME_poseFree", [], false];
         if (alive _unit && {isNull objectParent _unit} && {[_unit] call ACEFUNC(common,isAwake)}) then {
-            [QACEGVAR(common,switchMove), [_unit, "AmovPknlMstpSnonWnonDnon"]] call CBA_fnc_globalEvent;
+            // (B439: from a standing set, ACME_CPR_S* or ACME_BVM_*_ST*, into the stand)
+            private _standing = (_pose select [0, 10]) == "acme_cpr_s" || {(_pose select [0, 8]) == "acme_bvm" && {"_st" in _pose}};
+            [QACEGVAR(common,switchMove), [_unit, ["AmovPknlMstpSnonWnonDnon", "AmovPercMstpSnonWnonDnon"] select _standing]] call CBA_fnc_globalEvent;
         };
     };
 };

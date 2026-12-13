@@ -31,7 +31,14 @@ if !(missionNamespace getVariable ["ACME_sys_hpmk", true]) exitWith {
 
     private _lyingState = _p getVariable ["ACM_core_Lying_State", false];
     private _isLying = if (_lyingState isEqualType true) then {_lyingState} else {_lyingState > 0};
-    private _fullyMobile = alive _p && {!(_p getVariable ["ACE_isUnconscious", false])} && {!_isLying};
+    // B435 ("if a patient had an HPMK pre staged but not put on all the way, sometimes it could glitch that blanket
+    // out if the patient is loaded into a vehicle", 2026-12-11): an awake casualty loaded into a seat is no longer
+    // "lying" (ACM's get-up prompt ends the lying state when he goes into or out of a vehicle), and this took him
+    // for one who had got up: a prepped kit was taken off him, a wrapped one dropped on the ground beside the
+    // vehicle. Sitting in a vehicle, strapped to a litter or held by somebody (carried, dragged) he has not got up.
+    private _fullyMobile = alive _p && {!(_p getVariable ["ACE_isUnconscious", false])} && {!_isLying}
+        && {isNull objectParent _p} && {isNull attachedTo _p}
+        && {isNull (_p getVariable ["acme_sked_litter", objNull])};
     if (!_fullyMobile) then { continue; };
 
     if (_state == "prepped") then {

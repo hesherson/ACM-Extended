@@ -22,7 +22,20 @@ if (_gesture in ["acme_collargrip","acme_dragriflegrip"] || {_gesture find "acme
 if (_drop isNotEqualTo [] || {!isNull attachedTo _target}) then {
     [_target,_unit,_drop] call acme_sked_fnc_towSaveDrop;
 };
-[_target, _unit] call acme_sked_fnc_dragFree;
+// (the wheeled carrier: the rescuer's machine set its carrier where it rests, and everybody sees it there at once,
+// fn_dragStop.sqf. It is taken off once that has reached this machine. A carrier left alone is still removed by the
+// sweep in XEH_postInit.sqf.)
+if (typeOf _target == "ACME_WheeledLitterCarrier" && {(attachedTo _target) getVariable ["acme_drag_carrier", false]}) then {
+    [{_this call acme_sked_fnc_dragFree}, [_target, _unit], 0.5] call CBA_fnc_waitAndExecute;
+} else {
+    // B437: a Talon let go is still being lowered on the drag's carrier by the rescuer's machine (fn_glide.sqf), which
+    // takes it off and removes the carrier itself: only what is left after that is freed here
+    private _gliding = (_target getVariable ["acme_glideUntil", -1]) - serverTime;
+    if (_gliding > 0 || {getNumber (configOf _target >> "acmeDragLift") > 0 && {(attachedTo _target) getVariable ["acme_drag_carrier", false]}}) exitWith {
+        [{_this call acme_sked_fnc_dragFree}, [_target, _unit], (_gliding max 1) + 0.3] call CBA_fnc_waitAndExecute;
+    };
+    [_target, _unit] call acme_sked_fnc_dragFree;
+};
 // a wheeled carrier is parked: brakes on, legs down, loadable again when empty (fn_carrierCommand.sqf, cartPull)
 if (typeOf _target == "ACME_WheeledLitterCarrier") then {
     _target animateSource ["released",0];

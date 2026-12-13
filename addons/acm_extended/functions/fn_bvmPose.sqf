@@ -72,6 +72,14 @@ if (isNull _medic || {!local _medic} || {isNull _patient && {_what isNotEqualTo 
 #define FACE_SPLIT 0.206
 #define LIFT_MAX 0.25
 #define LIFT_DEADBAND 0.02
+// B439: standing ("_ST" sets) at a Talon II docked on the wheeled carrier: a face more than FACE_STAND over the ground
+// under it ("ensure that there is a CPR animation for when the litter is on a litter carrier so that it does not make
+// the provider go to the floor CPR animation", 2026-12-12; the bag the same). The standing sets are the _T sets
+// raised 0.7714 m (tools/build_standing_poses.py), so their seat is 0.383 + 0.7714. They start from and end in the
+// stand (REST_OF) instead of the kneel.
+#define FACE_STAND 0.8
+#define SEAT_ST 1.154
+#define REST_OF(B) ([["AmovPknlMstpSnonWnonDnon", "AmovPercMstpSnonWnonDnon"] select ("_ST" in (B)), "AmovPpneMstpSnonWnonDnon"] select ("PRONE" in (B)))
 
 private _animated = (missionNamespace getVariable ["ACME_interventionAnimations", true])
     && {isNull objectParent _medic} && {isNull objectParent _patient};
@@ -95,7 +103,7 @@ private _groundAt = {
 private _placeH = {
     params ["_patient", "_gFace", "_gPlace", "_raised"];
     private _face = ((_patient modelToWorldVisualWorld (_patient selectionPosition ["pilot", "Memory"])) select 2) + FACE_PILOT;
-    private _seat = if (_raised) then {0.383} else {[0.235, 0.177] select ((_face - _gFace) < FACE_SPLIT)};
+    private _seat = if (_raised) then {[0.383, SEAT_ST] select ((_face - _gFace) > FACE_STAND)} else {[0.235, 0.177] select ((_face - _gFace) < FACE_SPLIT)};
     private _off = _face - _seat - _gPlace;
     if ((abs _off) <= LIFT_DEADBAND) then {_off = 0;};
     _gPlace + ((_off max (-LIFT_MAX)) min LIFT_MAX)
@@ -117,7 +125,7 @@ switch (_what) do {
             private _old = _state select 3;
             if ((_old select 3) == "slide") then {
                 if ((attachedTo _medic) isEqualTo (_old select 2)) then {detach _medic;};
-                [_medic, ["AmovPknlMstpSnonWnonDnon", "AmovPpneMstpSnonWnonDnon"] select ("PRONE" in (_old select 1)), 2] call ace_common_fnc_doAnimation;
+                [_medic, REST_OF(_old select 1), 2] call ace_common_fnc_doAnimation;
             };
         };
         _medic setVariable ["ACME_bvmPose", [], false];
@@ -167,7 +175,7 @@ switch (_what) do {
             // Where the CPR left him: the right knee stays, the animation moves the left one (fnc_beginCPR keeps him
             // fixed to the casualty through the swap).
             private _loop = toUpper (_from param [2, "ACME_CPR"]);
-            _base = "ACME_BVM_SIDE" + (if ("_T" in _loop) then {"_T"} else {["", "_LO"] select _low}) + (["", "_L"] select ((_loop select [(count _loop) - 2]) == "_L"));
+            _base = "ACME_BVM_SIDE" + (if ("ACME_CPR_S" in _loop) then {"_ST"} else {if ("_T" in _loop) then {"_T"} else {["", "_LO"] select _low}}) + (["", "_L"] select ((_loop select [(count _loop) - 2]) == "_L"));
             if (isNull attachedTo _medic) then {
                 private _dir = (getDir _medic) - (getDir _anchor);
                 // (twice: after one attachTo + setDir a unit shows facing along what it is attached to for some frames and then turns; done twice it faces right at once, measured in game B403)
@@ -210,8 +218,11 @@ switch (_what) do {
             private _gPlace = ([_pos, (_pilot select 2) + 0.6, (_pilot select 2) - 1.5, _skip] call _groundAt) param [0, _feet];
             _low = ((_pilot select 2) + FACE_PILOT - _gFace) < FACE_SPLIT;
             _base = if (_prone) then {"ACME_BVM_PRONE" + (["", "_LO"] select _low)} else {
-                "ACME_BVM_HEAD" + (if (_raised) then {"_T"} else {["", "_LO"] select _low})
+                "ACME_BVM_HEAD" + (if (_raised) then {["_T", "_ST"] select (((_pilot select 2) + FACE_PILOT - _gFace) > FACE_STAND)} else {["", "_LO"] select _low})
             };
+            // (B440: to bag standing he walks there upright, from a crouch too: until B439 he crouch-walked to the head
+            // and stood up there)
+            if ("_ST" in _base) then {_gait = 0;};
             _pos set [2, [_patient, _gFace, _gPlace, _raised] call _placeH];
             private _fromM = _anchor worldToModel (ASLToAGL getPosASL _medic);
             private _toM = _anchor worldToModel (ASLToAGL _pos);
@@ -244,7 +255,7 @@ switch (_what) do {
                 _t2 = _now + (_moveT max ([0, KNEEL_TIME] select (stance _medic == "STAND")));
                 // a change of stance while bagging: the slide lasts as long as going down or coming up does
                 if (_wantStance != "") then {_moveT = STANCE_SLIDE; _t2 = _now + STANCE_TIME;};
-                [_medic, ["AmovPknlMstpSnonWnonDnon", "AmovPpneMstpSnonWnonDnon"] select _prone, 1] call ace_common_fnc_doAnimation;
+                [_medic, [["AmovPknlMstpSnonWnonDnon", "AmovPercMstpSnonWnonDnon"] select ("_ST" in _base), "AmovPpneMstpSnonWnonDnon"] select _prone, 1] call ace_common_fnc_doAnimation;
             };
             private _travel = ((_toM select 0) - (_fromM select 0)) atan2 ((_toM select 1) - (_fromM select 1));
             _slide = [_fromM, _fromDir, _toM, _toDir, _now, _t2, _patient, _axis, _dist, _walk, _moveT,
@@ -281,7 +292,7 @@ switch (_what) do {
                 _medic setVariable ["ACME_poseFree", [], false];
                 if (!isNull attachedTo _medic && {(attachedTo _medic) isEqualTo _anchor}) then {detach _medic;};
                 if (isNull objectParent _medic && {[_medic] call ace_common_fnc_isAwake}) then {
-                    ["ace_common_switchMove", [_medic, ["AmovPknlMstpSnonWnonDnon", "AmovPpneMstpSnonWnonDnon"] select ("PRONE" in _base)]] call CBA_fnc_globalEvent;
+                    ["ace_common_switchMove", [_medic, REST_OF(_base)]] call CBA_fnc_globalEvent;
                 };
             };
             private _now = CBA_missionTime;
@@ -324,7 +335,7 @@ switch (_what) do {
                                         if ((_base select [(count _base)-2]) == "_L") then {_across = -_across;};
                                         _w = (getPosASLVisual _mask) vectorAdd (_medic vectorModelToWorld [_across, -0.7175, 0]);
                                     };
-                                    private _seat = if ("_T" in _base) then {0.383} else {[0.235, 0.177] select ("_LO" in _base)};
+                                    private _seat = if ("_ST" in _base) then {SEAT_ST} else {if ("_T" in _base) then {0.383} else {[0.235, 0.177] select ("_LO" in _base)}};
                                     private _pilot = _patient modelToWorldVisualWorld (_patient selectionPosition ["pilot", "Memory"]);
                                     private _ground = ([_w, (_pilot select 2) + 0.6, (_pilot select 2) - 1.5,
                                         [_patient, _medic, _anchor] select {!isNull _x}] call (_args select 9)) param [0, _here select 2];
@@ -442,7 +453,7 @@ switch (_what) do {
                         if (_now >= _tt + TURN_TIME) then {
                             _stage = "settle";
                             _slide set [11, _stage];
-                            [_medic, ["AmovPknlMstpSnonWnonDnon", "AmovPpneMstpSnonWnonDnon"] select _prone, 1] call ace_common_fnc_doAnimation;
+                            [_medic, [["AmovPknlMstpSnonWnonDnon", "AmovPercMstpSnonWnonDnon"] select ("_ST" in _base), "AmovPpneMstpSnonWnonDnon"] select _prone, 1] call ace_common_fnc_doAnimation;
                         };
                     };
                     if (_stage == "settle") then {
@@ -459,7 +470,7 @@ switch (_what) do {
                     if (_now >= _t2 && {_stage in ["settle", "shuffle"]} && {[_patient, _args select 13] call ACME_fnc_resusPoseSettled}) then {
                         // the set for the face's height now (ACE's turned-head pose has it 6 cm lower than ACM's),
                         // over the ground under the face (it was over his feet, which a slope moved)
-                        if (!isNull _patient && {!("_T" in _base)}) then {
+                        if (!isNull _patient && {!("_T" in _base)} && {!("_ST" in _base)}) then {
                             private _h = ((_patient modelToWorldVisualWorld (_patient selectionPosition ["pilot", "Memory"])) select 2) - _gFace;
                             // (the airway sets end in "_AW", after the height: ACME_BVM_HEAD_LO_AW)
                             private _awS = ["", "_AW"] select ((_base select [(count _base) - 3]) == "_AW");
@@ -639,7 +650,7 @@ switch (_what) do {
             if (!isNull _anchor && {(attachedTo _medic) isEqualTo _anchor}) then {detach _medic;};
             _medic setVariable ["ACME_poseFree", [], false];
             if (isNull _anchor && {alive _medic} && {isNull objectParent _medic} && {[_medic] call ace_common_fnc_isAwake}) then {
-                [_medic, ["AmovPknlMstpSnonWnonDnon", "AmovPpneMstpSnonWnonDnon"] select ("PRONE" in _base)] call _move;
+                [_medic, REST_OF(_base)] call _move;
             };
         };
         if ((_args select 3) == "slide") exitWith {
@@ -647,7 +658,7 @@ switch (_what) do {
             // stopped while walking or crawling there: straight into the kneel (or still prone), since a walk loop
             // let go of would carry him off; otherwise the kneel is played as before
             private _moving = (((_args select 6) param [11, ""]) in ["walk", "turn"]);
-            [_medic, ["AmovPknlMstpSnonWnonDnon", "AmovPpneMstpSnonWnonDnon"] select ("PRONE" in _base), [1, 2] select _moving] call ace_common_fnc_doAnimation;
+            [_medic, REST_OF(_base), [1, 2] select _moving] call ace_common_fnc_doAnimation;
         };
         [_medic, _base + "_OUT"] call _move;
         // This pose plays its own way out (and, on a swap, hands him to the compressions where he is): the continuous
@@ -671,10 +682,11 @@ switch (_what) do {
         };
         if (_side && _swap) then {
             // back to compressions where he is: fnc_beginCPR takes over the attachment and skips its entry
-            private _t = (["", "_T"] select ("_T" in _base));
+            private _t = if ("_ST" in _base) then {"_S"} else {["", "_T"] select ("_T" in _base)};
             private _l = (["", "_L"] select ((_base select [(count _base) - 2]) == "_L"));
             private _handoff = [_patient, CBA_missionTime + 4,
-                ["ACME_CPR" + _t + "_In" + _l, "ACME_CPR" + _t + _l, "ACME_CPR" + _t + "_Hold", "ACME_CPR" + _t + "_Out"]];
+                ["ACME_CPR" + _t + "_In" + _l, "ACME_CPR" + _t + _l, "ACME_CPR" + _t + "_Hold", "ACME_CPR" + _t + "_Out",
+                    ["AmovPknlMstpSnonWnonDnon", "AmovPercMstpSnonWnonDnon"] select (_t == "_S")]];
             _medic setVariable ["ACME_cprFromBVM", _handoff, false];
             missionNamespace setVariable ["ACME_bvmSwapDelay", IN_TIME + 0.05];
             // If compressions never take him over (fnc_beginCPR reads and clears this hand-over when it starts), he
@@ -687,12 +699,12 @@ switch (_what) do {
                 _medic setVariable ["ACME_cprFromBVM", [], false];
                 if ((attachedTo _medic) isEqualTo _anchor) then {detach _medic;};
                 if (isNull objectParent _medic && {alive _medic} && {[_medic] call ace_common_fnc_isAwake}) then {
-                    [_medic, "ACME_CPR" + (["", "_T"] select ("_T" in _base)) + "_Out", 2] call ace_common_fnc_doAnimation;
+                    [_medic, "ACME_CPR" + (if ("_ST" in _base) then {"_S"} else {["", "_T"] select ("_T" in _base)}) + "_Out", 2] call ace_common_fnc_doAnimation;
                     [{
-                        params ["_medic"];
+                        params ["_medic", "_rest"];
                         if (isNull _medic || {(_medic getVariable ["ACME_bvmPose", []]) isNotEqualTo []}) exitWith {};
-                        [_medic, "AmovPknlMstpSnonWnonDnon", 0] call ace_common_fnc_doAnimation;
-                    }, [_medic], 1.3] call CBA_fnc_waitAndExecute;
+                        [_medic, _rest, 0] call ace_common_fnc_doAnimation;
+                    }, [_medic, REST_OF(_base)], 1.3] call CBA_fnc_waitAndExecute;
                 };
             }, [_medic, _handoff, _anchor, _base], 4.3] call CBA_fnc_waitAndExecute;
         } else {
@@ -703,9 +715,9 @@ switch (_what) do {
                 // (knocked out, killed or seated in the 1.35 s since the stop: let go, nothing played on him)
                 if (alive _medic && {isNull objectParent _medic} && {[_medic] call ace_common_fnc_isAwake}) then {
                     if (_side) then {
-                        [_medic, "ACME_CPR" + (["", "_T"] select ("_T" in _base)) + "_Out", 2] call ace_common_fnc_doAnimation;
+                        [_medic, "ACME_CPR" + (if ("_ST" in _base) then {"_S"} else {["", "_T"] select ("_T" in _base)}) + "_Out", 2] call ace_common_fnc_doAnimation;
                     };
-                    [_medic, ["AmovPknlMstpSnonWnonDnon", "AmovPpneMstpSnonWnonDnon"] select ("PRONE" in _base), 0] call ace_common_fnc_doAnimation;
+                    [_medic, REST_OF(_base), 0] call ace_common_fnc_doAnimation;
                 };
                 if ((attachedTo _medic) isEqualTo _anchor && {(_medic getVariable ["ACM_circulation_CPR_Anchor", objNull]) isNotEqualTo _anchor}) then {
                     detach _medic;

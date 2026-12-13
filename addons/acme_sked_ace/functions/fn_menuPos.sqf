@@ -19,13 +19,17 @@ if (count _handles != 4 || {(_handles findIf {_x isEqualTo [0, 0, 0]}) >= 0}) ex
 _handles params ["_hl", "_hr", "_fl", "_fr"];
 if (_which == "headGrip") exitWith {((_hl vectorAdd _hr) vectorMultiply 0.5) vectorAdd [0, 0, 0.04]};
 if (_which == "footGrip") exitWith {((_fl vectorAdd _fr) vectorMultiply 0.5) vectorAdd [0, 0, 0.04]};
+if (_which in ["side0", "side1"]) exitWith {
+    private _pair = [[_hl, _fl], [_hr, _fr]] select (_which == "side1");
+    (((_pair select 0) vectorAdd (_pair select 1)) vectorMultiply 0.5) vectorAdd [0, 0, 0.25]
+};
 if (_which == "head") exitWith {((_hl vectorAdd _hr) vectorMultiply 0.5) vectorAdd [0, 0, 0.3]};
 if (_which == "foot") exitWith {((_fl vectorAdd _fr) vectorMultiply 0.5) vectorAdd [0, 0, 0.3]};
 private _patient = _litter getVariable ["acme_sked_patient", objNull];
 // B423: in a wheeled carrier's clamps the menu floats a little over the casualty's chest, not high over the litter
 // ("the other should be raised above the casualty but not too high", 2026-12-08): 0.42 m over his spine3 bone, which
 // is about 0.30 m over the top of his torso as he lies on the Talon (measured in game, qa/b423-carrier).
-if (!isNull _patient && {typeOf attachedTo _litter == "ACME_WheeledLitterCarrier"}) exitWith {
+if (!isNull _patient && {typeOf ([_litter] call acme_sked_fnc_holder) == "ACME_WheeledLitterCarrier"}) exitWith {
     private _mid = (_hl vectorAdd _hr vectorAdd _fl vectorAdd _fr) vectorMultiply 0.25;
     private _chest = _litter worldToModelVisual (_patient modelToWorldVisual (_patient selectionPosition "spine3"));
     [_mid select 0, _chest select 1, (_chest select 2) + 0.42]

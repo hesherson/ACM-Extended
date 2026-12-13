@@ -96,6 +96,18 @@ right side sags, its bottom 1 degree in toward him, 4 cm lower; the pack model 4
 the Kitbag. The belt halves' free ends hang plumb in the world, not turned with the bag (belt_lines()). The inventory
 picture shows the bag upright.
 
+v9 (mavis 2026-12-11, with photos of the real NAR carrier: "actual stitched flaps of material that actually make the
+straps attach to the bag realistically", "more of a pocket where the litter sits into and has molle that can attach to
+the outsides of it instead of an actual backpack"): the item is the "NAR Talon(R) II 90C Bag". Above its pocket the
+real carrier has no walls, the folded litter's own fabric shows there, so the rim's webbing binding is gone (the fabric's
+folded edge instead), the back panel stands PANEL_EXT above it with a carry handle (panel_top()), the MOLLE is standard
+PALS (four 1 inch rows, 1 inch apart) on a pocket standing 9 mm off the litter, and the cinch straps run level round the
+front only, with a side-release buckle in the middle and a ladder-lock on a box-X tab at each side (cinch_straps()). Every
+strap meets the bag through a webbing tab sewn on with a box-X stitch (boxx_patch(), the square drawn in the Talon's own
+webbing picture): each shoulder strap's tab runs from the panel's top seam to a ladder-lock 2.5 cm off the panel (the pad
+starts there) and from its bottom seam up to a side-release buckle at the strap's foot (worn_strap_tabs(), spare_strap());
+each waist-belt wing carries a box-X where it is sewn on.
+
 LODs: 1 (visual, no shadow), shadow volume 10000 (one closed solid: the poles' block, a step at the rim, the bag; v6b:
 and a slim closed tube along each hanging belt half), geometry (with mass), view geometry and fire geometry (two
 convex blocks, and v6b a slim box for each belt half's free end), memory.
@@ -145,7 +157,7 @@ BOTTOM = 0.34       # at his belt
 RADIUS = 0.06       # the corners of the tube (v4: 0.07)
 BULGE = 0.008       # the soft sides bow out this much at their middles
 MOLLE_TOP = 0.11    # below this the front and sides are Cordura with MOLLE rows, above it mesh
-MOLLE_ROWS = (0.137, 0.175, 0.213, 0.251, 0.289)
+MOLLE_ROWS = (0.140, 0.191, 0.242, 0.293)   # v9: PALS, 1 inch webbing 1 inch apart (2 inch pitch), as on the real pocket
 CINCH = (-0.105, 0.035)   # the two cinch straps
 TALON_TOP = -0.335  # the tops of the Talon's handle caps (handles up): its knuckles stand just over the rim
 TALON_CUT = 0.06    # the Talon is drawn from its top down to this far below the rim (the rest is in the bag)
@@ -289,6 +301,31 @@ PAD_END_X = 0.06    # the padded part of the strap runs from the bag over the sh
 # straight and taut from the top of the bag's wall nearest the shoulder, with no dip onto his back and no hump.
 ON_SHOULDER = 5
 FLUSH_IN = (0.007, 0.008, 0.005)   # v5: shoulder, chest, side
+# v8 (mavis 2026-12-11, with a screenshot: "the strap for the litter sometimes does not stay attached at the top of the
+# shoulder and slouches below to the point where the strap goes through the shoulder"): the strap is rigid (the
+# launcher proxy follows his spine, not his shoulder), and the fitted line sat 0.4 to 1.2 cm over the B_Soldier_F scan
+# at the top of the shoulder. With the rifle lowered, a slouch, or a bulkier plate carrier with shoulder pads the
+# shoulder rises through it. Over the top of the shoulder the line is lifted out along its own normal by SHOULDER_LIFT
+# (full from PATH[SHOULDER_FULL[0]] to PATH[SHOULDER_FULL[1]], easing to nothing at PATH[SHOULDER_EASE[0]] behind it and
+# PATH[SHOULDER_EASE[1]] on the chest), so it rides on the shoulder in those poses instead of inside it.
+SHOULDER_LIFT = 0.024
+SHOULDER_FULL = (5, 9)
+SHOULDER_EASE = (3, 12)
+
+
+def shoulder_lift(i):
+    """How much of SHOULDER_LIFT the fitted point PATH[i] gets (0 to 1, eased)."""
+    a, b = SHOULDER_FULL
+    lo, hi = SHOULDER_EASE
+    if a <= i <= b:
+        return 1.0
+    if lo < i < a:
+        t = (i - lo) / (a - lo)
+    elif b < i < hi:
+        t = (hi - i) / (hi - b)
+    else:
+        return 0.0
+    return t * t * (3 - 2 * t)
 
 
 def unit(v):
@@ -444,13 +481,14 @@ def bag_body(m, bag):
               (0.5 + (q[0] - bag.yc) * WEB_PER_M, 0.375 + (q[1] - bag.zc) * 0.4)]
         m.quad([centre, bot[i], bot[i + 1]], WEB, (1, 0, 0), False, uv, WEB_M)
     # the rim: a webbing binding over the top edge, the lip, and the inside of the bag down from it
-    strip_on_bag(m, bag, TOP - 0.004, TOP + 0.022, 0.003, {"front", "side", "back"}, V_STITCH, thick=0.004)
-    outer, per = ring_ids(m, bag, TOP - 0.004, 0.003)
+    # v9: the real carrier is no tube: above its pocket the folded litter's own fabric shows, held by the cinch
+    # straps against the back panel (panel_top). So no webbing binding round the rim: the fabric's folded top edge.
+    outer, per = ring_ids(m, bag, TOP - 0.004, 0.0)
     inner, _ = ring_ids(m, bag, TOP - 0.004, -0.006)
     for i in range(len(per) - 1):
         p, q = per[i], per[i + 1]
-        m.quad([outer[i], outer[i + 1], inner[i + 1], inner[i]], WEB, (-1, 0, 0), False,
-               [(p[5] * WEB_PER_M, 0.30), (q[5] * WEB_PER_M, 0.30), (q[5] * WEB_PER_M, 0.32), (p[5] * WEB_PER_M, 0.32)], WEB_M)
+        m.quad([outer[i], outer[i + 1], inner[i + 1], inner[i]], MESH, (-1, 0, 0), False,
+               [(p[5] * MESH_PER_M, 0.0), (q[5] * MESH_PER_M, 0.0), (q[5] * MESH_PER_M, 0.09), (p[5] * MESH_PER_M, 0.09)], MESH_M)
     tube_band(m, bag, TOP - 0.004, TOP + 0.10, inflate=-0.006, inner=True, force="mesh")
     # v6 (mavis: "looking down into the litter pack, you can see straight through the bottom of the bag"): the
     # lining goes all the way down, facing in, and a floor facing up closes it, so the inside is shut from every
@@ -591,6 +629,8 @@ def strap_line():
     # own normal, by FLUSH_IN for its stretch of the line (shoulder, chest, side)
     for i in range(len(raw)):
         raw[i, :3] -= unit(raw[i, 3:]) * (FLUSH_IN[0] if i < 10 else FLUSH_IN[1] if i < 19 else FLUSH_IN[2])
+        # v8: lifted off the top of the shoulder (SHOULDER_LIFT)
+        raw[i, :3] += unit(raw[i, 3:]) * SHOULDER_LIFT * shoulder_lift(i)
     fit = STRAP_FIT[VARIANT]
     bag = Bag()
 
@@ -656,7 +696,10 @@ def shoulder_strap(m, extra):
     # the padded part (5.5 cm, 1.2 cm thick, standing 6 mm off the middle line toward the outside) and the
     # webbing (2.5 cm) from the chest round under the arm to the bag's lower corner, overlapping by 3 cm
     lap = next(i for i in range(pad_end, len(line)) if length[i] - length[pad_end] > 0.03)
-    for lo, hi, width, thick, padded, lift in ((0, lap, 0.055, 0.012, True, 0.0), (pad_end, len(line) - 1, 0.025, 0.0032, False, -0.004)):
+    # v9: from the tab sewn on the panel to the ladder-lock it is webbing; the pad starts at the ladder-lock
+    ib = next(i for i in range(len(line)) if length[i] > LADDER_AT)
+    for lo, hi, width, thick, padded, lift in ((0, ib + 1, 0.025, 0.0032, False, 0.0), (ib, lap, 0.055, 0.012, True, 0.0),
+                                               (pad_end, len(line) - 1, 0.025, 0.0032, False, -0.004)):
         sec = strap_section(width, thick, padded)
         rings = []
         for i in range(lo, hi + 1):
@@ -664,6 +707,8 @@ def shoulder_strap(m, extra):
             taper = 1.0
             if padded and i > hi - 6:
                 taper = 0.55 + 0.45 * (hi - i) / 6      # the pad narrows into its webbing
+            if padded and i < lo + 3:
+                taper = min(taper, 0.6 + 0.4 * (i - lo) / 3)   # v9: and out of the ladder-lock
             rings.append([m.addf(line[i] + n * lift + w * (a * taper) + n * b) for a, b in sec])
         k = len(sec)
         for r in range(len(rings) - 1):
@@ -683,10 +728,15 @@ def shoulder_strap(m, extra):
             for j in range(k):
                 m.quad([c, ring[j], ring[(j + 1) % k]], WEB, frames[i][0] * sgn, False,
                        [(0.5, 0.375), (0.52, 0.3), (0.52, 0.45)], WEB_M)
-    # the ladder-lock buckle at the top of the back panel, where the strap leaves it (v7: at the left anchor)
-    i = next(i for i, p in enumerate(line) if length[i] > 0.03)
-    t, n, w = frames[i]
-    put_buckle(extra, line[i] + n * 0.0065, t, n, 0.7)
+    # the ladder-lock where the tab from the top of the back panel meets the pad (v9: 2.5 cm off the panel, so
+    # the tab shows; it was right at the panel's face)
+    t, n, w = frames[ib]
+    put_buckle(extra, line[ib] + n * 0.0035, t, n, 0.7)
+    # v9: the side-release buckle at the strap's foot, where the tab from the bottom of the panel meets it (the
+    # real carrier's lower adjusters)
+    jf = next(i for i in range(len(line)) if length[i] > length[-1] - FOOT_BUCKLE_AT)
+    t, n, w = frames[jf]
+    put_buckle(extra, line[jf] + n * 0.0015, t, n, 0.8)
 
 
 # v7: the bag's RIGHT shoulder strap, not worn: from its ladder-lock under the rim it lies slack on the back panel
@@ -722,13 +772,19 @@ def spare_strap(m, extra, bag):
     pts, outs = spare_strap_line(bag)
     n = len(pts)
     k = int(round(SPARE_PAD * (n - 1)))
-    sweep(m, pts[:k + 1], outs[:k + 1], 0.050, 0.011, True,
-          taper=lambda i, k=k: 1.0 - 0.45 * max(0.0, (i - (k - 4)) / 4.0))
+    # v9: the pad starts below its ladder-lock; above it the tab from the panel's top seam (panel_tab)
+    sweep(m, pts[2:k + 1], outs[2:k + 1], 0.050, 0.011, True,
+          taper=lambda i, k=k: min(1.0 - 0.45 * max(0.0, (i + 2 - (k - 4)) / 4.0), 0.6 + 0.4 * min(i, 3) / 3))
     web = [p - o * 0.004 for p, o in zip(pts[k - 2:], outs[k - 2:])]
     sweep(m, web, outs[k - 2:], 0.025, 0.0032, False)
-    # its ladder-lock on the pad just under the rim
-    t = pts[2] - pts[0]
-    put_buckle(extra, pts[1] + outs[1] * 0.0065, t, outs[1], 0.7)
+    z = bag.zc - STRAP_Z
+    panel_tab(m, bag, z, TOP - PANEL_EXT + 0.004, pts[2][0], boxx_at="from")
+    t = pts[3] - pts[1]
+    put_buckle(extra, pts[2] + outs[2] * 0.002, t, outs[2], 0.7)
+    # its foot: the tab from the bottom seam, and the side-release buckle where it meets the strap
+    panel_tab(m, bag, pts[-1][2], BOTTOM - 0.004, pts[-1][0] - 0.006, boxx_at="from")
+    t = pts[-3] - pts[-5]
+    put_buckle(extra, pts[-4] - outs[-4] * 0.0035, t, outs[-4], 0.8)
 
 
 def fine_perimeter(bag, inflate, step=0.004):
@@ -750,14 +806,15 @@ def fine_perimeter(bag, inflate, step=0.004):
     return out
 
 
-def band(m, bag, xmid, half, inflate, labels, vband, thick, rows=1, dthick=None):
+def band(m, bag, xmid, half, inflate, labels, vband, thick, rows=1, dthick=None, keep=None):
     """A band of webbing or Cordura lying round the bag (finely sampled): its middle at height xmid(y, z) (so it
     may run slanted), `half` up and down from it, its base on the wall at `inflate` and its face `thick` out from
     that (dthick(s) adds to it along the band: MOLLE loops between their bar tacks). `rows` splits it into that
     many 5 cm high strips of the webbing picture (vband each). Faces, both long edges and its two ends if it does
     not go all the way round. Returns the samples [(x, y, z, ny, nz, s)] of its middle line on its face."""
     per = fine_perimeter(bag, inflate)
-    sel = [i for i in range(len(per) - 1) if per[i][4] in labels and per[i + 1][4] in labels]
+    ok = (lambda p: p[4] in labels) if keep is None else (lambda p: p[4] in labels and keep(p))
+    sel = [i for i in range(len(per) - 1) if ok(per[i]) and ok(per[i + 1])]
     if not sel:
         return []
     full = len(sel) == len(per) - 1
@@ -822,7 +879,7 @@ def band(m, bag, xmid, half, inflate, labels, vband, thick, rows=1, dthick=None)
 # front, wrapping round both sides, standing POCKET out from the wall, its top edge bound with stitched webbing,
 # and on it horizontal MOLLE rows (1 inch webbing, 1.5 inch apart) sewn down by bar tacks every 1.5 inch, so each
 # row is a run of shallow loops. Above it the mesh, two cinch straps and the Talon's folded bundle.
-POCKET = 0.005
+POCKET = 0.009               # v9: 0.005; the pocket stands off the litter it holds
 TACK = 0.038                 # MOLLE: bar tack spacing along a row (1.5 inch)
 
 
@@ -848,14 +905,25 @@ CINCH_BUCKLE_Z = 0.045       # from the middle of the front toward +z (his left)
 
 
 def cinch_straps(m, extra, bag):
+    """v9 (mavis's photos of the real carrier, 2026-12-11): each cinch strap runs level round the front of the folded
+    litter, from a webbing tab sewn to each side of the bag (box-X, with a ladder-lock where the strap is pulled
+    tight) to a side-release buckle in the middle of the front. It no longer goes round the back panel."""
     for x0 in CINCH:
-        mids = band(m, bag, lambda y, z, x0=x0: x0 + CINCH_SLOPE * (bag.zc - z), 0.019, 0.0045,
-                    {"front", "side", "back"}, V_PLAIN, 0.003)
-        # the buckle lying on the strap on the front, along the slant
+        mids = band(m, bag, lambda y, z, x0=x0: x0, 0.0125, 0.0045, {"front", "side"}, V_PLAIN, 0.0028,
+                    keep=lambda p: p[2] < 0.02)
+        # the buckle in the middle of the front, along the strap
         front = [p for p in mids if p[1] < bag.yc]
-        p = min(front, key=lambda q: abs(q[2] - (bag.zc + CINCH_BUCKLE_Z)))
-        along = unit([-CINCH_SLOPE, 0.0, 1.0])
-        put_buckle(extra, np.array(p[:3]) + np.array([0.0, -0.0005, 0.0]), along, (0.0, -1.0, 0.0), 0.8)
+        p = min(front, key=lambda q: abs(q[2] - bag.zc))
+        put_buckle(extra, np.array(p[:3]) + np.array([0.0, -0.0005, 0.0]), (0.0, 0.0, 1.0), (0.0, -1.0, 0.0), 0.8)
+        # each end: the ladder-lock on the bag's side, and the tab it hangs on sewn to the side behind it
+        for end in (mids[0], mids[-1]):
+            e = np.array(end[:3])
+            out = unit([0.0, end[3], end[4]])
+            back = np.array([0.0, 1.0, 0.0])                       # toward the back panel along the side
+            wall = e - out * 0.0073                                # the bag's side under the strap's end
+            # the tab is sewn on the side where the strap ends, the strap's end lies over it through the ladder-lock
+            boxx_patch(m, wall - back * 0.0125, back, out, 0.025, 0.025, base=0.0022)
+            put_buckle(extra, e - back * 0.016 + out * 0.0008, back, out, 0.62)
 
 
 def sweep(m, pts, outs, width, thick, padded, taper=None):
@@ -998,6 +1066,8 @@ def waist_belt(m, extra, bag):
         npad = len(pad)
         sweep(m, pad, outs, w, th, True,
               taper=lambda i, n=npad: 1.0 - 0.30 * max(0.0, (i - (n - 3)) / 2.0))
+        # v9: the wing is sewn to the bag through a webbing tab: its box-X on the wing's face at the root
+        boxx_patch(m, pad[2] + outs[2] * (th / 2), pad[3] - pad[1], outs[2], 0.034, 0.030, base=0.0012)
         sweep(m, web, wouts, BELT_WEB[0], BELT_WEB[1], False)
         put_buckle_half(extra, half, web[-1] + d_end * 0.002, d_end, wouts[-1], 0.8)
 
@@ -1043,6 +1113,140 @@ def box_tube(m, pts, outs, width, thick):
 def smooth01(f):
     f = min(max(f, 0.0), 1.0)
     return f * f * (3 - 2 * f)
+
+
+# ---- v9: stitched tabs, the back panel above the litter, the carry handle ---------------------------------------
+# mavis 2026-12-11: "making the talon backpack more realistic, like having actual stitched flaps of material that
+# actually make the straps attach to the bag realistically", with photos of the real NAR carrier: a back panel the
+# folded litter stands against, an open-topped MOLLE pocket it sits down into, cinch straps round the front, and
+# every strap sewn to the bag by a short webbing tab with a box-X stitch where it meets a ladder-lock or a buckle.
+# The box-X is the one drawn in the Talon's own webbing picture (talon_web_co.paa, the litter's strap ends): the
+# square at u 0.0195-0.231, v 0.519-0.731.
+BOXX_UV = (0.0195, 0.231, 0.519, 0.731)
+PANEL_EXT = 0.032       # the back panel stands this far above the rim, behind the litter
+PANEL_THICK = 0.011     # its thickness there (the thin back plate and its cover)
+PANEL_CORNER = 0.018    # the radius of its two top corners
+LADDER_AT = 0.055       # the worn strap's ladder-lock: this far along the strap from its sewn end (2.5 cm off the panel)
+FOOT_BUCKLE_AT = 0.050  # its foot's side-release buckle: this far back from its end in the panel
+
+
+def boxx_patch(m, centre, along, out, width, length, base=0.002):
+    """A webbing tab sewn flat on a surface with a box-X stitch: a thin slab, `length` along `along` and `width`
+    across, from the surface point `centre` out to `base` (its face carries the box-X square of the webbing
+    picture; its four edges are plain webbing)."""
+    c = np.asarray(centre, float)
+    t, n, w = frame_from(along, out)
+    hl, hw = length / 2, width / 2
+    corners = [(-hl, -hw), (hl, -hw), (hl, hw), (-hl, hw)]
+    lo = [m.addf(c + t * a + w * b - n * 0.0004) for a, b in corners]
+    hi = [m.addf(c + t * a + w * b + n * base) for a, b in corners]
+    u0, u1, v0, v1 = BOXX_UV
+    m.quad(hi, WEB, n, False, [(u0, v0), (u1, v0), (u1, v1), (u0, v1)], WEB_M)
+    for k in range(4):
+        kk = (k + 1) % 4
+        mid = (np.array(corners[k]) + np.array(corners[kk])) / 2
+        o = t * mid[0] + w * mid[1]
+        m.quad([lo[k], lo[kk], hi[kk], hi[k]], WEB, o, False, [(0.05, 0.27), (0.1, 0.27), (0.1, 0.29), (0.05, 0.29)], WEB_M)
+
+
+def panel_face_y(bag, z):
+    """The back panel's face (bag frame, before placed()) at across-position z, with its bow."""
+    dz = z - bag.zc
+    t = (bag.b - RADIUS - dz) / (2 * (bag.b - RADIUS))
+    return bag.yc + bag.a + BULGE * math.sin(math.pi * min(max(t, 0.0), 1.0))
+
+
+def panel_top(m, extra, bag):
+    """The back panel above the rim: a slab PANEL_THICK thick, its outside flush with the panel's face, from inside
+    the rim up PANEL_EXT with rounded top corners, bound round its edge; and the carry handle, a webbing loop sewn
+    to its top with a box-X tab at each foot (the real carrier's grab handle)."""
+    half = bag.b - 0.010
+    top = TOP - PANEL_EXT
+    # the outline in (x, z), from the bottom left up round the top to the bottom right
+    outline = [(TOP + 0.015, bag.zc - half)]
+    for k in range(7):
+        a = math.pi / 2 * k / 6
+        outline.append((top + PANEL_CORNER - PANEL_CORNER * math.sin(a), bag.zc - half + PANEL_CORNER - PANEL_CORNER * math.cos(a)))
+    for k in range(7):
+        a = math.pi / 2 * k / 6
+        outline.append((top + PANEL_CORNER - PANEL_CORNER * math.cos(a), bag.zc + half - PANEL_CORNER + PANEL_CORNER * math.sin(a)))
+    outline.append((TOP + 0.015, bag.zc + half))
+    back = [m.addf((x, panel_face_y(bag, z) + 0.0004, z)) for x, z in outline]
+    front = [m.addf((x, panel_face_y(bag, z) - PANEL_THICK, z)) for x, z in outline]
+    cx = TOP - PANEL_EXT / 2
+    uv = [(0.5 + (z - bag.zc) * WEB_PER_M, 0.27 + 0.2 * (x - top) / (TOP + 0.015 - top)) for x, z in outline]
+    # the two faces as fans of triangles round a middle point (a face holds 3 or 4 points; the panel bows)
+    xm = (top + TOP + 0.015) / 2
+    uvm = (0.5, 0.27 + 0.2 * (xm - top) / (TOP + 0.015 - top))
+    for ring, dy, o in ((back, 0.0004, (0, 1, 0)), (front, -PANEL_THICK, (0, -1, 0))):
+        c = m.addf((xm, panel_face_y(bag, bag.zc) + dy, bag.zc))
+        for k in range(len(outline) - 1):
+            m.quad([c, ring[k], ring[k + 1]], WEB, o, False, [uvm, uv[k], uv[k + 1]], WEB_M)
+        m.quad([c, ring[-1], ring[0]], WEB, o, False, [uvm, uv[-1], uv[0]], WEB_M)
+    # the bound edge round the top: the webbing with stitched edges
+    s = 0.0
+    for k in range(len(outline) - 1):
+        (xa, za), (xb, zb) = outline[k], outline[k + 1]
+        ds = math.hypot(xb - xa, zb - za)
+        o = np.array([(xa + xb) / 2 - cx, 0.0, (za + zb) / 2 - bag.zc])
+        m.quad([back[k], back[k + 1], front[k + 1], front[k]], WEB, o, False,
+               [(s * WEB_PER_M, 0.02), ((s + ds) * WEB_PER_M, 0.02), ((s + ds) * WEB_PER_M, 0.2), (s * WEB_PER_M, 0.2)], WEB_M)
+        s += ds
+    # the carry handle: a 1 inch webbing loop over the top, its flat faces front and back
+    yh = panel_face_y(bag, bag.zc) - PANEL_THICK / 2
+    feet = 0.040
+    pts, outs = [], []
+    for k in range(15):
+        f = k / 14
+        a = math.pi * f
+        z = bag.zc - feet * math.cos(a)
+        x = top + 0.010 - 0.034 * math.sin(a) ** 0.85
+        pts.append(np.array([x, yh, z]))
+        outs.append(np.array([0.0, 1.0, 0.0]))
+    sweep(m, pts, outs, 0.025, 0.0032, False)
+    for side in (-1, 1):
+        for face in (1, -1):
+            y = panel_face_y(bag, bag.zc + side * feet) + (0.0 if face > 0 else -PANEL_THICK)
+            boxx_patch(m, (top + 0.012, y, bag.zc + side * feet), (1.0, 0.0, 0.0), (0.0, face, 0.0), 0.025, 0.024, base=0.0018)
+
+
+def panel_tab(m, bag, z, x_from, x_to, rise_to=None, width=0.025, thick=0.0024, boxx_at="from"):
+    """A shoulder strap's tab on the back panel (bag frame): webbing sewn flat on the panel's face from x_from to
+    x_to at across-position z, the box-X square at its sewn end (boxx_at), and if rise_to is given, on from x_to
+    off the panel to that point (where it loops round a buckle)."""
+    pts = [np.array([x, panel_face_y(bag, z) + thick / 2 + 0.0004, z]) for x in np.linspace(x_from, x_to, 6)]
+    outs = [np.array([0.0, 1.0, 0.0])] * len(pts)
+    if rise_to is not None:
+        r = np.asarray(rise_to, float)
+        d = r - pts[-1]
+        for f in (0.35, 0.7, 1.0):
+            pts.append(pts[5] + d * f)
+            outs.append(np.array([0.0, 1.0, 0.0]))
+    sweep(m, pts, outs, width, thick, False)
+    xs = x_from if boxx_at == "from" else x_to
+    xb = xs + (0.0135 if x_to > x_from else -0.0135) * (1 if boxx_at == "from" else -1)
+    boxx_patch(m, (xb, panel_face_y(bag, z) + thick + 0.0002, z), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0),
+               width + 0.001, 0.025, base=0.0005)
+
+
+def to_bag_frame(P):
+    """Torso-frame points of the worn bag back to the bag's own frame (the inverse of placed())."""
+    bag = Bag()
+    xm = (TOP + BOTTOM) / 2
+    o = np.array([xm + POSE_XD, POSE_YC, POSE_ZC])
+    return (np.asarray(P, float) - o) @ bag_rotation() + np.array([xm, bag.yc, bag.zc])
+
+
+def worn_strap_tabs(m, bag):
+    """The worn (left) strap's two tabs on the back panel: from the panel's top seam down to the ladder-lock, and
+    from its bottom seam up to the side-release buckle at the strap's foot (shoulder_strap() draws both buckles)."""
+    z = bag.zc + STRAP_Z
+    top_anchor = strap_anchor(bag, +1, True)[0]
+    foot_anchor = strap_anchor(bag, +1, False)[0]
+    # top: sewn into the panel's top seam, down the panel to the ladder-lock (its bar on the strap)
+    panel_tab(m, bag, z, TOP - PANEL_EXT + 0.004, top_anchor[0], boxx_at="from")
+    # foot: sewn into the bottom seam, up the panel to the strap's foot buckle
+    panel_tab(m, bag, z, BOTTOM - 0.004, foot_anchor[0], boxx_at="from")
 
 
 # ---- shadow volume, geometry, memory -------------------------------------------------------------------------------
@@ -1221,6 +1425,8 @@ def build(name):
     mb = PModel(MATS)
     xb = Extra()
     bag_body(mb, bag)
+    panel_top(mb, xb, bag)
+    worn_strap_tabs(mb, bag)
     cinch_straps(mb, xb, bag)
     waist_belt(mb, xb, bag)
     spare_strap(mb, xb, bag)
@@ -1271,6 +1477,10 @@ def build(name):
 def write(path, levels):
     """build_pocket_bvm.write, and a level's "sharp" edges (pairs of points) as its #SharpEdges# tag (v6: the shadow
     volume's edges are all sharp, as the engine wants them)."""
+    # (a p3d face has 3 or 4 points: a longer one wrote a file hemtt cannot read, B435)
+    for lv in levels:
+        bad = [len(c) for c, _, _ in lv["faces"] if len(c) not in (3, 4)]
+        assert not bad, "faces with %s points in %s" % (sorted(set(bad)), path)
     _write(path, levels)
     data = bytearray(Path(path).read_bytes())
     cursor = 12

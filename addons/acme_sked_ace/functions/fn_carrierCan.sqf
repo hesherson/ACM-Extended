@@ -1,5 +1,5 @@
 params ["_actor","_action","_target"];
-if (isNull _target || {!alive _actor} || {_actor distance _target > 3} || {!isNull objectParent _actor} || {_actor getVariable ["ACE_isUnconscious",false]}) exitWith {false};
+if (isNull _target || {!alive _actor} || {([_actor, _target] call acme_sked_fnc_reach) > 3} || {!isNull objectParent _actor} || {_actor getVariable ["ACE_isUnconscious",false]}) exitWith {false};
 // his hands are free: he wheels, carries, drags or bears nothing
 private _free = isNull (_actor getVariable ["acme_frontObject",objNull]) && {isNull (_actor getVariable ["acme_carry_litter",objNull])} && isNull ([_actor] call acme_sked_fnc_carrierHeld) && {isNull (_actor getVariable ["acme_drag_target",objNull])} && {isNull (_actor getVariable ["acme_sked_bearing",objNull])} && {isNull (_actor getVariable ["acme_cartInHand",objNull])} && {!(_actor getVariable ["ace_dragging_isCarrying",false])} && {!(_actor getVariable ["ace_dragging_isDragging",false])};
 // B425: a Talon lying by a parked, empty carrier is mounted on it from either one's menu (fn_carrierPair.sqf)
@@ -40,4 +40,4 @@ if (_action == "cartDock") exitWith {
 };
 if (!isNull _litter && {serverTime - ((_litter getVariable ["acme_sked_placer",[]]) param [1,-100]) < 30}) exitWith {false};
 // (B425: by the grips, or with a Talon docked by its head handles, which he holds then: WheelCarrier.hpp acmeHold*)
-_free && {(_action == "cartPull" && {_actor distance2D (_target modelToWorld [0,[-.77,-1.07] select !isNull _litter,.64]) < 2}) || {_action == "cartLift" && {!isNull _litter} && {_actor distance _litter <= 2.5}}}
+_free && {(_action == "cartPull" && {_actor distance2D (_target modelToWorld [0,[-.77,-1.07] select !isNull _litter,.64]) <= 3}) || {_action == "cartLift" && {!isNull _litter} && {([_actor, _litter] call acme_sked_fnc_reach) <= 3}}}

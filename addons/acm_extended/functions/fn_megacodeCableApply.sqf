@@ -14,7 +14,7 @@ if (!isServer) exitWith { [_key, _val, _laptop] remoteExec ["ACME_fnc_megacodeCa
 
 private _dummy = _laptop getVariable ["ACME_megacodeDummy", objNull];
 private _lOff  = +(missionNamespace getVariable ["ACME_megacode_laptopHoseOffset", [0.10, 0.152, -0.143]]);
-private _dOff  = +(missionNamespace getVariable ["ACME_megacode_dummyHoseOffset", [0, 0.32, 0.12]]);
+private _dOff  = +(missionNamespace getVariable ["ACME_megacode_dummyHoseOffset", [0, 0, 0.11]]);
 private _plug  = missionNamespace getVariable ["ACME_megacode_plugLength", 0.036];
 private _slack = missionNamespace getVariable ["ACME_megacode_ropeSlack", 0.2];
 private _seg   = missionNamespace getVariable ["ACME_megacode_ropeSegments", 0];
@@ -30,7 +30,7 @@ switch (_key) do {
     case "ly": { _lOff set [1, _val]; };
     case "lz": { _lOff set [2, _val]; };
     case "plug": { _plug = _val; };
-    // where the cable attaches on the manikin.
+    // where the cable attaches on the manikin: the offset from its chest bone (B441).
     case "dy": { _dOff set [1, _val]; };
     case "dz": { _dOff set [2, _val]; };
     // the laptop position in its heading frame.

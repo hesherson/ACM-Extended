@@ -1,4 +1,7 @@
-/* Stable B183: force a manually removed carrier back onto a casualty that wakes, moves or is transported. */
+/* Stable B183: force a manually removed carrier back onto its casualty.
+ * B441: no longer on waking, moving or transport (the carrier stays off until Replace Plate Carrier). Callers now:
+ * "getup" (he stands up by himself), "replace-timeout", "remove-timeout", "sync" (custody already gone elsewhere,
+ * e.g. a full heal: only the stale state is cleared, silently). */
 params [
     ["_patient", objNull, [objNull]],
     ["_reason", "state", [""]],
@@ -127,7 +130,7 @@ if (_hadCustody && {!_restored}) exitWith {
         _nextLog = _now + 30;
     };
     _patient setVariable ["ACME_manualPlateCarrierReturnRetry", [call _retryKey, _now + 2, _nextLog], false];
-    if (!_retrying && {_reason != "remove-timeout"} && {!isNull _provider}) then {
+    if (!_retrying && {!(_reason in ["remove-timeout", "sync"])} && {!isNull _provider}) then {
         ["ACME_manualPlateCarrierAck", [_patient, true, false], _provider] call CBA_fnc_targetEvent;
     };
     false
@@ -159,7 +162,7 @@ if (_restored && {_hadCustody} && {(vest _patient) != ""}) then {
 };
 
 // A remove-timeout is a failed Remove action, not a successful Replace.
-if (!isNull _provider && {_reason != "remove-timeout"}) then {
+if (!isNull _provider && {!(_reason in ["remove-timeout", "sync"])}) then {
     ["ACME_manualPlateCarrierAck", [_patient, true, _restored], _provider] call CBA_fnc_targetEvent;
 };
 true

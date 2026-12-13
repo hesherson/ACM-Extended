@@ -34,7 +34,8 @@ isNull (_unit getVariable ["acme_cartInHand",objNull]) && {typeOf _target != "AC
     } else {
         alive _target
         && {_front || {getNumber (configOf _target >> "acmeDragStrap") <= 0 || {
-            private _reach = [1.20,2.5] select (([] call acme_sked_fnc_dragStrapClass) == "");
+            // (the same reach as every other litter action, from the strap's end where its menu point is: config.cpp)
+            private _reach = 3;
             _unit distance (_target modelToWorld ([_target] call acme_sked_fnc_towRest)) <= _reach
         }}}
         // A medical chest only while it is shut: open, its drawer unit, lid and hidden cargo are separate
@@ -54,6 +55,6 @@ isNull (_unit getVariable ["acme_cartInHand",objNull]) && {typeOf _target != "AC
         && {!(_target getVariable ["acme_sked_lifted", false])}
         && {(crew _target) isEqualTo []}
         && {(getMass _target) <= (missionNamespace getVariable ["acme_drag_maxMass", 1500])}
-        && {getNumber (configOf _target >> "acmeDragLift") <= 0 || {_unit distance2D _target <= 2.5}}
+        && {getNumber (configOf _target >> "acmeDragLift") <= 0 || {([_unit, _target] call acme_sked_fnc_reach) <= 3}}
     }
 }

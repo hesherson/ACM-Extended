@@ -54,9 +54,10 @@ def request_fixture():
         '_lid setObjectTextureGlobal ["camo", _texture];': '_lid setVariable ["fixtureTexture", _texture];',
         '_lid setObjectTextureGlobal ["lid_artwork", _artwork];': '_lid setVariable ["fixtureArtwork", _artwork];',
         '    _cabinet enableSimulationGlobal false;': '    _cabinet setVariable ["fixtureFrozen", true];',
-        '    _cargo attachTo [_cabinet, [0, 0, 0]];': '    _cargo setVariable ["fixtureAttached", _cabinet];',
+        # (the Gear container stands free at the cabinet: one attached to the frozen cabinet gives nothing out)
+        '    _cargo setPosWorld _cabinetPosition;': '    _cargo setVariable ["fixtureAt", _cabinet];',
         '    detach _cargo;': '    _cargo setVariable ["fixtureAttached", objNull];',
-        '    _cargo setPosWorld (_base vectorAdd [0, 0, -25]);': '',
+        '    _cargo setPosWorld (_base vectorAdd [0, 0, -25]);': '    _cargo setVariable ["fixtureAt", objNull];',
         '_cabinet setVectorDirAndUp [_cabinetDir, _cabinetUp];':
             '_cabinet setVariable ["fixtureAxes", [_cabinetDir, _cabinetUp]];',
         '_cabinet setPosWorld _cabinetPosition;': '_cabinet setVariable ["fixturePosition", _cabinetPosition];',
@@ -514,11 +515,12 @@ def test_mission_start_open_and_later_close_share_the_same_cargo():
         [(_created select 0) isEqualTo "ACME_MedicalChest8Drawers", "initial drawer layout differs from Eden"] call _check;
         [(_drawers select 0 select 2) == 0 && {_motion isEqualTo []}
             && {_audio isEqualTo []} && {_gearRequests isEqualTo []}, "initialization animated the drawers or played audio"] call _check;
-        [(_cargo getVariable "fixtureAttached") isEqualTo (_chest getVariable "ACME_medicalChestCabinet"), "open chest did not expose the live cargo"] call _check;
+        [(_cargo getVariable "fixtureAt") isEqualTo (_chest getVariable "ACME_medicalChestCabinet"), "open chest did not expose the live cargo"] call _check;
         private _open = _chest getVariable "ACME_medicalChestCabinet";
         [_open, _medic, false, 1] call _request;
         2.90 call _tickLid;
         [(_chest getVariable "ACME_medicalChestState") isEqualTo [2,false] && {(_cargo getVariable "stock") isEqualTo ["ACM_IV_18g", "ACM_ACCUVAC"]}, "initially open chest failed to close with stock intact"] call _check;
+        [isNull (_cargo getVariable "fixtureAt"), "shut chest left its Gear container in reach"] call _check;
     ''')
 
 
@@ -620,7 +622,11 @@ def test_chest_actions_share_one_ace_root_and_gear_waits_for_matching_open_state
     assert "[_target,_player,true] call ACME_fnc_medicalChestCanUse" in vehicles
     assert "[_target,_player,false] call ACME_fnc_medicalChestCanUse" in vehicles
     assert 'isEqualTo [_revision, true]' in runtime
-    assert 'attachedTo _cargo isNotEqualTo objNull' in runtime
+    # The Gear container is never attached to the cabinet: the cabinet does not simulate, and the game lets nothing
+    # be taken from a container attached to such an object. Reach alone says that it has arrived.
+    assert 'attachedTo _cargo' not in runtime
+    assert '{!isNull _cargo} && {_actor distance _cargo <= 4.5}' in runtime
+    assert '_cargo attachTo' not in read("medicalChestSetOpen")
     assert '_actor action ["Gear", _this select 2]' in runtime
 
 

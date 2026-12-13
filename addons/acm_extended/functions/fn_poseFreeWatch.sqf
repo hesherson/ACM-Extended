@@ -11,6 +11,16 @@
  * displaces or turns him, and attached again if what he was attached to starts to move (a litter that is lifted).
  * The pose code itself is unchanged: before it moves him again it calls ACME_fnc_poseReattach, so it still finds
  * him attached as it expects. Switch: ACME_pose_freeLook (CBA setting).
+ *
+ * B435 ("when we are doing CPR or BVM on a casualty on the ground, sometimes we vibrate or bounce a little bit
+ * violently on the ground", 2026-12-11): the CPR and BVM places take their height from the casualty's body and the
+ * ground under him (fnc_cprSpot.sqf: up to 25 cm above or below the ground at the provider's own place on a cross
+ * slope, a kerb or a floor edge). Attached, he stays at that height. Let go, the game sets an unattached man on the
+ * ground under him every frame, and the hold put him back up (or down) every frame: the two fought, frame after
+ * frame. Now he is only let go where the ground under him is the height he is held at (POSE_FREE_Z_TOL), and a
+ * hold that the game keeps moving all the same (further than that up or down, or back again more than
+ * POSE_FREE_FIGHT_MAX times in POSE_FREE_FIGHT_WINDOW) ends: he is attached again and stays attached at that place
+ * (ACME_poseFreeRefused), with the look locked as before free look, and without the shaking.
  */
 #define POSE_FREE_STEADY 0.6
 #define POSE_FREE_OFF_GRACE 0.5
@@ -20,6 +30,9 @@
 #define POSE_FREE_COLLISION_FAR 1.5
 #define POSE_FREE_COLLISION_MAX 30
 #define POSE_FREE_GONE 0.5
+#define POSE_FREE_Z_TOL 0.03
+#define POSE_FREE_FIGHT_MAX 4
+#define POSE_FREE_FIGHT_WINDOW 1.5
 private _medic = call ACME_fnc_controlledProvider;
 // The player went to another unit (Zeus remote control, team switch, respawn) while this one was held free: nobody
 // would watch it any more. Attach it again, so the pose code that ends its treatment lets it go as usual.
@@ -105,9 +118,23 @@ if (_free isNotEqualTo []) exitWith {
     if (((getPosWorld _anchor) distance _anchorPos) > POSE_FREE_ANCHOR_TOL || {([getDir _anchor, _anchorDir] call _fnc_angle) > 1}) exitWith {
         [_medic] call ACME_fnc_poseReattach;
     };
-    if (((getPosWorld _medic) distance _pos) > POSE_FREE_POS_TOL) then {
-        _medic setPosWorld _pos;
-        _medic setVelocity [0, 0, 0];
+    // B435: his height is the game's (it sets him on the ground under him); only where he is across the ground is
+    // held. The game putting him more than POSE_FREE_Z_TOL off the held height, or pushing him off his place again
+    // and again, ends the hold for this place: attached again, where nothing fights over him.
+    private _at = getPosWorld _medic;
+    private _refuse = abs ((_at select 2) - (_pos select 2)) > POSE_FREE_Z_TOL;
+    if (!_refuse && {(_at distance2D _pos) > POSE_FREE_POS_TOL}) then {
+        private _fights = ((_medic getVariable ["ACME_poseFreeFights", []]) select {_x > _now - POSE_FREE_FIGHT_WINDOW}) + [_now];
+        _medic setVariable ["ACME_poseFreeFights", _fights, false];
+        if (count _fights > POSE_FREE_FIGHT_MAX) then {_refuse = true;} else {
+            _medic setPosWorld [_pos select 0, _pos select 1, _at select 2];
+            _medic setVelocity [0, 0, 0];
+        };
+    };
+    if (_refuse) exitWith {
+        _medic setVariable ["ACME_poseFreeRefused", [_anchor, _offset], false];
+        _medic setVariable ["ACME_poseFreeFights", nil, false];
+        [_medic] call ACME_fnc_poseReattach;
     };
     if (([getDir _medic, _dir] call _fnc_angle) > POSE_FREE_DIR_TOL) then {_medic setDir _dir;};
 };
@@ -119,6 +146,14 @@ if (isNull _anchor || {!_marked} || {!isPlayer _medic}) exitWith {_medic setVari
 private _offset = _anchor worldToModel (ASLToAGL getPosASL _medic);
 private _relDir = (getDir _medic) - (getDir _anchor);
 private _anchorPos = getPosWorld _anchor;
+// (B435: a place where the hold was ended, or where the ground is not at his height, stays attached; a new place,
+// or another casualty, is looked at afresh)
+private _refused = _medic getVariable ["ACME_poseFreeRefused", []];
+if (_refused isNotEqualTo [] && {!((_refused select 0) isEqualTo _anchor) || {((_refused select 1) distance _offset) > 0.02}}) then {
+    _medic setVariable ["ACME_poseFreeRefused", [], false];
+    _refused = [];
+};
+if (_refused isNotEqualTo []) exitWith {};
 private _track = _medic getVariable ["ACME_poseFreeTrack", []];
 if (_track isEqualTo [] || {!((_track select 0) isEqualTo _anchor)} || {((_track select 1) distance _offset) > 0.003}
     || {([_track select 2, _relDir] call _fnc_angle) > 0.3} || {((_track select 3) distance _anchorPos) > 0.003}) exitWith {
@@ -139,6 +174,24 @@ if !(_anchor isKindOf "CAManBase") then {
 // pushed at all there, with collision on or off (a casualty fixed to a litter pushes nobody, and he kneels beside
 // the litter). Inside a vehicle he stays attached: its hull would push him, and it may drive off.
 if (!(_anchor isKindOf "CAManBase") && {_anchor isKindOf "LandVehicle" || {_anchor isKindOf "Air"} || {_anchor isKindOf "Ship"}}) exitWith {};
+
+// B435: let go, the game stands him on what is under him. Only where that is the height he is held at: the CPR and
+// BVM places take their height from the casualty (fnc_cprSpot.sqf), which on a cross slope, a kerb or a floor edge
+// is not the ground at his own place, and there the hold and the game fought every frame (the bounce).
+private _feet = getPosASL _medic;
+private _ground = getTerrainHeightASL _feet;
+{
+    _x params ["_hit", "", "_obj"];
+    if (isNull _obj) exitWith {_ground = _hit select 2;};
+    // (not the casualty, nor anything a man carries or has fixed to him: the props on his face, the sheet under him)
+    private _top = _obj;
+    while {!isNull attachedTo _top} do {_top = attachedTo _top;};
+    if (!(_obj isKindOf "CAManBase") && {!(_top isKindOf "CAManBase")}) exitWith {_ground = _hit select 2;};
+} forEach (lineIntersectsSurfaces [_feet vectorAdd [0, 0, 0.5], _feet vectorAdd [0, 0, -1], _medic, _other, true, 6, "ROADWAY", "GEOM"]);
+if (abs ((_feet select 2) - _ground) > POSE_FREE_Z_TOL) exitWith {
+    _medic setVariable ["ACME_poseFreeRefused", [_anchor, _offset], false];
+    _medic setVariable ["ACME_poseFreeTrack", [], false];
+};
 
 private _old = (_medic getVariable ["ACME_poseFreePair", []]) param [0, objNull];
 if (!isNull _old && {!(_old isEqualTo _other)}) then {

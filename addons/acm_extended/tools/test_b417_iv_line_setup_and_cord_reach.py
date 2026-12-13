@@ -270,13 +270,16 @@ def test_the_tube_handler_hides_lays_and_limits_as_the_port_does():
     cord = fn("pinnedCord")
     made, handler = cord.split("[{\n    params [\"_state\",\"_id\"];", 1)
     # made hidden, links and the luer lock
-    assert made.count("_link hideObject true;") == 1 and "_luer hideObject true;" in made
-    assert made.index("createSimpleObject [_mesh,getPosWorld _from,true];") < made.index("_link hideObject true;") < made.index("_links pushBack _link;")
+    # (B438: every link and the luer lock is made by ACME_tubeLinkMake, hidden, as a link-class object or a simple object)
+    assert made.count("_link hideObject true;") == 2
+    assert made.index("ACME_tubeLinkMake = {") < made.index("_links pushBack ([_mesh,_parent,getPosWorld _from] call ACME_tubeLinkMake);")
+    assert '_luer = ["acm_extended\\models\\iv_luer_lock.p3d",_parent,getPosWorld _from] call ACME_tubeLinkMake;' in made
     # one way of laying the line, used when it is made and by the handler
     assert made.count("private _lay = {") == 1 and "_points resize 0;" in made and "_prev resize 0;" in made
     assert "[_a,_b,_length,_count,_oxygen,_pinnedTube,_points,_prev] call _lay;" in made
-    assert '"_luer","_placed","_shown","_made","_lay","_ends"];' in handler
-    assert handler.rstrip().endswith("_outletWorld,_luer,0,false,_length,_lay,_ends]] call CBA_fnc_addPerFrameHandler;")
+    assert '"_luer","_placed","_shown","_made","_lay","_ends","_virtual","_movedAt","_verified","_contacts","_cursor","_staticBase","_solvedAt","_lastMode","_settle","_laidAt"];' in handler
+    assert "_outletWorld,_luer,0,false,_length,_lay,_ends,\n" in handler
+    assert handler.rstrip().endswith('[],0,missionNamespace getVariable ["ACME_perf_tubePhysics",2],0,diag_tickTime,_parent]] call CBA_fnc_addPerFrameHandler;')
     # the guard comes before anything is solved or drawn
     guard = handler.index("if (!_inPlace) exitWith {")
     assert handler.index("private _span = _a vectorDistance _b;") < guard < handler.index("if (_placed == 0) then {") \
@@ -290,11 +293,12 @@ def test_the_tube_handler_hides_lays_and_limits_as_the_port_does():
     assert "[_a,_b,_length max _made,_count,_oxygen,_pinnedTube,_points,_prev,_dirA,_dirB] call _lay;" in relay and "_quiet = 0;" in relay
     # links swapped for another mesh are made hidden too and shown by the same rule, in the same pass
     swap = handler[handler.index("if (_desired != _renderMesh) then {"):handler.index("// The engine may publish rope segments")]
-    assert "_link hideObject true;" in swap and "_shown = false;" in swap and "_state set [22,false];" in swap
-    # no link is scaled without the limit, and the scale is still set between the turn and the place
+    assert "_links set [_forEachIndex,[_desired,_state select 36,_a] call ACME_tubeLinkMake];" in swap and "_shown = false;" in swap and "_state set [22,false];" in swap
+    # no link is scaled without the limit; (B438) placed first (attached to the line's parent), then turned, then scaled
     assert cord.count("setObjectScale") == 1
     draw = handler[handler.index("private _nominal = [.15,.05] select _pinnedTube;"):]
-    assert draw.index("_x setVectorDirAndUp [") < draw.index("_x setObjectScale ((_stretch max 0.01) min 2);") < draw.index("_x setPosWorld _p;")
+    assert draw.index("if (isNull attachedTo _x) then {_x setPosWorld _p;} else {_x attachTo [_parent,_p vectorDiff _origin];};") \
+        < draw.index("_x setVectorDirAndUp [") < draw.index("_x setObjectScale ((_stretch max 0.01) min 2);")
     assert "private _stretch = vectorMagnitude _delta / _nominal;" in draw and "_worst = _worst max _stretch;" in draw
     assert "_placed = (_placed + 1) min 3;" in draw and "_state set [21,_placed];" in draw
     assert "if (_show isNotEqualTo _shown) then {" in draw and "{_x hideObject !_show;} forEach _links;" in draw
@@ -540,9 +544,12 @@ def test_every_offer_of_a_cord_uses_the_cords_reach_and_a_pole_keeps_its_own():
     candidates = fn("ivStandCandidates")
     assert 'private _leash = ((missionNamespace getVariable ["ACME_hang_lineLength", 3]) max 3) + 2;' in candidates
     assert "} forEach ([_stand, _leash] call ACME_fnc_ivStandMen);" in candidates and "nearEntities" not in code(candidates)
-    # "Connect staged set" on the clip
+    # B433: a stand no longer connects a staged bag itself, only a casualty's transfusion menu does (below)
     init = fn("ivStandInit")
-    assert init.count("([_stand, _leash] call ACME_fnc_ivStandMen) select {") == 2 and "nearEntities" not in code(init)
+    assert "ACME_fnc_ivStandMen" not in code(init) and "nearEntities" not in code(init)
+    assert "Connect staged set" not in code(init) and "ACME_IVStandHook" not in code(init)
+    assert '[_target, _player, "held"] call ACME_fnc_ivStandCandidates' in init
+    assert 'if (_mode == "held") exitWith {' in candidates
     # the staged bags listed in a casualty's transfusion menu, taking one for him, and the server's own check
     extra = "&& {!([_stand,%s] call ACME_fnc_ivCordReach)}}) exitWith {};"
     assert '|| {_stand distance _target > (missionNamespace getVariable ["ACME_hang_leash",3]) ' + extra % "_target" in fn("ivStandRows")

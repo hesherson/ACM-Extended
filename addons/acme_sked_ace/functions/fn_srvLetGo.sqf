@@ -21,11 +21,13 @@ private _parent = attachedTo _unit;
 if (!isNull _parent && {_parent in [_litter, _lead]}) then {detach _unit};
 if (_litter getVariable ["acme_sked_lifted", false]) then {
     private _left = {!isNull _x && {alive _x} && {!(_x getVariable ["ACE_isUnconscious", false])}} count _bearers;
-    if (_left < (([_litter] call acme_sked_fnc_bearerLimits) select 0) || {_lead isEqualTo _unit}) then {
+    // (by its sides it takes both of them: one letting go sets it down)
+    if (_left < (([_litter] call acme_sked_fnc_bearerLimits) select 0) || {_lead isEqualTo _unit} || {_litter getVariable ["acme_sked_side", false]}) then {
         [_litter] call acme_sked_fnc_srvSetDown;
     };
 };
 if ((_bearers findIf {!isNull _x}) < 0) then {
+    _litter setVariable ["acme_sked_side", nil, true];
     private _cfg = configOf _litter;
     [_litter, getNumber (_cfg >> "ace_dragging_canDrag") > 0,
         getArray (_cfg >> "ace_dragging_dragPosition"), getNumber (_cfg >> "ace_dragging_dragDirection"),

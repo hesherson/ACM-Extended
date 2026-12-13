@@ -161,3 +161,56 @@ def test_copy_flushes_a_write_capable_handle_for_windows(tmp_path,monkeypatch):
     monkeypatch.setattr(Path,'open',opened);monkeypatch.setattr(m.os,'fsync',synced)
     m._copy_verified(source,target,m.digest(source))
     assert target.read_bytes()==source.read_bytes()
+
+def _backups(root):
+    return sorted(p.name for p in root.iterdir() if p.is_dir() and (p/'backup').is_dir())
+
+def test_only_the_newest_five_backups_are_kept(setup):
+    import os
+    release,targets,root,keys=setup
+    ids=[]
+    for i in range(7):
+        (release/'mod.cpp').write_text(f'mod config {i}')
+        result=m.deploy(release,targets,root)
+        ids.append(result['id'])
+        # distinct, ordered receipt times even on a coarse filesystem clock
+        os.utime(root/result['id']/'result.json',(1000+i,1000+i))
+        assert result['state']=='VERIFIED'
+    # the sixth deploy pruned the first, the seventh pruned the second
+    assert _backups(root)==sorted(ids[2:])
+    assert result['pruned_backups']==[ids[1]]
+    assert not (root/ids[0]).exists() and not (root/ids[1]).exists()
+    assert json.loads((root/'last-success.json').read_text())['id']==ids[-1]
+    for target in targets:
+        assert (target/'mod.cpp').read_text()=='mod config 6'
+        assert (target/'addons/source/functions/keep.sqf').read_text()=='source must survive'
+
+def test_pruning_leaves_everything_that_is_not_a_finished_backup(setup):
+    import os
+    release,targets,root,keys=setup
+    ids=[]
+    for i in range(2):
+        (release/'mod.cpp').write_text(f'mod config {i}')
+        ids.append(m.deploy(release,targets,root)['id'])
+        os.utime(root/ids[-1]/'result.json',(1000+i,1000+i))
+    (root/ids[0]/'stale-keys').mkdir(); (root/ids[0]/'stale-keys'/'old.bikey').write_bytes(b'parked')
+    (root/'notes').mkdir(); (root/'notes'/'keep.txt').write_text('not a deployment')
+    orphan=root/('f'*32); (orphan/'backup').mkdir(parents=True); (orphan/'backup'/'0').write_bytes(b'no receipt')
+    assert m.prune_backups(root,keep=1)==[ids[0]]
+    # the old run loses its backup and receipt, and keeps what else was parked in it
+    assert not (root/ids[0]/'backup').exists() and not (root/ids[0]/'result.json').exists()
+    assert (root/ids[0]/'stale-keys'/'old.bikey').read_bytes()==b'parked'
+    assert (root/ids[1]/'backup').is_dir() and (root/'notes'/'keep.txt').is_file() and (orphan/'backup'/'0').is_file()
+    # the newest receipt is never pruned, and an unfinished journal blocks pruning
+    assert m.prune_backups(root,keep=1)==[]
+    (root/'active.json').write_text('{}')
+    assert m.prune_backups(root,keep=0)==[] and (root/ids[1]/'backup').is_dir()
+
+def test_a_failed_deploy_prunes_nothing(setup):
+    release,targets,root,keys=setup
+    first=m.deploy(release,targets,root,keep_backups=1)['id']
+    (release/'mod.cpp').write_text('next')
+    def fail(phase,index):
+        if phase=='verify': raise RuntimeError('fault')
+    with pytest.raises(RuntimeError): m.deploy(release,targets,root,hook=fail,keep_backups=1)
+    assert (root/first/'backup').is_dir() and json.loads((root/'last-success.json').read_text())['id']==first

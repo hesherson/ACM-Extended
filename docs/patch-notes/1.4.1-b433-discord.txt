@@ -1,0 +1,57 @@
+@everyone
+
+# ACM Extended v1.4.1 (B433)
+
+:exclamation~1:Remember to repair your mod:exclamation~1:
+
+## NEW
+
+- **Tempus in the medical menu:** a connected Tempus Pro or LS shows its readings in the medical menu like the LifePak
+- **Two-person SKED side lift:** two players can lift an occupied SKED together, one on each side
+- **Tubing physics setting:** choose Full, Simple, Static or Off for IV lines and oxygen hoses (ACME: Systems > Performance)
+
+## CHANGES
+
+- IV poles and 550 cords now have just two options: Stage IV Bag and Hang IV Bag
+- A second bag can be raised while another bag of the same casualty hangs on a pole or cord
+- The Testing Zone starting kit keeps unlimited carry weight; any other kit uses normal weight
+- Taking off nitrile gloves now plays a quick doffing motion
+- The Talon carry bag is now the **NAR Talon® II 90C Bag**, remodeled to match the real black carrier
+- All SKED, Talon and litter carrier options now show from 3 m away
+
+## FIXES
+
+- Fixed IV lines and oxygen hoses causing frame drops, desync and server crashes
+- Fixed the SKED floating above the ground in buildings with raised floors
+- Fixed torsades showing as a regular rhythm or plain V-tach on monitors
+- Fixed items not coming out of an open Medical Chest
+- Fixed nitrile gloves showing dark shadow marks and clipping through the wrist and watches
+- Fixed dragged SKEDs and litters swinging the wrong way when turning
+- Smoother dragging and wheeling of SKEDs, litters and the litter carrier in multiplayer
+- Fixed a docked litter facing backwards for players who join mid-mission
+- Fixed dragged or carried litters following you over walls when climbing or vaulting
+- Fixed dragged or carried litters following you into vehicles
+- Fixed patients floating up and down while being moved onto a litter
+- Fixed Lift in Front sometimes refusing to set the SKED down
+- Fixed the Talon carry bag strap sinking into the shoulder
+- Fixed providers bouncing on the ground during CPR or bagging
+- Fixed a staged HPMK coming off a casualty loaded into a vehicle
+- Fixed Transfer to placing the patient facing the wrong way, then turning them around
+- Fixed the litter carrier and its docked litter not being set down together when let go
+- Fixed lifting and setting down a SKED or Talon jumping instead of moving smoothly
+- Fixed the litter carrier jumping ahead of its docked litter while being pulled
+- Fixed the litter carrier jolting when taken up after parking
+- Fixed a carried Talon not docking in the litter carrier's clamps or being held too high when lifted off
+- Fixed Drag SKED doing nothing when started from more than an arm's length away
+- Fixed the litter carrier sometimes being thrown away on its first pull
+- Fixed a Talon briefly facing the wrong way for other players when docked on the litter carrier
+- Fixed a SKED in Lift in Front flicking a quarter turn for other players
+- Fixed CPR and BVM on a carrier-docked Talon putting the provider on the floor instead of standing
+- Fixed CPR, BVM and other held treatments continuing while the casualty or their litter is moved
+- Fixed a staged HPMK staying spread out when the casualty is moved
+- Fixed a Talon jumping into the litter carrier clamps when mounted from the ground
+- Fixed the provider crouch-walking before standing BVM on a carrier-docked Talon
+- Fixed a removed plate carrier going back on or vanishing when the casualty is moved
+- Fixed the Megacode Kelly laptop cable lying on the floor instead of plugging into the manikin
+
+-# **[See documentation here](https://hesherson.github.io/ACM-Extended-Wiki/index.html)**

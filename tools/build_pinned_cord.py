@@ -89,6 +89,11 @@ def braided_cord():
         model.replace(OUT / model.name)
 
 
+def cable_link():
+    """B441: the Megacode Kelly laptop cable, one 15 cm link a point (fn_megacodeCableLocal.sqf), about 5 mm, near black."""
+    cylinder("acme_cable_link.p3d", 0.0025, 0.15, col(0.07, 0.075, 0.08))
+
+
 def aim_marker():
     mesh = PModel()
     radius = 0.014
@@ -151,9 +156,13 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--cord-only", action="store_true", help="build only the braided 550 cord")
     parser.add_argument("--o2-only", action="store_true", help="build only the oxygen hose links")
+    parser.add_argument("--cable-only", action="store_true", help="build only the Megacode Kelly cable link")
     args = parser.parse_args()
     if args.cord_only:
         braided_cord()
+        raise SystemExit(0)
+    if args.cable_only:
+        cable_link()
         raise SystemExit(0)
     if args.o2_only:
         cylinder("acme_o2_link.p3d", 0.0032, 0.15, col(0.26, 0.52, 0.32))
@@ -168,3 +177,4 @@ if __name__ == "__main__":
     braided_cord()
     anchor_knot()
     cylinder("acme_cord_slot.p3d", 0.0025, 0.005, col(0.14, 0.13, 0.075))
+    cable_link()

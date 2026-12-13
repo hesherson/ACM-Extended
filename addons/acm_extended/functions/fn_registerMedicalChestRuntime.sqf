@@ -83,8 +83,8 @@ if (!hasInterface) exitWith {};
         params ["_actor", "_chest", "_cargo", "_revision"];
         (_chest getVariable ["ACME_medicalChestState", []]) isEqualTo [_revision, true]
             && {!(_chest getVariable ["ACME_medicalChestTransition", false])}
-            && {!isNull _cargo} && {attachedTo _cargo isNotEqualTo objNull}
-            && {_actor distance _cargo <= 4.5}
+            // (a shut chest keeps its container 25 m below: in reach means it has arrived at the cabinet)
+            && {!isNull _cargo} && {_actor distance _cargo <= 4.5}
     }, {
         params ["_actor"];
         if (_actor isEqualTo ACE_player && {local _actor} && {alive _actor}

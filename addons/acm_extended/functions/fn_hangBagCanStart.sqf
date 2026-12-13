@@ -19,9 +19,13 @@ private _holder = _patient getVariable ["ACME_hang_Medic", objNull];
 if (!isNull _holder && {!(_holder isEqualTo _medic)}
     && {alive _holder} && {_holder getVariable ["ACME_hang_Active", false]}) exitWith { false };
 
-// B395: a bag hung on an IV stand is already up (fn_ivStandServer.sqf); take it down from the stand first.
-if (!isNull (_patient getVariable ["ACME_hang_Stand", objNull])) exitWith { false };
+// B395: a bag hung on an IV stand is already up (fn_ivStandServer.sqf). B433: only that limb's; a bag on another
+// limb can still be raised, which is how it gets to "Hang IV Bag" on the stand (fn_ivStandHangHeld.sqf).
+private _onStand = _patient getVariable ["ACME_hang_StandParts", []];
 
 private _ivBags = _patient getVariable ["ACM_circulation_IV_Bags", createHashMap];
 if !(_ivBags isEqualType createHashMap) exitWith { false };
-((values _ivBags) findIf { _x isEqualType [] && {count _x > 0} }) > -1
+((keys _ivBags) findIf {
+    private _rows = _ivBags get _x;
+    !((toLowerANSI _x) in _onStand) && {_rows isEqualType []} && {count _rows > 0}
+}) > -1

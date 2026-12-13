@@ -11,7 +11,7 @@ private _linger = missionNamespace getVariable ["ACME_examGloves_linger", 60];
         if (_unit getVariable ["ACME_examGloves_ripping", false]) exitWith {};
         if (!alive _unit || {!(missionNamespace getVariable ["ACME_examGloves_enabled", true])}) exitWith {[_unit] call ACME_fnc_examGlovesOff;};
         // something else was put in the facewear slot (a gas mask, the arsenal): the gloves are gone already
-        if (getNumber (configFile >> "CfgGlasses" >> goggles _unit >> "ACME_examGloves") != 1) exitWith {[_unit] call ACME_fnc_examGlovesOff;};
+        if (getNumber (configFile >> "CfgGlasses" >> goggles _unit >> "ACME_examGloves") != 1) exitWith {[_unit, false, true] call ACME_fnc_examGlovesOff;};
         private _patient = _state select 6;
         if ([_unit, _patient] call ACME_fnc_examGlovesEngaged) then {
             _state set [7, CBA_missionTime];
@@ -29,8 +29,8 @@ private _linger = missionNamespace getVariable ["ACME_examGloves_linger", 60];
                 [_unit, _unit getVariable ["ACME_DP_Patient", _patient], 0.008] call ACME_fnc_examGlovesBlood;
             };
         };
-        // walked off as far as an IV line reaches (ACME_hang_lineLength, 3 m): the gloves are ripped off at once;
-        // otherwise they come off quietly after the linger time
+        // walked off as far as an IV line reaches (ACME_hang_lineLength, 3 m): the gloves are pulled off at once;
+        // otherwise after the linger time (both with the quick doffing gesture, ACME_fnc_examGlovesOff)
         private _reach = (missionNamespace getVariable ["ACME_hang_lineLength", 3]) max 1;
         private _far = !isNull _patient && {_patient isNotEqualTo _unit} && {_unit distance _patient > _reach};
         if (_far && {CBA_missionTime - (_state select 7) > 1.5}) exitWith {

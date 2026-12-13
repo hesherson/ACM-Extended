@@ -74,7 +74,11 @@ if (!isNull objectParent _patient) exitWith {
     // If a prior on-foot chest episode still has the carrier in custody, restore it immediately before declaring
     // vehicle readiness. Vehicle care never inherits a stripped-patient state from old presentation theatre.
     private _vehicleSaved = +(_patient getVariable [_savedVar, []]);
-    if ((count _vehicleSaved) == 2) then {
+    // B441: except a carrier taken off with Remove Plate Carrier: it stays off (stowed with him) until Replace.
+    private _manualKept = _context == "access"
+        && {(_patient getVariable ["ACME_manualPlateCarrierLease", ""]) != ""}
+        && {(_patient getVariable ["ACME_manualPlateCarrierState", ""]) in ["off", "restoring"]};
+    if ((count _vehicleSaved) == 2 && {!_manualKept}) then {
         [_patient, true, _medic, _context, true] call ACME_fnc_chestAccessVestRestore;
     } else {
         _patient setVariable [_busyVar, "", false];
@@ -88,11 +92,15 @@ if (!isNull objectParent _patient) exitWith {
 // perform the authored front/supine roll BEFORE any carrier-removal or auscultation/chest-seal start animation.
 // Do not use a nested exitWith here: nested SQF scopes would continue the outer function and start carrier theatre
 // on the same frame as the roll.
+// B441: Remove Plate Carrier may now be used on a casualty lying on a litter, SKED or Talon. There the carrier comes
+// off where he lies, without the roll or the lift (those would take him out of the litter pose).
+private _onLitter = !isNull attachedTo _patient || {!isNull (_patient getVariable ["acme_sked_litter", objNull])};
 private _frontRollPending = false;
 if (!_frontNormalized) then {
     private _actualBefore = [_patient, _patient getVariable ["ACME_CS_facing","front"]] call ACME_fnc_chestSealActualSide;
     private _canFrontRoll = alive _patient
         && {isNull objectParent _patient}
+        && {!(_treatmentClass == "manualplatecarrier" && {_onLitter})}
         && {[_patient] call ACME_fnc_chestSealCanPhysicalRoll}
         && {_actualBefore == "back"
             || {_context == "chestseal" && {(_patient getVariable ["ACME_CS_rollToken", ""]) != ""}}};
@@ -313,19 +321,20 @@ private _commitRemoval = {
             if (!isNull _patient) then {_patient setVariable [_pfhVar, -1, false];};
         };
 
-        // A persistent manual lease has stronger semantics than ordinary chest access: as soon as the casualty
-        // wakes or becomes independently mobile, retire that lease and return the carrier in the same owner frame.
+        // A persistent manual lease (Remove Plate Carrier) keeps the carrier off until Replace Plate Carrier
+        // (B441: no longer returned on waking or moving). Only a casualty back on his own feet picks it up again.
         private _manualLease = _patient getVariable ["ACME_manualPlateCarrierLease", ""];
         private _manualState = _patient getVariable ["ACME_manualPlateCarrierState", ""];
+        private _manual = _manualLease != "" && {_manualState != ""};
+        if (_manual && {[_patient] call ACME_fnc_manualPlateCarrierOnFeet}) exitWith {
+            [_patient, "getup"] call ACME_fnc_manualPlateCarrierAutoReturn;
+        };
         private _awake = alive _patient
             && {!(_patient getVariable ["ACE_isUnconscious", false])}
             && {!(_patient getVariable ["ace_medical_unconscious", false])};
-        if (_manualLease != "" && {_manualState != ""} && {_awake}) exitWith {
-            [_patient, "awake"] call ACME_fnc_manualPlateCarrierAutoReturn;
-        };
 
-        // Temporary access retains the historical standing/crouched safety return.
-        private _standingConscious = _awake
+        // Temporary access retains the historical standing/crouched safety return (never under a manual lease).
+        private _standingConscious = !_manual && {_awake}
             && {isNull objectParent _patient}
             && {(stance _patient) in ["STAND", "CROUCH"]};
         if (_standingConscious) exitWith {
@@ -343,7 +352,7 @@ private _commitRemoval = {
                 private _at = _row param [1,CBA_missionTime,[0]];
                 private _class = _row param [2,"",[""]];
                 // Manual custody persists independently of provider lifetime/time. It ends only through Replace
-                // Plate Carrier or the manual wake/transport auto-return policy.
+                // Plate Carrier or the casualty standing up again (B441).
                 if (_class != "manualplatecarrier"
                     && {isNull _provider || {!alive _provider} || {CBA_missionTime - _at > 900}}) then {
                     [_patient, [_x]] call ACME_fnc_chestAccessLeaseRetire;
@@ -383,6 +392,7 @@ private _commitRemoval = {
 // Otherwise gear correctness wins and the action proceeds after the Semi-Fowler lowering delay, if any.
 private _canAnimate = (missionNamespace getVariable ["ACME_interventionAnimations", true])
     && {!_preserveHeadElevation}
+    && {!(_treatmentClass == "manualplatecarrier" && {_onLitter})}
     && {alive _patient}
     && {isNull objectParent _patient}
     && {!([_patient] call ACME_fnc_animBlocked)}

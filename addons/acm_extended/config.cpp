@@ -814,7 +814,7 @@ class CfgPatches {
         // Public release identity is stored in CfgPatches.version because every debug-overlay page reads this
         // exact value. It lets testers prove which PBO Arma actually loaded instead of guessing from a workshop
         // timestamp or repository state.
-        version = "1.4.0";
+        version = "1.4.1";
         // Only HEMTT dev/launch output enables experimental development actions.
         acme_developmentBuild = 0;
     };
@@ -2708,6 +2708,7 @@ class CfgFunctions {
             class ivStandCandidates {};
             class ivStandFlowing {};
             class ivStandRequest {};
+            class ivStandHangHeld {};
             class ivStandServer {};
             class ivStandVisual {};
             class ivStandStage {};
@@ -2772,6 +2773,7 @@ class CfgFunctions {
             class manualPlateCarrierAbortRemoval {};
             class manualPlateCarrierAutoReturn {};
             class manualPlateCarrierHeadElevSupport {};
+            class manualPlateCarrierOnFeet {};
             class registerManualPlateCarrierRuntime {};
             class chestSealProviderHoldStart {};
             class registerMegacodeInteractionRuntime {};
@@ -4348,6 +4350,7 @@ class CfgFunctions {
             class megacodeCableTunerLoad {};
             class megacodeCableApply {};
             class megacodeCableBuild {};
+            class megacodeCableLocal {};
             class megacodeLaptopOrient {};
             class megacodeLaptopMove {};
             class megacodePanelTick {};
@@ -8281,6 +8284,7 @@ class CfgVehicles {
         hiddenSelectionsTextures[] = {"#(argb,8,8,3)color(0.64,0.86,0.95,1.0,co)"};
     };
     class ThingX;
+    #include "CfgVehicles_tubeLinks.hpp"
     class ACME_IVRigAnchor: ThingX {
         scope = 1;
         displayName = "550 cord anchor";
@@ -9703,7 +9707,9 @@ class ace_medical_treatment_actions {
 
     // Stable B183 manual chest-access gear toggle. Manual removal owns a persistent ordinary chest-access lease,
     // so it uses the exact same medic4/patient lift + above-head carrier prop as automatic preparation. Later chest
-    // interventions reuse that custody without replaying removal; wake/transport forcibly returns the carrier.
+    // interventions reuse that custody without replaying removal. B441: the carrier stays off until Replace Plate
+    // Carrier (any provider), through every move, litter, vehicle and wake-up; only a casualty who stands up again
+    // picks it back up (fn_manualPlateCarrierOnFeet.sqf). On a litter it is taken off and put back without the lift.
     class ACME_ManualRemovePlateCarrier: CheckPulse {
         displayName = "Remove Plate Carrier";
         displayNameProgress = "";
@@ -12007,6 +12013,7 @@ class CfgRemoteExec {
         class ACME_fnc_medicalChestView { allowedTargets = 2; };
         class ACME_fnc_megacodeArrest { allowedTargets = 0; };
         class ACME_fnc_megacodeCableApply { allowedTargets = 2; };
+        class ACME_fnc_megacodeCableLocal { allowedTargets = 0; };
         class ACME_fnc_megacodeChestInjury { allowedTargets = 0; };
         class ACME_fnc_megacodeClearWounds { allowedTargets = 0; };
         class ACME_fnc_megacodeLog { allowedTargets = 0; };

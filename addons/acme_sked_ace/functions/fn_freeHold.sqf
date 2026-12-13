@@ -50,10 +50,13 @@ private _on = missionNamespace getVariable ["acme_sked_freeStill", true];
         // (A litter in a carrier's clamps lies half round on it, fn_carrierMount.sqf, and that turn is set where
         // the litter is local. The anchor is put where THIS machine sees the litter hold him: only where it sees
         // the litter lie as every machine should.)
-        && {!((attachedTo _litter) isKindOf "ACME_WheeledLitterCarrier")
-            || {(((attachedTo _litter) vectorWorldToModelVisual (_litter vectorModelToWorldVisual [0, 1, 0])) vectorDotProduct [0, -1, 0]) > 0.99}}
+        // (B439: on the carrier's seat point, fn_holder.sqf: this machine sees the seat turned so)
+        && {!(([_litter] call acme_sked_fnc_holder) isKindOf "ACME_WheeledLitterCarrier")
+            || {((([_litter] call acme_sked_fnc_holder) vectorWorldToModelVisual (_litter vectorModelToWorldVisual [0, 1, 0])) vectorDotProduct [0, -1, 0]) > 0.99}}
         // (a carrier somebody has just taken in hand hangs on him a moment later: not for that moment)
         && {isNull (_top getVariable ["acme_cartOperator", objNull])} && {isNull (_top getVariable ["acme_drag_by", objNull])}
+        // (B434: nor a dragged thing that rests on the ground for a moment, fn_dragLocal.sqf)
+        && {!(_top getVariable ["acme_drag_carrier", false])}
         // (a provider bagging him is fixed beside him, and the mask needs his head still)
         && {(_patient getVariable ["ACME_bvmVis", []]) isEqualTo []} && {!(_patient getVariable ["ACME_bvmFaceSeal", false])}
         && {([_litter] call acme_sked_fnc_patientRoot) isEqualTo _litter}

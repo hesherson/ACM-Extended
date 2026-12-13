@@ -16,7 +16,7 @@ if (if (isRemoteExecuted) then {owner _actor != remoteExecutedOwner} else {!loca
 {
     private _held = _x getVariable ["acme_sked_patient", objNull];
     if (!isNull _held && {(_held getVariable ["acme_sked_freeOn", objNull]) isEqualTo _x}
-        && {(_x distance _actor) < 8 || {_x in [_target, _extra]} || {(attachedTo _x) in [_target, _extra]}
+        && {(_x distance _actor) < 8 || {_x in [_target, _extra]} || {([_x] call acme_sked_fnc_holder) in [_target, _extra]}
             || {_held in [_target, _extra, _selectedPatient]}}) then {
         [_held, _x] call acme_sked_fnc_freeRelease;
     };
@@ -83,6 +83,7 @@ if (_action == "transfer") exitWith {
         case "rack": {[_actor,_target,_extra,true] call acme_sked_fnc_srvVehicleLitter;};
         case "seat": {
             _target setVariable ["acme_transferPendingUntil",serverTime + 3,true];
+            [_patient,"vehicle"] call acme_sked_fnc_moveStart;
             [_patient,"loadLocal",[_patient,_extra,_actor,_target]] call acme_sked_fnc_sendLocal;
         };
     };
@@ -223,6 +224,12 @@ switch (_action) do {
     case "takeHandleFoot": {
         if ([_actor, _target, 1] call acme_sked_fnc_canTakeHandle) then {[_actor, _target, 1] call acme_sked_fnc_srvTakeHandle;};
     };
+    case "takeSideL": {
+        if ([_actor, _target, 0] call acme_sked_fnc_canSideLift) then {[_actor, _target, 0] call acme_sked_fnc_srvTakeSide;};
+    };
+    case "takeSideR": {
+        if ([_actor, _target, 1] call acme_sked_fnc_canSideLift) then {[_actor, _target, 1] call acme_sked_fnc_srvTakeSide;};
+    };
     case "lift": {
         if (_bearing isEqualTo _target) then {[_actor, _target] call acme_sked_fnc_srvLift;};
     };
@@ -250,6 +257,7 @@ switch (_action) do {
             && {_actor distance _extra < 12} && {_patient distance _extra < 12}
             && {[_actor, _target] call acme_sked_fnc_canUnstrapLitter}
             && {_extra in ([_patient, 12] call ace_common_fnc_nearestVehiclesFreeSeat)}) then {
+            [_patient, "vehicle"] call acme_sked_fnc_moveStart;
             [_patient, "loadLocal", [_patient, _extra, _actor, _target]] call acme_sked_fnc_sendLocal;
         };
     };

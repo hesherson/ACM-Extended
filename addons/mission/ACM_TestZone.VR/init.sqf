@@ -25,16 +25,29 @@ if (isServer) then {
         private _captured = _unit getVariable ["ACME_capacityCandidates", []];
         _unit setVariable ["ACME_capacityCandidates", nil];
         private _worn = [uniformContainer _unit, vestContainer _unit, backpackContainer _unit];
+        private _lifted = [];
         {
             if (_slots param [_forEachIndex, false] && {!isNull _x} && {_x isEqualTo (_worn select _forEachIndex)}) then {
                 _x setMaxLoad 1000000;
+                _lifted pushBack _x;
             };
         } forEach _captured;
+        _unit setVariable ["ACME_testZoneLifted", _lifted];
+    }] call CBA_fnc_addEventHandler;
+    // The unlimited room belongs to the issued kit alone. Once the player wears another kit, what is left of the
+    // issued one holds what its kind holds again, wherever it now is.
+    ["ACME_testZoneEndCapacity", {
+        params ["_unit"];
+        {
+            if (!isNull _x) then {_x setMaxLoad (getNumber (configOf _x >> "maximumLoad"));};
+        } forEach (_unit getVariable ["ACME_testZoneLifted", []]);
+        _unit setVariable ["ACME_testZoneLifted", nil];
     }] call CBA_fnc_addEventHandler;
 };
 
 if (hasInterface) then {
     call compile preprocessFileLineNumbers "trainingArsenal.sqf";
+    call compile preprocessFileLineNumbers "kitTake.sqf";
 
     ["ACME_testZoneConfirmGear", {
         params ["_unit"];
@@ -58,17 +71,24 @@ if (hasInterface) then {
         private _normalCoef = _unit getVariable ["ace_movement_loadCoef", _unit getUnitTrait "loadCoef"];
         _unit setVariable ["ace_movement_loadCoef", 0, true];
         _unit setUnitTrait ["loadCoef", 0];
-        // Restore the normal weight penalty when the issued outfit is changed.
+        // No weight and unlimited room belong to the issued kit alone. Both end, for all of it, when another uniform,
+        // vest or backpack is worn in place of an issued one: a loaded kit, an arsenal change, one picked up. An
+        // issued piece that is only taken off ends nothing.
         [{
             params ["_unit", "_issued"];
-            !alive _unit || {isNull _unit} || {_issued isNotEqualTo [uniformContainer _unit, vestContainer _unit, backpackContainer _unit]}
+            !alive _unit || {isNull _unit}
+                || {([uniformContainer _unit, vestContainer _unit, backpackContainer _unit] findIf {!isNull _x && {!(_x in _issued)}}) >= 0}
         }, {
             params ["_unit", "", "_normalCoef"];
             if (!isNull _unit) then {
                 _unit setVariable ["ace_movement_loadCoef", _normalCoef, true];
                 _unit setUnitTrait ["loadCoef", _normalCoef];
+                _unit setVariable ["ACME_testZoneInfinite", false];
+                ["ACME_testZoneEndCapacity", [_unit]] call CBA_fnc_serverEvent;
             };
         }, [_unit, _issued, _normalCoef]] call CBA_fnc_waitUntilAndExecute;
+        // (kitTake.sqf: while this kit is worn, what the game refuses to take over its carry limit is moved by script)
+        _unit setVariable ["ACME_testZoneInfinite", true];
         _unit setVariable ["ACME_testZoneKitApplied", true, false];
     };
     [{!isNull player && {local player}}, {

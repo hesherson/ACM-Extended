@@ -56,7 +56,8 @@ def test_server_checks_actor_ownership_and_distance_before_strapping():
         # (the litters in the world, and how far each is: a casualty on his own anchor beside one, fn_freeHold.sqf)
         'entities [["ACME_SKED_Wrapped"], [], false, true]': "_littersInWorld",
         "(_x distance _actor)": "_litterDistance",
-        "(attachedTo _x)": "objNull",
+        # (B439: what the litter hangs on, through a seat point: fn_holder.sqf)
+        "([_x] call acme_sked_fnc_holder)": "objNull",
     }
     for original, fixture in replacements.items():
         assert original in source

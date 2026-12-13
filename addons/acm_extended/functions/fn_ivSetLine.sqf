@@ -8,5 +8,5 @@ private _mesh = switch (_class) do {
     case "ACME_IVLine_Rope_Plasma": {"acm_extended\models\acme_iv_link_plasma.p3d"};
     default {"acm_extended\models\acme_iv_link.p3d"};
 };
-[_rope,_anchor,_bag,ropeLength _rope,false,[0,0,0],_outlet,-1,_mesh] call ACME_fnc_pinnedCord;
+[_rope,_anchor,_bag,_rope getVariable ["ACME_lineLength",_length],false,[0,0,0],_outlet,-1,_mesh] call ACME_fnc_pinnedCord;
 _rope

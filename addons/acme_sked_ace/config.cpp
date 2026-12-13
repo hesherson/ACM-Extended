@@ -1,4 +1,7 @@
 #include "..\main\script_build.hpp"
+// How far from its point every ACE action on a SKED, a Talon and the wheeled carrier is offered: one reach for all of
+// them (mavis 2026-12-11). Conditions that measure to the thing use fn_reach.sqf against the same 3 m.
+#define ACME_LITTER_REACH 3
 // SKED litter for ACE 3: lay out, strap a casualty in, drag (ACE), carry as a team, load into vehicles.
 // Needs ACE 3 (medical, dragging, interaction) and CBA. Skipped without them; the models in acme_sked still work.
 // Adapted from the supplied SKED model package for the shared transport runtime.
@@ -8,7 +11,7 @@ class CfgPatches {
         ACME_BUILD_CONFIG("acme_sked_ace");
         name = "ACME SKED: litter";
         author = "mavis";
-        requiredVersion = 2.0;
+        requiredVersion = 2.10;
         requiredAddons[] = {"acme_sked", "acme_talon", "cba_main", "ace_common", "ace_interact_menu", "ace_interaction", "ace_dragging", "ace_medical_treatment", "A3_Structures_F_Mil_Helipads", "A3_Weapons_F"};
         skipWhenMissingDependencies = 1;
         units[] = {"ACME_Talon_Open", "ACME_Talon_Folded", "ACME_WheeledLitterCarrier", "ACME_WheelCase", "Weapon_ACME_TalonCarryBag"};
@@ -72,15 +75,28 @@ class CfgFunctions {
             class dragAction {};
             class dragCan {};
             class frontCan {};
+            class reach {};
             class frontCarry {};
+            class attachHeading {};
+            class glide {};
+            class holder {};
+            class ridesOn {};
+            class seatMake {};
+            class cartSeat {};
+            class moveStart {};
+            class moveWrap {};
+            class cartShown {};
             class frontRelease {};
             class dragCasualtyDown {};
+            class dragClimbing {};
             class dragDustLocal {};
             class dragSoundLocal {};
             class dragFree {};
             class dragGround {};
             class dragSupport {};
             class dragLie {};
+            class clearSpot {};
+            class liftClear {};
             class dragLocal {};
             class dragWebbingLocal {};
             class dragHand {};
@@ -123,6 +139,7 @@ class CfgFunctions {
             class canStrapIn {};
             class canStrapNearest {};
             class canTakeHandle {};
+            class canSideLift {};
             class canUnstrap {};
             class canUnstrapLitter {};
             class findCasualty {};
@@ -176,6 +193,7 @@ class CfgFunctions {
             class strapNearest {};
             class strapActions {};
             class takeHandle {};
+            class srvTakeSide {};
             class talonBag {};
             class talonSteps {};
             class talonTransition {};
@@ -269,8 +287,8 @@ class CfgWeapons {
         scope = 2;
         scopeArsenal = 2;
         author = "mavis";
-        displayName = "Talon II in carry bag";
-        descriptionShort = "A folded Talon II in its MOLLE carry bag, worn in the launcher slot. Equipment in the self-interaction menu takes it out or lays it out.";
+        displayName = "NAR Talon® II 90C Bag";
+        descriptionShort = "A folded Talon II in its NAR carrier, worn in the launcher slot. Equipment in the self-interaction menu takes it out or lays it out.";
         model = "\acme_talon\talon_carry_bag.p3d";
         // Named *_x_ca like vanilla gear pictures: the game also looked the picture up with its last word swapped
         // for "x" (talon_carry_x_ca.paa, "not found" box, 2026-12-08), which this name survives unchanged.
@@ -450,13 +468,14 @@ class CBA_Extended_EventHandlers;
 class CfgVehicles {
     class ThingX;
     class NonStrategic;
+    class Logic;
     class Weapon_Base_F;
     // the carry bag on the ground, for Eden and Zeus
     class Weapon_ACME_TalonCarryBag: Weapon_Base_F {
         scope = 2;
         scopeCurator = 2;
         author = "mavis";
-        displayName = "Talon II in carry bag";
+        displayName = "NAR Talon® II 90C Bag";
         editorCategory = "EdCat_Weapons";
         editorSubcategory = "EdSubcat_Launchers";
         vehicleClass = "WeaponsSecondary";
@@ -467,16 +486,35 @@ class CfgVehicles {
             };
         };
     };
-    // What a dragged thing hangs on while it follows the rescuer (fn_dragLocal.sqf): static, invisible, nothing
-    // to collide with. (Not a helipad class, though it borrows the invisible helipad's model: AI pilots land on
-    // helipads.)
-    class ACME_DragCarrier: NonStrategic {
+    // What a dragged thing hangs on while he drags it (fn_dragLocal.sqf): an invisible logic unit, made with
+    // createUnit and set in the world every frame where the drag runs. (Until 2026-12-11 a static helper hung on
+    // the rescuer with its place on him sent anew every frame. Measured on a dedicated server, 2026-12-11: other
+    // players got those places late and in bursts, so what hung on it swung round with him on every turn and
+    // snapped back, 14 to 19 cm a frame. A static thing set in the world never moved for them at all; a logic unit
+    // set in the world each frame was drawn 0.05 s late and smooth, 1 to 2 cm, and a man lying on it is drawn
+    // every frame.)
+    // B437: what a litter rides while it is lifted or set down (fn_glide.sqf): the same kind of logic unit, of its own
+    // class so that nothing that looks for the drag's carrier takes it for one.
+    class ACME_GlideCarrier: Logic {
         author = "mavis";
         scope = 1;
         scopeCurator = 0;
         displayName = "";
-        model = "\A3\Structures_F\Mil\Helipads\HelipadEmpty_F.p3d";
-        destrType = "DestructNo";
+    };
+    // B439: a seat point (fn_seatMake.sqf): an invisible logic fixed on a wheeled carrier's clamps, or on a rescuer who
+    // holds a load with Lift in Front, and turned there before anything sits on it, so that what sits on it is fixed on
+    // it without a turn of its own.
+    class ACME_SeatPoint: Logic {
+        author = "mavis";
+        scope = 1;
+        scopeCurator = 0;
+        displayName = "";
+    };
+    class ACME_DragCarrier: Logic {
+        author = "mavis";
+        scope = 1;
+        scopeCurator = 0;
+        displayName = "";
     };
     // ACE reads the drag, carry and cargo properties at init through CBA's extended event handlers.
     class ACME_SKED_Base: ThingX {
@@ -492,7 +530,7 @@ class CfgVehicles {
                 displayName = "Interactions";
                 icon = "\acm_extended\ui\actions\sled_ca.paa";
                 selection = "";
-                distance = 2.5;
+                distance = ACME_LITTER_REACH;
                 condition = "true";
                 class acme_sked_pickUp {
                     displayName = "Pick up SKED";
@@ -521,7 +559,7 @@ class CfgVehicles {
                 displayName = "Pick up tow handle";
                 icon = "\acm_extended\ui\actions\drag_ca.paa";
                 position = "[_target] call acme_sked_fnc_towRest";
-                distance = 2.5;
+                distance = ACME_LITTER_REACH;
                 condition = "[_player, _target] call acme_sked_fnc_dragCan";
                 statement = "[_player, _target] call acme_sked_fnc_dragStart";
             };
@@ -531,7 +569,7 @@ class CfgVehicles {
                 selection = "center";
                 // (over the litter, not on its deck among the casualty's own points: fn_menuPos.sqf)
                 position = "[_target, 'mid'] call acme_sked_fnc_menuPos";
-                distance = 3;
+                distance = ACME_LITTER_REACH;
                 condition = "true";
                 class acme_sked_strapNearest {
                     displayName = "Load casualty";
@@ -570,14 +608,28 @@ class CfgVehicles {
                 displayName = "Pick up tow handle";
                 icon = "\acm_extended\ui\actions\drag_ca.paa";
                 position = "[_target] call acme_sked_fnc_towRest";
-                distance = 2.5;
+                distance = ACME_LITTER_REACH;
                 condition = "[_player, _target] call acme_sked_fnc_dragCan";
                 statement = "[_player, _target] call acme_sked_fnc_dragStart";
+            };
+            // B435: a SKED lifted by its two long sides, one person on each (fn_srvTakeSide.sqf)
+            class acme_sked_side0 {
+                displayName = "Lift side";
+                icon = "\acm_extended\ui\actions\handle_ca.paa";
+                position = "[_target, 'side0'] call acme_sked_fnc_menuPos";
+                distance = ACME_LITTER_REACH;
+                condition = "[_player, _target, 0] call acme_sked_fnc_canSideLift";
+                statement = "[_player, 'takeSideL', _target] call acme_sked_fnc_request";
+            };
+            class acme_sked_side1: acme_sked_side0 {
+                position = "[_target, 'side1'] call acme_sked_fnc_menuPos";
+                condition = "[_player, _target, 1] call acme_sked_fnc_canSideLift";
+                statement = "[_player, 'takeSideR', _target] call acme_sked_fnc_request";
             };
             class acme_hoistSlings {
                 displayName = "Hoist slings";
                 icon = "\acm_extended\ui\actions\handle_ca.paa";
-                distance = 3;
+                distance = ACME_LITTER_REACH;
                 position = "private _hook = _target getVariable ['acme_hoistHook',objNull]; if (isNull _hook) then {getArray (configFile >> 'ACME_HoistPaths' >> 'restPin')} else {_target worldToModelVisual (_hook modelToWorldVisual (getArray (configFile >> 'ACME_HoistPaths' >> 'hookPoint')))}";
                 condition = "_target getVariable ['acme_hoistRigged',false] && {isNull attachedTo _target} && {(_target getVariable ['acme_slingWork',[]]) isEqualTo []}";
                 class acme_hookHorizontal {
@@ -604,7 +656,7 @@ class CfgVehicles {
                 selection = "center";
                 // (over the litter, not on its deck among the casualty's own points: fn_menuPos.sqf)
                 position = "[_target, 'mid'] call acme_sked_fnc_menuPos";
-                distance = 3;
+                distance = ACME_LITTER_REACH;
                 condition = "true";
                 class acme_sked_takeHandle {
                     displayName = "Take a handle";
@@ -666,7 +718,7 @@ class CfgVehicles {
             class acme_carry_freeEnd {
                 displayName = "Drag / Pick up";
                 icon = "\acm_extended\ui\actions\drag_ca.paa";
-                distance = 2.5;
+                distance = ACME_LITTER_REACH;
                 condition = "[_player,_target getVariable ['acme_drag_target',objNull]] call acme_sked_fnc_carryCan";
                 position = "private _lit = _target getVariable ['acme_drag_target',objNull]; if (isNull _lit) exitWith {[0,0,0]}; private _end = ['foot','head'] select (_lit getVariable ['acme_carry_footFirst',false]); _target worldToModelVisual (_lit modelToWorldVisual ([_lit,_end] call acme_sked_fnc_menuPos))";
                 statement = "[_player,'carryRear',_target getVariable ['acme_drag_target',objNull]] call acme_sked_fnc_request";

@@ -19,7 +19,7 @@ private _length = (getNumber (configOf _body >> "acmeDragStrap")) max (_root dis
     private _carrier = attachedTo _body;
     private _medic = _body getVariable ["acme_drag_by",objNull];
     if (isNull _carrier || {!(_carrier getVariable ["acme_drag_carrier",false])}
-        || {attachedTo _carrier != _medic} || {([] call acme_sked_fnc_dragStrapClass) == ""}) then {_medic = objNull;};
+        || {(_carrier getVariable ["acme_drag_unit", objNull]) != _medic} || {_carrier getVariable ["acme_drag_resting", false]} || {([] call acme_sked_fnc_dragStrapClass) == ""}) then {_medic = objNull;};
     private _held = !isNull _medic;
     private _drop = _body getVariable ["acme_sked_towDrop",[]];
     _state params [["_wasHeld",false],["_last",[]],["_axis",[1,0,0]],["_start",[]],["_since",0],

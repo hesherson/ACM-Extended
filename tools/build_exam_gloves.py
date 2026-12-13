@@ -67,55 +67,30 @@ PAD = 4                        # pixels kept round each region
 # ---- the glove over the sample hand, metres ---------------------------------------------------------------------
 SAMPLE_LODS = (1.0, 2.0, 3.0, 4.0, 1100.0, 10000.0)
 CUT_BEHIND = 0.055             # the sample is cut this far behind the wrist (its edge ring lies at 4.9 cm)
-SKIN = 0.0020                  # off the skin on the hand and fingers
-CUFF_ROOM = 0.0035             # off the skin at the cut, a little looser up the forearm (1.2 mm until 2026-12-09:
-                               # forearms of other uniforms came through the cuff in game, mavis's screenshots)
-# the cuff runs on so far past the cut, and the radius of the rolled rim at its end: each glove pulled up its own way
-# (2026-12-06, mavis: "make the left and right gloves look different ... differences in lengths of the cuffs")
-WRIST_ROOM = 0.0012            # more room over the wrist's crease and the heel of the hand
-WRIST_CUT = 0.012              # the sample hand is kept to here behind the wrist; the cuff from there is our own
-NARROW = {"left": 0.0040, "right": 0.0030}   # 5.3 / 4.3 mm until 2026-12-09 (tuned on one bare arm)
-                               # how much narrower (radius) each cuff's end is than its start. Set per glove, not per
-                               # length: the right cuff is longer and ends where the arm is thicker, and at 7 mm the arm
-                               # came through it below the rim in every real animation (round 13, 2026-12-06); the left
-                               # at 5.3 mm was clean, and both at 2.6 to 3.6 mm stood too loose (mavis). Judge the cuff
-                               # only in the game's own animations, never in made-up poses that turn the hand bone alone.
-# how far up the arm each cuff is pulled, and the radius of the rolled rim at its end: each glove its own way
-# (2026-12-06, mavis: "make the left and right gloves look different ... differences in lengths of the cuffs")
-CUFF = {"left": (0.022, 0.0016), "right": (0.030, 0.0015)}
-WEB_ROOM = 0.0025              # more room over the web between thumb and index finger, where a bent thumb's skin
-                               # came through (in-game check 2026-12-06)
-# The cuff's cross-section up the arm, radius per length. In-game checks 2026-12-06: with a round cuff the rim stood
-# clear of the back of the wrist (round 7); a strongly oval one (across +0.11, back -0.22) fitted worse, a bell on
-# the palm's side and the arm through the back of the wrist (round 8). The gap also moves with the forearm's twist, so
-# the cuff is kept short, where glove and arm cannot differ much.
-CUFF_ACROSS = 0.0              # (an oval cuff was tried and fitted worse in game: the arm is close to round)
-CUFF_BACK = 0.0
-# Extra room on one side across the wrist (m at the full cuff, reached 8 mm from the cut), toward the little finger
-# (ULNAR) or the thumb (RADIAL): in the direct-pressure hold the arm came through the outer side in saw-teeth, ~5 mm,
-# while room on the back changed nothing (rounds 37-38, 2026-12-09).
-ULNAR_ROOM = 0.0
-RADIAL_ROOM = 0.0040
-SECTOR_ROOM = 0.0070
-SECTOR2_ROOM = 0.0055
-RIM_ROOM = 0.0030
-RIM_SHARE = 0.4
-# Small bunched folds round the cuff (2026-12-09, mavis's photo: "add more small folds like this on the wrist"): ridges
-# standing out up to FOLD_AMP, FOLD_WAVE apart, wavy and uneven round the arm, none at the seam or at the rim.
-FOLD_AMP = 0.0             # 0.9 mm rings stood in the mesh for rounds 39-40 and read as ribbing: off, the creases
-                            # are drawn in the normal map instead (fold_height)
-CUFF_LIFT = 0.0008          # the room the mesh rings gave, kept as a smooth lift (without it one more tooth, round 41)
+SKIN = 0.0020                  # off the skin, the same everywhere: the glove is the sample's skin pushed out this far
+# The glove ends at the wrist, on the sample's own skin (round 58, 2026-12-12, mavis: "just make a glove that doesn't
+# clip ... stop complicating it", "make the cuff just sit flush around the wrist without it clipping. use the arma 3
+# samples character model"). Rounds 13 to 57 drew a cuff tube of our own up the forearm, with room fields, tuned hand
+# and forearm shares, length profiles and a sealed cone, and every bit of clipping in those rounds was in that tube,
+# never in the hand. So there is no tube: the glove is the sample's hand and wrist, every point pushed out SKIN along
+# its normal and carrying the sample's own weights, so it moves exactly like the skin under it. It ends at the sample's
+# skin ring about 12 mm behind the wrist (its faces wholly ahead of END_CUT), the wall runs on EXTEND along the arm's
+# own slope there, and the edge is a small bead fused to the wall with a short skirt running in under the skin, all
+# carrying the last ring's weights. Tried in game (fix58): ending at the sample's ring at 3.5 mm, at 12 mm, 2 and 4 mm
+# past it, and at its rings at 48 and 88 mm; a plain rounded edge; the old extra room over the wrist, web and palm. The
+# short ones were all flush, with no skin through, standing, kneeling, holding direct pressure, in first person and
+# with a G3 watch, the bead without fins or strands, so the longest of them (4 mm past the ring) was kept. The long ones
+# stood off the bare forearm (the sample's forearm is wider than a bare arm) and covered the G3 watch.
+END_CUT = 0.030                # faces wholly ahead of this far behind the wrist are kept: the edge is the ring at 12 mm
+EXTEND = 0.004                 # the wall carried on past that ring
+RIM = "bead"                   # "bead": a small rolled edge fused to the wall; "plain": the wall's corner rounded off
+BEAD_R = 0.0010                # the bead's radius
+BEAD_SINK = 0.5                # its middle above the wall, in radii: it stands 1.5 mm proud
+EDGE_R = 0.0006                # the plain edge's radius
+SKIRT = 0.008                  # how far in under the wall the skirt runs (from the edge, toward the arm's middle)
 CUFF_CREASES = 0.85         # how strongly the gathered wrist creases stand in the normal map
-FOLD_WAVE = 0.0042
-FOLD_RINGS = 26
-CUFF_PALM = 0.0
-BACK_SHIFT = 0.0               # the cuff's end moved toward the back of the hand (negative: toward the palm).
-                               # -4.5 mm and THUMB_SHIFT -7.6 mm until 2026-12-09: tuned on one bare arm; on other
-                               # uniforms the forearm came through on top and the rim stood off below (round 35)
-PALM_ROOM = 0.0020             # more room over the hollow of the palm, whose creases came through a cupped hand
-THUMB_SHIFT = (0.0, 0.0)   # the cuff's middle moved toward the thumb (negative: the little finger), at its start and end.
-                               # In the game's own animations (stand, medic, surrender; round 11) the bare arm came through by
-                               # the little finger and under the wrist while the rim stood 8 mm clear on the other side.
+
+
 # torn gloves, the longer a medic works on one casualty (2026-12-06, mavis: "gloves rip a bit cleaner than that, there
 # are usually larger sweeping rips rather than a bunch of small jagged rips"): what each stage of tearing opens, on
 # the left hand's frame. ("rip", face, half width) one long rip across the palm or the back of the hand, the same
@@ -174,7 +149,6 @@ RIPS = {
     "back": ((0.086, 0.022), (0.070, -0.026), (0.018, -0.028)),     # from the index knuckle to the wrist's far side
 }
 TEAR_STAGES = 4                # 0 whole, 1 nicked, 2 split, 3 torn open
-UPSAMPLE = 3                   # the cuff past the cut has this many times the points round
 VISUAL = (1.0, 2.0, 3.0, 4.0)
 VIEW_PILOT = 1.1e3             # first person: the sample's own view level
 SHADOW = 1e4
@@ -319,174 +293,87 @@ def edge_ring(faces):
 
 
 def glove(res, side, tear=0):
-    """One glove of one level: points, faces (sample winding), weights [{bone: w}], the ring at the cuff's end; torn
+    """One glove of one level: points, faces (sample winding), weights [{bone: w}], the ring at the skirt's end; torn
     so far (tear 0..3), faces opened where it tore."""
-    cuff_on, roll = CUFF[side]
     # the coarse levels (3, 4) are built on the sample's level 2: in game the engine draws the coarsest level it has
     # loaded while a glove first comes on, and the sample's own coarse hands were mittens without fingers (a
     # one-frame blue blob, 2026-12-08)
     src = json.loads(HAND_ASSET.read_text())["levels"]["%g" % COARSE_FROM.get(res, res)][side]
-    P = np.array(src["points"], float)
-    faces = [tuple(f) for f in src["faces"]]
-    weights = [{b: u / 255.0 for b, u in w.items()} for w in src["weights"]]
+    P0 = np.array(src["points"], float)
+    W0 = [{b: u / 255.0 for b, u in w.items()} for w in src["weights"]]
     wrist = PIV[side + "hand"]
     d = unit(wrist - PIV[side + "forearmroll"])
-    along = (P - wrist) @ d
-    # The sample's forearm is a uniform's sleeve, wider than a bare arm and not round the same middle: built on it,
-    # the cuff stood off bare skin on one side and let the arm through on the other, its rim a bangle (in-game
-    # checks 2026-12-06). So only the hand is the sample's: it is cut just behind the wrist, where sample and bare
-    # arm agree, and the whole cuff is drawn from that edge.
-    keep = [f for f in faces if min(along[list(f)]) >= -WRIST_CUT]
     # (points the sample keeps twice at one place, along its own picture's seams, become one: the glove has its own
-    # picture, and a doubled point in the edge puts a step in the cuff)
-    first = {}
-    used, remap = [], {}
-    for i in sorted({i for f in keep for i in f}):
-        key = tuple(np.round(P[i], 5))
+    # picture, and a doubled point would open a slit or put a step in the edge)
+    first, used, remap = {}, [], {}
+    for i in range(len(P0)):
+        key = tuple(np.round(P0[i], 5))
         if key not in first:
             first[key] = len(used)
             used.append(i)
         remap[i] = first[key]
-    faces = [tuple(remap[i] for i in f) for f in keep]
-    faces = [f for f in faces if len(set(f)) == 3]
-    P = P[used]
-    weights = [weights[i] for i in used]
-    along = along[used]
-    N = vertex_normals(P, faces)
-    # points the sample keeps twice at one place (its own picture's seams) are moved out together, or the glove
-    # would open a slit there
-    key = {}
-    for i, p in enumerate(np.round(P, 5)):
-        key.setdefault(tuple(p), []).append(i)
-    for same in key.values():
-        if len(same) > 1:
-            N[same] = unit(N[same].sum(axis=0))
-    # a little more room over the heel of the hand and the wrist's crease, where a bare hand's skin came through in
-    # game (its wrist bends its own way)
-    room = SKIN + WRIST_ROOM * np.exp(-((along + 0.006) / 0.016) ** 2)
-    mirror = np.array([-1.0, 1.0, 1.0]) if side == "right" else np.ones(3)
-    web = FRAME.webs[-1] * mirror
-    room = room + WEB_ROOM * np.exp(-(np.linalg.norm(P - web, axis=1) / 0.024) ** 2)
-    thumbward = FRAME.ac * mirror
-    thumbward = unit(thumbward - d * (thumbward @ d))
-    palmward = FRAME.n * mirror
-    palmward = unit(palmward - d * (palmward @ d))
-    # (and over the root of the thumb at the wrist)
-    room = room + 0.0040 * np.exp(-((along + 0.004) / 0.018) ** 2) * np.clip((P - wrist) @ thumbward / 0.02, 0, 1)
-    hollow = (FRAME.wrist + FRAME.al * 0.055 - FRAME.ac * 0.004) * mirror
-    room = room + PALM_ROOM * np.exp(-(np.linalg.norm(P - hollow, axis=1) / 0.030) ** 2) * np.clip(N @ (FRAME.n * mirror), 0, 1)
-    G = P + N * room[:, None]
-
-    # The cuff: drawn from the hand's edge up the arm, ending in a bead rolled outward and back over itself, small and
-    # tight on the arm (2026-12-06, mavis: "the most important part about the gloves is the rolled rim of the cuff").
-    # The edge itself is ragged (its points lie at different distances behind the wrist), so the cuff has its own
-    # even columns round the arm, their radius taken from the edge by angle and smoothed, and is stitched to the edge.
+    Pf = P0[used]
+    Wf = [W0[i] for i in used]
+    Ff = [f for f in (tuple(remap[i] for i in f) for f in src["faces"]) if len(set(f)) == 3]
+    Nf = vertex_normals(Pf, Ff)                  # from the whole sample skin, so the edge's normals are its own
+    alf = (Pf - wrist) @ d
+    keep = [f for f in Ff if alf[list(f)].min() >= -END_CUT]
+    sub = sorted({i for f in keep for i in f})
+    to_sub = {o: k for k, o in enumerate(sub)}
+    faces = [tuple(to_sub[i] for i in f) for f in keep]
+    P, N, weights = Pf[sub], Nf[sub], [dict(Wf[i]) for i in sub]
+    G = P + N * SKIN
+    # past the edge: each edge point's own way up the arm (toward its neighbour on the sample's next ring, the arm's
+    # slope there) and out of the wall
     ring = edge_ring(faces)
-    n = len(ring)
-    centre = G[ring].mean(axis=0)
-    e1 = unit(np.cross(d, [0.0, 0.0, 1.0]) if abs(d[2]) < 0.9 else np.cross(d, [1.0, 0.0, 0.0]))
-    e2 = np.cross(d, e1)
-    off = G[ring] - centre
-    theta = np.unwrap(np.arctan2(off @ e2, off @ e1))
-    turn = 1.0 if theta[-1] > theta[0] else -1.0
-    prog = np.maximum.accumulate((theta - theta[0]) * turn)        # how far round each edge point lies, never back
-    prog = np.minimum(prog, 2 * math.pi - 1e-6)
-    rad_ring = np.sqrt((off @ e1) ** 2 + (off @ e2) ** 2)
-    m = n * UPSAMPLE
-    phi = np.arange(m) * 2 * math.pi / m
-    xs = np.concatenate([prog - 2 * math.pi, prog, prog + 2 * math.pi])
-    rad = np.interp(phi, xs, np.tile(rad_ring, 3))
-    rad_edge = rad.copy()
-    for _ in range(2 * UPSAMPLE):
-        rad = 0.25 * np.roll(rad, 1) + 0.5 * rad + 0.25 * np.roll(rad, -1)
-    axial0 = float(((G[ring] - centre) @ d).min()) - 0.002         # the first ring: just behind the edge's hindmost
-    ang = theta[0] + turn * phi
-    dirs = np.outer(np.cos(ang), e1) + np.outer(np.sin(ang), e2)
-    base = centre + d * axial0 + dirs * rad[:, None]
-    radial = dirs
-    bones = sorted({bone for i in ring for bone in weights[i]})
-    wts = [dict() for _ in range(m)]
-    for bone in bones:
-        vals = np.interp(phi, xs, np.tile([weights[i].get(bone, 0.0) for i in ring], 3))
-        for j in range(m):
-            if vals[j] > 0:
-                wts[j][bone] = float(vals[j])
-    taper = -NARROW[side] / cuff_on
-    lift = 0.0002
-    top = lift + taper * cuff_on
-    # The rolled rim: a small bead sunk a quarter into the cuff's end, not a ring standing on it (in game a whole
-    # round bead touching the cuff along one line read as a loose hoop), and behind it a skirt that runs in under the
-    # skin, so that from the elbow's side nothing shows through between rim and arm.
-    foot = math.degrees(math.asin(0.75))
-    front = roll * math.cos(math.radians(foot))
-    folds = res <= 2.0 or res == VIEW_PILOT          # the coarse levels and the shadow keep the plain cuff
-    steps = [(-f * (cuff_on - front), (lift + taper * cuff_on) * f) for f in (np.linspace(0.0, 1.0, FOLD_RINGS) if folds else (0.0, 0.12, 0.3, 0.5, 0.75, 1.0))]
-    body = len(steps)
-    for deg in (-foot + 25, 0, 30, 60, 90, 120, 150, 180, 205, 180 + foot):
-        a = math.radians(deg)
-        steps.append((-cuff_on + roll * math.cos(a), top + 0.75 * roll + roll * math.sin(a)))
-    steps.append((-cuff_on - front, top - 0.008))
+    nb = {}
+    for f in Ff:
+        for a in f:
+            nb.setdefault(a, set()).update(f)
+    tdir, rdir = [], []
+    for i in ring:
+        o = sub[i]
+        best, bt = -d, 0.6
+        for j in nb[o]:
+            v = Pf[j] - Pf[o]
+            if alf[j] < alf[o] - 0.002 and -(v @ d) / np.linalg.norm(v) > bt:
+                best, bt = unit(v), -(v @ d) / np.linalg.norm(v)
+        tdir.append(best)
+        rdir.append(unit(N[i] - best * (N[i] @ best)))
+    # the profile past the edge: (along the arm toward the elbow, out of the wall), from the edge ring
+    prof = [(EXTEND * (k + 1) / max(1, round(EXTEND / 0.002)), 0.0) for k in range(int(round(EXTEND / 0.002)))]
+    if RIM == "bead":
+        a0 = -math.asin(BEAD_SINK)
+        front = BEAD_R * math.cos(a0)
+        middle = EXTEND + front
+        for deg in (60, 90, 120, 150, 180, 205, 180 - math.degrees(a0)):
+            a = math.radians(deg)
+            prof.append((middle - BEAD_R * math.cos(a), BEAD_SINK * BEAD_R + BEAD_R * math.sin(a)))
+        end = middle + front
+    else:
+        for deg in (30, 60, 90):
+            b = math.radians(deg)
+            prof.append((EXTEND - EDGE_R + EDGE_R * math.sin(b), -EDGE_R + EDGE_R * math.cos(b)))
+        end = EXTEND
+    prof += [(end + 0.0004, -0.0020), (end + 0.0008, -0.0050), (end + 0.0010, -SKIRT)]
     points = list(G)
-    rings = [ring]
-    roll_bone, arm_bone = side + "forearmroll", side + "forearm"
-    for k_step, (back, out) in enumerate(steps):
-        new = []
-        u = -back / (cuff_on - front) if k_step < body else 1.0
-        env = math.sin(math.pi * min(max(u, 0.0), 1.0)) ** 0.6 if k_step < body else 0.0
-        # up the arm the cuff goes with the forearm alone: nothing of the hand's bend, which would swing the rim out
-        t = float(smoothstep(0.0, 0.016, -back))   # 10 mm until 2026-12-09: skin near the wrist bends with the hand longer
-        arm = 0.05 + 0.20 * min(1.0, -back / 0.035)
-        own = 1.0 - float(smoothstep(0.0, 0.012, -back))            # the edge's own shape where the cuff starts
-        shift = thumbward * (THUMB_SHIFT[0] + (THUMB_SHIFT[1] - THUMB_SHIFT[0]) * min(1.0, -back / cuff_on)) * (1 - own)
-        shift = shift - palmward * BACK_SHIFT * min(1.0, -back / cuff_on) * (1 - own)
-        up = min(max(-back, 0.0), cuff_on)
-        for j in range(m):
-            ca, cn = dirs[j] @ thumbward, dirs[j] @ palmward
-            oval = up * (CUFF_ACROSS * ca * ca + (CUFF_PALM if cn > 0 else CUFF_BACK) * cn * cn)
-            side_room = min(1.0, up / 0.008) * (ULNAR_ROOM if ca < 0 else RADIAL_ROOM) * ca * ca
-            sect = max(0.0, (-ca - cn) / math.sqrt(2.0))
-            side_room = side_room + min(1.0, up / 0.008) * SECTOR_ROOM * sect ** 1.5
-            sect2 = max(0.0, (-ca + cn) / math.sqrt(2.0))
-            side_room = side_room + min(1.0, up / 0.008) * SECTOR2_ROOM * sect2 ** 3
-            side_room = side_room + RIM_ROOM * (up / cuff_on) ** 2 * max(0.0, -ca) * (1.0 if k_step < body else RIM_SHARE)
-            ang_j = 2 * math.pi * j / m
-            phase = 2.2 * math.sin(ang_j) + 1.3 * math.sin(2 * ang_j + 0.7) + 0.6 * math.sin(5 * ang_j + 2.1)
-            ridge = 0.5 + 0.5 * math.sin(2 * math.pi * up / FOLD_WAVE + phase)
-            fold = (FOLD_AMP if folds else 0.0) * env * ridge ** 1.5 * (0.6 + 0.4 * math.sin(3 * ang_j + 1.1))
-            fold = fold + (CUFF_LIFT if folds else 0.0) * env
-            oval = oval + side_room + fold
-            points.append(base[j] + shift + d * back + dirs[j] * (out + oval + own * (rad_edge[j] - rad[j])))
-            mixed = {bone: x * (1 - t) for bone, x in wts[j].items()}
-            mixed[roll_bone] = mixed.get(roll_bone, 0) + t * (1 - arm)
-            mixed[arm_bone] = mixed.get(arm_bone, 0) + t * arm
-            total = sum(mixed.values())
-            weights.append({bone: x / total for bone, x in mixed.items() if x > 0.004})
-            new.append(len(points) - 1)
-        rings.append(new)
+    rings = [list(ring)]
+    for s, h in prof:
+        rings.append([])
+        for k, i in enumerate(ring):
+            points.append(G[i] + tdir[k] * s + rdir[k] * h)
+            weights.append(dict(weights[i]))
+            rings[-1].append(len(points) - 1)
     G = np.array(points)
+    n = len(ring)
     strips = []
-    # the edge to the first ring: each edge point meets the column at its own angle, the columns between two edge
-    # points fan from the second
-    a, b = rings[0], rings[1]
-    col = [int(round(q / (2 * math.pi) * m)) for q in prog] + [m]
-    col = list(np.maximum.accumulate(col))
-    for k in range(n):
-        a0, a1 = a[k], a[(k + 1) % n]
-        j0, j1 = col[k], col[k + 1] if k + 1 < n else m + col[0]
-        strips.append((a1, a0, b[j0 % m]))
-        for j in range(j0, j1):
-            strips.append((a1, b[j % m], b[(j + 1) % m]))
-    probe = len(strips)                                            # a face of the cuff's plain tube
-    for a, b in zip(rings[1:], rings[2:]):
-        for k in range(m):
-            a0, a1, b0, b1 = a[k], a[(k + 1) % m], b[k], b[(k + 1) % m]
-            strips += [(a1, a0, b0), (a1, b0, b1)]
-    # the strips must face outward like the hand's own faces: checked on the first cuff face
-    p = G[list(strips[probe])]
-    if -np.cross(p[1] - p[0], p[2] - p[0]) @ (p.mean(axis=0) - centre - d * ((p.mean(axis=0) - centre) @ d)) < 0:
+    for a, b in zip(rings, rings[1:]):
+        for k in range(n):
+            strips += [(a[(k + 1) % n], a[k], b[k]), (a[(k + 1) % n], b[k], b[(k + 1) % n])]
+    # turned like the hand's own faces: a face beside the edge runs along it the other way
+    if (strips[0][0], strips[0][1]) in {(f[k], f[(k + 1) % 3]) for f in faces for k in range(3)}:
         strips = [f[::-1] for f in strips]
     faces = faces + strips
-    G = smooth_wrist(G, faces, P, N, room, (G - wrist) @ d, float(((G[ring] - wrist) @ d).mean()), centre, d)
     if tear:
         fine = res <= 2.0 or res == VIEW_PILOT
         G, faces, weights = torn(G, faces, weights, side, tear, rounds=3 if fine else 1, lips=False)
@@ -501,57 +388,6 @@ COARSE_FROM = {3.0: 2.0, 4.0: 2.0}   # visual level -> the sample level it is bu
 PRELOAD = 3
 PRELOAD_SIZE = 0.008           # m, each triangle's side
 PRELOAD_UV = 0.03              # its share of the picture's width
-
-WRIST_SMOOTH = 1.0              # how far the band where the hand meets the cuff is drawn onto a straight run (0..1)
-
-
-def smooth_wrist(G, faces, P, N, room, along, seam, centre, d):
-    """The glove with the band where the hand meets the cuff straightened: the sample's edge is already a little of
-    its sleeve, so the cuff began wider than the hand just ahead of it, a hump and then a dip all round the wrist
-    (2026-12-06, mavis: "fix that bump in the wrist. smooth that out"). Each point of the band is moved, to or from
-    the arm's middle line, toward the straight run from the cuff 14 mm up the arm to the heel of the hand, taken at
-    its own angle round the arm. Smoothing the points among themselves did not do: it drew the seam in to a waist, a
-    V in the outline in game (round 15). The hand's points never come nearer the sample's skin than 1 mm."""
-    G = G.copy()
-    a, b = seam - 0.014, 0.006
-    q = G - centre
-    q = q - np.outer(q @ d, d)
-    r = np.linalg.norm(q, axis=1)
-    e1 = unit(np.cross(d, [0.0, 0.0, 1.0]) if abs(d[2]) < 0.9 else np.cross(d, [1.0, 0.0, 0.0]))
-    e2 = np.cross(d, e1)
-    phi = np.arctan2(q @ e2, q @ e1)
-    bins = 40
-
-    mid = (np.arange(bins) + 0.5) / bins * 2 * math.pi - math.pi
-
-    def station(at, half):
-        # the radius round the arm at one place along it: each angle's from the points near it (the hand's points
-        # are few there, 8 mm apart)
-        wl = np.exp(-((along - at) / half) ** 2)
-        got = np.empty(bins)
-        for i in range(bins):
-            da = (phi - mid[i] + math.pi) % (2 * math.pi) - math.pi
-            wt = wl * np.exp(-(da / 0.22) ** 2)
-            got[i] = (wt * r).sum() / wt.sum()
-        return got
-
-    ra, rb = station(a, 0.0025), station(b, 0.004)
-    hand = len(P)
-    for i in np.where((along > a) & (along < b))[0]:
-        t = (along[i] - a) / (b - a)
-        x = (phi[i] + math.pi) / (2 * math.pi) * bins - 0.5
-        i0, f = int(math.floor(x)) % bins, x - math.floor(x)
-        ta = ra[i0] * (1 - f) + ra[(i0 + 1) % bins] * f
-        tb = rb[i0] * (1 - f) + rb[(i0 + 1) % bins] * f
-        want = ta + (tb - ta) * t
-        k = WRIST_SMOOTH * min(1.0, 2.2 * math.sin(math.pi * t))
-        G[i] += q[i] / r[i] * (want - r[i]) * k
-        if i < hand:
-            gap = (G[i] - P[i]) @ N[i]
-            if gap < min(room[i], 0.0010):
-                G[i] += N[i] * (min(room[i], 0.0010) - gap)
-    return G
-
 
 class Faces(list):
     """A glove's faces with, for a torn glove, the picture's region of each (a split face keeps its parent's)."""
@@ -1190,7 +1026,9 @@ def model(tear=0):
     both = ("left", "right")
     levels = [level(res, both, tex, VISUAL_PROPS, tear=tear) for res in VISUAL]
     levels.append(level(VIEW_PILOT, both, tex, VISUAL_PROPS, tear=tear))
-    levels.append(level(SHADOW, both, "", {"autocenter": "0"}, with_uv=False, closed=True))
+    # No shadow level of its own (2026-12-11): the hand under the glove already casts the shadow, and the glove's own
+    # coarse shadow shape came through the seen glove wherever the fingers bent, as jagged dark triangles over the back
+    # of the hand (mavis's screenshot). The seen levels keep lodnoshadow=1.
     levels.append(dict(res=1e13, points=[], normals=[], faces=[], weights={}, props={"autocenter": "0"}))
     return levels
 

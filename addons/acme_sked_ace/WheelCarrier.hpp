@@ -68,7 +68,7 @@
             class cartDock {
                 displayName = "Lower Talon into clamps";
                 selection = "rail_seat";
-                distance = 3;
+                distance = ACME_LITTER_REACH;
                 icon = "\acm_extended\ui\actions\litter_ca.paa";
                 exceptions[] = {"isNotDragging","isNotCarrying","acme_sked_notBearing"};
                 condition = "[_player,'cartDock',_target] call acme_sked_fnc_carrierCan";
@@ -82,7 +82,7 @@
                 displayName = "$STR_ace_interaction_MainAction";
                 selection = "";
                 position = "[0,0,0.75]";
-                distance = 3;
+                distance = ACME_LITTER_REACH;
                 condition = "isNull ([_player] call acme_sked_fnc_carrierHeld)";
             };
             // (lifting a docked Talon off is in the Talon's head-end "Wheeled carrier" node, Talon.hpp)
@@ -103,7 +103,7 @@
             class cartHandles {
                 displayName = "Wheeled carrier";
                 position = "[0,-0.717,0.634]";
-                distance = 3;
+                distance = ACME_LITTER_REACH;
                 icon = "\acm_extended\ui\actions\handle_ca.paa";
                 exceptions[] = {"isNotDragging","isNotCarrying","acme_sked_notBearing"};
                 condition = "isNull (_target getVariable ['acme_cartLitter',objNull])";
@@ -135,6 +135,27 @@
             };
         };
     };
+    // B437: what each machine draws in place of a carrier that is being wheeled (fn_cartShown.sqf): the same model, made
+    // on that machine only and fixed on the drag's carrier, so the engine never moves it on its own. (Measured on a
+    // dedicated server, B436: about once in one to three minutes of wheeling, the carrier itself was drawn 5 to 9 cm
+    // ahead for one or two frames, on every machine at the same moment, while the Talon fixed on it went on smoothly.)
+    // Not an ACME_WheeledLitterCarrier, so nothing that looks for carriers finds it.
+    class ACME_WheeledLitterCarrier_Shown: NonStrategic {
+        scope = 1;
+        scopeCurator = 0;
+        author = "ACM Extended";
+        displayName = "";
+        model = "\acme_talon\carrier\wheel_carrier.p3d";
+        destrType = "DestructNo";
+        class AnimationSources {
+            class folded {source="user";animPeriod=.1;initPhase=0;};
+            class locked {source="user"; animPeriod=0.4; initPhase=0;};
+            class released {source="user"; animPeriod=.20; initPhase=0;};
+            class travel {source="user"; animPeriod=1; initPhase=0;};
+            class hide_l {source="user"; animPeriod=0.01; initPhase=0;};
+            class hide_r {source="user"; animPeriod=0.01; initPhase=0;};
+        };
+    };
     class ACME_WheelCase: ACME_SKED_Base {
         scope = 2;
         scopeCurator = 2;
@@ -159,7 +180,7 @@
             class caseOpen {
                 displayName = "Unlatch and open case";
                 selection = "chest_actions";
-                distance = 3;
+                distance = ACME_LITTER_REACH;
                 icon = "\acm_extended\ui\actions\handle_ca.paa";
                 exceptions[] = {"isNotDragging","isNotCarrying","acme_sked_notBearing"};
                 condition = "[_player,'caseOpen',_target] call acme_sked_fnc_carrierCan";
@@ -168,7 +189,7 @@
             class caseClose {
                 displayName = "Close and latch case";
                 selection = "chest_actions";
-                distance = 3;
+                distance = ACME_LITTER_REACH;
                 icon = "\acm_extended\ui\actions\handle_ca.paa";
                 exceptions[] = {"isNotDragging","isNotCarrying","acme_sked_notBearing"};
                 condition = "[_player,'caseClose',_target] call acme_sked_fnc_carrierCan";
@@ -177,7 +198,7 @@
             class frameOut {
                 displayName = "Lift folded frame out of case";
                 selection = "frame_point";
-                distance = 3;
+                distance = ACME_LITTER_REACH;
                 icon = "\acm_extended\ui\actions\unfold_ca.paa";
                 exceptions[] = {"isNotDragging","isNotCarrying","acme_sked_notBearing"};
                 condition = "[_player,'frameOut',_target] call acme_sked_fnc_carrierCan";
@@ -186,7 +207,7 @@
             class spreadFrame {
                 displayName = "Spread frame and lock braces";
                 selection = "frame_point";
-                distance = 3;
+                distance = ACME_LITTER_REACH;
                 icon = "\acm_extended\ui\actions\unfold_ca.paa";
                 exceptions[] = {"isNotDragging","isNotCarrying","acme_sked_notBearing"};
                 condition = "[_player,'spreadFrame',_target] call acme_sked_fnc_carrierCan";
@@ -195,7 +216,7 @@
             class foldFrame {
                 displayName = "Release braces and fold frame";
                 selection = "frame_point";
-                distance = 3;
+                distance = ACME_LITTER_REACH;
                 icon = "\acm_extended\ui\actions\fold_ca.paa";
                 exceptions[] = {"isNotDragging","isNotCarrying","acme_sked_notBearing"};
                 condition = "[_player,'foldFrame',_target] call acme_sked_fnc_carrierCan";
@@ -204,7 +225,7 @@
             class frameIn {
                 displayName = "Stow folded frame";
                 selection = "frame_point";
-                distance = 3;
+                distance = ACME_LITTER_REACH;
                 icon = "\acm_extended\ui\actions\fold_ca.paa";
                 exceptions[] = {"isNotDragging","isNotCarrying","acme_sked_notBearing"};
                 condition = "[_player,'frameIn',_target] call acme_sked_fnc_carrierCan";
@@ -213,7 +234,7 @@
             class wheelLOut {
                 displayName = "Fit left wheel";
                 selection = "wheel_l_point";
-                distance = 3;
+                distance = ACME_LITTER_REACH;
                 icon = "\acm_extended\ui\actions\rig_setup_ca.paa";
                 exceptions[] = {"isNotDragging","isNotCarrying","acme_sked_notBearing"};
                 condition = "[_player,'wheelLOut',_target] call acme_sked_fnc_carrierCan";
@@ -222,7 +243,7 @@
             class wheelROut {
                 displayName = "Fit right wheel";
                 selection = "wheel_r_point";
-                distance = 3;
+                distance = ACME_LITTER_REACH;
                 icon = "\acm_extended\ui\actions\rig_setup_ca.paa";
                 exceptions[] = {"isNotDragging","isNotCarrying","acme_sked_notBearing"};
                 condition = "[_player,'wheelROut',_target] call acme_sked_fnc_carrierCan";
@@ -231,7 +252,7 @@
             class wheelRIn {
                 displayName = "Stow right wheel";
                 selection = "wheel_r_point";
-                distance = 3;
+                distance = ACME_LITTER_REACH;
                 icon = "\acm_extended\ui\actions\rig_remove_ca.paa";
                 exceptions[] = {"isNotDragging","isNotCarrying","acme_sked_notBearing"};
                 condition = "[_player,'wheelRIn',_target] call acme_sked_fnc_carrierCan";
@@ -240,7 +261,7 @@
             class wheelLIn {
                 displayName = "Stow left wheel";
                 selection = "wheel_l_point";
-                distance = 3;
+                distance = ACME_LITTER_REACH;
                 icon = "\acm_extended\ui\actions\rig_remove_ca.paa";
                 exceptions[] = {"isNotDragging","isNotCarrying","acme_sked_notBearing"};
                 condition = "[_player,'wheelLIn',_target] call acme_sked_fnc_carrierCan";

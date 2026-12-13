@@ -133,6 +133,10 @@ private _isProne = _medicStance == "PRONE" || {(_medicAnimation find "prone") >=
     || {(_medicAnimation find "ppne") >= 0 && {(_medicAnimation find "pknl") < 0}};
 if (_isProne) then {_medicStance = "PRONE";};
 
+// (B440: a provider who will treat standing, at a litter on the wheeled carrier (ACM breathing useBVM), is not knelt first)
+private _standEntry = CBA_missionTime < (_medic getVariable ["ACME_standEntryUntil", -1]);
+_medic setVariable ["ACME_standEntryUntil", nil];
+if (_standEntry && {_medicStance != "PRONE"}) then {_medicStance = "";};
 if (_notInVehicle && {!_suppressProviderAnim}) then {
     switch (_medicStance) do {
         case "STAND": {

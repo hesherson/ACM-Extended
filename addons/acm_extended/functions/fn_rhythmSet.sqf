@@ -25,7 +25,12 @@ if (_code in [100,101,102,103,104] && {(_unit getVariable ["ACME_rhythm_targetHR
 };
 if (_code == 102) exitWith {
     if (!alive _unit || {_unit getVariable ["ace_medical_inCardiacArrest", false]}) exitWith {};
-    if ((_unit getVariable ["ACME_rhythm_active", 0]) != 102) then {
+    // Megacode writes ACME_rhythm_active = 102 before it reaches this function, so "not already 102" alone never
+    // stamped the start there: the monitor morph and the perfusion clock both sat at zero progress forever and the
+    // strip stayed on the narrow entry complex. A missing stamp is also a fresh torsades entry.
+    private _torsadesStartOld = _unit getVariable ["ACME_rhythm_torsadesStart", -1];
+    if ((_unit getVariable ["ACME_rhythm_active", 0]) != 102
+        || {!(_torsadesStartOld isEqualType 0)} || {_torsadesStartOld < 0}) then {
         [_unit, "ACME_rhythm_torsadesStart", CBA_missionTime] call ACME_fnc_setVarNet;
         [_unit, "ACME_rhythm_torsadesNonPerfusing", false] call ACME_fnc_setVarNet;
         [_unit, "ACME_rhythm_torsadesPerfusion", 1] call ACME_fnc_setVarNet;

@@ -139,6 +139,12 @@ if (_lift > 0) then {
     _ground = ([_startASL,_startASL select 2,_body,_unit] call acme_sked_fnc_dragSupport) select 0;
 };
 private _rise = if (_limp) then {-0.018} else {((_startASL select 2) - _ground) max 0 min 3};
+// A thing dragged flat is never carried higher than its own shape stands over flat ground. (Measured 2026-12-09 in
+// Mehland: a SKED set down against the steps of a barn lay tilted, its middle 19 cm up, and was then dragged 19 cm in
+// the air all the way.) Not what is taken by its handles (the Talon II, the wheeled carrier): that stands on its support.
+if (!_limp && {_lift <= 0} && {!(_body isKindOf "CAManBase")}) then {
+    _rise = _rise min ((0.03 - (((0 boundingBoxReal _body) select 0) select 2)) max 0);
+};
 private _dir = vectorDir _body;
 _dir set [2, 0];
 _dir = vectorNormalized _dir;
@@ -178,10 +184,14 @@ if (_unit isEqualTo (call ace_common_fnc_player)) then {["", "Let go"] call ace_
 //       (Worked out against where he is SIMULATED it was exact for the owner of an AI rescuer too, whose drawn
 //       and simulated places are centimetres apart, but then that difference went out with every place sent,
 //       and other players saw the target jitter by 2 to 5 cm. Players matter more than the owner of an AI.)
-//   riding: nothing is set and nothing is sent. The target rides on the rescuer as any attached thing does,
-//       which is smooth on every machine and costs no traffic.
-// What is set is not the target itself but a carrier (ACME_DragCarrier: static, invisible) on which the target
-// is fixed once. Measured on a dedicated server: a thing with physics (a box, a litter) whose own place on a
+//   riding: its place on him is kept, as a thing fixed behind him would ride.
+// What is set is not the target itself but a carrier (ACME_DragCarrier: an invisible logic unit) on which the
+// target is fixed once. Since 2026-12-11 the carrier no longer hangs on him: it is set in the world every frame,
+// in both ways, where he would have carried it. (Measured on a dedicated server: its place on him, sent anew
+// every frame, reached the other players late and in bursts. Between bursts what hung on it swung round with him
+// as they drew him turning, then snapped back, 14 to 19 cm a frame: the litter swung the wrong way on every turn
+// and jumped as he walked. A logic unit set in the world is drawn smooth there, 0.05 s late.)
+// The measurements that made it a carrier (when it still hung on him), on a dedicated server: a thing with physics (a box, a litter) whose own place on a
 // walking unit is set anew every frame stands still on 42 to 45 % of another player's frames and jitters by 21
 // to 23 mm; a static thing set the same way, 0 % and 1 mm; a box fixed on a static carrier that is set, 3 to
 // 8 % and 7 to 9 mm.
@@ -195,8 +205,21 @@ if (_unit isEqualTo (call ace_common_fnc_player)) then {["", "Let go"] call ace_
 // And last: when the casualty's animation is looked at next; how far its head end and its foot end are lifted (0 to 1).
 // And: the place it was last set at on him, how often that is still to be set again, and when next.
 private _state = [false, -1, 0, false, getDir _unit, -1, 0, 0, 999, 1e9, 1e9, 0, 0, 0, 0, 0, [[0, 0, 0], [0, 1, 0], [0, 0, 1]], 0, 0, 0, 0, 0];
-private _carrier = createVehicle ["ACME_DragCarrier", ASLToAGL getPosASL _unit, [], 0, "CAN_COLLIDE"];
+// B434: and after those [support probe, when next, where its ends were drawn last (22-24), resting (25), the turn
+// last sent to the other machines (26), where it lay the last second (27: [when, his feet's height, its place, direction,
+// up, pulled end, trailing end], ten times a second), when that is looked at next (28), where it was put in the last
+// frame (29), since when it has lain still (30)].
+_state append [[], 0, [], false, [], [], 0, [], -1];
+private _carrierGroup = createGroup [sideLogic, true];
+private _carrier = _carrierGroup createUnit ["ACME_DragCarrier", ASLToAGL getPosASL _unit, [], 0, "CAN_COLLIDE"];
+_carrier setPosWorld getPosWorld _unit;
+// (turned from its first moment: made without a turn, the server took it as turned to nothing ("Setting invalid
+// pitch" in its log, 2026-12-11), and a wheeled carrier fixed on it then was drawn on this machine kilometres off)
+_carrier setVectorDirAndUp [[sin getDir _unit, cos getDir _unit, 0], [0, 0, 1]];
+_carrier setVariable ["acme_drag_made", diag_tickTime];
 _carrier setVariable ["acme_drag_carrier", true, true];
+// (whose it is: a carrier that rests on the ground, B434, belongs to a drag still going on, XEH_postInit.sqf)
+_carrier setVariable ["acme_drag_unit", _unit, true];
 ["acme_drag_carrierMade", [_carrier]] call CBA_fnc_serverEvent;
 private _pickup = [];
 if (_strapped) then {_pickup = [0,time,stance _unit,0,false,time];};
@@ -226,21 +249,55 @@ if (_body isKindOf "ACME_WheeledLitterCarrier") then {
             getNumber (_cfg >> "acmeHoldPushAlign")]];
     };
 };
+// A SKED dragged on its strap rolls over an edge it is pulled over, and may lie into the edge by what it can bend:
+// a quarter of its height, at most 8 cm (fn_dragLie.sqf). Everything else lies stiff, as before (-1): what is taken
+// by its handles (the Talon II), the wheeled carrier, a casualty, a chest or a crate.
+private _bend = -1;
+if (_lift <= 0 && {getNumber (configOf _body >> "acmeDragStrap") > 0}) then {
+    (0 boundingBoxReal _body) params ["_low", "_high"];
+    _bend = ((((_high select 2) - (_low select 2)) * 0.25) max 0) min 0.08;
+};
 private _pfh = [{
     params ["_args", "_handle"];
-    _args params ["_unit", "_target", "_body", "_tow", "_rear", "_length", "_modelAngle", "_rope", "_rise", "_towAt", "_rearAt", "_state", "_axle", "_carrier", "_limp", "_lift", "_strapped", "_pickup"];
+    _args params ["_unit", "_target", "_body", "_tow", "_rear", "_length", "_modelAngle", "_rope", "_rise", "_towAt", "_rearAt", "_state", "_axle", "_carrier", "_limp", "_lift", "_strapped", "_pickup", ["_bend", -1]];
     if (isNull _unit || {!alive _unit} || {!local _unit} || {_unit getVariable ["ACE_isUnconscious", false]}
         || {!isNull objectParent _unit} || {isNull _body} || {!isNull objectParent _body}
         // he began to drag or carry something with ACE: one thing at a time
         || {_unit getVariable ["ace_dragging_isDragging", false]} || {_unit getVariable ["ace_dragging_isCarrying", false]}
         || {(_unit getVariable ["acme_drag_target", objNull]) isNotEqualTo _target}
         || {isNull _carrier} || {!(_target isKindOf "CAManBase") && {!simulationEnabled _target}}
-        || {(_state select 3) && {(attachedTo _body) isNotEqualTo _carrier || {(attachedTo _carrier) isNotEqualTo _unit}}}
+        || {(_state select 3) && {(attachedTo _body) isNotEqualTo _carrier || {!isNull attachedTo _carrier}}}
         // a casualty who has come round walks by himself; one who has died is let go (and can be dragged again)
         || {_body isEqualTo _target && {_body isKindOf "CAManBase"} && {!alive _body || {!([_body] call acme_sked_fnc_dragCasualtyDown)}}}
         || {_strapped && {!(_state select 3)} && {_unit distance (_body modelToWorld ([_body] call acme_sked_fnc_towRest)) > 1.50}}
         || {(getPosASL _unit) distance2D _towAt > 6}) exitWith {
         [_unit, true] call acme_sked_fnc_dragStop;
+    };
+    // B434: he climbs (Enhanced Movement, the game's step over, a ladder: fn_dragClimbing.sqf) or went up faster than
+    // stairs take anybody (0.9 m in half a second): he lets go, and it is put back where it lay before he went up
+    // (fn_dragStop.sqf), not taken over the wall with him. (Until B433 it went up with him, the ground under it being
+    // taken from where his feet were.)
+    private _feetZ = (getPosASL _unit) select 2;
+    private _history = _state select 27;
+    private _rose = (_history findIf {diag_tickTime - (_x select 0) <= 0.5 && {_feetZ - (_x select 1) > 0.9}}) >= 0;
+    if (_rose || {[_unit] call acme_sked_fnc_dragClimbing}) exitWith {
+        [_unit, true, _state select 3] call acme_sked_fnc_dragStop;
+    };
+    if ((_state select 3) && {diag_tickTime >= (_state select 28)}) then {
+        _state set [28, diag_tickTime + 0.1];
+        _history pushBack [diag_tickTime, _feetZ, getPosWorldVisual _body, vectorDirVisual _body, vectorUpVisual _body,
+            _body modelToWorldVisualWorld _tow, _body modelToWorldVisualWorld _rear];
+        if (count _history > 10) then {_history deleteAt 0;};
+    };
+    // (measured 2026-12-11 on a dedicated server: the first pull of a wheeled carrier sometimes left it drawn on this
+    // machine as far from its carrier as the carrier is from the map's corner, swinging round with him, for up to
+    // five seconds; let go then, it was set down there for everybody. Fixed on its carrier again, it is back.)
+    if ((_state select 3) && {(getPosWorldVisual _body) distance (getPosWorldVisual _carrier) > 1}
+        && {diag_tickTime > (_carrier getVariable ["acme_drag_refix", 0])}) then {
+        _carrier setVariable ["acme_drag_refix", diag_tickTime + 0.5];
+        diag_log text format ["[ACME] drag: %1 drawn %2 m off its carrier, fixed on it again", typeOf _body, round ((getPosWorldVisual _body) distance (getPosWorldVisual _carrier))];
+        _body attachTo [_carrier, [0, 0, 0]];
+        _body setVectorDirAndUp [[0, 1, 0], [0, 0, 1]];
     };
     // Leave the tube on its support while the hand descends. Normal cancellation
     // above remains live even before the sled attaches to the drag carrier.
@@ -344,6 +401,20 @@ private _pfh = [{
         // riding: is there a reason to follow again? The rescuer turned, or he no longer walks along the target.
         private _towNow = _body modelToWorldVisualWorld _tow;
         private _rearNow = _body modelToWorldVisualWorld _rear;
+        private _ridesAt = getPosWorldVisual _body;
+        // What is dragged flat: where it will be drawn in this frame, from where he is now and its place on him.
+        // (Where it is seen now is where it was drawn in the last frame. Measured 2026-12-10: when he stepped up
+        // onto a stair or a floor's edge, 0.2 to 0.47 m in one frame, it was drawn that far over the ground in that
+        // frame, and followed again only in the next.)
+        if (_bend >= 0) then {
+            (_state select 16) params ["_place", "_placeDir", "_placeUp"];
+            private _ahead = _unit vectorModelToWorldVisual _placeDir;
+            private _upward = _unit vectorModelToWorldVisual _placeUp;
+            private _right = _ahead vectorCrossProduct _upward;
+            _ridesAt = _unit modelToWorldVisualWorld _place;
+            _towNow = ((_ridesAt vectorAdd (_right vectorMultiply (_tow select 0))) vectorAdd (_ahead vectorMultiply (_tow select 1))) vectorAdd (_upward vectorMultiply (_tow select 2));
+            _rearNow = ((_ridesAt vectorAdd (_right vectorMultiply (_rear select 0))) vectorAdd (_ahead vectorMultiply (_rear select 1))) vectorAdd (_upward vectorMultiply (_rear select 2));
+        };
         private _ax = (_towNow select 0) - (_rearNow select 0);
         private _ay = (_towNow select 1) - (_rearNow select 1);
         private _al = sqrt (_ax * _ax + _ay * _ay) max 0.001;
@@ -368,8 +439,9 @@ private _pfh = [{
         // Riding keeps its place on him, and that is right only while the ground is even: on a change of slope,
         // a step or a kerb it would float or sink. So how it would lie now is worked out every frame, and it
         // follows again as soon as either end would lie 4 cm from where it rides.
-        private _middle = (getPosWorldVisual _body) select 2;
-        ([_towNow, _rearNow, getPosASL _unit, _body, _unit, [0, 0.3] select (_body isKindOf "CAManBase")] call acme_sked_fnc_dragLie) params ["_lieFront", "_lieRear", "_lieSide"];
+        private _middle = _ridesAt select 2;
+        ([_towNow, _rearNow, getPosASL _unit, _body, _unit, [0, 0.3] select (_body isKindOf "CAManBase"), [],
+            [(_towNow select 2) - _rise - (_state select 20), (_rearNow select 2) - _rise - (_state select 21)], _bend] call acme_sked_fnc_dragLie) params ["_lieFront", "_lieRear", "_lieSide"];
         private _overFront = _middle - _lieFront;
         private _overRear = _middle - _lieRear;
         if ((_state select 9) > 1e8) then {
@@ -390,24 +462,16 @@ private _pfh = [{
             _state set [0, false];
             _state set [1, -1];
         };
+        // (where its ends are drawn in this frame, while it rides: its fall in the next one is counted from here)
+        if (_state select 0) then {
+            _state set [24, [(_towNow select 2) - _rise - (_state select 20), (_rearNow select 2) - _rise - (_state select 21), diag_frameNo]];
+        };
     };
     if (_state select 0) exitWith {
-        // The place it rides at is set again three times in its first two seconds of riding: the last places
-        // set before it began to ride do not reliably reach the other machines (seen on a dedicated server: a
-        // Talon whose head end had been lifted was still level there three seconds later).
-        if ((_state select 17) > 0 && {diag_tickTime > (_state select 18)}) then {
-            (_state select 16) params ["_place", "_placeDir", "_placeUp"];
-            _carrier attachTo [_unit, _place];
-            _carrier setVectorDirAndUp [_placeDir, _placeUp];
-            // How it is turned goes out as an event too, kept for players who join later: the engine does not
-            // reliably tell the other machines how a thing that hangs on something is turned.
-            if ((_state select 17) == 3) then {
-                private _jip = ["acme_drag_pose", [_carrier, _placeDir, _placeUp], "acme_drag_pose_" + netId _carrier] call CBA_fnc_globalEventJIP;
-                [_jip, _carrier] call CBA_fnc_removeGlobalEventJIP;
-            };
-            _state set [17, (_state select 17) - 1];
-            _state set [18, diag_tickTime + 0.7];
-        };
+        // It keeps its place on him: set in the world where that place is in this frame.
+        (_state select 16) params ["_place", "_placeDir", "_placeUp"];
+        _carrier setPosWorld (_unit modelToWorldVisualWorld _place);
+        _carrier setVectorDirAndUp [_unit vectorModelToWorldVisual _placeDir, _unit vectorModelToWorldVisual _placeUp];
     };
 
     private _hand = if (_collar || {_strapped}) then {_unit modelToWorldVisualWorld (_unit selectionPosition "lefthand")} else {getPosASLVisual _unit};
@@ -546,7 +610,31 @@ private _pfh = [{
     private _ox = (_towAt select 0) - ((_tow select 0) * cos _angle + (_tow select 1) * sin _angle);
     private _oy = (_towAt select 1) + (_tow select 0) * sin _angle - (_tow select 1) * cos _angle;
     // It lies as a board does on what is under it (fn_dragLie.sqf).
-    ([_towAt, _endAt, getPosASL _unit, _body, _unit, [0, 0.3] select (_body isKindOf "CAManBase")] call acme_sked_fnc_dragLie) params ["_zFront", "_zRear", "_side"];
+    // (with the ground under its two ends as it lies now: what it cannot have got up onto is not its ground)
+    private _liesNow = [((_body modelToWorldVisualWorld _tow) select 2) - _rise - (_state select 20), ((_body modelToWorldVisualWorld _rear) select 2) - _rise - (_state select 21)];
+    ([_towAt, _endAt, getPosASL _unit, _body, _unit, [0, 0.3] select (_body isKindOf "CAManBase"), [],
+        _liesNow, _bend] call acme_sked_fnc_dragLie) params ["_zFront", "_zRear", "_side"];
+    // A thing dragged flat comes down no faster than it would fall (2.5 m/s): an end that has left an edge sinks to
+    // the ground under it instead of being there in the next frame. It goes up at once: it is never left inside a step.
+    // (Not a drop of 1.5 m and more: he has been moved, and it goes with him.)
+    // The fall is counted from where its ends were drawn in the last frame, not from where they are now: it hangs on
+    // him, and when he has stepped up since, it is up there with him before it is placed again.
+    // (Measured 2026-12-10, counted from where it was: every time he stepped up onto a stair or a floor's edge, 0.2
+    // to 0.47 m in one frame, it was drawn that much over the ground and sank back over up to 0.17 s: a hop.)
+    private _settling = false;
+    if (_bend >= 0 && {_state select 3}) then {
+        private _fall = 2.5 * (diag_deltaTime min 0.1);
+        private _was = _state param [24, []];
+        if (count _was < 3 || {(_was select 2) < diag_frameNo - 1}) then {_was = _liesNow;};
+        {
+            private _low = (_was select _forEachIndex) - _fall;
+            if (_x < _low && {_low - _x < 1.5}) then {
+                if (_forEachIndex == 0) then {_zFront = _low;} else {_zRear = _low;};
+                _settling = true;
+            };
+        } forEach [_zFront, _zRear];
+    };
+    _state set [24, [_zFront, _zRear, diag_frameNo]];
     private _rearLevel = if (isNull _mate) then {0} else {_target getVariable ["acme_carry_liftLevel",0]};
     if (_lift > 0 || {_adjusting}) then {
         private _step = (diag_deltaTime min 0.1) * 1.2;
@@ -603,21 +691,80 @@ private _pfh = [{
     private _place = _unit worldToModelVisual (ASLToAGL _want);
     private _placeDir = _unit vectorWorldToModelVisual _dir;
     private _placeUp = _unit vectorWorldToModelVisual _up;
-    _carrier attachTo [_unit, _place];
-    _carrier setVectorDirAndUp [_placeDir, _placeUp];
     _state set [16, [_place, _placeDir, _placeUp]];
-    // (while he stands, how it is turned does not reach the other machines by itself: five times a second; a
-    // litter whose ends are lifted and lowered, always)
-    if ((_collar || {_speed < 0.4} || {_lift > 0}) && {diag_tickTime > (_state select 19)}) then {
-        _state set [19, diag_tickTime + 0.2];
-        ["acme_drag_pose", [_carrier, _placeDir, _placeUp]] call CBA_fnc_remoteEvent;
+    // B434, resting: what lies still on the ground while he stands (he turns on the spot, looks round, treats somebody)
+    // no longer hangs on him. It hung on him until B433, and its place on him was sent anew every frame as he turned;
+    // another machine draws him turning a moment late, so for its players the litter swung out the opposite way and
+    // back (mavis 2026-12-11: "the sked rotates opposite of how it is supposed to turn"), and standing still it rode on
+    // him and was swept round with him by any slow turn. Now, once nothing about where it lies has changed for 0.3 s,
+    // its carrier is left where it is (2026-12-11: it is set in the world in every case now; resting, it is simply
+    // not set again) until the frame he pulls it.
+    private _was = _state select 29;
+    private _moved = count _was < 3 || {(_want distance (_was select 0)) > 0.002} || {(_dir vectorDotProduct (_was select 1)) < 0.99999}
+        || {(_up vectorDotProduct (_was select 2)) < 0.99999};
+    _state set [29, [_want, _dir, _up]];
+    private _still = (_state select 3) && {!_moved} && {!_settling} && {isNull _mate} && {_pickupTime >= 1} && {_speed < 0.2};
+    if (_still) then {
+        if ((_state select 30) < 0) then {_state set [30, diag_tickTime];};
+    } else {
+        _state set [30, -1];
+    };
+    if ((_state select 25) && {!_still}) then {
+        _state set [25, false];
+        _carrier setVariable ["acme_drag_resting", false, true];
+    };
+    if !(_state select 25) then {
+        // (2026-12-11: set in the world, where it hung on him until then. The engine passes its place and turn on
+        // to the other machines by itself; nothing is sent.)
+        // B437b: a wheeled carrier taken up from where it stood (tilted on its legs) is not snapped onto the walking
+        // pose in one frame (measured: 78 mm and 5 degrees on every machine, B437). Until it is fixed on the carrier,
+        // the carrier stands where it stands; then it is eased onto the walking pose over 0.3 s.
+        private _setAt = _want;
+        private _setDir = _dir;
+        private _setUp = _up;
+        if ((_body isKindOf "NonStrategic") && {missionNamespace getVariable ["acme_sked_glide", true]}) then {
+            private _from = [];
+            if !(_state select 3) then {
+                _from = [getPosWorldVisual _body, vectorDirVisual _body, vectorUpVisual _body];
+            } else {
+                private _blend = _carrier getVariable ["acme_drag_blend", []];
+                if (_blend isNotEqualTo []) then {
+                    private _s = ((diag_tickTime - (_blend select 1)) / 0.3) min 1;
+                    if (_s >= 1) then {
+                        _carrier setVariable ["acme_drag_blend", nil];
+                    } else {
+                        _from = +(_blend select 0);
+                        _from pushBack (_s * _s * (3 - 2 * _s));
+                    };
+                };
+            };
+            if (_from isNotEqualTo []) then {
+                private _s = if (count _from > 3) then {_from select 3} else {0};
+                _setAt = (_from select 0) vectorAdd ((_want vectorDiff (_from select 0)) vectorMultiply _s);
+                _setUp = vectorNormalized ((_from select 2) vectorAdd ((_up vectorDiff (_from select 2)) vectorMultiply _s));
+                _setDir = (_from select 1) vectorAdd ((_dir vectorDiff (_from select 1)) vectorMultiply _s);
+                _setDir = vectorNormalized (_setDir vectorDiff (_setUp vectorMultiply (_setDir vectorDotProduct _setUp)));
+            };
+        };
+        _carrier setPosWorld _setAt;
+        _carrier setVectorDirAndUp [_setDir, _setUp];
+        if ((_state select 30) >= 0 && {diag_tickTime - (_state select 30) > 0.3}) then {
+            _state set [25, true];
+            _carrier setVariable ["acme_drag_resting", true, true];
+        };
     };
     if !(_state select 3) then {
-        // once: the target on the carrier, centre on centre, facing as the carrier faces
-        _body attachTo [_carrier, [0, 0, 0]];
-        _body setVectorDirAndUp [[0, 1, 0], [0, 0, 1]];
+        // once: the target on the carrier, centre on centre, facing as the carrier faces (a static thing, the wheeled
+        // carrier, only once the carrier has stood in the world for 0.3 s: the server has it there by then)
+        if (!(_body isKindOf "NonStrategic") || {diag_tickTime - (_carrier getVariable ["acme_drag_made", 0]) >= 0.3}) then {
+            if (_body isKindOf "NonStrategic") then {
+                _carrier setVariable ["acme_drag_blend", [[getPosWorldVisual _body, vectorDirVisual _body, vectorUpVisual _body], diag_tickTime]];
+            };
+            _body attachTo [_carrier, [0, 0, 0]];
+            _body setVectorDirAndUp [[0, 1, 0], [0, 0, 1]];
+            _state set [3, true];
+        };
     };
-    _state set [3, true];
     // Is it still coming round? The angle between the target and the way he goes, and how fast it changes
     // (measured against the way he goes, not the way he faces: a walking unit's facing wanders).
     private _lie = if (_speed > 0.4) then {
@@ -629,10 +776,11 @@ private _pfh = [{
     _unit setVariable ["acme_drag_want", _want];
     _unit setVariable ["acme_drag_sends", (_unit getVariable ["acme_drag_sends", 0]) + 1];   // for the tests
 
-    // Steady? Walking with the strap taut and the target behind the way he goes, or standing still; and not
-    // turning (a rate: a walking unit's direction wanders, so it is not held to one direction).
+    // Steady? Walking with the strap taut and the target behind the way he goes, and not turning (a rate: a walking
+    // unit's direction wanders, so it is not held to one direction). (Standing still it rode on him until B433; it
+    // rests on the ground now, above.)
     private _reachTakenUp = !(_body isKindOf "CAManBase") || {_gap >= _rope - 0.06};
-    private _steady = _reachTakenUp && {!_adjusting} && {isNull _mate} && {_lift <= 0 || {abs ((_state select 20) - _lift) < 0.005 && {(_state select 21) <= 0.005}}} && {_turning < 60} && {if (_speed > 0.4) then {_taut && {abs _swing < 8}} else {_speed < 0.05 && {_turning < 15}}};
+    private _steady = _reachTakenUp && {!_adjusting} && {!_settling} && {isNull _mate} && {_lift <= 0 || {abs ((_state select 20) - _lift) < 0.005 && {(_state select 21) <= 0.005}}} && {_turning < 60} && {if (_speed > 0.4) then {_taut && {abs _swing < 8}} else {false}};
     _unit setVariable ["acme_drag_dbg", ["following", _turning, abs _swing, _speed, _taut, _lie]];
     if (_steady) then {
         if ((_state select 1) < 0) then {_state set [1, diag_tickTime];};
@@ -648,7 +796,7 @@ private _pfh = [{
     } else {
         _state set [1, -1];
     };
-}, 0, [_unit, _target, _body, _tow, _rear, _length, _modelAngle, _rope, _rise, _towAt, _rearAt, _state, _axle, _carrier, _limp, _lift, _strapped, _pickup]] call CBA_fnc_addPerFrameHandler;
+}, 0, [_unit, _target, _body, _tow, _rear, _length, _modelAngle, _rope, _rise, _towAt, _rearAt, _state, _axle, _carrier, _limp, _lift, _strapped, _pickup, _bend]] call CBA_fnc_addPerFrameHandler;
 
 _unit setVariable ["acme_drag_state", [_target, _body, _pfh, -1, _carrier, [_tow, _rear, _rise, _length, _lift],_state,_pickup]];
 ["acme_drag_started", [_unit, _target]] call CBA_fnc_localEvent;

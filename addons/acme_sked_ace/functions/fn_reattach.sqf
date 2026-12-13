@@ -20,8 +20,17 @@ if (!isNull _bag && {attachedTo _bag != _bagRoot}) then {
     private _offset = _bag getVariable ["acme_sked_bagOffset",[]];
     if (_offset isNotEqualTo []) then {[_bag,_litter,_offset,[0,0,1],[0,1,0]] call acme_sked_fnc_attachInLitterFrame};
 };
+// B437: already lying there on the litter itself: not attached anew. (Attaching him again where he lay drew him 14 cm
+// off the litter for a tenth of a second on the other machines, at the end of every lift: measured on a dedicated server.)
+if (_root isEqualTo _litter && {isNull _hoistRoot} && {(attachedTo _patient) isEqualTo _litter}
+    && {((_litter worldToModelVisual (ASLToAGL getPosWorldVisual _patient)) distance _off) < 0.02}) exitWith {
+    if (!_quiet) then {["acme_sked_laidTurn", [_patient, _litter, _dir, _up]] call CBA_fnc_globalEvent;};
+};
 if (_root isEqualTo _litter || {_root isEqualTo _hoistRoot}) exitWith {
     [_patient,_litter,_off,_dir,_up] call acme_sked_fnc_attachInLitterFrame;
+    // (B434: every machine turns him so itself, at once: the turn of an attached unit does not reliably reach them,
+    // and until fn_orientLocal.sqf came round, up to half a second, he lay there as attaching leaves him)
+    if (!_quiet) then {["acme_sked_laidTurn", [_patient, attachedTo _patient, _dir, _up]] call CBA_fnc_globalEvent;};
 };
 // A parked or distant litter can retain its pre-load visual transform. Compose the
 // server's installed station with the saved patient pose, entirely in vehicle axes.
@@ -40,3 +49,4 @@ private _dirR = _root vectorWorldToModelVisual (_litter vectorModelToWorldVisual
 private _upR = _root vectorWorldToModelVisual (_litter vectorModelToWorldVisual _up);
 _patient attachTo [_root, _offR];
 _patient setVectorDirAndUp [_dirR, _upR];
+if (!_quiet) then {["acme_sked_laidTurn", [_patient, _root, _dirR, _upR]] call CBA_fnc_globalEvent;};

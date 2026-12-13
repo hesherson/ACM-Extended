@@ -75,7 +75,8 @@ def test_the_pose_squeezes_once_per_breath_and_rests_after_it():
 def test_bag_and_hands_squeeze_inside_the_sound():
     assert "private _t = _now - _t0;" in TICK and "mod 6" not in TICK
     assert "private _phase = _t * (6 * 0.263889);" in TICK
-    assert MOVES.count("speed = 0.263889;") == 22
+    # (B439: 28 with the six standing loops, ACME_BVM_*_ST*)
+    assert MOVES.count("speed = 0.263889;") == 28
     assert "#define BREATH_TIME 1.227" in POSE
     assert abs(1.9 / (6 * 0.263889) - 1.2) < 0.001
 

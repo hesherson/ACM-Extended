@@ -558,9 +558,25 @@ private _settings = [
 
     [
         "ACME_hang_useRope", "CHECKBOX",
-        ["IV line: physical rope", "ON (default): the IV line is a real PhysX rope (the engine default rope, like ACE fastroping) that hangs between the bag and the patient, collides with terrain, and needs no model file. OFF: no IV line is drawn at all (there is no Draw3D fallback)."],
+        ["IV line: draw the line", "ON (default): the IV line is drawn between the bag and the patient (how it moves is set by ACME: Systems > Performance > Tubing physics). OFF: no IV line is drawn at all."],
         ["ACME: IV & Blood", "Infusion"],
         true, 2, {}
+    ],
+    // B438: IV lines and oxygen hoses are drawn on each player's own machine only (never on a server or headless
+    // client, nothing sent over the network). These two settle how much of that machine's frame they may use.
+    [
+        "ACME_perf_tubePhysics", "LIST",
+        ["Tubing physics", "How IV lines and oxygen hoses move on your screen. Full: they hang, swing and rest on the casualty and the ground. Simple: they hang and rest on the ground only, and can pass through people and objects. Static: no physics, each line keeps the shape it settled in and follows its two ends. Off: IV lines and oxygen hoses are not shown at all. Lines look the same in Full, Simple and Static; only movement differs. Nothing here is sent over the network."],
+        ["ACME: Systems", "Performance"],
+        [[2, 1, 0, -1], ["Full", "Simple", "Static", "Off"], 0],
+        2, {}
+    ],
+    [
+        "ACME_perf_tubeBudgetMs", "SLIDER",
+        ["Tubing script budget per frame (ms)", "Upper bound on the time all IV lines and oxygen hoses together may use in one frame on your machine. Lines over it move on the next frame (never later than 0.1 s)."],
+        ["ACME: Systems", "Performance"],
+        [0.25, 5, 1, 2],
+        2, {}
     ]
 ];
 
