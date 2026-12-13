@@ -5,9 +5,11 @@
  * that makes them accept before knowing that i will not accept responsibility for an outdated server version".
  *
  * Called on a player's machine when the server's handshake reply (fn_networkCompatReceive.sqf) names another public
- * version or build. Once per mission: a gigantic watermark across the screen that stays for the whole mission, and a
- * notice that blocks the game until the player accepts it, which can only be done after 5 seconds. Everything here is
- * local to this player: nothing is sent over the network and nothing runs on the server.
+ * version or build. Once per mission: a notice that blocks the game until the player accepts it, which can only be done
+ * after 5 seconds, over a screen-wide watermark of ACME logos and the word OUTDATED in diagonal rows (mavis's reference:
+ * a tiled diagonal "Sample" watermark). The watermark is up only while the notice is, and fades out slowly once it is
+ * accepted (mavis 2026-12-13 10:43Z: "it should only stay for that 5 second popup. and then fade away slowly after
+ * accepting"). Everything here is local to this player: nothing is sent over the network and nothing runs on the server.
  *
  * Arguments: 0: server version <STRING>, 1: server build <STRING>, 2: this player's version <STRING>,
  * 3: this player's build <STRING>.
@@ -39,38 +41,43 @@ private _mine = format ["v%1 (%2)", _myVer, _myBuild];
 ACME_versionWarningInfo = [_headline, _server, _mine, _older];
 diag_log format ["[ACME VERSION WARNING] shown: server ACM Extended %1, this player %2", _server, _mine];
 
-// the watermark: its own title layer, so it stays over the game for the whole mission and takes no input; put back
-// if anything takes it down
+// the watermark: the game darkened, and square tiles of \acm_extended\ui\acme_outdated_tile_ca.paa (1024 px,
+// seamless: ACME logo + OUTDATED in rows rising 1 in 2, made by tools/version_warning/make_outdated_tile.py) over the
+// whole screen. While the notice is up it is drawn inside the notice's own display, before the panel, so the panel is
+// always on top of it (an RscTitles layer may be drawn over displays). Argument: the display to draw it in.
 ACME_versionWatermarkDraw = {
+    params ["_display"];
+    private _shade = _display ctrlCreate ["RscText", -1];
+    _shade ctrlSetBackgroundColor [0, 0, 0, 0.55];
+    _shade ctrlSetPosition [safezoneX, safezoneY, safezoneW, safezoneH];
+    _shade ctrlCommit 0;
+    // (a tile is square on screen: about half the screen's height, as many pixels wide as high)
+    private _th = safezoneH / 2.2;
+    private _tw = _th * pixelW / pixelH;
+    for "_ix" from 0 to (ceil (safezoneW / _tw)) do {
+        for "_iy" from 0 to (ceil (safezoneH / _th)) do {
+            private _tile = _display ctrlCreate ["RscPicture", -1];
+            _tile ctrlSetText "\acm_extended\ui\acme_outdated_tile_ca.paa";
+            _tile ctrlSetTextColor [1, 1, 1, 1];
+            _tile ctrlSetPosition [safezoneX + _ix * _tw, safezoneY + _iy * _th, _tw, _th];
+            _tile ctrlCommit 0;
+        };
+    };
+};
+// once the notice is accepted: the same watermark, now on its own title layer (it takes no input, so the game is free
+// again), fades out over 3 s, then the layer goes. Called in the frame the notice closes, so it does not blink.
+ACME_versionWatermarkFade = {
     private _layer = "ACME_versionWatermark" call BIS_fnc_rscLayer;
     _layer cutRsc ["ACME_VersionWatermark", "PLAIN", 0, false];
     private _display = uiNamespace getVariable ["ACME_versionWatermark", displayNull];
     if (isNull _display) exitWith {};
-    ACME_versionWarningInfo params ["_headline", "_server", "_mine"];
-    private _rows = 5;
-    private _h = safezoneH / _rows;
-    for "_r" from 0 to (_rows - 1) do {
-        private _ctrl = _display ctrlCreate ["RscStructuredText", -1];
-        // (every other row shifted, so the words run across the whole screen like a stamp)
-        private _shift = [-0.12, 0.12] select (_r mod 2 == 1);
-        _ctrl ctrlSetPosition [safezoneX + safezoneW * _shift, safezoneY + _h * _r + _h * 0.15, safezoneW, _h * 0.85];
-        _ctrl ctrlSetStructuredText parseText format [
-            "<t align='center' font='PuristaBold' shadow='0' size='%1' color='#38FF1A1A'>%2</t>",
-            (_h / 0.04) * 0.55, _headline];
-        _ctrl ctrlCommit 0;
-    };
-    private _band = _display ctrlCreate ["RscStructuredText", -1];
-    _band ctrlSetBackgroundColor [0.55, 0, 0, 0.55];
-    _band ctrlSetPosition [safezoneX, safezoneY + safezoneH * 0.46, safezoneW, safezoneH * 0.08];
-    _band ctrlSetStructuredText parseText format [
-        "<t align='center' font='PuristaBold' shadow='0' size='%1' color='#FFFFFFFF'>SERVER ACM EXTENDED %2  /  YOURS %3  /  UNSUPPORTED, DO NOT REPORT BUGS FROM THIS SERVER</t>",
-        (safezoneH * 0.08 / 0.04) * 0.42, _server, _mine];
-    _band ctrlCommit 0;
+    [_display] call ACME_versionWatermarkDraw;
+    {_x ctrlSetFade 1; _x ctrlCommit 3;} forEach (allControls _display);
+    [{
+        if (isNull (uiNamespace getVariable ["ACME_versionWatermark", displayNull])) exitWith {};
+        ("ACME_versionWatermark" call BIS_fnc_rscLayer) cutText ["", "PLAIN", 0, false];
+    }, [], 3.2] call CBA_fnc_waitAndExecute;
 };
-call ACME_versionWatermarkDraw;
-[{
-    if (isNull (uiNamespace getVariable ["ACME_versionWatermark", displayNull])) then {call ACME_versionWatermarkDraw;};
-}, 5] call CBA_fnc_addPerFrameHandler;
 
 // the notice: over the game, once the game's screen is up and nothing else is open; it cannot be closed until it is
 // accepted, and the accept button only works after 5 seconds
@@ -80,6 +87,8 @@ ACME_versionNoticeOpen = {
         ACME_versionWarningInfo params ["_headline", "_server", "_mine", "_older"];
         private _display = (findDisplay 46) createDisplay "RscDisplayEmpty";
         if (isNull _display) exitWith {};
+        // (the watermark first, so everything after it is drawn over it)
+        [_display] call ACME_versionWatermarkDraw;
         // (Escape does nothing here)
         _display displayAddEventHandler ["KeyDown", {(_this select 1) == 1}];
         // (closed any other way before it is accepted, it comes back)
@@ -109,7 +118,6 @@ ACME_versionNoticeOpen = {
             _c ctrlSetPosition _pos;
             _c ctrlCommit 0;
         };
-        private _shade = ["RscText", [0, 0, 0, 0.6]] call _add;
         private _panel = ["RscText", [0.06, 0.06, 0.06, 0.97]] call _add;
         private _headBar = ["RscText", [0.7, 0, 0, 1]] call _add;
         private _head = ["RscStructuredText"] call _add;
@@ -132,7 +140,6 @@ ACME_versionNoticeOpen = {
         private _h = _hHead + _hBody + _hButton + 3 * _padY;
         private _px = safezoneX + (round (((safezoneW - _w) / 2) / _gx)) * _gx;
         private _py = safezoneY + (round (((safezoneH - _h) / 2) / _gy)) * _gy;
-        [_shade, [safezoneX, safezoneY, safezoneW, safezoneH]] call _place;
         [_panel, [_px, _py, _w, _h]] call _place;
         [_headBar, [_px, _py, _w, _hHead]] call _place;
         [_head, [_px, _py + ((_hHead - (ctrlTextHeight _head)) / 2), _w, ctrlTextHeight _head]] call _place;
@@ -146,7 +153,7 @@ ACME_versionNoticeOpen = {
             ACME_versionWarningInfo params ["", "_server", "_mine"];
             diag_log format ["[ACME VERSION WARNING] accepted by %1 (%2): server ACM Extended %3, this player %4",
                 profileName, getPlayerUID player, _server, _mine];
-            [{_this closeDisplay 1;}, ctrlParent _button] call CBA_fnc_execNextFrame;
+            [{call ACME_versionWatermarkFade; _this closeDisplay 1;}, ctrlParent _button] call CBA_fnc_execNextFrame;
         }];
         // the 5 seconds, counted down on the button
         [{

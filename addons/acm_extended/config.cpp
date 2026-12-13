@@ -11916,8 +11916,8 @@ class ACM_Medication {
 // computed from the safezone and tuned live through the acme_emma_* globals.
 class RscTitles {
     #include "Respirations.hpp"
-    // B442: the gigantic watermark shown for the whole mission on a server with another ACM Extended version
-    // (fn_versionWarning.sqf builds its controls at runtime). A title resource: it takes no input.
+    // B442: the outdated-server watermark fading out once the notice is accepted, on a server with another ACM
+    // Extended version (fn_versionWarning.sqf builds its controls at runtime). A title resource: it takes no input.
     class ACME_VersionWatermark {
         idd = -1;
         movingEnable = 0;
