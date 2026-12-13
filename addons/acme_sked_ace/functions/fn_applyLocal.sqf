@@ -54,22 +54,10 @@ switch (_action) do {
     };
     // B422: a Talon lifted off the wheeled carrier is taken with ACE's Carry (fn_carrierCommand.sqf, cartLift)
     case "aceCarry": {
-        _args params ["","_object",["_glide",false]];
+        _args params ["","_object"];
         if (isNull _object) exitWith {};
-        // B437: off the carrier it is brought to where he will hold it over half a second, from the clamps, and only
-        // then taken up with ACE's Carry (until B436 it was in his hands in one frame, 0.8 m higher: XEH_postInit.sqf)
-        if (_glide) exitWith {
-            private _at = +(_object getVariable ["ace_dragging_carryPosition", getArray (configOf _object >> "ace_dragging_carryPosition")]);
-            if (count _at != 3) then {_at = [0, 1.4, 0.8];};
-            _at set [2, (_at select 2) - (((boundingBoxReal _object) select 0) select 2)];
-            private _yaw = _object getVariable ["ace_dragging_carryDirection", 0];
-            private _ok = [_object, ["attach", _unit, _at, [sin _yaw, cos _yaw, 0], [0, 0, 1]], 0.5, {true}, objNull, {
-                params ["_object", "_end"];
-                private _unit = _end select 1;
-                if ([_unit,_object] call ace_dragging_fnc_canCarry) then {[_unit,_object] call ace_dragging_fnc_startCarry};
-            }] call acme_sked_fnc_glide;
-            if (!_ok && {[_unit,_object] call ace_dragging_fnc_canCarry}) then {[_unit,_object] call ace_dragging_fnc_startCarry};
-        };
+        // (B437: lifted out of the clamps to where he holds it over half a second first; B442: by the server,
+        // fn_carrierCommand.sqf cartLift, so that his machine makes nothing BattlEye could kick him for)
         if ([_unit,_object] call ace_dragging_fnc_canCarry) then {[_unit,_object] call ace_dragging_fnc_startCarry};
     };
     // B437: a Talon held with ACE's Carry is lowered into a carrier's clamps from his menu: he lets go of it over them,
@@ -78,29 +66,6 @@ switch (_action) do {
         _args params ["","_object"];
         if (!isNull _object && {_unit getVariable ["ace_dragging_isCarrying", false]} && {(_unit getVariable ["ace_dragging_carriedObject", objNull]) isEqualTo _object}) then {
             [_unit, _object] call ace_dragging_fnc_dropObject_carry;
-        };
-    };
-    // B437: a lift or a set down glides (fn_glide.sqf), run where the rescuer is local
-    case "glide": {
-        _args params ["", "_object", "_end", ["_time", 0.45], ["_patient", objNull], ["_seat", false]];
-        // (the casualty is on the litter before it moves: fn_srvSetDown.sqf, fn_frontRelease.sqf put him there)
-        private _wait = if (isNull _patient) then {{true}} else {
-            compile format ["(attachedTo (objectFromNetId '%1')) isEqualTo _this", netId _patient]
-        };
-        // (B439: _seat, it ends on a seat point made here and turned on him at once: Lift in Front, fn_frontCarry.sqf)
-        private _ok = [_object, _end, _time, _wait, objNull, {}, false, _seat] call acme_sked_fnc_glide;
-        if (!_ok) then {
-            // (it cannot glide: as before B437, at once)
-            if ((_end select 0) == "attach") then {
-                _end params ["", "_parent", "_offset", "_dir", "_up"];
-                _object attachTo [_parent, _offset];
-                _object setVectorDirAndUp [_dir, _up];
-                ["acme_glide_turn", [_object, _parent, _dir, _up]] call CBA_fnc_globalEvent;
-            } else {
-                _end params ["", "_at", "_dir", "_up"];
-                detach _object;
-                ["acme_drag_setDown", [_object, _at, _dir, _up], _object] call CBA_fnc_targetEvent;
-            };
         };
     };
     // B437: fixed on a parent and turned there in the same frame, here where it is local (fn_carrierMount.sqf); every

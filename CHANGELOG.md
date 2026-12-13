@@ -10,6 +10,19 @@ See the [current development and Workshop versions](README.md#current-version). 
 
 ### Fixes
 
+## v1.4.1.1 (B442)
+
+### New
+
+* **Outdated server warning:** players on a server running a different ACM Extended version see a large warning they must accept
+
+### Changes
+
+### Fixes
+
+* Fixed medication screen effects going dark after a mission restart
+* Fixed BattlEye kicking players on some servers when lifting or setting down a Talon or SKED
+
 ## v1.4.1 (B433)
 
 ### New

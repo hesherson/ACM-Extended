@@ -1,7 +1,7 @@
 {
-  "version": "1.4.1",
-  "batch": "B433",
-  "network_revision": "NA8-B433-1.4.1-stable",
+  "version": "1.4.1.1",
+  "batch": "B442",
+  "network_revision": "NA8-B442-1.4.1.1-stable",
   "network_protocol": 13,
   "debug_revision": "",
   "status": "stable",

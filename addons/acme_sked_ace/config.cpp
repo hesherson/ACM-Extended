@@ -79,6 +79,7 @@ class CfgFunctions {
             class frontCarry {};
             class attachHeading {};
             class glide {};
+            class glideServer {};
             class holder {};
             class ridesOn {};
             class seatMake {};

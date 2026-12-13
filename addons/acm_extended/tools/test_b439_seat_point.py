@@ -86,10 +86,11 @@ def test_a_litter_goes_into_the_clamps_on_the_seat_unturned():
 
 def test_lift_in_front_ends_on_a_seat_on_him_unturned():
     front = code(src("fn_frontCarry.sqf"))
-    assert "[[0,1,0],[1,0,0]] select _litter, [0,0,1]], _time, objNull, true]] call acme_sked_fnc_sendLocal;" in front
-    apply = code(src("fn_applyLocal.sqf"))
-    assert '["_seat", false]];' in apply
-    assert "[_object, _end, _time, _wait, objNull, {}, false, _seat] call acme_sked_fnc_glide;" in apply
+    # (B442: run on the server, not on his machine: fn_glideServer.sqf)
+    assert "[[0,1,0],[1,0,0]] select _litter, [0,0,1]], _time, objNull, true] call acme_sked_fnc_glideServer;" in front
+    run = code(src("fn_glideServer.sqf"))
+    assert '["_seat", false], ["_done", {}]];' in run
+    assert "[_object, _end, _time, _wait, objNull, _done, false, _seat] call acme_sked_fnc_glide;" in run
     glide = code(src("fn_glide.sqf"))
     assert '["_atOnce", false], ["_seat", false]];' in glide
     # a seat only where the end has a turn

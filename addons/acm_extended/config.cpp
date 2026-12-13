@@ -814,7 +814,7 @@ class CfgPatches {
         // Public release identity is stored in CfgPatches.version because every debug-overlay page reads this
         // exact value. It lets testers prove which PBO Arma actually loaded instead of guessing from a workshop
         // timestamp or repository state.
-        version = "1.4.1";
+        version = "1.4.1.1";
         // Only HEMTT dev/launch output enables experimental development actions.
         acme_developmentBuild = 0;
     };
@@ -4149,6 +4149,7 @@ class CfgFunctions {
             class networkCompatRetry {};
             class networkCompatPeer {};
             class networkCompatNotice {};
+            class versionWarning {};
             class altitudeTick {};
             class altitudeDatum {};
             class altitudeTrue {};
@@ -11915,6 +11916,19 @@ class ACM_Medication {
 // computed from the safezone and tuned live through the acme_emma_* globals.
 class RscTitles {
     #include "Respirations.hpp"
+    // B442: the outdated-server watermark fading out once the notice is accepted, on a server with another ACM
+    // Extended version (fn_versionWarning.sqf builds its controls at runtime). A title resource: it takes no input.
+    class ACME_VersionWatermark {
+        idd = -1;
+        movingEnable = 0;
+        enableSimulation = 1;
+        duration = 1e11;
+        fadeIn = 0;
+        fadeOut = 0;
+        onLoad = "uiNamespace setVariable ['ACME_versionWatermark', (_this select 0)];";
+        onUnload = "uiNamespace setVariable ['ACME_versionWatermark', displayNull];";
+        class Controls {};
+    };
     class ACME_EMMA_Display {
         idd = 71500;
         movingEnable = 0;

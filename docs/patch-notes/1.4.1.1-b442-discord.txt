@@ -1,0 +1,14 @@
+@everyone
+
+# ACM Extended v1.4.1.1 - Update
+## [Main Branch](https://steamcommunity.com/sharedfiles/filedetails/?id=3749759934) & [DEV Branch](https://steamcommunity.com/sharedfiles/filedetails/?id=3800798331)
+-# Current internal stable build: **B442**
+
+:exclamation~1:Remember to repair your mod:exclamation~1:
+
+## NEW
+- **Outdated server warning:** players on a server running a different ACM Extended version see a large warning they must accept
+
+## FIXES
+- Fixed medication screen effects going dark after a mission restart
+- Fixed BattlEye kicking players on some servers when lifting or setting down a Talon or SKED
