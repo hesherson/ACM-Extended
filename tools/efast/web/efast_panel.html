@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>eFAST</title>
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}canvas{display:block;width:100vw;height:100vh;background:#000}</style>
+</head><body><canvas id="c"></canvas>
+<script>/* ACME eFAST ultrasound renderer (custom, real time).
+ *
+ * Not a picture player: every frame is computed from a 3D model of the trunk under the skin and a simulated beam.
+ *   1. For each scan line the beam is marched through the model (chest wall layers, ribs, cartilage, sternum,
+ *      pleura, lung, diaphragm, liver, spleen, kidneys, spine, vessels, pleural fluid) and each sample gets
+ *      an acoustic impedance, a scatter strength and an attenuation.
+ *   2. Echoes: diffuse scatter (random scatterers fixed in the tissue, so the grain moves with the tissue) plus
+ *      specular echoes where the impedance changes, weaker when the beam hits the interface at a slant.
+ *   3. Bone stops the beam (shadow). Air returns everything: under lung or free air the picture is filled with
+ *      reverberations of the chest wall (A-lines), which shimmer and slide only when lung touches the wall.
+ *      A smooth air-backed diaphragm acts as a mirror (the beam is followed along its reflected path).
+ *   4. Point spread function, envelope, receiver noise, gain, log compression, persistence, scan conversion.
+ * Coordinates are the in-game chest map: th = degrees round the trunk (0 = midline, + = the casualty's right),
+ * v = meters along the trunk from spine3 toward the head (sternal notch at v = 0.11). The rib map is the same
+ * provisional map as ACME_fnc_efastUnder, so the picture and the game's "what is under the probe" agree.
+ * Nothing here is a real patient image.
+ */
+(function (root) {
+'use strict';
+
+// ------------------------------------------------------------------ small helpers
+function mulberry(seed) { let a = seed >>> 0; return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function clamp(x, a, b) { return x < a ? a : (x > b ? b : x); }
+function sstep(a, b, x) { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
+function hash3(ix, iy, iz) {
+  let h = Math.imul(ix, 0x8da6b343) ^ Math.imul(iy, 0xd8163841) ^ Math.imul(iz, 0xcb1ab31f);
+  h = Math.imul(h ^ (h >>> 13), 0x5bd1e995); h ^= h >>> 15; h = Math.imul(h, 0x27d4eb2d); h ^= h >>> 15;
+  return h >>> 0;
+}
+const GN = 2048, GAUSS = new Float32Array(GN);
+(function () { const r = mulberry(12345); for (let i = 0; i < GN; i++) { let u = 0, v = 0; while (u === 0) u = r(); v = r(); GAUSS[i] = Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); } })();
+
+// periodic smooth 3D value noise, -1..1
+const NV = 32, NVM = NV - 1, NOISE = new Float32Array(NV * NV * NV);
+(function () { const r = mulberry(777); for (let i = 0; i < NOISE.length; i++) NOISE[i] = r() * 2 - 1; })();
+function N3(x, y, z) {
+  const xf = Math.floor(x), yf = Math.floor(y), zf = Math.floor(z);
+  let tx = x - xf, ty = y - yf, tz = z - zf;
+  tx = tx * tx * (3 - 2 * tx); ty = ty * ty * (3 - 2 * ty); tz = tz * tz * (3 - 2 * tz);
+  const x0 = xf & NVM, x1 = (xf + 1) & NVM, y0 = (yf & NVM) * NV, y1 = ((yf + 1) & NVM) * NV, z0 = (zf & NVM) * NV * NV, z1 = ((zf + 1) & NVM) * NV * NV;
+  const a = NOISE[x0 + y0 + z0], b = NOISE[x1 + y0 + z0], c = NOISE[x0 + y1 + z0], d = NOISE[x1 + y1 + z0];
+  const e = NOISE[x0 + y0 + z1], f = NOISE[x1 + y0 + z1], g = NOISE[x0 + y1 + z1], h = NOISE[x1 + y1 + z1];
+  const ab = a + (b - a) * tx, cd = c + (d - c) * tx, ef = e + (f - e) * tx, gh = g + (h - g) * tx;
+  const lo = ab + (cd - ab) * ty, hi = ef + (gh - ef) * ty;
+  return lo + (hi - lo) * tz;
+}
+function N2(x, y) { return N3(x, y, 7.31); }
+
+// ------------------------------------------------------------------ the chest map (same numbers as the game)
+const RS = 147;                       // trunk radius, mm (54 cm round the front 210 degrees)
+const MMDEG = RS * Math.PI / 180;     // mm of skin per degree
+const VN = 110;                       // sternal notch, mm along the trunk
+const RIB_S = [0, 0, 5.0, 7.7, 10.4, 13.0, 15.3, 17.0, 0, 0, 0];
+const RIB_M = [0, 0, 3.8, 6.5, 9.3, 12.3, 15.4, 18.6, 21.9, 25.2, 28.5];
+const MARGIN = [[0, 17], [8, 17.5], [25, 21], [45, 24.5], [65, 27.5], [80, 29], [90, 29], [105, 27.5], [180, 27.5]];
+function interp(tab, a) { for (let i = 1; i < tab.length; i++) if (a <= tab[i][0]) { const p = tab[i - 1], q = tab[i]; return p[1] + (q[1] - p[1]) * (a - p[0]) / (q[0] - p[0]); } return tab[tab.length - 1][1]; }
+function marginCm(a) { return interp(MARGIN, a); }
+function ribLineCm(k, a) {
+  const low = RIB_M[k] + 2;
+  if (a <= 40) { if (k <= 7) { const s = RIB_S[k], t = clamp((a - 6) / 34, 0, 1); return s + (low - s) * t * t * (3 - 2 * t); } return low; }
+  return low - 2 * (a - 40) / 50;
+}
+const LUNG_EDGE = [[0, 15.5], [40, 17.4], [90, 21.9], [150, 27], [180, 27.5]];   // lower lung border at rest, cm under the notch
+
+// ------------------------------------------------------------------ tissues
+const GEL = 0, DERM = 1, FAT = 2, FASC = 3, MUSC = 4, BONE = 5, CART = 6, AIR = 7, LIVER = 8, SPLEEN = 9, KCORT = 10, KSIN = 11,
+  BLOOD = 12, DIA = 13, BOWEL = 14, HEART = 15, ATEL = 16, GAS = 17, DISC = 18, FLUID = 19, VWALL = 20, KFAT = 21, KPYR = 22, ICM = 23;
+//            gel  derm  fat   fasc  musc  bone cart  air  liver spleen kcort ksin  blood dia   bowel heart atel  gas  disc  fluid vwall kfat  kpyr  icm
+const Z_T = [1.55, 1.74, 1.40, 1.98, 1.68, 7.0, 1.86, 0.0, 1.65, 1.66, 1.63, 1.74, 1.61, 1.76, 1.52, 1.70, 1.58, 0.0, 1.72, 1.61, 1.92, 1.42, 1.60, 1.66];
+const S_T = [0.00, 0.42, 0.11, 0.55, 0.125, 0.0, 0.035, 0.0, 0.26, 0.31, 0.205, 0.46, 0.010, 0.13, 0.34, 0.20, 0.33, 0.0, 0.12, 0.005, 0.5, 0.38, 0.09, 0.15];
+// attenuation relative to average soft tissue, dB per mm at 3.5 MHz (scaled up for the linear probe)
+const A_T = [0, 0, 0, 0, 0.012, 0, 0.3, 0, 0, 0, 0, 0.01, -0.3, 0, 0.06, 0.01, 0.04, 0, 0.02, -0.33, 0, 0.02, 0, 0.012];
+
+// ------------------------------------------------------------------ renderer
+function USRender(opt) {
+  opt = opt || {};
+  this.probe = opt.probe || 'linear';
+  const lin = this.probe === 'linear';
+  this.NL = opt.lines || 192;
+  this.NS = opt.samples || 448;
+  this.depth = opt.depth || (lin ? 60 : 160);          // mm
+  this.width = 38.4;                                    // linear footprint, mm
+  this.Rc = 45; this.half = 35 * Math.PI / 180;         // curved array radius, half sector
+  this.ds = this.depth / this.NS;
+  this.lattice = lin ? 0.13 : 0.3;                      // scatterer spacing, mm
+  this.attScale = lin ? 2.4 : 1.0;
+  this.gain = 1.0;
+  const n = this.NL * this.NS;
+  this.Zm = new Float32Array(n); this.Sm = new Float32Array(n); this.Tm = new Float32Array(n);
+  this.re = new Float32Array(n); this.im = new Float32Array(n); this.t1 = new Float32Array(n); this.t2 = new Float32Array(n);
+  this.env = new Float32Array(n); this.out = new Float32Array(n); this.prev = null;
+  this.boneS = new Int32Array(this.NL); this.shade = new Float32Array(n);
+  this.stopS = new Int32Array(this.NL); this.stopK = new Uint8Array(this.NL);   // 0 none, 1 bone, 2 air (reverberation), 3 gas
+  this.contact = new Float32Array(this.NL); this.surfA = new Float32Array(this.NL); this.surfY = new Float32Array(this.NL);
+  this.lineGain = new Float32Array(this.NL);
+  const r = mulberry(99); for (let l = 0; l < this.NL; l++) { const e = Math.sin(Math.PI * (l + 0.5) / this.NL); this.lineGain[l] = (0.80 + 0.20 * Math.pow(e, 0.6)) * (1 + 0.025 * (r() - 0.5)); }
+  this.rnd = mulberry(4242);
+  this.pose = { th: 30, v: 0.04, psi: 0, fan: 0 };
+  this.state = { rr: 16, hr: 80, ptxSide: '', ptxFraction: 0, fluidSide: '', fluidL: 0, blines: 0, still: '', breathing: true };
+  this.breathPhase = 0; this.heartPhase = 0; this.time = 0; this.frame = 0;
+}
+
+USRender.prototype.setPose = function (p) { for (const k in p) this.pose[k] = p[k]; };
+USRender.prototype.setState = function (s) { for (const k in s) this.state[k] = s[k]; };
+
+function breathCurve(ph) { ph -= Math.floor(ph); if (ph < 0.38) return 0.5 - 0.5 * Math.cos(Math.PI * ph / 0.38); if (ph < 0.85) return 0.5 + 0.5 * Math.cos(Math.PI * (ph - 0.38) / 0.47); return 0; }
+
+// advance the clocks; dt in seconds
+USRender.prototype.tick = function (dt) {
+  const st = this.state;
+  this.time += dt; this.frame++;
+  if (st.rr > 0) this.breathPhase += dt * st.rr / 60;
+  if (st.hr > 0) this.heartPhase += dt * st.hr / 60;
+  this.insp = st.rr > 0 ? breathCurve(this.breathPhase) : 0;                    // 0 end of expiration .. 1 full inspiration
+  const hp = this.heartPhase - Math.floor(this.heartPhase);
+  this.beat = st.hr > 0 ? Math.exp(-Math.pow((hp - 0.12) / 0.09, 2)) - 0.4 * Math.exp(-Math.pow((hp - 0.32) / 0.12, 2)) : 0;   // short systolic kick
+};
+
+// ---- wall layers at a place on the chest map. Returns depths (mm under the skin) in this.L
+USRender.prototype.wallAt = function (th, Y) {
+  const a = Math.abs(th), am = th * MMDEG, L = this.L || (this.L = {});
+  const d = (VN - Y) / 10, mg = marginCm(a);
+  const n1 = N2(am / 47 + 3.1, Y / 47 + 1.7) + 0.16 * N2(am / 9 + 1.1, Y / 9 + 4.2), n2 = N2(am / 31 + 9.4, Y / 39 + 5.2) + 0.2 * N2(am / 7 + 6.1, Y / 11 + 2.7),
+    n3 = N2(am / 60 + 2.2, Y / 55 + 8.8) + 0.25 * N2(am / 12 + 8.3, Y / 12 + 0.6);
+  L.rough = 0.55 + 0.45 * N2(am / 3.1 + 2.9, Y / 3.1 + 7.7) + 0.35 * N2(am / 13 + 5, Y / 13);   // how well an interface reflects here
+  L.a = a; L.d = d; L.sub = d > mg; L.stern = a < 6 && d < 17.5;
+  let fat, mus;
+  if (L.stern) { fat = 4.2 + 1.2 * n1; mus = 0.8; }
+  else if (!L.sub) {
+    fat = 5.6 + 2.2 * n1 + 1.5 * sstep(50, 100, a);
+    const pec = sstep(6, 16, a) * (1 - 0.45 * sstep(55, 85, a)) * (1 - 0.5 * sstep(13, 20, d));
+    mus = 3.5 + 10.5 * pec + 1.6 * n2;
+  } else { fat = 8.5 + 3 * n1; mus = 10.5 + 1.5 * n2; }
+  L.fatB = 1.9 + fat;                 // bottom of the fat
+  L.musB = L.fatB + 0.4 + mus;        // bottom of the outer muscles = rib line
+  L.pl = L.sub ? L.musB + 1.2 : L.musB + 5.3 + 0.5 * n3;   // parietal pleura (or peritoneum below the margin)
+  L.midF = L.fatB + 0.4 + mus * (0.52 + 0.14 * N2(am / 17 + 4.4, Y / 21 + 9.9));   // fascia between two muscle layers
+  // nearest rib
+  L.rib = 0; L.ribDist = 99; L.cart = false;
+  if (!L.sub && !L.stern) {
+    for (let k = 2; k <= 10; k++) {
+      const dk = ribLineCm(k, a);
+      if (k > 7 && dk > mg - 0.2) continue;
+      const dd = (d - dk) * 10;
+      if (Math.abs(dd) < Math.abs(L.ribDist)) { L.ribDist = dd; L.rib = k; }
+    }
+    L.cart = a < 20 + 3.2 * (L.rib - 2);
+    // the costal margin itself is a cartilage arch in front
+    if (a < 62 && (mg - d) * 10 < 9) { const dd = (d - (mg - 0.45)) * 10; if (Math.abs(dd) < Math.abs(L.ribDist)) { L.ribDist = dd; L.rib = 11; L.cart = true; } }
+  }
+  return L;
+};
+
+// ---- inside the trunk: which tissue at body point (x right, Y toward the head, z front), mm
+USRender.prototype.inside = function (x, Y, z, w) {
+  const st = this.state, insp = this.insp;
+  const rr = Math.hypot(x, z), th = Math.atan2(x, z) * 57.29578, a = Math.abs(th);
+  const right = x > 0;
+  // spine and great vessels run through chest and belly
+  const sx = x, sz = z + 78, sd2 = sx * sx + sz * sz;
+  if (sd2 < 26 * 26) {
+    // vertebral bodies (waisted) with discs between them
+    const m = ((Y + 3000) % 33);
+    if (m < 8) { if (sd2 < 24.5 * 24.5) return DISC; }
+    else { const rb = 25.5 - 3.0 * Math.sin(Math.PI * (m - 8) / 25); if (sd2 < rb * rb) return BONE; }
+  }
+  let edgeD = interp(LUNG_EDGE, a) + insp * (0.7 + 1.5 * Math.min(1, a / 90));
+  const fluidHere = st.fluidL > 0.02 && ((st.fluidSide === 'right') === right) && st.fluidSide !== '';
+  const fv = fluidHere ? Math.min(1, st.fluidL / 1.5) : 0;
+  if (fluidHere) edgeD += 2.6 * Math.min(1, st.fluidL / 0.4);       // the recess opens
+  const Yedge = VN - 10 * edgeD;
+  // each side has its own dome: flat on top, steep where it runs up the chest wall, a little lower at the midline
+  const apex = (right ? -40 : -55) - 12 * insp - 1.0 * Math.max(0, -(z + 10));   // the dome slopes down toward the back
+  const ax = Math.abs(x), qx = ax > 62 ? (ax - 62) / 58 : (62 - ax) / 62 * 0.55, qz = (z + 8) / 105;
+  const rho = Math.min(1, Math.sqrt(qx * qx + qz * qz));
+  const Ydia = Yedge + Math.max(4, apex - Yedge) * (1 - rho * rho);
+  this._Ydia = Ydia;
+  if (Y > Ydia) {
+    // above the diaphragm
+    const hx = (x + 22) / 52, hy = (Y - 2) / 58, hz = (z - 26) / 46, hq = hx * hx + hy * hy + hz * hz;
+    if (hq < 1) {
+      const pulse = 1 - 0.07 * this.beat;
+      const lq = Math.pow((x + 30) / (30 * pulse), 2) + Math.pow((Y + 5) / (40 * pulse), 2) + Math.pow((z - 22) / (24 * pulse), 2);
+      const rq = Math.pow((x - 2) / (20 * pulse), 2) + Math.pow((Y - 5) / (36 * pulse), 2) + Math.pow((z - 46) / (15 * pulse), 2);
+      if (lq < 1 || rq < 1) return BLOOD;
+      return hq > 0.93 ? FASC : HEART;
+    }
+    if (fluidHere) {
+      const wob = 2.5 * Math.sin(6.2832 * this.breathPhase + Y / 14) + 1.5 * N3(x / 9, Y / 9, this.time * 0.8);
+      const pot = 0.9 * z + 0.85 * (Y - Yedge) + wob, lev = 4 + 82 * fv;
+      if (pot < lev) return FLUID;
+      if (pot < lev + 6 + 9 * fv) return ATEL;
+    }
+    return AIR;
+  }
+  if (Ydia - Y < 2.8) return DIA;
+  // below the diaphragm: organs ride down with it
+  const Yo = Y + 11 * insp;
+  const ao = Math.hypot(x + 13, z + 50); if (ao < 10) return BLOOD; if (ao < 11.3) return VWALL;
+  const iv = Math.pow((x - 24) / 10.5, 2) + Math.pow((z + 46) / 7, 2); if (iv < 1) return BLOOD;
+  for (let s = 0; s < 2; s++) {                          // kidneys: bean shaped, hilum toward the midline
+    const kx = s ? -68 : 70, ky = s ? -168 : -178, kz = -48, med = s ? 1 : -1;
+    const uy = Yo - ky, uz = z - kz; let ux = x - kx;
+    if (Math.abs(uy) > 75 || ux * ux + uz * uz > 2300) continue;
+    const t = uy / 54; ux -= med * 7 * t * t;
+    const qx = ux / 27, qz = uz / 25, q = qx * qx + t * t + qz * qz + 0.2 * N3(x / 19 + 3, Yo / 19 + 1, z / 19 + 7);
+    if (q < 1.16) {
+      if (q > 1) return KFAT;
+      const hx = (ux - med * 6) / 12, hy = uy / 31, hz = uz / 10;
+      const sq = hx * hx + hy * hy + hz * hz + 0.8 * N3(x / 10 + 2, Yo / 10 + 5, z / 10 + 1);
+      if (sq < 1) return KSIN;
+      if (sq < 2.6 && N3(x / 8 + 4, Yo / 8, z / 8 + 9) > 0.1) return KPYR;
+      return KCORT;
+    }
+  }
+  if (!right || x < 25) {
+    const gx = (x + 55) / 42, gy = (Yo + 95) / 48, gz = (z - 25) / 38; if (gx * gx + gy * gy + gz * gz < 1) return GAS;   // stomach
+    const px = (x + 92) / 33, py = (Yo + 100) / 64, pz = (z + 36) / 47; if (px * px + py * py + pz * pz < 1) return SPLEEN;
+  }
+  if (x > -62 && Yo > -185 + (150 - x) * 0.55) {
+    // liver, with vessels: tubes where two smooth fields cross zero together
+    const u = N3(x / 34 + 1.3, Yo / 34 + 6.1, z / 34 + 2.2), v2 = N3(x / 29 + 7.7, Yo / 29 + 0.4, z / 29 + 5.9);
+    const t = u * u + v2 * v2;
+    if (t < 0.0035) return BLOOD;
+    if (t < 0.0062 && N3(x / 60, Yo / 60, z / 60 + 3) > -0.1) return VWALL;   // portal branches have bright walls
+    return LIVER;
+  }
+  return (z > 10 && N3(x / 15 + 2, Yo / 15 + 5, z / 15 + 1) > 0.42) ? GAS : BOWEL;
+};
+
+// ---- one frame. Returns this.out (NL x NS, values 0..1, index = line * NS + sample)
+USRender.prototype.render = function () {
+  const NL = this.NL, NS = this.NS, ds = this.ds, lin = this.probe === 'linear';
+  const P = this.pose, st = this.state, Zm = this.Zm, Sm = this.Sm, Tm = this.Tm;
+  const th0 = P.th, Y0 = P.v * 1000, psi = (P.psi || 0) * Math.PI / 180, fan = (P.fan || 0) * Math.PI / 180;
+  const t0 = th0 * Math.PI / 180;
+  // body axes at the contact point: e_a (round the trunk, toward +th), e_y (toward the head), n (inward)
+  const eax = Math.cos(t0), eaz = -Math.sin(t0), nx = -Math.sin(t0), nz = -Math.cos(t0);
+  const S0x = RS * Math.sin(t0), S0z = RS * Math.cos(t0);
+  // probe long axis in the skin plane (psi 0 = along the trunk, marker toward the head), and the cross direction
+  const pA = Math.sin(psi), pY = Math.cos(psi), cA = Math.cos(psi), cY = -Math.sin(psi);
+  // at the flank the curved probe is aimed at the front of the spine (the taught RUQ/LUQ view), not at the trunk axis
+  let aimS = 0, aimC = 1;
+  if (!lin) {
+    const zt = -62 * sstep(50, 100, Math.abs(th0)), ax = -S0x, az = zt - S0z, al = Math.hypot(ax, az);
+    aimS = (ax * eax + az * eaz) / al; aimC = (ax * nx + az * nz) / al;
+  }
+  this.aimDeg = Math.atan2(aimS, aimC) * 57.29578;
+  const lat = this.lattice, ilat = 1 / lat, attS = this.attScale * ds * 0.1151;      // dB to nepers
+  const insp = this.insp, time = this.time;
+  const thLP = 25 + 80 * st.ptxFraction - 4 * insp;       // lung point: air in front of this angle on the affected side
+  const slideBase = insp, pulseSlide = (st.rr > 0 ? 0.12 : 0.4) * this.beat;
+  const frameSeed = (this.frame * 7919) | 0;
+
+  for (let l = 0; l < NL; l++) {
+    // line origin (mm along the probe axis) and direction
+    let s0, phi;
+    // the marker side (psi 0: toward the head) is on the left of the picture
+    if (lin) { s0 = (0.5 - (l + 0.5) / NL) * this.width; phi = 0; }
+    else { phi = (0.5 - (l + 0.5) / NL) * 2 * this.half; s0 = this.Rc * Math.sin(phi); }
+    const cphi = Math.cos(phi), sphi = Math.sin(phi), cf = Math.cos(fan), sf = Math.sin(fan);
+    // direction: inward * cphi*cf + probe axis * sphi + cross * cphi*sf
+    let dA = pA * sphi + cA * cphi * sf, dN = cphi * cf; const dYc = pY * sphi + cY * cphi * sf;
+    if (aimS !== 0) { const qa = dA * aimC + dN * aimS, qn = dN * aimC - dA * aimS; dA = qa; dN = qn; }
+    const dirx = eax * dA + nx * dN, dirz = eaz * dA + nz * dN;
+    const oA = s0 * pA, oY = s0 * pY;                          // origin offsets in the skin plane
+    let px = S0x + eax * oA, py = Y0 + oY, pz = S0z + eaz * oA;
+    let dx = dirx * ds, dy = dYc * ds, dz = dirz * ds;
+    let trans = 1, stopS = -1, stopK = 0, prevId = GEL, mirrored = false, inWall = true, boneS = -1;
+    const base = l * NS;
+    let L = null, lastWallS = -99, wallTh = 0, wallY = 0;
+    for (let s = 0; s < NS; s++) {
+      const zz = (s + 0.5) * ds;
+      const w = zz * dN;                                       // depth under the (flattened) skin
+      const mapA = oA + zz * dA, mapY = Y0 + oY + zz * dYc;
+      let id, sc, zimp, bump = 0, rough = 1;
+      let tx = px, ty = py, tz = pz;                           // texture coordinates (move with the tissue)
+      if (inWall) {
+        if (s - lastWallS >= (lin ? 400 : 6) || L === null) { wallTh = th0 + mapA / MMDEG; wallY = mapY; L = this.wallAt(wallTh, wallY); lastWallS = s; }
+        if (w >= L.pl) { inWall = false; }
+      }
+      if (inWall) {
+        const am = wallTh * MMDEG;
+        if (w < 1.9) { id = DERM; }
+        else if (w < L.fatB) {
+          id = FAT;
+          const q = Math.abs(N3((mapA + am) / 15 + 0.0, mapY / 15, w / 3.4 + 11.1));
+          if (q < 0.015) bump = 1 - q / 0.015;                 // septa: thin wavy sheets
+        }
+        else if (w < L.fatB + 0.4) { id = FASC; rough = L.rough; }
+        else if (w < L.musB) {
+          id = MUSC;
+          if (Math.abs(w - L.midF) < 0.22) { id = FASC; rough = 0.25 + 0.75 * L.rough; }
+          else {
+            // fibers run round the trunk: long streaks along them, dots across them
+            const fa = th0 * MMDEG + mapA;
+            const q = Math.abs(N3(fa / 34 + 3.3, mapY / 2.4 + 0.7, (w + 0.16 * fa) / 1.5 + 4.4));
+            if (q < 0.03) bump = 0.6 * (1 - q / 0.03);
+          }
+        }
+        else if (L.stern) { id = BONE; }
+        else if (L.sub) { id = FASC; }
+        else {
+          // rib layer: rib or cartilage section, else intercostal muscles
+          id = ICM;
+          const rv = hash3(L.rib, wallTh > 0 ? 1 : 2, 5), ht = (L.pl - L.musB) * 0.5 - 0.15, wc = L.musB + 0.3 + ht + ((rv & 255) / 255 - 0.5) * 0.9, hh = L.rib === 11 ? 5 : 5.6 + 1.4 * ((rv >>> 8) & 255) / 255;
+          const e1 = Math.abs(L.ribDist) / hh, e2 = Math.abs(w - wc) / ht, q = Math.pow(e1, 2.6) + Math.pow(e2, 2.6);
+          if (q < 1) id = L.cart ? (q > 0.72 ? FASC : CART) : BONE;
+          else if (w < L.musB + 0.75) id = FASC;                                      // membrane over the space
+          else if (Math.abs(w - (L.musB + 0.3 + ht)) < 0.18 && e1 > 1.05) id = FASC;  // between the intercostal layers
+        }
+      } else if (mirrored) {
+        id = this.inside(px, py, pz, w);
+        if (id === AIR || id === DIA || id === ATEL || id === FLUID) id = LIVER;      // only the organ is mirrored
+        ty += 11 * insp;
+      } else {
+        id = this.inside(px, py, pz, w);
+        if (id >= LIVER && id !== HEART && id !== ATEL && id !== FLUID && id !== DIA) ty += 11 * insp;
+      }
+      if (this.dbg) this.dbg[base + s] = id + 1;
+      // events
+      if (id === BONE) { if (boneS < 0) boneS = s; }
+      else if (id === AIR) {
+        if (prevId === DIA && !mirrored && !lin) {
+          // air-backed diaphragm: follow the reflected beam (mirror image)
+          const e = 2, y0 = this._Ydia;
+          this.inside(px + e, py, pz, w); const gx = (this._Ydia - y0) / e;
+          this.inside(px, py, pz + e, w); const gz = (this._Ydia - y0) / e;
+          let mx = -gx, my = 1, mz = -gz; const ml = Math.hypot(mx, my, mz); mx /= ml; my /= ml; mz /= ml;
+          const dot = dx * mx + dy * my + dz * mz;
+          dx -= 2 * dot * mx; dy -= 2 * dot * my; dz -= 2 * dot * mz;
+          mirrored = true; trans *= 0.5; id = DIA;
+          Zm[base + s] = 0; Sm[base + s] = 0; Tm[base + s] = trans;   // a strong interface here
+          this.re[base + s] = 5.0 * trans; this.im[base + s] = 0; if (s > 1) { this.re[base + s - 1] += 3.0 * trans; this.re[base + s - 2] += 1.2 * trans; }
+          px += dx; py += dy; pz += dz; prevId = id; continue;
+        }
+        stopS = s; stopK = boneS >= 0 ? 1 : 2;      // behind bone nothing comes back: no pleural line, no reverberation
+      }
+      else if (id === GAS) { stopS = s; stopK = 3; }
+      if (stopK) {
+        Zm[base + s] = 0; Sm[base + s] = 0; Tm[base + s] = trans;
+        if (stopK === 2) {
+          // does lung touch the wall here (or is it free air)?
+          const thl = th0 + mapA / MMDEG, al = Math.abs(thl);
+          let c = 1;
+          if (st.ptxFraction > 0 && st.ptxSide !== '' && ((st.ptxSide === 'right') === (thl > 0))) c = sstep(thLP - 0.6, thLP + 0.6, al);
+          this.contact[l] = c;
+          const dcm = (VN - mapY) / 10, amp = 2.5 + 11 * clamp((dcm - 8) / 14, 0, 1) * (0.4 + 0.6 * Math.min(1, al / 90));
+          const stillHere = st.still !== '' && st.still !== undefined && ((st.still === 'right') === (thl > 0));   // a lung that is not ventilated
+          this.surfA[l] = thl * MMDEG; this.surfY[l] = mapY + (stillHere ? 0.4 * this.beat : amp * slideBase + pulseSlide);   // lung surface coordinate
+        }
+        break;
+      }
+      zimp = Z_T[id] + 0.5 * bump; sc = S_T[id] * (1 + 1.5 * bump);
+      if (id === FASC && rough < 1) { zimp = 1.68 + 0.3 * clamp(rough, 0.12, 1); sc *= clamp(rough, 0.3, 1); }
+      // scatterers fixed in the tissue
+      const h = hash3(Math.floor(tx * ilat), Math.floor(ty * ilat), Math.floor(tz * ilat));
+      const g1 = GAUSS[h & 2047], g2 = GAUSS[(h >>> 11) & 2047];
+      if (id === LIVER || id === SPLEEN) sc *= 1 + 0.22 * N3(tx / 6 + 1, ty / 6, tz / 6 + 2);
+      else if (id === BOWEL) sc *= 0.6 + 0.9 * Math.abs(N3(tx / 5, ty / 5 + 3, tz / 5));
+      else if (id === ATEL) { if ((h >>> 22) < 22) sc *= 5; }
+      else if (id === FLUID) { sc *= 1 + 2.5 * Math.max(0, N3(tx / 12 + time * 0.25, ty / 12, tz / 12 + time * 0.2)); }
+      this.re[base + s] = sc * g1 * trans; this.im[base + s] = sc * g2 * trans;
+      Zm[base + s] = zimp; Tm[base + s] = trans;
+      trans *= Math.exp(-A_T[id] * attS); if (trans > 2.0) trans = 2.0;
+      px += dx; py += dy; pz += dz; prevId = id;
+    }
+    this.stopS[l] = stopS; this.stopK[l] = stopK; this.boneS[l] = boneS;
+    if (stopS >= 0) { const zv = Zm[base + stopS], tv = Tm[base + stopS]; for (let s = stopS; s < NS; s++) { Zm[base + s] = zv; Tm[base + s] = tv; this.re[base + s] = 0; this.im[base + s] = 0; } }
+  }
+
+  // ---- specular echoes from the impedance map (slant makes them weaker)
+  const re = this.re, im = this.im, t1 = this.t1, t2 = this.t2;
+  const KS = 3.4;
+  for (let l = 0; l < NL; l++) {
+    const lm = l > 0 ? l - 1 : l, lp = l < NL - 1 ? l + 1 : l, b = l * NS, bm = lm * NS, bp = lp * NS;
+    for (let s = 1; s < NS - 1; s++) {
+      const zz = (s + 0.5) * ds;
+      const dxmm = lin ? this.width / NL : (this.Rc + zz) * (2 * this.half / NL);
+      const gs = Zm[b + s + 1] - Zm[b + s - 1] + 0.5 * (Zm[bm + s + 1] - Zm[bm + s - 1] + Zm[bp + s + 1] - Zm[bp + s - 1]);
+      const gx = (Zm[bp + s] - Zm[bm + s] + 0.5 * (Zm[bp + s - 1] - Zm[bm + s - 1] + Zm[bp + s + 1] - Zm[bm + s + 1])) * (ds / dxmm) / (lp - lm) * 2;
+      const mag = Math.sqrt(gs * gs + gx * gx);
+      if (mag < 0.01) { t1[b + s] = 0; continue; }
+      const c = Math.abs(gs) / mag, zs = Zm[b + s + 1] + Zm[b + s - 1] + 0.2;
+      const big = mag > 1.2;
+      // bone shows its near surface only: nothing from its sides or from the far side
+      if (Zm[b + s - 1] > 5 || Zm[b + s] > 5 || Zm[b + s + 1] > 5) { t1[b + s] = gs > 0 ? KS * Math.min(0.5 * gs / zs, 0.62) * c * c : 0; continue; }
+      const R = (0.5 * Math.abs(gs) / zs) * (big ? Math.sqrt(c) : c * c * c * c);
+      t1[b + s] = KS * (big ? Math.min(R, 0.62) : R);
+    }
+    t1[b] = 2.2; t1[b + 1] = 1.2; t1[b + NS - 1] = 0;          // the probe face rings a little
+  }
+  for (let l = 0; l < NL; l++) {
+    const b = l * NS, sS = this.stopS[l], end = sS >= 0 ? Math.min(NS - 1, sS + 1) : NS - 1;
+    for (let s = 0; s <= end; s++) {
+      const R = t1[b + s]; if (R === 0) continue;
+      const h = hash3(l, s >> 1, 911), tr = Tm[b + s];
+      re[b + s] += R * tr * (0.85 + 0.2 * GAUSS[h & 2047]); im[b + s] += R * tr * 0.2 * GAUSS[(h >>> 11) & 2047];
+    }
+  }
+
+  // ---- behind bone, air and gas
+  const rnd = this.rnd;
+  for (let l = 0; l < NL; l++) {
+    const sS = this.stopS[l], k = this.stopK[l]; if (sS < 0) continue;
+    const b = l * NS, tr = Tm[b + sS];
+    if (k === 1) continue;
+    if (k === 3) {
+      // gas: dirty shadow
+      for (let s = sS + 2; s < NS; s++) { const dd = (s - sS) * ds, a = 0.5 * tr * Math.exp(-dd / 22) * (0.6 + 0.4 * Math.sin(dd * 1.9 + l * 0.3)); const h = hash3(l >> 1, s, frameSeed & 3); re[b + s] = a * GAUSS[h & 2047]; im[b + s] = a * GAUSS[(h >>> 11) & 2047]; }
+      continue;
+    }
+    // air: reverberations of everything above it. With lung against the wall the echo strength follows the
+    // lung surface, which moves; with free air it is constant.
+    const c = this.contact[l], sa = sS;
+    const su = this.surfA[l] / 0.55, sv = this.surfY[l] / 0.55;
+    let m = 1;
+    if (c > 0) { const q = N2(su, sv) * 0.9 + 0.35 * N2(su * 2.7 + 5, sv * 2.7 + 2); m = 1 + c * (clamp(q * 0.6, -0.4, 0.45) + 0.06 * (rnd() - 0.5)); }
+    const g1 = 0.20 * m, g2 = (0.115 + 0.05 * (1 - c)) * m * m, g3 = (0.05 + 0.035 * (1 - c)) * m * m * m;
+    { const gr = 0.72 + 0.5 * N2(su * 1.9 + 3.3, sv * 1.9 + 8.1) + 0.3 * N2(l * 0.37 + 1.7, 4.4);
+      const pa = 1.5 * tr * (0.6 + 0.4 * m) * clamp(gr, 0.35, 1.5); re[b + sa - 1] += 0.55 * pa; re[b + sa] = pa; im[b + sa] = 0.15 * pa * (m - 1); if (sa + 1 < NS) { re[b + sa + 1] = 0.85 * pa; im[b + sa + 1] = 0; } if (sa + 2 < NS) { re[b + sa + 2] = 0.45 * pa; im[b + sa + 2] = 0; } }
+    // comet tails from points on the lung surface (few and short in a normal lung; long ones are B-lines)
+    let tail = 0, tailLen = 0, cell = 0;
+    if (c > 0.5) {
+      const cx = Math.floor(this.surfA[l] / 5), cy = Math.floor(this.surfY[l] / 5);
+      for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
+        const h = hash3(cx + i, cy + j, 31337), pr = (h & 1023) / 1023;
+        const isB = pr < st.blines * 0.5, isZ = !isB && pr < 0.10 + st.blines * 0.5;
+        if (!isB && !isZ) continue;
+        const ox = (cx + i + ((h >>> 10) & 255) / 255) * 5, oy = (cy + j + ((h >>> 18) & 255) / 255) * 5;
+        // in-plane distance along the probe axis and out-of-plane distance
+        const da = this.surfA[l] - ox, dyy = this.surfY[l] - oy;
+        const along = da * pA + dyy * pY, across = da * cA + dyy * cY;
+        const wv = Math.exp(-Math.pow(along / (isB ? 0.75 : 0.5), 2) - Math.pow(across / 1.6, 2));
+        if (wv > tail) { tail = wv; tailLen = isB ? 400 : 2 + 4 * ((h >>> 26) / 63); cell = h; }
+      }
+      tail *= c;
+    }
+    for (let s = sa + 2; s < NS; s++) {
+      let v = 0, u = 0;
+      let src = s - sa; if (src <= sa + 1) v += g1 * t1[b + src];
+      src = s - 2 * sa; if (src >= 0 && src <= sa + 1) v += g2 * t1[b + src];
+      src = s - 3 * sa; if (src >= 0 && src <= sa + 1) v += g3 * t1[b + src];
+      { const hr = hash3(l, s, 5 + (c > 0.5 ? (frameSeed & 7) : 0)); u = v * 0.35 * GAUSS[hr & 2047]; v *= tr * (0.8 + 0.3 * GAUSS[(hr >>> 11) & 2047]); u *= tr; }
+      const dd = (s - sa) * ds;
+      if (tail > 0.02) {
+        const keep = 1 - 0.93 * tail * (tailLen > 100 ? 1 : Math.exp(-dd / tailLen));
+        v *= keep; u *= keep;
+        const hb = hash3(cell & 0xffff, Math.floor(dd / 0.42), 77);
+        const ta = tail * tr * (tailLen > 100 ? 1.25 * Math.exp(-dd / 260) : 0.9 * Math.exp(-dd / tailLen));
+        v += ta * (0.75 + 0.25 * GAUSS[hb & 2047]); u += ta * 0.3 * GAUSS[(hb >>> 11) & 2047];
+      }
+      const fall = Math.exp(-dd / 75);
+      const hn = hash3(l, s, (c > 0.5 ? frameSeed : 0) + (Math.floor(sv * 0.5) & 255));
+      const hz = (lin ? 0.19 : 0.12) * tr * Math.exp(-dd / (lin ? 34 : 30)) * (0.55 + 0.45 * m) + 0.025 * tr;
+      t2[b + s] = v * fall; this.env[b + s] = u * fall;
+      re[b + s] = hz * GAUSS[hn & 2047]; im[b + s] = hz * GAUSS[(hn >>> 11) & 2047];
+    }
+    for (let s = sa + 2; s < NS; s++) {
+      const r3 = s - sa > 2 * sa ? 4 : (s - sa > sa ? 3 : 2); let av = 0, au = 0, n = 0;
+      for (let j = -r3; j <= r3; j++) { const q = s + j; if (q >= sa + 2 && q < NS) { av += t2[b + q]; au += this.env[b + q]; n++; } }
+      re[b + s] += 1.6 * av / n; im[b + s] += 1.6 * au / n;
+    }
+  }
+
+  // ---- shadow behind bone. The beam is formed by a stretch of the array, so a shadow has soft edges and a
+  // narrow bone's shadow fills in with depth.
+  let anyBone = false; for (let l = 0; l < NL; l++) if (this.boneS[l] >= 0) { anyBone = true; break; }
+  if (anyBone) {
+    const bS = this.boneS;
+    for (let l = 0; l < NL; l++) {
+      // nearest blocked line decides the depth the shadow starts at
+      let zr = -1, best = 1e9;
+      for (let j = -48; j <= 48; j += 2) { const q = l + j; if (q < 0 || q >= NL || bS[q] < 0) continue; if (Math.abs(j) < best) { best = Math.abs(j); zr = bS[q]; } }
+      if (zr < 0) continue;
+      const b = l * NS, zrmm = (zr + 0.5) * ds, dxr = lin ? this.width / NL : (this.Rc + zrmm) * (2 * this.half / NL);
+      const sa = this.stopK[l] === 2 ? this.stopS[l] : NS;
+      let last = 1, lastS = -1;
+      for (let s = zr; s < NS; s++) {
+        const se = s > sa ? sa : s;
+        let f = last;
+        if (se !== lastS) {
+          const z = (se + 0.5) * ds, A = clamp(z / (lin ? 2.6 : 3.2), 1.5, lin ? 12 : 20), sp = A * 0.5 * (1 - zrmm / z) / dxr;
+          let open = 0;
+          for (let j = -3; j <= 3; j++) { let q = Math.round(l + j / 3 * sp); q = q < 0 ? 0 : (q >= NL ? NL - 1 : q); if (bS[q] < 0 || se <= bS[q]) open++; }
+          f = (lin ? 0.01 : 0.04) + (lin ? 0.99 : 0.96) * open / 7; last = f; lastS = se;
+        }
+        if (f < 1) { re[b + s] *= f; im[b + s] *= f; }
+      }
+    }
+  }
+
+  // ---- point spread function: short along the beam, wider across it and widest away from the focus
+  this.blur();
+
+  // ---- envelope, receiver noise, gain, log compression, persistence
+  const env = this.env, out = this.out, gain = this.gain;
+  const ref = 2.6, dr = lin ? 62 : 55;
+  if (!this.gmap) { this.gmap = new Float32Array(NL * NS); for (let l = 0; l < NL; l++) for (let s = 0; s < NS; s++) { const zf = s / NS; this.gmap[l * NS + s] = (1 + 0.13 * N2(l / 21 + 2.2, s / 70 + 5.1) + 0.06 * N2(l / 6 + 9.1, s / 25 + 1.3)) * (lin ? 1 : 1 - 0.22 * zf * zf); } }
+  const gmap = this.gmap;
+  for (let l = 0; l < NL; l++) {
+    const b = l * NS, lg = this.lineGain[l];
+    for (let s = 0; s < NS; s++) {
+      const i = b + s, zf = s / NS;
+      const nz = 0.0045 * (1 + 3.2 * zf * zf);
+      const a = re[i] + nz * GAUSS[(rnd() * 2047) | 0], c = im[i] + nz * GAUSS[(rnd() * 2047) | 0];
+      env[i] = Math.sqrt(a * a + c * c) * lg * gain * gmap[i];
+    }
+  }
+  const keep = this.prev ? 0.38 : 0;
+  if (!this.prev) this.prev = new Float32Array(NL * NS);
+  const prev = this.prev;
+  for (let l = 0; l < NL; l++) {
+    const b = l * NS, bm = (l > 0 ? l - 1 : l) * NS, bp = (l < NL - 1 ? l + 1 : l) * NS;
+    for (let s = 0; s < NS; s++) {
+      const i = b + s, sm = s > 0 ? s - 1 : s, sp = s < NS - 1 ? s + 1 : s;
+      const e2 = 0.30 * env[i] * env[i] + 0.11 * (env[b + sm] * env[b + sm] + env[b + sp] * env[b + sp] + env[bm + s] * env[bm + s] + env[bp + s] * env[bp + s])
+        + 0.065 * (env[bm + sm] * env[bm + sm] + env[bm + sp] * env[bm + sp] + env[bp + sm] * env[bp + sm] + env[bp + sp] * env[bp + sp]);   // speckle reduction
+      let v = (10 * Math.log10(e2 / (ref * ref) + 1e-14) + dr) / dr;
+      v = v < 0 ? 0 : (v > 1 ? 1 : v);
+      v = v * v * (1.5 - 0.5 * v) * 0.98 + 0.012;             // gray map
+      v = keep * prev[i] + (1 - keep) * v;
+      prev[i] = v; out[i] = v;
+    }
+  }
+  return out;
+};
+
+// separable blur of the complex field; lateral width depends on depth
+USRender.prototype.blur = function () {
+  const NL = this.NL, NS = this.NS, re = this.re, im = this.im, t1 = this.t1, t2 = this.t2, lin = this.probe === 'linear';
+  const ka = [0.06, 0.24, 0.40, 0.24, 0.06], na = 1 / Math.sqrt(0.06 * 0.06 * 2 + 0.24 * 0.24 * 2 + 0.16);
+  // axial
+  for (let pass = 0; pass < 2; pass++) {
+    const src = pass ? im : re, dst = pass ? t2 : t1;
+    for (let l = 0; l < NL; l++) {
+      const b = l * NS;
+      for (let s = 0; s < NS; s++) {
+        const a = s > 1 ? s - 2 : 0, c = s > 0 ? s - 1 : 0, d = s < NS - 1 ? s + 1 : NS - 1, e = s < NS - 2 ? s + 2 : NS - 1;
+        dst[b + s] = (ka[0] * (src[b + a] + src[b + e]) + ka[1] * (src[b + c] + src[b + d]) + ka[2] * src[b + s]) * na;
+      }
+    }
+  }
+  // lateral: gaussian whose sigma (in lines) depends on depth
+  const focus = lin ? 0.32 : 0.45;
+  if (!this.kern) {
+    this.kern = [];
+    for (let s = 0; s < NS; s++) {
+      const zf = (s + 0.5) / NS;
+      const sig = lin ? 1.9 + 3.2 * Math.abs(zf - focus) : 1.6 + 2.4 * Math.abs(zf - focus) + 0.9 * (1 - zf);
+      const R = Math.min(10, Math.ceil(sig * 2.6)), k = new Float32Array(R + 1); let sum = 0, sq = 0;
+      for (let i = 0; i <= R; i++) { k[i] = Math.exp(-i * i / (2 * sig * sig)); sum += (i ? 2 : 1) * k[i]; }
+      for (let i = 0; i <= R; i++) { k[i] /= sum; sq += (i ? 2 : 1) * k[i] * k[i]; }
+      const nrm = 1 / Math.sqrt(sq); for (let i = 0; i <= R; i++) k[i] *= nrm;
+      this.kern.push(k);
+    }
+  }
+  for (let pass = 0; pass < 2; pass++) {
+    const src = pass ? t2 : t1, dst = pass ? im : re;
+    for (let s = 0; s < NS; s++) {
+      const k = this.kern[s], R = k.length - 1;
+      for (let l = 0; l < NL; l++) {
+        let acc = k[0] * src[l * NS + s];
+        for (let i = 1; i <= R; i++) { const lm = l - i < 0 ? 0 : l - i, lp = l + i >= NL ? NL - 1 : l + i; acc += k[i] * (src[lm * NS + s] + src[lp * NS + s]); }
+        dst[l * NS + s] = acc * 0.36;
+      }
+    }
+  }
+};
+
+// ---- raster for display: W x H gray bytes. Linear: a rectangle to scale. Curved: the fan.
+USRender.prototype.geometry = function (W, H) {
+  const lin = this.probe === 'linear';
+  if (lin) { const sc = Math.min(W / this.width, H / this.depth); return { scale: sc, x0: (W - this.width * sc) / 2, y0: 0, w: this.width * sc, h: this.depth * sc }; }
+  const span = 2 * (this.Rc + this.depth) * Math.sin(this.half), top = this.Rc * Math.cos(this.half) - this.Rc, hgt = this.depth - top;
+  const sc = Math.min(W / span, H / hgt); return { scale: sc, x0: W / 2, y0: -top * sc, w: span * sc, h: hgt * sc };
+};
+USRender.prototype.raster = function (W, H, dst) {
+  const NL = this.NL, NS = this.NS, out = this.out, lin = this.probe === 'linear', g = this.geometry(W, H);
+  const key = W + 'x' + H;
+  if (this.lutKey !== key) {
+    this.lutKey = key; this.lutI = new Int32Array(W * H); this.lutW = new Float32Array(W * H * 2);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      let fl, fs;
+      if (lin) { fl = (x + 0.5 - g.x0) / g.scale / this.width * NL - 0.5; fs = (y + 0.5) / g.scale / this.ds - 0.5; }
+      else { const X = (x + 0.5 - g.x0) / g.scale, Yv = (y + 0.5 - g.y0) / g.scale; const ph = Math.atan2(X, Yv + this.Rc), r = Math.hypot(X, Yv + this.Rc) - this.Rc; fl = (ph / (2 * this.half) + 0.5) * NL - 0.5; fs = r / this.ds - 0.5; }
+      const i = y * W + x;
+      if (fl < -0.5 || fl > NL - 0.5 || fs < 0 || fs > NS - 1) { this.lutI[i] = -1; continue; }
+      const l0 = clamp(Math.floor(fl), 0, NL - 2), s0 = clamp(Math.floor(fs), 0, NS - 2);
+      this.lutI[i] = l0 * NS + s0; this.lutW[2 * i] = clamp(fl - l0, 0, 1); this.lutW[2 * i + 1] = clamp(fs - s0, 0, 1);
+    }
+  }
+  const li = this.lutI, lw = this.lutW;
+  for (let i = 0, n = W * H; i < n; i++) {
+    const j = li[i]; if (j < 0) { dst[i] = 0; continue; }
+    const wl = lw[2 * i], ws = lw[2 * i + 1];
+    const v = (1 - wl) * ((1 - ws) * out[j] + ws * out[j + 1]) + wl * ((1 - ws) * out[j + NS] + ws * out[j + NS + 1]);
+    dst[i] = v * 255;
+  }
+  return g;
+};
+
+// what the chest map says is under a place (for labels and tests; mirrors ACME_fnc_efastUnder)
+USRender.under = function (th, v) {
+  const a = Math.abs(th), d = (VN - v * 1000) / 10, mg = marginCm(a);
+  if (a < 6) return { view: 'bone', name: d < 5 ? 'manubrium' : (d < 17 ? 'sternal body' : 'xiphoid') };
+  let rib = 0, above = 0;
+  for (let k = 2; k <= 10; k++) { const dk = ribLineCm(k, a); if (k <= 7 || dk <= mg - 0.2) { if (Math.abs(d - dk) <= 0.7) rib = k; if (dk < d) above = k; } }
+  if (d > mg) return { view: 'sub', name: 'below the costal margin' };
+  if (rib) return { view: 'rib', name: 'rib ' + rib };
+  return { view: 'ics', name: 'intercostal space ' + Math.max(1, above) };
+};
+USRender.ribLineCm = ribLineCm; USRender.marginCm = marginCm; USRender.VN = VN; USRender.MMDEG = MMDEG;
+
+if (typeof module !== 'undefined' && module.exports) module.exports = USRender; else root.USRender = USRender;
+})(typeof self !== 'undefined' ? self : this);
+</script>
+<script>
+// API for the game (ctrlWebBrowserAction ExecJS):
+//   efast.set(th, v, psi, rr, hr, ptxSide, ptxFraction, fluidSide, fluidL, still, blines, breathPhase, pulsePhase)
+//       sides are 'right', 'left' or ''. still = side of a lung that is not ventilated (mainstem tube). Phases 0..1 or -1.
+//   efast.mode('auto' | 'linear' | 'curved')     probe setting
+//   efast.freeze(true | false)
+//   efast.stats()                                 answers through alert('efast:stats:<ms per frame>:<beams>:<frames drawn>')
+// The page says alert('efast:loaded') when its script has started and alert('efast:ready') once it has drawn its first frame.
+(function () {
+  var U = window.USRender, c = document.getElementById('c'), ctx = c.getContext('2d');
+  var S = Math.max(256, Math.min(512, Math.round(Math.min(window.innerWidth || 384, window.innerHeight || 384))));
+  c.width = S; c.height = S;
+  var img = ctx.createImageData(S, S), gray = new Uint8Array(S * S), px = new Uint32Array(img.data.buffer);
+  var pose = { th: 35, v: 0.045, psi: 0 }, st = { rr: 16, hr: 80, ptxSide: '', ptxFraction: 0, fluidSide: '', fluidL: 0, still: '', blines: 0 };
+  var mode = 'auto', frozen = false, quality = 1, rend = {}, ema = 0, n = 0, drawn = 0, lastT = 0, ready = false, syncB = -1, syncP = -1;
+  function kind() {
+    if (mode !== 'auto') return mode;
+    var u = U.under(pose.th, pose.v), d = (0.11 - pose.v) * 100;
+    return (u.view === 'sub' || (Math.abs(pose.th) >= 60 && d >= 17)) ? 'curved' : 'linear';
+  }
+  function get(k) { var key = k + quality; if (!rend[key]) rend[key] = new U({ probe: k, lines: quality ? 192 : 128, samples: quality ? 448 : 320 }); return rend[key]; }
+  function num(x, d) { x = +x; return isFinite(x) ? x : d; }
+  function side(x) { return x === 'right' || x === 'left' ? x : ''; }
+  window.efast = {
+    set: function (th, v, psi, rr, hr, ptxSide, ptxFraction, fluidSide, fluidL, still, blines, bph, pph) {
+      pose.th = num(th, pose.th); pose.v = num(v, pose.v); pose.psi = num(psi, pose.psi);
+      st.rr = Math.max(0, num(rr, st.rr)); st.hr = Math.max(0, num(hr, st.hr));
+      st.ptxSide = side(ptxSide); st.ptxFraction = Math.min(1, Math.max(0, num(ptxFraction, 0)));
+      st.fluidSide = side(fluidSide); st.fluidL = Math.max(0, num(fluidL, 0));
+      st.still = side(still); st.blines = Math.min(1, Math.max(0, num(blines, 0)));
+      syncB = num(bph, -1); syncP = num(pph, -1);
+    },
+    mode: function (m) { if (m === 'auto' || m === 'linear' || m === 'curved') mode = m; },
+    freeze: function (f) { frozen = !!f; },
+    stats: function () { try { alert('efast:stats:' + ema.toFixed(1) + ':' + (quality ? 192 : 128) + ':' + drawn); } catch (e) { } }
+  };
+  function near(a, b) { var d = Math.abs(a - b); return d < 0.12 || d > 0.88; }
+  function frame(now) {
+    if (!lastT) { lastT = now; return; }
+    var dt = (now - lastT) / 1000; if (dt < 0.045) return;
+    lastT = now; if (dt > 0.2) dt = 0.2;
+    if (frozen) return;
+    var k = kind(), r = get(k);
+    r.setPose(pose); r.setState(st);
+    // keep the game's rhythm: jump only when the page has drifted from the phases the game sent
+    if (syncB >= 0 && !near(r.breathPhase - Math.floor(r.breathPhase), syncB)) r.breathPhase = syncB;
+    if (syncP >= 0 && !near(r.heartPhase - Math.floor(r.heartPhase), syncP)) r.heartPhase = syncP;
+    syncB = -1; syncP = -1;
+    var t0 = performance.now();
+    r.tick(dt); r.render(); var g = r.raster(S, S, gray);
+    var ms = performance.now() - t0; ema = n ? ema * 0.9 + ms * 0.1 : ms; n++; drawn++;
+    if (quality && n > 12 && ema > 45) { quality = 0; n = 0; }
+    for (var i = 0, m = S * S; i < m; i++) { var q = gray[i]; px[i] = 0xff000000 | (q << 16) | (((q * 250) >> 8) << 8) | ((q * 244) >> 8); }
+    ctx.putImageData(img, 0, 0);
+    var f = S / 384; ctx.font = Math.round(11 * f) + 'px Consolas, monospace'; ctx.textBaseline = 'middle'; ctx.textAlign = 'right';
+    var step = k === 'linear' ? 10 : 20;
+    for (var d = 0; d <= r.depth + 0.1; d += 10) {
+      var y = g.y0 + d * g.scale; if (y > S - 2) break; var major = d % step === 0;
+      ctx.fillStyle = major ? '#b9c3c8' : '#5d696f'; ctx.fillRect(S - Math.round((major ? 9 : 5) * f), Math.round(y), Math.round((major ? 9 : 5) * f), 1);
+      if (major && d > 0 && y < S - 8) ctx.fillText(String(d / 10), S - Math.round(12 * f), y);
+    }
+    ctx.fillStyle = '#e2a23a'; ctx.fillRect(Math.round(6 * f), Math.round(6 * f), Math.round(7 * f), Math.round(7 * f));
+    if (!ready) { ready = true; try { alert('efast:ready'); } catch (e) { } }
+  }
+  // The game's browser control may not give animation frames (a window that is not visible gets few or none),
+  // so a timer draws whenever no animation frame came for 200 ms.
+  function raf(now) { lastRaf = performance.now(); frame(now); requestAnimationFrame(raf); }
+  var lastRaf = 0;
+  requestAnimationFrame(raf);
+  setInterval(function () { var t = performance.now(); if (t - lastRaf > 200) frame(t); }, 60);
+  try { alert('efast:loaded'); } catch (e) { }
+})();
+</script></body></html>
