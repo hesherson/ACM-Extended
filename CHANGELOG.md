@@ -6,13 +6,21 @@ See the [current development and Workshop versions](README.md#current-version). 
 
 ### New
 
+### Changes
+
+### Fixes
+
+## v1.4.1.1 (B442)
+
+### New
+
 * **Outdated server warning:** players on a server running a different ACM Extended version see a large warning they must accept
 
 ### Changes
 
 ### Fixes
 
-* Medication and other screen effects (ketamine, low oxygen, shock, confusion) work again after a mission restart or a second mission in the same game session
+* Fixed medication screen effects going dark after a mission restart
 * Fixed BattlEye kicking players on some servers when lifting or setting down a Talon or SKED
 
 ## v1.4.1 (B433)

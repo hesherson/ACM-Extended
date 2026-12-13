@@ -6,13 +6,8 @@
 
 ## NEW
 
-- **Outdated server warning:** players on a server running a different ACM Extended version see a large warning they must accept
-
 ## CHANGES
 
 ## FIXES
-
-- Medication and other screen effects (ketamine, low oxygen, shock, confusion) work again after a mission restart or a second mission in the same game session
-- Fixed BattlEye kicking players on some servers when lifting or setting down a Talon or SKED
 
 -# **[See documentation here](https://hesherson.github.io/ACM-Extended-Wiki/index.html)**
