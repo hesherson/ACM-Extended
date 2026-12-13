@@ -10,6 +10,8 @@ See the [current development and Workshop versions](README.md#current-version). 
 
 ### Fixes
 
+* Medication and other screen effects (ketamine, low oxygen, shock, confusion) work again after a mission restart or a second mission in the same game session
+
 ## v1.4.1 (B433)
 
 ### New

@@ -10,4 +10,6 @@
 
 ## FIXES
 
+- Medication and other screen effects (ketamine, low oxygen, shock, confusion) work again after a mission restart or a second mission in the same game session
+
 -# **[See documentation here](https://hesherson.github.io/ACM-Extended-Wiki/index.html)**
