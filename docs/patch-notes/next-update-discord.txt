@@ -6,6 +6,8 @@
 
 ## NEW
 
+- **Outdated server warning:** players on a server running a different ACM Extended version see a large warning they must accept
+
 ## CHANGES
 
 ## FIXES

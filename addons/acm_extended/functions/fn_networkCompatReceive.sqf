@@ -71,5 +71,16 @@ switch (_op) do {
         ACME_networkCompatStatus = ["incompatible", "ok"] select (_issues isEqualTo []);
         ACME_networkCompatIssues = _issues;
         [_nonce, ACME_networkCompatStatus, _issues, "server verification", true] call ACME_fnc_networkCompatNotice;
+        // B442: another public version or build on the server: a gigantic watermark and a notice the player must accept
+        // (fn_versionWarning.sqf; local to this player, nothing is sent)
+        if (ACME_networkCompatStatus == "incompatible" && {(_serverManifest param [4, "", [""]]) == "server"}) then {
+            private _srvVer = _serverManifest param [1, "", [""]];
+            private _srvBuild = _serverManifest param [2, "", [""]];
+            private _myVer = _localManifest param [1, "", [""]];
+            private _myBuild = _localManifest param [2, "", [""]];
+            if (_srvVer != "" && {_srvBuild != ""} && {_srvVer != _myVer || {_srvBuild != _myBuild}}) then {
+                [_srvVer, _srvBuild, _myVer, _myBuild] call ACME_fnc_versionWarning;
+            };
+        };
     };
 };

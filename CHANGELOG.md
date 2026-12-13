@@ -6,6 +6,8 @@ See the [current development and Workshop versions](README.md#current-version). 
 
 ### New
 
+* **Outdated server warning:** players on a server running a different ACM Extended version see a large warning they must accept
+
 ### Changes
 
 ### Fixes
