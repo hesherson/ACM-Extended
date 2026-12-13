@@ -4,8 +4,9 @@ _acmeCanvas params ["_uiX", "_uiY", "_uiW", "_uiH"];
 // visible while tuning, with a 4-column grid of live sliders.
 // column 0 is the port on the laptop, where the plug sits and the cable goes in: the plug x, y and z.
 // column 1 is the laptop position in its heading frame: the laptop x, y and z.
-// column 2 is the plug length (where along the plug the rope is anchored), the rope slack and the rope segments.
-// column 3 is the manikin end: the dummy y and z.
+// column 2 is the plug length (where along the plug the cable starts) and the cable slack.
+// column 3 is the manikin end: the y offset along the body from the shoulder bone it plugs into (B441); the end sits
+// on the body surface found there, and z is used only when no surface is found.
 // each slider applies immediately.
 params ["_display"];
 uiNamespace setVariable ["ACME_MC_CableTunerDLG", _display];
@@ -20,7 +21,7 @@ private _cw  = (_mW - (_colGap * 3)) / 4;
 private _rowH = _H*0.052;
 
 private _lOff  = +(missionNamespace getVariable ["ACME_megacode_laptopHoseOffset", [0.10, 0.152, -0.143]]);
-private _dOff  = +(missionNamespace getVariable ["ACME_megacode_dummyHoseOffset", [0,0.32,0.12]]);
+private _dOff  = +(missionNamespace getVariable ["ACME_megacode_dummyHoseOffset", [0,0,0.11]]);
 private _plug  = missionNamespace getVariable ["ACME_megacode_plugLength", 0.036];
 private _slack = missionNamespace getVariable ["ACME_megacode_ropeSlack", 0.2];
 private _seg   = missionNamespace getVariable ["ACME_megacode_ropeSegments", 0];
@@ -63,10 +64,9 @@ private _mkSlider = {
 // column 2: the plug and the rope.
 [2, 0, "Plug length",      "plug",  0,    0.06, _plug,           3] call _mkSlider;
 [2, 1, "Rope slack",       "slack", 0,    1.5, _slack,           3] call _mkSlider;
-[2, 2, "Rope segments",    "seg",   0,    63, _seg,              0] call _mkSlider;
 // column 3: the manikin end.
-[3, 0, "Dummy Y (chest)",  "dy",   -0.5,  0.6, (_dOff select 1), 3] call _mkSlider;
-[3, 1, "Dummy Z (height)", "dz",   -0.3,  0.5, (_dOff select 2), 3] call _mkSlider;
+[3, 0, "Chest Y (along)",  "dy",   -0.3,  0.3, (_dOff select 1), 3] call _mkSlider;
+[3, 1, "Chest Z (if no hit)", "dz",   -0.1,  0.3, (_dOff select 2), 3] call _mkSlider;
 
 private _btn = _display ctrlCreate ["ACME_ThemeButton", -1];
 _btn ctrlSetPosition [_mX + (_cw*3) + (_colGap*3), _top + (_rowH * 3) + 0.004, _cw, _rowH*0.6];

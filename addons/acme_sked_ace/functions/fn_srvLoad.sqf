@@ -8,7 +8,7 @@
  */
 params ["_rescuer", "_patient", "_open", ["_restoring",false], ["_from",objNull]];
 if (!isServer) exitWith {objNull};
-private _cart = if ([_open] call acme_sked_fnc_carrierParked) then {attachedTo _open} else {objNull};
+private _cart = if ([_open] call acme_sked_fnc_carrierParked) then {[_open] call acme_sked_fnc_holder} else {objNull};
 private _cot = !isNull _from && {[_open] call acme_sked_fnc_isFieldCot};
 if (isNull _open || {!_cot && {!(_open isKindOf "ACME_SKED_Open")}} || {!isNull attachedTo _open && {isNull _cart}}
     || {_open getVariable ["acme_talon_busy", false]}
@@ -18,6 +18,8 @@ if (isNull _open || {!_cot && {!(_open isKindOf "ACME_SKED_Open")}} || {!isNull 
         && {(_patient getVariable ["acme_sked_placing", objNull]) isNotEqualTo _open}}) exitWith {objNull};
 if (!isNull _from && {([_rescuer,_from,_open] call acme_sked_fnc_transferKind) != (["litter","cot"] select _cot)
     || {(_from getVariable ["acme_sked_patient",objNull]) != _patient}}) exitWith {objNull};
+// B439: he is moved onto the litter: CPR and bagging on him end, an HPMK laid out under him is wrapped first
+[_patient, "transfer"] call acme_sked_fnc_moveStart;
 private _laid = (attachedTo _patient) isEqualTo _open;
 private _posASL = getPosASL _open;
 private _dir = getDir _open;
@@ -38,7 +40,7 @@ if (_vacateLitter) then {
     _vacated setPosASL getPosASL _from;
     _vacated hideObjectGlobal true;
     // (B422: from a Talon docked on the wheeled carrier, the emptied Talon takes its place in the clamps)
-    if ([_from] call acme_sked_fnc_carrierParked) then {[attachedTo _from,_vacated] call acme_sked_fnc_carrierMount;};
+    if ([_from] call acme_sked_fnc_carrierParked) then {[[_from] call acme_sked_fnc_holder,_vacated] call acme_sked_fnc_carrierMount;};
     deleteVehicle (_from getVariable ["acme_sked_bag",objNull]);
     // Keep the old attachment alive until the patient's owner has switched to the new one.
     [{

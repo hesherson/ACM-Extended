@@ -43,7 +43,11 @@ if (_restore) exitWith {
             _medic getVariable ["ACME_headElev_medicAnimToken", 0]];
     };
     [_medic, "lower", "", _presentation] call ACME_fnc_headElevMedicSeq;
-    [_patient, false, _medic, "access", true] call ACME_fnc_chestAccessVestRestore;
+    // B441: on a litter, SKED or Talon (or in a seat) it goes straight back on, without the lift that would take
+    // him out of the litter pose.
+    private _inPlace = !isNull objectParent _patient || {!isNull attachedTo _patient}
+        || {!isNull (_patient getVariable ["acme_sked_litter", objNull])};
+    [_patient, _inPlace, _medic, "access", true] call ACME_fnc_chestAccessVestRestore;
 
     [{
         params ["_p", "_medic", "_lease"];

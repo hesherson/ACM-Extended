@@ -126,7 +126,7 @@ def test_an_oxygen_hose_is_solved_and_drawn_as_the_iv_tube_with_a_rigid_link_at_
     assert ('private _ends = [[],[_aAxis,_bAxis]] select (_oxygen && {_pinnedTube} && {_aAxis isNotEqualTo []} '
             '&& {_bAxis isNotEqualTo []});') in made
     # the IV set's own parts stay the IV set's
-    assert 'if (_pinnedTube && {!_oxygen}) then {\n    _luer = createSimpleObject' in made
+    assert 'if (_pinnedTube && {!_oxygen}) then {\n    _luer = ["acm_extended\\models\\iv_luer_lock.p3d",_parent' in made
     assert handler.count('if (_pinnedTube && {!_oxygen}) then {') == 1
     # the same handler rate, engine rope hidden, and never the engine rope's own shape
     assert '},[0.033,0] select _pinnedTube,[' in handler
@@ -151,7 +151,7 @@ def test_an_oxygen_hose_is_solved_and_drawn_as_the_iv_tube_with_a_rigid_link_at_
     # folds are opened by keeping the points on either side of a joint apart, the same 36 degrees
     assert 'private _least = 2 * _step * .9511;' in handler and abs(np.cos(np.radians(18)) - 0.9511) < 1e-4
     assert '[_a,_b,_length max _made,_count,_oxygen,_pinnedTube,_points,_prev,_dirA,_dirB] call _lay;' in handler
-    solve = handler.index('for "_pass" from 1 to 6 do {')
+    solve = handler.index('for "_pass" from 1 to ([3,6] select (_mode >= 2 && {_far <= 15})) do {')
     assert solve < handler.index('if (_stubbed) then {\n                // B431') < handler.index('private _render = _points;')
 
 

@@ -53,7 +53,9 @@ if (_opening) then {
     _cabinetPose params ["_cabinetPosition", "_cabinetDir", "_cabinetUp"];
     _cabinet setVectorDirAndUp [_cabinetDir, _cabinetUp];
     _cabinet setPosWorld _cabinetPosition;
-    _cargo attachTo [_cabinet, [0, 0, 0]];
+    // The Gear container stands free at the cabinet's middle. Attached to the cabinet, which does not simulate,
+    // the game listed its contents and let nothing be taken out.
+    _cargo setPosWorld _cabinetPosition;
     _cabinet setVariable ["ACME_medicalChestAnchor", _chest, true];
     _chest setVariable ["ACME_medicalChestCabinet", _cabinet, true];
     _chest setVariable ["ACME_medicalChestLid", _lid];

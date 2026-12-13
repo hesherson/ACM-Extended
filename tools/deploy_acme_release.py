@@ -4,6 +4,8 @@
 Never mirrors/removes source directories. Rejects extra active PBOs. Stages and
 backs up all artifacts before replacing any. Handled failures roll back; abrupt
 termination leaves an active journal that blocks another deploy until recovery.
+After a verified deploy only the newest KEEP_BACKUPS backups are kept; the file
+backups of older deployments are deleted (prune_backups).
 This is NOT an atomic multi-file swap or a native Arma acceptance test.
 """
 from __future__ import annotations
@@ -15,6 +17,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import stat
 import subprocess
 import sys
 from typing import Callable, Iterator, Optional
@@ -27,6 +30,9 @@ PBO_NAMES = {f'ACM_{n}.pbo'.casefold() for n in (
     'acme_accuvac','acme_bloodcooler','acme_hpmk','acme_ventway',
     'acme_tempus','acme_tempusls','acme_atak','acme_equipment','acme_sked','acme_sked_ace','acme_talon',
     'acme_gloves')}
+
+# mavis, 2026-12-09: "only ever keep 5 backups at a time".
+KEEP_BACKUPS = 5
 
 class DeployError(RuntimeError):
     pass
@@ -198,6 +204,53 @@ def _rollback(journal: dict, root: Path) -> None:
     write_json(root / journal['id'] / 'result.json', journal)
     (root / 'active.json').unlink()
 
+def _force_remove(function, path, _info) -> None:
+    """shutil.rmtree error handler: clear a read-only flag once, then retry."""
+    os.chmod(path, stat.S_IWRITE)
+    function(path)
+
+def prune_backups(root: Path, keep: int = KEEP_BACKUPS, protect: tuple = ()) -> list[str]:
+    """Delete the file backups of all but the newest `keep` finished deployments under root.
+
+    A backup is a run folder named by its 32-hex id that holds both result.json and a backup
+    folder; newest is by the time result.json was written. Only backup/ and result.json are
+    removed, and the run folder itself when that leaves it empty, so anything else parked in a
+    run folder stays. Nothing is touched while a journal is unfinished. Never raises: a backup
+    that cannot be removed is reported and left for the next deploy. Returns the pruned ids.
+    """
+    if keep < 1 or (root / 'active.json').exists():
+        return []
+    protect = set(protect)
+    try:
+        receipt = root / 'last-success.json'
+        if receipt.is_file():
+            protect.add(json.loads(receipt.read_text(encoding='utf-8')).get('id'))
+        runs = []
+        for run in root.iterdir():
+            if not re.fullmatch(r'[0-9a-f]{32}', run.name) or run.is_symlink() or not run.is_dir():
+                continue
+            result, backup = run / 'result.json', run / 'backup'
+            if result.is_file() and backup.is_dir() and not backup.is_symlink():
+                runs.append((result.stat().st_mtime, run.name, run))
+    except (OSError, ValueError) as exc:
+        print(f'Old deploy backups not pruned: {exc}', file=sys.stderr)
+        return []
+    runs.sort(reverse=True)
+    removed = []
+    for _, name, run in runs[keep:]:
+        if name in protect:
+            continue
+        try:
+            safe_path(run / 'backup')
+            shutil.rmtree(run / 'backup', onerror=_force_remove)
+            (run / 'result.json').unlink()
+            if not any(run.iterdir()):
+                run.rmdir()
+            removed.append(name)
+        except (OSError, DeployError) as exc:
+            print(f'Old deploy backup not removed ({name}): {exc}', file=sys.stderr)
+    return removed
+
 def recover(root: Path) -> None:
     with exclusive(root):
         active = root / 'active.json'
@@ -208,8 +261,12 @@ def recover(root: Path) -> None:
 def deploy(release: Path, targets: list[Path], root: Path,
            server_keys: Optional[Path] = None,
            hook: Optional[Callable[[str, int], None]] = None,
-           expected_manifest: Optional[dict[str, str]] = None) -> dict:
-    """hook is test-only fault injection, never exposed by the command-line interface."""
+           expected_manifest: Optional[dict[str, str]] = None,
+           keep_backups: int = KEEP_BACKUPS) -> dict:
+    """hook is test-only fault injection, never exposed by the command-line interface.
+
+    After a verified deploy the backups of all but the newest keep_backups deployments are
+    deleted; the ids are returned under 'pruned_backups' (not written to the journal)."""
     release = release.absolute(); targets = [p.absolute() for p in targets]; root = root.absolute()
     if len(set(targets)) != len(targets) or not targets:
         raise DeployError('Targets must be nonempty and distinct.')
@@ -277,10 +334,12 @@ def deploy(release: Path, targets: list[Path], root: Path,
             write_json(root / 'last-success.json', {k:v for k,v in journal.items() if k != 'previous_success'})
             if hook: hook('receipt', len(journal['entries']))
             (root / 'active.json').unlink()
-            return journal
         except BaseException:
             _rollback(journal, root)
             raise
+        # Only after the transaction is closed: a pruning problem must never roll a good deploy back.
+        journal['pruned_backups'] = prune_backups(root, keep_backups, (ident,))
+        return journal
 
 def verify_release(release: Path, hemtt: str, commit: str) -> dict[str, str]:
     header = (Path(__file__).resolve().parents[1] / 'addons/main/script_version.hpp').read_text()
@@ -332,6 +391,8 @@ def main(argv: Optional[list[str]] = None) -> int:
         manifest = verify_release(release, a.hemtt, commit)
         result = deploy(release, targets, root, a.server_keys, expected_manifest=manifest)
         print(f'ACME artifact deployment VERIFIED: {len(result["entries"])} files; journal {root / "last-success.json"}')
+        if result.get('pruned_backups'):
+            print(f'Old deploy backups removed (newest {KEEP_BACKUPS} kept): {", ".join(result["pruned_backups"])}')
         print('Native Arma/dedicated-server acceptance has NOT been performed by this tool.')
         return 0
     except (DeployError, OSError, subprocess.SubprocessError, ValueError) as exc:

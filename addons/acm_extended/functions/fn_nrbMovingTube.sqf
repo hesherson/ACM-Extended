@@ -1,4 +1,8 @@
 // The reservoir pivots at the collar every rendered frame. Cache collision targets at 10 Hz.
+// B438 (performance): the search for where the bag can lie (up to 60 tries of 4 collision queries) ran again at
+// 10 Hz whenever the collar moved a centimeter, which it does while a casualty breathes or is carried. Now it runs
+// when the collar has moved 2 cm, at most 4 times a second (once a second on Simple, never on Static, where the
+// bag lies out of the face and down), with at most 30 tries. Queries are counted in ACME_perf_tubeQueries.
 {
     private _entry = _y;
     _entry params ["_unit","_mask","_bag","","","_oxygen"];
@@ -8,9 +12,10 @@
         private _top = vectorUpVisual _mask;
         private _right = _out vectorCrossProduct _top;
         private _pivot = _mask modelToWorldVisualWorld (_mask selectionPosition ["bag", "Memory"]);
-        private _by = [_pivot apply {round (_x * 100)}, _out apply {round (_x * 50)}, _top apply {round (_x * 50)}, _oxygen, vest _unit];
+        private _by = [_pivot apply {round (_x * 50)}, _out apply {round (_x * 50)}, _top apply {round (_x * 50)}, _oxygen, vest _unit];
+        private _mode = missionNamespace getVariable ["ACME_perf_tubePhysics",2];
         if (_by isNotEqualTo (_entry select 8) && {diag_tickTime >= (_entry param [13,0])}) then {
-            _entry set [13,diag_tickTime + 0.10];
+            _entry set [13,diag_tickTime + ([0,1,0.25] select (_mode max 0))];
             _entry set [8, _by];
             // under the bag: half its thickness, what he wears over the shape the game knows of him (1 cm; a vest 4 cm more)
             private _gap = ([0.005, 0.021] select _oxygen) + 0.012 + ([0, 0.04] select ((vest _unit) != ""));
@@ -33,6 +38,7 @@
                         private _what = _x select 2;
                         if (isNull _what || {_what isEqualTo _unit} || {!(_what isKindOf "CAManBase")}) exitWith {_hit = true;};
                     } forEach (lineIntersectsSurfaces [_a, _b, objNull, objNull, true, 4, "FIRE", "GEOM"]);
+                    ACME_perf_tubeQueries = (missionNamespace getVariable ["ACME_perf_tubeQueries",0]) + 1;
                     if (_hit) exitWith {};
                 } forEach [[0.02, 0.09, 0], [0.09, 0.275, 0], [0.09, 0.275, -0.06], [0.09, 0.275, 0.06]];
                 _hit
@@ -41,7 +47,8 @@
             private _d = vectorNormalized (_out vectorDiff _top);
             private _step = 5;
             private _tries = 0;
-            while {_step >= 1 && {_tries < 60}} do {
+            if (_mode <= 0) then {_step = 0;};
+            while {_step >= 1 && {_tries < 30}} do {
                 _tries = _tries + 1;
                 private _t = [0, 0, -1] vectorDiff (_d vectorMultiply (-(_d select 2)));
                 if ((vectorMagnitude _t) < 0.02) exitWith {};

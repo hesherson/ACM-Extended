@@ -1,5 +1,5 @@
 """Exam gloves (acme_gloves, 2026-12-06): every color and stage of blood has its class and picture, the functions the
-config names exist, and the model is bound to the hand bones with whole weights and casts its own shadow."""
+config names exist, and the model is bound to the hand bones with whole weights; it casts no shadow of its own."""
 import re
 import struct
 from pathlib import Path
@@ -101,10 +101,10 @@ def levels(path):
     return out
 
 
-def test_model_levels_bones_and_shadow():
+def test_model_levels_bones_and_no_shadow():
     lv = levels(ADDON / "exam_gloves.p3d")
     res = [round(x["res"]) for x in lv]
-    assert res[:3] == [1, 2, 3] and 1100 in res and 10000 in res
+    assert res[:3] == [1, 2, 3] and 1100 in res and 10000 not in res
     finest = lv[0]
     assert 0 < finest["faces"] < 16000
     bones = [t for t in finest["tags"] if t.startswith(("left", "right"))]
@@ -121,8 +121,7 @@ def test_model_levels_bones_and_shadow():
             total[i] += 0 if v == 0 else 255 if v == 1 else 256 - v
     assert set(total) == {255}
     assert "camo" in finest["tags"]
-    shadow = [x for x in lv if round(x["res"]) == 10000][0]
-    assert shadow["faces"] > 0
+    # no shadow level: its coarse shape came through the bent glove as dark triangles (2026-12-11)
     props = [p[:64].split(b"\0")[0] + b"=" + p[64:].split(b"\0")[0] for p in finest["tags"].get("#Property#", [])]
     assert b"lodnoshadow=1" in props and b"autocenter=0" in props
 

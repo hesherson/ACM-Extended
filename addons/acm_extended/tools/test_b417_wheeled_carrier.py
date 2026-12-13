@@ -346,7 +346,8 @@ def test_b423_carrier_options_only_on_an_empty_carrier_and_at_the_grips():
     assert talon.count("typeOf _cart == 'ACME_WheeledLitterCarrier' && {(_cart getVariable ['acme_cartLitter',objNull]) isEqualTo _target}") == 2
     # the docked Talon's own menu floats 0.30 m over the casualty's torso, found by a ray down through his chest
     menu = (SKED / "functions/fn_menuPos.sqf").read_text(encoding="utf-8")
-    assert 'typeOf attachedTo _litter == "ACME_WheeledLitterCarrier"' in menu
+    # (B439: the Talon sits on the carrier's seat point: its carrier is found through it, fn_holder.sqf)
+    assert 'typeOf ([_litter] call acme_sked_fnc_holder) == "ACME_WheeledLitterCarrier"' in menu
     assert "[_mid select 0, _chest select 1, (_chest select 2) + 0.42]" in menu
 
 
@@ -374,5 +375,10 @@ def test_b425_the_push_is_gone_and_the_pull_is_b423s():
     assert "_rearAt set [0, (_towAt select 0) - _hx * _axle];" in drag
     # he may jog with it again (as before B424), and it may ride on him again once steady (it never did pushed)
     assert "if (_pickupTime >= 1) then {[_unit, \"acme_drag\"] call acme_sked_fnc_dragPace;};" in drag
-    assert "private _steady = _reachTakenUp && {!_adjusting} && {isNull _mate}" in drag
+    # (B433, _settling: only a SKED on its strap that is coming down off a step, never the carrier, whose _bend is -1:
+    # test_b433_sked_steps.py)
+    assert "private _steady = _reachTakenUp && {!_adjusting} && {!_settling} && {isNull _mate}" in drag
+    assert "private _settling = false; if (_bend >= 0 && {_state select 3}) then {" in " ".join(drag.split())
+    assert 'if (_lift <= 0 && {getNumber (configOf _body >> "acmeDragStrap") > 0}) then { (0 boundingBoxReal _body) params ["_low", "_high"]; _bend =' in " ".join(drag.split())
+    assert "acmeDragStrap" not in hpp[hpp.index("class ACME_WheeledLitterCarrier"):hpp.index("class ACME_WheelCase")]
     assert '_unit setVariable ["acme_pivotHold", nil];' in stop

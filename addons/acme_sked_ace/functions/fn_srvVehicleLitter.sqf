@@ -13,6 +13,7 @@ if (_in) exitWith {
     if (!isNull (_litter getVariable ["acme_sked_inVehicle", objNull]) || {!isNull attachedTo _litter}) exitWith {};
     private _spot = [_vehicle, _litter] call acme_sked_fnc_vehicleLitterSpot;
     if (_spot isEqualTo []) exitWith {};
+    [_litter, "vehicle"] call acme_sked_fnc_moveStart;
     _spot params ["_index", "_offset", "_heading"];
     private _held = +(_vehicle getVariable ["acme_sked_litters", []]);
     while {count _held <= _index} do {_held pushBack objNull;};

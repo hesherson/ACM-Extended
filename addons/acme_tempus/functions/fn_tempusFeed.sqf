@@ -33,4 +33,13 @@ _o setVariable ["acme_tempus_feeding", [_u, _generation]];
     if !((_o getVariable ["acme_tempus_pw", [false]]) select 0) exitWith {};
     private _v = [_u] call ACME_fnc_tempusVitals;
     if (_v isNotEqualTo (_o getVariable ["acme_tempus_v", []])) then { _o setVariable ["acme_tempus_v", _v, true] };
+    // Keep the last completed NIBP cycle for the medical menu row. A cycle is started from the screen
+    // (acme_tempus_nibp) or the medical menu (ACME_eq_nibpRequest) and takes 6 s, like the screen's own cuff run.
+    private _stamp = (_o getVariable ["acme_tempus_nibp", -1]) max (_o getVariable ["ACME_eq_nibpRequest", -1]);
+    private _age = CBA_missionTime - _stamp;
+    if (_stamp >= 0 && {_age >= 6} && {_age < 30}
+        && {_stamp > ((_o getVariable ["acme_tempus_bp", []]) param [2, -1])}
+        && {(_o getVariable ["acme_tempus_sensors", [true, false, false, false, false]]) param [2, false]}) then {
+        _o setVariable ["acme_tempus_bp", [_v select 3, _v select 4, _stamp, _u], true];
+    };
 }, 1.5, [_o, _u, _generation]] call CBA_fnc_addPerFrameHandler;

@@ -25,6 +25,11 @@ private _pickColor = {
 
 private _state = _unit getVariable ["ACME_examGloves_state", []];
 if (_state isNotEqualTo []) exitWith {
+    // a treatment begun while the gloves were being pulled off: the doff is cancelled and the pair stays on
+    if (_unit getVariable ["ACME_examGloves_ripping", false]) then {
+        _unit setVariable ["ACME_examGloves_ripping", nil];
+        if ((toLowerANSI (gestureState _unit)) find "acme_glovesoff" == 0) then {_unit switchGesture ["GestureEmpty", 0, 1, false];};
+    };
     private _was = _state select 6;
     if (!isNull _patient && {_patient isNotEqualTo _was}) then {
         if (!isNull _was && {_patient isNotEqualTo _unit} && {missionNamespace getVariable ["ACME_examGloves_freshPerPatient", true]}) then {

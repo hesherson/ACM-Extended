@@ -26,7 +26,7 @@ if (_grant isEqualTo [] && {!isNull _medic} && {!isNull _patient} && {local _med
         case (alive _patient && {!IS_UNCONSCIOUS(_patient)}): {"CPR not started: the patient is awake."};
         case (!([_medic, _patient] call ACME_fnc_patientInteractionContact)): {"CPR not started: too far from the patient."};
         // (a litter in somebody's hands: the provider would be fixed to the bearer and walk off with him kneeling)
-        case (!isNull attachedTo _patient && {private _top = _patient; while {!isNull attachedTo _top} do {_top = attachedTo _top;}; _top isKindOf "CAManBase"}): {"CPR not started: the patient is being carried. Put the litter down first."};
+        case (!isNull attachedTo _patient && {private _top = _patient; while {!isNull attachedTo _top} do {_top = attachedTo _top;}; _top isKindOf "CAManBase" || {_top getVariable ["acme_drag_carrier", false]}}): {"CPR not started: the patient is being carried. Put the litter down first."};
         case (isMultiplayer && {_medic getVariable [QGVAR(isPerformingCPR), false]}): {"CPR not started: you are already doing CPR."};
         case (isMultiplayer && {missionNamespace getVariable ["ACM_core_ContinuousAction_Active", false]}): {"CPR not started: finish the current treatment first."};
         case (isMultiplayer && {(_medic getVariable ["ACME_resusPending", []]) isNotEqualTo []}): {"CPR already requested: waiting for confirmation."};
@@ -249,8 +249,10 @@ private _placeProvider = {
     private _alignUntil = 0;
     private _spot = if (isNil QFUNC(cprSpot) || {!isNull attachedTo _medic}) then {[]} else {[_medic, _patient] call FUNC(cprSpot)};
     if (_spot isNotEqualTo []) then {
-        _spot params ["_spotPos", "_spotDir", "_spotLoop", "_spotEntry", ["_spotHold", "ACME_CPR_Hold"], ["_spotOut", "ACME_CPR_Out"]];
-        _medic setVariable [QGVAR(CPR_Moves), [_spotEntry, _spotLoop, _spotHold, _spotOut], false];
+        _spot params ["_spotPos", "_spotDir", "_spotLoop", "_spotEntry", ["_spotHold", "ACME_CPR_Hold"], ["_spotOut", "ACME_CPR_Out"], ["_spotRest", "AmovPknlMstpSnonWnonDnon"]];
+        // (B439: [entry, loop, hold, exit, rest]: rest is the plain state he goes to and comes back from, the kneel, or
+        // the stand for the standing set at a litter on the wheeled carrier)
+        _medic setVariable [QGVAR(CPR_Moves), [_spotEntry, _spotLoop, _spotHold, _spotOut, _spotRest], false];
         // (B385: to what the casualty lies on when he is fixed to it, a litter: a unit attached to something
         // that is itself attached plays its animations at twice their speed, measured in game 2026-11-21:
         // 217 compressions a minute on the Talon II, 111 on the ground and when attached to the litter itself.)
@@ -300,7 +302,7 @@ private _placeProvider = {
     };
     if (currentWeapon _medic != "") then {[_medic] call ACEFUNC(weaponselect,putWeaponAway);};
     // A provider who walks there kneels when he arrives (the controller asks for it).
-    if (!_walkPlanned) then {[_medic, "AmovPknlMstpSnonWnonDnon", 1] call ACEFUNC(common,doAnimation);};
+    if (!_walkPlanned) then {[_medic, ((_medic getVariable [QGVAR(CPR_Moves), []]) param [4, "AmovPknlMstpSnonWnonDnon"]), 1] call ACEFUNC(common,doAnimation);};
 };
 private _planPlacement = _notInVehicle && {_fromBVM isEqualTo []} && {missionNamespace getVariable ["ACME_interventionAnimations", true]};
 if (_notInVehicle && {_fromBVM isEqualTo []}) then {
@@ -445,11 +447,12 @@ private _controller = [{
                 if ((attachedTo _medic) isEqualTo _anchor) then {detach _medic;};
                 if (isNull objectParent _medic && {alive _medic}) then {
                     [_medic, _out, 2] call ACEFUNC(common,doAnimation);
+                    // (B439: the standing set's exit ends standing)
                     [{
-                        params ["_medic"];
+                        params ["_medic", "_rest"];
                         if (isNull _medic || {(_medic getVariable ["ACME_bvmPose", []]) isNotEqualTo []}) exitWith {};
-                        [_medic, "AmovPknlMstpSnonWnonDnon", 0] call ACEFUNC(common,doAnimation);
-                    }, [_medic], 1.3] call CBA_fnc_waitAndExecute;
+                        [_medic, _rest, 0] call ACEFUNC(common,doAnimation);
+                    }, [_medic, ["AmovPknlMstpSnonWnonDnon", "AmovPercMstpSnonWnonDnon"] select ("ACME_CPR_S_" in toUpper _out)], 1.3] call CBA_fnc_waitAndExecute;
                 };
             }, [_medic, _handoff, _keepAnchor, _keepOut], 3.3] call CBA_fnc_waitAndExecute;
         };
@@ -463,7 +466,7 @@ private _controller = [{
                 if (((_medic getVariable [QGVAR(CPR_Entry), []]) param [0, -1]) == _epoch) then {
                     [_medic, (_medic getVariable [QGVAR(CPR_Moves), []]) param [3, "ACME_CPR_Out"], 2] call ACEFUNC(common,doAnimation);
                 };
-                [_medic, "AmovPknlMstpSnonWnonDnon", 0] call ACEFUNC(common,doAnimation);
+                [_medic, ((_medic getVariable [QGVAR(CPR_Moves), []]) param [4, "AmovPknlMstpSnonWnonDnon"]), 0] call ACEFUNC(common,doAnimation);
             };
             _medic setVariable [QGVAR(CPR_Align), [], false];
         } else {
@@ -472,7 +475,7 @@ private _controller = [{
             // stay in it, unable to move. Not on a swap to the bag, which starts from this pose.
             if (!_keepForBVM && {!isNull _medic} && {local _medic} && {alive _medic} && {isNull objectParent _medic}
                 && {[_medic] call ACEFUNC(common,isAwake)} && {((toLowerANSI animationState _medic) select [0, 8]) == "acme_cpr"}) then {
-                [QACEGVAR(common,switchMove), [_medic, "AmovPknlMstpSnonWnonDnon"]] call CBA_fnc_globalEvent;
+                [QACEGVAR(common,switchMove), [_medic, ((_medic getVariable [QGVAR(CPR_Moves), []]) param [4, "AmovPknlMstpSnonWnonDnon"])]] call CBA_fnc_globalEvent;
             };
         };
 
@@ -595,12 +598,14 @@ private _controller = [{
                 _medic setDir ([_walkDir, _alignToDir, linearConversion [_alignEnd, _turned, CBA_missionTime, 0, 1, true]] call _fnc_turn);
             };
             _medic setDir _alignToDir;
+            // (B439: or stands, for the standing set: the stand from a crouch takes the kneel's time)
+            private _rest = ((_medic getVariable [QGVAR(CPR_Moves), []]) param [4, "AmovPknlMstpSnonWnonDnon"]);
             if (!_kneelAsked) then {
                 _align set [11, true];
-                [_medic, "AmovPknlMstpSnonWnonDnon", 1] call ACEFUNC(common,doAnimation);
+                [_medic, _rest, 1] call ACEFUNC(common,doAnimation);
             };
             // The entry (below) waits until this is cleared: walk, turn and kneel are over.
-            if (CBA_missionTime >= _turned + ([CPR_KNEEL_TIME, CPR_CROUCH_KNEEL_TIME] select _crouched)) then {_medic setVariable [QGVAR(CPR_Align), [], false];};
+            if (CBA_missionTime >= _turned + ([CPR_KNEEL_TIME, CPR_CROUCH_KNEEL_TIME] select (_crouched && {_rest == "AmovPknlMstpSnonWnonDnon"}))) then {_medic setVariable [QGVAR(CPR_Align), [], false];};
         };
         private _k = linearConversion [_alignStart, _alignEnd, CBA_missionTime, 0, 1, true];
         private _ease = _k * _k * (3 - 2 * _k);

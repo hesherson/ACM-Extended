@@ -53,7 +53,7 @@
                 displayName = "Drag / Pick up";
                 icon = "\acm_extended\ui\actions\drag_ca.paa";
                 position = "[_target, 'head'] call acme_sked_fnc_menuPos";
-                distance = 2.5;
+                distance = ACME_LITTER_REACH;
                 condition = "([_player,_target] call acme_sked_fnc_dragCan || {[_player,_target] call acme_sked_fnc_carryCan})";
                 statement = "[_player,'talonPickup',_target] call acme_sked_fnc_request";
                 // B425: lying by a parked, empty wheeled carrier, it goes into the carrier's clamps from here ("when a
@@ -87,7 +87,7 @@
                 // while a litter is on it).
                 position = "[_target, 'headGrip'] call acme_sked_fnc_menuPos";
                 exceptions[] = {"isNotDragging","isNotCarrying","acme_sked_notBearing"};
-                condition = "private _cart = attachedTo _target; typeOf _cart == 'ACME_WheeledLitterCarrier' && {(_cart getVariable ['acme_cartLitter',objNull]) isEqualTo _target}";
+                condition = "private _cart = [_target] call acme_sked_fnc_holder; typeOf _cart == 'ACME_WheeledLitterCarrier' && {(_cart getVariable ['acme_cartLitter',objNull]) isEqualTo _target}";
                 statement = "";
                 // (docked, it is never mounted again from here)
                 class acme_talon_mount: acme_talon_mount {condition = "false";};
@@ -96,20 +96,20 @@
                     displayName = "Wheel carrier";
                     icon = "\acm_extended\ui\actions\drag_ca.paa";
                     exceptions[] = {"isNotDragging","isNotCarrying","acme_sked_notBearing"};
-                    condition = "[_player,'cartPull',attachedTo _target] call acme_sked_fnc_carrierCan";
-                    statement = "[_player,'cartPull',attachedTo _target] call acme_sked_fnc_request";
+                    condition = "[_player,'cartPull',([_target] call acme_sked_fnc_holder)] call acme_sked_fnc_carrierCan";
+                    statement = "[_player,'cartPull',([_target] call acme_sked_fnc_holder)] call acme_sked_fnc_request";
                 };
                 class acme_talon_cartLift: acme_talon_cartPull {
                     displayName = "Release clamps and lift Talon";
                     icon = "\acm_extended\ui\actions\lift_ca.paa";
-                    condition = "[_player,'cartLift',attachedTo _target] call acme_sked_fnc_carrierCan";
-                    statement = "[_player,'cartLift',attachedTo _target] call acme_sked_fnc_request";
+                    condition = "[_player,'cartLift',([_target] call acme_sked_fnc_holder)] call acme_sked_fnc_carrierCan";
+                    statement = "[_player,'cartLift',([_target] call acme_sked_fnc_holder)] call acme_sked_fnc_request";
                 };
                 class acme_talon_cartPark: acme_talon_cartPull {
                     displayName = "Park and brake";
                     icon = "\acm_extended\ui\actions\set_down_ca.paa";
-                    condition = "[_player,'cartPark',attachedTo _target] call acme_sked_fnc_carrierCan";
-                    statement = "if (isNil {_player getVariable 'acme_drag_state'}) then {[_player,'cartPark',attachedTo _target] call acme_sked_fnc_request} else {[_player,true] call acme_sked_fnc_dragStop}";
+                    condition = "[_player,'cartPark',([_target] call acme_sked_fnc_holder)] call acme_sked_fnc_carrierCan";
+                    statement = "if (isNil {_player getVariable 'acme_drag_state'}) then {[_player,'cartPark',([_target] call acme_sked_fnc_holder)] call acme_sked_fnc_request} else {[_player,true] call acme_sked_fnc_dragStop}";
                 };
             };
             class ACE_MainActions: ACE_MainActions {
@@ -139,6 +139,8 @@
         class ACE_Actions: ACE_Actions {
             // (the Talon has no tow strap: the SKED's node at the strap's end is never there; "Drag" is at the head end)
             class acme_drag_strap: acme_drag_strap {condition = "false";};
+            class acme_sked_side0: acme_sked_side0 {condition = "false";};
+            class acme_sked_side1: acme_sked_side1 {condition = "false";};
             // The two ends of the litter have a point each, over their handles: what is done by the handles is
             // there ("move the options for grabbing handles to each end of the talon, and just keep the Load
             // Patient option and folding options in the middle", 2026-11-20).
@@ -146,7 +148,7 @@
                 displayName = "Drag / Pick up";
                 icon = "\acm_extended\ui\actions\drag_ca.paa";
                 position = "[_target, 'head'] call acme_sked_fnc_menuPos";
-                distance = 2.5;
+                distance = ACME_LITTER_REACH;
                 condition = "([_player,_target] call acme_sked_fnc_dragCan || {[_player,_target] call acme_sked_fnc_carryCan})";
                 statement = "[_player,'talonPickup',_target] call acme_sked_fnc_request";
                 // B425: lying by a parked, empty wheeled carrier, it goes into the carrier's clamps from here ("when a
@@ -180,7 +182,7 @@
                 // while a litter is on it).
                 position = "[_target, 'headGrip'] call acme_sked_fnc_menuPos";
                 exceptions[] = {"isNotDragging","isNotCarrying","acme_sked_notBearing"};
-                condition = "private _cart = attachedTo _target; typeOf _cart == 'ACME_WheeledLitterCarrier' && {(_cart getVariable ['acme_cartLitter',objNull]) isEqualTo _target}";
+                condition = "private _cart = [_target] call acme_sked_fnc_holder; typeOf _cart == 'ACME_WheeledLitterCarrier' && {(_cart getVariable ['acme_cartLitter',objNull]) isEqualTo _target}";
                 statement = "";
                 // (docked, it is never mounted again from here)
                 class acme_talon_mount: acme_talon_mount {condition = "false";};
@@ -189,20 +191,20 @@
                     displayName = "Wheel carrier";
                     icon = "\acm_extended\ui\actions\drag_ca.paa";
                     exceptions[] = {"isNotDragging","isNotCarrying","acme_sked_notBearing"};
-                    condition = "[_player,'cartPull',attachedTo _target] call acme_sked_fnc_carrierCan";
-                    statement = "[_player,'cartPull',attachedTo _target] call acme_sked_fnc_request";
+                    condition = "[_player,'cartPull',([_target] call acme_sked_fnc_holder)] call acme_sked_fnc_carrierCan";
+                    statement = "[_player,'cartPull',([_target] call acme_sked_fnc_holder)] call acme_sked_fnc_request";
                 };
                 class acme_talon_cartLift: acme_talon_cartPull {
                     displayName = "Release clamps and lift Talon";
                     icon = "\acm_extended\ui\actions\lift_ca.paa";
-                    condition = "[_player,'cartLift',attachedTo _target] call acme_sked_fnc_carrierCan";
-                    statement = "[_player,'cartLift',attachedTo _target] call acme_sked_fnc_request";
+                    condition = "[_player,'cartLift',([_target] call acme_sked_fnc_holder)] call acme_sked_fnc_carrierCan";
+                    statement = "[_player,'cartLift',([_target] call acme_sked_fnc_holder)] call acme_sked_fnc_request";
                 };
                 class acme_talon_cartPark: acme_talon_cartPull {
                     displayName = "Park and brake";
                     icon = "\acm_extended\ui\actions\set_down_ca.paa";
-                    condition = "[_player,'cartPark',attachedTo _target] call acme_sked_fnc_carrierCan";
-                    statement = "if (isNil {_player getVariable 'acme_drag_state'}) then {[_player,'cartPark',attachedTo _target] call acme_sked_fnc_request} else {[_player,true] call acme_sked_fnc_dragStop}";
+                    condition = "[_player,'cartPark',([_target] call acme_sked_fnc_holder)] call acme_sked_fnc_carrierCan";
+                    statement = "if (isNil {_player getVariable 'acme_drag_state'}) then {[_player,'cartPark',([_target] call acme_sked_fnc_holder)] call acme_sked_fnc_request} else {[_player,true] call acme_sked_fnc_dragStop}";
                 };
             };
             class ACE_MainActions: ACE_MainActions {
@@ -216,7 +218,13 @@
     };
     // The litter in four parts, one for each segment: they show the fold and the unfold in place of the litter
     // (fn_talonTransition.sqf; why four: acme_talon, tools/build_talon_fold_parts.py).
-    class ACME_Talon_FoldPart_1: ACME_DragCarrier {
+    // (static, nothing to collide with; until 2026-12-11 they borrowed these from the drag's carrier, now a logic unit)
+    class ACME_Talon_FoldPart_1: NonStrategic {
+        author = "mavis";
+        scope = 1;
+        scopeCurator = 0;
+        displayName = "";
+        destrType = "DestructNo";
         model = "\acme_talon\talon_fold_1.p3d";
         class AnimationSources {
             class fold {source = "user"; animPeriod = 12; initPhase = 0;};
@@ -241,7 +249,7 @@
                 displayName = "Talon II";
                 icon = "\acm_extended\ui\actions\litter_ca.paa";
                 selection = "center";
-                distance = 3;
+                distance = ACME_LITTER_REACH;
                 condition = "true";
                 class acme_drag {
                     displayName = "Drag behind you";

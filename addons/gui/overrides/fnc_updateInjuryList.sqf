@@ -438,6 +438,9 @@ if ((_selectionN == 1 || (_selectionN in [2,3] && _allowOnArm) || (_selectionN =
     _entries pushBack [format ["%1]",_entry], [0.18, 0.6, 0.96, 1]];
 };
 
+// Tempus Pro / Tempus LS: same row style and placement as the AED (LifePak) row above.
+if (!isNil "ACME_fnc_tempusMenuEntry") then {[_target, _selectionN, _entries] call ACME_fnc_tempusMenuEntry;};
+
 // Pulse Oximeter
 if (_selectionN in [2,3] && {HAS_PULSEOX(_target,(_selectionN - 2))}) then {
     private _pr = (_target getVariable [QEGVAR(breathing,PulseOximeter_Display), [[0,0],[0,0]]] select (_selectionN - 2)) select 1;

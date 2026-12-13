@@ -104,7 +104,8 @@ def test_docked_talon_menu_is_at_its_head_handles():
     assert 'position = "[0,-0.717,0.634]";' in node[:node.index("class cartPull {")]
     # docked, "Wheel carrier" is offered within reach of where he holds it (the Talon's head handles)
     can = code(read(F / "fn_carrierCan.sqf"))
-    assert "_actor distance2D (_target modelToWorld [0,[-.77,-1.07] select !isNull _litter,.64]) < 2" in can
+    # (B435: within the litter reach every SKED, Talon and carrier point has, 3 m)
+    assert "_actor distance2D (_target modelToWorld [0,[-.77,-1.07] select !isNull _litter,.64]) <= 3" in can
 
 
 # ---- 4: mounting a Talon that lies by a carrier -------------------------------------------------------------------
@@ -126,7 +127,8 @@ def test_mount_is_offered_on_both_and_docks_the_way_carrydock_does():
     command = code(read(F / "fn_carrierCommand.sqf"))
     mount = command[command.index('if (_action == "cartMount") exitWith {'):]
     mount = mount[:mount.index('if (!isServer || {!([_actor,_action,_target] call acme_sked_fnc_carrierCan)}) exitWith {};', 60)]
-    for step in ("([_actor,_target] call acme_sked_fnc_carrierPair) params [\"_cart\",\"_litter\"];",
+    # (B440: lifted in over 0.7 s, fn_glide.sqf, and docked at the end of it)
+    for step in ('([_actor,_target] call acme_sked_fnc_carrierPair) params [["_cart",objNull],["_litter",objNull]];',
                  "[_cart,_litter] call acme_sked_fnc_carrierMount;",
                  '[_patient,"reattach",[_patient,_litter]] call acme_sked_fnc_sendLocal'):
         assert step in mount, step
@@ -328,7 +330,7 @@ def test_the_carrier_has_one_node_at_its_grips_with_its_options_inside(vehicles)
     # at the grips' middle, named as the docked Talon's node is, a list (no statement of its own)
     assert props["position"] == "[0,-0.717,0.634]" and props["displayName"] == "Wheeled carrier" and props["statement"] == ""
     assert props["condition"] == "isNull (_target getVariable ['acme_cartLitter',objNull])"
-    assert props["distance"] == "3"
+    assert props["distance"] == "ACME_LITTER_REACH"  # (B435: 3 m, config.cpp)
     assert list(node["_classes"]) == ["cartPull", "cartMount", "cartPark"]
     names = {k: v["_props"]["displayName"] for k, v in node["_classes"].items()}
     assert names == {"cartPull": "Wheel carrier", "cartMount": "Mount litter", "cartPark": "Park and brake"}

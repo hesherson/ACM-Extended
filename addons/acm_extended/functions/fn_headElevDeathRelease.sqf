@@ -57,6 +57,10 @@ if (_wasElevated && {!_inVehicle}) then {
 };
 
 [_patient] call ACME_fnc_headElevVestRestore;
-[_patient, true] call ACME_fnc_chestAccessVestRestore;
+// B441: a carrier taken off with Remove Plate Carrier stays off on a corpse too, until someone replaces it.
+if !((_patient getVariable ["ACME_manualPlateCarrierLease", ""]) != ""
+    && {(_patient getVariable ["ACME_manualPlateCarrierState", ""]) == "off"}) then {
+    [_patient, true] call ACME_fnc_chestAccessVestRestore;
+};
 _patient setVariable ["ACME_headElev_preserveFaceDown", nil, true];
 _patient setVariable ["ACME_headElev_baseAnim", nil, true];

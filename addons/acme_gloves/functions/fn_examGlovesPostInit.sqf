@@ -28,12 +28,12 @@ ACME_examGloves_pfh = -1;
 
 ["CAManBase", "Killed", {
     params ["_unit"];
-    if (local _unit && {(_unit getVariable ["ACME_examGloves_state", []]) isNotEqualTo []}) then {[_unit] call ACME_fnc_examGlovesOff;};
+    if (local _unit && {(_unit getVariable ["ACME_examGloves_state", []]) isNotEqualTo []}) then {[_unit, false, true] call ACME_fnc_examGlovesOff;};
 }] call CBA_fnc_addClassEventHandler;
 
 // the arsenal must see (and save) the own gear, not the gloves
 ["ace_arsenal_displayOpened", {
-    if ((ACE_player getVariable ["ACME_examGloves_state", []]) isNotEqualTo []) then {[ACE_player] call ACME_fnc_examGlovesOff;};
+    if ((ACE_player getVariable ["ACME_examGloves_state", []]) isNotEqualTo []) then {[ACE_player, false, true] call ACME_fnc_examGlovesOff;};
 }] call CBA_fnc_addEventHandler;
 
 // The first time a glove class is worn in a session it drew flat and untextured for one to three frames while its

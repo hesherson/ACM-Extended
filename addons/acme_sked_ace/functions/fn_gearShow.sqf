@@ -57,6 +57,10 @@ if (alive _patient) then {
     if ((_extra select 4) isNotEqualTo [] && {((_extra select 4) select 0) in _hpmk}) then {_extra set [4, []];};
     if (_extra isNotEqualTo [[], [], [], [], [], [], "", "", [], ["", "", "", "", "", ""]]) then {_beside pushBack _extra;};
     if (_extended isEqualType [] && {count _extended == 2} && {!isNil "CBA_fnc_setLoadout"}) then {
+        // B441: this is his own kit going back on, not a new kit. Core's CBA_loadoutSet hook
+        // (fnc_registerEquipmentKitRuntime.sqf) would otherwise retire a carrier taken off with Remove Plate Carrier or
+        // for chest access (it came back on, and an empty copy of it was left on the ground).
+        _patient setVariable ["acme_sked_gearReturning", diag_tickTime + 1, false];
         [_patient, [_back, _extended select 1], false] call CBA_fnc_setLoadout;
     } else {
         _patient setUnitLoadout [_back, false];

@@ -81,7 +81,7 @@ _laptop setVariable ["ACME_megacodeDummy", _u, true];
 _u setVariable ["ACME_MC_laptop", _laptop, true];
 _u setVariable ["ACME_MC_spawnDir", _dir, false];  // the respawn re-uses the placement direction, not a corpse's heading.
 
-// the cable: plug on the laptop, hidden rope helpers and the rope, all made on this machine (the server).
+// the cable: the plug on the laptop is made here (the server); every player's machine draws the cable itself (B441).
 [_u] call ACME_fnc_megacodeCableBuild;
 
 // a manikin deleted from outside (zeus, a script) takes its laptop and cable with it instead of leaving them behind.

@@ -36,6 +36,7 @@ class CfgFunctions {
             class tempusInit {
                 postInit = 1;
             };
+            class tempusMenuEntry {};
             class tempusMirror {
 
             };

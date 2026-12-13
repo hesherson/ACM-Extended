@@ -1,7 +1,34 @@
 // Local visible links for ropes whose cargo end Arma drops beneath an attached prop.
 // Keep the native rope. Use its segment poses when available and pinned at both fittings,
 // otherwise integrate the same paid-out length with gravity and two fixed endpoints.
-params ["_rope","_from","_to","_length","_oxygen",["_aOffset",[0,0,0]],["_bOffset",[0,0,0]],["_sectionSag",-1],["_tubeMesh",""],["_aAxis",[]],["_bAxis",[]]];
+// B438 (performance, "Option to turn off physics on tubing", 2026-12-12): players measured about 1,000 collision
+// queries a second for each hose, with frame drops, desync and server crashes. The IV line and oxygen hose
+// keep every link and the same solving, but:
+//  - _rope is a local line record without a PhysX rope (ACME_fnc_ivLineCreate): nothing is simulated by the
+//    engine or sent over the network. The engine rope is still used, and read, for the cord rigs' preview.
+//  - a line sleeps once its ends have stopped for 1.5 s, and is not solved while all of it is off screen.
+//    Past ACME_tubeFarDistance (60 m) from the camera it is hidden and laid again on the way back.
+//  - object collision (lineIntersectsSurfaces) is checked for at most a few points a line each frame
+//    (2, or 6 within 15 m of the camera), and for at most ACME_tubeQueryCap (24) points a frame over all
+//    lines, round robin, each from where the point was last known to be clear. A point that came to rest
+//    on something keeps clear of that surface between checks.
+//  - setting ACME_perf_tubePhysics (-1 Off: IV lines and oxygen hoses not drawn at all, no work a frame):
+//    2 Full (that), 1 Simple (terrain only, no object collision, 3 passes,
+//    at most 30 solves a second), 0 Static (no simulation: the laid shape follows its two ends).
+//  - all lines together get at most ACME_perf_tubeBudgetMs (1 ms) of script time a frame; a line over it waits
+//    for a later frame, but never longer than 0.1 s.
+//  ACME_perf_tubeQueries, ACME_perf_tubeSolves and ACME_perf_tubeMs count the queries, solves and script time
+//  (milliseconds) on this machine, for measuring.
+//  - (measured in game, _review\tube-perf-b438) setPosWorld on a local simple object costs time in proportion to how
+//    many local simple objects exist: 120 links took 1.4 ms with 120 of them about and 19.5 ms with 1,800 (a few
+//    hoses' links), so the links' own moving was most of a line's cost, and it grew with every line. The links are
+//    now local objects of a link class (CfgVehicles_tubeLinks.hpp), attached to one hidden local parent per line and
+//    moved by attachTo: the same 120 links take 0.17 ms with 1,800 others about. Same models, same number of links.
+//  - the collision check skips hidden objects (the lines' invisible end helpers) and tube links (its own and other
+//    lines'): measured in game, points of a hose lying on the ground were snapped onto the hose's own links, which
+//    stretched links past the limit and hid whole hoses while the bag moved. Hoses rest on the ground, people and
+//    gear, and pass through each other.
+params ["_rope","_from","_to","_length","_oxygen",["_aOffset",[0,0,0]],["_bOffset",[0,0,0]],["_sectionSag",-1],["_tubeMesh",""],["_aAxis",[]],["_bAxis",[]],["_linkMesh",""]];
 private _count = (ceil (_length / 0.15) max 3) min 40;
 // Uniformly scaled links also change diameter. Fixed spans already have sag
 // samples at each hook, so fit the nearest number of nominal-length links.
@@ -11,19 +38,62 @@ if (_sectionSag >= 0 && {!_oxygen} && {_tubeMesh == ""}) then {
 private _mesh = ["acm_extended\models\acme_cord_link.p3d","acm_extended\models\acme_o2_link.p3d"] select _oxygen;
 private _pinnedTube = _tubeMesh != "";
 if (_pinnedTube) then {_mesh = _tubeMesh;};
+// B441: another 15 cm link model for a line drawn as one link a point (the Megacode Kelly cable, ACME_fnc_megacodeCableLocal).
+if (!_pinnedTube && {_linkMesh != ""}) then {_mesh = _linkMesh;};
 // B431: an oxygen hose given a tube mesh is the IV tube's kind of line (three links a point, solved every frame,
 // the same bend limit), without the IV set's luer lock. With the two fittings' axes (in the model axes of _from
 // and _to) its first 5 cm at each fitting is one rigid link along the fitting, and the hose is solved between
 // the ends of those two.
 private _ends = [[],[_aAxis,_bAxis]] select (_oxygen && {_pinnedTube} && {_aAxis isNotEqualTo []} && {_bAxis isNotEqualTo []});
+// B438: link models with a link class are made as local objects of that class, attached to the line's parent
+// (moving one is cheap); any other model is a local simple object, as before (moved with setPosWorld).
+if (isNil "ACME_tubeLinkClasses") then {
+    ACME_tubeLinkClasses = createHashMapFromArray [
+        ["acm_extended\models\acme_cord_link.p3d","ACME_TubeLink_Cord"],
+        ["acm_extended\models\acme_o2_link.p3d","ACME_TubeLink_O2"],
+        ["acm_extended\models\acme_cable_link.p3d","ACME_TubeLink_Cable"],
+        ["acm_extended\models\acme_o2_tube_link.p3d","ACME_TubeLink_O2Tube"],
+        ["acm_extended\models\acme_iv_link.p3d","ACME_TubeLink_IV"],
+        ["acm_extended\models\acme_iv_link_blood.p3d","ACME_TubeLink_IV_Blood"],
+        ["acm_extended\models\acme_iv_link_plasma.p3d","ACME_TubeLink_IV_Plasma"],
+        ["acm_extended\models\acme_iv_link_propofol.p3d","ACME_TubeLink_IV_Propofol"],
+        ["acm_extended\models\qtts_link.p3d","ACME_TubeLink_QTTS"],
+        ["acm_extended\models\qtts_link_blood.p3d","ACME_TubeLink_QTTS_Blood"],
+        ["acm_extended\models\qtts_link_plasma.p3d","ACME_TubeLink_QTTS_Plasma"],
+        ["acm_extended\models\qtts_link_propofol.p3d","ACME_TubeLink_QTTS_Propofol"],
+        ["acm_extended\models\iv_luer_lock.p3d","ACME_TubeLink_Luer"]
+    ];
+    ACME_tubeLinkMake = {
+        params ["_mesh","_parent","_at"];
+        private _class = ACME_tubeLinkClasses getOrDefault [toLower _mesh,""];
+        private _link = objNull;
+        if (_class != "" && {!isNull _parent}) then {
+            _link = _class createVehicleLocal [0,0,0];
+            _link enableSimulation false;
+            _link hideObject true;
+            _link attachTo [_parent,_at vectorDiff (getPosWorld _parent)];
+        };
+        if (isNull _link) then {
+            _link = createSimpleObject [_mesh,_at,true];
+            _link hideObject true;
+        };
+        _link
+    };
+};
+private _parent = "ACME_TubeLink_Parent" createVehicleLocal [0,0,0];
+if (!isNull _parent) then {
+    _parent enableSimulation false;
+    _parent hideObject true;
+    _parent setPosWorld getPosWorld _from;
+    _parent setVectorDirAndUp [[0,1,0],[0,0,1]];
+};
+_rope setVariable ["ACME_ivLinkParent",_parent];
 private _links = [];
 private _renderCount = _count * ([1,3] select _pinnedTube);
 for "_i" from 1 to _renderCount do {
-    private _link = createSimpleObject [_mesh,getPosWorld _from,true];
     // B417: made hidden. The handler shows the links once both ends are in place and the
     // line has been laid between them, so a link never bridges to an end that is not there yet.
-    _link hideObject true;
-    _links pushBack _link;
+    _links pushBack ([_mesh,_parent,getPosWorld _from] call ACME_tubeLinkMake);
 };
 // The rig's native rope has a dark tube model under the visible tan sheath.
 if (_pinnedTube || {!_oxygen}) then {
@@ -34,11 +104,11 @@ if (_pinnedTube) then {
 };
 private _luer = objNull;
 if (_pinnedTube && {!_oxygen}) then {
-    _luer = createSimpleObject ["acm_extended\models\iv_luer_lock.p3d",getPosWorld _from,true];
-    _luer hideObject true;
+    _luer = ["acm_extended\models\iv_luer_lock.p3d",_parent,getPosWorld _from] call ACME_tubeLinkMake;
     _rope setVariable ["ACME_ivLuer",_luer];
 };
-private _segments = ropeSegments _rope;
+private _virtual = _rope getVariable ["ACME_lineVirtual",false];
+private _segments = if (_virtual) then {[]} else {ropeSegments _rope};
 {_x hideObject true;} forEach _segments;
 private _points = [];
 private _prev = [];
@@ -82,15 +152,27 @@ private _b = call _outletWorld;
 [_a,_b,_length,_count,_oxygen,_pinnedTube,_points,_prev] call _lay;
 [{
     params ["_state","_id"];
-    _state params ["_rope","_from","_to","_links","_points","_prev","_segments","_last","_quiet","_lastA","_lastB","_oldLength","_oxygen","_aOffset","_bOffset","_sectionSag","_pinnedTube","_tubeMesh","_renderMesh","_outletWorld","_luer","_placed","_shown","_made","_lay","_ends"];
+    _state params ["_rope","_from","_to","_links","_points","_prev","_segments","_last","_quiet","_lastA","_lastB","_oldLength","_oxygen","_aOffset","_bOffset","_sectionSag","_pinnedTube","_tubeMesh","_renderMesh","_outletWorld","_luer","_placed","_shown","_made","_lay","_ends","_virtual","_movedAt","_verified","_contacts","_cursor","_staticBase","_solvedAt","_lastMode","_settle","_laidAt"];
     if (isNull _rope || {isNull _from} || {isNull _to}) exitWith {
         {if (!isNull _x) then {deleteVehicle _x;};} forEach _links;
         deleteVehicle _luer;
+        deleteVehicle (_state param [36,objNull]);
         [_id] call CBA_fnc_removePerFrameHandler;
+    };
+    // B438 "Off" (ACME_perf_tubePhysics -1): IV lines and oxygen hoses are not drawn and cost nothing a frame. A
+    // line is laid again when the setting is switched back.
+    // (B441: the Megacode Kelly cable, a line with its own link model, too)
+    if ((_pinnedTube || {_state param [37,false]}) && {(missionNamespace getVariable ["ACME_perf_tubePhysics",2]) < 0}) exitWith {
+        if (_shown || {_placed > 0}) then {
+            {_x hideObject true;} forEach _links;
+            if (!isNull _luer) then {_luer hideObject true;};
+            _state set [21,0];
+            _state set [22,false];
+        };
     };
     private _a = _from modelToWorldVisualWorld _aOffset;
     private _b = call _outletWorld;
-    private _length = ropeLength _rope;
+    private _length = if (_virtual) then {_rope getVariable ["ACME_lineLength",_made]} else {ropeLength _rope};
     private _count = count _points - 1;
     private _stubbed = _ends isNotEqualTo [];
     private _tipA = _a;
@@ -114,6 +196,17 @@ private _b = call _outletWorld;
     // needed about a second to bring the far points home. Both ends are in place when they are no
     // further apart than the line could ever reach and neither has jumped since the last pass. Until then
     // (and whenever that stops being true) the links are hidden and the line is laid anew.
+    // B438: far from the camera a line is not drawn at all; it is laid again when the camera comes back.
+    private _eye = AGLToASL (positionCameraToWorld [0,0,0]);
+    private _far = (_eye vectorDistance _a) min (_eye vectorDistance _b);
+    if (_far > (missionNamespace getVariable ["ACME_tubeFarDistance",60])) exitWith {
+        _state set [21,0];
+        if (_shown) then {
+            {_x hideObject true;} forEach _links;
+            if (!isNull _luer) then {_luer hideObject true;};
+            _state set [22,false];
+        };
+    };
     private _span = _a vectorDistance _b;
     private _inPlace = _span <= 1.5 * (_length max _made max ([0.5,3] select _pinnedTube)) + 0.5
         && {(_a vectorDistance _lastA) <= 1.5} && {(_b vectorDistance _lastB) <= 1.5};
@@ -131,14 +224,21 @@ private _b = call _outletWorld;
         private _want = (ceil ((_length max _span) / 0.15) max 3) min 40;
         if (_pinnedTube && {_want > 2 * _count}) then {
             for "_i" from 1 to ((_want - _count) * 3) do {
-                private _link = createSimpleObject [_renderMesh,_a,true];
-                _link hideObject true;
-                _links pushBack _link;
+                _links pushBack ([_renderMesh,_state select 36,_a] call ACME_tubeLinkMake);
             };
             _count = _want;
         };
         [_a,_b,_length max _made,_count,_oxygen,_pinnedTube,_points,_prev,_dirA,_dirB] call _lay;
         _quiet = 0;
+        // B438: a fresh line is clear where it was laid, rests on nothing yet, and starts again from its new shape.
+        _verified = _points apply {+_x};
+        _contacts = _points apply {[]};
+        _state set [28,_verified]; _state set [29,_contacts]; _state set [30,0]; _state set [31,[]];
+        _movedAt = diag_tickTime;
+        _state set [27,_movedAt];
+        _laidAt = _movedAt;
+        _state set [35,_laidAt];
+        _settle = 0;
     };
     private _thermal = _pinnedTube && {_to getVariable ["ACME_ivThermalTube",false]};
     private _desired = _tubeMesh;
@@ -149,9 +249,7 @@ private _b = call _outletWorld;
     if (_desired != _renderMesh) then {
         {
             deleteVehicle _x;
-            private _link = createSimpleObject [_desired,_a,true];
-            _link hideObject true;
-            _links set [_forEachIndex,_link];
+            _links set [_forEachIndex,[_desired,_state select 36,_a] call ACME_tubeLinkMake];
         } forEach +_links;
         // Shown again at the end of this same pass, placed and scaled, when the line may be seen.
         _shown = false;
@@ -161,17 +259,44 @@ private _b = call _outletWorld;
         _quiet = 0;
     };
     // The engine may publish rope segments a frame after ropeCreate.
-    if ((_pinnedTube || {!_oxygen}) && {_segments isEqualTo []}) then {
+    if (!_virtual && {_pinnedTube || {!_oxygen}} && {_segments isEqualTo []}) then {
         _segments = ropeSegments _rope;
         {_x hideObject true;} forEach _segments;
         _state set [6,_segments];
     };
     private _moving = _a vectorDistance _lastA > ([0.002,0.0002] select _pinnedTube) || {_b vectorDistance _lastB > ([0.002,0.0002] select _pinnedTube)} || {abs (_length-_oldLength)>0.003};
-    private _dt = (diag_tickTime - _last) min 0.045;
-    _state set [7,diag_tickTime];
-    if (!_moving && {_quiet > 15}) exitWith {};
+    private _now = diag_tickTime;
+    if (_moving) then {_movedAt = _now; _state set [27,_now]; _settle = 0;};
+    private _mode = missionNamespace getVariable ["ACME_perf_tubePhysics",2];
+    if (_mode isNotEqualTo _lastMode) then {
+        _state set [33,_mode]; _state set [31,[]]; _staticBase = [];
+        _quiet = 0; _movedAt = _now; _state set [27,_now]; _settle = 0;
+    };
+    _state set [34,_settle];
+    // B438: settled, or its ends have not moved for 1.5 s and it has been solved 60 times since: nothing to do.
+    // (A slack line can keep creeping by a millimeter a frame under gravity against a surface, which used to keep it
+    // solving, and querying, forever. The count keeps a line that was off screen from stopping in mid-air.)
+    if (!_moving && {_quiet > 15 || {_placed >= 3 && {_settle >= 60} && {_now - _movedAt > 1.5}}}) exitWith {};
+    // B438: all of it off screen: solved again once it is seen (its ends are compared with where they were solved).
+    private _mid = _points select floor (_count / 2);
+    if (_shown && {(worldToScreen ASLToAGL _a) isEqualTo []} && {(worldToScreen ASLToAGL _b) isEqualTo []}
+        && {(worldToScreen ASLToAGL _mid) isEqualTo []}) exitWith {};
+    // B438: Simple and Static are solved at most 30 times a second, Full beyond 15 m too.
+    if (_placed >= 3 && {_mode < 2 || {_far > 15}} && {_now - _solvedAt < 0.033}) exitWith {};
+    // B438: all lines together get at most ACME_perf_tubeBudgetMs of script time a frame. A line over it waits for
+    // a later frame; one that has waited 0.1 s is solved anyway, so no line freezes.
+    if ((missionNamespace getVariable ["ACME_tubeMsFrame",-1]) != diag_frameNo) then {
+        ACME_tubeMsFrame = diag_frameNo;
+        ACME_tubeMsUsed = 0;
+    };
+    if (_placed >= 3 && {ACME_tubeMsUsed >= (missionNamespace getVariable ["ACME_perf_tubeBudgetMs",1])} && {_now - _solvedAt < 0.1}) exitWith {};
+    private _tick = diag_tickTime;
+    _state set [32,_now];
+    _state set [34,_settle + 1];
+    private _dt = (_now - _last) min 0.045;
+    _state set [7,_now];
     _state set [9,_a]; _state set [10,_b]; _state set [11,_length];
-    private _ends = ropeEndPosition _rope;
+    private _ends = if (_virtual) then {[]} else {ropeEndPosition _rope};
     private _native = !_pinnedTube && {count _segments >= _count} && {count _ends == 2}
         && {AGLToASL (_ends#1) vectorDistance _b < 0.025}
         && {getPosWorldVisual (_segments#0) vectorDistance _a < 0.16};
@@ -183,6 +308,24 @@ private _b = call _outletWorld;
         for "_i" from 1 to (_count - 1) do {
             private _t = _i / _count;
             _points set [_i,(_a vectorAdd (_delta vectorMultiply _t)) vectorDiff [0,0,4 * _sectionSag * _t * (1 - _t)]];
+        };
+    };
+    case (_mode == 0 && {_now - _laidAt > 1.5} && {_pinnedTube || {!_native}}): {
+        // B438 "Static": no simulation. The line keeps the shape it came to rest in (it is solved as Simple for its
+        // first 1.5 s, so it lies down rather than hanging in the air where it was laid) and follows its two ends,
+        // each point moved by its share of the two ends' travel since then.
+        if (_staticBase isEqualTo [] || {count (_staticBase#2) != count _points}) then {
+            _staticBase = [+_a,+_b,_points apply {+_x}];
+            _state set [31,_staticBase];
+        };
+        _staticBase params ["_baseA","_baseB","_shape"];
+        private _dA = _a vectorDiff _baseA;
+        private _dB = _b vectorDiff _baseB;
+        for "_i" from 1 to (_count - 1) do {
+            private _t = _i / _count;
+            private _p = (_shape#_i) vectorAdd ((_dA vectorMultiply (1 - _t)) vectorAdd (_dB vectorMultiply _t));
+            _points set [_i,_p];
+            _prev set [_i,+_p];
         };
     };
     case _native: {
@@ -199,7 +342,7 @@ private _b = call _outletWorld;
             _points set [_i,(_p vectorAdd ((_p vectorDiff (_prev#_i)) vectorMultiply 0.90)) vectorAdd _gravity];
             _prev set [_i,_p];
         };
-        for "_pass" from 1 to 6 do {
+        for "_pass" from 1 to ([3,6] select (_mode >= 2 && {_far <= 15})) do {
             for "_j" from 0 to (_count - 1) do {
                 private _i = [_j,_count-1-_j] select (_pass mod 2 == 0);
                 private _left = _points#_i;
@@ -270,15 +413,65 @@ private _b = call _outletWorld;
                 };
             };
         };
-        for "_i" from 1 to (_count-1) do {
-            private _p = _points#_i;
-            private _old = _before#_i;
-            private _hit = lineIntersectsSurfaces [_old vectorAdd [0,0,0.006],_p vectorDiff [0,0,0.006],_from,_to,true,1,"GEOM","NONE"];
-            if (_hit isNotEqualTo []) then {
-                _p = ((_hit#0)#0) vectorAdd (((_hit#0)#1) vectorMultiply 0.005);
+        // B438: object collision on a budget. Before, every point was checked every frame (39 queries a frame for a
+        // 6 m hose). Now at most 2 points a line a frame (6 within 15 m of the camera), and at most ACME_tubeQueryCap
+        // over all lines, taken round robin, each from where that point was last known to be clear, so a point not
+        // checked this frame is still caught on its way through something. A point that hit a surface keeps clear
+        // of that surface for 0.3 s or 6 cm without a query. Simple: terrain only.
+        if (count _verified != count _points) then {
+            _verified = _points apply {+_x}; _contacts = _points apply {[]};
+            _state set [28,_verified]; _state set [29,_contacts]; _cursor = 0;
+        };
+        private _budget = 0;
+        if (_mode >= 2) then {
+            if ((missionNamespace getVariable ["ACME_tubeQueryFrame",-1]) != diag_frameNo) then {
+                ACME_tubeQueryFrame = diag_frameNo;
+                ACME_tubeQueryUsed = 0;
             };
-            _p set [2,(_p#2) max (getTerrainHeightASL _p + 0.005)];
+            _budget = (([2,6] select (_far <= 15)) min ((missionNamespace getVariable ["ACME_tubeQueryCap",24]) - ACME_tubeQueryUsed)) max 0;
+        };
+        private _queries = 0;
+        private _n = _count - 1;
+        for "_k" from 0 to (_n - 1) do {
+            private _i = 1 + ((_cursor + _k) mod _n);
+            private _p = _points#_i;
+            private _contact = _contacts#_i;
+            if (_contact isNotEqualTo []) then {
+                _contact params ["_at","_normal","_until"];
+                if (_now > _until || {_p vectorDistance _at > 0.06}) then {
+                    _contacts set [_i,[]];
+                } else {
+                    private _depth = (_p vectorDiff _at) vectorDotProduct _normal;
+                    if (_depth < 0.005) then {_p = _p vectorAdd (_normal vectorMultiply (0.005 - _depth));};
+                };
+            };
+            private _clear = _verified#_i;
+            if (_queries < _budget && {_clear vectorDistance _p > 0.001}) then {
+                _queries = _queries + 1;
+                _state set [30,_i mod _n];
+                // (hidden objects are skipped: the lines' invisible end helpers sit right at the fittings; so are the tube
+                // links, this line's own and other lines': a point snapped onto a link of its own line ahead of it)
+                // (swept from where the point was last known clear, unless that is over 10 cm away: a line that got no
+                // checks for a while, behind others in the frame's cap, then swept from far back and snapped there)
+                private _start = [_before#_i,_clear] select (_clear vectorDistance _p < 0.1);
+                private _hit = (lineIntersectsSurfaces [_start vectorAdd [0,0,0.006],_p vectorDiff [0,0,0.006],_from,_to,true,3,"GEOM","NONE"])
+                    select {isNull (_x#2) || {!isObjectHidden (_x#2) && {!((_x#2) isKindOf "ACME_TubeLink_Base")}}};
+                if (_hit isNotEqualTo []) then {
+                    private _surface = (_hit#0)#0;
+                    private _normal = (_hit#0)#1;
+                    _p = _surface vectorAdd (_normal vectorMultiply 0.005);
+                    _contacts set [_i,[_surface,_normal,_now + 0.3]];
+                };
+                _p set [2,(_p#2) max (getTerrainHeightASL _p + 0.005)];
+                _verified set [_i,+_p];
+            } else {
+                _p set [2,(_p#2) max (getTerrainHeightASL _p + 0.005)];
+            };
             _points set [_i,_p];
+        };
+        if (_queries > 0) then {
+            ACME_tubeQueryUsed = ACME_tubeQueryUsed + _queries;
+            ACME_perf_tubeQueries = (missionNamespace getVariable ["ACME_perf_tubeQueries",0]) + _queries;
         };
     };
     };
@@ -311,14 +504,26 @@ private _b = call _outletWorld;
         };
         if (_stubbed) then {_render = [_tipA] + _render + [_tipB];};
     };
+    // B438: attached links are placed relative to the line's parent (a fixed, unturned local object), which is brought
+    // along when the line has gone more than 100 m from it.
+    private _parent = _state param [36,objNull];
+    private _origin = [0,0,0];
+    if (!isNull _parent) then {
+        _origin = getPosWorld _parent;
+        if (_origin vectorDistance _a > 100) then {
+            _parent setPosWorld _a;
+            _parent setVectorDirAndUp [[0,1,0],[0,0,1]];
+            _origin = getPosWorld _parent;
+        };
+    };
     if (!isNull _luer) then {
         private _axis = vectorNormalized (_a vectorDiff (_render#1));
         if (vectorMagnitude _axis > 0.5) then {
             private _face = _axis vectorCrossProduct [1,0,0];
             if (vectorMagnitude _face < .1) then {_face = _axis vectorCrossProduct [0,1,0]};
             private _base = _a vectorDiff (_axis vectorMultiply .018);
+            if (isNull attachedTo _luer) then {_luer setPosWorld _base;} else {_luer attachTo [attachedTo _luer,_base vectorDiff _origin];};
             _luer setVectorDirAndUp [vectorNormalized _face,_axis];
-            _luer setPosWorld _base;
             _render set [0,_base];
         };
     };
@@ -335,10 +540,10 @@ private _b = call _outletWorld;
         if (vectorMagnitude _right < 0.01) then {_right = _up vectorCrossProduct [1,0,0];};
         private _stretch = vectorMagnitude _delta / _nominal;
         _worst = _worst max _stretch;
+        if (isNull attachedTo _x) then {_x setPosWorld _p;} else {_x attachTo [_parent,_p vectorDiff _origin];};
         _x setVectorDirAndUp [vectorNormalized (_right vectorCrossProduct _up),_up];
         // B417: never past twice its size (a settled line is within 0.75 to 1.5).
         _x setObjectScale ((_stretch max 0.01) min 2);
-        _x setPosWorld _p;
     } forEach _links;
     // B417: seen from the third pass in a row with both ends in place, and only while no link would
     // have to stretch past the limit (a line the solver has not brought home yet is not drawn).
@@ -351,4 +556,9 @@ private _b = call _outletWorld;
         _state set [22,_show];
     };
     _state set [8,[_quiet+1,0] select (_moving || {_shift>0.001})];
-},[0.033,0] select _pinnedTube,[_rope,_from,_to,_links,_points,_prev,_segments,diag_tickTime,0,_a,_b,_length,_oxygen,_aOffset,_bOffset,_sectionSag,_pinnedTube,_tubeMesh,_tubeMesh,_outletWorld,_luer,0,false,_length,_lay,_ends]] call CBA_fnc_addPerFrameHandler;
+    ACME_perf_tubeSolves = (missionNamespace getVariable ["ACME_perf_tubeSolves",0]) + 1;
+    private _spent = 1000 * (diag_tickTime - _tick);
+    ACME_tubeMsUsed = ACME_tubeMsUsed + _spent;
+    ACME_perf_tubeMs = (missionNamespace getVariable ["ACME_perf_tubeMs",0]) + _spent;
+},[0.033,0] select _pinnedTube,[_rope,_from,_to,_links,_points,_prev,_segments,diag_tickTime,0,_a,_b,_length,_oxygen,_aOffset,_bOffset,_sectionSag,_pinnedTube,_tubeMesh,_tubeMesh,_outletWorld,_luer,0,false,_length,_lay,_ends,
+    _virtual,diag_tickTime,_points apply {+_x},_points apply {[]},0,[],0,missionNamespace getVariable ["ACME_perf_tubePhysics",2],0,diag_tickTime,_parent,_linkMesh != ""]] call CBA_fnc_addPerFrameHandler;

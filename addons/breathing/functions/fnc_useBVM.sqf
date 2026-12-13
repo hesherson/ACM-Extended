@@ -58,6 +58,12 @@ if (_dpSamePatient) then {
     _medic setVariable ["ACME_DP_LastPoseAssert", 0, false];
 };
 
+// B440: at a Talon docked on the wheeled carrier he bags standing (ACME_fnc_bvmPose): the hold does not kneel him first
+// (ACM core beginContinuousAction; until B439 he knelt, crouch-walked to the head and stood up there)
+private _litterBVM = _patient getVariable ["acme_sked_litter", objNull];
+if (!isNull _litterBVM && {!isNil "acme_sked_fnc_holder"} && {([_litterBVM] call acme_sked_fnc_holder) isKindOf "ACME_WheeledLitterCarrier"}) then {
+    _medic setVariable ["ACME_standEntryUntil", CBA_missionTime + 1];
+};
 [[_medic, _patient, "head", [_useOxygen, _portableOxygen, -1, _grant]], { // On Start
     params ["_medic", "_patient", "_bodyPart", "_extraArgs"];
     _extraArgs params ["_useOxygen", "_portableOxygen"];

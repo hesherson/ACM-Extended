@@ -159,9 +159,140 @@ if (isServer) then {
 // in their config; every other thing gets it here, on a point of its own in its middle.
 // How a dragged thing's carrier is turned on its rescuer (fn_dragLocal.sqf sends it): every machine turns it
 // itself, because the engine does not reliably pass that on for a thing that hangs on something.
+// How a thing is turned on what it hangs on, for every machine where it is not local (fn_attachHeading.sqf).
+// (It waits, up to 15 s, until the thing hangs there on this machine, and holds it turned for eight seconds.)
+// B437: a thing that glides (fn_glide.sqf) is turned on what it is fixed on by every machine itself, from the frame it
+// hangs there: the turn set where it is fixed does not reliably reach the others while that stands still (see below).
+// Held for a second where it is not local (setting it where it is local would be sent to everybody every frame).
+["acme_glide_turn", {
+    params ["_object", "_parent", "_dir", "_up"];
+    [{params ["_object", "_parent"]; isNull _object || {isNull _parent} || {(attachedTo _object) isEqualTo _parent}}, {
+        params ["_object", "_parent", "_dir", "_up"];
+        if (isNull _object || {isNull _parent}) exitWith {};
+        _object setVectorDirAndUp [_dir, _up];
+        if (local _object) exitWith {};
+        [{
+            params ["_args", "_handle"];
+            _args params ["_object", "_parent", "_dir", "_up", "_until"];
+            if (isNull _object || {diag_tickTime > _until} || {(attachedTo _object) isNotEqualTo _parent}) exitWith {[_handle] call CBA_fnc_removePerFrameHandler;};
+            _object setVectorDirAndUp [_dir, _up];
+        }, 0, [_object, _parent, _dir, _up, diag_tickTime + 1]] call CBA_fnc_addPerFrameHandler;
+    }, [_object, _parent, _dir, _up], 3] call CBA_fnc_waitUntilAndExecute;
+}] call CBA_fnc_addEventHandler;
+// B437: a carrier that is being wheeled is drawn here by a copy of its own (fn_cartShown.sqf; the server says when,
+// fn_carrierCommand.sqf cartPull)
+["acme_cart_wheeled", {
+    params ["_cart"];
+    [_cart] call acme_sked_fnc_cartShown;
+}] call CBA_fnc_addEventHandler;
+if (isServer) then {
+    // B437: a glide's logic (fn_glide.sqf) that is still there 12 s on was left by a machine that went away: what rides
+    // it is put down where it is, and it is removed.
+    acme_glide_carriers = [];
+    ["acme_glide_made", {
+        params ["_helper"];
+        if (!isNull _helper) then {acme_glide_carriers pushBack [_helper, serverTime];};
+    }] call CBA_fnc_addEventHandler;
+    [{
+        acme_glide_carriers = acme_glide_carriers select {
+            _x params ["_helper", "_made"];
+            if (isNull _helper) then {false} else {
+                if (serverTime - _made > 12) then {
+                    {
+                        private _at = getPosWorld _x;
+                        private _dir = vectorDir _x;
+                        private _up = vectorUp _x;
+                        detach _x;
+                        ["acme_drag_setDown", [_x, _at, _dir, _up], _x] call CBA_fnc_targetEvent;
+                    } forEach (attachedObjects _helper);
+                    deleteVehicle _helper;
+                    false
+                } else {true}
+            }
+        };
+    }, 2] call CBA_fnc_addPerFrameHandler;
+};
+if (isServer) then {
+    // B439: seat points (fn_seatMake.sqf). A wheeled carrier gets its own as soon as it is made, here, so that it is
+    // there and turned on every machine long before a Talon is put in its clamps (fn_cartSeat.sqf); it goes with the
+    // carrier. A Lift in Front seat goes once nothing sits on it (fn_glide.sqf, fn_frontRelease.sqf remove it at once;
+    // this is for a machine that went away). Checked every two seconds, here only: nothing is sent per frame.
+    acme_seat_points = [];
+    ["acme_seat_made", {
+        params ["_seat"];
+        if (!isNull _seat) then {acme_seat_points pushBack [_seat, serverTime];};
+    }] call CBA_fnc_addEventHandler;
+    ["ACME_WheeledLitterCarrier", "InitPost", {
+        params ["_cart"];
+        // (a moment later: a carrier made by script is put in its place first)
+        [{params ["_cart"]; if (!isNull _cart) then {[_cart] call acme_sked_fnc_cartSeat;};}, [_cart], 0.5] call CBA_fnc_waitAndExecute;
+    }, true, [], true] call CBA_fnc_addClassEventHandler;
+    ["ACME_WheeledLitterCarrier", "Deleted", {
+        params ["_cart"];
+        deleteVehicle (_cart getVariable ["acme_cart_seat", objNull]);
+    }] call CBA_fnc_addClassEventHandler;
+    [{
+        acme_seat_points = acme_seat_points select {
+            _x params ["_seat", "_made"];
+            if (isNull _seat) then {false} else {
+                private _parent = attachedTo _seat;
+                if (isNull _parent || {!alive _parent && {_parent isKindOf "CAManBase"}}
+                    || {(_seat getVariable ["acme_seat_kind", ""]) == "front" && {serverTime - _made > 3} && {(attachedObjects _seat) isEqualTo []}}) then {
+                    {
+                        private _at = getPosWorld _x;
+                        private _dir = vectorDir _x;
+                        private _up = vectorUp _x;
+                        detach _x;
+                        ["acme_drag_setDown", [_x, _at, _dir, _up], _x] call CBA_fnc_targetEvent;
+                    } forEach (attachedObjects _seat);
+                    deleteVehicle _seat;
+                    false
+                } else {true}
+            }
+        };
+    }, 2] call CBA_fnc_addPerFrameHandler;
+};
+["acme_attach_heading", {
+    params ["_object", "_parent", "_dir"];
+    private _turn = {
+        params ["_object", "_parent", "_dir"];
+        if (!isNull _object && {!local _object} && {(attachedTo _object) isEqualTo _parent}) then {_object setVectorDirAndUp [_dir, [0, 0, 1]];};
+    };
+    [{params ["_object", "_parent"]; isNull _object || {(attachedTo _object) isEqualTo _parent}}, {
+        params ["_object", "_parent", "_dir", "_turn"];
+        // (every frame for eight seconds: what a joining player is told of it at first turns it back)
+        [{
+            params ["_args", "_handle"];
+            _args params ["_object", "_parent", "_dir", "_turn", "_until"];
+            [_object, _parent, _dir] call _turn;
+            if (diag_tickTime > _until || {isNull _object}) then {[_handle] call CBA_fnc_removePerFrameHandler;};
+        }, 0, [_object, _parent, _dir, _turn, diag_tickTime + 8]] call CBA_fnc_addPerFrameHandler;
+    }, [_object, _parent, _dir, _turn], 15] call CBA_fnc_waitUntilAndExecute;
+}] call CBA_fnc_addEventHandler;
+// A player who joins is not told those events (measured 2026-12-11 on a dedicated server: a docked Talon stood the
+// wrong way round for him for four seconds). Each such thing keeps its turn (fn_attachHeading.sqf): hold it so
+// for his first twelve seconds (by diag_tickTime: a joining player's time jumps to the server's).
+if (hasInterface && {didJIP}) then {
+    [{
+        params ["_args", "_handle"];
+        _args params ["_until", "_list", "_next"];
+        if (diag_tickTime > _next) then {
+            // (B440: and the seat points, logics, fn_seatMake.sqf)
+            private _all = (entities [[], [], false, true]) + (allMissionObjects "ACME_SeatPoint");
+            _args set [1, (_all arrayIntersect _all) select {!isNil {_x getVariable "acme_attach_heading"}}];
+            _args set [2, diag_tickTime + 1];
+        };
+        {
+            (_x getVariable ["acme_attach_heading", []]) params [["_parent", objNull], ["_dir", [0, 1, 0]], ["_up", [0, 0, 1]]];
+            if (!local _x && {!isNull _parent} && {(attachedTo _x) isEqualTo _parent}) then {_x setVectorDirAndUp [_dir, _up];};
+        } forEach (_args select 1);
+        if (diag_tickTime > _until) then {[_handle] call CBA_fnc_removePerFrameHandler;};
+    }, 0, [diag_tickTime + 12, [], -1]] call CBA_fnc_addPerFrameHandler;
+};
 ["acme_drag_pose", {
     params ["_carrier", "_dir", "_up"];
-    if (!isNull _carrier && {!local _carrier}) then {_carrier setVectorDirAndUp [_dir, _up];};
+    // (B434: not once it rests on the ground: then its turn is the world's, and a late event would turn it wrong)
+    if (!isNull _carrier && {!local _carrier} && {!isNull attachedTo _carrier}) then {_carrier setVectorDirAndUp [_dir, _up];};
 }] call CBA_fnc_addEventHandler;
 // A dragged thing is set down where it is local (fn_dragStop.sqf asks): only there can it be turned.
 ["acme_drag_setDown", {
@@ -170,6 +301,11 @@ if (isServer) then {
     _body setPosWorld _at;
     _body setVectorDirAndUp [_dir, _up];
     _body setVelocity [0, 0, 0];
+}] call CBA_fnc_addEventHandler;
+// A litter that was set down lies still where it is local (fn_srvSetDown.sqf).
+["acme_sked_still", {
+    params ["_thing"];
+    if (!isNull _thing && {isNull attachedTo _thing}) then {_thing setVelocity [0, 0, 0];};
 }] call CBA_fnc_addEventHandler;
 // How a thing that hangs on another is turned is set where it is local (a litter in a helicopter).
 ["acme_sked_turnAttached", {
@@ -251,6 +387,45 @@ if (hasInterface) then {
             [_unit, _unit getVariable ["ace_dragging_draggedObject", objNull], true] call acme_sked_fnc_dragOnto;
         };
     }, 0.25] call CBA_fnc_addPerFrameHandler;
+    // B434: a litter, a SKED or the wheeled carrier the player drags or carries with ACE's own drag or carry (the Talon II
+    // is taken with ACE's Carry) is let go where it was before he climbs (Enhanced Movement, the game's step over:
+    // fn_dragClimbing.sqf, or 0.9 m up in half a second) or gets into a vehicle, not taken over the wall or into the
+    // vehicle with him. (ACME's own drag does the same in fn_dragLocal.sqf, Lift in front in fn_frontCarry.sqf.)
+    acme_aceHold_history = [];
+    [{
+        private _unit = call ace_common_fnc_player;
+        private _carrying = _unit getVariable ["ace_dragging_isCarrying", false];
+        private _object = _unit getVariable [["ace_dragging_draggedObject", "ace_dragging_carriedObject"] select _carrying, objNull];
+        if (isNull _object || {!_carrying && {!(_unit getVariable ["ace_dragging_isDragging", false])}}
+            || {((typeOf _object) select [0, 5]) != "ACME_"}) exitWith {acme_aceHold_history = [];};
+        private _feet = (getPosASL _unit) select 2;
+        private _climbing = [_unit] call acme_sked_fnc_dragClimbing
+            || {(acme_aceHold_history findIf {_feet - (_x select 0) > 0.9}) >= 0};
+        if (_climbing || {!isNull objectParent _unit}) exitWith {
+            private _before = [];
+            if (acme_aceHold_history isNotEqualTo []) then {
+                private _low = selectMin (acme_aceHold_history apply {_x select 0});
+                {if ((_x select 0) <= _low + 0.15) then {_before = _x;};} forEach acme_aceHold_history;
+            };
+            acme_aceHold_history = [];
+            if (_carrying) then {[_unit, _object] call ace_dragging_fnc_dropObject_carry} else {[_unit, _object] call ace_dragging_fnc_dropObject};
+            if (_before isNotEqualTo []) then {
+                [{
+                    params ["_object", "_at", "_dir"];
+                    if (isNull _object || {!isNull attachedTo _object} || {!isNull objectParent _object}) exitWith {};
+                    // (on the ground under where it was held: what is carried was held up in front of him)
+                    (0 boundingBoxReal _object) params ["_min"];
+                    ([_at, _at select 2, _object, objNull] call acme_sked_fnc_dragSupport) params ["_z", "_normal"];
+                    private _flat = vectorNormalized (_dir vectorDiff (_normal vectorMultiply (_dir vectorDotProduct _normal)));
+                    ["acme_drag_setDown", [_object, [_at select 0, _at select 1, _z - (_min select 2) + 0.02], _flat, _normal], _object] call CBA_fnc_targetEvent;
+                }, [_object, _before select 1, _before select 2], 0.2] call CBA_fnc_waitAndExecute;
+            };
+        };
+        if (isNull objectParent _unit) then {
+            acme_aceHold_history pushBack [_feet, getPosWorld _object, vectorDir _object, vectorUp _object];
+            if (count acme_aceHold_history > 5) then {acme_aceHold_history deleteAt 0;};
+        };
+    }, 0.1] call CBA_fnc_addPerFrameHandler;
     // Jogging with what he drags or carries (fn_dragPace.sqf) costs a man several times the effort, with ACE's
     // fatigue on.
     if (!isNil "ace_advanced_fatigue_fnc_addDutyFactor") then {
@@ -288,7 +463,7 @@ if (isServer) then {
     // when the rescuer's machine did not end it itself: it never started, it crashed, or some mod moved or
     // removed a unit in a way that raises none of the events below.
     acme_drag_active = [];
-    // every carrier ever made [carrier, when]: one that hangs on nothing ten seconds on is a leftover
+    // every carrier ever made [carrier, when]: one whose drag is over ten seconds on is a leftover
     acme_drag_carriers = [];
     ["acme_drag_carrierMade", {
         params ["_carrier"];
@@ -298,7 +473,12 @@ if (isServer) then {
         acme_drag_carriers = acme_drag_carriers select {
             _x params ["_carrier", "_made"];
             if (isNull _carrier) then {false} else {
-                if (isNull attachedTo _carrier && {serverTime - _made > 10}) then {
+                // (2026-12-11: a carrier hangs on nothing; it is set in the world while its rescuer drags)
+                private _held = {
+                    private _by = _carrier getVariable ["acme_drag_unit", objNull];
+                    !isNull _by && {alive _by} && {!isNull (_by getVariable ["acme_drag_target", objNull])} && {(attachedObjects _carrier) isNotEqualTo []}
+                };
+                if (serverTime - _made > 10 && {!(call _held)}) then {
                     {[_x, objNull] call acme_sked_fnc_dragFree;} forEach (attachedObjects _carrier);
                     if (!isNull _carrier) then {deleteVehicle _carrier;};
                     false
@@ -342,9 +522,11 @@ if (isServer) then {
                         if (!isNull _rear && {!alive _rear || {_rear getVariable ["ACE_isUnconscious", false]} || {!isNull objectParent _rear}}) then {
                             [_rear] call acme_sked_fnc_carrySrvEnd;
                         };
-                        // (it hangs on its carrier, and the carrier on him)
+                        // (it hangs on its carrier, and the carrier is his)
                         private _holder = attachedTo _body;
-                        if (_holder getVariable ["acme_drag_carrier", false]) then {_holder = attachedTo _holder;};
+                        if (_holder getVariable ["acme_drag_carrier", false]) then {
+                            _holder = _holder getVariable ["acme_drag_unit", objNull];
+                        };
                         private _over = !alive _unit || {_unit getVariable ["ACE_isUnconscious", false]} || {!isNull objectParent _unit}
                             || {serverTime - _since > 8 && {_holder isNotEqualTo _unit}};
                         if (_over) then {
@@ -387,7 +569,9 @@ if (isServer) then {
         private _patient = _target getVariable ["acme_sked_patient", objNull];
         if (isNull _patient) exitWith {};
         ["ACE drag changed", _target, _unit, [attachedTo _target, attachedTo _patient]] call acme_sked_fnc_traceTransport;
-        [_unit, "reposition", _target] call acme_sked_fnc_request;
+        // (B437: next frame, not at once: when the server's word to his machine lets go of it, fn_applyLocal.sqf aceDrop,
+        // fn_request.sqf sends nothing from inside that word)
+        [{[_this select 0, "reposition", _this select 1] call acme_sked_fnc_request}, [_unit, _target]] call CBA_fnc_execNextFrame;
         [{[_this select 0, "reposition", _this select 1] call acme_sked_fnc_request}, [_unit, _target], 0.8] call CBA_fnc_waitAndExecute;
     }] call CBA_fnc_addEventHandler;
 } forEach ["ace_dragging_startedDrag", "ace_dragging_stoppedDrag", "ace_dragging_startedCarry", "ace_dragging_stoppedCarry"];
@@ -397,7 +581,25 @@ if (isServer) then {
     params ["_unit", "_target", ["_loaded", false]];
     if (!local _unit || {_loaded} || {isNull _target} || {!(typeOf _target in ["ACME_Talon_Open", "ACME_Talon_Occupied"])}) exitWith {};
     if ((nearestObjects [_target, ["ACME_WheeledLitterCarrier"], 2.5]) isEqualTo []) exitWith {};
-    [_unit, "carryDock", _target] call acme_sked_fnc_request;
+    // B437: where he let go of it, as he saw it (ACE sets it on the ground where it is local and it falls from there):
+    // the server lowers it into the clamps from there (fn_carrierCommand.sqf, carryDock)
+    _target setVariable ["acme_carryDrop", [serverTime, getPosWorldVisual _target, vectorDirVisual _target, vectorUpVisual _target], true];
+    // (next frame: when he lets go from the carrier's menu, this runs inside the server's word to his machine
+    // (fn_applyLocal.sqf aceDrop), where fn_request.sqf sends nothing on: B437's first runs never docked)
+    [{_this call acme_sked_fnc_request}, [_unit, "carryDock", _target]] call CBA_fnc_execNextFrame;
+}] call CBA_fnc_addEventHandler;
+// B437: a Talon taken up with ACE's Carry is held at the height it has when taken from the ground, wherever it was taken
+// from. (ACE adds how high its middle stood over his feet when he took it: taken off the wheeled carrier it rode 0.8 m
+// higher than from the ground, "held high above" the carrier, B436.)
+["ace_dragging_startedCarry", {
+    params ["_unit", "_target"];
+    if (!local _unit || {isNull _target} || {!(typeOf _target in ["ACME_Talon_Open", "ACME_Talon_Occupied"])}
+        || {(attachedTo _target) isNotEqualTo _unit}) exitWith {};
+    private _at = +(_target getVariable ["ace_dragging_carryPosition", getArray (configOf _target >> "ace_dragging_carryPosition")]);
+    if (count _at != 3) exitWith {};
+    _at set [2, (_at select 2) - (((boundingBoxReal _target) select 0) select 2)];
+    _target attachTo [_unit, _at];
+    ["ace_common_setDir", [_target, _target getVariable ["ace_dragging_carryDirection", 0]], _target] call CBA_fnc_targetEvent;
 }] call CBA_fnc_addEventHandler;
 
 // Vehicles. A strapped casualty put into a vehicle (by "Load into vehicle" or ACE "Load Patient") goes in
@@ -627,3 +829,41 @@ if (hasInterface) then {
         };
     }, true] call CBA_fnc_addPlayerEventHandler;
 };
+
+// B439: a casualty, his litter or its carrier starts to be moved (fn_moveStart.sqf: one event, where the move is
+// accepted). On every machine: the CPR, bagging or other held treatment (ACM's continuous actions: direct pressure,
+// the raised head, ...) that this machine's provider does on him ends at once ("ensure that fixed animations like CPR
+// or BVM cancel immediately if the litter is moved by someone", 2026-12-12). Until now CPR ended only once he was
+// 1.5 m away, the provider fixed to the litter and carried along in the pose meanwhile. On the server: an HPMK laid
+// out under him is wrapped (fn_moveWrap.sqf). Nothing per frame: the CPR controller already reads its cancel flag.
+["acme_patient_moving", {
+    params [["_patient", objNull], ["_kind", ""]];
+    if (isNull _patient) exitWith {};
+    // (the treatment it ends reopens no medical menu: ACM core's openMedicalMenu)
+    _patient setVariable ["ACME_movedAt", CBA_missionTime];
+    private _ended = false;
+    private _session = missionNamespace getVariable ["ACM_circulation_CPR_LocalSession", []];
+    if (count _session == 3 && {(_session select 1) isEqualTo _patient} && {!isNull (_session select 0)} && {local (_session select 0)}) then {
+        (_session select 0) setVariable ["ACM_circulation_CPR_Cancel", true];
+        _ended = true;
+    };
+    private _medic = call ACME_fnc_controlledProvider;
+    if (!isNull _medic && {missionNamespace getVariable ["ACM_core_ContinuousAction_Active", false]}
+        && {((_medic getVariable ["ACM_core_ContinuousAction_Session", []]) param [0, objNull]) isEqualTo _patient}) then {
+        [false] call ACM_core_fnc_setContinuousActionActive;
+        _ended = true;
+    };
+    if (_ended && {hasInterface} && {!isNull _medic} && {local _medic}) then {
+        ["Stopped: the casualty is being moved.", 2, _medic] call ace_common_fnc_displayTextStructured;
+    };
+    if (isServer) then {[_patient] call acme_sked_fnc_moveWrap;};
+}] call CBA_fnc_addEventHandler;
+// ACE's own drag and carry of the body: told where it starts, on the dragger's machine (ACE's API events).
+{
+    [_x, {
+        params ["_unit", "_target"];
+        if (!isNull _target && {_target isKindOf "CAManBase" || {_target isKindOf "ACME_SKED_Wrapped"}}) then {
+            [_target, ["aceDrag", "aceCarry"] select (_thisArgs == "ace_dragging_setupCarry")] call acme_sked_fnc_moveStart;
+        };
+    }, _x] call CBA_fnc_addEventHandlerArgs;
+} forEach ["ace_dragging_setupDrag", "ace_dragging_setupCarry"];

@@ -2,7 +2,10 @@
  * _mode "hang": each running IV bag (casualty and limb) within the line's reach of the stand that is not already on
  *               a stand and whose bag nobody else is holding up, while the stand has a free hook.
  * _mode "down": the bags hung on this stand.
- * Returns [[casualty, label, id, limb], ...]. */
+ * _mode "held": B433, what "Hang IV Bag" hangs: the bag the player holds up (fn_hangBagStart.sqf) and the one in the
+ *               other hand (fn_hangBagSecond.sqf), each while this stand has a hook for it, its casualty lies within
+ *               the line's reach and that limb has no bag on a stand yet. A sixth element says which hand: 0 or 1.
+ * Returns [[casualty, label, id, limb, line], ...]. */
 params [["_stand", objNull, [objNull]], ["_player", objNull, [objNull]], ["_mode", "hang", [""]]];
 if (isNull _stand) exitWith {[]};
 private _slots = _stand getVariable ["ACME_ivStand_slots", [objNull, objNull]];
@@ -30,6 +33,38 @@ if (_mode == "down") exitWith {
 private _free = [_stand] call ACME_fnc_ivStandFreeSlots;
 if (_free isEqualTo []) exitWith {[]};
 private _leash = ((missionNamespace getVariable ["ACME_hang_lineLength", 3]) max 3) + 2;
+if (_mode == "held") exitWith {
+    if !(_player getVariable ["ACME_hang_Active", false]) exitWith {[]};
+    private _patient = _player getVariable ["ACME_hang_Patient", objNull];
+    if (isNull _patient || {!alive _patient} || {!isNull objectParent _patient}
+        || {!(_patient in ([_stand, _leash] call ACME_fnc_ivStandMen))}) exitWith {[]};
+    private _pole = _stand isKindOf "Land_IntravenStand_01_base_F";
+    private _hooks = count _free;
+    private _hung = +(_patient getVariable ["ACME_hang_StandParts", []]);
+    private _bags = [[_player getVariable ["ACME_hang_Part", ""], _player getVariable ["ACME_hang_Line", []]]];
+    if (_player getVariable ["ACME_hang2_Active", false]) then {
+        _bags pushBack [_player getVariable ["ACME_hang2_Part", ""], _player getVariable ["ACME_hang2_Line", []]];
+    };
+    private _out = [];
+    {
+        _x params ["_wantedPart", "_wanted"];
+        private _match = [_patient, _wantedPart, _wanted] call ACME_fnc_ivRunningBag;
+        if (_match isEqualTo []) then {continue};
+        _match params ["_part", "_row"];
+        if (_part in _hung) then {continue};
+        private _line = [_row param [3, -1], _row param [4, true], _row param [8, ""]];
+        private _fluid = [_patient, _part, _line select 0, _row] call ACME_fnc_hangBagFluidType;
+        // on a pole a blood bag or a Y set takes both hooks (fn_ivStandFreeSlots.sqf); a cord finds the second bag
+        // its own free clip (fn_ivCordClip.sqf)
+        private _need = [1, 2] select (_pole && {_fluid == "blood" || {([_patient, _part, _line] call ACME_fnc_ivCompanionBag) isNotEqualTo []}});
+        if (_pole && {_hooks < _need}) then {continue};
+        _hooks = _hooks - _need;
+        _hung pushBack _part;
+        _out pushBack [_patient, format ["%1, %2 (%3)", [_patient, false, true] call ace_common_fnc_getName,
+            _limbs getOrDefault [_part, _part], _fluid call _fluidLabel], format ["%1_%2", _forEachIndex, _part], _part, _line, _forEachIndex];
+    } forEach _bags;
+    _out
+};
 private _out = [];
 {
     private _patient = _x;

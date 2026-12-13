@@ -176,6 +176,8 @@ def test_true_client_preferences_are_local_only_and_non_overridable():
         "ACME_infusion_clampSfxEnabled",
         "ACME_debug_enabled",
         "ACME_hang_useRope",
+        "ACME_perf_tubePhysics",
+        "ACME_perf_tubeBudgetMs",
         "ACME_seizure_animEnabled",
     ]
     extra_client = [

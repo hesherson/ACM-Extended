@@ -1,5 +1,5 @@
 params ["_actor","_target"];
-if (isNull _target || {_actor distance _target > 2.5} || {_target isKindOf "CAManBase"}) exitWith {false};
+if (isNull _target || {([_actor, _target] call acme_sked_fnc_reach) > 3} || {_target isKindOf "CAManBase"}) exitWith {false};
 private _litter = getText (configOf _target >> "acmeLitterOpen") != "";
 private _case = typeOf _target == "ACME_WheelCase";
 private _portable = _target getVariable ["ace_dragging_canCarry",getNumber (configOf _target >> "ace_dragging_canCarry") == 1];

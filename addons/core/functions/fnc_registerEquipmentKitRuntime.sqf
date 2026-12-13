@@ -13,6 +13,8 @@ if (isNil "ACME_equipmentKitRuntimeEH") then {
         private _id = [_x, {
             params [["_unit", objNull, [objNull]]];
             if (isNull _unit || {!local _unit} || {is3DEN}) exitWith {};
+            // B441: a casualty dressed again in his own kept kit off a litter (acme_sked_fnc_gearShow) keeps his custody.
+            if (diag_tickTime < (_unit getVariable ["acme_sked_gearReturning", -1])) exitWith {};
             [_unit] call ACM_core_fnc_equipmentKitChanged;
             [_unit] call ACME_fnc_resetPersonalMedicationKit;
         }] call CBA_fnc_addEventHandler;

@@ -38,7 +38,8 @@ if (!isNull objectParent _medic) exitWith {
 };
 
 
-if (!isNull (_patient getVariable ["ACME_hang_Stand", objNull])) exitWith {
+// B433: only the limb whose bag hangs on a stand is refused (fn_hangBagCanStart.sqf)
+if ((toLowerANSI _bodyPart) in (_patient getVariable ["ACME_hang_StandParts", []])) exitWith {
     ["This bag is hanging on an IV stand.", 2, _medic] call ace_common_fnc_displayTextStructured;
 };
 // there must be a bag to raise.

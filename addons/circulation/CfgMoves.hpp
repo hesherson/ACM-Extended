@@ -175,6 +175,50 @@ class CfgMovesMaleSdr: CfgMovesBasic {
             ConnectFrom[] = {"ACME_CPR_T", 0.02, "ACME_CPR_T_L", 0.02, "ACME_CPR_T_Hold", 0.02};
             InterpolateFrom[] = {"ACME_CPR_T", 0.02, "ACME_CPR_T_L", 0.02, "ACME_CPR_T_Hold", 0.02};
         };
+        // B439: standing, for a casualty on a Talon II docked on the wheeled carrier, whose sternum is 1.19 m up, about a
+        // standing man's elbows (tools/build_standing_poses.py; fnc_cprSpot chooses these). He stands beside the litter,
+        // leaning in, his arms nearly straight and angled down onto the chest. Entered from and left to the unarmed stand.
+        // ("ensure that there is a CPR animation for when the litter is on a litter carrier so that it does not make the
+        // provider go to the floor CPR animation", 2026-12-12)
+        class ACME_CPR_S_In: ACME_CPR_In {
+            file = QPATHTO_T(anim\acme_cpr_in_s.rtm);
+            ConnectFrom[] = {"AmovPercMstpSnonWnonDnon", 0.1};
+            InterpolateFrom[] = {"AmovPercMstpSnonWnonDnon", 0.1};
+            ConnectTo[] = {"ACME_CPR_S", 0.02};
+            InterpolateTo[] = {"ACME_CPR_S", 0.02, "Unconscious", 0.02};
+        };
+        class ACME_CPR_S_In_L: ACME_CPR_S_In {
+            ConnectTo[] = {"ACME_CPR_S_L", 0.02};
+            InterpolateTo[] = {"ACME_CPR_S_L", 0.02, "Unconscious", 0.02};
+        };
+        class ACME_CPR_S: ACME_CPR {
+            file = QPATHTO_T(anim\acme_cpr_loop_s.rtm);
+            ConnectFrom[] = {"ACME_CPR_S_In", 0.02, "ACME_CPR_S_Hold", 0.02, "ACME_CPR_S", 0.02};
+            InterpolateFrom[] = {"ACME_CPR_S_In", 0.02, "ACME_CPR_S_Hold", 0.02};
+            ConnectTo[] = {"ACME_CPR_S", 0.02, "ACME_CPR_S_Hold", 0.02, "ACME_CPR_S_Out", 0.02};
+            InterpolateTo[] = {"ACME_CPR_S_Hold", 0.02, "ACME_CPR_S_Out", 0.02, "Unconscious", 0.02};
+        };
+        class ACME_CPR_S_L: ACME_CPR_S {
+            file = QPATHTO_T(anim\acme_cpr_loop_l_s.rtm);
+            ConnectFrom[] = {"ACME_CPR_S_In_L", 0.02, "ACME_CPR_S_Hold", 0.02, "ACME_CPR_S_L", 0.02};
+            InterpolateFrom[] = {"ACME_CPR_S_In_L", 0.02, "ACME_CPR_S_Hold", 0.02};
+            ConnectTo[] = {"ACME_CPR_S_L", 0.02, "ACME_CPR_S_Hold", 0.02, "ACME_CPR_S_Out", 0.02};
+            InterpolateTo[] = {"ACME_CPR_S_Hold", 0.02, "ACME_CPR_S_Out", 0.02, "Unconscious", 0.02};
+        };
+        class ACME_CPR_S_Hold: ACME_CPR_S {
+            speed = 0;
+            looped = 1;
+            ConnectFrom[] = {"ACME_CPR_S", 0.02, "ACME_CPR_S_L", 0.02, "ACME_CPR_S_In", 0.02, "ACME_CPR_S_In_L", 0.02};
+            InterpolateFrom[] = {"ACME_CPR_S", 0.02, "ACME_CPR_S_L", 0.02, "ACME_CPR_S_In", 0.02, "ACME_CPR_S_In_L", 0.02};
+            ConnectTo[] = {"ACME_CPR_S", 0.02, "ACME_CPR_S_L", 0.02, "ACME_CPR_S_Out", 0.02};
+            InterpolateTo[] = {"ACME_CPR_S", 0.02, "ACME_CPR_S_L", 0.02, "ACME_CPR_S_Out", 0.02, "Unconscious", 0.02};
+        };
+        class ACME_CPR_S_Out: ACME_CPR_Out {
+            file = QPATHTO_T(anim\acme_cpr_out_s.rtm);
+            ConnectFrom[] = {"ACME_CPR_S", 0.02, "ACME_CPR_S_L", 0.02, "ACME_CPR_S_Hold", 0.02};
+            InterpolateFrom[] = {"ACME_CPR_S", 0.02, "ACME_CPR_S_L", 0.02, "ACME_CPR_S_Hold", 0.02};
+            ConnectTo[] = {"AmovPercMstpSnonWnonDnon", 0.1};
+        };
         class ACM_CPR_Stop: Default {
             file = QPATHTO_T(anim\ACM_CPR_Stop.rtm);
             speed = -100;

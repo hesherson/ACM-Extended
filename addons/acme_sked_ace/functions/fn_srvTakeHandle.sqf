@@ -6,7 +6,7 @@
  */
 params ["_unit", "_litter", ["_end", -1]];
 if (!isServer || {isNull _litter} || {_litter getVariable ["acme_sked_lifted", false]}) exitWith {};
-if (!isNull (_unit getVariable ["acme_sked_bearing", objNull]) || {!isNull attachedTo _litter}
+if (!isNull (_unit getVariable ["acme_sked_bearing", objNull]) || {!isNull attachedTo _litter} || {_litter getVariable ["acme_sked_side", false]}
     || {!isNull (_litter getVariable ["ace_common_owner", objNull])} || {!isNull objectParent _unit} || {!isNull attachedTo _unit}) exitWith {};
 private _slots = getArray (configOf _litter >> "acmeLitterHandles");
 private _bearers = +(_litter getVariable ["acme_sked_bearers", [objNull, objNull, objNull, objNull]]);

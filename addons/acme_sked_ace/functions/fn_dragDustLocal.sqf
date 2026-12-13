@@ -19,7 +19,7 @@ if (acme_drag_dustNear isEqualTo [] || {rain > 0.25}) exitWith {};
 {
     private _carrier = _x;
     if (!isNull _carrier) then {
-        private _unit = attachedTo _carrier;
+        private _unit = _carrier getVariable ["acme_drag_unit", objNull];
         {
             private _thing = _x;
             private _at = getPosWorldVisual _thing;

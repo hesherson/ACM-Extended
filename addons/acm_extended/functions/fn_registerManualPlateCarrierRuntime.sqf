@@ -12,6 +12,14 @@ if (isServer && {isNil "ACME_carrierInventoryCapacityEH"}) then {
         }, ACME_fnc_carrierInventoryCapacity, _this, 2, {}] call CBA_fnc_waitUntilAndExecute;
     }] call CBA_fnc_addEventHandler;
 };
+// B441: a removed carrier rides into a vehicle with its casualty hidden (fn_chestAccessVestPark.sqf). Hiding is
+// server-only and synced, joiners included; sent once per change.
+if (isServer && {isNil "ACME_carrierPropHideEH"}) then {
+    ACME_carrierPropHideEH = ["ACME_carrierPropHide", {
+        params [["_object", objNull, [objNull]], ["_hide", false, [false]]];
+        if (!isNull _object && {(isObjectHidden _object) isNotEqualTo _hide}) then {_object hideObjectGlobal _hide;};
+    }] call CBA_fnc_addEventHandler;
+};
 // B258: a parked carrier is a separate simple object, not automatically
 // deleted with its patient. Keep this on the engine's Deleted event, not the
 // Killed event: unconscious/dead casualties must retain their gear until they
@@ -113,27 +121,26 @@ if (isNil "ACME_manualPlateCarrierWatchPFH") then {
                 if (_state == "") then {continue};
             };
 
-            private _awake = alive _p
-                && {!(_p getVariable ["ACE_isUnconscious", false])}
-                && {!(_p getVariable ["ace_medical_unconscious", false])};
-            private _transported = !isNull objectParent _p
-                || {!isNull attachedTo _p}
-                || {_p call ace_common_fnc_isBeingDragged}
-                || {_p call ace_common_fnc_isBeingCarried};
-
-            private _origin = _p getVariable ["ACME_manualPlateCarrierOriginASL", []];
-            private _moved = _origin isEqualType [] && {count _origin == 3}
-                && {_p distance2D _origin > 0.35};
-
-            private _externalVest = _state in ["off", "restoring"] && {(vest _p) != ""};
-
-            if (_awake || {_transported} || {_moved} || {_externalVest}) then {
-                private _reason = if (_awake) then {"awake"} else {
-                    if (_transported) then {"transport"} else {
-                        if (_externalVest) then {"external-restore"} else {"moved"}
-                    }
+            // B441: the carrier stays off until Replace Plate Carrier, whatever moves him (drag, carry, litter,
+            // SKED, Talon, carrier, Lift in Front, vehicle) and whether he wakes. Only a casualty back on his own
+            // feet picks it up again (fn_manualPlateCarrierOnFeet.sqf), as ACM's Get Up does.
+            if ([_p] call ACME_fnc_manualPlateCarrierOnFeet) then {
+                [_p, "getup"] call ACME_fnc_manualPlateCarrierAutoReturn;
+            } else {
+                if (_state == "off") then {
+                    if ((count (_p getVariable ["ACME_chestAccess_vestLoadout", []])) != 2
+                        && {(_p getVariable ["ACME_chestAccess_vestBusy", ""]) == ""}
+                        && {!(_p getVariable ["ACME_headElev_manualCarrierBorrowed", false])}) then {
+                        // Something else (a full heal, a new kit) already gave the carrier back or took it away:
+                        // clear the stale "off" so Remove Plate Carrier is offered again. No toast, no log entry.
+                        [_p, "sync"] call ACME_fnc_manualPlateCarrierAutoReturn;
+                    } else {
+                        // Keep the carrier with him. The custody watchdog does this on the machine that took it
+                        // off; after an ownership change it is this one's job (it is a no-op when nothing changed).
+                        private _pfh = _p getVariable ["ACME_chestAccess_vestPFH", -1];
+                        if !(_pfh isEqualType 0 && {_pfh >= 0}) then {[_p] call ACME_fnc_chestAccessVestPark;};
+                    };
                 };
-                [_p, _reason] call ACME_fnc_manualPlateCarrierAutoReturn;
             };
             if ((_p getVariable ["ACME_manualPlateCarrierState", ""]) != ""
                 && {alive _p || {(_p getVariable ["ACME_manualPlateCarrierState", ""]) == "removing"}}) then {
@@ -144,19 +151,7 @@ if (isNil "ACME_manualPlateCarrierWatchPFH") then {
     }, 0.20, []] call CBA_fnc_addPerFrameHandler;
 };
 
-// Drag/carry setup gets an immediate return instead of waiting for the 0.20 s watchdog pass.
-if (isNil "ACME_manualPlateCarrierTransportEH") then {
-    ACME_manualPlateCarrierTransportEH = [];
-    {
-        private _eh = [_x, {
-            params ["_unit", "_target"];
-            if (!isNull _target && {(_target getVariable ["ACME_manualPlateCarrierState", ""]) != ""}) then {
-                [_target, "transport"] call ACME_fnc_manualPlateCarrierAutoReturn;
-            };
-        }] call CBA_fnc_addEventHandler;
-        ACME_manualPlateCarrierTransportEH pushBack _eh;
-    } forEach ["ace_dragging_setupDrag", "ace_dragging_setupCarry"];
-};
+// B441: no return on ACE drag/carry setup any more. The carrier stays off and goes with him (fn_chestAccessVestPark.sqf).
 
 if (hasInterface && {isNil "ACME_manualPlateCarrierAckEH"}) then {
     ACME_manualPlateCarrierAckEH = ["ACME_manualPlateCarrierAck", {
@@ -175,7 +170,7 @@ if (hasInterface && {isNil "ACME_manualPlateCarrierAckEH"}) then {
 
         if (!isNull ACE_player) then {
             [
-                ["Plate carrier removed and parked above the casualty.",
+                ["Plate carrier removed. It stays off until someone replaces it.",
                  "Plate carrier returned to the casualty."] select _restore,
                 1.8,
                 ACE_player,

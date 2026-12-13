@@ -12,10 +12,10 @@ if ((_from select 2) > (_to select 2)) then {
             _x params ["_pos","_up","_object","_parent"];
             if ((_up select 2) >= 0.65 && {(_pos select 2) > _z}
                 && {!(_object isKindOf "CAManBase")} && {!(_parent isKindOf "CAManBase")}
-                && {isNull _object || {attachedTo _object isNotEqualTo _litter}}
-                // (nor what hangs on that: the straps of a Talon docked on a wheeled carrier)
-                && {isNull _object || {isNull attachedTo _object} || {attachedTo (attachedTo _object) isNotEqualTo _litter}}
-                && {_object isNotEqualTo attachedTo _litter}) exitWith {
+                // (nor what hangs on it, or on what hangs on it: the straps of a Talon docked on a wheeled carrier, which
+                // sits on the carrier's seat point, B439: fn_ridesOn.sqf)
+                && {isNull _object || {!([_object, _litter] call acme_sked_fnc_ridesOn)}}
+                && {_object isNotEqualTo ([_litter] call acme_sked_fnc_holder)}) exitWith {
                 _z = _pos select 2;
                 _normal = _up;
             };

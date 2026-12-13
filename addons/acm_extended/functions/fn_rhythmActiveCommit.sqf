@@ -12,6 +12,11 @@ params [
     ["_deduplicate", true, [true]]
 ];
 if (isNull _unit) exitWith {_code};
+// Leaving torsades by any writer (Megacode reset, respawn, release) drops its start stamp, so the next torsades
+// entry always gets a fresh onset instead of inheriting an old, already finished one.
+if (_code != 102 && {!isNil {_unit getVariable "ACME_rhythm_torsadesStart"}}) then {
+    [_unit, "ACME_rhythm_torsadesStart", nil] call ACME_fnc_setVarNet;
+};
 if (_public && {_deduplicate}) then {
     [_unit, "ACME_rhythm_active", _code] call ACME_fnc_setVarNet;
 } else {

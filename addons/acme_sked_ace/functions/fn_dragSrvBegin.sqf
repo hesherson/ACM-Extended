@@ -6,6 +6,8 @@
 params ["_unit", "_target"];
 if (!isServer || {isNull _target} || {_unit distance _target > 5}) exitWith {};
 if !([_unit, _target] call acme_sked_fnc_dragCan) exitWith {};
+// B439: CPR and bagging on the casualty end, an HPMK laid out under him is wrapped (fn_moveStart.sqf)
+[_target, "drag"] call acme_sked_fnc_moveStart;
 if (getNumber (configOf _target >> "acmeDragLift") > 0) then {
     private _head = _target modelToWorld ([_target,"head"] call acme_sked_fnc_menuPos);
     private _foot = _target modelToWorld ([_target,"foot"] call acme_sked_fnc_menuPos);

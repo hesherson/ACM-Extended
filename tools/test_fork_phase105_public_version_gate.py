@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Phase 105: keep public/runtime/debug version identity set to v1.2.4.1."""
+"""Phase 105: keep public/runtime/debug version identity equal to tools/current_build_contract.json."""
 from build_contract import assert_current_build as _assert_current_build
 from pathlib import Path
+import json
 import re
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -10,7 +11,7 @@ START = ROOT / 'addons/acm_extended/functions/fn_initForkStartupRuntime.sqf'
 DEBUG = [ROOT / 'addons/acm_extended/functions' / name for name in (
     'fn_debugMenuClinical.sqf',
 )]
-EXPECTED = '1.2.4.1'
+EXPECTED = json.loads((ROOT / 'tools/current_build_contract.json').read_text())['version']
 
 
 def main() -> None:

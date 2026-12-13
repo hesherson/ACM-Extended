@@ -4,6 +4,7 @@
  */
 params ["_unit", "_litter"];
 if (!isServer || {!([_unit, _litter] call acme_sked_fnc_carryCan)}) exitWith {};
+[_litter, "carry"] call acme_sked_fnc_moveStart;
 _litter setVariable ["acme_carry_liftLevel",0,true];
 _litter setVariable ["acme_carry_rear", _unit, true];
 _unit setVariable ["acme_carry_litter", _litter, true];

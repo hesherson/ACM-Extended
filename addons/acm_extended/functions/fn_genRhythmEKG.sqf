@@ -94,40 +94,45 @@ if (_rhythm in [100,101,102,103,104]) exitWith {
         private _floorAmp = (missionNamespace getVariable ["ACME_rhythm_torsadesFloor", 0.12]) max 0 min 1;
         private _rrT = _rrNominal max (_dt * 5);
         private _narrow = [0,-4,-38,19,5,-4,2,0,0];
-        private _ventA = [0,-8,-34,-47,27,-25,13,-7,0];
-        private _ventB = [0,-13,-42,15,-37,20,-15,8,0];
-        private _ventC = [0,-5,-26,-50,22,-20,10,-9,0];
-        private _variants = [_ventA,_ventB,_ventC];
         private _templateLen = count _narrow;
+        // The mature complex is one WIDE smooth ventricular wave per beat: a fundamental plus a second harmonic, so
+        // it is sharper on one side and the axis flip is visible. No isoelectric gap, no separate QRS or T wave.
+        // (Before, this was three jagged 9-point templates plus sawtooth teeth, which read as noise, not torsades.)
+        private _ventAmp = missionNamespace getVariable ["ACME_rhythm_torsadesAmp", 46];
 
         for "_i" from 0 to _lastIndex do {
             private _sampleTime = _cursorEpoch + ((_i - _anchor) * _dt);
             private _elapsed = (_sampleTime - _startAt) max 0;
             private _pRaw = (_elapsed / (_entryWindow max 0.1)) max 0 min 1;
             private _p = _pRaw * _pRaw * (3 - 2 * _pRaw);
-            private _beatFloat = (_sampleTime - _startAt) / _rrT;
+            private _beatRaw = (_sampleTime - _startAt) / _rrT;
+            // About +/-8% cycle-length irregularity. It is a function of time only, so a regenerated buffer lands
+            // on the same beats; it fades in with the conversion so the organized entry beats stay regular.
+            private _beatFloat = _beatRaw + (_p * ((0.025 * sin (_beatRaw * 137.5)) + (0.03 * sin ((_beatRaw * 61.3) + 40))));
             private _beatIndex = floor _beatFloat;
             private _beatPhase = _beatFloat - _beatIndex;
-            if (_beatPhase < 0) then {_beatPhase = _beatPhase + 1; _beatIndex = _beatIndex - 1;};
             private _ti = floor (_beatPhase * _templateLen) min (_templateLen - 1);
-            private _shape = _variants select (abs _beatIndex mod (count _variants));
             private _base = _narrow select _ti;
-            private _vent = _shape select _ti;
+            private _ang = _beatPhase * 360;
             private _ectopyBoost = if ((abs _beatIndex mod 4) == 3) then {0.22 * (1 - _p)} else {0};
             private _m = (_p + _ectopyBoost) min 1;
-            private _morph = _base + ((_vent - _base) * _m);
 
-            private _twistAngle = ((_beatIndex + _beatPhase) * (180 / _twistBeats));
+            // Spindle: the amplitude swells and collapses to a node and the axis is inverted in the next spindle.
+            // The spindle length wanders (about 5 to 10 beats with the default 7) and each spindle peaks a little
+            // differently, so no two look the same. At a node the wave does not vanish or jump: a small quadrature
+            // copy (the floor) carries it through, which is the "twist".
+            private _twistAngle = (_beatFloat * (180 / _twistBeats)) + (70 * sin ((_beatFloat * (180 / (_twistBeats * 3.7))) + 50));
             private _env = sin _twistAngle;
+            private _peak = 0.84 + (0.16 * abs (sin (((floor (_twistAngle / 180)) * 97) + 20)));
             private _twist = linearConversion [0.12, 1, _p, 0, 1, true];
-            private _targetAmp = _floorAmp + ((1 - _floorAmp) * abs _env);
-            private _amp = (1 - _twist) + (_twist * _targetAmp);
-            private _targetPol = if (_env < 0) then {-1} else {1};
-            private _pol = (1 - _twist) + (_twist * _targetPol);
+            private _main = (1 - _twist) + (_twist * _env * _peak);
+            private _quad = _twist * _floorAmp * _peak;
+            private _vent = -_ventAmp * ((_main * ((sin _ang) + (0.28 * sin ((2 * _ang) + 34))))
+                + (_quad * ((sin (_ang + 90)) + (0.28 * sin ((2 * (_ang + 90)) + 34)))));
             private _sampleIndex = floor (_sampleTime / _dt);
-            private _teeth = (sin (((_sampleIndex * 149.3) + (_beatIndex * 23)) mod 360)) * (4.5 * _p);
-            private _micro = [_sampleIndex, (1.0 + (2.5 * _p)), 102 + (_beatIndex * 11)] call _noiseAt;
-            _out set [_i, (_morph * _amp * _pol) + _teeth + _micro];
+            private _teeth = (sin (((_sampleIndex * 149.3) + (_beatIndex * 23)) mod 360)) * (1.2 * _p);
+            private _micro = [_sampleIndex, (1.0 + (0.6 * _p)), 102 + (_beatIndex * 11)] call _noiseAt;
+            _out set [_i, (_base * (1 - _m) * _main) + (_m * _vent) + _teeth + _micro];
         };
         [_out, _outSafe]
     };

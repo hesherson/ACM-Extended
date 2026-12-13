@@ -17,7 +17,7 @@ private _refusal = call {
     if !((_medic getVariable ["ACME_hang_Patient", objNull]) isEqualTo _patient) exitWith {"Your other hand holds a bag for another casualty."};
     if (!(_medic getVariable ["ACME_hang_GestureMode", false]) || {(_medic getVariable ["ACME_hang_Pose", ""]) != "gesture"}
         || {stance _medic == "PRONE"} || {!isNull objectParent _medic}) exitWith {"Stand or crouch to hold a second bag."};
-    if (!isNull (_patient getVariable ["ACME_hang_Stand", objNull])) exitWith {"This bag is hanging on an IV stand."};
+    if (_bodyPart in (_patient getVariable ["ACME_hang_StandParts", []])) exitWith {"This bag is hanging on an IV stand."};
     ""
 };
 if (_refusal != "") exitWith {_refusal};

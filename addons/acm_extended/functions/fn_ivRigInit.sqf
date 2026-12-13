@@ -96,7 +96,9 @@ ACME_ivRigFreeClip = {
     private _middle = getPosWorld (_nodes select (floor ((count _nodes)/2)));
     ([_hooks,[],{_middle vectorDistance getPosWorld _x},"ASCEND"] call BIS_fnc_sortBy) select 0;
 };
-private _prep = ["ACME_IVCordPrep","Set up IV bag", "\acm_extended\ui\actions\iv_prepare_ca.paa", {
+// B433: the one staging entry of a cord and of a pole (fn_ivStandInit.sqf). Bag preparation takes a freshly spiked
+// bag or one of the player's Prepared IV Sets ("Stage on cord" / "Stage on pole", fn_hangPreparedSet.sqf).
+private _prep = ["ACME_IVCordPrep","Stage IV Bag", "\acm_extended\ui\actions\iv_stage_ca.paa", {
     [_player,_target,"leftarm"] call ACM_circulation_fnc_openTransfusionMenu;
 },{
     !dialog && {missionNamespace getVariable ["ACME_sys_hang",true]} &&
@@ -106,27 +108,6 @@ private _prep = ["ACME_IVCordPrep","Set up IV bag", "\acm_extended\ui\actions\iv
 }] call ace_interact_menu_fnc_createAction;
 ACME_ivStand_prepareAction = _prep;
 {[_x,0,["ACE_MainActions"],_prep] call ace_interact_menu_fnc_addActionToClass;} forEach ["ACME_IVRigAnchor","ACME_IVCarabiner"];
-private _stage = ["ACME_IVCordStage","Stage IV bag on cord","\acm_extended\ui\actions\iv_stage_ca.paa",{},{
-    private _root = _target getVariable ["ACME_ivRigRoot",objNull];
-    !isNull _root && {missionNamespace getVariable ["ACME_sys_hang",true]}
-        && {(_player getVariable ["ACME_preparedIVSets",[]]) isNotEqualTo []}
-        && {((_root getVariable ["ACME_ivRigNodes",[]]) findIf {
-            _x isKindOf "ACME_IVCarabiner" && {eyePos _player vectorDistance getPosWorld _x <= (getNumber (configFile >> "CfgVehicles" >> "ACME_IVRigAnchor" >> "ACME_placementReach") + .25)} && {[_x] call ACME_ivStand_freeHookCode}
-        }) >= 0}
-},{
-    private _actions = [];
-    {
-        private _id = _x select 0;
-        private _clip = [_target,_player,_id] call ACME_ivRigFreeClip;
-        if (isNull _clip) then {continue};
-        _actions pushBack [["ACME_IVCordStage_" + _id,[_x] call ACME_ivStand_setLabelCode,"\acm_extended\ui\actions\iv_stage_ca.paa",{
-            params ["","","_args"];
-            _args call ACME_fnc_ivStandStage;
-        },{true},{},[_clip,_id,0]] call ace_interact_menu_fnc_createAction,[],_target]
-    } forEach (_player getVariable ["ACME_preparedIVSets",[]]);
-    _actions
-}] call ace_interact_menu_fnc_createAction;
-{[_x,0,["ACE_MainActions"],_stage] call ace_interact_menu_fnc_addActionToClass;} forEach ["ACME_IVRigAnchor","ACME_IVCarabiner"];
 // Use the same action tree from either 550-cord anchor or any of its clips.
 ACME_ivRigQuantumRows = {
     params ["_target","_medic"];

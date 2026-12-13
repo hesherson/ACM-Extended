@@ -66,7 +66,12 @@ private _patients = (missionNamespace getVariable ["ACME_rhythmThreshold_activeP
     // A native critical rhythm always outranks an ACME custom overlay.  Release the overlay, then leave the native
     // rhythm alone; ACM's own state machine decides whether it deteriorates, persists, shocks, or recovers.
     private _nativeRhythm = _u getVariable ["ACM_circulation_Cardiac_RhythmState", 0];
-    if (_nativeRhythm in [1,2,3,4] && {_active >= 100}) then {
+    // Mature torsades is the one exception, the same one rhythmGet and rhythmTick make: native PVT owns the
+    // physiology while 102 stays as the monitor morphology. Releasing it here turned the strip into plain
+    // monomorphic PVT the moment torsades went pulseless.
+    private _torsadesOwnsPVT = _active == 102 && {_nativeRhythm == 3}
+        && {_u getVariable ["ACME_rhythm_torsadesNonPerfusing", false]};
+    if (_nativeRhythm in [1,2,3,4] && {_active >= 100} && {!_torsadesOwnsPVT}) then {
         [_u] call ACME_fnc_rhythmRelease;
         _active = 0;
         _rhythm = _nativeRhythm;
