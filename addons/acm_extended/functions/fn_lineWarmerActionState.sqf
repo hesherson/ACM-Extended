@@ -25,9 +25,9 @@ if (_eligible && {!_fitted}) then {
     if (!_refresh && {count _cache == 3} && {(_cache select 0) isEqualTo _context} && {diag_tickTime - (_cache select 1) < 0.5}) then {
         _available = _cache select 2;
     } else {
-        // Fitting uses treatmentSupplyTake's personal-only physical reservation;
+        // Fitting takes the medic's own warmer, loose or packed in an EFAK kit (treatmentSupplyTake, worn only);
         // availability and the last-spare warning must describe that same stock.
-        _available = [_medic, "ACME_BloodWarmer"] call ace_common_fnc_getCountOfItem;
+        _available = [_medic, "ACME_BloodWarmer", false] call ACME_fnc_itemCount;
         uiNamespace setVariable ["ACME_lineWarmerSupplyCache", [_context, diag_tickTime, _available]];
     };
 };
