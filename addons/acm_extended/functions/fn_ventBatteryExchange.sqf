@@ -239,7 +239,7 @@ private _valid = _fresh && {_epoch == ([_patient] call ACME_fnc_clinicalEpoch)}
 // A carried preset has no server custody allocation; it must still be the
 // provider's actual carried device. Mounted devices require explicit custody.
 _valid = _valid && {if (_custody == "") then {
-    _patient isEqualTo _medic && {([_patient, "ACME_Ventilator"] call ace_common_fnc_getCountOfItem) > 0}
+    _patient isEqualTo _medic && {([_patient, "ACME_Ventilator", false] call ACME_fnc_itemCount) > 0}
 } else {_patient getVariable ["ACME_vent_onPatient", false]}};
 private _accepted = _valid && {serverTime >= (_patient getVariable ["ACME_vent_batterySwapLockUntil", -1])};
 private _returned = _incoming;

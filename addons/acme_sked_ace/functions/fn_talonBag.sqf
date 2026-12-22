@@ -37,14 +37,14 @@ switch (_mode) do {
         private _holder = createVehicle ["GroundWeaponHolder", _unit getRelPos [0.6, 0], [], 0, "CAN_COLLIDE"];
         _holder addItemCargoGlobal [ITEM, 1];
     };
-    case "canPack": {[_unit] call _free && {secondaryWeapon _unit == ""} && {ITEM in items _unit}};
+    case "canPack": {[_unit] call _free && {secondaryWeapon _unit == ""} && {([_unit, ITEM, false] call ACME_fnc_itemCount) > 0}};
     case "pack": {
         if !(["canPack", _unit] call acme_sked_fnc_talonBag) exitWith {};
         [3, [_unit], {
             params ["_args"];
             _args params ["_unit"];
             if !(["canPack", _unit] call acme_sked_fnc_talonBag) exitWith {};
-            _unit removeItem ITEM;
+            if !([_unit, ITEM] call ACME_fnc_itemTake) exitWith {};
             ["give", _unit] call acme_sked_fnc_talonBag;
         }, {}, "Packing Talon II into its carry bag...", {
             ["canPack", (_this select 0) select 0] call acme_sked_fnc_talonBag

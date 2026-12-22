@@ -590,7 +590,7 @@ class CfgVehicles {
                 class acme_sked_stageHpmk {
                     displayName = "Stage HPMK";
                     icon = "\acm_extended\ui\actions\stage_blanket_ca.paa";
-                    condition = "!(_target getVariable ['acme_sked_hpmkStaged', false]) && {'ACME_HPMK' in (items _player)} && {getText (configOf _target >> 'acmeHpmkStaged') != ''} && {[_player, _target] call acme_sked_fnc_canHandleEmpty}";
+                    condition = "!(_target getVariable ['acme_sked_hpmkStaged', false]) && {([_player, 'ACME_HPMK', false] call ACME_fnc_itemCount) > 0} && {getText (configOf _target >> 'acmeHpmkStaged') != ''} && {[_player, _target] call acme_sked_fnc_canHandleEmpty}";
                     statement = "[_player, _target, 'start'] call acme_sked_fnc_stageHpmk";
                 };
                 class acme_sked_unstageHpmk {

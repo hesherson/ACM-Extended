@@ -48,6 +48,7 @@ def setup(self_panel=False):
         ACME_fnc_controlledProvider={_controlled};
         ACME_fnc_clinicalEpoch={(_this select 0) getVariable ["fixtureEpoch",7]};
         ace_common_fnc_getCountOfItem={_nativeCount};
+        ACME_fnc_itemCount={_nativeCount};
         ACME_fnc_ventPanelRefresh={};
         ACME_fnc_ventPanelLiveRefresh={};
         ACME_fnc_ventPanelListRefresh={};

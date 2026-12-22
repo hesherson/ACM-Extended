@@ -12,7 +12,7 @@ if (!alive _medic || {!([_medic] call ace_common_fnc_isAwake)}
     || {!(_o getVariable ["acme_tempusls_pads",true])}
     || {!(_o getVariable ["acme_tempusls_armed", false])}) exitWith {};
 private _deviceValid = _o isKindOf "ACME_TempusLS"
-    || {_o isEqualTo _medic && {[_medic, "ACME_TempusLS_Item"] call ace_common_fnc_hasItem}};
+    || {_o isEqualTo _medic && {([_medic, "ACME_TempusLS_Item", false] call ACME_fnc_itemCount) > 0}};
 if (!_deviceValid || {!finite _energy} || {_energy < 1} || {_energy > 200}) exitWith {};
 private _charge = _o getVariable ["acme_tempusls_charge", []];
 if (count _charge != 6 || {_chargeId == ""} || {(_charge select 0) != _chargeId}

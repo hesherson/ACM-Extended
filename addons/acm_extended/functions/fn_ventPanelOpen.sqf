@@ -36,7 +36,7 @@ if (!isNull _target && {_target getVariable ["ACME_vent_recovering", false]}) ex
 private _affixed = !isNull _target && {_target getVariable ["ACME_vent_onPatient", false]};
 if (_affixed && {!([_viewer, _target] call ACME_fnc_ventRecoveryNear)}) exitWith {};
 // An unattached panel presets the provider's own carried device. Shared equipment enters through Connect.
-if (!_affixed && {([_viewer, "ACME_Ventilator"] call ace_common_fnc_getCountOfItem) < 1}) exitWith {
+if (!_affixed && {([_viewer, "ACME_Ventilator", false] call ACME_fnc_itemCount) < 1}) exitWith {
     ["No ventilator in your kit.", 2] call ace_common_fnc_displayTextStructured;
 };
 if (!_affixed) then {_target = objNull;};
@@ -146,7 +146,7 @@ uiNamespace setVariable ["ACME_vent_openPending", true];
     if (([_target] call ACME_fnc_clinicalEpoch) != _epoch
         || {(_target getVariable ["ACME_vent_custodyId", ""]) != _custody}) exitWith {};
     if (_preset && {(_medic getVariable ["ACME_equipmentKitEpoch", 0]) != _kitEpoch
-        || {([_medic, "ACME_Ventilator"] call ace_common_fnc_getCountOfItem) < 1}}) exitWith {};
+        || {([_medic, "ACME_Ventilator", false] call ACME_fnc_itemCount) < 1}}) exitWith {};
     if (!_preset && {!(_target getVariable ["ACME_vent_onPatient", false])
         || {_target getVariable ["ACME_vent_recovering", false]}
         || {!([_medic, _target] call ACME_fnc_ventRecoveryNear)}}) exitWith {};
