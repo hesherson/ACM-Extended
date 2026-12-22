@@ -51,8 +51,9 @@ if (isNull _litter || {!(_litter isKindOf "ACME_SKED_Open")}) exitWith {};
 private _staged = _litter getVariable ["acme_sked_hpmkStaged", false];
 if (_mode == "stage") exitWith {
     private _model = getText (configOf _litter >> "acmeHpmkStaged");
-    if (_staged || {_model == ""} || {!("ACME_HPMK" in (items _actor))}) exitWith {};
-    _actor removeItem "ACME_HPMK";
+    if (_staged || {_model == ""} || {([_actor, "ACME_HPMK", false] call ACME_fnc_itemCount) < 1}) exitWith {};
+    // the server asks for somebody else's unit here: the item is gone a moment later, so the result says nothing yet
+    [_actor, "ACME_HPMK"] call ACME_fnc_itemTake;
     if ((_model select [0, 1]) == "\") then {_model = _model select [1];};
     private _sheet = createSimpleObject [_model, getPosWorld _litter];
     _sheet attachTo [_litter, [0, 0, 0]];

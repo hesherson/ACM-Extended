@@ -34,14 +34,14 @@ if (_operation == "take") then {
 };
 if (_operation == "give") then {
     if ([_medic, _patient, _lastPos, _lastVehicle] call ACME_fnc_ventRecoveryNear) then {
-        private _before = [_medic, "ACME_Ventilator"] call ace_common_fnc_getCountOfItem;
+        private _before = [_medic, "ACME_Ventilator", false] call ACME_fnc_itemCount;
         _medic addItem "ACME_Ventilator";
-        private _after = [_medic, "ACME_Ventilator"] call ace_common_fnc_getCountOfItem;
+        private _after = [_medic, "ACME_Ventilator", false] call ACME_fnc_itemCount;
         if (_after == _before) then {
             private _container = objNull;
             {if (!isNull _x) exitWith {_container = _x;};} forEach [backpackContainer _medic, vestContainer _medic, uniformContainer _medic];
             if (!isNull _container) then {_container addItemCargoGlobal ["ACME_Ventilator", 1];};
-            _after = [_medic, "ACME_Ventilator"] call ace_common_fnc_getCountOfItem;
+            _after = [_medic, "ACME_Ventilator", false] call ACME_fnc_itemCount;
         };
         _ok = _after == (_before + 1);
         if (_ok) then {

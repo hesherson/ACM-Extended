@@ -13,7 +13,7 @@ private _pwOff = ["ACME_tempus_off", "Turn Off", "\acm_extended\ui\actions\power
 private _pick = ["ACME_tempus_pick", "Pick Up", "\acm_extended\ui\actions\pickup_ca.paa", {[_target] call ACME_fnc_tempusPick}, _free] call ace_interact_menu_fnc_createAction;
 private _place = ["ACME_tempus_place", "Place", "\acm_extended\ui\actions\set_down_ca.paa", {call ACME_fnc_tempusPlace}, {isNull objectParent _player && {isNull (uiNamespace getVariable ["ACME_Tempus_dlg", displayNull])}}] call ace_interact_menu_fnc_createAction;
 private _root = ["ACME_tempus_root", "Tempus Pro", "\acm_extended\ui\actions\screen_ca.paa", {}, {alive player}, {}, [], [0, 0, 0.12], 2.5] call ace_interact_menu_fnc_createAction;
-private _self = ["ACME_tempus_self", "Tempus Pro", "\acm_extended\ui\actions\screen_ca.paa", {}, {[_player, "ACME_TempusPro_Item"] call ace_common_fnc_hasItem}] call ace_interact_menu_fnc_createAction;
+private _self = ["ACME_tempus_self", "Tempus Pro", "\acm_extended\ui\actions\screen_ca.paa", {}, {([_player, "ACME_TempusPro_Item", false] call ACME_fnc_itemCount) > 0}] call ace_interact_menu_fnc_createAction;
 ["ACME_TempusPro", 0, [], _root, true] call ace_interact_menu_fnc_addActionToClass;
 {
 	["ACME_TempusPro", 0, ["ACME_tempus_root"], _x, true] call ace_interact_menu_fnc_addActionToClass;
@@ -24,7 +24,7 @@ private _self = ["ACME_tempus_self", "Tempus Pro", "\acm_extended\ui\actions\scr
 } forEach [_pwOn, _pwOff, _place];
 ["loadout", {
 	params ["_unit"];
-	if ([_unit, "ACME_TempusPro_Item"] call ace_common_fnc_hasItem) exitWith {};
+	if (([_unit, "ACME_TempusPro_Item", false] call ACME_fnc_itemCount) > 0) exitWith {};
 	if (((_unit getVariable ["acme_tempus_pw", [false]]) select 0) || {!isNull (_unit getVariable ["acme_tempus_pat", objNull])}) then {
 		_unit setVariable ["acme_tempus_pw", [false, 0, false], true];
 		_unit setVariable ["acme_tempus_pat", objNull, true];

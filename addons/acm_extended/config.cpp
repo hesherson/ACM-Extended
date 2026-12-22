@@ -8673,7 +8673,7 @@ class CfgVehicles {
                     // ventilated patient. see fn_ventpanelopen.
                     displayName = "Open Ventilator";
                     icon = "\acm_extended\ui\vent\ventway_sparrow_robust_ca.paa";
-                    condition = "([_player, 'ACME_Ventilator'] call ace_common_fnc_getCountOfItem) > 0";
+                    condition = "([_player, 'ACME_Ventilator', false] call ACME_fnc_itemCount) > 0";
                     statement = "[] call ACME_fnc_ventPanelOpen";
                     exceptions[] = {"isNotInside", "isNotSitting"};
                     showDisabled = 0;

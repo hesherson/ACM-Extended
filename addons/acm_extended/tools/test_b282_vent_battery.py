@@ -94,6 +94,7 @@ def setup(begin=True):
         ace_common_fnc_addToInventory=_addItem;
         ace_common_fnc_isAwake={(_this select 0) getVariable ["fixtureAwake",true]};
         ace_common_fnc_getCountOfItem={(_this select 0) getVariable ["fixtureVentCount",1]};
+        ACME_fnc_itemCount=ace_common_fnc_getCountOfItem;
         ACME_fnc_patientInteractionDistance={_distanceNow};
         ace_medical_treatment_fnc_useItem={
             private _stock=_takeSource getVariable ["fixtureBatteryStock",createHashMap];

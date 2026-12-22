@@ -27,10 +27,10 @@ private _used = false;
 {
     private _holder = _x;
     if (!isNull _holder && {!_used}) then {
-        private _carried = items _holder;
         {
-            if (!_used && {_x in _carried}) then {
-                _holder removeItem _x;
+            // Loose first, else straight out of an EFAK kit; what is left in the bottle comes back loose.
+            if (!_used && {([_holder, _x, false] call ACME_fnc_itemCount) > 0}) then {
+                [_holder, _x] call ACME_fnc_itemTake;
                 private _after = _next get _x;
                 if (isClass (configFile >> "CfgWeapons" >> _after)) then {
                     [_holder, _after] call ACEFUNC(common,addToInventory);

@@ -13,10 +13,12 @@ private _class = ["ACME_SKED_Open", "ACME_Talon_Folded"] select _talon;
 private _litter = [_class, ASLToATL _at, getDir _player, _normal] call acme_sked_fnc_place;
 if (isNull _litter) exitWith {["Litter placement failed."] call ace_common_fnc_displayTextStructured;};
 // a folded Talon II comes out of the carry bag when there is none loose in the inventory (fn_talonBag.sqf)
-private _bag = if (_item in items _player) then {""} else {secondaryWeapon _player};
-private _before = {_x == _item} count items _player;
-if (_bag != "") then {_player removeWeapon _bag} else {_player removeItem _item};
-if ([({_x == _item} count items _player) != _before - 1, secondaryWeapon _player == _bag] select (_bag != "")) exitWith {
+private _bag = if (([_player, _item, false] call ACME_fnc_itemCount) > 0) then {""} else {secondaryWeapon _player};
+private _taken = if (_bag != "") then {
+    _player removeWeapon _bag;
+    secondaryWeapon _player != _bag
+} else {[_player, _item] call ACME_fnc_itemTake};
+if (!_taken) exitWith {
     deleteVehicle _litter;
     ["Litter placement failed."] call ace_common_fnc_displayTextStructured;
 };
