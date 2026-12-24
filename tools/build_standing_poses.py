@@ -6,10 +6,10 @@ addons/acm_extended/animations/acme_bvm_{head,side,side_l}[_aw]_s_{in,loop,out}.
 go to the floor CPR animation", 2026-12-12.)
 
 No CPR or BVM animation of the game or of the loaded mods stands (searched every addon's animation names: only the
-kneeling vanilla revive CPR and ACME's own sets). So these are made from ACME's Talon II sets (_t: a bed 0.148 m up when
-these were built; the _t sets are for 0.124 since the r3 Talon, these are not rebuilt yet),
-whose hands are raised once more by RISE, the height of a Talon's own ground over the carrier's (the clamps' seat
-0.894 m, tools/build_wheeled_carrier.py SEAT_Y, less the Talon's 0.1226 m under its poles, fn_cartSeat.sqf).
+kneeling vanilla revive CPR and ACME's own sets). So these are made from ACME's Talon II sets (_t, for the r3 Talon's
+bed 0.124 m up; build these again whenever the _t sets change), whose hands are raised once more by RISE, the height of
+a Talon's own ground over the carrier's (the clamps' seat 0.894 m, tools/build_wheeled_carrier.py SEAT_Y, less the
+Talon's 0.119 m under its poles, fn_cartSeat.sqf). fn_bvmPose.sqf's SEAT_ST is the _T sets' mask seat plus RISE.
 
 What is kept of a frame of the kneeling set: the hands (where they are, raised by RISE, and how they are turned: the
 stroke, the C grip, the squeeze), the shape of the back and the head on it (the compressions' wave, the breath, the
@@ -17,8 +17,8 @@ looks). What is new: the provider stands, his legs straight under his hips (feet
 his trunk turned up to a lean of LEAN (its shape kept), the head turned back down by HEAD_KEEP of that, and both arms
 solved again from the shoulders to the hands (two bones, the elbows out and back).
 
-The hands of the carrier's casualty are 1.19 m up: about a standing man's elbows. Straight locked arms are not
-possible there (his shoulders would have to be 1.75 m up); his elbows stay bent and he leans in, as at a high bed.
+The hands of the carrier's casualty are 1.15 m up: about a standing man's elbows. Straight locked arms are not
+possible there (his shoulders would have to be 1.71 m up); his elbows stay bent and he leans in, as at a high bed.
 
 The entry and the exit are made, not converted (the kneeling ones go down to the knees): from a standing rest, arms
 hanging, the hands go up and forward to the first frame of the loop in IN_FRAMES frames; the exit is the same, back.
@@ -41,7 +41,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 CPR = os.path.join(HERE, "..", "addons", "circulation", "anim")
 BVM = os.path.join(HERE, "..", "addons", "acm_extended", "animations")
 
-RISE = 0.894 - 0.1226           # a Talon's ground on the carrier, over the carrier's ground
+RISE = 0.894 - 0.119            # a Talon's ground on the carrier, over the carrier's ground
 FOOT_Y = 0.125                  # the ankle joints over the ground, feet flat
 HIP_Y = 0.97                    # the hips' joints over the ground: knees bent a little (0.99: straight)
 IN_FRAMES = 37                  # the entry and the exit: 1.2 s at ACME_CPR_In's speed

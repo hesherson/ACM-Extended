@@ -4,7 +4,8 @@
 
 Use --reuse-bake with baked inputs in bake/ and painted inputs in tex/ to rerun
 the cloth fit and ray tracing only. --models-only uses an existing fitted atlas.
-Use --fit-from-scan only when rebuilding the poses from local character scans.
+Use --fit-from-scan only when rebuilding the poses from local character scans (worn_fit.py: ACME_TALON_SCAN); the
+new poses go to <out dir>/poses, never over the tracked ones (tools/assets/talon_poses).
 
 The offline build uses NumPy, Pillow, scipy and embreex: the worn poses (worn_fit), the parts (assemble), ONE texture
 atlas shared by the two models (bake_np, paint), then the two p3d files with their distance levels, shadow and
@@ -12,7 +13,8 @@ geometry levels, the PAA textures and the material. It writes into <out dir>; --
 addons/acme_talon (the addon another thread's build would then ship, so only once it is ready).
 
 The two models differ only in how the loose parts lie (the worn strap, the hanging belt halves): the pieces that
-are the same in both are baked once, the others once per model, side by side in the atlas.
+are the same in both are baked once, the others once per model, side by side in the atlas. Each written model then
+goes through fixbag.py (2026-12-23): the hanging belt wings off, the one without a backpack straightened.
 """
 import shutil
 import subprocess
@@ -27,6 +29,7 @@ sys.path.insert(0, str(HERE))
 import build_talon_carry_bag as B          # noqa: E402
 import assemble                            # noqa: E402
 import bake_np                             # noqa: E402
+import fixbag                              # noqa: E402
 import frame as F                          # noqa: E402
 import game as G                           # noqa: E402
 import layout as L                         # noqa: E402
@@ -132,6 +135,9 @@ def build_model(name, group, car, out_dir):
     B.write(path, [B.turned(lv) for lv in levels if lv["res"] < 1e13 or 1e15 <= lv["res"] < 6e15])
     print("wrote %s: visual levels %s faces, shadow %d faces, %.1f MB" % (
         path.name, counts, len(shadow["faces"]), path.stat().st_size / 1e6))
+    # on a backpack the bag keeps its slouch: only the model without one is turned upright and moved in
+    fixbag.main(path, path, name == "talon_carry_bag")
+    print("fixed %s: %.1f MB" % (path.name, path.stat().st_size / 1e6))
 
 
 def main():
@@ -141,14 +147,11 @@ def main():
     (out / "data").mkdir(parents=True, exist_ok=True)
     worn_fit.patch()
     B.TALON_SQUEEZE = LITTER_BLOCK
-    if "--fit-from-scan" not in sys.argv:
-        # Build from the shipped strap paths without a machine-local body scan.
-        L.worn_file = lambda name: HERE.parent / "assets" / "talon_poses" / (name + ".npz")
-    poses = []
-    for name in MODELS:
-        if '--fit-from-scan' in sys.argv:
-            worn_fit.make(name)
-        poses.append(L.worn(name))
+    if "--fit-from-scan" in sys.argv:            # (else the tracked strap paths, layout.POSES: no body scan needed)
+        L.POSES = out / "poses"
+        for name in MODELS:
+            worn_fit.make(name, L.POSES)
+    poses = [L.worn(name) for name in MODELS]
     bake = out / "bake"
     fitted = out / "fitted"
     if "--models-only" not in sys.argv and "--reuse-bake" not in sys.argv:

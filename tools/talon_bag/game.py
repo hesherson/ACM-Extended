@@ -6,6 +6,7 @@ panel side, z to his left); frame.py maps the carrier's own frame into it. A p3d
 seen from outside and its normals pointing INTO the surface; the map from the carrier's frame is a mirror, so the
 corner order is kept and the normals are negated.
 """
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -16,7 +17,8 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import frame as F                                    # noqa: E402
 
-IMAGE_TO_PAA = Path(r"F:/Program Files (x86)/Steam/steamapps/common/Arma 3 Tools/ImageToPAA/ImageToPAA.exe")
+IMAGE_TO_PAA = Path(os.environ.get(
+    "IMAGETOPAA", r"F:/Program Files (x86)/Steam/steamapps/common/Arma 3 Tools/ImageToPAA/ImageToPAA.exe"))
 TEX = r"acme_talon\data\talon_carrier_co.paa"
 MAT = r"acme_talon\data\talon_carrier.rvmat"
 

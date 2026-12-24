@@ -19,6 +19,7 @@ The picture tiles (every mark is drawn wrapped round its edges). Colours are hal
                                             Arma 3 Tools' ImageToPAA, and the macro stage into talon_mesh.rvmat
 """
 import math
+import os
 import re
 import subprocess
 import sys
@@ -29,7 +30,8 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "addons/acme_talon/data"
-IMAGE_TO_PAA = Path(r"F:/Program Files (x86)/Steam/steamapps/common/Arma 3 Tools/ImageToPAA/ImageToPAA.exe")
+IMAGE_TO_PAA = Path(os.environ.get(
+    "IMAGETOPAA", r"F:/Program Files (x86)/Steam/steamapps/common/Arma 3 Tools/ImageToPAA/ImageToPAA.exe"))
 SIZE = 1024
 MACRO_M = 1.6                     # metres of deck one macro picture covers
 # the deck's UVs (talon_open.p3d): u runs 20 a metre across the deck, v 14.7 a metre along it

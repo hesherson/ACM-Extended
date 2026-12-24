@@ -655,7 +655,7 @@ def pack_hits(geos, least=0.0002):
 if __name__ == "__main__":
     import shape_preview as sp
     import assemble as AS
-    out = Path("F:/ACM-Extended/_review/talon-b435/work/parts/retention")
+    out = L.WORK / "parts" / "retention"
     out.mkdir(parents=True, exist_ok=True)
     geos, an = build_with_anchors()
     print("faces", sum(len(g.faces) for g in geos), {g.name[10:]: len(g.faces) for g in geos})

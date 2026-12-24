@@ -6,9 +6,15 @@ LEFT shoulder strap on the game's soldier.
 The body fit is the bag builder's (tools/build_talon_carry_bag.py: PATH over the shoulder and under the arm from the
 scan of B_Soldier_F, the slouch, the two models' places); this only moves the strap's two ends to the new
 carrier's anchors, wraps the run back to the bottom corner over the scan again (as _review/talon-bag-shots/v7/
-tools/fit7.py did), and writes everything in the carrier's own frame to work/worn_pose[_<variant>].npz.
+tools/fit7.py did), and writes everything in the carrier's own frame to <layout.WORK>/poses/<variant>.npz. The
+tracked poses (tools/assets/talon_poses) are never written here: copy a new fit over them once it is right, without
+its "body" (the scan's own points, for looking at clearances) and "down", which nothing else reads.
+
+The scan (measured off the game's own soldier, so not kept in the source) is read through its helper, body.py with
+scan.py beside it: ACME_TALON_SCAN names their folder. Only a new fit needs it.
 """
 import math
+import os
 import sys
 from pathlib import Path
 
@@ -17,12 +23,10 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 sys.path.insert(0, str(HERE))
-sys.path.insert(0, "F:/ACM-Extended/_review/talon-bag-shots/v5/tools")
 import build_talon_carry_bag as B          # noqa: E402
 import frame as F                          # noqa: E402
 import layout as L                         # noqa: E402
 
-WORK = Path("F:/ACM-Extended/_review/talon-b435/work")
 HARDWARE_GAP = 0.012        # the panel stands this much further off him than v9's: the spare strap's hardware lies between
 V9_CENTRE = {name: v["z_in"] + 0.115 + 0.008 for name, v in B.VARIANTS.items()}
 
@@ -52,9 +56,24 @@ def from_spec(p):
     return np.array(B.placed({"points": [tuple(q)], "normals": [(0, 0, 0)]}, bag)["points"][0])
 
 
+def scan_helper():
+    """The body scan's reader (body.py) from the folder ACME_TALON_SCAN names."""
+    folder = os.environ.get("ACME_TALON_SCAN")
+    if not folder or not (Path(folder) / "body.py").is_file():
+        raise SystemExit("Fitting the straps again needs the body scan's helper, which is not in the source: set "
+                         "ACME_TALON_SCAN to the folder that holds body.py and scan.py (it is %s)" % (folder or "not set"))
+    sys.path.insert(0, folder)
+    try:
+        import body
+    except (IndexError, OSError) as e:          # scan.py finds its RPT by a fixed path of its own
+        raise SystemExit("The body scan's helper in %s did not find its recording (%s): correct the RPT path in its "
+                         "scan.py" % (folder, e))
+    return body
+
+
 def fit(name):
-    import body
     from numpy.linalg import norm, eigh
+    body = scan_helper()
     B.use_variant(name)
     poses = ["stand_raised#0", "stand_lowered#0"]
     SC = {t: body.load(t) for t in poses}
@@ -181,8 +200,8 @@ def hanging_tail(side, down, length=0.060):
     return pts, np.repeat([[side * 1.0, 0.0, 0.0]], len(t), 0)
 
 
-def make(name="talon_carry_bag"):
-    """Fit and write the worn pose of one model; returns the file."""
+def make(name="talon_carry_bag", folder=None):
+    """Fit the worn pose of one model and write it into `folder` (default: poses in layout.WORK); returns the file."""
     global G
     from tbl import geo as G
     patch()
@@ -204,7 +223,9 @@ def make(name="talon_carry_bag"):
     # the scan itself in the carrier's frame, to look at clearances
     T, S, arm = SC["stand_raised#0"]
     out["body"] = to_spec(T)
-    f = L.worn_file(name)
+    folder = Path(folder or L.WORK / "poses")
+    folder.mkdir(parents=True, exist_ok=True)
+    f = folder / (name + ".npz")
     np.savez_compressed(f, **out)
     print("worn strap %.3f m: adjuster %.3f, lower %.3f; plumb in the carrier's frame (A, D, H) = %s" % (
         total, adjuster, lower, np.round(down, 3)))

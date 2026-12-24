@@ -26,7 +26,7 @@ def artwork():
         pts=[(223+int(x*scale),218+int(y*scale)) for x,y in [(0,-127),(141,-59),(141,59),(0,127),(-141,59),(-141,-59),(0,-127)]]
         d.line(pts,fill=255,width=width,joint='curve')
     for j,c in enumerate('SKEDCO'):glyph(c,223+(j-2.5)*40,218,38,177,True)
-    glyph('Â®',399,105,25,26)
+    glyph('®',399,105,25,26)
     for word,x,start,end,w,h in [('RAPID',162,443,1007,109,107),('EXTRACTION',308,413,1034,81,61),('SKED',696,155,986,180,179)]:
         for c,y in zip(word,np.linspace(start,end,len(word))):
             glyph(c,x,y,round(w*(.44 if c=='I' else 1)),h)

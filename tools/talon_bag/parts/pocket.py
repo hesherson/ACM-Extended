@@ -581,7 +581,7 @@ def build(pose=None):
 
 if __name__ == "__main__":
     import shape_preview as sp
-    out = Path("F:/ACM-Extended/_review/talon-b435/work/parts/pocket")
+    out = L.WORK / "parts" / "pocket"
     out.mkdir(parents=True, exist_ok=True)
     geos = build(L.worn() if "worn" in sys.argv else L.studio())
     print({g.name: len(g.faces) for g in geos}, "total", sum(len(g.faces) for g in geos),

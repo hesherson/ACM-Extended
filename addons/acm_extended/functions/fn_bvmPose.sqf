@@ -75,10 +75,10 @@ if (isNull _medic || {!local _medic} || {isNull _patient && {_what isNotEqualTo 
 // B439: standing ("_ST" sets) at a Talon II docked on the wheeled carrier: a face more than FACE_STAND over the ground
 // under it ("ensure that there is a CPR animation for when the litter is on a litter carrier so that it does not make
 // the provider go to the floor CPR animation", 2026-12-12; the bag the same). The standing sets are the _T sets
-// raised 0.7714 m (tools/build_standing_poses.py), so their seat is 0.383 + 0.7714 (built from the _T sets of the 0.148 bed). They start from and end in the
+// raised 0.775 m (tools/build_standing_poses.py RISE), so their seat is 0.359 + 0.775. They start from and end in the
 // stand (REST_OF) instead of the kneel.
 #define FACE_STAND 0.8
-#define SEAT_ST 1.154
+#define SEAT_ST 1.134
 #define REST_OF(B) ([["AmovPknlMstpSnonWnonDnon", "AmovPercMstpSnonWnonDnon"] select ("_ST" in (B)), "AmovPpneMstpSnonWnonDnon"] select ("PRONE" in (B)))
 
 private _animated = (missionNamespace getVariable ["ACME_interventionAnimations", true])

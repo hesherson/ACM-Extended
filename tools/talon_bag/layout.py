@@ -24,9 +24,15 @@ NOTES FOR PART MODULES (they override a task text where the two differ):
   studio() AND with worn() when worn() is available (it returns None until the fit exists).
 """
 import math
+import os
+import tempfile
+from pathlib import Path
 
 import numpy as np
 
+# where the developer pictures, a refitted pose and Blender's inputs go
+WORK = Path(os.environ.get("ACME_TALON_WORK") or Path(tempfile.gettempdir()) / "acme-talon-bag")
+POSES = Path(__file__).resolve().parents[1] / "assets" / "talon_poses"      # the fitted worn poses, one per model
 MM = 0.001
 
 # ---- envelope -------------------------------------------------------------------------------------------------
@@ -255,16 +261,14 @@ def studio():
 
 
 def worn_file(variant="talon_carry_bag"):
-    from pathlib import Path
-    return Path("F:/ACM-Extended/_review/talon-b435/work") / (
-        "worn_pose.npz" if variant == "talon_carry_bag" else "worn_pose_%s.npz" % variant)
+    return POSES / (variant + ".npz")
 
 
 def worn(variant="talon_carry_bag"):
     """The pose the game model uses: the carrier slung on its LEFT shoulder strap (fitted over the wearer's left
     shoulder, down the chest and back under the arm), the right strap hanging spare on the panel, the two belt
-    halves hanging free from the bottom corners, the handle flopped. Read from work/worn_pose*.npz, written by
-    tools/talon_bag/worn_fit.py from the game's body scan (one per model: the carrier alone, and on a backpack);
+    halves hanging free from the bottom corners, the handle flopped. Read from tools/assets/talon_poses, fitted by
+    tools/talon_bag/worn_fit.py to the game's body scan (one per model: the carrier alone, and on a backpack);
     None while that file does not exist."""
     f = worn_file(variant)
     if not f.exists():

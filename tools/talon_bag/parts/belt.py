@@ -934,7 +934,7 @@ def crossings(mine, others, grow=0.0):
 if __name__ == "__main__":
     import assemble
     import shape_preview as sp
-    out = Path("F:/ACM-Extended/_review/talon-b435/work/parts/belt")
+    out = L.WORK / "parts" / "belt"
     out.mkdir(parents=True, exist_ok=True)
     tones = {"web_strap": (86, 86, 92), "plastic": (30, 30, 32), "cordura": (62, 62, 66)}
     poses = {"studio": L.studio, "worn": L.worn, "pack": lambda: L.worn("talon_carry_bag_pack")}

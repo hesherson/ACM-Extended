@@ -14,7 +14,7 @@ import layout as L                                   # noqa: E402
 from tbl import geo as G                             # noqa: E402
 
 MODULES = ("back", "pocket", "litter", "shoulder", "retention", "belt")
-WORK = Path("F:/ACM-Extended/_review/talon-b435/work")
+WORK = L.WORK
 
 
 def build(pose, modules=MODULES, quiet=False):

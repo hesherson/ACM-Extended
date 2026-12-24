@@ -5,6 +5,7 @@ standing in it. Through run_blender.py:
 """
 import os
 import sys
+import tempfile
 
 sys.path.insert(0, os.environ["TB_ROOT"])
 from tbl import bl        # noqa: E402
@@ -19,7 +20,8 @@ for a in args:
 os.makedirs(out, exist_ok=True)
 bl.reset()
 bl.load_game_mesh(os.path.join(bake_dir, "bag_mesh.npz"), tex_dir)
-inputs = os.environ.get("TB_INPUTS", r"F:/ACM-Extended/_review/talon-b435/work/inputs.npz")
+work = os.environ.get("ACME_TALON_WORK") or os.path.join(tempfile.gettempdir(), "acme-talon-bag")   # layout.WORK
+inputs = os.environ.get("TB_INPUTS", os.path.join(work, "inputs.npz"))      # (export_inputs.py <work> writes it)
 if "--no-talon" not in args and os.path.exists(inputs):
     bl.load_talon(inputs, os.path.dirname(inputs))
 bl.studio()

@@ -227,7 +227,7 @@ def build(pose):
 
 if __name__ == "__main__":
     import shape_preview as sp
-    out = Path("F:/ACM-Extended/_review/talon-b435/work/parts")
+    out = L.WORK / "parts"
     out.mkdir(parents=True, exist_ok=True)
     geos = build(L.studio())
     print({g.name: len(g.faces) for g in geos}, "stitch lines", sum(len(g.stitches) for g in geos))

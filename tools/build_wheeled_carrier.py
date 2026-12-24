@@ -21,8 +21,11 @@ What the game drives (addons/acme_talon/carrier/model.cfg, acme_sked_fnc_carrier
            wheel_l_point, wheel_r_point, hinge0/1, latch1a/b .. latch3a/b
 
     python tools/build_wheeled_carrier.py [--no-pictures]
+
+The case needs the Hardigg chest's source package: ACME_HARDIGG_SOURCE names its unpacked folder (HARDIGG_SOURCE).
 """
 import math
+import os
 import sys
 from pathlib import Path
 
@@ -1011,7 +1014,7 @@ def lid_foam(m, y, ix, iz, detail):
 # existing hardiggs we have, mostlly the handles"). The sprung handle in its moulded pocket and the butterfly latch
 # are built by the code that builds the chests' (tools/build_hardigg_fittings.py, with the modelling kit of the
 # chest's source package) and wear the chests' fittings picture and material.
-HARDIGG_SOURCE = Path(r"C:\Users\heshers\Documents\ChatGPT\ACM Extended\B364-hardigg-work\acme_medchest_b2")
+HARDIGG_SOURCE = os.environ.get("ACME_HARDIGG_SOURCE")      # the unpacked acme_medchest_b2.zip, its acme_medchest_b2 folder
 HARDIGG_PREFIX = "acm_extended\\data\\medical_chest\\hardigg\\"
 FTEX, FMAT = HARDIGG_PREFIX + "fittings_co.paa", HARDIGG_PREFIX + "fittings.rvmat"
 POCKET_DEPTH = 0.022                   # the chests' side handles lie in pockets this deep (POCKET)
@@ -1024,11 +1027,13 @@ _KIT = []
 def hardigg():
     """(build_hardigg_fittings, the chest's modelling kit)."""
     if not _KIT:
-        if not (HARDIGG_SOURCE / "acme_medchest_src/build/mc_kit.py").exists():
-            raise SystemExit("The Hardigg chest's source package is needed for the case's handles and latches: %s" % HARDIGG_SOURCE)
+        if not HARDIGG_SOURCE or not (Path(HARDIGG_SOURCE) / "acme_medchest_src/build/mc_kit.py").is_file():
+            raise SystemExit("The case's handles and latches need the Hardigg chest's source package: unpack "
+                             "acme_medchest_b2.zip and set ACME_HARDIGG_SOURCE to its acme_medchest_b2 folder, the one "
+                             "that holds acme_medchest_src/build/mc_kit.py (it is %s)" % (HARDIGG_SOURCE or "not set"))
         import build_hardigg_fittings as fittings
         from build_medical_chest_inserts import load_source
-        _io, kit, _geo = load_source(HARDIGG_SOURCE)
+        _io, kit, _geo = load_source(Path(HARDIGG_SOURCE))
         _KIT.extend((fittings, kit))
     return _KIT
 
@@ -1399,6 +1404,7 @@ def build(name, draw):
 
 
 def main():
+    hardigg()                       # (stops here without the chest's package, before either model is written)
     OUT.mkdir(exist_ok=True)
     if "--no-pictures" not in sys.argv:
         P.build(OUT / "data", PREFIX)
