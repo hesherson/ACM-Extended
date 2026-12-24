@@ -83,6 +83,7 @@
 - Fixed a casualty in semi-Fowler's resetting over and over while being packaged or strapped
 - Fixed a team-carried litter sometimes leaving the casualty behind
 - Fixed the wheeled litter carrier jumping when a drag starts in multiplayer
+- Fixed a SKED, Talon or casualty jumping to the medic's feet for a moment on other players' screens when a drag starts
 - Fixed the drag scrape sound playing over the wheeled litter carrier's rolling sound
 - Fixed a carried casualty flying into the air when Tempus leads were attached
 - Fixed a casualty on a litter flipping around over and over, with or without an HPMK
