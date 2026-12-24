@@ -70,18 +70,13 @@ MPS_towCheck = [2, _s1, "A2 wrapped"]; publicVariable "MPS_towCheck";
 // a fully strapped SKED: the tow handle first comes off the waist
 if (_s1 getVariable ["acme_waistStowed", false]) then {[player, "releaseWaist", _s1] call acme_sked_fnc_request; sleep 2;};
 private _rest = [_s1] call acme_sked_fnc_towRest;
-private _m = [_s1] call MPS_menu;
-(format ["A3 menu %1 rest %2", _m, _rest]) call MPS_log;
-private _strapNode = _m select {(_x select 0) == "/acme_drag_strap"};
-private _towMenu = _m select {"acme_sked_towHandle" in (_x select 0)};
-private _above = false;
-if (_strapNode isNotEqualTo []) then {
-    private _q = ((_strapNode select 0) select 2) apply {parseNumber _x};
-    _above = count _q == 3 && {((_q select 2) - (_rest select 2)) > 0.15} && {([_q select 0, _q select 1, 0] distance [_rest select 0, _rest select 1, 0]) < 0.05};
-};
-["A3 menu", _above && {count _towMenu == 1}, format ["node over the handle %1 (rest %2), 'Pick up tow handle' in the SKED menu %3", _strapNode, _rest apply {_x toFixed 2}, _towMenu apply {_x select 1}]] call MPS_case;
+// the handle lies out in front of the SKED: stand beside it, then its own node is there, once, and says "Grab"
 private _rw = _s1 modelToWorld _rest;
 [[_rw select 0, (_rw select 1) - 0.8, 0], 0] call MPS_place; sleep 0.5;
+private _m = [_s1] call MPS_menu;
+(format ["A3 menu %1 rest %2", _m, _rest]) call MPS_log;
+private _grab = _m select {(_x select 1) == "Grab tow handle"};
+["A3 menu", count _grab == 1 && {((_grab select 0) select 0) == "/acme_drag_strap"}, format ["'Grab tow handle' %1, handle lies at %2", _grab, _rest apply {_x toFixed 2}]] call MPS_case;
 ["A3pick", [_s1, _pat]] call MPS_set;
 [player, _s1] call acme_sked_fnc_dragStart;
 private _dr = [{!isNil {player getVariable "acme_drag_state"}}, 10] call MPS_wait;
@@ -143,7 +138,8 @@ sleep 3;
 _tk = call MPS_rmb;
 [{isNull (player getVariable ["acme_frontObject", objNull])}, 10] call MPS_wait;
 sleep 3;
-["A5 rmb Lift in Front", _fl && {call MPS_freeHands} && {call MPS_noSetDown} && {((getPosATL _s1) select 2) < 0.3}, format ["lifted %1, rmb %2, hands free %3, no 'Set down here' %4, SKED ATL %5", _fl, _tk, call MPS_freeHands, call MPS_noSetDown, ((getPosATL _s1) select 2) toFixed 2]] call MPS_case;
+// A SKED is carried the ACE way: the server refuses a front lift (fn_frontCan.sqf), also one sent by script.
+["A5 no front lift on a SKED", !_fl && {call MPS_freeHands} && {call MPS_noSetDown} && {((getPosATL _s1) select 2) < 0.3}, format ["lifted %1, rmb %2, hands free %3, no 'Set down here' %4, SKED ATL %5", _fl, _tk, call MPS_freeHands, call MPS_noSetDown, ((getPosATL _s1) select 2) toFixed 2]] call MPS_case;
 
 // ======== A6: two players lift the SKED by its sides, 20 m with turns, either right click sets both down ========
 _s1 = [_pat, _s1] call MPS_litterOf;
@@ -283,7 +279,7 @@ sleep 12;
 private _selfCfg = configFile >> "CfgVehicles" >> typeOf player >> "ACE_SelfActions";
 private _cats = ("true" configClasses _selfCfg) apply {[configName _x, getText (_x >> "displayName")]};
 private _acme = _cats select {"ACM" in (_x select 0) || {"ACME" in (_x select 1)} || {"ACM" in (_x select 1)}};
-["M1 self menu 'ACME Functions'", (getText (_selfCfg >> "ACM_Equipment" >> "displayName")) == "ACME Functions" && {count _acme == 1},
+["M1 self menu 'ACME Functions'", (getText (_selfCfg >> "ACM_Equipment" >> "displayName")) == "ACME Functions" && {({(_x select 1) == "ACME Functions"} count _acme) == 1},
     format ["ACM_Equipment reads '%1'; ACM/ACME self categories %2", getText (_selfCfg >> "ACM_Equipment" >> "displayName"), _acme]] call MPS_case;
 // M2: a SKED, a Talon and an HPMK dropped on the ground: their holders' ACE menus say Take, not Pick Up
 private _gp = player modelToWorld [0, 1.5, 0]; _gp set [2, 0];

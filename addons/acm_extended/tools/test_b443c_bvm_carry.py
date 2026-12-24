@@ -116,13 +116,15 @@ def test_locked_foot_bearer_skips_the_rubber_band():
 
 
 # ---- wheeled carrier ----
-def test_drag_carrier_of_a_wheeled_carrier_is_born_on_it():
+def test_drag_carrier_is_born_on_what_it_carries():
+    # every kind of thing: born at the medic's feet, what it carries jumps there and back on other players' screens
     s = code(SKED / "fn_dragLocal.sqf")
     made = s.index('createUnit ["ACME_DragCarrier"')
     born = s.index('_carrier setPosWorld getPosWorld _body;')
     fixed = s.index('_body attachTo [_carrier, [0, 0, 0]];')
     assert made < born < fixed
-    assert 'if (_body isKindOf "NonStrategic") then {' in s[made:born]
+    assert 'createUnit ["ACME_DragCarrier", ASLToAGL getPosASL _body' in s and "if (" not in s[made:born]
+    assert "getPosWorld _unit" not in s[made:fixed]
 
 
 # ---- semi-Fowler's ----

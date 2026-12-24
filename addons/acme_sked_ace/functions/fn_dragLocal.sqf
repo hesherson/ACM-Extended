@@ -212,20 +212,18 @@ private _state = [false, -1, 0, false, getDir _unit, -1, 0, 0, 999, 1e9, 1e9, 0,
 // frame (29), since when it has lain still (30)].
 _state append [[], 0, [], false, [], [], 0, [], -1];
 private _carrierGroup = createGroup [sideLogic, true];
-private _carrier = _carrierGroup createUnit ["ACME_DragCarrier", ASLToAGL getPosASL _unit, [], 0, "CAN_COLLIDE"];
-_carrier setPosWorld getPosWorld _unit;
+private _carrier = _carrierGroup createUnit ["ACME_DragCarrier", ASLToAGL getPosASL _body, [], 0, "CAN_COLLIDE"];
+_carrier setPosWorld getPosWorld _body;
 // (turned from its first moment: made without a turn, the server took it as turned to nothing ("Setting invalid
 // pitch" in its log, 2026-12-11), and a wheeled carrier fixed on it then was drawn on this machine kilometres off)
-_carrier setVectorDirAndUp [[sin getDir _unit, cos getDir _unit, 0], [0, 0, 1]];
-// B443c: a wheeled carrier's is born where the carrier stands and turned as it is. Born at his feet, it was drawn on the
-// other machines sliding from him to the carrier for a moment after the carrier was fixed on it (that reaches them two
-// network hops later), and the carrier with it ("still a little desync when dragging the NAR litter carrier", 2026-12-13).
-if (_body isKindOf "NonStrategic") then {
-    private _d = vectorDir _body;
-    if (vectorMagnitude _d < 0.5 || {abs (_d select 2) > 0.99}) then {_d = [sin getDir _unit, cos getDir _unit, 0]};
-    _carrier setPosWorld getPosWorld _body;
-    _carrier setVectorDirAndUp [_d, vectorUp _body];
-};
+// B443c: it is born where the thing it will carry lies, and turned as that is. Born at his feet, it was drawn on the
+// other machines sliding from him to the wheeled carrier for a moment after the carrier was fixed on it (that reaches them
+// two network hops later), and the carrier with it ("still a little desync when dragging the NAR litter carrier",
+// 2026-12-13). Everything that is dragged since 2026-12-24: a SKED taken by its tow handle jumped 2 m to his feet and
+// back on the other players' screens, for a tenth of a second.
+private _born = vectorDir _body;
+if (vectorMagnitude _born < 0.5 || {abs (_born select 2) > 0.99}) then {_born = [sin getDir _unit, cos getDir _unit, 0]};
+_carrier setVectorDirAndUp [_born, vectorUp _body];
 _carrier setVariable ["acme_drag_made", diag_tickTime];
 _carrier setVariable ["acme_drag_carrier", true, true];
 // (whose it is: a carrier that rests on the ground, B434, belongs to a drag still going on, XEH_postInit.sqf)
