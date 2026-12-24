@@ -52,7 +52,8 @@ def test_deployed_size_is_the_published_one(carrier):
     p = spread(carrier)
     size = p.max(0) - p.min(0)
     assert 0.006 < size[2] - 56.29 * INCH < 0.008, size         # length, and the grip end plugs stand 7 mm proud
-    assert abs(size[0] - 27.5 * INCH) < 0.004, size             # width over the axles' ends
+    low = p[p[:, 1] < 0.6]                                      # (the pulled-out handles, higher up, reach past the wheels)
+    assert abs(low[:, 0].max() - low[:, 0].min() - 27.5 * INCH) < 0.004, size     # width over the axles' ends
     assert abs(size[1] - 36.2 * INCH) < 0.012, size             # height to the clamps' tops
     assert abs(p[:, 1].min()) < 0.002                           # it stands on the ground
 
