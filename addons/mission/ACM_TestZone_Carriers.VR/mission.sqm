@@ -6,7 +6,7 @@ class EditorData {
     autoGroupingDist = 10;
     toggles = 522;
     class ItemIDProvider {
-        nextID = 514;
+        nextID = 521;
     };
     class LayerIndexProvider {
         nextID = 106;
@@ -423,7 +423,7 @@ class ScenarioData {
     class Header {
         gameType = "Coop";
         minPlayers = 1;
-        maxPlayers = 4;
+        maxPlayers = 8;
     };
 };
 class CustomAttributes {
@@ -562,8 +562,8 @@ class Mission {
         windForced = 1;
         year = 2035;
         day = 28;
-        hour = 5;
-        minute = -9;
+        hour = 8;
+        minute = 20;
         startFogDecay = 0.014;
         forecastFogDecay = 0.014;
     };
@@ -12311,7 +12311,7 @@ class Mission {
             dataType = "Logic";
             class PositionInfo {
                 position[] = {1498.7709, 5, 3608.5537};
-                angles[] = {-0, 4.814253, 0};
+                angles[] = {-0, 1.6726603, 0};
             };
             id = 365;
             type = "ACME_ModuleBloodFridge";
@@ -12423,7 +12423,7 @@ class Mission {
             dataType = "Logic";
             class PositionInfo {
                 position[] = {1499.1019, 5, 3610.6646};
-                angles[] = {-0, 4.814253, 0};
+                angles[] = {-0, 1.6726603, 0};
             };
             id = 366;
             type = "ACME_ModuleBloodFridge";
@@ -12535,7 +12535,7 @@ class Mission {
             dataType = "Logic";
             class PositionInfo {
                 position[] = {1499.2122, 5, 3613.076};
-                angles[] = {-0, 4.814253, 0};
+                angles[] = {-0, 1.6726603, 0};
             };
             id = 367;
             type = "ACME_ModuleBloodFridge";
@@ -12886,7 +12886,7 @@ class Mission {
             dataType = "Group";
             side = "West";
             class Entities {
-                items = 1;
+                items = 8;
                 class Item0 {
                     dataType = "Object";
                     class PositionInfo {
@@ -12897,7 +12897,9 @@ class Mission {
                     flags = 6;
                     class Attributes {
                         name = "z1";
+                        description = "1: Medic (Zeus)";
                         isPlayer = 1;
+                        isPlayable = 1;
                         class Inventory {
                             class primaryWeapon {
                                 name = "arifle_SPAR_01_blk_F";
@@ -13206,6 +13208,118 @@ class Mission {
                         };
                         nAttributes = 2;
                     };
+                };
+                class Item1 {
+                    dataType = "Object";
+                    class PositionInfo {
+                        position[] = {1485.6, 5.001439, 3598.2656};
+                        angles[] = {0, 6.2799044, 0};
+                    };
+                    side = "West";
+                    flags = 4;
+                    class Attributes {
+                        init = "if (!isMultiplayer) then {deleteVehicle this;};";
+                        description = "2: Medic";
+                        isPlayable = 1;
+                    };
+                    id = 514;
+                    type = "B_Patrol_Medic_F";
+                };
+                class Item2 {
+                    dataType = "Object";
+                    class PositionInfo {
+                        position[] = {1490.4, 5.001439, 3598.2656};
+                        angles[] = {0, 6.2799044, 0};
+                    };
+                    side = "West";
+                    flags = 4;
+                    class Attributes {
+                        init = "if (!isMultiplayer) then {deleteVehicle this;};";
+                        description = "3: Medic";
+                        isPlayable = 1;
+                    };
+                    id = 515;
+                    type = "B_Patrol_Medic_F";
+                };
+                class Item3 {
+                    dataType = "Object";
+                    class PositionInfo {
+                        position[] = {1483.2, 5.001439, 3598.2656};
+                        angles[] = {0, 6.2799044, 0};
+                    };
+                    side = "West";
+                    flags = 4;
+                    class Attributes {
+                        init = "if (!isMultiplayer) then {deleteVehicle this;};";
+                        description = "4: Medic";
+                        isPlayable = 1;
+                    };
+                    id = 516;
+                    type = "B_Patrol_Medic_F";
+                };
+                class Item4 {
+                    dataType = "Object";
+                    class PositionInfo {
+                        position[] = {1489.2, 5.001439, 3595.6};
+                        angles[] = {0, 6.2799044, 0};
+                    };
+                    side = "West";
+                    flags = 4;
+                    class Attributes {
+                        init = "if (!isMultiplayer) then {deleteVehicle this;};";
+                        description = "5: Medic";
+                        isPlayable = 1;
+                    };
+                    id = 517;
+                    type = "B_Patrol_Medic_F";
+                };
+                class Item5 {
+                    dataType = "Object";
+                    class PositionInfo {
+                        position[] = {1486.8, 5.001439, 3595.6};
+                        angles[] = {0, 6.2799044, 0};
+                    };
+                    side = "West";
+                    flags = 4;
+                    class Attributes {
+                        init = "if (!isMultiplayer) then {deleteVehicle this;};";
+                        description = "6: Medic";
+                        isPlayable = 1;
+                    };
+                    id = 518;
+                    type = "B_Patrol_Medic_F";
+                };
+                class Item6 {
+                    dataType = "Object";
+                    class PositionInfo {
+                        position[] = {1491.6, 5.001439, 3595.6};
+                        angles[] = {0, 6.2799044, 0};
+                    };
+                    side = "West";
+                    flags = 4;
+                    class Attributes {
+                        init = "if (!isMultiplayer) then {deleteVehicle this;};";
+                        description = "7: Medic";
+                        isPlayable = 1;
+                    };
+                    id = 519;
+                    type = "B_Patrol_Medic_F";
+                };
+                class Item7 {
+                    dataType = "Object";
+                    class PositionInfo {
+                        position[] = {1484.4, 5.001439, 3595.6};
+                        angles[] = {0, 6.2799044, 0};
+                    };
+                    side = "West";
+                    flags = 4;
+                    class Attributes {
+                        init = "if (!isMultiplayer) then {deleteVehicle this;};";
+                        description = "8: Medic";
+                        isPlayable = 1;
+                    };
+                    id = 520;
+                    type = "B_Patrol_Medic_F";
                 };
             };
             class Attributes {};
@@ -13664,27 +13778,25 @@ class Mission {
                                         class Item4 {
                                             dataType = "Object";
                                             class PositionInfo {
-                                                position[] = {1456.5857, 5.008477, 3597.9954};
-                                                angles[] = {6.264779, 2.8963113, 6.260314};
+                                                position[] = {1456.5857, 5.005, 3597.9954};
+                                                angles[] = {0, 2.8963113, 0};
                                             };
                                             side = "Empty";
                                             flags = 4;
                                             class Attributes {};
                                             id = 440;
                                             type = "BloodSplatter_01_Large_Old_F";
-                                            atlOffset = 0.0034770966;
                                         };
                                         class Item5 {
                                             dataType = "Object";
                                             class PositionInfo {
-                                                position[] = {1455.4386, 5.0426893, 3598.43};
-                                                angles[] = {6.264779, 3.2391775, 6.260314};
+                                                position[] = {1455.4386, 5.006, 3598.43};
+                                                angles[] = {0, 3.2391775, 0};
                                             };
                                             side = "Empty";
                                             class Attributes {};
                                             id = 441;
                                             type = "BloodSplatter_01_Medium_Old_F";
-                                            atlOffset = 0.03768921;
                                         };
                                         class Item6 {
                                             dataType = "Object";

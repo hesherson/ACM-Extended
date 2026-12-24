@@ -1,6 +1,6 @@
 /* Testing Zone starting equipment (mavis, 2026-12-08). Magazine rows include rounds per magazine.
    The Talon II rides in its carry bag in the launcher slot. No loose blood outside a cooler, no ACE bandages and
-   no autoinjectors. init.sqf lifts the container limits and the weight penalty for this issued kit. */
+   no autoinjectors. Blood comes in two 4-unit coolers (O- by default, set by ACME_coolerFillType). init.sqf lifts the container limits and the weight penalty for this issued kit. */
 [[["arifle_SPAR_01_blk_F","","ACE_SPIR_Narrow","optic_Holosight_arid_F",["30Rnd_556x45_Stanag_green",30],[],""],
 ["ACME_TalonCarryBag_Pack","","","",[],[],""],
 ["hgun_Pistol_heavy_01_F","","","",["11Rnd_45ACP_Mag",15],[],""],
@@ -58,6 +58,7 @@
     ["ACME_IV_20g",24],
     ["ACME_IVLine",24],
     ["ACME_YTubing",24],
+    ["ACME_BloodCooler_CSWB4U",2],
     ["ACME_SuctionBag",12],
     ["ACME_IGel",12],
     ["ACME_NPA",12],

@@ -13,5 +13,5 @@ class Header
 {
 	gameType = "Coop";
 	minPlayers = 1;
-	maxPlayers = 4;
+	maxPlayers = 8;
 };
