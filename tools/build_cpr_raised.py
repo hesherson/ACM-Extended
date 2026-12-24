@@ -12,6 +12,9 @@ along so that the hands are where they were over the sternum (fnc_cprSpot.sqf pl
 ground animations). The entry and the exit blend the change in from the kneel and out to it.
 
 Run: python tools/build_cpr_raised.py   (reads and writes addons/circulation/anim)
+The bag's side places start from these compressions and the standing sets are made from both. So after a change here run
+tools/build_bvm_poses.py --only side_t, then tools/build_standing_poses.py (addons/acm_extended/tools/test_bvm_reach_joins.py
+finds it out otherwise).
 
 RTM_0101 as these files have it: per frame and bone a 3x4 matrix, the 3x3 by columns then the translation, taking
 the bind pose to the pose (p' = R p + t), model axes with y up and the provider facing -z.

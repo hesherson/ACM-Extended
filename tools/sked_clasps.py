@@ -7,6 +7,7 @@ import sked_web_finish as seal
 
 CLASP=(b'#(argb,8,8,3)color(0.021,0.022,0.024,1,co)',rb'acme_sked\data\sked_clasp.rvmat')
 WEB=(rb'acme_sked\data\sked_web_co.paa',rb'acme_sked\data\sked_web.rvmat')
+SEAM=rb'acme_sked\data\seam_ca.paa'
 EXTRA=160.  # extra cinch stock at each foot, both loose and secured
 
 
@@ -118,13 +119,15 @@ def fit_length(q,length):
     return np.vstack([start,start[-1]+unit(resample(q,length)-start[-1])*(length-distance(start)[-1])])
 
 
-def feed_tip(scene,idx,path,length,w,n,width,previous=None,level_tip=False):
-    """Round the free end, and pay the bead out of the same stock."""
+def feed_tip(scene,idx,path,length,w,n,width,previous=None,level_tip=False,across=None):
+    """Round the free end, and pay the bead out of the same stock.
+    across: the way the web's width lies at each point of the path."""
     path=fit_length(np.array(path),length)
     rings=[]
     for j,p in enumerate(path):
         tangent=unit(path[min(j+1,len(path)-1)]-path[max(j-1,0)])
         if j:
+            if across is not None:w=across[min(j,len(across)-1)]
             w=unit(w-tangent*(tangent@w))
             if level_tip:
                 ref=unit(np.cross(tangent,[0,1,0]))
@@ -149,8 +152,10 @@ def cut_band(scene,name,index,a,b):
     # Open it at both keepers, leaving the anchor coordinates untouched.
     import json
     from build_sked_strap_hpmk import PROFILES
-    bands=json.loads(PROFILES.read_text())['straps'][f"sked_{name}.p3d"]['bands']
-    lo,hi=bands[min(index,len(bands)-1)]['points']
+    strap=json.loads(PROFILES.read_text())['straps'][f"sked_{name}.p3d"]
+    bands=strap['bands']
+    index=min(index,len(bands)-1)
+    lo,hi=bands[index]['points']
     strips=scene.p[lo:hi].reshape(2,5,-1,3)
     count=strips.shape[2]
     line=strips.mean((0,1))
@@ -164,12 +169,22 @@ def cut_band(scene,name,index,a,b):
         if min(ids)<lo or max(ids)>=hi:continue
         stations=[(j-lo)%count for j in ids]
         if low<=min(stations) and max(stations)<=high:scene.omit.add(id(f))
+    # A stitch mark sewn on the web between the two keepers goes with it.
+    # The mouldings reach 62 mm from the middle where the pins are 76.5 apart.
+    own={i for piece in strap['pieces'] if piece['band']==index for i in piece['points']}
+    reach=np.linalg.norm(b-a)*62/76.5
+    for f in scene.L['faces'][:scene.nf]:
+        ids=[v[0] for v in f[0]]
+        if f[2]!=SEAM or not own.issuperset(ids):continue
+        if abs((scene.p[ids].mean(0)-(a+b)/2)@direction)<reach:scene.omit.add(id(f))
     return [strips[:,[0,-1],j,:].reshape(4,3) for j in joints]
 
 
-def thread(scene,bar,d,w,n,width,slot,tip=None,foot=None,anchor=None):
+def thread(scene,bar,d,w,n,width,slot,tip=None,foot=None,anchor=None,lay=None):
     """Feed from below through the inboard slot, contact the bar through
-    180 degrees, then back out below the bowed keeper. d points inboard."""
+    180 degrees, then back out below the bowed keeper. d points inboard.
+    lay: a free end that lies across its pin at an angle comes down over
+    this length and turns with it until it lies as its strap does."""
     rad={28:1.55,38:2.10,45:2.42}[width]+1.02
     start=bar-n*rad
     # Bottom tangent meets the underlying feed. The whole arc belongs
@@ -196,6 +211,7 @@ def thread(scene,bar,d,w,n,width,slot,tip=None,foot=None,anchor=None):
     old=scene.cloud(tip).reshape(-1,4,3).mean(1)
     length=distance(old)[-1]
     path=[bar+n*rad,bar-d*3+n*(rad-.25),bar-d*5.5+n*(rad-.94),bar-d*8+n*(rad-2.25)]
+    across=None
     if foot is not None:
         # The tail rides the folded apron back toward the toe. Move it off
         # the feed slightly as it descends over the last shallow wrinkle.
@@ -224,11 +240,20 @@ def thread(scene,bar,d,w,n,width,slot,tip=None,foot=None,anchor=None):
             blend=np.clip((u-8)/22,0,1)
             path.append((1-blend)*(bar-d*u+n*(rad-2.5)) + blend*target)
     else:
+        if lay:
+            rings=scene.cloud(tip).reshape(-1,4,3)
+            sides=rings[:,2]-rings[:,1]
+            sides*=np.sign(sides@w)[:,None]
+            at,across=distance(old),[w]*len(path)
         for u in np.linspace(11,length, max(4,len(old)-4)):
-            t=np.clip((u-8)/20,0,1)
+            t=np.clip((u-8)/(lay or 20),0,1)
+            if lay:
+                t=t*t*(3-2*t)
+                side=unit([np.interp(u,at,sides[:,k]) for k in range(3)])
+                across.append(unit((1-t)*w+t*side))
             dest=resample(old,u)
             path.append((1-t)*(bar-d*u+n*(rad-2.8))+t*dest)
-    feed_tip(scene,tip,path,length,w,n,width,level_tip=foot is not None and foot[2])
+    feed_tip(scene,tip,path,length,w,n,width,level_tip=foot is not None and foot[2],across=across)
 
 
 def aim_foot_clasp(scene,index,sign):
@@ -297,20 +322,31 @@ def toe_bare(scene,index,sign):
 
 def tuck_edge(scene,index,sign):
     # Lead the insulated band into the inside of the curved grommet.
-    # Keep the measured payout to the next undisturbed station.
+    # Keep the measured payout to the next undisturbed station, and
+    # between any two stations as much web as the picture has there.
     q=scene.cloud(index).reshape(2,5,-1,3)
     r=q[:,:,::-1] if sign<0 else q
     line=r.mean((0,1))
-    target=distance(line[:4])[-1]
+    steps=distance(line[:4])
     p=np.array([sign*92.,330.,-987.])
-    mid=np.linspace(p,line[3],4)
+    def lead(sag):
+        # What is left over hangs from the eye. Raised instead, its outer
+        # edge went into the flap and the rim of the eye. Shift the
+        # stations along this curve until each has its share.
+        t=np.linspace(0,1,4)
+        for _ in range(60):
+            pts=p+np.outer(t,line[3]-p)
+            pts[:,1]-=sag*np.sin(np.pi*t)
+            d=distance(pts)
+            t=np.interp(steps/steps[-1],d/d[-1],t)
+        return pts
     low,high=0.,14.
     for _ in range(40):
-        rise=.5*(low+high)
-        pts=mid+np.outer([0.,1.,.72,0.],[0.,rise,0.])
-        if distance(pts)[-1]>target:high=rise
-        else:low=rise
-    assert abs(distance(pts)[-1]-target)<.0001
+        sag=.5*(low+high)
+        pts=lead(sag)
+        if distance(pts)[-1]>steps[-1]:high=sag
+        else:low=sag
+    assert np.abs(distance(pts)-steps).max()<.0001
     w=unit(r[0,-1,3]-r[0,0,3])
     for j in range(3):
         side=unit((1-j/3)*np.array([np.sign(w[0]),0.,0.])+(j/3)*w)
