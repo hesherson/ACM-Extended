@@ -2,6 +2,7 @@
    Supplier transaction ledgers and runtime handler ownership are not saved patient state. */
 [
   // B291: durable anatomy/timelines are saved; source-separated endpoint drives rebuild locally.
+  ["ACM_circulation_bloodLossArrestRoll", "", true, true],
   ["ACM_burns_AirwayBurned", "", true, true],
   ["ACM_burns_AirwayBurnOnset", "cba", true, true],
   ["ACM_burns_AirwayInflammation", "", true, true],
@@ -6416,5 +6417,7 @@
   ["ACME_IV_BandState_2", "", true],
   ["ACME_IV_BandState_3", "", true],
   ["ACME_IV_BandState_4", "", true],
-  ["ACME_IV_BandState_5", "", true]
+  ["ACME_IV_BandState_5", "", true],
+  // v1.4.1.2: the ecchymosis rows kept in the medical menu (gui fnc_updateInjuryList.sqf); a full heal clears them.
+  ["ACME_bruiseLatch", "", true, false]
 ]

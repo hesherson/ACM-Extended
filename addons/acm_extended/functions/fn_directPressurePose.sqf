@@ -5,7 +5,7 @@
 // animation reapplies only after two quiet seconds facing the patient; the pressure session remains active.
 params ["_medic", "_patient"];
 if (isNull _medic || {!local _medic}) exitWith {};
-if !(missionNamespace getVariable ["ACME_interventionAnimations", true]) exitWith {
+if (!(missionNamespace getVariable ["ACME_interventionAnimations", true]) || {!isNil "ACME_fnc_patientOnCarrier" && {([_patient] call ACME_fnc_patientOnCarrier)}}) exitWith {
     [_medic] call ACME_fnc_directPressurePoseRetire;
 };
 private _exit = _medic getVariable ["ACME_DP_Exit", []];

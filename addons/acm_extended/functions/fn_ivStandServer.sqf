@@ -15,6 +15,14 @@ private _boost = ((missionNamespace getVariable ["ACME_hang_flowMult", 1.75]) ma
 private _leash = missionNamespace getVariable ["ACME_hang_leash", 3];
 private _sources = ["Bag1_Hide", "Bag2_Hide"];
 
+// Match both ends to the same litter even when its patient is attached
+// directly to the cabin, carrier seat or person carrying the frame.
+private _onBoard = {
+    private _frame = _patient getVariable ["acme_sked_litter",objNull];
+    !isNull _frame && {!isNull _stand} && {(_frame getVariable ["acme_talon_pole",objNull]) isEqualTo _stand}
+        && {(_frame getVariable ["acme_sked_patient",objNull]) isEqualTo _patient}
+        && {isNull objectParent _patient || {objectParent _patient isEqualTo (_frame getVariable ["acme_sked_inVehicle",objNull])}}
+};
 private _fnc_patientState = {
     // the casualty's own record of its hung limbs, from the server list
     params ["_patient"];
@@ -82,7 +90,7 @@ private _stage = {
     private _holder = _stand getVariable ["ACME_ivStand_holder", objNull];
     if (isNull _holder) then {
         _holder = createVehicle ["GroundWeaponHolder_Scripted", getPosATL _stand, [], 0, "CAN_COLLIDE"];
-        _holder attachTo [_stand, [0, 0, -0.9]];
+        _holder attachTo [_stand, [0,0,[-.9,-.25] select (getNumber (configOf _stand >> "ACME_litterStand") == 1)]];
         _holder hideObjectGlobal true;
         _holder lockInventory true;
         _holder setVariable ["ACME_ivStand_holderOf", _stand, true];
@@ -101,15 +109,56 @@ private _stage = {
     [_token,_record,_holder] call _custody;
 };
 switch (_mode) do {
+    case "removeMast": {
+        // Return staged sets through the existing ledger. Lower running
+        // bags without disconnecting the patient's line or crediting gear.
+        _args params ["_stand","_actor"];
+        if (isNull _stand || {getNumber (configOf _stand >> "ACME_litterStand") != 1}
+            || {isNull _actor} || {!alive _actor}) exitWith {false};
+        // The dispatch already checked reach to the frame. Only require
+        // separate reach to the hook when taking equipment from it.
+        if ((_stand getVariable ["ACME_ivStand_staged",[[],[]]]) isNotEqualTo [[],[]]
+            && {!([_actor,_stand] call ACME_fnc_ivStandInReach)}) exitWith {
+            [_actor,"Move closer to the pole to retrieve the staged IV set."] call _message;
+            false
+        };
+        private _running = ACME_ivStand_hung select {(_x#0) isEqualTo _stand};
+        if (_running findIf {(_x#3) in ACME_ivStand_takes} >= 0) exitWith {
+            [_actor,"Finish taking down the IV bag first."] call _message;
+            false
+        };
+        {
+            if (_x isNotEqualTo []) then {
+                ["unstage",[_stand,_forEachIndex,_actor,objNull,_x param [6,_x#0]]] call ACME_fnc_ivStandServer;
+            };
+        } forEach +(_stand getVariable ["ACME_ivStand_staged",[[],[]]]);
+        if ((_stand getVariable ["ACME_ivStand_staged",[[],[]]]) isNotEqualTo [[],[]]) exitWith {false};
+        {[_stand,_x#1,_x#2,"mast detached",_x#3] call _fnc_clear} forEach _running;
+        true
+    };
     case "tension": {
         {
-            _x params ["_stand", "_slot", "_patient", "_jip"];
+            _x params ["_stand", "_slot", "_patient", "_jip", ["_hungPart", ""], ["_hungLine", []]];
             private _draw = ACME_ivStand_local getOrDefault [_jip, []];
             private _outlet = _draw param [2, objNull];
+            // Parent changes propagate independently. A frame carrying both
+            // ends cannot stretch the tubing by translating or rotating.
+            if (call _onBoard) then {
+                if (!isNull _outlet) then {_outlet setVariable ["ACME_ivTautSince",nil]};
+                continue
+            };
             private _span = [_draw param [1,objNull], _outlet, _draw param [3,objNull]] call ACME_fnc_ivLineSpan;
             if ([_outlet, _span select 0, _span select 1, CBA_missionTime] call ACME_fnc_ivLinePulled && {!(_jip in ACME_ivStand_takes)}) then {
+                // v1.4.1.2: the snapped line pulls out the field IV only, or the whole IV without one (fn_ivLineSnap.sqf).
+                // Leftover fluid of a pulled IV goes to the nearest player at the casualty, as it would on a hand pull.
+                private _near = allPlayers select {alive _x && {_x != _patient} && {_x distance _patient < 6}};
+                private _receiver = if (_near isEqualTo []) then {objNull} else {
+                    ([_near, [], {_x distance _patient}, "ASCEND"] call BIS_fnc_sortBy) select 0
+                };
+                private _snapped = ["send", _patient, _hungPart, _hungLine, _receiver] call ACME_fnc_ivLineSnap;
                 [_stand, _slot, _patient, "out of the line's reach", _jip] call _fnc_clear;
-                {["ACME_ivStandMessage", ["The IV line pulled free of the stand."], _x] call CBA_fnc_targetEvent;}
+                private _text = ["The IV line pulled free of the stand.", "The " + _snapped] select (_snapped != "IV line pulled free.");
+                {["ACME_ivStandMessage", [_text], _x] call CBA_fnc_targetEvent;}
                     forEach (allPlayers select {_x distance _stand < 6 || {_x distance _patient < 6}});
             };
         } forEach +ACME_ivStand_hung;
@@ -417,7 +466,7 @@ switch (_mode) do {
                 case (isNull _stand): {"stand gone"};
                 case (isNull _patient || {!alive _patient}): {"casualty died"};
                 case (!(missionNamespace getVariable ["ACME_sys_hang", true])): {"hang bag turned off"};
-                case (!isNull objectParent _patient): {"casualty in a vehicle"};
+                case (!isNull objectParent _patient && {!(call _onBoard)}): {"casualty in a vehicle"};
                 case (([_patient, _part, _line] call ACME_fnc_ivRunningBag) isEqualTo []): {"bag ran dry"};
                 default {""};
             };

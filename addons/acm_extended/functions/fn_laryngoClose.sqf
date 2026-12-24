@@ -15,6 +15,10 @@ uiNamespace setVariable ["ACME_suction_resume", if (_suctionRebuild) then {[
     uiNamespace getVariable ["ACME_suction_standalone", false]
 ]} else {[]}];
 if (!_suctionRebuild) then {uiNamespace setVariable ["ACME_suction_bagOwner", []];};
+// v1.4.1.2: the airway is free again for bagging (fn_laryngoInit.sqf set the mark; a flashlight rebuild keeps it)
+if (!_suctionRebuild && {!isNil "ACME_fnc_airwayConflict"}) then {
+    ["mark", uiNamespace getVariable ["ACME_laryngo_medic", objNull], uiNamespace getVariable ["ACME_laryngo_patient", objNull], "", -1] call ACME_fnc_airwayConflict;
+};
 
 // closing the screen puts the instrument down, so the light goes with it. without this a medic could close the
 // dialog mid-procedure and walk away lit by a laryngoscope that is no longer in their hand.

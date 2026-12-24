@@ -72,11 +72,8 @@ ACME_infusion_deliveryClassOverride = createHashMapFromArray [
     ["Ceftriaxone", "Ceftriaxone_IV"]
 ];
 
-// flush-required push meds. a push of one of these through iv or io from the narc box parks the dose in the
-// line with no effect. the "Flush IV Line (Saline)" action, ACME_FlushLine into fn_salineflush "flushLine",
-// then delivers it. this mirrors the bedside rule that adenosine, amiodarone, calcium and push-dose epi need a
-// saline flush behind the push. the ACME_flushReqEnabled CBA option toggles the mechanic. edit this list to
-// change the set.
+// With ACME_flushReqEnabled, these IV/IO pushes wait for Flush 10 mL on the same
+// Narc Box Body Map site. medicationLineLocal exempts measured push-dose epi.
 ACME_flushReqMeds = ["Adenosine", "Amiodarone", "CalciumGluconate", "CalciumChloride", "Epinephrine"];
 
 // premixed bags arrive with a drug already loaded. the infusion tracker reads this to know what each one

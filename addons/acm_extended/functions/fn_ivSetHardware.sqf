@@ -24,7 +24,7 @@ private _tick = {
         _warm = (_patient getVariable ["ACME_lineWarmers",createHashMap]) getOrDefault [_key,false];
         _branch = [_patient,_part,_line] call ACME_fnc_ivCompanionBag;
     };
-    private _clip = attachedTo _bag;
+    private _clip = _bag getVariable ["ACME_ivPoleHead",attachedTo _bag];
     private _onCord = _clip isKindOf "ACME_IVCarabiner";
     private _poleSlot = _bag getVariable ["ACME_ivPoleSlot",-1];
     private _mate = if (_onCord) then {_clip getVariable ["ACME_ivRigMate",objNull]} else {objNull};
@@ -63,6 +63,7 @@ private _tick = {
         _state set [9,_new];
         _state set [11,_file];
         _bag setVariable ["ACME_ivInlineTail",_new];
+        _bag setVariable ["ACME_ivTailSeat",_port];
     };
     private _wanted = if (_warm || _paired) then {
         "qtts_lumen_" + (["single","pair"] select _paired) + "_" + (_bag getVariable ["ACME_ivTubeFluid","clear"])
@@ -71,6 +72,7 @@ private _tick = {
         deleteVehicle _lumen;
         _lumen = if (_wanted == "") then {objNull} else {["\acm_extended\models\"+_wanted+".p3d",[0,0,0],_tail] call _mount};
         _state set [14,_lumen];
+        _bag setVariable ["ACME_ivLumen",_lumen];
         _state set [15,_wanted];
     };
     if (_key isEqualTo _lastBranch) exitWith {};

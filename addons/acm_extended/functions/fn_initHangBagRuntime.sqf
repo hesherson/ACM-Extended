@@ -32,7 +32,19 @@ if (isNil "ACME_hang_gestureEH") then {
     ACME_hang_gestureEH = ["ACME_hangBagGesture", {
         params [["_unit", objNull], ["_state", ""]];
         if (isNull _unit || {local _unit} || {_state == ""}) exitWith {};
-        if ((toLowerANSI gestureState _unit) != toLowerANSI _state) then {_unit switchGesture [_state, 0, 1, false];};
+        private _now = toLowerANSI gestureState _unit;
+        if (_now == toLowerANSI _state) exitWith {};
+        private _ours = _now find "acme_hangbag" == 0;
+        if (_state == "GestureEmpty") exitWith {
+            if (_ours) then {_unit switchGesture ["GestureEmpty",0,1,false]};
+        };
+        if (!alive _unit || {!isNull objectParent _unit} || {_unit getVariable ["ACE_isUnconscious",false]}
+            || {lifeState _unit == "INCAPACITATED"}) exitWith {
+            if (_ours) then {_unit switchGesture ["GestureEmpty",0,1,false]};
+        };
+        if (_ours || {_now in ["","<none>","gestureempty"]} || {_now find "aidl" == 0}) then {
+            _unit switchGesture [_state, 0, 1, false];
+        };
     }] call CBA_fnc_addEventHandler;
 };
 ACME_hang_stowWeapon = true;  // sling the rifle to the back smoothly before the hold, which frees the hands so the gesture reads. it re-arms on lower.

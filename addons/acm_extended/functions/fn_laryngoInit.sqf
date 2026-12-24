@@ -7,6 +7,13 @@
 disableSerialization;
 params ["_display"];
 uiNamespace setVariable ["ACME_laryngo_dlg", _display];
+// v1.4.1.2: while this screen is open the airway is being worked on: nobody can start bagging this casualty
+// (ACME_fnc_airwayConflict). Cleared when the screen closes (fn_laryngoClose.sqf); a crash or a disconnect is
+// covered by the mark's own checks (provider gone, down or away).
+if (!isNil "ACME_fnc_airwayConflict") then {
+    ["mark", uiNamespace getVariable ["ACME_laryngo_medic", objNull], uiNamespace getVariable ["ACME_laryngo_patient", objNull],
+        ["laryngoscopy", "suction"] select (uiNamespace getVariable ["ACME_suction_standalone", false]), 1800] call ACME_fnc_airwayConflict;
+};
 // blade lamp on. this is a real light on the medic rather than a ui trick, so it lifts the darkness through
 // getlightingat exactly like a flashlight would, and it does so everywhere at once rather than only here.
 // the lamp is not switched on for you. a laryngoscope with its light already burning the moment you open the

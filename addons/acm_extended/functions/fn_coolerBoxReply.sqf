@@ -31,7 +31,14 @@ if (_mode == "draw") exitWith {
         if (_entry isEqualTo [] || {!([_owner,_entry,true] call ACME_fnc_coolerGiveBag)}) exitWith {};
         _delivered set [_request,true]; _owner setVariable ["ACME_coolerDrawDelivered",_delivered,true];
     };
-    if !(_request in (_owner getVariable ["ACME_coolerDrawDelivered",createHashMap])) exitWith {};
+    if !(_request in (_owner getVariable ["ACME_coolerDrawDelivered",createHashMap])) exitWith {
+        // No room on the medic: the server puts the unit back in the box and this draw ends here. Waiting on a
+        // retry that can never deliver left the menu on "Withdrawing blood..." for good.
+        ["ACME_coolerBoxBroker",["drawReturn",_owner,_sid,_box,_request]] call CBA_fnc_serverEvent;
+        call _complete;
+        if (hasInterface && {_owner isEqualTo ACE_player}) then {["No room to carry the blood unit. It stays in the cooler.",3] call ace_common_fnc_displayTextStructured;};
+        [false] call _callback;
+    };
     ["ACME_coolerBoxBroker",["drawAck",_owner,_sid,_box,_request]] call CBA_fnc_serverEvent;
     // Keep durable retry state until the server acknowledgement (drawDone).
     [true] call _callback;

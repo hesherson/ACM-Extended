@@ -52,7 +52,7 @@ private _fluidType = [_patient, _bodyPart, _accessSite, _bag] call ACME_fnc_hang
 closeDialog 0;
 
 // a smooth weapon stow up front, then a short raise countdown, then the bag goes up with the right color.
-[_medic] call ACME_fnc_hangBagPrep;
+[_medic, _patient] call ACME_fnc_hangBagPrep;
 [
     (missionNamespace getVariable ["ACME_hang_raiseTime", 1.5]),
     [_medic, _patient, _bodyPart, _fluidType, [_accessSite, _bag select 4, _id]],

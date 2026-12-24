@@ -5,6 +5,9 @@ params ["_mode","_patient","_request","_bags"];
 if !(_mode in ["remove","pull","discard"] && {_request isEqualType ""} && {_request != ""} && {count _request <= 128}
     && {_bags isEqualType []} && {count _bags <= 32}) exitWith {[false,[]]};
 private _products = [];
+// B444: filled collection kits leave as real fresh whole blood bags (server-numbered donor items, transferable
+// through Gear and labeled with their blood type), funded separately by the caller: [volume, donor facts] each.
+private _freshGrants = [];
 private _ok = true;
 {
     if !(_x isEqualType [] && {count _x >= 7}) exitWith {_ok = false;};
@@ -46,6 +49,10 @@ private _ok = true;
         _blood = [_patient] call ACM_circulation_fnc_generateBloodType;
         _fresh = ["freshV1",alive _patient,([true] call ACME_fnc_clinicalClock),_blood];
         _type = "FreshBlood";
+        if (_mode == "remove" && {_returned in [250,500]}) then {
+            _freshGrants pushBack [_returned,+_fresh];
+            _returned = 0;
+        };
     };
     if (_returned > 0 && {_type != "FBTK"}) then {
         if (_mode != "remove" || {_type == "FreshBlood"} || {_administeredBlood}) then {
@@ -79,4 +86,4 @@ private _ok = true;
     };
 } forEach _bags;
 if (_ok) then {_ok = [_products] call ACME_fnc_resourceReturnProductsValid;};
-[_ok,if (_ok) then {_products} else {[]}]
+[_ok,if (_ok) then {_products} else {[]},if (_ok) then {_freshGrants} else {[]}]

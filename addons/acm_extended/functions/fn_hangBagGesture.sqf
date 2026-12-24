@@ -14,16 +14,26 @@ if ((_action find "ACME_HangBag") == 0 && {stance _unit == "CROUCH"}
 };
 private _state = (getArray (configFile >> "CfgMovesBasic" >> "ManActions" >> _action)) param [0, _action];
 if (local _unit && {!_remoteOnly}) then {
+    // Only the latest local command can retry. Observer refreshes must not
+    // invalidate a pending raise, and a late raise must never undo a stop.
+    private _serial = (_unit getVariable ["ACME_hang_GestureSerial",0]) + 1;
+    _unit setVariable ["ACME_hang_GestureSerial",_serial];
     _unit playActionNow _action;
     // where the gesture graph does not lead from the current gesture to this one, set it directly
     [{
-        params ["_unit", "_state"];
-        if (isNull _unit) exitWith {};
+        params ["_unit", "_state", "_serial"];
+        if (isNull _unit || {!local _unit} || {_serial != (_unit getVariable ["ACME_hang_GestureSerial",0])}) exitWith {};
         private _now = toLowerANSI gestureState _unit;
-        if (_now != toLowerANSI _state && {!(_state == "GestureEmpty" && {(_now find "acme_hangbag") != 0})}) then {
-            _unit switchGesture [_state, 0, 1, false];
+        if (_now == toLowerANSI _state) exitWith {};
+        private _ours = _now find "acme_hangbag" == 0;
+        if (!_ours && {!(_now in ["","<none>","gestureempty"] || {_now find "aidl" == 0})}) exitWith {};
+        if (_state == "GestureEmpty" && {!_ours}) exitWith {};
+        if (!alive _unit || {!isNull objectParent _unit} || {_unit getVariable ["ACE_isUnconscious",false]}
+            || {lifeState _unit == "INCAPACITATED"}) exitWith {
+            if (_ours) then {_unit switchGesture ["GestureEmpty",0,1,false]};
         };
-    }, [_unit, _state], 0.15] call CBA_fnc_waitAndExecute;
+        _unit switchGesture [_state, 0, 1, false];
+    }, [_unit, _state, _serial], 0.15] call CBA_fnc_waitAndExecute;
 };
 ["ACME_hangBagGesture", [_unit, _state]] call CBA_fnc_remoteEvent;
 _state

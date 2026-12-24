@@ -317,7 +317,7 @@ def test_b423_carrier_options_only_on_an_empty_carrier_and_at_the_grips():
     """B423 (2026-12-08): "the interaction should be right between the handles and the other should be raised above
     the casualty but not too high. the litter carrier options should only become available when the litter is off"."""
     hpp = (SKED / "WheelCarrier.hpp").read_text(encoding="utf-8")
-    carrier = hpp[hpp.index("class ACME_WheeledLitterCarrier"):hpp.index("class ACME_WheelCase")]
+    carrier = hpp[hpp.index("class ACME_WheeledLitterCarrier"):hpp.index("class ACME_WheeledLitterCarrier_Shown")]
     actions = carrier[carrier.index("class ACE_Actions"):]
     # every action of the carrier, and each one hidden while a litter is on it
     names = re.findall(r"class (\w+)(?:: \w+)? \{", actions)[1:]
@@ -345,10 +345,11 @@ def test_b423_carrier_options_only_on_an_empty_carrier_and_at_the_grips():
     assert talon.count("class acme_talon_cartPark: acme_talon_cartPull {") == 2
     assert talon.count("typeOf _cart == 'ACME_WheeledLitterCarrier' && {(_cart getVariable ['acme_cartLitter',objNull]) isEqualTo _target}") == 2
     # the docked Talon's own menu floats 0.30 m over the casualty's torso, found by a ray down through his chest
+    # (v1.4.1.2: over the litter's middle at that height, where "Release clamps and lift Talon" belongs, not over the chest)
     menu = (SKED / "functions/fn_menuPos.sqf").read_text(encoding="utf-8")
     # (B439: the Talon sits on the carrier's seat point: its carrier is found through it, fn_holder.sqf)
     assert 'typeOf ([_litter] call acme_sked_fnc_holder) == "ACME_WheeledLitterCarrier"' in menu
-    assert "[_mid select 0, _chest select 1, (_chest select 2) + 0.42]" in menu
+    assert "[_mid select 0, _mid select 1, (_chest select 2) + 0.42]" in menu
 
 
 def test_b425_the_push_is_gone_and_the_pull_is_b423s():

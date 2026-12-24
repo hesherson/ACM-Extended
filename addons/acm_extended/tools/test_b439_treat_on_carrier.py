@@ -195,7 +195,10 @@ def test_bagging_stands_at_a_high_litter_and_goes_back_to_standing_compressions(
     assert "#define FACE_STAND 0.8" in raw and "#define SEAT_ST 1.154" in raw
     assert '["_T", "_ST"] select (((_pilot select 2) + FACE_PILOT - _gFace) > FACE_STAND)' in bvm
     assert 'if ("ACME_CPR_S" in _loop) then {"_ST"}' in bvm
-    assert "[0.383, SEAT_ST] select ((_face - _gFace) > FACE_STAND)" in bvm
+    # Ground Talon bed is 124 mm. The carrier standing set stays at its authored height.
+    assert "acmeLitterBedHeight = 0.124;" in read(SKED / "Talon.hpp")
+    assert "[0.359, SEAT_ST] select ((_face - _gFace) > FACE_STAND)" in bvm
+    assert 'if ("_T" in _base) then {0.359}' in bvm
     assert 'if ("_ST" in _base) then {SEAT_ST}' in bvm
     assert 'private _t = if ("_ST" in _base) then {"_S"}' in bvm
     # no kneel-or-prone choice left that forgets the stand

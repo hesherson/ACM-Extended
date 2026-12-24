@@ -37,6 +37,7 @@ uiNamespace setVariable ["ACME_SK_WasteMoving", false];
 uiNamespace setVariable ["ACME_SK_TagEditMode", false];
 uiNamespace setVariable ["ACME_SK_PushDurationEditing", false];
 uiNamespace setVariable ["ACME_SK_CarouselZoneHover", false];
+uiNamespace setVariable ["ACME_SK_SelFlush", ""];
 uiNamespace setVariable ["ACME_SK_PendingInjection", []];
 uiNamespace setVariable ["ACME_SK_DiscardArmedId", ""];
 if (!isNull _provider) then {[_provider] call ACME_fnc_vialLeaseRelease;};

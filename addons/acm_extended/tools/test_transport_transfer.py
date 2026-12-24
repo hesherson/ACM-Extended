@@ -57,10 +57,10 @@ def test_selection_click(button, kind, closed, requests):
     body = body.replace("dialog","false").replace("visibleMap","false")
     execute('''
         private _requests=[]; private _display=missionNamespace;
-        _display setVariable ["acme_transferSelection",[_medic,_patient,false,_patient]];
+        _display setVariable ["acme_transferSelection",[_medic,_patient,false,_patient, false, [_patient,"litter",false]]];
         CBA_fnc_waitUntilAndExecute={};
         acme_sked_fnc_request={_requests pushBack _this};
-        ace_common_fnc_displayTextStructured={};
+        ace_common_fnc_displayTextStructured={}; acme_sked_fnc_transferHint={"reason"};
     ''' + f'acme_sked_fnc_transferKind={{"{kind}"}}; private _click={{'+body+'};'+f'''
         [[_display,{button}] call _click,"click was not consumed"] call _check;
         [count _requests=={requests},"wrong request count"] call _check;
@@ -108,3 +108,18 @@ def test_talon_tows_on_runners_until_wheel_lift():
         private _h=_state select 21; for "_i" from 1 to 20 do {call _tick};
         [(_state select 21)<_h && {(_state select 21)>_h-.15},"solo sink rate"] call _check;
     ''')
+
+
+@pytest.mark.parametrize("rack,seat,selection,expected", [
+    (True, True, "seat", "seat"), (True, True, "rack", "rack"),
+    (True, False, "seat", ""), (False, True, "rack", ""),
+    (False, False, "rack", ""), (False, False, "seat", ""),
+])
+def test_vehicle_choice_stays_bound(rack, seat, selection, expected):
+    setup = '_litter=false; _vehicle=true;'
+    if rack:
+        setup += '_rack=[_dest];'
+    if seat:
+        setup += '_seats=[_dest];'
+    execute(kind_setup() + setup +
+            f'[[ _medic,_source,_dest,"{selection}"] call _kind isEqualTo "{expected}","outcome changed"] call _check;')

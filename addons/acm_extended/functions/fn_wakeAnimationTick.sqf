@@ -17,7 +17,9 @@ private _otherPose = ((_patient getVariable ["ACME_patientAnimLock",[]]) param [
     || {_patient getVariable ["ACME_headElevated",false]}
     || {_patient getVariable ["ACM_airway_RecoveryPosition_State",false]}
     || {_patient getVariable ["ACME_roc_paralyzed",false]}
-    || {(_patient getVariable ["ACME_lido_seizureState",""]) == "active"};
+    || {(_patient getVariable ["ACME_lido_seizureState",""]) == "active"}
+    // v1.4.1.2: no waking clip inside the HPMK; he keeps the shell's pose (fn_hpmkPose.sqf)
+    || {(_patient getVariable ["ACME_hpmk_state",""]) in ["wrapped","exposed"]};
 private _moveInput = false;
 if (hasInterface && {_patient isEqualTo ACE_player}) then {
     _moveInput = ["MoveForward","MoveBack","MoveLeft","MoveRight","MoveFastForward","MoveSlowForward","Evasive"]

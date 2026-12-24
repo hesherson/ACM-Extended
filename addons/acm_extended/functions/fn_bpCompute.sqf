@@ -1,5 +1,5 @@
 /* NA3 pressure composition. [unit, includeExtended, omitTBI] -> [diastolic,systolic]. */
-params ["_unit", ["_includeExtended", true], ["_omitTBI", false], ["_resistanceProbe", -1, [0]]];
+params ["_unit", ["_includeExtended", true], ["_omitTBI", false], ["_resistanceProbe", -1, [0]], ["_omitBloodLoss", false, [false]]];
 if (isNull _unit) exitWith {[0, 0]};
 // True PEA has organized electrical activity but no mechanical circulation. No modifier may manufacture a pressure.
 if (([_unit] call ACME_fnc_rhythmGet) == 5) exitWith {[0, 0]};
@@ -9,7 +9,8 @@ if (([_unit] call ACME_fnc_rhythmGet) == 5) exitWith {[0, 0]};
 private _MODIFIER_BP_HIGH = 9.4736842;
 private _MODIFIER_BP_LOW  = 6.3157894;
 
-private _cardiacOutput = [_unit] call ace_medical_status_fnc_getCardiacOutput;
+// Only the arrest decision can request the full-preload comparison.
+private _cardiacOutput = [_unit,_omitBloodLoss] call ace_medical_status_fnc_getCardiacOutput;
 
 // ACME disease preload effects reduce effective filling without falsifying RBC/blood loss.
 // Burn capillary leak is expressed as an effective-volume deficit, so IV fluid can partially
@@ -44,7 +45,7 @@ if (_HR > 140) then {
     };
 };
 
-private _bloodVolume = _unit getVariable ["ace_medical_bloodVolume", 6];
+private _bloodVolume = if (_omitBloodLoss) then {6} else {_unit getVariable ["ace_medical_bloodVolume", 6]};
 if (_bloodVolume < 4.8) then {
     _bloodPressure = _bloodPressure * (linearConversion [4.8, 3.6, _bloodVolume, 1, 0.5, true]);
 };
@@ -52,6 +53,11 @@ if (_bloodVolume < 4.8) then {
 private _bleedEffect = 1 - (0.2 * (_unit getVariable ["ace_medical_woundBleeding", 0]));
 private _hemothoraxBleeding = 0.5 * ((_unit getVariable ["ACM_breathing_Hemothorax_State", 0]) / 10);
 private _internalBleedingEffect = 1 min (1 - (0.8 * ((_unit getVariable ["ACM_damage_InternalBleeding", 0]) + _hemothoraxBleeding))) max 0.5;
+
+if (_omitBloodLoss) then {
+    _bleedEffect = 1;
+    _internalBleedingEffect = 1;
+};
 
 private _tensionEffect = 0;
 private _HTXFluid = _unit getVariable ["ACM_breathing_Hemothorax_Fluid", 0];

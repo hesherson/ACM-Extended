@@ -15,11 +15,17 @@ if (_attach && {_holding}) then {
         && {stance _player != "PRONE"} && {!(_player getVariable ["ACME_hang_Active", false])}) then {
         [_player, "ACME_HangBagArmUp"] call ACME_fnc_hangBagGesture;
         [{
-            params ["_player"];
-            if (((toLowerANSI gestureState _player) find "acme_hangbagarm") == 0 && {!(_player getVariable ["ACME_hang_Active", false])}) then {
+            params ["_player","_serial"];
+            if (isNull _player || {!local _player} || {_serial != (_player getVariable ["ACME_hang_GestureSerial",0])}
+                || {_player getVariable ["ACME_hang_Active",false]}) exitWith {};
+            private _ours = (toLowerANSI gestureState _player) find "acme_hangbagarm" == 0;
+            if (_ours && {alive _player} && {isNull objectParent _player} && {!(_player getVariable ["ACE_isUnconscious",false])}
+                && {lifeState _player != "INCAPACITATED"}) then {
                 [_player, "ACME_HangBagArmDown"] call ACME_fnc_hangBagGesture;
+            } else {
+                [_player,"ACME_HangBagArmNone",!_ours] call ACME_fnc_hangBagGesture;
             };
-        }, [_player], 1.0] call CBA_fnc_waitAndExecute;
+        }, [_player,_player getVariable ["ACME_hang_GestureSerial",0]], 1.0] call CBA_fnc_waitAndExecute;
     };
 };
 ["ACME_ivStandRequest", [_stand, _patient, _attach, _player, _part, _line, _stamp]] call CBA_fnc_serverEvent;

@@ -100,7 +100,10 @@ _medic setVariable ["ACME_treatmentPoseEpisode", [_epoch, true], true];
 
 // Keep the same ownership generation and held/readiness stage without requesting an RTM, stowing weapons,
 // changing stance or changing animation speed. The clinical action retains its ordinary progress timer.
-if !(missionNamespace getVariable ["ACME_interventionAnimations", true]) exitWith {
+if (!(missionNamespace getVariable ["ACME_interventionAnimations", true]) || {!isNil "ACME_fnc_patientOnCarrier" && {([_patient] call ACME_fnc_patientOnCarrier)}}) exitWith {
+    if (missionNamespace getVariable ["ACME_interventionAnimations", true]) then {
+        [_medic, _patient] call ACME_fnc_carrierReach;
+    };
     private _now = CBA_missionTime;
     private _state = [_epoch, _mode, "", 3, _now, -1, clientOwner, "", _now, _window,
         _now, -1, -1, _now, _now, -1, false, 1, _forceImmediate, false, _enteredProne, true];

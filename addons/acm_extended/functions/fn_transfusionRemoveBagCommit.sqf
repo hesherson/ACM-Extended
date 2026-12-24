@@ -22,6 +22,10 @@ if !(_prior isEqualTo []) exitWith {
         private _fingerprint = _source select 0;
         ["funded",[_fingerprint select 0,_fingerprint select 1,_requestId,_fingerprint select 2]] call ACME_fnc_resourceReturnSource;
     };
+    private _freshProof = (_patient getVariable ["ACME_txRemoveFunded",createHashMap]) getOrDefault [_requestId,[]];
+    if (count _freshProof == 3) then {
+        ["ACM_circulation_requestFreshBloodBag",[_freshProof select 0,_patient,_freshProof select 1,_requestId,+(_freshProof select 2)]] call CBA_fnc_serverEvent;
+    };
     if (!isNull _medic) then {["ACME_transfusionRemoveResult", _prior, _medic] call CBA_fnc_targetEvent;};
     _prior param [2, false]
 };
@@ -75,6 +79,15 @@ if (_actual isNotEqualTo _map) exitWith {
     [false,[],"Source custody could not be confirmed. No return was issued."] call _reply
 };
 ["funded",_returnArgs] call ACME_fnc_resourceReturnSource;
+// B444: a filled FBTK becomes one real fresh whole blood bag. This removal funds it on the donor; the server numbers
+// the donor unit, keeps its blood type and delivers the item to the medic (ACM_circulation_fnc_freshBloodGrant).
+{
+    _x params ["_freshVolume","_freshFacts"];
+    private _freshFunded = _patient getVariable ["ACME_txRemoveFunded",createHashMap];
+    _freshFunded set [_requestId,[_medic,_freshVolume,+_freshFacts]];
+    _patient setVariable ["ACME_txRemoveFunded",_freshFunded,true];
+    ["ACM_circulation_requestFreshBloodBag",[_medic,_patient,_freshVolume,_requestId,+_freshFacts]] call CBA_fnc_serverEvent;
+} forEach (_prepared param [2,[]]);
 [_patient, _part] call ACM_circulation_fnc_updateActiveFluidBags;
 
 private _pi = ACME_infusion_bodyParts find (toLowerANSI _part);

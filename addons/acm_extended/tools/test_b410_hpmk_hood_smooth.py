@@ -50,7 +50,10 @@ def skin():
 def worn(request, skin):
     """The finest level of a worn shell, posed as the wrapped pose shows it (the pose's working axes)."""
     lv = F.read(F.OUT / (request.param + ".p3d"))[0]
-    n = len(lv["pts"])
+    # (B443: the TCCC card, tools/hpmk_tccc_card.py, comes after the drawn points: measured here is the drawn shell)
+    n = len(F.read(F.SOURCE)[0]["pts"])
+    lv = dict(lv, pts=lv["pts"][:n], faces=[f for f in lv["faces"] if all(v[0] < n for v in f[0])],
+              tags=[(t, d if t.startswith("#") else d[:n]) for t, d in lv["tags"]])
     blend = np.zeros((n, 4, 4))
     weights = {}
     for name, data in lv["tags"]:

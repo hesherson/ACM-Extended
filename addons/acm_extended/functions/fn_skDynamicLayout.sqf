@@ -91,7 +91,11 @@ private _th = safeZoneH / 32;
 private _tx = _uiX + _uiW / 2 - _tw / 2;
 private _gap = 2 * pixelW;
 private _half = (_tw - _gap) / 2;
+// Leave the right of IM free for the prepared epinephrine dose selector.
+private _flushRect = [_tx - _uiW / 200 - _tw, _routeY, _tw, _th];
 private _routeCtrls = [
+    [84158, _flushRect],
+    [84159, _flushRect],
     [84155, [_tx,_routeY,_half,_th]],
     [84151, [_tx,_routeY,_half,_th]],
     [84156, [_tx+_half+_gap,_routeY,_half,_th]],

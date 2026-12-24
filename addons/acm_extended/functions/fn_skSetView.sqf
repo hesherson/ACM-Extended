@@ -63,6 +63,7 @@ if (_body) then {
     call ACME_fnc_skCarouselRender;
     call ACME_fnc_skBodyActionRender;
 } else {
+    uiNamespace setVariable ["ACME_SK_SelFlush", ""];
     (_display displayCtrl 84810) ctrlShow false;
     (_display displayCtrl 84819) ctrlShow false;
     (_display displayCtrl 84820) ctrlShow false;

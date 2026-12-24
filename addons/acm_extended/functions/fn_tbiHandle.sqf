@@ -98,7 +98,7 @@ if (_tbiDue isEqualTo []) exitWith {};
     private _autonomicRate = if (_autonomicTarget < _autonomicIntegrity) then {
         missionNamespace getVariable ["ACME_tbi_autonomicFallPerSec", 0.022]
     } else {
-        missionNamespace getVariable ["ACME_tbi_autonomicRecoverPerSec", 0.004]
+        missionNamespace getVariable ["ACME_tbi_autonomicRecoverPerSec", 0.008]
     };
     private _autonomicStep = _autonomicRate * _dt;
     _autonomicIntegrity = _autonomicIntegrity + (((_autonomicTarget - _autonomicIntegrity) max (-_autonomicStep)) min _autonomicStep);
@@ -186,7 +186,7 @@ if (_tbiDue isEqualTo []) exitWith {};
         private _spontRaw = _patient getVariable ["ACM_breathing_RespirationRate", 18];
         if (!(_spontRaw isEqualType 0) || {_spontRaw != _spontRaw}) then { _spontRaw = 18 };
         private _spontPrev = _state getOrDefault ["co2RRsmooth", _spontRaw];
-        private _tau = missionNamespace getVariable ["ACME_tbi_co2RRSmoothTau", 4];  // seconds.
+        private _tau = missionNamespace getVariable ["ACME_tbi_co2RRSmoothTau", 15];  // seconds.
         private _alpha = (_dt / (_tau max 0.1)) min 1;
         private _spontR = _spontPrev + ((_spontRaw - _spontPrev) * _alpha);
         _state set ["co2RRsmooth", _spontR];
@@ -280,7 +280,7 @@ if (_tbiDue isEqualTo []) exitWith {};
     } else {
         // with the CPP restored or the ceiling dropped, hyperventilation included, vasoconstriction relaxes ICP down
         // toward it.
-        _icp = (_icp - ((missionNamespace getVariable ["ACME_tbi_vasoRelaxPerSec", 0.04]) * _dt)) max _combinedCeil;
+        _icp = (_icp - ((missionNamespace getVariable ["ACME_tbi_vasoRelaxPerSec", 0.08]) * _dt)) max _combinedCeil;
     };
     // head elevation. ease the structural ICP down on top of the cascade, through venous drainage. the rate is
     // tunable.
@@ -292,10 +292,22 @@ if (_tbiDue isEqualTo []) exitWith {};
     // faster than a physiologic accumulation curve. this is the main protection against instant CPP and ICP spikes,
     // fluid-overload death spirals, and the rapid rise and fall sawtooth seen in debug.
     private _riseCap = missionNamespace getVariable ["ACME_tbi_globalRiseCapPerSec", 0.025];
-    private _fallCap = missionNamespace getVariable ["ACME_tbi_globalFallCapPerSec", 0.04];
+    private _fallCap = missionNamespace getVariable ["ACME_tbi_globalFallCapPerSec", 0.10];
     if (_riseCap > 0) then { _icp = _icp min (_icpStart + (_riseCap * _dt)); };
     if (_fallCap > 0) then { _icp = _icp max (_icpStart - (_fallCap * _dt)); };
     _icp = _icp max 0;  // ICP can never be negative.
+    // B445 progression threshold (mavis 2026-12-14: a TBI should only progress past a certain damage threshold).
+    // a head injury graded below ACME_tbi_progressThreshold is a concussion-level TBI: it still shows, it still
+    // heals with good care, but it never worsens on its own. its ICP stays under the cushing trigger, so no
+    // cushing pattern, compensation clock or herniation, and its acute severity never climbs above the injury it
+    // was given (see the severity clamp at the end of the tick). a later, harder hit raises the structural grade
+    // over the threshold and the full course runs from then on.
+    private _progressThreshold = missionNamespace getVariable ["ACME_tbi_progressThreshold", 0.5];
+    private _minorTBI = _structural < _progressThreshold;
+    _state set ["minorTBI", _minorTBI];
+    if (_minorTBI) then {
+        _icp = _icp min (((missionNamespace getVariable ["ACME_tbi_cushingICP", 25]) - (missionNamespace getVariable ["ACME_tbi_minorICPMargin", 5])) max (missionNamespace getVariable ["ACME_tbi_baseICP", 10]));
+    };
     _state set ["icpRiseCap", _riseCap];
     _state set ["icpFallCap", _fallCap];
 
@@ -442,7 +454,7 @@ if (_tbiDue isEqualTo []) exitWith {};
     if (_compEngaged) then {
         _compTime = _compTime + _dt;
     } else {
-        _compTime = (_compTime - (_dt * (missionNamespace getVariable ["ACME_tbi_compRecoverMult", 0.4]))) max 0;
+        _compTime = (_compTime - (_dt * (missionNamespace getVariable ["ACME_tbi_compRecoverMult", 1.0]))) max 0;
     };
     _state set ["compTime", _compTime];
     private _compFrac = _compTime / _budget;  // 0 is fresh, 1 is exhausted, and above 1 is failing.
@@ -511,11 +523,11 @@ if (_tbiDue isEqualTo []) exitWith {};
     private _chaos = ((sin ((_autoT * 41) + _autoPhase)) + (0.65 * sin ((_autoT * 73) + 37 + _autoPhase)) + (0.45 * sin ((_autoT * 19) + 113))) / 2.1;
     private _chaosGate = linearConversion [missionNamespace getVariable ["ACME_tbi_autonomicChaosStart", 0.35], 1, _decompDrive, 0, 1, true];
     _chaosGate = _chaosGate * (0.35 + (0.65 * (1 - _autonomicIntegrity)));
-    private _toneTarget = _sympatheticDrive - _failureDrive + (_chaos * _chaosGate * (missionNamespace getVariable ["ACME_tbi_autonomicChaosAmp", 0.55]));
+    private _toneTarget = _sympatheticDrive - _failureDrive + (_chaos * _chaosGate * (missionNamespace getVariable ["ACME_tbi_autonomicChaosAmp", 0]));
     if (_stageForTone >= 3) then { _toneTarget = _toneTarget min -0.55; };
     _toneTarget = _toneTarget max -1 min 1;
     private _autonomicTone = (_state getOrDefault ["autonomicTone", 0]) max -1 min 1;
-    private _toneStep = (missionNamespace getVariable ["ACME_tbi_autonomicToneSlewPerSec", 0.35]) * _dt;
+    private _toneStep = (missionNamespace getVariable ["ACME_tbi_autonomicToneSlewPerSec", 0.06]) * _dt;
     _autonomicTone = _autonomicTone + (((_toneTarget - _autonomicTone) max (-_toneStep)) min _toneStep);
     _autonomicTone = _autonomicTone max -1 min 1;
     _state set ["autonomicTone", _autonomicTone];
@@ -664,6 +676,8 @@ if (_tbiDue isEqualTo []) exitWith {};
     // enforce the permanent damage floor. the recovery term above healed toward the floor of the last tick, and this
     // pins it.
     _severity = _severity max _severityFloor;
+    // B445: a concussion-level TBI can heal but never grow past the injury it was given.
+    if (_minorTBI) then { _severity = _severity min _structural; };
 
     // apply the cushing, decompensation or terminal pattern onto the vitals of the patient, bounded and eased.
     if (missionNamespace getVariable ["ACME_tbi_applyVitals", true]) then {

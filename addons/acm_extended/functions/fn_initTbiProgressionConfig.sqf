@@ -28,9 +28,10 @@ ACME_tbi_terminalArrestHR     = 26;  // hr target at terminal herniation. it sit
 ACME_tbi_cushRR               = 11;  // respiratory rate center during cushing. the irregular pattern oscillates around this.
 ACME_tbi_terminalRR           = 3;  // respiratory rate at terminal apnea. it drives SpO2 down through ACM's own oxygen sim.
 ACME_tbi_bpStepPerSec         = 22;  // max mmhg/s the bp offset eases toward the target, so bp moves visibly rather than instantly.
-ACME_tbi_hrWaveAmp            = 7;  // hr oscillation amplitude (bpm). dysautonomic instability
-ACME_tbi_bpWaveAmp            = 20;  // systolic oscillation amplitude in mmhg. these are the lundberg plateau-wave swings.
-ACME_tbi_rrWaveAmp            = 6;  // rr oscillation amplitude (cheyne-stokes/ataxic irregularity)
+ACME_tbi_hrWaveAmp            = 3;  // hr oscillation amplitude (bpm). B444: 7 -> 3, and it only runs once the patient decompensates.
+ACME_tbi_bpWaveAmp            = 8;  // systolic oscillation amplitude in mmhg, the plateau-wave swing. B444: 20 -> 8, decompensation only, so
+                                       // compensated cushing reads as a steady, trendable pressure instead of a bouncing one.
+ACME_tbi_rrWaveAmp            = 3;  // rr oscillation amplitude during compensated cushing. B444: 6 -> 3.
 ACME_tbi_cheyneStokes         = true;  // wild irregular central or ataxic breathing once the patient is critical.
 
 // vitals rate governor. delta-time smoothing holds any vital from changing fast, even while ACM fights the
@@ -56,7 +57,7 @@ ACME_cs_troughRR   = 4;  // breaths/min at the start/end of the hump (not zero)
 ACME_cs_apneaRR    = 0;  // breaths/min during the apneic pause
 ACME_cs_targetFloor = 6;  // floor for the desired rr target during apnea. ACM divides by it, so it must never be 0.
 ACME_tbi_cheyneCompFrac       = 0.9;  // critical threshold to start it, as a fraction of the compensation budget. herniation also triggers it.
-ACME_tbi_waveSpeed            = 0.16;  // base oscillation rate (rad/s). slow waves
+ACME_tbi_waveSpeed            = 0.06;  // base oscillation rate (rad/s). B444: 0.16 (a 39 s cycle) -> 0.06 (about 105 s), a slow drift, not a bounce.
 ACME_tbi_waveDecompAccel      = 0.25;  // how much the oscillation speeds up as the patient decompensates. 0 holds the base ACM cadence at all times and 1 gives the old 2x at terminal.
 ACME_hrWrapFreshSecs          = 1.5;  // if the hr sole-writer wrapper eased a unit within this many seconds, the TBI tick skips its own direct hr nudge. that stops the two easers from stacking.
 ACME_tbi_terminalArrestSecs   = 20;  // seconds at stage 3 before a forced cardiac arrest. this is the actual damage.
@@ -127,10 +128,10 @@ ACME_tbi_autonomicModerate         = 0.97;
 ACME_tbi_autonomicSevere           = 0.80;
 ACME_tbi_autonomicCritical         = 0.55;
 ACME_tbi_autonomicFallPerSec       = 0.022;
-ACME_tbi_autonomicRecoverPerSec    = 0.004;
-ACME_tbi_autonomicToneSlewPerSec   = 0.35;
+ACME_tbi_autonomicRecoverPerSec    = 0.008;  // B444: 0.004 -> 0.008, so good care steadies the vitals sooner.
+ACME_tbi_autonomicToneSlewPerSec   = 0.06;  // B444: 0.35 -> 0.06. tone moves over about 15 s, never second to second.
 ACME_tbi_autonomicChaosStart       = 0.35;
-ACME_tbi_autonomicChaosAmp         = 0.55;
+ACME_tbi_autonomicChaosAmp         = 0;  // B444: 0.55 -> 0. the chaos term swung tone, BP and HR every few seconds. deterministic now.
 ACME_tbi_autonomicVasoGain         = 0.30;  // max fractional resistance rise from a resistance-only positive autonomic swing.
 ACME_tbi_autonomicVasodilGain      = 0.45;  // max fractional resistance loss from resistance-only vasomotor failure.
 ACME_tbi_autonomicJuncMinAbility   = 0.25;
@@ -156,7 +157,7 @@ ACME_tbi_overloadRisePerSec   = 0.035;  // overload edema accrues slowly, like a
 
 // compensation budget. this is how long a raised-ICP brain can defend perfusion before it decompensates.
 ACME_tbi_compBudgetSeconds = 600;  // seconds of compensated time, where ICP is at or above cushing or CPP is under target, before the decline starts. the brain now defends perfusion for about 10 min before it tips over.
-ACME_tbi_compRecoverMult   = 0.4;  // reserve recovery rate, times dt, once the insult is relieved, with CPP restored or ICP controlled.
+ACME_tbi_compRecoverMult   = 1.0;  // reserve recovery rate, times dt, once the insult is relieved, with CPP restored or ICP controlled. B444: 0.4 -> 1.0, the reserve refills as fast as it drained.
 ACME_tbi_decompSeverityPerSec = 0.012;  // extra severity per second once past the budget. it accelerates the ICP cascade and the vitals decline.
 ACME_tbi_herniationStageSeconds = 360;  // per-stage herniation time once ICP is at or above the trigger. about 6 min per stage, and about 18 min from trigger to terminal, so herniation is a late event you have time to prevent or evac.
 // per-stage decompensation floor from herniation, indexed by stage 0 to 3. the lethal cardiovascular collapse
@@ -190,7 +191,7 @@ ACME_tbi_vasoICPmax = 12;  // max ICP in mmhg that the vasodilatory cascade stac
                                        // into herniation. a MAP of 80 controls a milder TBI, near a CPP in the mid 60s, and partly controls a severe
                                        // one. a MAP of 90 clears it, at a CPP near 70. that is why the rule is MAP 80 or 90 by baseline.
 ACME_tbi_vasoRisePerSec = 0.035;  // slow active vasodilatory-cascade push. an old duplicate at 0.2 was killing patients.
-ACME_tbi_vasoRelaxPerSec = 0.04;  // ICP fall per second as a restored CPP drives vasoconstriction. it is slow enough to avoid a sawtooth oscillation.
+ACME_tbi_vasoRelaxPerSec = 0.08;  // ICP fall per second as a restored CPP drives vasoconstriction. B444: 0.04 -> 0.08, treatment shows within a few minutes.
 // CO2 cerebral vasoreactivity, the chemical limb. hypercapnia from hypoventilation raises ICP and
 // hyperventilation lowers it.
 // the mechanical limb is intrathoracic pressure, which obstructs cerebral venous outflow and raises ICP. it is
@@ -223,7 +224,16 @@ ACME_tbi_icpRisePerSec = 0.015;  // structural creep floor; final value after du
 ACME_tbi_vasoRisePerSec = 0.035;  // final active dilation rate. an old late duplicate at 0.2 is killed on purpose.
 ACME_tbi_co2RisePerSec = 0.12;  // final CO2 limb rate. it is still clinically important and no longer instant.
 ACME_tbi_globalRiseCapPerSec = 0.025;  // hard cap: ~15 mmhg / 10 min, so 15->30 takes at least 10 min
-ACME_tbi_globalFallCapPerSec = 0.04;  // hard cap on the ICP fall as well, which prevents a rapid rise and fall sawtooth.
+ACME_tbi_globalFallCapPerSec = 0.10;  // hard cap on the ICP fall. B444: 0.04 -> 0.10, so head elevation (0.15/s) and hyperventilation are not throttled to 2.4 mmHg/min.
+// B444 predictability tunables.
+ACME_tbi_co2RRSmoothTau = 15;  // seconds. the CO2 lever follows the breathing trend, not each cheyne-stokes breath (was 4 in code).
+ACME_tbi_patternRampSec = 20;  // seconds for the cushing vital pattern to fade in when ICP crosses the trigger, and to fade out once it is treated.
+ACME_tbi_patternReleaseICP = 3;  // mmHg below the cushing trigger that ICP must fall before the pattern releases (hysteresis, no flip-flop at 25).
+ACME_tbi_cheyneReleaseCompFrac = 0.8;  // the critical breathing pattern starts at cheyneCompFrac and only stops below this.
+ACME_tbi_csCycleSec = 50;  // seconds per cheyne-stokes crescendo-decrescendo cycle in the critical TBI breathing pattern.
+ACME_tbi_csLowRR = 8;  // breaths/min at the trough of each cycle (nonterminal patients still floor at nonterminalMinRR).
+ACME_tbi_csHighRR = 24;  // breaths/min at the crest of each cycle.
+ACME_tbi_minorICPMargin = 5;  // B445: a TBI below ACME_tbi_progressThreshold (CBA setting) keeps ICP this many mmHg under the cushing trigger.
 ACME_tbi_herniationMinSeconds = 600;  // ICP must stay at or above the herniation threshold this long before the cascade starts.
 ACME_tbi_herniationStageSeconds = 360;  // each actual herniation stage still takes about 6 minutes once the gate opens.
 ACME_tbi_reinjuryICPBump = 1;  // repeated head hits add slow pressure and severity, not an instant spike of +5.

@@ -38,7 +38,9 @@ if (_operation in ["authorize", "confirm"]) exitWith {
     // Public patient dispositions are receipts, never authority to grant again.
     if (!isServer) exitWith {false};
     private _journals = missionNamespace getVariable ["ACME_vent_batteryDispositionJournal", createHashMap];
-    private _journal = _journals getOrDefault [_patient, [createHashMap, -1]];
+    // v1.4.1.2: HashMap keys cannot be objects in Arma; key the journal by the patient's net id.
+    private _journalKey = _patient call BIS_fnc_netId;
+    private _journal = _journals getOrDefault [_journalKey, [createHashMap, -1]];
     _journal params ["_rows", "_closedBefore"];
     private _old = _rows getOrDefault [_id, []];
     private _results = _patient getVariable ["ACME_vent_batterySwapReceipts", createHashMap];
@@ -57,7 +59,7 @@ if (_operation in ["authorize", "confirm"]) exitWith {
             _old set [5, true];
             _old set [7, (_old select 7) || _acknowledged];
             _rows set [_id, _old];
-            _journals set [_patient, [_rows, _closedBefore]];
+            _journals set [_journalKey, [_rows, _closedBefore]];
             missionNamespace setVariable ["ACME_vent_batteryDispositionJournal", _journals];
         };
         if (_acknowledged) then {_pending deleteAt _id;} else {_pending set [_id, [+_request, +_decision]];};
@@ -118,14 +120,14 @@ if (_operation in ["authorize", "confirm"]) exitWith {
             _rows deleteAt _x;
         };
     } forEach keys _rows;
-    _journals set [_patient, [_rows, _closedBefore]];
+    _journals set [_journalKey, [_rows, _closedBefore]];
     missionNamespace setVariable ["ACME_vent_batteryDispositionJournal", _journals];
     if (_issued <= _closedBefore || {count _rows >= 128}
         || {isMultiplayer && {owner _medic != (_decision select 0)}}
         || {!isMultiplayer && {!local _medic}}
         || {count _result != 5} || {!((_result select 0) isEqualTo _request)}) exitWith {false};
     _rows set [_id, [+_request, _result select 1, _result select 2, _decision select 0, _decision select 1, false, serverTime, false]];
-    _journals set [_patient, [_rows, _closedBefore]];
+    _journals set [_journalKey, [_rows, _closedBefore]];
     missionNamespace setVariable ["ACME_vent_batteryDispositionJournal", _journals];
     [_patient, "ventBatteryExchange", ["claim", _request, _decision, true]] call ACME_fnc_ownerDispatch;
     true

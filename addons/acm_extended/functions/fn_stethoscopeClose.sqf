@@ -116,7 +116,9 @@ if (_temporaryCarrier && {_continuousEpoch >= 0}
     && {!(_medic getVariable ["ACE_isUnconscious",false])}
     && {isNull objectParent _medic}
     && {!(_medic getVariable ["ACME_headElev_seqActive",false])}) then {
-    [_medic, ["lower", "contactexit"] select _ambulatoryContact] call ACME_fnc_headElevMedicSeq;
+    if !(!isNil "ACME_fnc_patientOnCarrier" && {([_patient] call ACME_fnc_patientOnCarrier)}) then {
+        [_medic, ["lower", "contactexit"] select _ambulatoryContact] call ACME_fnc_headElevMedicSeq;
+    };
 };
 
 if ((uiNamespace getVariable ["ACM_breathing_Stethoscope_DLG",displayNull]) isEqualTo _display) then {

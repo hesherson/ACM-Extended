@@ -263,7 +263,7 @@ def test_runtime_registers_one_equipment_self_action_for_every_player_and_no_idl
       ace_interact_menu_fnc_addActionToClass={_installed pushBack _this;};
       call ACME_fnc_registerMedicalLitterRuntime;call ACME_fnc_registerMedicalLitterRuntime;
       [count _registrations==2 && {count _created==1} && {count _installed==1} && {count _handlers==0},"runtime duplicated action/events or installed idle polling"] call _check;
-      [((_installed select 0) select[0,3]) isEqualTo ["CAManBase",1,["ACE_SelfActions","ACE_Equipment"]],"pickup not available to ordinary player self equipment"] call _check;
+      [((_installed select 0) select[0,3]) isEqualTo ["CAManBase",1,["ACE_SelfActions","ACM_Equipment","ACME_Cat_General"]],"pickup not available in the ACME self menu"] call _check;
     ''')
 
 

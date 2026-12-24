@@ -6,6 +6,7 @@ from test_menu_death_lifecycle import adapt, execute, read
 def boundary(text):
     replacements = {
         'alive _newUnit': '_newAlive', 'local _newUnit': '_newLocal',
+        'alive _oldUnit': 'false', '_newUnit != _oldUnit': '_newUnit isNotEqualTo _oldUnit',
         'local _oldUnit': '_oldLocal', '_newUnit isKindOf "CAManBase"': '_newHuman',
         'damage _newUnit': '_newDamage', 'finite _issuedAt': '_issueFinite',
         'finite _age': '_ageFinite', 'serverTime': '_serverTime',
@@ -179,4 +180,71 @@ def test_runtime_clock_and_floor_lease_alone_do_not_block_fresh_body_initializat
         _newUnit setVariable ["ACME_alt_ptxSample",["old-clock"]];
         [_newUnit,100] call ACME_fnc_respawnClinicalReset;
         [_resetCalls==1,"runtime bookkeeping blocked fresh life initialization"] call _check;
+    ''')
+
+
+@pytest.mark.parametrize("state", ["open", "packed", "wrapped", "xstat"])
+def test_respawn_removes_copied_junctionals_once_and_keeps_corpse_and_new_injury(state):
+    execute(setup() + '''
+        {
+            _x setVariable ["ACME_clinicalEpoch", 4];
+            _x setVariable ["ACME_respawnResetComplete", true];
+            _x setVariable ["ACME_Junc_leftleg", "%s"];
+            _x setVariable ["ACME_Junc_SourceWound_leftleg", 123];
+            _x setVariable ["ACME_Junc_PackedAt_leftleg", 35];
+            _x setVariable ["ACME_XStat_needsSurgery", true];
+        } forEach [_oldUnit, _newUnit];
+        [_newUnit,_oldUnit] call _event;
+        [(_oldUnit getVariable "ACME_Junc_leftleg") == "%s", "lost corpse evidence"] call _check;
+        {
+            [isNil {_newUnit getVariable _x}, "inherited " + _x] call _check;
+        } forEach ["ACME_Junc_leftleg", "ACME_Junc_SourceWound_leftleg", "ACME_Junc_PackedAt_leftleg", "ACME_XStat_needsSurgery"];
+        _newUnit setVariable ["ACME_Junc_leftleg", "open"];
+        _serverTime=102;
+    ''' % (state, state) + retry() + '''
+        [(_newUnit getVariable "ACME_Junc_leftleg") == "open", "lost fresh wound"] call _check;
+        [_resetCalls==0,"replayed full heal"] call _check;
+    ''')
+
+
+def test_respawn_preserves_new_wound_with_different_source():
+    execute(setup() + '''
+        _oldUnit setVariable ["ACME_Junc_rightarm", "open"];
+        _oldUnit setVariable ["ACME_Junc_SourceWound_rightarm", 123];
+        _newUnit setVariable ["ACME_Junc_rightarm", "open"];
+        _newUnit setVariable ["ACME_Junc_SourceWound_rightarm", 456];
+        [_newUnit,_oldUnit] call _event;
+        [(_newUnit getVariable "ACME_Junc_rightarm") == "open", "lost early injury"] call _check;
+        [(_newUnit getVariable "ACME_Junc_SourceWound_rightarm") == 456, "lost new source"] call _check;
+    ''')
+
+
+def test_inherited_treatments_and_injuries_are_removed_without_destroying_corpse_or_inventory():
+    execute(setup() + '''
+        private _values = [
+            ["ACME_ETT_Inserted",true], ["ACME_tbi_HasTBI",true], ["ACME_thora_tube_left",true],
+            ["ACME_IV_Marks",[[2,3]]], ["ACME_IV_BandOnPart_2",true], ["ACME_roc_paralyzed",true],
+            ["ACME_hpmk_on",true], ["ACME_vent_onPatient",true], ["ACME_nrb_on",true],
+            ["ACME_headElevated",true], ["ACME_blast_tympanic",true], ["ACME_confused",true],
+            ["ACME_suctionSessions",[["old"]]], ["ACME_eq_accu",_oldUnit]
+        ];
+        {
+            _newUnit setVariable _x;
+            _oldUnit setVariable _x;
+        } forEach (_values + [["ACME_clinicalEpoch",4], ["ACME_respawnResetComplete",true],
+            ["ACME_medicationEscrow",[123]], ["ACME_missionLoadout",["bag"]], ["ACME_ncd_total",1]]);
+        _newUnit setVariable ["ACME_ncd_total",2];
+        [_newUnit,_oldUnit] call _event;
+        {
+            [isNil {_newUnit getVariable (_x select 0)}, "inherited " + (_x select 0)] call _check;
+            [(_oldUnit getVariable (_x select 0)) isEqualTo (_x select 1), "changed old body"] call _check;
+        } forEach _values;
+        [(_newUnit getVariable "ACME_ncd_total")==2,"lost scenario change"] call _check;
+        [(_newUnit getVariable "ACME_missionLoadout") isEqualTo ["bag"],"lost loadout"] call _check;
+        [(_newUnit getVariable "ACME_medicationEscrow") isEqualTo [123],"lost supplier escrow"] call _check;
+        _newUnit setVariable ["ACME_ETT_Inserted",true];
+        _serverTime=102;
+    ''' + retry() + '''
+        [_newUnit getVariable "ACME_ETT_Inserted","lost new treatment on retry"] call _check;
+        [_resetCalls==0,"destructive full heal"] call _check;
     ''')

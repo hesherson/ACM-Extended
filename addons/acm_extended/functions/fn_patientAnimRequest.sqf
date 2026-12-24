@@ -19,6 +19,26 @@ if (_token == "") then {
     _token = format ["%1:%2:%3:%4", clientOwner, netId _patient, _serial, floor (diag_tickTime * 1000)];
 };
 
+// v1.4.1.2 (mavis 2026-12-13): two postures that nothing else may animate him out of.
+// - Wrapped in the HPMK (or with its chest opened): "ensure animations don't get played for the patient while they
+//   are wrapped in an HPMK". He keeps the one pose the shell is made for (fn_hpmkPose.sqf); every request is
+//   refused here, so nothing plays first and gets snapped back after.
+// - Sitting up in Semi-Fowler's (not laid flat for the moment): "the only times they should be moved around is when
+//   doing specific chest injury treatments like chest seals, CPR or BVM. otherwise i want them to stay in semi
+//   fowler's". Only the posture's own lift and lowering, CPR, BVM, the chest seal roll, taking the carrier off for
+//   chest access and the recovery position (which replaces the posture) may move him; any other request (treatment
+//   rolls, auscultation holds, the supine fallback) is refused, and he stays sitting up.
+// A refused request returns "", which every caller already handles as "another lease holds him".
+if (_animation != "" || {_source == "recovery-position"}) then {
+    if ((_patient getVariable ["ACME_hpmk_state", ""]) in ["wrapped", "exposed"]) exitWith {_token = "";};
+    if ((_patient getVariable ["ACME_headElevated", false]) && {!(_patient getVariable ["ACME_headElev_Suspended", false])}
+        && {_animation != ""}
+        && {(["head-elev", "cpr", "bvm", "chest-seal", "chest-access", "recovery-position"] findIf {(_source find _x) == 0}) < 0}) exitWith {
+        _token = "";
+    };
+};
+if (_token == "") exitWith {""};
+
 if (!local _patient) exitWith {
     [_patient, "patientAnimRequest", [_patient, _animation, _animPriority, _source, _provider, _leaseSeconds, _lockPriority, _token]] call ACME_fnc_ownerDispatch;
     _token

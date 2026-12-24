@@ -267,7 +267,7 @@ def test_set_down_goes_onto_the_floor_under_it():
             "_here = ((_floor select 0) select 0) select 2; _onObject = true; }; _high = _high max _here;") in src
     # (east, north: 0 unless it is moved out of a wall, test_b433_sked_set_down_clear.py)
     # (how it is laid on a floor: test_b433_sked_lay_down.py)
-    assert "if (_onObject) then { private _cx = (_pos select 0) + _east; private _cy = (_pos select 1) + _north; _litter setPosASL [_cx, _cy, _high];" in src
+    assert "if (_onObject) then { private _cx = (_pos select 0) + _east; private _cy = (_pos select 1) + _north; if (!_glide) then {_litter setPosASL [_cx, _cy, _high];};" in src
     assert "} else { _litter setPosATL [(_pos select 0) + _east, (_pos select 1) + _north, 0];" in src
 
 

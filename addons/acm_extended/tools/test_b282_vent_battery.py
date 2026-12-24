@@ -30,6 +30,8 @@ def engine(text):
     text = re.sub(r'\bowner (_\w+)', r'(\1 getVariable ["fixtureOwner",7])', text)
     text = re.sub(r'\blocal (_\w+)', r'(\1 getVariable ["fixtureLocal",true] && {!_isMultiplayer || {(\1 getVariable ["fixtureOwner",7])==_machineID}})', text)
     text = text.replace("clientOwner", "_machineID").replace("serverTime", "_serverNow")
+    # Fixture patients are namespaces, so the journal key is the patient itself here.
+    text = text.replace("_patient call BIS_fnc_netId", "_patient")
     text = re.sub(r'\bisServer\b', '_isServer', text)
     text = re.sub(r'\bisMultiplayer\b', '_isMultiplayer', text)
     text = re.sub(r'objectParent (_\w+)', 'objNull', text)

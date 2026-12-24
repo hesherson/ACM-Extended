@@ -28,7 +28,7 @@ private _valid = {
         _m setVariable ["ACME_assessmentReturn", [], false];
         // Do not steal focus from a successor dialog. Native progress has already been destroyed.
         if (dialog) exitWith {};
-        if (isNull objectParent _m && {stance _m != "PRONE"}) then {
+        if (isNull objectParent _m && {stance _m != "PRONE"} && {!(!isNil "ACME_fnc_patientOnCarrier" && {([_p] call ACME_fnc_patientOnCarrier)})}) then {
             [_m, [["treatmentEndInAnim"]]] call ACM_core_fnc_setAceMedicalState;
             [_m, "ACM_GenericContinuous", 1] call ACME_fnc_doAnim;
         };

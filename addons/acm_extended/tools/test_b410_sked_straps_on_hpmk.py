@@ -201,8 +201,11 @@ def check_on_the_bag(name, which):
         # fixing on the shell or to the floor under the bag's edge: over the bag's edge and down, nowhere sagging
         # and rising again
         for r in range(lo.shape[0]):
-            off = [s for s in range(lo.shape[1]) if not on[r, s]]
-            for side in ([s for s in off if s < lo.shape[1] // 2][::-1], [s for s in off if s > lo.shape[1] // 2]):
+            # A foot-cover diagonal bears on the toe, well away from
+            # the index midpoint. Walk outward from each actual contact edge.
+            contact = np.flatnonzero(on[r])
+            assert len(contact) and np.all(np.diff(contact)==1), (name,k,r)
+            for side in (range(contact[0]-1,-1,-1), range(contact[-1]+1,lo.shape[1])):
                 ys = [lo[r, s][1] for s in side]          # from where it leaves the bag outward
                 if not ys:
                     continue
@@ -335,6 +338,49 @@ def test_nothing_is_left_of_the_old_straps_and_nothing_floats_loose():
             used.update(range(band["points"][0], band["points"][1]))
         for piece in entry["pieces"]:
             used.update(piece["points"])
+        count = {"pelvis":2,"belly":1,"chest":3,"knee":1,"feet":4}
+        assert len(entry["returns"])==count[name.split("_")[2]]
+        for i,j,b,sign,route in entry["anchors"]:
+            anchor=P[i:j].reshape(-1,2,H.ROWS if route.endswith("tab") else H.EYE_ROWS,3)
+            eye=anchor[-1].mean((0,1))
+            targets={"hip tab":(.276,.058,-.030),"upper tab":(.215,.009,.584),"lower tab":(.272,.053,.245),
+                     "strap_chest":(.274,.030,.425),"strap_knee":(.233,.056,-.407),
+                     "strap_belly":(.274,.030,.140),"ankle":(.207,.024,-.782),
+                     "shin":(.233,.056,-.600),"boot":(.225,.044,-.715)}
+            if route.endswith("tab"):
+                assert np.linalg.norm(eye*[sign,1,1]-targets[route])<.004
+            else:
+                check_pleat(anchor, np.array(targets[route])*[sign,1,1])
+            root=entry["bands"][b]["points"]
+            seam=P[root[0]:root[1]].reshape(2,H.ROWS,-1,3)[:,:,0 if sign<0 else -1]
+            if route == "upper tab":
+                # The thickness axis must not turn inside out where the
+                # shoulder leaves the main run, even at the outer selvage.
+                if sign<0:
+                    span=P[slice(*root)].reshape(2,H.ROWS,-1,3).mean(0)
+                    assert np.all(np.diff(span[:,:8,1],axis=1)>0)
+                path=np.concatenate((seam[None],anchor))
+                mid=path.mean(1)
+                normal=np.cross(np.diff(mid,axis=0),np.gradient(mid,axis=1)[:-1])
+                normal/=np.linalg.norm(normal,axis=2,keepdims=True)
+                orientation=(normal*(path[:-1,1]-path[:-1,0])).sum(2)
+                assert np.all(-sign*orientation>0)
+            if route == "lower tab":
+                # The inside face of the lip sits at x = +/-284 mm here.
+                # Check both edges of the web, including the last fitted row.
+                assert max(np.abs(anchor[...,0]).max(), np.abs(seam[...,0]).max()) < .282
+            assert np.linalg.norm(seam.mean((0,1))-anchor[0].mean((0,1)))<.018
+            assert np.max(np.linalg.norm(np.diff(anchor.mean((1,2)),axis=0),axis=1))<.018
+            used.update(range(i,j))
+        for tail in entry["returns"]:
+            i,j = tail["points"]
+            rings = P[i:j].reshape(-1,4,3)
+            anchor = P[tail["anchor"]]
+            assert all(np.linalg.norm(anchor-p,axis=1).min()<1e-6 for p in rings[0])
+            steps=np.linalg.norm(np.diff(rings.mean(1),axis=0),axis=1)
+            assert .075 < sum(steps) < .205 and steps.min() > .0001 and steps.max()<.018
+            assert all(np.linalg.norm(r[2]-r[1])>.022 for r in rings)
+            used.update(range(i,j))
         # every point of the model is a band's or a piece's (a piece of the selection that is not on a band laid
         # here is the buckle of another strap of the SKED, left where the SKED has it: "kept")
         assert used == set(range(len(P))), name
@@ -376,7 +422,8 @@ def test_exposed_sked_uses_one_fitted_assembly_per_restraint():
             assert np.any((abs(side*inner[:, 0] - x) < .012) & (inner[:, 1] < .012))
         assert min(inner[:, 1].max(), outer[:, 1].max()) > .16
     fit = (ROOT / "addons/acme_sked_ace/functions/fn_strapFit.sqf").read_text(encoding="utf-8")
-    assert '(vest _patient) in ["ACME_HPMK_Worn", "ACME_HPMK_Worn_Sked", "ACME_HPMK_Worn_Open", "ACME_HPMK_Worn_Open_Sked"]' in fit
+    # (any HPMK shell, also those whose TCCC card tape has a triage color: ACME_HPMK_Worn_T1 and so on)
+    assert '((vest _patient) find "ACME_HPMK_Worn") == 0' in fit
     # the builder of the HPMK straps writes only the five _hpmk models and its profiles
     src = (ROOT / "tools/build_sked_strap_hpmk.py").read_text(encoding="utf-8")
     assert "_bare" not in re.sub(r'""".*?"""', "", src, flags=re.S).replace("bare.", "")
@@ -395,3 +442,72 @@ def test_tow_webbing_is_rigidly_selected_across_all_visible_levels():
             for index, (vertices, *_material) in enumerate(level["faces"]):
                 selected = selection[[vertex[0] for vertex in vertices]]
                 assert np.all(selected == selection[points + index]), (name, level["res"], index)
+
+def test_chest_lead_and_foot_cover_follow_tension():
+    name = "sked_strap_chest_hpmk.p3d"
+    P, _ = model(name)
+    band, lo, _ = band_points(BAKED["straps"][name], P)[2]
+    # A tight transverse strap cannot have an S-turn on the upper arm.
+    for side in (-1, 1):
+        line = lo[H.ROWS//2]
+        line = line[side * line[:, 0] > 0][::side]
+        assert np.maximum(0, np.diff(line[:, 2])).sum() < .004
+        assert np.ptp(line[:, 2]) < .024
+
+    name = "sked_strap_feet_hpmk.p3d"
+    P, _ = model(name)
+    bands = band_points(BAKED["straps"][name], P)
+    for band, lo, _ in bands[2:]:
+        # Both diagonals cross ABOVE the black transverse restraint.
+        # The unsupported length should follow its chord to the instep.
+        line = lo[H.ROWS//2]
+        if line[0,2] < line[-1,2]:
+            line = line[::-1]
+        free = line[line[:,2] > -.836]
+        arc = np.linalg.norm(np.diff(free,axis=0),axis=1).sum()
+        assert arc > .18 and arc - np.linalg.norm(free[-1]-free[0]) < .004
+        at_crossing = min(line,key=lambda p: abs(p[2]+.732))
+        below = top_of(bands[0][2], at_crossing)
+        assert below is not None and at_crossing[1] > below + .002
+
+
+def test_no_square_turn_at_outer_rim():
+    for name, entry in BAKED["straps"].items():
+        P, _ = model(name)
+        for first, stop, b, side, route in entry["anchors"]:
+            if route.endswith("tab"):
+                continue
+            main = P[slice(*entry["bands"][b]["points"])].reshape(2,H.ROWS,-1,3)
+            end = main.mean((0,1))[::side][-2:]
+            path = P[first:stop].reshape(-1,2,H.EYE_ROWS,3).mean((1,2))
+            steps = np.diff(np.vstack((end,path[1:16])),axis=0)
+            tangents = steps / np.linalg.norm(steps,axis=1)[:,None]
+            assert np.min(np.sum(tangents[1:]*tangents[:-1],axis=1)) > math.cos(math.radians(24)), (name,route,side)
+
+
+def check_pleat(anchor, target):
+    pts,_,faces,_ = H.talon.read_lod0(H.SOURCE,pattern=True)
+    groups = H.components([f for f in faces if b"eyes." in f[-1]])
+    eyes = [np.array(pts)[sorted({v[0] for f in g for v in f[0]}),:3]
+            for g in groups if len(g)==144]
+    eye=min(eyes,key=lambda q: np.linalg.norm(q.mean(0)-target))
+    centre=eye.mean(0)
+    axis=np.linalg.svd(eye-centre,full_matrices=False)[2][-1]
+    if axis[0]*target[0]<0:
+        axis=-axis
+    def radii(cloud):
+        delta=cloud-centre
+        return np.linalg.norm(delta-np.outer(delta@axis,axis),axis=1)
+    mid=anchor.mean(1)
+    widths=np.linalg.norm(np.diff(mid,axis=1),axis=2).sum(1)
+    # The first 11 mm blend out of the uneven blanket seam. Check
+    # the existing fabric stretch limit there, then require constant
+    # developed width across the roll and through the bore.
+    travel=np.r_[0.,np.cumsum(np.linalg.norm(np.diff(mid.mean(1),axis=0),axis=1))]
+    assert np.max(abs(widths/widths[0]-1))<STRETCH
+    assert np.ptp(widths[travel>.011])<.00001
+    assert np.linalg.norm(mid[-1].mean(0)@axis-centre@axis+.009)<.0001
+    assert min(mid[-1,[0,-1],1])-mid[-1,H.EYE_ROWS//2,1]>.005
+    web=anchor.reshape(-1,3)
+    throat=web[(abs((web-centre)@axis)<.0015) & (radii(web)<=max(radii(eye)))]
+    assert len(throat)>0 and max(radii(throat))<min(radii(eye))

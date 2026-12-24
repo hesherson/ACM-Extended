@@ -760,3 +760,12 @@
     1,
     {}
 ] call CBA_fnc_addSetting;
+[
+    "ACME_downedNoPush",
+    "CHECKBOX",
+    ["Downed casualties can't be pushed", "People walk through an unconscious casualty lying on the ground instead of shoving him around. Collision comes back when he wakes up. Each machine handles only the people near a casualty; nothing is sent over the network."],
+    ["ACME: Systems", "General"],
+    true,
+    1,
+    {}
+] call CBA_fnc_addSetting;

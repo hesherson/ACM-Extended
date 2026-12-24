@@ -294,7 +294,7 @@ def test_pro_sensor_removal_masks_readings_and_menu_nibp_request_runs_once():
       [_c,_o,true] call ACME_fnc_tempusPush;[_c,_o,false] call ACME_fnc_tempusPush;
       private _v=_c getVariable ["acme_tempus_sV",[]];
       [_v isEqualTo [-1,-1,0,-1,-1,-1,-1,-1,-1],"detached sensor still reported readings"] call _check;
-      [{(_x select 1)=="tp.key('nibp')"} count _messages==1,"NIBP request duplicated"] call _check;
+      [{(_x select 1)=="tp.nibp(0)"} count _messages==1,"NIBP request duplicated"] call _check;
       _o setVariable ["acme_tempus_sensors",[false,true,false,false,false]];
       [_c,_o,false] call ACME_fnc_tempusPush;
       private _v=_c getVariable ["acme_tempus_sV",[]];

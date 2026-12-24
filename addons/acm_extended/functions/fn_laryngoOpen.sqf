@@ -1,4 +1,4 @@
-// opens the laryngoscopy intubation mini-game. it is called from the "Intubate (Orotracheal)" treatment action.
+// opens the laryngoscopy intubation mini-game. it is called from the "Intubate (Endotracheal)" treatment action.
 // _this is [_medic, _patient, _bodyPart].
 params ["_medic", "_patient", ["_bodyPart", "head"]];
 if !([_medic, "intubation", _patient getVariable ["ACME_ETT_Inserted", false]] call ACME_fnc_procedureAllowed) exitWith {};
@@ -74,6 +74,7 @@ if (!_ok) exitWith { [_why, 3] call ace_common_fnc_displayTextStructured; };
 // suction still available, which is the main reason to come back in.
 uiNamespace setVariable ["ACME_laryngo_patient", _patient];
 uiNamespace setVariable ["ACME_laryngo_medic", _medic];
+if (!isNil "ACME_fnc_patientOnCarrier" && {([_patient] call ACME_fnc_patientOnCarrier)}) then {[_medic, _patient] call ACME_fnc_carrierReach;};
 // defer the dialog open by a short beat. when launched from a treatment action, ACE runs its own dialog cleanup
 // right after this callback returns, because it closes the medical menu through closedialog. opening immediately
 // here meant that cleanup closed the just-opened laryngoscopy dialog instead, giving a one-frame flash. deferring

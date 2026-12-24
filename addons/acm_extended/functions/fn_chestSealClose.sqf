@@ -66,6 +66,7 @@ if (!isNull _flipMedic && {local _flipMedic}) then {
     // token-scoped readiness gate so the patient owner cannot begin restoring the carrier ahead of medicEnd.
     if (_ownsChestPose
         && {_acquiredChestWork}
+        && {!(!isNil "ACME_fnc_patientOnCarrier" && {([_closingPatient] call ACME_fnc_patientOnCarrier)})}
         && {!_ambulatoryPose}
         && {alive _flipMedic}
         && {!(_flipMedic getVariable ["ACE_isUnconscious",false])}

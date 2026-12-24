@@ -138,10 +138,19 @@ switch (_operation) do {
         };
         private _finish = {
             params ["_patient","_medic","_requestId","_mode","_part","_iv","_site","_epoch","_fromCooler","_warmer","_key"];
-            if (isNull _patient || {!local _patient}) exitWith {};
+            // B446: every way out answers the provider. A silent exit left the provider's request pending forever.
+            private _fail = {
+                params ["_why"];
+                if (!isNull _medic) then {
+                    ["ACME_yRefillResult",[_patient,_requestId,"done",false,_why],_medic] call CBA_fnc_targetEvent;
+                };
+            };
+            if (isNull _patient || {!local _patient}) exitWith {["The casualty changed hands during the hang. The bag remains hung as a normal bag."] call _fail;};
             private _claims = _patient getVariable ["ACME_yRefillClaims",createHashMap];
             private _entry = _claims getOrDefault [_key,[]];
-            if (count _entry < 5 || {!((_entry select 0) isEqualTo _medic)} || {(_entry select 1) != _requestId}) exitWith {};
+            if (count _entry < 5 || {!((_entry select 0) isEqualTo _medic)} || {(_entry select 1) != _requestId}) exitWith {
+                ["Y-line refill reservation expired. The bag remains hung as a normal bag."] call _fail;
+            };
 
             private _release = {
                 _claims deleteAt _key;
@@ -150,7 +159,10 @@ switch (_operation) do {
             if ((_entry param [4,-1]) != _epoch || {_epoch != ([_patient] call ACME_fnc_clinicalEpoch)}
                 || {isNull _medic} || {!alive _medic} || {!([_medic] call ace_common_fnc_isAwake)}
                 || {([_medic,_patient] call ACME_fnc_patientInteractionDistance) > 5}
-                || {!([_patient,_part,_iv,_site] call ACME_fnc_transfusionAccessValid)}) exitWith {call _release;};
+                || {!([_patient,_part,_iv,_site] call ACME_fnc_transfusionAccessValid)}) exitWith {
+                call _release;
+                ["The Y line changed during the hang. The bag remains hung as a normal bag."] call _fail;
+            };
             private _lines = (_patient getVariable ["ACME_YLines",[]]) apply {toLowerANSI _x};
             if !(_key in _lines) exitWith {
                 call _release;

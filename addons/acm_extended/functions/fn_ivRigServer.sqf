@@ -66,7 +66,7 @@ if (_mode == "finish") then {
     _nodes = [getPosWorld _pending,_pos] call ACME_fnc_ivRigLayout;
     _facing = vectorNormalized ((_pos vectorDiff getPosWorld _pending) vectorCrossProduct [0,0,1]);
 };
-if (_nodes isEqualTo []) exitWith {"Choose a second anchor 0.8 to 5.85 m away with room between the hooks." call _say;};
+if (_nodes isEqualTo []) exitWith {"Choose a second anchor 0.8 to 11.7 m away with room between the hooks." call _say;};
 private _loaded = +_nodes;
 for "_i" from 1 to (count _loaded - 2) do {_loaded set [_i,(_nodes select _i) vectorDiff [0,0,0.065]];};
 if (!([_nodes,_facing,_actor] call ACME_fnc_ivRigClear) || {!([_loaded,_facing,_actor] call ACME_fnc_ivRigClear)}) exitWith {"The bag or cord would hit the surface. Choose a clearer spot." call _say;};

@@ -9,14 +9,95 @@
 // physical awake-but-lying state change. it runs where the patient is local.
 ["ACME_obtundedApply", {_this call ACME_fnc_obtundedApply}] call CBA_fnc_addEventHandler;
 
-// reset our per-life patient state on respawn. these vars live on the unit and otherwise bleed into the next
-// life, so an obtunded or arrhythmic prior life carries over. this clears both units and force-removes the
-// client-side obtundation screen effects on the fresh life.
+// Reset the new life only. The dead unit remains available for examination.
 // the mission-level handler is "EntityRespawned", with params [newentity, oldentity]. the "Respawn" enum exists
 // only as a unit event handler. EntityRespawned fires for every entity, so we guard to humans only.
 addMissionEventHandler ["EntityRespawned", {
     params ["_newUnit", "_oldUnit"];
     if !(_newUnit isKindOf "CAManBase") exitWith {};
+
+    // MP copies object variables, including the previous reset flag and epoch.
+    // Strip inherited clinical values on the new owner, once at the event.
+    // The delayed clinical retry must never clear a wound from the new life.
+    if (local _newUnit && {alive _newUnit} && {!isNull _oldUnit} && {!alive _oldUnit} && {_newUnit != _oldUnit}) then {
+        private _parts = ["leftarm", "rightarm", "leftleg", "rightleg"];
+        private _clearCopied = {
+            if (!isNil {_newUnit getVariable _x} && {!isNil {_oldUnit getVariable _x}}
+                && {(_newUnit getVariable _x) isEqualTo (_oldUnit getVariable _x)}) then {
+                _newUnit setVariable [_x, nil, true];
+            };
+        };
+        // Native ACM and ACE run their own respawn initializers. Use the
+        // Extended reset registry without replaying physical teardown, which
+        // would remove equipment or cancel handlers belonging to the corpse.
+        // Junctionals below need an additional same-source check.
+        private _clinical = (call ACME_fnc_clinicalFields) select {
+            _x params ["_name", "", "_reset"];
+            _reset && {(_name find "ACME_") == 0} && {(_name find "ACME_Junc_") != 0}
+                && {!(_name in ["ACME_XStat_needsSurgery", "ACME_XStat_impaired"])}
+                && {!isNil {_newUnit getVariable _name}}
+        };
+        _clearCopied forEach (_clinical apply {_x select 0});
+
+        // Transient procedure state, physical links and old treatment marks
+        // are not all part of the saved clinical snapshot. Forget references
+        // here, never move, delete, or refund devices from the previous life.
+        _clearCopied forEach [
+            "ACME_IV_Marks", "ACME_EJTransfusionSite", "ACME_IV_MarkVer", "ACME_IV_SupplyBindings",
+            "ACME_eq_accu", "ACME_eq_pro", "ACME_eq_ls", "ACME_eq_vent", "ACME_faceLinks",
+            "ACME_vent_custodyId", "ACME_vent_supplier", "ACME_vent_supplierUID", "ACME_vent_recovering",
+            "ACME_vent_breathTimes", "ACME_vent_manualBreathTimes", "ACME_nrb_handBottle",
+            "ACME_nrb_session", "ACME_nrb_sfxSource", "ACME_nrb_sfxWanted", "ACME_hpmk_provider",
+            "ACME_emma_bvmAttached", "ACME_emma_igelAttached", "ACME_emma_igelAttachedTime",
+            "ACME_emma_igelAttachedByName", "ACME_emma_igelAttachedByUID", "ACME_opaEjected",
+            "ACME_airwayWork", "ACME_mouthOpen", "ACME_bvm_breathTimes", "ACME_bvmFaceSeal",
+            "ACME_bvm_lastBreathServer", "ACME_o2Drain_mainstem", "ACME_coldBlood", "ACME_warmedBlood",
+            "ACME_peaElectricalState", "ACME_peaElectricalHR", "ACME_peaElectricalStart",
+            "ACME_coag_clotStrength", "ACME_coag_extraMult", "ACME_coag_dilutionSeverity",
+            "ACME_shockCommitted", "ACME_shock_forced", "ACME_shock_ownsCirc", "ACME_plasmaLyteAcidCredit",
+            "ACME_ioPainFlowing", "ACME_ioPainStates", "ACME_ioSyncopeToken", "ACME_hemo_clotMAP",
+            "ACME_headElevated", "ACME_confused", "ACME_confused_manual", "ACME_debugSeizureUntil",
+            "ACME_sarinSeizureCause", "ACME_edema_debugForce", "ACME_thora_bloodDecals",
+            "ACME_ncd_tensionEpoch", "ACME_Thora_ChestAccessActive", "ACME_chestSealActivityLogTimes",
+            "ACME_ko_since", "ACME_ko_holdUntil", "ACME_tbi_mapLift", "ACME_tbi_ownerState",
+            "ACME_beingTreated_until", "ACME_patientAnimLock", "ACME_nativeTreatmentRate",
+            "ACME_suctionManualSession", "ACME_suction_pinned", "ACME_suction_pinPos",
+            "ACME_hang_Medic", "ACME_hang_Stand", "ACME_hang_StandParts", "ACME_hang_LeaseUntil",
+            "ACME_hang_Active", "ACME_hang_Claimed", "ACME_hang_flowMult", "ACME_YPins",
+            "ACME_hpmk_stowed", "ACME_hpmk_returnPending", "acme_sked_litter", "acme_sked_diedSecured",
+            "acme_sked_freeAnchor", "acme_sked_freeHold", "acme_sked_freeOn", "acme_sked_loading",
+            "acme_sked_guard", "acme_sked_placing", "acme_sked_stowed", "acme_sked_stowedOpen",
+            "acme_sked_gear", "acme_sked_gearReturning"
+        ];
+        _clearCopied forEach ((allVariables _newUnit) select {
+            private _name = toLowerANSI _x;
+            (["acme_ivcompromised_", "acme_ivinfiltrationvisual_", "acme_headelev_",
+              "acme_chestaccess_", "acme_seizure_motion", "acme_confused_", "acme_blast_",
+              "acme_obtunded_", "acme_aajt_", "acme_cs_", "acme_bs_", "acme_dp_"] findIf {(_name find _x) == 0}) >= 0
+        });
+
+        {
+            private _part = _x;
+            private _key = "ACME_Junc_" + _part;
+            // A scenario may already have inflicted a different wound here.
+            private _source = "ACME_Junc_SourceWound_" + _part;
+            if ((_newUnit getVariable [_key, ""]) == (_oldUnit getVariable [_key, ""])
+                && {(_newUnit getVariable [_source, -1]) == (_oldUnit getVariable [_source, -1])}) then {
+                _clearCopied forEach (["", "SourceWound_", "At_", "Packing_", "PackedAt_", "PackStamp_", "XStatAt_", "XStatRebled_"] apply {
+                    "ACME_Junc_" + _x + _part
+                });
+            };
+        } forEach _parts;
+        private _active = _parts findIf {
+            private _key = "ACME_Junc_" + _x;
+            !isNil {_newUnit getVariable _key} && {(_newUnit getVariable _key) != ""}
+        };
+        if (_active < 0) then {
+            _clearCopied forEach ["ACME_XStat_needsSurgery", "ACME_XStat_impaired", "ACME_Junc_AAJTApplying", "ACME_JuncLeakSfxSrc", "ACME_JuncLeakNext"];
+            // Drop local references only. Any inherited handles belong to the old body.
+            {_newUnit setVariable [_x, nil]} forEach ["ACME_juncWorker", "ACME_juncPFH", "ACME_JuncBleedActive", "ACME_junctionalBleedLPS"];
+        };
+    };
 
     // The old body remains a corpse snapshot. Stop any residual local workers without deleting its injuries,
     // airway devices, vascular access, chest interventions, AAJT-S, dressings or other treatment evidence.

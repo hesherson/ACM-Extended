@@ -16,6 +16,17 @@ params [["_patient", objNull, [objNull]]];
 if (isNull _patient || {!local _patient}) exitWith {};
 if !(isClass (configFile >> "CfgWeapons" >> "ACME_HPMK_Worn")) exitWith {};
 private _shells = ["ACME_HPMK_Worn", "ACME_HPMK_Worn_Sked", "ACME_HPMK_Worn_Open", "ACME_HPMK_Worn_Open_Sked"];
+// (and the closed shell with the TCCC card's tape in a triage color, _T1 to _T4)
+{_shells append [_x + "_T1", _x + "_T2", _x + "_T3", _x + "_T4"];} forEach ["ACME_HPMK_Worn", "ACME_HPMK_Worn_Sked"];
+// The card's tape shows his triage, ACE's triage level that the medical menu sets (public, so it is here wherever
+// it was set): the closed shell has a class for each color. ACME_fnc_hpmkTick dresses him every 5 s, so a new triage
+// shows within 5 s, by one change of vest, and nothing is done while it stays the same.
+private _tri = _patient getVariable ["ace_medical_triageLevel", 0];
+_tri = if (_tri isEqualType 0 && {_tri >= 1} && {_tri <= 4}) then {format ["_T%1", floor _tri]} else {""};
+private _tint = {
+    params ["_class"];
+    if (_class != "" && {_tri != ""} && {isClass (configFile >> "CfgWeapons" >> (_class + _tri))}) then {_class + _tri} else {_class}
+};
 private _want = switch (_patient getVariable ["ACME_hpmk_state", ""]) do {
     case "wrapped": {"ACME_HPMK_Worn"};
     case "exposed": {["ACME_HPMK_Worn", "ACME_HPMK_Worn_Open"] select (isClass (configFile >> "CfgWeapons" >> "ACME_HPMK_Worn_Open"))};
@@ -25,9 +36,11 @@ private _want = switch (_patient getVariable ["ACME_hpmk_state", ""]) do {
 if (_want != "" && {(typeOf (_patient getVariable ["acme_sked_litter", objNull])) == "ACME_SKED_Wrapped"}
     && {missionNamespace getVariable ["acme_sked_hpmkSqueeze", true]}
     && {isClass (configFile >> "CfgWeapons" >> (_want + "_Sked"))}) then {_want = _want + "_Sked";};
+private _base = _want;
+_want = [_base] call _tint;
 private _has = vest _patient;
 private _same = if (_want == "") then {!(_has in _shells)} else {
-    _has == _want || {_has == (_want + "_Sked")}
+    _has == _want || {_has == ([_base + "_Sked"] call _tint)}
 };
 if (_same) exitWith {[_patient] call ACME_fnc_hpmkPose;};
 

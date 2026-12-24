@@ -14,7 +14,7 @@ if (_pfh >= 0) then {[_pfh] call CBA_fnc_removePerFrameHandler;};
 [false, _medic, _patient, _token] call ACME_fnc_chestAccessPreparing;
 [_medic, "", _ownedEpoch, _reopen] call ACME_fnc_treatmentPoseStop;
 if ((missionNamespace getVariable ["ACME_interventionAnimations", true])
-    && {_reopen} && {local _medic} && {alive _medic} && {!(_medic getVariable ["ACE_isUnconscious", false])}
+    && {!(!isNil "ACME_fnc_patientOnCarrier" && {([_patient] call ACME_fnc_patientOnCarrier)})} && {_reopen} && {local _medic} && {alive _medic} && {!(_medic getVariable ["ACE_isUnconscious", false])}
     && {isNull objectParent _medic} && {stance _medic != "PRONE"}
     && {(_medic getVariable ["ACME_treatmentPoseEpoch", -1]) == _ownedEpoch}
     && {!([_medic] call ACME_fnc_providerStanceOwned)}) then {

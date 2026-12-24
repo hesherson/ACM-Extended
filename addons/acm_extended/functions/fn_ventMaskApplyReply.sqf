@@ -8,4 +8,6 @@ if (serverTime > (_request param [4, -1]) || {!alive _medic}) exitWith {};
 if (!_accepted) exitWith {
     ["NIV / CPAP mask could not be applied. Check the connected ventilator and your access.", 3, _medic] call ace_common_fnc_displayTextStructured;
 };
-[_medic, "mask", "", _request select 5] call ACME_fnc_headElevMedicSeq;
+if !(!isNil "ACME_fnc_patientOnCarrier" && {([(_request select 1)] call ACME_fnc_patientOnCarrier)}) then {
+    [_medic, "mask", "", _request select 5] call ACME_fnc_headElevMedicSeq;
+};

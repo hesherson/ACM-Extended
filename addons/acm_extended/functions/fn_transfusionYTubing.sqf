@@ -1,6 +1,9 @@
 // the "Spike Y tubing" button in the transfusion menu, for blood only. it builds a prepared y-type iv set, with
-// the blood, saline and y tubing all consumed into a stored set, over three presses. the set is hung later from
-// the prepared iv sets list, through prepared iv sets, select set, hang set, rather than here.
+// the blood, saline and y tubing all consumed into a stored set. the set is hung later from the prepared iv sets
+// list, through prepared iv sets, select set, hang set, rather than here.
+// B443: picking the flush saline builds the set at once (fn_yAutoBuild, or a press with the saline selected).
+// there is no separate "Build Y Tubing" press. Escape cancels a build in progress (fn_transfusionBuildCancel).
+// in prepared iv sets mode the same button is "Dismantle Set" (fn_preparedDismantle).
 // press 1, with blood selected and nothing pending, requires a y-tubing set on hand and remembers the blood in
 // ACME_yPending. the button relabels to "Select Flush Saline". Native donor bags carry their configured
 // donor ID into the prepared set. Used fresh-blood rows must be hung directly; they are refused here.
@@ -10,6 +13,7 @@
 // iv set on the medic, in ACME_preparedIVSets. the cold state of the blood is recorded, so it still hangs
 // [cooled] when it goes up.
 params [["_coolerResume",[]]];
+if (_coolerResume isEqualTo [] && {uiNamespace getVariable ["ACME_preparedListMode", false]}) exitWith {call ACME_fnc_preparedDismantle;};
 private _medic = ACE_player;
 if (isNull _medic || {!local _medic} || {!alive _medic} || {_medic getVariable ["ACE_isUnconscious",false]}
     || {_medic isNotEqualTo (call ACME_fnc_controlledProvider)}) exitWith {};
@@ -158,7 +162,7 @@ if (_pending isEqualTo "") exitWith {
     missionNamespace setVariable ["ACME_yPendingBloodUsedRow", missionNamespace getVariable ["ACME_ySelUsedRow", []]];
     call ACME_fnc_transfusionFilterInventory;
     call ACME_fnc_updateTransfusionControls;
-    ["Y set: select the saline to pair, then press Select Flush Saline.", 3.5, ACE_player] call ace_common_fnc_displayTextStructured;
+    ["Y set: pick the flush saline. The set builds as soon as you select it. Escape cancels.", 3.5, ACE_player] call ace_common_fnc_displayTextStructured;
 };
 
 // press 2: remember the saline for the set. nothing is consumed yet.
@@ -169,9 +173,9 @@ if (_pendingSaline isEqualTo "") exitWith {
     missionNamespace setVariable ["ACME_yPendingSalineVol", missionNamespace getVariable ["ACME_ySelExactVol", 0]];
     missionNamespace setVariable ["ACME_yPendingSalineUsedId", missionNamespace getVariable ["ACME_ySelUsedId", ""]];
     missionNamespace setVariable ["ACME_yPendingSalineUsedRow", missionNamespace getVariable ["ACME_ySelUsedRow", []]];
-    call ACME_fnc_transfusionFilterInventory;
-    call ACME_fnc_updateTransfusionControls;
-    ["Saline paired. Press Build Y Tubing to assemble the set.", 3.5, ACE_player] call ace_common_fnc_displayTextStructured;
+    // The paired saline builds the set straight away. This call finds both legs pending and runs the build below
+    // with a context that already includes the saline.
+    [] call ACME_fnc_transfusionYTubing;
 };
 
 // press 3: build the set. it consumes the y tubing, blood and saline and stores it, and it does not hang it.

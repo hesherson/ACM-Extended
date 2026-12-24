@@ -484,7 +484,13 @@ private _routeBtn = _display ctrlCreate ["ACME_SK_PulseButton", 84151];
 _routeBtn ctrlSetPosition [_tx, _routeY, _routeHalf, _th];
 _routeBtn ctrlSetText "IV / IO";
 _routeBtn ctrlSetTooltip "Use the selected IV or IO access";
-_routeBtn ctrlAddEventHandler ["ButtonClick", {uiNamespace setVariable ["ACME_SK_Route", "vascular"]; uiNamespace setVariable ["ACME_SK_PendingInjection",[]]; call ACME_fnc_skBuildHotspots; call ACME_fnc_skBodyActionRender;}];
+_routeBtn ctrlAddEventHandler ["ButtonClick", {
+    if ((uiNamespace getVariable ["ACME_SK_SelFlush",""]) != "") exitWith {_this call ACME_fnc_skToggleFlush;};
+    uiNamespace setVariable ["ACME_SK_Route", "vascular"];
+    uiNamespace setVariable ["ACME_SK_PendingInjection",[]];
+    call ACME_fnc_skBuildHotspots;
+    call ACME_fnc_skBodyActionRender;
+}];
 _routeBtn ctrlShow false;
 _routeBtn ctrlCommit 0;
 private _routeIM = _display ctrlCreate ["ACME_SK_PulseButton", 84154];
@@ -502,6 +508,15 @@ _routeIM ctrlAddEventHandler ["ButtonClick", {
 }];
 _routeIM ctrlShow false;
 _routeIM ctrlCommit 0;
+
+// The Body Map can use a sealed flush even when the last prepared syringe is gone.
+// The preparation page's Flushes list still opens the mixing workflow.
+private _flushBack = _display ctrlCreate ["RscText", 84158];
+_flushBack ctrlShow false;
+_flushBack ctrlEnable false;
+private _flushBtn = _display ctrlCreate ["ACME_SK_PulseButton", 84159];
+_flushBtn ctrlShow false;
+_flushBtn ctrlAddEventHandler ["ButtonClick", {_this call ACME_fnc_skToggleFlush;}];
 
 // Keep the old right-hand button position, with Draw's exact width and height.
 private _saveRect = +(ctrlPosition (_display displayCtrl 84005));
@@ -560,6 +575,7 @@ uiNamespace setVariable ["ACME_SK_CarouselHoverOffset", 99];
 uiNamespace setVariable ["ACME_SK_CarouselZoneHover", false];
 uiNamespace setVariable ["ACME_SK_TagEditMode", false];
 uiNamespace setVariable ["ACME_SK_CarouselCollapseAt", 0];
+uiNamespace setVariable ["ACME_SK_SelFlush", ""];
 uiNamespace setVariable ["ACME_SK_PendingInjection", []];
 uiNamespace setVariable ["ACME_SK_DiscardArmedId", ""];
 if (_afterSaveId != "") then {

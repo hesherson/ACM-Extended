@@ -23,7 +23,7 @@ if (isServer) then {
 };
 [{call ACME_fnc_hpmkBlanketTick}, 2, []] call CBA_fnc_addPerFrameHandler;
 
-// the "Pick Up HPMK" ACE object interaction on a dropped blanket, shed when a wrapped patient got up. it
+// the "Take HPMK" ACE object interaction on a dropped blanket, shed when a wrapped patient got up. it
 // registers per client, through addactiontoclass with a hasinterface guard inside createaction, and gates on
 // ACME_hpmk_dropped. it therefore shows on our dropped blankets only, not on map clutter of the same class.
 // execnextframe runs it after ACE's interact_menu is initialized. if ACME_hpmk_blanketClass is retuned, move
@@ -33,7 +33,7 @@ if (hasInterface) then {
         if (isNil "ace_interact_menu_fnc_createAction") exitWith {};
         private _act = [
             "ACME_PickUpHPMK",
-            "Pick Up HPMK",
+            "Take HPMK",
             "\acm_extended\ui\actions\take_blanket_ca.paa",
             { [_target, _player] call ACME_fnc_hpmkPickUp; },
             { _target getVariable ["ACME_hpmk_dropped", false] }

@@ -138,7 +138,7 @@ _patient setVariable ["ACME_CS_facing","front",true];
 
 // Supported Lower Head starts provider and patient motion on the same frame. Provider theatre does not gate
 // patient state or the lay-flat animation. Automatic suspension and manual-held Semi-Fowler keep their own paths.
-if (!_providerReady && {!_quiet} && {!_wasSuspended} && {!_wasManualUnsupported}
+if (!_providerReady && {!(!isNil "ACME_fnc_patientOnCarrier" && {([_patient] call ACME_fnc_patientOnCarrier)})} && {!_quiet} && {!_wasSuspended} && {!_wasManualUnsupported}
     && {missionNamespace getVariable ["ACME_interventionAnimations", true]}
     && {!isNull _medic} && {!([_medic] call ACME_fnc_animBlocked)}
     && {!([_patient] call ACME_fnc_animBlocked)}) then {

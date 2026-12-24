@@ -20,7 +20,28 @@ if (_past isNotEqualTo []) exitWith {
         if (_owner isEqualTo _originalOwner) then {_mode="pack"; _sid=_oldSid; _token=_oldToken; _box=_oldBox; [false,"The cooler pickup was cancelled; its contents remain in the box."] call _reply;};
     };
     if (_oldMode == "draw") exitWith {
-        if (_owner isNotEqualTo _originalOwner || {!(_mode in ["draw","drawAck"])}) exitWith {};
+        if (_owner isNotEqualTo _originalOwner || {!(_mode in ["draw","drawAck","drawReturn"])}) exitWith {};
+        // The medic had no room for the unit. Return it once to its box, or to the ground beside the medic when
+        // the box is gone, and close the receipt so a late retry cannot deliver it again.
+        if (_mode == "drawReturn") exitWith {
+            if (_past param [7,false]) exitWith {};
+            _past set [7,true]; _receipts set [_request,_past]; missionNamespace setVariable ["ACME_coolerBoxReceipts",_receipts];
+            private _bagClass=_past select 2;
+            if (!isNull _oldBox && {!(_oldBox getVariable ["ACME_coolerRetired",false])} && {!(_oldBox getVariable ["ACME_coolerPacking",false])}) then {
+                private _state=_oldBox getVariable ["ACME_boxCoolerState",[]];
+                _oldBox addItemCargoGlobal [_bagClass,1];
+                if (count _state == 4) then {
+                    private _entry=+(_past select 5);
+                    _entry set [1,(_entry select 1)+((([] call ACME_fnc_clinicalClock)-(_past select 6)) max 0)];
+                    _state=+_state;
+                    private _entries=+(_state select 2); _entries pushBack _entry; _state set [2,_entries];
+                    _oldBox setVariable ["ACME_boxCoolerState",_state,true];
+                };
+            } else {
+                private _holder=createVehicle ["GroundWeaponHolder",getPosATL _owner,[],0,"CAN_COLLIDE"];
+                _holder addItemCargoGlobal [_bagClass,1];
+            };
+        };
         _sid=_oldSid; _token=0; _box=_oldBox;
         if (_mode == "drawAck") then {
             _past set [7,true]; _receipts set [_request,_past]; missionNamespace setVariable ["ACME_coolerBoxReceipts",_receipts];

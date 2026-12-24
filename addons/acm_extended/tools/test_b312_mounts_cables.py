@@ -274,22 +274,26 @@ def visual_setup():
     s=(E/'fn_equipmentCableVisualTick.sqf').read_text().replace('diag_tickTime','_clock')
     s=s.replace('nearestObjects [positionCameraToWorld [0,0,0],["ACME_TempusPro","ACME_TempusLS"],20]','_visualDevices')
     s=s.replace('isObjectHidden _device','_hidden').replace('netId _device','"fixture-device"').replace('netId _target','"fixture-target"')
-    s=re.sub(r'"ace_fastroping_helper" createVehicleLocal \(_(?:device|target) modelToWorld _(?:from|to)\)', 'call _createHelper', s)
+    # B446: local line records (ACME_fnc_ivLineCreate + ACME_fnc_pinnedCord) and simulation-free end objects
+    # replaced the PhysX rope and its ace_fastroping_helper vehicles; the counters keep their meaning.
+    s=s.replace('"ACME_TubeLink_Parent" createVehicleLocal [0,0,0]','call _createHelper')
+    s=re.sub(r'_(?:from|to)Helper setPosWorld \([^;]+\);','',s)
     s=re.sub(r'_(?:device|target) modelToWorldVisualWorld (_(?:from|to))',r'\1',s)
-    s=s.replace('ropeCreate [','call _createRope; _ropeInputs pushBack [')
-    s=s.replace('ropeDestroy _rope','_ropeDeletes=_ropeDeletes+1')
+    s=s.replace('] call ACME_fnc_ivLineCreate',']; call _createRope')
+    s=s.replace('_rope = [_fromHelper,','_ropeInputs pushBack [_fromHelper,')
+    s=re.sub(r'\[_rope,_fromHelper,_toHelper,[^;]+\] call ACME_fnc_pinnedCord;','',s,flags=re.S)
+    s=s.replace('[_rope] call ACME_fnc_ivLineDestroy','_ropeDeletes=_ropeDeletes+1')
     s=re.sub(r'deleteVehicle _(?:from|to)Helper','_deletes=_deletes+1',s)
     s=re.sub(r'_(?:from|to)Helper attachTo \[[^;]+','_moves=_moves+1',s)
-    s=re.sub(r'ropeUnwind \[[^;]+','_unwinds=_unwinds+1',s)
-    s=re.sub(r'_x (?:allowDamage false|hideObject true|enableRopeAttach true);','',s)
-    s=re.sub(r'(?:_fromHelper|_x) disableCollisionWith _\w+;', '', s)
+    s=s.replace('_rope setVariable ["ACME_lineLength",_length]','_unwinds=_unwinds+1')
+    s=re.sub(r'_x (?:enableSimulation false|hideObject true);','',s)
     return setup()+'''
       private _clock=10;private _hidden=false;private _deletes=0;private _ropeDeletes=0;
       private _visualSpawns=0;private _ropeSpawns=0;private _ropeInputs=[];private _moves=0;private _unwinds=0;
       private _failRope=false;private _visualDevices=[_device];private _visualSpecs=[];
       private _fromPoint=[100,200,1000];private _toPoint=[101,200,1000.2];
       private _createHelper={_visualSpawns=_visualSpawns+1;parsingNamespace};
-      private _createRope={_ropeSpawns=_ropeSpawns+1;if (_failRope) exitWith {objNull};parsingNamespace};
+      private _createRope={_ropeSpawns=_ropeSpawns+1;_rope=[parsingNamespace,objNull] select _failRope;};
       ACME_fnc_equipmentCableSpecs={_visualSpecs};
       ACME_fnc_equipmentCablePatientRoute={[[0.05,0,0],[]]};
       ACME_fnc_equipmentCableAnchor={params ["","","_patient"];if (isNil "_patient") then {+_fromPoint} else {+_toPoint}};
@@ -301,8 +305,8 @@ def test_visual_worker_caps_local_rope_objects_and_reuses_stationary_anchors():
       for "_i" from 1 to 30 do {_visualSpecs pushBack [str _i,_patient,true];};
       call _connectCable;
       [_visualSpawns==32 && {_ropeSpawns==16} && {count (missionNamespace getVariable "ACME_eqCableCache")==16},"local rope budget exceeded"] call _check;
-      [(_ropeInputs select 0 select 7) == "ACME_TempusCable" && {(_ropeInputs select 0 select 8)==40}
-          && {((_ropeInputs select 0) select 4) > 1.55},"cable thickness, segment count or slack regressed"] call _check;
+      [(_ropeInputs select 0 select 6) == "ACME_TempusCable"
+          && {((_ropeInputs select 0) select 4) > 1.55},"cable class or slack regressed"] call _check;
       private _first=_moves;
       call ACME_fnc_equipmentCableVisualTick;
       [_visualSpawns==32 && {_moves==_first},"stationary cables rebuilt or retransformed"] call _check;
@@ -464,6 +468,13 @@ def test_mount_and_usb_helpers_have_no_inventory_grant_or_server_visual_rpc():
     s=(E/'fn_equipmentCableVisualTick.sqf').read_text()
     assert 'ACME_TempusCable' in s and 'remoteExec' not in s
     assert 'if (!hasInterface)' in s and 'createVehicleLocal' in s
+    # B446: a Tempus lead tied to a carried patient flung them upward. No engine rope or simulated helper may
+    # come back: leads are local line records drawn by pinnedCord, ends are simulation-free ACME_TubeLink_Parent.
+    code='\n'.join(l for l in s.splitlines() if not l.lstrip().startswith(('//','*','/*')))
+    for banned in ['ropeCreate','ropeUnwind','ropeDestroy','ace_fastroping_helper','enableRopeAttach','createVehicle ']:
+        assert banned not in code, banned
+    assert 'ACME_fnc_ivLineCreate' in code and 'ACME_fnc_pinnedCord' in code and 'ACME_fnc_ivLineDestroy' in code
+    assert code.count('"ACME_TubeLink_Parent" createVehicleLocal')==2 and 'enableSimulation false' in code
 
 
 def test_old_release_packet_cannot_undock_a_new_mount_episode():

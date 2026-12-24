@@ -32,13 +32,26 @@ private _hernICP  = missionNamespace getVariable ["ACME_tbi_herniationICP", 30];
 // allows a resistance-only autonomic path after severe perfusion reserve has failed. That path deliberately does
 // not manufacture Cushing bradycardia, abnormal respirations or a hypertensive target when ICP is still low; it
 // only lets the already-computed signed autonomic tone alter systemic vascular resistance.
-private _engaged = _cushing || {_stage > 0} || {_icp >= _cushICP};
+// B444: hysteresis plus a fade. the pattern switches on at the trigger and only lets go once ICP is a few mmHg
+// below it, so an ICP sitting right at 25 no longer flips the whole cushing pattern on and off. the pattern then
+// fades in and out over ACME_tbi_patternRampSec, so a treatment that brings ICP down shows as a smooth, visible
+// return of the BP and HR toward normal instead of a jump.
+private _engagedRaw = _cushing || {_stage > 0} || {_icp >= _cushICP};
+private _wasEngaged = _state getOrDefault ["patternEngaged", false];
+private _engaged = _engagedRaw || {_wasEngaged && {_icp >= (_cushICP - (missionNamespace getVariable ["ACME_tbi_patternReleaseICP", 3]))}};
+_state set ["patternEngaged", _engaged];
+private _blend = (_state getOrDefault ["patternBlend", 0]) max 0 min 1;
+private _blendStep = _dt / ((missionNamespace getVariable ["ACME_tbi_patternRampSec", 20]) max 0.5);
+_blend = if (_engaged) then {(_blend + _blendStep) min 1} else {(_blend - _blendStep) max 0};
+if (_patient getVariable ["ace_medical_inCardiacArrest", false]) then {_blend = 0;};
+_state set ["patternBlend", _blend];
 private _autonomicDecomp = (_state getOrDefault ["autonomicDecomp", 0]) max 0 min 1;
-private _vascularOnly = (!_engaged)
+private _vascularOnly = (!_engaged) && {_blend <= 0}
     && {!(_patient getVariable ["ace_medical_inCardiacArrest", false])}
     && {_autonomicDecomp >= (missionNamespace getVariable ["ACME_tbi_autonomicChaosStart", 0.35])}
     && {abs _autonomicTone >= 0.05};
-if (!_engaged && {!_vascularOnly}) exitWith {
+if (!_engaged && {_blend <= 0} && {!_vascularOnly}) exitWith {
+    _patient setVariable ["ACME_tbi_mapLift", [0, CBA_missionTime]];
     [_patient, "ACME_hrTarget_tbi", -1] call ACME_fnc_setVarNet;
     [_patient, "ACME_rrDrive_tbi", -1] call ACME_fnc_setVarNet;
     [_patient, "ACME_tbi_bpDiaOffset", 0] call ACME_fnc_setVarNet;
@@ -82,6 +95,16 @@ if (_vascularOnly) exitWith {
     private _resistStep = (missionNamespace getVariable ["ACME_tbi_resistStepPerSec", 40]) * _dt;
     private _nextTbiResist = _curTbiResist + (((_wantTbiResist - _curTbiResist) max (-_resistStep)) min _resistStep);
     [_patient, "ACME_tbi_resistAdd", _nextTbiResist, 0.10, 1] call ACME_fnc_setVarNetApprox;
+    // B444: tell the oxygen model how much of the MAP this tone lift is (see fnc_updateOxygen).
+    private _vLift = 0;
+    if (_nextTbiResist > 0) then {
+        private _vNative = [_patient, true, true] call ACME_fnc_bpCompute;
+        private _vProbe = [_patient, true, true, _baseR + _nextTbiResist] call ACME_fnc_bpCompute;
+        _vLift = (((_vProbe select 0) + (((_vProbe select 1) - (_vProbe select 0)) / 3))
+            - ((_vNative select 0) + (((_vNative select 1) - (_vNative select 0)) / 3))) max 0;
+        if !(finite _vLift) then {_vLift = 0;};
+    };
+    _patient setVariable ["ACME_tbi_mapLift", [_vLift, CBA_missionTime]];
     _state set ["termClock", 0];
 };
 
@@ -92,6 +115,7 @@ if (_vascularOnly) exitWith {
 // arrest. fn_tbihandle keeps modeling ICP and herniation, and only the vital writes pause while arrested,
 // resuming on ROSC.
 if (_patient getVariable ["ace_medical_inCardiacArrest", false]) exitWith {
+    _patient setVariable ["ACME_tbi_mapLift", [0, CBA_missionTime]];
     [_patient, "ACME_hrTarget_tbi", -1] call ACME_fnc_setVarNet;
     [_patient, "ACME_rrDrive_tbi", -1] call ACME_fnc_setVarNet;
     [_patient, "ACME_tbi_bpDiaOffset", 0] call ACME_fnc_setVarNet;
@@ -114,7 +138,9 @@ if (_patient getVariable ["ace_medical_inCardiacArrest", false]) exitWith {
 // severity still shapes how hard the response is once pressure is actually rising, and it cannot manufacture the
 // response on its own. below the cushing ICP threshold there is no surge.
 private _icpDriven = linearConversion [_cushICP, _hernICP + 8, _icp, 0, 1, true];
-private _ci = if (_icpDriven <= 0) then { 0 } else { _icpDriven max (_severity * 0.6) };
+// B444: the severity floor now grows in with the first few mmHg above the trigger instead of switching on at once,
+// so crossing 25 never jumps the targets.
+private _ci = _icpDriven max ((_severity * 0.6) min (_icpDriven * 3));
 _ci = _ci max 0 min 1;
 // decompensation. a reserve overshoot or herniation progression runs it from 0, defending, to 1, collapsing or
 // terminal. the stage contribution of herniation is table-driven, so the lethal collapse concentrates at stage
@@ -128,19 +154,25 @@ _decomp = _decomp max 0 min 1;
 // oscillation, with a per-unit phase so casualties do not pulse in lockstep.
 private _phase = _state getOrDefault ["wavePhase", -1];
 if (_phase < 0) then { _phase = random 360; _state set ["wavePhase", _phase]; };
-private _ws   = (missionNamespace getVariable ["ACME_tbi_waveSpeed", 0.16]) * (1 + (_decomp * (missionNamespace getVariable ["ACME_tbi_waveDecompAccel", 0.25])));  // a mild speed-up as it destabilizes. it was *(1+_decomp), which gave 2x at terminal and read as the vitals updating twice as fast. set 0 to keep the base cadence.
+private _ws   = (missionNamespace getVariable ["ACME_tbi_waveSpeed", 0.06]) * (1 + (_decomp * (missionNamespace getVariable ["ACME_tbi_waveDecompAccel", 0.25])));  // a mild speed-up as it destabilizes. it was *(1+_decomp), which gave 2x at terminal and read as the vitals updating twice as fast. set 0 to keep the base cadence.
 private _tDeg = ((CBA_missionTime * _ws * 57.2958) + _phase) % 360;
 private _wave  = sin _tDeg;  // the primary slow wave.
 private _wave2 = sin (_tDeg * 1.7 + 40);  // a faster secondary wave, the respiratory irregularity.
-private _instab = (0.22 + (0.43 * _decomp) + (0.35 * (1 - _autonomicIntegrity))) min 1;
+// B444: compensated cushing is a steady, defended pattern, so the plateau-wave swing only appears once the patient
+// is decompensating, and grows with it. it used to run at 22 to 57 percent even while compensated, which is the
+// BP bounce players saw on an otherwise stable head injury.
+private _instab = (_decomp * (0.65 + (0.35 * (1 - _autonomicIntegrity)))) min 1;
 
 // heart rate.
 // cushing bradycardia, where a deeper surge gives a lower hr, sliding to a terminal arrest-range hr as it
 // decompensates.
 private _hrBrady = linearConversion [0, 1, _ci, 62, (missionNamespace getVariable ["ACME_tbi_cushingHR", 45])];
 private _hrT = linearConversion [0, 1, _decomp, _hrBrady, (missionNamespace getVariable ["ACME_tbi_terminalArrestHR", 26])];
-_hrT = _hrT + (_wave * (missionNamespace getVariable ["ACME_tbi_hrWaveAmp", 7]) * _instab);
+_hrT = _hrT + (_wave * (missionNamespace getVariable ["ACME_tbi_hrWaveAmp", 3]) * _instab);
 _hrT = _hrT max 12 min 200;
+// B444: fade the TBI rate in and out from the resting baseline, the same baseline fnc_updateHeartRate offsets from.
+private _hrBase = _patient getVariable ["ACME_hrRestBaseline", _patient getVariable ["ACM_core_TargetVitals_HeartRate", 77]];
+_hrT = _hrBase + ((_hrT - _hrBase) * _blend);
 // B67: only terminal stage 3 ICP is allowed to make TBI itself cross ACM's fatal-rate line.
 // Earlier stages retain clinically obvious bradycardia, but their TBI target stays just above ACM's <40 arrest gate.
 if (_stage < 3) then {
@@ -165,7 +197,7 @@ _sysT = linearConversion [0, 1, _decomp, _sysT, (missionNamespace getVariable ["
 _diaT = linearConversion [0, 1, _decomp, _diaT, (missionNamespace getVariable ["ACME_tbi_collapseDia", 44])];
 // plateau-wave swings on the systolic, with a smaller share on the diastolic.
 private _toneLability = 0.65 + (0.55 * (1 - _autonomicIntegrity)) + (0.20 * abs _autonomicTone);
-private _bpWave = _wave * (missionNamespace getVariable ["ACME_tbi_bpWaveAmp", 20]) * _instab * _toneLability;
+private _bpWave = _wave * (missionNamespace getVariable ["ACME_tbi_bpWaveAmp", 8]) * _instab * _toneLability;
 _sysT = (_sysT + _bpWave) max 40 min 260;
 _diaT = (_diaT + (_bpWave * 0.4)) max 25 min (_sysT - 12);
 
@@ -173,6 +205,9 @@ _diaT = (_diaT + (_bpWave * 0.4)) max 25 min (_sysT - 12);
 // Native and other systems remain in the baseline; remove only this TBI contribution to prevent feedback.
 private _base = [_patient, true, true] call ACME_fnc_bpCompute;
 _base params [["_bDia", 80], ["_bSys", 120]];
+// B444: fade from the native pressure to the TBI pattern, so onset and treated release are smooth.
+_sysT = _bSys + ((_sysT - _bSys) * _blend);
+_diaT = _bDia + ((_diaT - _bDia) * _blend);
 [_patient, "ACME_tbi_pulsePressureTarget", (_sysT - _diaT) max 0, 0.50, 1] call ACME_fnc_setVarNetApprox;
 // Legacy offsets are retired, not stacked on top of the same SVR effect.
 [_patient, "ACME_tbi_bpDiaOffset", 0] call ACME_fnc_setVarNet;
@@ -214,7 +249,14 @@ if (_wantTbiResist >= 0) then {
 // collapse, where the failing brain drops MAP below native and gives vasodilation and hypotension, so
 // decompensation actually tanks the pressure through the same lever.
 private _resistStep = (missionNamespace getVariable ["ACME_tbi_resistStepPerSec", 40]) * _dt;
-[_patient, "ACME_tbi_resistAdd", (_curTbiResist + (((_wantTbiResist - _curTbiResist) max (-_resistStep)) min _resistStep)), 0.10, 1] call ACME_fnc_setVarNetApprox;
+private _nextTbiResist = _curTbiResist + (((_wantTbiResist - _curTbiResist) max (-_resistStep)) min _resistStep);
+[_patient, "ACME_tbi_resistAdd", _nextTbiResist, 0.10, 1] call ACME_fnc_setVarNetApprox;
+// B444: owner-local note of how many mmHg of MAP the TBI pressure response is adding right now. the oxygen model
+// reads it so cushing hypertension is not also scored as the hypertensive SpO2 penalty, which made SpO2 rise and
+// fall with every pressure swing. no network traffic: the oxygen model runs on the same machine.
+private _mapLift = 0;
+if (_slope > 0.001 && {finite _slope}) then {_mapLift = (_slope * _nextTbiResist) max 0;};
+_patient setVariable ["ACME_tbi_mapLift", [_mapLift, CBA_missionTime]];
 
 // respirations.
 // save the real rr target once, so it can be restored when the TBI pattern stands down.
@@ -228,32 +270,29 @@ if (isNil {_patient getVariable "ACME_tbi_savedRRTarget"}) then {
 // random apneic pauses. it drives the actual respiration rate, so a medic reads it and ACM derives the EtCO2
 // and capnography from it, rather than a display number. below the critical threshold it is the milder, eased
 // compensated-cushing irregularity.
+// B444: hysteresis, so a compensation reserve hovering at 0.9 does not flip the breathing pattern back and forth.
+private _rrWasCritical = _state getOrDefault ["rrCritical", false];
+private _rrCompOn = missionNamespace getVariable ["ACME_tbi_cheyneCompFrac", 0.9];
+private _rrCompOff = (missionNamespace getVariable ["ACME_tbi_cheyneReleaseCompFrac", 0.8]) min _rrCompOn;
 private _rrCritical = (missionNamespace getVariable ["ACME_tbi_cheyneStokes", true])
-    && {(_compFrac >= (missionNamespace getVariable ["ACME_tbi_cheyneCompFrac", 0.9])) || {_stage > 0}};
+    && {_engaged}
+    && {(_compFrac >= ([_rrCompOn, _rrCompOff] select _rrWasCritical)) || {_stage > 0}};
+_state set ["rrCritical", _rrCritical];
 
 if (_rrCritical) then {
+    // B444: a deterministic cheyne-stokes cycle replaces the random walk and the random apneic pauses. breathing
+    // waxes and wanes over ACME_tbi_csCycleSec (crescendo, decrescendo, then a slow hypopneic tail), so it is
+    // clearly abnormal and easy to recognize, but it no longer jumps between 12 and 45 at random, which kicked
+    // the CO2 lever and the oxygen model around. a true apneic pause only happens at terminal stage 3.
     private _t = CBA_missionTime;
-    // several incommensurate oscillators give a jagged, non-repeating envelope, with deliberately no fixed
-    // period.
-    private _chaos = ((sin (_t * 47 + _phase)) + (0.8 * sin (_t * 113 + 30)) + (0.6 * sin (_t * 23 + 80)) + (0.9 * sin (_t * 71 + 200))) / 3.3;
-    // the baseline jumps on an irregular interval, which gives fast runs against slow runs.
-    private _walk = _state getOrDefault ["csWalk", 0];
-    if (_t >= (_state getOrDefault ["csWalkNext", 0])) then {
-        _walk = (random 26) - 13;
-        _state set ["csWalk", _walk];
-        _state set ["csWalkNext", _t + (0.6 + random 2.6)];
-    };
-    // apneic pauses. it occasionally near-stops breathing entirely, which is the apnea of central and ataxic
-    // patterns.
-    private _apnea = _state getOrDefault ["csApnea", 0];
-    if (_t >= (_state getOrDefault ["csApneaNext", 0])) then {
-        _apnea = [0, 1] select (random 1 < 0.28);
-        _state set ["csApnea", _apnea];
-        _state set ["csApneaNext", _t + (1.5 + random 4.5)];
-    };
-    private _rr = 15 + (_chaos * 17) + _walk;  // the per-frame (random 8)-4 is removed. it was the rapid jitter.
-                                                  // the chaos oscillators and the interval walk already give irregularity.
-    if (_apnea > 0) then { _rr = _rr * (0.10 + random 0.15); };  // a pause, or hypopnea.
+    private _cycle = (missionNamespace getVariable ["ACME_tbi_csCycleSec", 50]) max 10;
+    private _pos = (((_t + ((_phase / 360) * _cycle)) mod _cycle) / _cycle);  // 0..1 through the cycle, per-patient phase.
+    private _hump = 0.8;  // share of the cycle spent in the crescendo-decrescendo hump; the rest is the trough.
+    private _env = if (_pos < _hump) then { sin ((_pos / _hump) * 180) } else { 0 };
+    private _lowRR = missionNamespace getVariable ["ACME_tbi_csLowRR", 8];
+    private _highRR = missionNamespace getVariable ["ACME_tbi_csHighRR", 24];
+    private _rr = _lowRR + ((_highRR - _lowRR) * _env);
+    if (_stage >= 3 && {_pos >= _hump}) then { _rr = _rr * 0.15; };  // terminal: the trough becomes a real apneic pause.
     _rr = _rr - (_decomp * 6);  // it trends agonal toward terminal.
     _rr = round (_rr max 0 min 45);
     // B67: nonterminal ICP can remain irregular/slow but cannot by itself sustain arrest-level apnea.
@@ -293,13 +332,15 @@ if (_rrCritical) then {
         [_patient, "ACME_cs_active", false] call ACME_fnc_setVarNet;
     };
     private _rrT = linearConversion [0, 1, _decomp, (missionNamespace getVariable ["ACME_tbi_cushRR", 11]), (missionNamespace getVariable ["ACME_tbi_terminalRR", 3])];
-    _rrT = _rrT + (_wave2 * (missionNamespace getVariable ["ACME_tbi_rrWaveAmp", 6]) * (1 - (_decomp * 0.5)));
+    _rrT = _rrT + (_wave2 * (missionNamespace getVariable ["ACME_tbi_rrWaveAmp", 3]) * (1 - (_decomp * 0.5)));
     _rrT = _rrT max 0 min 40;
 
     // publish the eased compensated-cushing target. the sole-writer eases the live rate to it, so there is no
     // double-easing here and no direct ACM_breathing_RespirationRate write, because the wrapper owns the live value
     // now.
-    private _rrPublish = round _rrT;
+    // B444: fade from the native respiratory target, like HR and BP.
+    private _rrNative = _patient getVariable ["ACME_tbi_savedRRTarget", 16];
+    private _rrPublish = round (_rrNative + ((_rrT - _rrNative) * _blend));
     if (_stage < 3) then {_rrPublish = _rrPublish max (missionNamespace getVariable ["ACME_tbi_nonterminalMinRR", 12]);};
     [_patient, "ACME_rrDrive_tbi", _rrPublish, 0.25, 1] call ACME_fnc_setVarNetApprox;
 };

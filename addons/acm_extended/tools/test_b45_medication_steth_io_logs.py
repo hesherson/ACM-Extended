@@ -45,7 +45,7 @@ def test_narc_box_vascular_highlight_matches_acm_green():
     s = text('functions/fn_skBuildHotspots.sqf')
     assert 'private _vascularColor = [0.20, 0.65, 0.20, 0.42];' in s
     assert 'private _green = [0.20,0.65,0.20,0.92];' in s
-    assert 'private _tint = +_vascularColor;' in s
+    assert 'else {+_vascularColor};' in s  # flush-pending sites tint amber instead
     assert 'private _tint = +_imColor;' in s
 
 

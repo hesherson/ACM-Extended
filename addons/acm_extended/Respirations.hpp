@@ -35,6 +35,14 @@ class ACME_Respiration_Display {
             w = 0.05;
             h = 0.05;
         };
+        // 2026-12-15: breathing quality (merged Check Breathing), filled after the first few breaths.
+        class Quality: Title {
+            idc = 71598;
+            text = "";
+            y = "safezoneY + safezoneH * 0.615";
+            h = "safezoneH * 0.05";
+            sizeEx = "safezoneH * 0.026";
+        };
         class WatchBackground: RscText {
             idc = 71597;
             text = "";

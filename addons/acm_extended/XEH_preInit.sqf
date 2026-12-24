@@ -322,6 +322,12 @@ private _settings = [
         ["ACME: Neuro", "TBI"],
         [150, 170, 160, 0], 1, {}
     ],
+    [
+        "ACME_tbi_progressThreshold", "SLIDER",
+        ["TBI progression threshold", "Head injuries graded below this give a concussion-level TBI that never worsens on its own and heals with good care. At or above it, the full ICP, Cushing and herniation course runs. 0.50 = a medium or large penetrating head wound, or a hard blunt hit (about 0.55 head damage). 0 = every TBI can progress."],
+        ["ACME: Neuro", "TBI"],
+        [0, 1, 0.5, 2], 1, {}
+    ],
 
     [
         "ACME_infusion_dirtyEpiMargin", "SLIDER",
@@ -593,7 +599,7 @@ private _settings = [
 
 ["ACME_allowNCD", "CHECKBOX", ["Allow Needle Decompression", "Allow new NAR SPEAR placements, including in the chest-seal minigame. Existing decompressions and their consequences persist. Required training uses ACM Breathing: Needle Decompression."], ["ACME: Airway & Breathing", "Chest procedures"], true, 1, {}] call CBA_fnc_addSetting;
 
-["ACME_allowIntubation", "CHECKBOX", ["Allow Orotracheal Intubation", "Allow new tube passage. Existing tubes remain accessible for cuff management, suction and extubation."], ["ACME: Airway & Breathing", "Intubation & RSI"], true, 1, {}] call CBA_fnc_addSetting;
+["ACME_allowIntubation", "CHECKBOX", ["Allow Endotracheal Intubation", "Allow new tube passage. Existing tubes remain accessible for cuff management, suction and extubation."], ["ACME: Airway & Breathing", "Intubation & RSI"], true, 1, {}] call CBA_fnc_addSetting;
 
 ["ACME_allowVentilator", "CHECKBOX", ["Allow Ventilator Connections", "Allow a new ventilator connection. Existing devices keep running and can be adjusted or disconnected."], ["ACME: Airway & Breathing", "Ventilator"], true, 1, {}] call CBA_fnc_addSetting;
 
@@ -605,7 +611,7 @@ private _settings = [
 
 ["ACME_skillThoracostomySeal", "LIST", ["Seal Thoracostomy: Required Training", "Minimum ACE medical trait to cover an existing thoracostomy with a chest seal. This is independent of permission to place a tube or make a new incision."], ["ACME: Airway & Breathing", "Chest procedures"], [[0, 1, 2], ["Everyone", "Medic", "Doctor"], 1], 1, {}] call CBA_fnc_addSetting;
 
-["ACME_skillIntubation", "LIST", ["Orotracheal Intubation: Required Training", "Minimum ACE medical trait for intubation and existing endotracheal-tube care."], ["ACME: Airway & Breathing", "Intubation & RSI"], [[0, 1, 2], ["Everyone", "Medic", "Doctor"], 1], 1, {}] call CBA_fnc_addSetting;
+["ACME_skillIntubation", "LIST", ["Endotracheal Intubation: Required Training", "Minimum ACE medical trait for intubation and existing endotracheal-tube care."], ["ACME: Airway & Breathing", "Intubation & RSI"], [[0, 1, 2], ["Everyone", "Medic", "Doctor"], 1], 1, {}] call CBA_fnc_addSetting;
 
 ["ACME_skillVentilator", "LIST", ["Ventilator: Required Training", "Minimum ACE medical trait for connecting and controlling a ventilator."], ["ACME: Airway & Breathing", "Ventilator"], [[0, 1, 2], ["Everyone", "Medic", "Doctor"], 1], 1, {}] call CBA_fnc_addSetting;
 

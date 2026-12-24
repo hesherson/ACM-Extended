@@ -6,6 +6,7 @@ if (isNull _medic) then {_medic = call ACME_fnc_controlledProvider;};
 if (isNull _medic) exitWith {};
 if !(_medic getVariable ["ACME_hang_Active", false]) exitWith {};
 
+_medic setVariable ["ACME_hang_GestureSerial",(_medic getVariable ["ACME_hang_GestureSerial",0]) + 1];
 private _patient = _medic getVariable ["ACME_hang_Patient", objNull];
 private _episodeStart = _medic getVariable ["ACME_hang_Start", -1];
 private _kitEpoch = _medic getVariable ["ACME_equipmentKitEpoch", 0];
@@ -80,7 +81,10 @@ if (_gestureMode && {local _medic}) then {
         [_medic, _outAnim] call ACME_fnc_hangBagGesture;
         _playedOut = true;
     } else {
-        if (((toLowerANSI gestureState _medic) find "acme_hangbag") == 0) then {[_medic, "ACME_HangBagArmNone"] call ACME_fnc_hangBagGesture;};
+        // A reload or another action may already own the local layer while
+        // observers still see the indefinite hold. Only release their copies.
+        private _remoteOnly = (toLowerANSI gestureState _medic) find "acme_hangbag" != 0;
+        [_medic, "ACME_HangBagArmNone", _remoteOnly] call ACME_fnc_hangBagGesture;
     };
 };
 // B430: a second bag in the other hand comes down with the first; its pieces stay in the hand while the arm lowers

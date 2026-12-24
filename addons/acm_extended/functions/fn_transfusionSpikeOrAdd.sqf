@@ -99,7 +99,7 @@ if (_isBlood && {(missionNamespace getVariable ["ACME_yPending", ""]) == _class}
 if (_isBlood && {_fromCooler} && {_coolerResume isEqualTo []}) exitWith {
     private _context=[_target,missionNamespace getVariable ["ACM_circulation_TransfusionMenu_Selected_BodyPart",""],missionNamespace getVariable ["ACM_circulation_TransfusionMenu_SelectIV",true],missionNamespace getVariable ["ACM_circulation_TransfusionMenu_Selected_AccessSite",-1],if (isNull _target) then {-1} else {[_target] call ACME_fnc_clinicalEpoch},missionNamespace getVariable ["ACM_circulation_TransfusionMenu_Selected_Inventory",0]];
     if (_lineContext isNotEqualTo []) then {_context pushBack (_lineContext select 4);};
-    [ACE_player,_class,[ACME_fnc_coolerDrawDone,[_class,_action,_context]]] call ACME_fnc_coolerDraw;
+    [ACE_player,_class,[ACME_fnc_coolerDrawDone,[_class,_action,_context,diag_tickTime]]] call ACME_fnc_coolerDraw;
 };
 
 // the in-place Y refill, "Add Bag". The provider UI does only advisory checks; the casualty owner reserves the
@@ -121,13 +121,24 @@ private _requestYRefill = {
     if (_fromCooler) then {_inventoryMode = 0;};
     private _warmer = false;
     private _epoch = [_target] call ACME_fnc_clinicalEpoch;
-    private _requestId = format ["yrefill:%1:%2:%3", clientOwner, diag_frameNo, floor (diag_tickTime * 1000)];
+    // B446: a serial keeps every id unique. The old frame/tick id was printed in 6-digit scientific notation after
+    // a few hours of game time, so two quick requests could share one id.
+    private _ySerial = (uiNamespace getVariable ["ACME_yRefillSerial", 0]) + 1;
+    uiNamespace setVariable ["ACME_yRefillSerial", _ySerial];
+    private _requestId = format ["yrefill:%1:%2", clientOwner, _ySerial];
     private _pending = uiNamespace getVariable ["ACME_yRefillPending", createHashMap];
-    // An outstanding claim may still own a bag. Its normal acknowledgement releases the slot.
+    // B446: an outstanding claim normally ends with its acknowledgement. A reply lost to lag, a locality change or a
+    // dropped owner message used to keep its slot forever, and after 16 such leaks every Y refill said "wait" until
+    // the game restarted. The owner releases its own claim after 15 s, so a provider entry older than 45 s is dead.
+    {
+        private _age = diag_tickTime - ((_pending get _x) param [11, -1000]);
+        if (_age > 45 || {_age < 0}) then {_pending deleteAt _x;};
+    } forEach (keys _pending);
+    uiNamespace setVariable ["ACME_yRefillPending", _pending];
     if (count _pending >= 16 || {_requestId in _pending}) exitWith {
         ["Waiting for pending Y-line requests. Try again shortly.", 2.5, ACE_player, 13] call ace_common_fnc_displayTextStructured;
     };
-    _pending set [_requestId, [_target,_mode,_class,_action,_yBodyPart,_yIV,_ySite,_epoch,_inventoryMode,_fromCooler,_warmer]];
+    _pending set [_requestId, [_target,_mode,_class,_action,_yBodyPart,_yIV,_ySite,_epoch,_inventoryMode,_fromCooler,_warmer,diag_tickTime]];
     uiNamespace setVariable ["ACME_yRefillPending", _pending];
     [_target, "yRefill", [_target,ACE_player,"claim",_requestId,_mode,_yBodyPart,_yIV,_ySite,_epoch,_fromCooler,_warmer]] call ACME_fnc_ownerDispatch;
 };

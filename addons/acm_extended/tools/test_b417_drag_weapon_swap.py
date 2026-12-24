@@ -193,6 +193,14 @@ def test_drag_never_sets_a_state_or_a_weapon_on_the_rescuer(name):
     if name == "fn_dragStop.sqf":
         assert '_pickup param [4,false]' in source
         source = source.replace('_unit playActionNow "PlayerStand";', "")
+    # (B443c: the foot end rides on the drag's carrier, locked to his handle, and steps as he is carried; he stands
+    # again when he lets go. The walk is the only move, and only while he rides.)
+    if name == "fn_carryRearLocal.sqf":
+        assert source.count("playMoveNow") == 2 and "_rode" in source
+        source = source.replace("playMoveNow", "")
+    if name == "fn_carryRearStop.sqf":
+        assert source.count('_unit playMoveNow "AmovPercMstpSnonWnonDnon";') == 1 and '"acme_carry_step"' in source
+        source = source.replace('_unit playMoveNow "AmovPercMstpSnonWnonDnon";', "")
     for word in ("switchMove", "playMove", "playMoveNow", "playAction", "playActionNow", "switchAction",
                  "selectWeapon", "SwitchWeapon", "removeWeapon", "addWeapon", "doAnimation", "disableWeapons"):
         assert word not in source, (name, word)

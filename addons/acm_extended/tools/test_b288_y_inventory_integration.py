@@ -83,10 +83,9 @@ def native_sources(blood="ACM_BloodBag_ON_500", action="BloodIV_ON_500", build=T
         [_controlValues get "86142:text"=="Select Flush Saline","real picker missed saline step"] call _check;
         [count _rowData==1 && {((_rowData select 0) find "ACM_SalineBag_500|")==0},"real picker offered non-saline during pairing"] call _check;
         ["ACM_SalineBag_500|"] call _choose;
-        [] call ACME_fnc_transfusionYTubing;
-        [_controlValues get "86142:text"=="Build Y Tubing","whole UI missed paired state"] call _check;
     '''
     if build:
+        # B443: picking the flush saline builds the set at once.
         code += r'''
         [] call ACME_fnc_transfusionYTubing;
         [count _waits==1 && {_controlValues get "86142:text"=="Building..."}

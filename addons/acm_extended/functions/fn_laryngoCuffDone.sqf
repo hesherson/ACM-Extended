@@ -42,7 +42,7 @@ if (_tubeCommittedB39) then {
     };
 
     if (!isNil "ace_medical_treatment_fnc_addToLog") then {
-        [_patient, "airway", "Orotracheal intubation: ET tube placed, cuff inflated", []] call ace_medical_treatment_fnc_addToLog;
+        [_patient, "airway", "Endotracheal intubation: ET tube placed, cuff inflated", []] call ace_medical_treatment_fnc_addToLog;
     };
     if (!isNil "ace_medical_treatment_fnc_addToTriageCard") then {
         [_patient, "Endotracheal tube placed"] call ace_medical_treatment_fnc_addToTriageCard;

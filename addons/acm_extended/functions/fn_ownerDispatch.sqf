@@ -263,6 +263,7 @@ switch (_operation) do {
     case "fbtkHang": {([_patient]+_args) call ACME_fnc_fbtkHangCommit;};
     case "fbtkHangReply": {_args call ACME_fnc_fbtkHangReply;};
     case "ivCatheterPull": {([_patient]+_args) call ACME_fnc_ivCatheterPull;};
+    case "ivLineSnap": {(["snap",_patient]+(_args select [0,4])) call ACME_fnc_ivLineSnap;};
     case "ivFinish": {([_patient]+_args) call ACME_fnc_ivFinishCommit;};
     case "ivFinishReply": {_args call ACME_fnc_ivFinishReply;};
     case "ivSite": {_args call ACME_fnc_ivPlacementLocal;};

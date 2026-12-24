@@ -24,7 +24,7 @@ ACME_menuGroups = [
         "Use Suction Bag", "Use ACCUVAC", "Drain Fluid (ACCUVAC)", "Drain Fluid (Suction Bag)",
         "Insert OPA", "Insert NPA", "Insert i-gel",
         "Remove OPA", "Remove NPA", "Remove i-gel",
-        "Intubate (Orotracheal)", "Remove Endotracheal Tube",
+        "Intubate (Endotracheal)", "Remove Endotracheal Tube",
         "Establish Surgical Airway", "Stitch Airway Incision",
         "Establish Recovery Position", "Cancel Recovery Position"
     ], {ace_medical_gui_selectedBodyPart in [0, 1]}, [0.53, 0.53, 0.95, 1]],

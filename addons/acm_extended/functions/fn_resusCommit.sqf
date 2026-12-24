@@ -93,6 +93,13 @@ if (_op == "claim") exitWith {
     if (_reason == "" && {(!finite _locality || {_locality < 0} || {_locality != floor _locality}
         || {!finite _nativeEpoch} || {_nativeEpoch < 0} || {_nativeEpoch != floor _nativeEpoch} || {_token == ""})}) then {_reason = "episode-invalid";};
     private _oldValid = false;
+    // B443c: the same provider asking again with a new token, after his earlier session was under way (activated): his
+    // machine only asks when it is not bagging or compressing, so that session ended there and its release never came
+    // here. It is retired instead of refusing him ("sometimes i cannot initiate the BVM", 2026-12-13). An earlier ask
+    // still in flight (a double click: not yet activated) is still refused.
+    if (count _row == 11 && {(_row select 0) isEqualTo _medic} && {(_row select 1) != _token} && {_row select 7}) then {
+        [_row] call _retire; _row = [];
+    };
     if (count _row == 11) then {
         private _oldMedic = _row select 0;
         _oldValid = !isNull _oldMedic && {alive _oldMedic} && {[_oldMedic] call ace_common_fnc_isAwake}
@@ -107,6 +114,8 @@ if (_op == "claim") exitWith {
     private _legacy = _patient getVariable [_medicKey,objNull];
     private _legacyValid = if (_kind == "cpr") then {[_legacy,_patient] call ACM_circulation_fnc_cprSessionValid}
         else {[_legacy,_patient] call ACM_breathing_fnc_bvmSessionValid};
+    // (and his own bare reservation with no session row left is no bar to him either)
+    if (_legacyValid && {_legacy isEqualTo _medic} && {count _row != 11}) then {_legacyValid = false;};
     private _accepted = _reason == "" && {
         if (_fresh) then {!_oldValid && {!_legacyValid}} else {(_cached select 0) == "accepted" && {_matches && {_oldValid}}}
     };

@@ -36,7 +36,7 @@ if (_iv && {[_patient,_bodyPart,_siteIdx] call ACME_fnc_medicationLineBloodBusy}
 };
 
 // The persistent Hardcore worker starts only after the same exact-access validation used by a normal push.
-if ((missionNamespace getVariable ["ACME_hcEff_medications",false]) && {_route != "im"}) exitWith {call ACME_fnc_hardcorePushStart};
+if ((missionNamespace getVariable ["ACME_hcEff_medications",false]) && {_route != "im"}) exitWith {[] call ACME_fnc_hardcorePushStart};
 
 private _store = [ACE_player] call ACME_fnc_skStoreEnsureIds;
 private _idx = [_store] call ACME_fnc_skSelectedIndex;

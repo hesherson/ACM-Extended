@@ -56,7 +56,11 @@ def test_manual_remove_cannot_expire_provider_wait_or_fake_a_return():
     assert "_startProvider" not in block
     assert "20, {" in commit and 'call ACME_fnc_manualPlateCarrierAbortRemoval;' in commit
     assert '[_p, _medic, _lease] call ACME_fnc_manualPlateCarrierCompleteRemoval;' in commit
-    assert '_reason != "remove-timeout"' in auto
+    # The removal timeout is validated by the abort handler before owner-local return.
+    assert '[_p, _medic, _lease, "remove-timeout"] call ACME_fnc_manualPlateCarrierAbortRemoval;' in runtime
+    assert '(_p getVariable ["ACME_manualPlateCarrierState", ""]) != "removing"' in abort
+    assert '[_p, _reason] call ACME_fnc_manualPlateCarrierAutoReturn;' in abort
+    assert 'if (_expectedLease != "" && {_lease != _expectedLease}) exitWith {false};' in auto
     assert 'if (_restored && {_hadCustody} && {(vest _patient) != ""}) then {' in auto
     assert 'if (_hadCustody && {!_restored}) exitWith {' in auto
     assert 'if ((_p getVariable ["ACME_manualPlateCarrierLease", ""]) != _lease' in abort

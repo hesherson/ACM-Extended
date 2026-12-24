@@ -24,14 +24,28 @@ if (_releaseDP && {!isNull _medic} && {local _medic}
 private _validProvider = !isNull _medic && {local _medic} && {alive _medic}
     && {_medic isEqualTo ACE_player} && {!(_medic getVariable ["ACE_isUnconscious", false])};
 // Never report a partial or canceled observation as a completed measurement.
-if (_complete && {_validProvider} && {count _watch >= 5}
-    && {(_watch select 1) - (_watch select 0) >= 15}) then {
+// 2026-12-15: the breathing quality (merged Check Breathing) is logged with the rate. A canceled watch that
+// already showed the quality still logs that quality alone, so an early Escape does not lose the reading.
+private _quality = _session param [14, []];
+private _measured = _complete && {_validProvider} && {count _watch >= 5}
+    && {(_watch select 1) - (_watch select 0) >= 15};
+if (_measured) then {
+    if (_quality isEqualTo [] && {!isNull _patient}) then {_quality = [_patient] call ACME_fnc_breathingQuality;};
+    _quality params [["_qualityHint", ""], ["_qualityLog", ""]];
     private _count = _watch select 3;
     private _estimate = round (_count * 60 / 15);
-    [format ["Respirations: %1~ /min (%2 breaths in 15 seconds)", _estimate, _count], 5, _medic] call ace_common_fnc_displayTextStructured;
-    private _resultArgs = [[_medic, false, true] call ace_common_fnc_getName, _estimate, _count];
-    [_patient, "activity", "%1 measured respirations @ %2 RR/min~ (%3 breaths in 15 seconds)", _resultArgs] call ace_medical_treatment_fnc_addToLog;
-    [_patient, "quick_view", "%1 measured respirations @ %2 RR/min~ (%3 breaths in 15 seconds)", _resultArgs] call ace_medical_treatment_fnc_addToLog;
+    private _hint = format ["Respirations: %1~ /min (%2 breaths in 15 seconds)", _estimate, _count];
+    if (_qualityHint != "") then {_hint = _hint + "<br/>" + _qualityHint;};
+    [_hint, 5, _medic] call ace_common_fnc_displayTextStructured;
+    private _resultArgs = [[_medic, false, true] call ace_common_fnc_getName, _estimate, _count, _qualityLog];
+    private _line = ["%1 measured respirations @ %2 RR/min~ (%3 breaths in 15 seconds)",
+        "%1 measured respirations @ %2 RR/min~ (%3 breaths in 15 seconds), breathing: %4"] select (_qualityLog != "");
+    [_patient, "activity", _line, _resultArgs] call ace_medical_treatment_fnc_addToLog;
+    [_patient, "quick_view", _line, _resultArgs] call ace_medical_treatment_fnc_addToLog;
+} else {
+    if (_validProvider && {!isNull _patient} && {(_quality param [1, ""]) != ""}) then {
+        [_patient, "quick_view", "%1 checked breathing: %2", [[_medic, false, true] call ace_common_fnc_getName, _quality select 1]] call ace_medical_treatment_fnc_addToLog;
+    };
 };
 if (_reopen && {_validProvider} && {!isNull _patient}
     && {(uiNamespace getVariable ["ACME_RespirationEpoch", -1]) == _currentEpoch}) then {

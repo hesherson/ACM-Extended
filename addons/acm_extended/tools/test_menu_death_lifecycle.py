@@ -259,6 +259,8 @@ def vm_fallbacks(code):
     # written for an AI casualty with nobody near (B407) applies unless a test sets that up itself.
     code = re.sub(r'\b(_\w+|ACE_player|player) isKindOf ("[^"]+")', r'(\2 in ["CAManBase","Man"])', code)
     code = re.sub(r'\bisPlayer\s+_\w+', 'true', code)
+    # A display's control list (v1.4.1.2 Dismantle Set confirm hooks): the stand-in displays have no native controls.
+    code = re.sub(r'\ballControls\s+_\w+', '[]', code)
     return hashmap_defaults(code)
 
 
@@ -324,7 +326,8 @@ def execute(code):
                                        ("reconcileProviderContinuousPose", "{false}")):
             if f"ACME_fnc_{scheduler}" in code and not re.search(rf"ACME_fnc_{scheduler}\s*=", code):
                 resource_dependencies += f"\nACME_fnc_{scheduler}={passthrough};"
-        for helper in ("rememberTransfusionReceipt", "oxygenTankFamily", "oxygenTankTypes", "debugEnabled", "bvmVentilating", "clinicalEpoch"):
+        for helper in ("rememberTransfusionReceipt", "oxygenTankFamily", "oxygenTankTypes", "debugEnabled", "bvmVentilating", "clinicalEpoch",
+                       "providerStoreItem", "preparedDismantleParts"):
             if f"ACME_fnc_{helper}" in code:
                 resource_dependencies += f"\nACME_fnc_{helper}={{" + adapt(read(helper)) + "};"
         # ivPreparedContents reads bag pictures from config for the prepared-set list; the VM has no config
@@ -344,6 +347,14 @@ def core(name):
         # Native graph state is an engine boundary; this fixture already fixes stance to CROUCH.
         # The B212 native-provider suite supplies independent prone/UNDEFINED graph-state inputs.
         source = source.replace('animationState _medic', '"amovpknlmstpsnonwnondnon"')
+        # SQF-VM keeps a nil key on the namespace standing in for the medic.
+        # Arma deletes it, so the next hold reads the supplied default. Keep
+        # the real timer comparison and one-shot clear in the code under test.
+        source = source.replace(
+            '_medic getVariable ["ACME_standEntryUntil", -1]',
+            'if (isNil {_medic getVariable "ACME_standEntryUntil"}) then {-1} '
+            'else {_medic getVariable "ACME_standEntryUntil"}',
+        )
     return adapt(source)
 
 
@@ -453,6 +464,21 @@ def test_head_tilt_cancels_with_string_handlers_on_stop_death_and_respawn(ending
         [!ACM_core_ContinuousAction_Active,"global gate stranded"] call _check;
         [!(_patient getVariable "ACM_airway_HeadTilt_State"),"patient hold stranded"] call _check;
         [count _removed == 2,"string key cleanup failed"] call _check;
+    ''')
+
+
+def test_standing_entry_is_consumed_once_before_another_hold():
+    execute(hold_setup() + '''
+        _medic setVariable ["ACME_standEntryUntil", CBA_missionTime + 1];
+        [_medic,_patient] call _start;
+        [ACM_core_ContinuousAction_Active && {_moves isEqualTo []},"standing entry knelt"] call _check;
+        [isNil {_medic getVariable "ACME_standEntryUntil"},"entry marker retained"] call _check;
+        ACM_core_ContinuousAction_Active = false; call _tick;
+        _moves = [];
+        [_medic,_patient] call _start;
+        [_moves isEqualTo ["ACM_GenericContinuous"],"next hold lost normal crouch"] call _check;
+        ACM_core_ContinuousAction_Active = false; call _tick;
+        [!(_patient getVariable "ACM_airway_HeadTilt_State"),"second hold stranded"] call _check;
     ''')
 
 

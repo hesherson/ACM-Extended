@@ -40,6 +40,18 @@ private _add = {
     // ACE ignores soldierMaxLoad while retaining each container's actual capacity.
     if (_owner canAdd [_class,1,true]) then {_owner addMagazine [_class,_token];};
     if ([_owner] call _contains) exitWith {[_owner] call _done};
+    // B444: a carried blood cooler leaves the medic only for its own edit, or as a one-for-one swap for the plain
+    // cooler item it replaces. The unit drawn from it can take its room in the meantime, so the game may refuse it
+    // back. It goes into a worn container anyway, never onto the ground, where it looked as if it had vanished.
+    // B446: a drawn syringe gets the same rule. Its empty syringe may come out of a first aid kit, which frees no
+    // room, so a full medic's freshly drawn syringe went to the ground and vanished from the Body Map.
+    if (_kind in ["cooler","syringe"]) then {
+        private _worn = [backpackContainer _owner, vestContainer _owner, uniformContainer _owner] select {!isNull _x};
+        private _room = _worn findIf {_x canAdd _class};
+        private _into = if (_room >= 0) then {_worn select _room} else {_worn param [0, objNull]};
+        if (!isNull _into) then {_into addMagazineAmmoCargo [_class,1,_token];};
+    };
+    if ([_owner] call _contains) exitWith {[_owner] call _done};
     _destination = createVehicle ["GroundWeaponHolder",getPosATL _owner,[],0,"CAN_COLLIDE"];
     _placements set [_key,_destination];
     _owner setVariable ["ACME_inventoryPlacement",_placements,true];

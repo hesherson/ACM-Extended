@@ -406,7 +406,10 @@ def test_riding_it_is_judged_where_it_will_be_drawn_not_where_it_was():
     assert drawn < src.index("private _middle = _ridesAt select 2;") < src.index("private _overFront = _middle - _lieFront;")
     # (B434: the other one is the pre-climb history sample, kept for putting it back where it lay)
     # (B435: two more in the guard that fixes the wheeled carrier on its drag helper again when it is drawn far off it)
-    assert src.count("getPosWorldVisual _body") == 4
+    # The transition in both directions also snapshots the displayed transform.
+    assert "_from = [getPosWorldVisual _body, vectorDirVisual _body, vectorUpVisual _body];" in src
+    assert '["acme_drag_blend", [[getPosWorldVisual _body, vectorDirVisual _body, vectorUpVisual _body], diag_tickTime]]' in src
+    assert src.count("getPosWorldVisual _body") == 6
     assert src.count("(getPosWorldVisual _body) distance (getPosWorldVisual _carrier)") == 2
     assert "_history pushBack [diag_tickTime, _feetZ, getPosWorldVisual _body," in src
     # its place on him is the one that was set last while it followed

@@ -6,6 +6,16 @@ SKED = ROOT / "addons/acme_sked_ace"
 def test_handle_claim_does_not_attach_or_drive_the_provider():
     for fn in ("bearerLocal", "srvTakeHandle", "srvLift", "srvSetDown"):
         source = (SKED / f"functions/fn_{fn}.sqf").read_text()
+        # (B443c: except the second one at a side lift, locked to his handle on the one who leads: mavis's choice
+        # "Yes, lock him to his handle", 2026-12-13; acme_sked_bearerLock false turns it off)
+        if fn == "bearerLocal":
+            lock = source.index('missionNamespace getVariable ["acme_sked_bearerLock", true]')
+            assert source.count("_unit attachTo") == 1 and source.index("_unit attachTo") > lock
+            target = source.index('private _on = [_lead, _litter] select ((missionNamespace getVariable ["acme_sked_bearerOn", "litter"]) == "litter");')
+            assert lock < target < source.index("_unit attachTo [_on, _off];")
+            assert '_litter getVariable ["acme_sked_side", false]' in source[lock:target]
+            assert "private _off = _on worldToModelVisual" in source[target:]
+            source = source.replace("_unit attachTo [_on, _off];", "")
         assert "_unit attachTo" not in source
         assert "[_unit, _litter, \"follow\"" not in source
     claim = (SKED / "functions/fn_bearerLocal.sqf").read_text()
