@@ -129,7 +129,7 @@ private _c1 = createVehicle ["ACME_WheeledLitterCarrier", _p2, [], 0, "CAN_COLLI
 MPX_cart = _c1; publicVariable "MPX_cart";
 sleep 3;
 [_skAt vectorAdd [1.2, -1.6, 0], 60] call MPS_place; sleep 0.5;
-[player, "transfer", _sk, _t1, _pat] call acme_sked_fnc_request; sleep 5;
+[player, "transfer_litter", _sk, _t1, _pat] call acme_sked_fnc_request; sleep 5;
 private _occ = _pat getVariable ["acme_sked_litter", objNull];
 (format ["transfer: on %1", typeOf _occ]) call MPS_log;
 // (the open Talon is replaced by an occupied one when the casualty goes onto it: stand by that one)

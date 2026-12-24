@@ -6,7 +6,7 @@ reviewed contract. All other reads remain real. No candidate file is modified.
 from pathlib import Path
 import importlib.util
 import pytest
-from run_sharded_regressions import current_selection
+from run_tests import current_selection
 
 ROOT = Path(__file__).resolve().parents[1]
 F = "addons/acm_extended/functions/"

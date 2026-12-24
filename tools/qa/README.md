@@ -5,6 +5,7 @@ Output (logs, stills, network counters) goes to `M:\ACME-qa-runs`, or `%ACME_QA_
 
 | What | Command (from this folder) |
 | --- | --- |
+| Every script test (no game) | `python ..\run_tests.py` (`-j 3` while something heavy runs beside it) |
 | Single player | `.\run_sp.ps1 -Build <folder> -Part a -Mission missions\sp\equipment.VR -DonePattern 'MPS\|DONE'` |
 | Testing Zone checks | `.\run_sp.ps1 -Build <folder> -Part tz -Mission ..\..\addons\mission\ACM_TestZone.VR -Overlay missions\sp\testzone` |
 | Multiplayer | `.\run_mp.ps1 -Build <folder> -Part a -Mission missions\mp\sked.VR -Helper -LimitMin 12` |

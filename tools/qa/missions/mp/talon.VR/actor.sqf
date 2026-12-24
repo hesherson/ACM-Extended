@@ -32,7 +32,7 @@ MPS_load = {
     [_p, objNull] call MPS_litterOf
 };
 
-// ======== B1: load on a Talon, HPMK wrap, semi-Fowler, then 60 s hold ========
+// ======== B1: load on a Talon, HPMK wrap (the head is not raised in it: refused), then 60 s hold ========
 private _t1 = ["ACME_Talon_Open", (getPosATL _pat) vectorAdd [0, 1.4, -(getPosATL _pat select 2)], 0] call MPS_mk;
 sleep 2;
 [_t1, [-4, -4, 2.2]] call MPS_camNear;
@@ -48,11 +48,11 @@ sleep 1;
 private _w = [{(MPX_pat getVariable ["ACME_hpmk_state", ""]) == "wrapped"}, 12] call MPS_wait;
 sleep 3;
 [player, _pat] call ACME_fnc_headElevateStart;
-private _el = [{MPX_pat getVariable ["ACME_headElevated", false]}, 15] call MPS_wait;
+private _el = [{MPX_pat getVariable ["ACME_headElevated", false]}, 6] call MPS_wait;
 sleep 6;
 _o1 = [_pat, _o1] call MPS_litterOf;
-["B1 wrap+semi-Fowler", _pr && _w && _el, format ["prepped %1 wrapped %2 elevated %3 anim %4 on %5", _pr, _w, _el, toLowerANSI animationState _pat, typeOf attachedTo _pat]] call MPS_case;
-[_o1, _side, [0, 0, 0.2], "B1: on the Talon, wrapped, head raised"] call MPS_lookAt;
+["B1 wrap, no semi-Fowler in it", _pr && _w && !_el, format ["prepped %1 wrapped %2 elevated %3 anim %4 on %5", _pr, _w, _el, toLowerANSI animationState _pat, typeOf attachedTo _pat]] call MPS_case;
+[_o1, _side, [0, 0, 0.2], "B1: on the Talon, wrapped"] call MPS_lookAt;
 ["B1hold", [_pat, _o1]] call MPS_set;
 sleep 60;
 [_o1, _side, [0, 0, 0.2], "B1: 60 s later"] call MPS_lookAt;
@@ -154,16 +154,21 @@ _o2 = [_pat2, _o2] call MPS_litterOf;
 ["B4 rmb", _fl && _fd && {((getPosATL _o2) select 2) < 0.35} && {(attachedTo _pat2) isEqualTo _o2}, format ["lifted %1 took %2 set down %3, litter on %4 ATL %5, casualty on %6",
     _fl, _took, _fd, typeOf attachedTo _o2, ((getPosATL _o2) select 2) toFixed 2, typeOf attachedTo _pat2]] call MPS_case;
 // release on a climb (the game's step over)
-[_o2] call MPS_frontSpot; sleep 1;
+// (from standing: the step over goes through the game's own "GetOver", as V does; played by name it is not taken)
+[_o2] call MPS_frontSpot;
+player playMoveNow "AmovPercMstpSrasWrflDnon"; sleep 1.5;
 ["B4climb", [_o2, _pat2]] call MPS_set;
 [player, "frontLift", _o2] call acme_sked_fnc_request;
 _fl = [{!isNull (player getVariable ["acme_frontObject", objNull])}, 10] call MPS_wait;
 sleep 2;
-player playMoveNow "AovrPercMrunSnonWnonDf";
-private _rel = [{isNull (player getVariable ["acme_frontObject", objNull])}, 6] call MPS_wait;
+player playActionNow "GetOver";
+private _over = "";
+private _t0 = time;
+waitUntil {sleep 0.05; private _a = call MPS_anim; if ((_a find "aovr") >= 0) then {_over = _a}; isNull (player getVariable ["acme_frontObject", objNull]) || {time - _t0 > 6}};
+private _rel = isNull (player getVariable ["acme_frontObject", objNull]);
 sleep 3;
 _o2 = [_pat2, _o2] call MPS_litterOf;
-["B4 climb release", _fl && _rel && {((getPosATL _o2) select 2) < 0.35}, format ["lifted %1 anim %2 released %3 litter ATL %4 on %5", _fl, call MPS_anim, _rel, ((getPosATL _o2) select 2) toFixed 2, typeOf attachedTo _o2]] call MPS_case;
+["B4 climb release", _fl && _rel && {((getPosATL _o2) select 2) < 0.35}, format ["lifted %1, step over seen '%2', released %3 litter ATL %4 on '%5'", _fl, _over, _rel, ((getPosATL _o2) select 2) toFixed 2, typeOf attachedTo _o2]] call MPS_case;
 // release when he gets into a vehicle
 private _veh = ["C_Offroad_01_F", (getPosATL _o2) vectorAdd [5, -3, -((getPosATL _o2) select 2)], 0] call MPS_mk;
 sleep 2;
@@ -200,7 +205,7 @@ MPS_headSign = {
     [_hy, _ly, (_hy * _ly) > 0]
 };
 ["B5xfer", [_pat3, _s3, _t3]] call MPS_set;
-[player, "transfer", _s3, _t3, _pat3] call acme_sked_fnc_request;
+[player, "transfer_litter", _s3, _t3, _pat3] call acme_sked_fnc_request;
 private _xf = [{typeOf (MPX_pat3 getVariable ["acme_sked_litter", objNull]) == "ACME_Talon_Occupied"}, 25] call MPS_wait;
 sleep 5;
 private _o3 = [_pat3, objNull] call MPS_litterOf;

@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 from current_source_contracts import _has
 from audit_acme_native_owner_writes import PREFIXES, scan_directory
-from run_sharded_regressions import current_selection
+from run_tests import current_selection
 
 ROOT=Path(__file__).resolve().parents[1]
 F='addons/acm_extended/functions/'

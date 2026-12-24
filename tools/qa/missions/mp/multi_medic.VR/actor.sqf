@@ -250,7 +250,7 @@ private _s4 = [_pat4, objNull] call MPS_litterOf;
 private _t4 = ["ACME_Talon_Open", (getPosATL _s4) vectorAdd [2.2, 0, -((getPosATL _s4) select 2)], getDir _s4] call MPS_mk;
 sleep 2;
 ["G6xfer", [_pat4, _s4, _t4, MPX_pat4 getVariable ["ACME_eq_pro", objNull]]] call MPS_set;
-[player, "transfer", _s4, _t4, _pat4] call acme_sked_fnc_request;
+[player, "transfer_litter", _s4, _t4, _pat4] call acme_sked_fnc_request;
 [{typeOf (MPX_pat4 getVariable ["acme_sked_litter", objNull]) == "ACME_Talon_Occupied"}, 25] call MPS_wait;
 sleep 6;
 _g6 pushBack (["talon"] call MPS_g6);

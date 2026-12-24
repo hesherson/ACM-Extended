@@ -70,7 +70,7 @@ def test_inline_parser_ignores_strings_comments_and_keeps_nested_scopes():
 
 
 def test_reviewed_historical_modules_are_mandatory_not_only_baseline_comparisons():
-    from run_sharded_regressions import current_selection
+    from run_tests import current_selection
     # This independent list guards against accidentally dropping a repaired module.
     reviewed = {
         'addons/acm_extended/tools/test_b156_medication_accuracy.py',

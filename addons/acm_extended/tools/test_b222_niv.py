@@ -495,5 +495,5 @@ def test_build_helper_packages_only_and_never_installs_or_publishes(tmp_path,mon
     assert "raise SystemExit(f'the build folder must be outside {ROOT}')" in helper
     for forbidden in ['hemtt publish','git push','PublisherCmd','gmpublish',"'tools/qa/install.py'"]:
         assert forbidden not in helper
-    assert 'hemtt check --error-on-all' in (ROOT/'.github/workflows/b204-network-audit.yml').read_text()
+    assert 'check --error-on-all' in (ROOT/'.github/workflows/checks.yml').read_text(encoding='utf-8')
     assert_release_identity()
