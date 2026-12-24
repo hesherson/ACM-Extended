@@ -40,6 +40,7 @@ See the [current development and Workshop versions](README.md#current-version). 
 * Removed 15 server and client options that no longer did anything, and renumbered the obtundation options
 * Two rescuers carrying a litter now walk in step, with both ends lifted together
 * All ACME self actions are now in one menu, renamed from "Medical Equipment" to "ACME Functions" and sorted into Medications, Blood and IV, Monitors and Devices, Litters and Transport, CBRN, and General, with every entry in Title Case
+* The Narc Box and a carried blood cooler now open straight from the self menu, one click less
 * Paracetamol is now called by its US name, Acetaminophen, everywhere in game
 * Litter, SKED, Talon and equipment menus now say "Take" for items going into your inventory, never "Pick up"
 * Grabbing a handle or tow strap now says "Grab"; moving a Talon by its ends says "Drag from head" or "Drag from feet"

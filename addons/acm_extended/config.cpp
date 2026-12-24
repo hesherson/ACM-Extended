@@ -8626,22 +8626,14 @@ class CfgVehicles {
                 class ACME_Cat_Medications {
                                     // custom syringe kit. it is always accessible. it draws any medication through ACM's own syringe-draw dialog,
                     // with the same drug list as "Use Syringe", plus a one-tap push-dose epi at 10 mcg/ml. the self side draws
-                    // into your own syringe with no patient inject.
+                    // into your own syringe with no patient inject. the entry itself opens it (it used to be a list of one).
                     class ACME_SyringeKit {
-                        displayName = "Narc Box";
+                        displayName = "Open Narc Box";
                         icon = "\acm_extended\ui\items\narc_box_ca.paa";
-                        condition = "true";
-                        statement = "";
+                        condition = "!isNil ""ACM_circulation_fnc_Syringe_Draw""";
+                        statement = "ACME_infusion_pendingContext = nil; [10] call ACME_fnc_skOpenDraw";
                         exceptions[] = {"isNotInside", "isNotSitting"};
                         showDisabled = 0;
-                        class ACME_SyringeKit_Draw {
-                            displayName = "Open Narc Box";
-                            icon = "\acm_extended\ui\items\narc_box_ca.paa";
-                            condition = "!isNil ""ACM_circulation_fnc_Syringe_Draw""";
-                            statement = "ACME_infusion_pendingContext = nil; [10] call ACME_fnc_skOpenDraw";
-                            exceptions[] = {"isNotInside", "isNotSitting"};
-                            showDisabled = 1;
-                        };
                         class ACME_SyringeKit_PushEpi {
                             displayName = "Draw Push-Dose Epi (10 mcg/mL)";
                             icon = "\acm_extended\ui\actions\syringe_ca.paa";
@@ -8676,22 +8668,14 @@ class CfgVehicles {
                     };
                     // blood cooler manager. it opens the cold-chain carrier you are holding. it is a reliable self-menu entry
                     // alongside the inventory double-click, which can miss depending on the filter and list state. it is visible
-                    // only while a cooler is in the kit.
+                    // only while a cooler is in the kit. the entry itself opens it; setting it down is inside.
                     class ACME_BloodCooler {
-                        displayName = "Blood Cooler";
+                        displayName = "Open Blood Cooler";
                         icon = "\acm_extended\ui\actions\box_ca.paa";
                         condition = "count ([_player] call ACME_fnc_coolerRows) > 0";
-                        statement = "";
+                        statement = "call ACME_fnc_coolerOpenCarried";
                         exceptions[] = {"isNotInside", "isNotSitting"};
                         showDisabled = 0;
-                        class ACME_BloodCooler_Open {
-                            displayName = "Open Blood Cooler";
-                            icon = "\acm_extended\ui\actions\box_ca.paa";
-                            condition = "count ([_player] call ACME_fnc_coolerRows) > 0";
-                            statement = "call ACME_fnc_coolerOpenCarried";
-                            exceptions[] = {"isNotInside", "isNotSitting"};
-                            showDisabled = 0;
-                        };
                         // prototype. set the carried cooler down as a real, openable container box. the blood becomes real bags in the
                         // box cargo and travels with the box when a player drags, drops, stashes or hands it off.
                         class ACME_BloodCooler_SetDown {

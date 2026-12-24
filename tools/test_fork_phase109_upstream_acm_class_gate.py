@@ -39,7 +39,9 @@ def test_current_phase109_upstream_acm_class_gate():
     assert len(actual) >= len(expected) - len(retired)
     config=strip_comments((ADDONS/'acm_extended/config.cpp').read_text())
     assert 'class ACME_SyringeKit {' in config and 'class ACME_DrawnSyringes {' in config
-    assert 'class ACME_SyringeKit_Draw {' in config
+    # (the entry itself opens the box: no list of one behind it any more)
+    assert 'class ACME_SyringeKit_Draw {' not in config
+    assert config.count('[10] call ACME_fnc_skOpenDraw') >= 1
 
     print(f"PASS phase109: {len(expected)} upstream ACM classes tracked (five intentionally retired menu classes); fork directly declares {len(actual)} ACM_* classes")
 
