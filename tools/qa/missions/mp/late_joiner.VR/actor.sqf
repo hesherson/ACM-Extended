@@ -51,7 +51,7 @@ MPX_docked = [];
     private _pat = _x;
     private _at = getPosATL _pat;
     private _tp = _at vectorAdd [0, 2.2, 0]; _tp set [2, 0];
-    private _cp = _at vectorAdd [0, 5.2, 0]; _cp set [2, 0];
+    private _cp = _at vectorAdd [2.4, 2.2, 0]; _cp set [2, 0];
     private _t1 = createVehicle ["ACME_Talon_Open", _tp, [], 0, "CAN_COLLIDE"]; _t1 setDir 0; _t1 setPosATL _tp;
     private _c1 = createVehicle ["ACME_WheeledLitterCarrier", _cp, [], 0, "CAN_COLLIDE"]; _c1 setDir 0; _c1 setPosATL _cp;
     sleep 3;
@@ -60,7 +60,8 @@ MPX_docked = [];
     sleep 12;
     private _occ = _pat getVariable ["acme_sked_litter", objNull];
     if (isNull _occ) then {_occ = _t1};
-    [(getPosATL _occ) vectorAdd [0.9, -1.4, 0], 45] call MPS_place; sleep 0.5;
+    // ("Mount Talon on carrier" wants the two within 2.5 m of each other and him within 3.5 m of both)
+    [(getPosATL _occ) vectorAdd [1.2, -1.6, 0], 0] call MPS_place; sleep 0.5;
     MPX_cart = _c1;
     private _ok = [{[player, "cartMount", MPX_cart] call acme_sked_fnc_carrierCan}, 40] call MPS_wait;
     [player, "cartMount", _c1] call acme_sked_fnc_request; sleep 6;
