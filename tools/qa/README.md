@@ -10,11 +10,12 @@ Output (logs, stills, network counters) goes to `M:\ACME-qa-runs`, or `%ACME_QA_
 | Multiplayer | `.\run_mp.ps1 -Build <folder> -Part a -Mission missions\mp\sked.VR -Helper -LimitMin 12` |
 | Late joiner | the same with `-Mission missions\mp\late_joiner.VR -Helper -Rejoin` |
 | Read a multiplayer run | `python analyse\smoke.py <run folder>` |
+| Build a signed release | `python build.py` (`--test` quick and unsigned, `--check` only checks) |
 | Compare two PBOs | `python pbodiff.py old.pbo new.pbo` |
 | Install a release | `python install.py --rel <release folder>` shows the changes, add `--install` to do it |
 
-`<folder>` is `.hemttout\build` after `hemtt build`, or `.hemttout\release` after `hemtt release --no-archive` and
-`python tools\sign_release.py`.
+`<folder>` is `M:\ACME-build\.hemttout\release` after `python build.py`, or `...\build` after `python build.py --test`.
+Never run `hemtt` in the repository itself: it writes to `.hemttout`, which is the mod the Arma launcher loads.
 
 **Multiplayer missions:** `sked`, `talon`, `carrier`, `equipment`, `hoist` (needs `-ExtraMods` for the Hatchet H-60),
 `multi_medic`, `release_clamps`, `late_joiner`, `seat_points`, `tubing` (`-NoWatch -JoinPattern 'TPM\| join'

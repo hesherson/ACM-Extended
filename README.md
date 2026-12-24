@@ -33,4 +33,4 @@ For the latest published changes, see the [main Workshop changelog](https://stea
 | `docs` | Design notes, maintenance notes and patch notes |
 | `missions` | The multiplayer acceptance mission |
 
-Build with `hemtt build` for testing or `hemtt release --no-archive` for a release, then sign it with `python tools/sign_release.py`. Built files go to `.hemttout`. Run the tests with `python -m pytest tools addons/acm_extended/tools`; tests that run game code need [SQF-VM](https://github.com/SQFvm/runtime).
+Build with `python tools/qa/build.py` (add `--test` for a quick unsigned build). It builds in a folder outside the repository, because the Arma launcher loads the mod from `.hemttout` here. `python tools/qa/install.py` puts a finished release there. Run the tests with `python -m pytest tools addons/acm_extended/tools`; tests that run game code need [SQF-VM](https://github.com/SQFvm/runtime).
