@@ -200,10 +200,11 @@ if (_state) then {
     _setState = 0;
 };
 
-if (_iv) then {
-    [_patient, "activity", "%1 %2 %3 (%4)", [[_medic, false, true] call ACEFUNC(common,getName), (toLower _hintState), _hintType, _accessSiteHint]] call ACEFUNC(medical_treatment,addToLog);
+// The casualty's machine writes this line once the needle is in or out: a second medic it refuses leaves none.
+private _log = if (_iv) then {
+    [_patient, "activity", "%1 %2 %3 (%4)", [[_medic, false, true] call ACEFUNC(common,getName), (toLower _hintState), _hintType, _accessSiteHint]]
 } else {
-    [_patient, "activity", "%1 %2 %3", [[_medic, false, true] call ACEFUNC(common,getName), (toLower _hintState), _hintType]] call ACEFUNC(medical_treatment,addToLog);
+    [_patient, "activity", "%1 %2 %3", [[_medic, false, true] call ACEFUNC(common,getName), (toLower _hintState), _hintType]]
 };
 
 // Two medics can finish on the same site before either sees the other's needle. The casualty's owner keeps the first
@@ -214,4 +215,4 @@ if (_state && {_refundConsumed}) then {
     _refund = [_refundDonor, _refundItem, _refundVehicle];
 };
 
-[QGVAR(setIVLocal), [_medic, _patient, _bodyPart, _setState, _iv, _accessSite, -1, _refund], _patient] call CBA_fnc_targetEvent;
+[QGVAR(setIVLocal), [_medic, _patient, _bodyPart, _setState, _iv, _accessSite, -1, _refund, _log], _patient] call CBA_fnc_targetEvent;

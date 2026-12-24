@@ -10,7 +10,9 @@
  */
 params [["_medic", objNull, [objNull]], ["_target", objNull, [objNull]], ["_display", displayNull, [displayNull]],
     ["_openFrom", -1, [0]], ["_name", "casualty", [""]]];
-if (isNull _medic || {!alive _medic} || {_medic getVariable ["ACE_isUnconscious", false]}) exitWith {false};
+// (in handcuffs or with his hands up he treats nobody either, as with every hold: ACE leaves the window open)
+if (isNull _medic || {!alive _medic} || {_medic getVariable ["ACE_isUnconscious", false]}
+    || {isNull findDisplay 312 && {_medic getVariable ["ace_captives_isHandcuffed", false] || {_medic getVariable ["ace_captives_isSurrendering", false]}}}) exitWith {false};
 private _lost = call {
     if (isNull _target) exitWith {"gone"};
     // Zeus opens these windows on anyone, from anywhere.

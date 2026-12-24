@@ -25,6 +25,8 @@ SYN_classOf = {
     {
         if ((_n find (_x select 0)) == 0) exitWith {_c = _x select 2};
     } forEach SYN_vStart;
+    // handles of running loops and what the owner sent last: only his own machine uses them
+    if (_c isEqualTo -1 && {(["_pfh", "_forkpublished", "_forkpublishowner"] findIf {(reverse _n) find (reverse _x) == 0}) >= 0}) then {_c = "owner"};
     SYN_cls set [_n, _c];
     _c
 };

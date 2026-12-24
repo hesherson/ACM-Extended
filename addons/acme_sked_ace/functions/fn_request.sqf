@@ -55,7 +55,7 @@ if (_action == "restore") exitWith {[_actor] call acme_sked_fnc_srvRestore;};
 // The strapping timer ended without a strapped casualty. Heard from a medic who is down or in a vehicle too: that is
 // what ends it most often, and the casualty was left lying on an unstrapped litter.
 if (_action == "strapAbort") exitWith {
-    if (!isNull _target && {!isNull _extra} && {_extra isKindOf "ACME_SKED_Open"}) then {[_actor, _target, _extra] call acme_sked_fnc_srvStrapAbort;};
+    if (!isNull _extra && {_extra isKindOf "ACME_SKED_Open"}) then {[_actor, _target, _extra] call acme_sked_fnc_srvStrapAbort;};
 };
 if (!alive _actor || {_actor getVariable ["ACE_isUnconscious", false]} || {!isNull objectParent _actor}) exitWith {};
 
@@ -230,6 +230,8 @@ if (_action == "strapBegin") exitWith {
         || {!isNull attachedTo _target}
         || {!isNull _holder && {_holder isNotEqualTo _actor} && {serverTime - _since < 30}}) exitWith {};
     _extra setVariable ["acme_sked_placer", [_actor, serverTime], true];
+    // (nor loaded as cargo from under his hands; one in the clamps of a carrier never is)
+    if (isNull attachedTo _extra) then {_extra setVariable ["ace_cargo_canLoad", false, true];};
     _target setVariable ["acme_sked_placing", _extra, true];
     [_target, "placeLocal", [_target, _extra]] call acme_sked_fnc_sendLocal;
     [_target, _extra] call acme_sked_fnc_strapStage;

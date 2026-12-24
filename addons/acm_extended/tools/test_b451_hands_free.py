@@ -335,8 +335,10 @@ def deep_setup():
     ("private _r=[1.2 call _at,1.3 call _at,1.36 call _at];", "[false,false,true]"),
     ("private _r=[1.2 call _at,1 call _at,0.7 call _at,0.89 call _at,0.95 call _at];", "[false,false,false,false,true]"),
     # a casualty taken in the water with ACE's own drag: until he has stood
-    ("_swims=true; private _r=[1.8 call _at,1.5 call _at]; _swims=false; _r pushBack (1.2 call _at); _swims=true; _r pushBack (1.5 call _at);",
+    ("_medic setVariable ['ace_dragging_isDragging',true]; _swims=true; private _r=[1.8 call _at,1.5 call _at]; _swims=false; _r pushBack (1.2 call _at); _swims=true; _r pushBack (1.5 call _at);",
      "[false,false,false,true]"),
+    # one of our own holds cannot begin while he swims: he was put into the sea with it, and lets go
+    ("_swims=true; private _r=[1.8 call _at,1.8 call _at];", "[true,true]"),
     # not asked for a second: he has taken hold anew
     ("private _r=[0.5 call _at]; _nowTime=_nowTime+2; _r pushBack (1.2 call _at);", "[false,false]"),
 ])
@@ -370,14 +372,62 @@ def test_a_foot_bearer_who_leaves_the_game_lets_go(bears, rides):
     body = [part for part in handlers if "acme_carry_litter" in part]
     assert len(body) == 1
     execute(hands() + '''
-        private _ended=0; private _detached=0;
+        private _ended=0; private _detached=0; private _freed=[];
         acme_sked_fnc_dragSrvEnd={}; acme_sked_fnc_carrySrvEnd={_ended=_ended+1;};
+        ace_common_fnc_statusEffect_set={if !(_this select 3) then {_freed pushBackUnique [_this select 1,_this select 2];};};
     ''' + (f'_medic setVariable ["acme_carry_litter",_litter];' if bears else "")
             + f'_other setVariable ["acme_drag_carrier",{str(rides).lower()}]; private _leave={{'
-            + vm(body[0], engine={"(attachedTo _unit)": "_other", "detach _unit;": "_detached=_detached+1;"})
+            + vm(body[0], engine={"(attachedTo _unit)": "_other", "detach _unit;": "_detached=_detached+1;", "alive _unit": "true"})
             + f'''}}; [_medic] call _leave;
         [_ended=={int(bears)} && {{_detached=={int(rides)}}},"foot end not let go the right way"] call _check;
+        [count _freed==8,"he can still only walk: "+str _freed] call _check;
     ''')
+
+
+@pytest.mark.parametrize("state,ticks,answer,asked", [
+    ("", 5, 99, 0),                                                    # he bears it
+    ("_medic setVariable ['ACE_isUnconscious',true];", 5, 99, 1),      # knocked out by a script from another machine
+    ("_far=true;", 5, 99, 1),                                          # one word, and not one more until a second has gone by
+    ("_far=true;", 25, 99, 3),
+    ("_far=true;", 25, 4, 1),                                          # the server has answered
+])
+def test_a_bearer_asks_once_a_second_to_let_go(state, ticks, answer, asked):
+    text = code(SKED / "functions/fn_bearerLocal.sqf")
+    text = text[text.index("if (_unit distance _litter > ([3.5, 8]"):text.index("}, 0.1, [_unit, _litter]]")]
+    execute(hands() + f'''
+        private _far=false; private _clock=100; private _asked=0; private _bears=true;
+        acme_sked_fnc_request={{if ((_this select 1)=="letGo") then {{_asked=_asked+1;}};}};
+        acme_sked_fnc_dragClimbing={{false}}; acme_sked_fnc_tooDeep={{false}};
+        private _unit=_medic; {state}
+        for "_i" from 1 to {ticks} do {{
+            if (_i > {answer}) then {{_bears=false;}};
+            if (_bears) then {{ ''' + vm(text, engine={"_unit distance _litter": "([1,9] select _far)", "!isNull objectParent _unit": "false",
+                                                 "diag_tickTime": "_clock"}) + f''' }};
+            _clock=_clock+0.1;
+        }};
+        [_asked=={asked},"asked "+str _asked] call _check;
+    ''')
+
+
+def test_every_hold_ends_on_a_ladder():
+    for path, ends in (("functions/fn_dragLocal.sqf", "acme_sked_fnc_dragStop;"), ("functions/fn_carryRearLocal.sqf", "acme_sked_fnc_carryRearStop;"),
+                       ("functions/fn_bearerLocal.sqf", '"letGo"'), ("functions/fn_frontCarry.sqf", "acme_sked_fnc_frontRelease"),
+                       ("XEH_postInit.sqf", "private _before = [];")):
+        assert ends in code(SKED / path).split("call acme_sked_fnc_dragClimbing", 1)[1], path
+
+
+@pytest.mark.parametrize("phase,stopped,quits", [(0, 10.1, True), (0, 9, False), (0, None, False), (1, 10.1, False)])
+def test_a_lift_that_was_let_go_at_once_does_not_go_on(phase, stopped, quits):
+    text = code(SKED / "functions/fn_glide.sqf")
+    text = "private _quit = " + text.split("private _quit = ", 1)[1].split(";", 1)[0] + ";"
+    execute(hands() + f'''
+        private _object=_litter; private _helper=_other; private _goal=[1]; private _phase={phase}; private _since=10;
+        {"" if stopped is None else f'_litter setVariable ["acme_glideStop",{stopped}];'}
+    ''' + vm(text, engine={"attachedTo _object": "_other"}) + f'''
+        [_quit isEqualTo {str(quits).lower()},"wrong"] call _check;
+    ''')
+    down = code(SKED / "functions/fn_srvSetDown.sqf")
+    assert 'if (!_glide) then {detach _litter; _litter setVariable ["acme_glideStop", diag_tickTime];};' in down
 
 
 def test_a_litter_in_front_is_set_down_when_its_player_is_gone():

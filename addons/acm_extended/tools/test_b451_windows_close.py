@@ -30,7 +30,7 @@ def rule():
     code = re.sub(r'_display getVariable \["(\w+)", [^\]]*\]?\]', r"_kept_\1", code)
     code = re.sub(r'_display setVariable \["(\w+)", (\w+)\]', r"_kept_\1 = \2", code)
     code = code.replace("objectParent _target", '(_target getVariable ["fixtureParent", objNull])')
-    code = code.replace("!isNull findDisplay 312", "_zeus")
+    code = code.replace("!isNull findDisplay 312", "_zeus").replace("isNull findDisplay 312", "!_zeus")
     code = code.replace("isNull _vehicle", "(_vehicle isEqualTo objNull)").replace("isNull _openedIn", "(_openedIn isEqualTo objNull)")
     code = code.replace("alive _medic", "_alive")
     return "ACME_fnc_windowContact={" + adapt(code) + "};"

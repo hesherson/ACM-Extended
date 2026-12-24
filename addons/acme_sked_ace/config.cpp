@@ -696,7 +696,7 @@ class CfgVehicles {
             class acme_sked_side0 {
                 icon = "\acm_extended\ui\actions\handle_ca.paa";
                 displayName = "Lift Left Side (2 People)";
-                modifierFunction = "if (_target getVariable ['acme_sked_side',false]) then {(_this select 3) set [1,'Join lift - left side']}";
+                modifierFunction = "if (_target getVariable ['acme_sked_side',false]) then {(_this select 3) set [1,'Join Lift - Left Side']}";
                 position = "[_target,[_target, 'side0'] call acme_sked_fnc_menuPos,'side0'] call acme_sked_fnc_menuClear";
                 distance = ACME_LITTER_REACH;
                 condition = "[_player, _target, 0] call acme_sked_fnc_canSideLift";
@@ -704,7 +704,7 @@ class CfgVehicles {
             };
             class acme_sked_side1: acme_sked_side0 {
                 displayName = "Lift Right Side (2 People)";
-                modifierFunction = "if (_target getVariable ['acme_sked_side',false]) then {(_this select 3) set [1,'Join lift - right side']}";
+                modifierFunction = "if (_target getVariable ['acme_sked_side',false]) then {(_this select 3) set [1,'Join Lift - Right Side']}";
                 position = "[_target,[_target, 'side1'] call acme_sked_fnc_menuPos,'side1'] call acme_sked_fnc_menuClear";
                 condition = "[_player, _target, 1] call acme_sked_fnc_canSideLift";
                 statement = "[_player, 'takeSideR', _target] call acme_sked_fnc_request";

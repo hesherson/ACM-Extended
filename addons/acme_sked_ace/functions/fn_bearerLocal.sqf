@@ -30,6 +30,8 @@ private _watch = [{
     if (!local _unit || {!alive _unit} || {isNull _litter} || {!((_unit getVariable ["acme_sked_bearing", objNull]) isEqualTo _litter)}) exitWith {
         [_id] call CBA_fnc_removePerFrameHandler;
         _unit setVariable ["acme_sked_bearerWatch", nil];
+        // (dead with the handle still his: a word sent as he died is lost inside a remote call, fn_request.sqf)
+        if (!isNull _unit && {local _unit} && {!alive _unit} && {!isNull _litter} && {(_unit getVariable ["acme_sked_bearing", objNull]) isEqualTo _litter}) then {[_unit, "letGo"] call acme_sked_fnc_request;};
         if (!isNil {_unit getVariable "acme_sked_bearerHint"}) then {
             _unit setVariable ["acme_sked_bearerHint", nil];
             if (_unit isEqualTo (call ace_common_fnc_player)) then {[] call ace_interaction_fnc_hideMouseHint;};
@@ -122,8 +124,14 @@ private _watch = [{
     // one who leads set the SKED down and the casualty was left behind, 2026-12-13)
     if (_unit distance _litter > ([3.5, 8] select (!(_unit getVariable ["acme_sked_leading", false]) && {_litter getVariable ["acme_sked_side", false]}))
         || {_unit getVariable ["ace_dragging_isDragging", false]} || {_unit getVariable ["ace_dragging_isCarrying", false]}
-        || {!isNull objectParent _unit} || {[_unit] call acme_sked_fnc_dragClimbing} || {[_unit] call acme_sked_fnc_tooDeep}) then {
-        [_unit, "letGo"] call acme_sked_fnc_request;
+        || {!isNull objectParent _unit} || {_unit getVariable ["ACE_isUnconscious", false]}
+        || {[_unit] call acme_sked_fnc_dragClimbing} || {[_unit] call acme_sked_fnc_tooDeep}) then {
+        // B451: once a second until the server has answered, not ten times. (Unconscious: the ace_unconscious handler asks
+        // for it at once, but that is lost when a script knocked him out from another machine.)
+        if (diag_tickTime - (_unit getVariable ["acme_sked_letGoSent", -10]) > 1) then {
+            _unit setVariable ["acme_sked_letGoSent", diag_tickTime];
+            [_unit, "letGo"] call acme_sked_fnc_request;
+        };
     };
 }, 0.1, [_unit, _litter]] call CBA_fnc_addPerFrameHandler;
 _unit setVariable ["acme_sked_bearerWatch", _watch];

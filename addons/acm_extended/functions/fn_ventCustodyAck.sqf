@@ -64,7 +64,10 @@ if (_op == "take") exitWith {
     [] call ACME_fnc_ventCustodyTick;
 };
 if (_op == "give" && {_ok}) then {
-    if ((_r get "phase") != "returning" || {_medic isNotEqualTo (_r getOrDefault ["recipient", objNull])}) exitWith {};
+    // B451: his machine hung and answers after the minute (fn_ventCustodyTick.sqf): he has the device, so it leaves the
+    // casualty after all. There were two of them otherwise.
+    private _late = (_r get "phase") == "attached" && {!isNull _medic} && {_medic isEqualTo (_r getOrDefault ["lateRecipient", objNull])};
+    if (!_late && {(_r get "phase") != "returning" || {_medic isNotEqualTo (_r getOrDefault ["recipient", objNull])}}) exitWith {};
     _r set ["phase", "finalizing"];
     _r set ["lastSent", -100];
     [] call ACME_fnc_ventCustodyTick;

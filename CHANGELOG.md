@@ -37,7 +37,7 @@ See the [current development and Workshop versions](README.md#current-version). 
 * The 550 cord now reaches twice as far, up to 11.7 m between anchors
 * Head injury vitals now respond faster to good treatment
 * Minor head injuries now cause a concussion that heals; only serious ones progress (new setting)
-* Removed 15 server and client options that no longer did anything, and renumbered the obtundation options
+* Removed 14 server and client options that no longer did anything, and renumbered the obtundation options
 * Two rescuers carrying a litter now walk in step, with both ends lifted together
 * All ACME self actions are now in one menu, renamed from "Medical Equipment" to "ACME Functions" and sorted into Medications, Blood and IV, Monitors and Devices, Litters and Transport, CBRN, and General, with every entry in Title Case
 * The Narc Box and a carried blood cooler now open straight from the self menu, one click less
@@ -60,7 +60,7 @@ See the [current development and Workshop versions](README.md#current-version). 
 * Litter straps now fit the casualty's clothing, vest or HPMK
 * The Testing Zone now takes 8 players
 * When a change from CPR to the BVM is not possible, it now says why and compressions go on
-* A medic who is handcuffed or puts their hands up now lets go of whatever they drag, carry or hold, and stops treating
+* A medic who is handcuffed or puts their hands up now lets go of whatever they drag, carry or hold, stops treating, and any open treatment window closes
 * A medic who walks into deep water with a litter or casualty now lets go before it goes under
 
 ### Fixes
@@ -128,11 +128,11 @@ See the [current development and Workshop versions](README.md#current-version). 
 * Fixed a SKED being rolled up, or a Talon folded, while another medic was strapping a casualty in
 * Fixed "Unload Litter" doing nothing when used from the far side of a large aircraft
 * Fixed litters not going in or out of an aircraft that stands on a ship, pier or roof
-* Fixed a second litter being unloaded into the first one, or over the edge of a deck
+* Fixed a litter being unloaded into another litter or a parked wheeled carrier, or over the edge of a deck
 * Fixed an empty litter being dragged or carried off while another medic straps a casualty into it
 * Fixed the wheel case offering no actions after its carrier was deleted
 * Fixed airway, chest seal, monitor and blood fridge windows staying open after the casualty was moved away or deleted
-* Fixed TCCC card entries getting lost when the casualty was dragged away during writing
+* Fixed TCCC card entries getting lost when the casualty was dragged away, or the medic passed out, during writing
 * Fixed phentolamine and hyaluronidase from the Narc Box having no effect
 * Fixed the adenosine autoinjector being used up without any effect
 * Fixed injections, needles and incisions not hurting casualties on other players' machines
@@ -149,6 +149,17 @@ See the [current development and Workshop versions](README.md#current-version). 
 * Infusions running on many casualties no longer cause a small stutter four times a second
 * SKEDs lying on the ground now cost far less frame rate
 * Fixed the medic's arms jumping when switching from CPR to the BVM at a Talon or wheeled carrier
+* Fixed a slow push leaving the last drops of the dose in the syringe
+* Fixed a medic who woke up and got up still lying there unconscious on other players' screens
+* Fixed a litter bearer staying on the litter after being knocked out, reaching a ladder or being moved far away
+* Fixed ACE Carry taking a casualty's litter out of a vehicle or out of the bearers' hands
+* Fixed a SKED or Talon being lost when its casualty was removed from the game inside a vehicle
+* Fixed a ventilator being lost when its casualty was removed from the game
+* Fixed a casualty losing a little extra blood, and drugs wearing off too soon, when another player's computer took them over
+* Fixed messages about antidotes, the recovery position, the HPMK and an empty ventilator battery showing to the wrong player
+* Fixed a second medic's refused IV or IO still being written in the casualty's log
+* Fixed neck IVs being refused below an old site and allowed above it. A refused IV stick now says why
+* Fixed ACE's fatal injury settings being ignored for casualties in cardiac arrest
 
 ## v1.4.1.1 (B442)
 

@@ -10854,7 +10854,7 @@ class ace_medical_treatment_actions {
         ACM_menuIcon = "ACME_NRBMask";
     };
     class ACME_GiveNRBBottle: ACME_RemoveNRB {
-        displayName = "Give oxygen bottle to patient";
+        displayName = "Give Oxygen Bottle to Patient";
         displayNameProgress = "Handing over oxygen bottle...";
         treatmentTime = 1;
         condition = "['can', _medic, _patient] call ACME_fnc_nrbGiveBottle";

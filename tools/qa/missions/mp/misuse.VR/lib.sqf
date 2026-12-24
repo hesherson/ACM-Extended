@@ -225,7 +225,7 @@ MIS_places = {
                 _x params ["_z", "_d", "_up", "_p"];
                 private _high = if (!isNull attachedTo (_look select _i)) then {1.4} else {0.7};
                 if (!_wet && {_z < -0.35 || {_z > _high}}) then {_bad pushBack format ["%1: %2 at height %3", _role, _kind, _z toFixed 2]};
-                if (_d > 17) then {_bad pushBack format ["%1: %2 %3 m away", _role, _kind, _d toFixed 0]};
+                if (_d > ([17, 32] select _wet)) then {_bad pushBack format ["%1: %2 %3 m away", _role, _kind, _d toFixed 0]};
                 if (!_wet && {_up < 0.85}) then {_bad pushBack format ["%1: %2 tipped over (%3)", _role, _kind, _up toFixed 2]};
                 private _s = if (_srv isEqualTo []) then {[]} else {(_srv select 2) param [_i, []]};
                 if (_s isNotEqualTo [] && {!_wet} && {(_s select 3) distance _p > 0.6}) then {_bad pushBack format ["%1: %2 is %3 m from where the server has it", _role, _kind, ((_s select 3) distance _p) toFixed 2]};

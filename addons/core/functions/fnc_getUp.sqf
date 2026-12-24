@@ -149,6 +149,8 @@ if (_wakeExit) then {
     // Structural escape from ACM's isolated lying graph must work even when optional treatment theatre is off.
     [_patient, _roll, 2] call ace_common_fnc_doAnimation;
 };
+// (the other machines cannot leave the lying pose by themselves: fn_registerPoseFreeRuntime.sqf)
+["ACME_poseUp", [_patient, _roll]] call CBA_fnc_globalEvent;
 };
 
 // First repair backstop: if a different unconscious/dead-state controller won the same frame, clear the engine lock

@@ -56,6 +56,11 @@
                 <English>Ceftriaxone</English>
                 <Spanish>Ceftriaxona</Spanish>
             </Key>
+            <Key ID="STR_ACM_Circulation_Medication_Hyaluronidase">
+                <Original>Hyaluronidase</Original>
+                <English>Hyaluronidase</English>
+                <Spanish>Hialuronidasa</Spanish>
+            </Key>
             <Key ID="STR_ACM_Circulation_Medication_Midazolam">
                 <Original>Midazolam</Original>
                 <English>Midazolam</English>
@@ -66,10 +71,25 @@
                 <English>Norepinephrine</English>
                 <Spanish>Norepinefrina</Spanish>
             </Key>
+            <Key ID="STR_ACM_Circulation_Medication_Phentolamine">
+                <Original>Phentolamine</Original>
+                <English>Phentolamine</English>
+                <Spanish>Fentolamina</Spanish>
+            </Key>
             <Key ID="STR_ACM_Circulation_Medication_Propofol">
                 <Original>Propofol</Original>
                 <English>Propofol</English>
                 <Spanish>Propofol</Spanish>
+            </Key>
+            <Key ID="STR_ACM_Circulation_Medication_Rocuronium">
+                <Original>Rocuronium</Original>
+                <English>Rocuronium</English>
+                <Spanish>Rocuronio</Spanish>
+            </Key>
+            <Key ID="STR_ACM_Circulation_Medication_Sugammadex">
+                <Original>Sugammadex</Original>
+                <English>Sugammadex</English>
+                <Spanish>Sugammadex</Spanish>
             </Key>
         </Container>
         <Container name="TBI">

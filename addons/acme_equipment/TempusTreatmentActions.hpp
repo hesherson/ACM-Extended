@@ -71,8 +71,8 @@ class ace_medical_treatment_actions {
     ACME_EQUIPMENT_ACTION(ACME_TempusProDisconnect,ACME_TempusProView,"Disconnect Tempus Pro",'pro','disconnect',"ACME_TempusPro_Item");
     ACME_EQUIPMENT_ACTION(ACME_TempusLSDisconnect,ACME_TempusLSView,"Disconnect Tempus LS",'ls','disconnect',"ACME_TempusLS_Item");
     ACME_EQUIPMENT_ACTION(ACME_TempusLSPair,ACME_TempusLSView,"Pair Tempus LS with Pro",'ls','pair',"ACME_TempusLS_Item");
-    ACME_EQUIPMENT_ACTION(ACME_TempusLSUsb,ACME_TempusLSView,"Connect Tempus USB cable",'ls','usb',"ACME_TempusLS_Item");
-    ACME_EQUIPMENT_ACTION(ACME_TempusLSUnplug,ACME_TempusLSView,"Disconnect Tempus USB cable",'ls','unplug',"ACME_TempusLS_Item");
+    ACME_EQUIPMENT_ACTION(ACME_TempusLSUsb,ACME_TempusLSView,"Connect Tempus USB Cable",'ls','usb',"ACME_TempusLS_Item");
+    ACME_EQUIPMENT_ACTION(ACME_TempusLSUnplug,ACME_TempusLSView,"Disconnect Tempus USB Cable",'ls','unplug',"ACME_TempusLS_Item");
 #undef ACME_EQUIPMENT_ACTION
 
     class ACME_SetDownBloodCooler: ACME_TempusProView {
@@ -95,19 +95,19 @@ class ace_medical_treatment_actions {
         condition = QUOTE([ARR_4(_medic,_patient,KIND,[ARR_2(INDEX,ATTACH)])] call ACME_fnc_equipmentMonitorAction); \
         callbackSuccess = QUOTE([ARR_5(_medic,_patient,KIND,[ARR_2(INDEX,ATTACH)],true)] call ACME_fnc_equipmentMonitorAction); \
     }
-    ACME_TEMPUS_SENSOR(ACME_TempusProECGAttach,"Attach ECG leads (Tempus Pro)",'pro',0,true,"Body",3,"ACME_TempusPro_Item");
-    ACME_TEMPUS_SENSOR(ACME_TempusProECGRemove,"Remove ECG leads (Tempus Pro)",'pro',0,false,"Body",1,"ACME_TempusPro_Item");
-    ACME_TEMPUS_SENSOR(ACME_TempusProSpO2Attach,"Attach SpO2 sensor (Tempus Pro)",'pro',1,true,"RightArm",2,"ACME_TempusPro_Item");
-    ACME_TEMPUS_SENSOR(ACME_TempusProSpO2Remove,"Remove SpO2 sensor (Tempus Pro)",'pro',1,false,"RightArm",1,"ACME_TempusPro_Item");
-    ACME_TEMPUS_SENSOR(ACME_TempusProNIBPAttach,"Attach NIBP cuff (Tempus Pro)",'pro',2,true,"RightArm",3,"ACME_TempusPro_Item");
-    ACME_TEMPUS_SENSOR(ACME_TempusProNIBPRemove,"Remove NIBP cuff (Tempus Pro)",'pro',2,false,"RightArm",1,"ACME_TempusPro_Item");
-    ACME_TEMPUS_SENSOR(ACME_TempusProCapnoAttach,"Attach EtCO2 line (Tempus Pro)",'pro',3,true,"Head",3,"ACME_TempusPro_Item");
-    ACME_TEMPUS_SENSOR(ACME_TempusProCapnoRemove,"Remove EtCO2 line (Tempus Pro)",'pro',3,false,"Head",1,"ACME_TempusPro_Item");
-    ACME_TEMPUS_SENSOR(ACME_TempusProTemperatureAttach,"Attach temperature probe (Tempus Pro)",'pro',4,true,"Body",2,"ACME_TempusPro_Item");
-    ACME_TEMPUS_SENSOR(ACME_TempusProTemperatureRemove,"Remove temperature probe (Tempus Pro)",'pro',4,false,"Body",1,"ACME_TempusPro_Item");
-    ACME_TEMPUS_SENSOR(ACME_TempusLSECGAttach,"Attach ECG leads (Tempus LS)",'ls',0,true,"Body",3,"ACME_TempusLS_Item");
-    ACME_TEMPUS_SENSOR(ACME_TempusLSECGRemove,"Remove ECG leads (Tempus LS)",'ls',0,false,"Body",1,"ACME_TempusLS_Item");
-    ACME_TEMPUS_SENSOR(ACME_TempusLSPadsAttach,"Attach defibrillator pads (Tempus LS)",'ls',5,true,"Body",3,"ACME_TempusLS_Item");
-    ACME_TEMPUS_SENSOR(ACME_TempusLSPadsRemove,"Remove defibrillator pads (Tempus LS)",'ls',5,false,"Body",1,"ACME_TempusLS_Item");
+    ACME_TEMPUS_SENSOR(ACME_TempusProECGAttach,"Attach ECG Leads (Tempus Pro)",'pro',0,true,"Body",3,"ACME_TempusPro_Item");
+    ACME_TEMPUS_SENSOR(ACME_TempusProECGRemove,"Remove ECG Leads (Tempus Pro)",'pro',0,false,"Body",1,"ACME_TempusPro_Item");
+    ACME_TEMPUS_SENSOR(ACME_TempusProSpO2Attach,"Attach SpO2 Sensor (Tempus Pro)",'pro',1,true,"RightArm",2,"ACME_TempusPro_Item");
+    ACME_TEMPUS_SENSOR(ACME_TempusProSpO2Remove,"Remove SpO2 Sensor (Tempus Pro)",'pro',1,false,"RightArm",1,"ACME_TempusPro_Item");
+    ACME_TEMPUS_SENSOR(ACME_TempusProNIBPAttach,"Attach NIBP Cuff (Tempus Pro)",'pro',2,true,"RightArm",3,"ACME_TempusPro_Item");
+    ACME_TEMPUS_SENSOR(ACME_TempusProNIBPRemove,"Remove NIBP Cuff (Tempus Pro)",'pro',2,false,"RightArm",1,"ACME_TempusPro_Item");
+    ACME_TEMPUS_SENSOR(ACME_TempusProCapnoAttach,"Attach EtCO2 Line (Tempus Pro)",'pro',3,true,"Head",3,"ACME_TempusPro_Item");
+    ACME_TEMPUS_SENSOR(ACME_TempusProCapnoRemove,"Remove EtCO2 Line (Tempus Pro)",'pro',3,false,"Head",1,"ACME_TempusPro_Item");
+    ACME_TEMPUS_SENSOR(ACME_TempusProTemperatureAttach,"Attach Temperature Probe (Tempus Pro)",'pro',4,true,"Body",2,"ACME_TempusPro_Item");
+    ACME_TEMPUS_SENSOR(ACME_TempusProTemperatureRemove,"Remove Temperature Probe (Tempus Pro)",'pro',4,false,"Body",1,"ACME_TempusPro_Item");
+    ACME_TEMPUS_SENSOR(ACME_TempusLSECGAttach,"Attach ECG Leads (Tempus LS)",'ls',0,true,"Body",3,"ACME_TempusLS_Item");
+    ACME_TEMPUS_SENSOR(ACME_TempusLSECGRemove,"Remove ECG Leads (Tempus LS)",'ls',0,false,"Body",1,"ACME_TempusLS_Item");
+    ACME_TEMPUS_SENSOR(ACME_TempusLSPadsAttach,"Attach Defibrillator Pads (Tempus LS)",'ls',5,true,"Body",3,"ACME_TempusLS_Item");
+    ACME_TEMPUS_SENSOR(ACME_TempusLSPadsRemove,"Remove Defibrillator Pads (Tempus LS)",'ls',5,false,"Body",1,"ACME_TempusLS_Item");
 #undef ACME_TEMPUS_SENSOR
 };

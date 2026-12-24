@@ -15,6 +15,7 @@ from test_menu_death_lifecycle import adapt, execute, read
 def engine(text):
     # Native UI/liveness boundaries only; keep production identity and branching.
     text = text.replace('findDisplay 38580', '_medicalDisplay').replace('findDisplay 46', '_missionDisplay')
+    text = text.replace('isNull findDisplay 312', 'true')       # not Zeus
     text = text.replace('allDisplays', '_displayStack')
     text = re.sub(r'\blocal (_medic|_provider)\b', '_providerLocal', text)
     text = text.replace('createDialog _dialogClass', '[_dialogClass] call _createDialog')

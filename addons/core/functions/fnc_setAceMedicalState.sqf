@@ -13,7 +13,7 @@
  * Supported fields:
  * allowUnconParam, bandagedWounds, bloodVolume, bodyTemperature, instantDeathImmune, deathBlocked,
  * soundTimeoutMoan, lastWakeUpCheck, medications, occludedMedications, openWounds, pain, spo2,
- * aiUnconsciousness, cardiacArrestTimeLeft, stitchedWounds, treatmentEndInAnim.
+ * aiUnconsciousness, cardiacArrestTimeLeft, stitchedWounds, treatmentEndInAnim, vitalsLastTimeUpdated.
  */
 params [
     ["_patient", objNull, [objNull]],
@@ -40,6 +40,7 @@ private _resolve = {
         case "aiUnconsciousness": {"ace_medical_statemachine_AIUnconsciousness"};
         case "cardiacArrestTimeLeft": {"ace_medical_statemachine_cardiacArrestTimeLeft"};
         case "stitchedWounds": {"ace_medical_stitchedWounds"};
+        case "vitalsLastTimeUpdated": {"ace_medical_vitals_lastTimeUpdated"};
         case "treatmentEndInAnim": {"ace_medical_treatment_endInAnim"};
         default {""};
     }

@@ -16,6 +16,22 @@ MIS_judge = {
     private _askUse = !_wet && {!(_i2 in ["pde", "plo", "lde", "ltd", "lve", "idl", "lin"])}
         && {!(_i2 == "pdi" && {_use in ["cpr", "bvm", "bag", "touch"]})} && {!(_i2 == "pwa" && {_use in ["man", "acd", "acc", "cpr", "bvm", "tow", "front", "cart", "ends"]})};
     if (_askUse && {!isNull _aim}) then {["MISS_byAt", [_c get "role", _aim, _c get "spot"], 5] call MIS_srv};
+    // (knocked out: woken after 6 s as a stimulus does it. He wakes up on his back and lies there until he clicks to get
+    // up, which is done here as the click does. How it went is written down.)
+    if (_i2 == "unc") then {
+        private _tU = time; private _how = "by himself";
+        if !([{!(player getVariable ["ACE_isUnconscious", false])}, 6] call MIS_wait) then {
+            [player, false, 0, true] call ace_medical_fnc_setUnconscious; _how = "by the wake-up event";
+            if !([{!(player getVariable ["ACE_isUnconscious", false])}, 4] call MIS_wait) then {
+                [player, false] call ace_medical_status_fnc_setUnconsciousState; _how = "by hand";
+                [{!(player getVariable ["ACE_isUnconscious", false])}, 3] call MIS_wait;
+            };
+        };
+        private _tW = time - _tU; sleep 1.2;
+        private _lay = [player getVariable ["ACM_core_Lying_State", false], animationState player, lifeState player];
+        player call ACM_core_fnc_getUp; sleep 2.5;
+        diag_log text format ["MIS|INFO|%1.woke|%2 after %3 s; then lying %4; 2.5 s after the click to get up: %5", _id, _how, _tW toFixed 1, _lay, [player getVariable ["ACM_core_Lying_State", false], animationState player, lifeState player]];
+    };
     private _t0 = time; private _p = []; private _clean = false;
     waitUntil {
         sleep 1.5;
@@ -49,11 +65,13 @@ MIS_judge = {
         ([_a, _wet, _i2 == "plo"] call MIS_casPlace) params ["_bad", "_txt"];
         [_id + ".casualty", _bad isEqualTo [], ([_txt, _bad joinString "; "] select (_bad isNotEqualTo []))] call MIS_check;
         // strapped before, he still is (except where that was the interruption)
-        if (_c getOrDefault ["strapped", false] && {!(_i2 in ["lde", "ltd", "plo", "pwa"])}) then {
+        // (the wheeled carrier deleted from under a loaded Talon: he stays strapped on the Talon, which stands on the ground)
+        private _cartGone = _i2 == "lde" && {(_c get "hold") == "carL"};
+        if (_c getOrDefault ["strapped", false] && {_cartGone || {!(_i2 in ["lde", "ltd", "plo", "pwa"])}}) then {
             private _lit = _cas getVariable ["acme_sked_litter", objNull];
             [_id + ".strapped", !isNull _lit && {_cas distance _lit < 1.6}, format ["he is on %1, %2 m from its middle, attached to %3", typeOf _lit, (_cas distance _lit) toFixed 2, typeOf attachedTo _cas]] call MIS_check;
         };
-        if (_c getOrDefault ["strapped", false] && {_i2 in ["lde", "ltd"]}) then {
+        if (_c getOrDefault ["strapped", false] && {!_cartGone} && {_i2 in ["lde", "ltd"]}) then {
             [_id + ".freed", isNull (_cas getVariable ["acme_sked_litter", objNull]) && {isNull attachedTo _cas}, format ["litter deleted: his litter variable %1, attached to '%2'", _cas getVariable ["acme_sked_litter", objNull], typeOf attachedTo _cas]] call MIS_check;
         };
     };

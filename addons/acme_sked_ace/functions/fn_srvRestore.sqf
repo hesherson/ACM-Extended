@@ -9,6 +9,7 @@ if (!isNull objectParent _patient) exitWith {};
 private _class = _patient getVariable ["acme_sked_stowedOpen", "ACME_SKED_Open"];
 _patient setVariable ["acme_sked_stowedOpen", nil, true];
 _patient setVariable ["acme_sked_stowed", nil, true];
+acme_sked_stowedList = acme_sked_stowedList select {(_x select 0) isNotEqualTo _patient};
 ["unloaded", objNull, _patient, [_class]] call acme_sked_fnc_traceTransport;
 private _giveBack = {
     params ["_patient"];

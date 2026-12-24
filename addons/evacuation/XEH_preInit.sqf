@@ -27,6 +27,15 @@ PREP_RECOMPILE_END;
 ] call CBA_fnc_addSetting;
 
 [
+    QGVAR(requireAntibiotics),
+    "CHECKBOX",
+    [LLSTRING(SETTING_RequireAntibiotics), LLSTRING(SETTING_RequireAntibiotics_Desc)],
+    ["ACME: Evacuation & Transport", "Evacuation"],
+    [true],
+    true
+] call CBA_fnc_addSetting;
+
+[
     QGVAR(ticketCountRespawn),
     "SLIDER",
     [LLSTRING(SETTING_TicketCountRespawn), LLSTRING(SETTING_TicketCountRespawn_Desc)],

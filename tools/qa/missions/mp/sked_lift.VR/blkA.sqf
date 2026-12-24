@@ -19,11 +19,11 @@ LFT_A_items = {{_x == "ACME_SKED_Item"} count (items player)};
     ["SKED bag on the ground", _k, ["acme_sked_pickUp", "acme_sked_bag_Ground", "acme_sked_layOutPack"], ["acme_sked_rollUp", "acme_sked_strapNearest"]] call LFT_must;
     [_k, objNull] call {params ["_k"]; ["bag on the ground", _k, objNull] call LFT_snap};
     // launcher slot taken: the ground bag cannot be slung
-    player addWeapon "launch_NLAW_F"; sleep 0.3;
+    player addWeapon "launch_RPG32_F"; sleep 0.3;
     ["bag with a launcher on the back", _k, ["acme_sked_pickUp"], ["acme_sked_bag_Ground"]] call LFT_must;
     [player, "slingSked", _k] call acme_sked_fnc_request; sleep 1;
-    ["sling request with a full slot is refused", !isNull _k && {secondaryWeapon player == "launch_NLAW_F"}, secondaryWeapon player] call LFT_ok;
-    player removeWeapon "launch_NLAW_F"; sleep 0.3;
+    ["sling request with a full slot is refused", !isNull _k && {secondaryWeapon player == "launch_RPG32_F"}, secondaryWeapon player] call LFT_ok;
+    player removeWeapon "launch_RPG32_F"; sleep 0.3;
     [_k, "acme_sked_bag_Ground"] call LFT_act; [8] call LFT_bar; sleep 1.5;
     ["sling it from the ground", isNull _k && {secondaryWeapon player == "ACME_SKEDCarryBag"}, secondaryWeapon player] call LFT_ok;
     [player, "acme_sked_bag_Store", true] call LFT_act; [8] call LFT_bar; sleep 0.8;

@@ -62,6 +62,9 @@ ACME_NA2_ownerInstalled = true;
     params ["_unit", "_isLocal"];
     _unit setVariable ["ACME_tbi_ownerState", nil, false];
     if (_isLocal) then {
+        // His vital signs go on from here: without a last time of its own on this machine (or with the one from the last
+        // time he was here) the first step counted the most it may, 5 s more of bleeding and dripping at every change.
+        [_unit, [["vitalsLastTimeUpdated", CBA_missionTime]]] call ACM_core_fnc_setAceMedicalState;
         // Provider custody is replicated independently of any open medical menu.
         // Adopt outstanding transactions on this ownership period and reconcile ACKs.
         [_unit] call ACME_fnc_piggybackRecover;
@@ -205,6 +208,10 @@ ACME_NA2_ownerInstalled = true;
     if (_drain >= 0) then { [_drain] call CBA_fnc_removePerFrameHandler; };
     _unit setVariable ["ACME_thora_drainPFH", -1, false];
     _unit setVariable ["ACME_nrb_lastTickLocal", nil, false];
+    // (back on a machine that had him before, the drug levels fell once more for all the time he was away, and the
+    // ventilator's battery ran for up to 10 s more)
+    _unit setVariable ["ACME_medicationTickOwner", nil, false];
+    _unit setVariable ["ACME_vent_battLastT", nil, false];
     _unit setVariable ["ACME_hpmk_lastTickLocal", nil, false];
     _unit setVariable ["ACME_nrb_lastDrawSend", -1, false];
     _unit setVariable ["ACME_nrb_sfxWanted", nil, false];

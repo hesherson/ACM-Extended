@@ -20,8 +20,8 @@ params ["_unit"];
 if (EGVAR(damage,enable)) exitWith {true};
 
 (if (isPlayer _unit) then {
-    GVAR(fatalInjuriesPlayer) != FATAL_INJURIES_NEVER
+    ACEGVAR(medical_statemachine,fatalInjuriesPlayer) != FATAL_INJURIES_NEVER
 } else {
-    GVAR(fatalInjuriesAI) != FATAL_INJURIES_NEVER
+    ACEGVAR(medical_statemachine,fatalInjuriesAI) != FATAL_INJURIES_NEVER
 })
-&& {!(_unit getVariable [QEGVAR(medical,deathBlocked), false])}
+&& {!(_unit getVariable [QACEGVAR(medical,deathBlocked), false])}

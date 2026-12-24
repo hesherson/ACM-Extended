@@ -25,7 +25,7 @@
 // 0.6 = basic medication morph. pain suppr., 0.8 = adv. medication morph. pain suppr., 0.35 = adv. medication painkillers. pain suppr.
 #define PAINKILLERS_PAIN_SUPPRESSION 0.2625
 
-params ["_patient", "_bodyPart", "_classname", ["_dose", 1], ["_iv", false], ["_alreadyAdmitted", false], ["_delivery", []], ["_transport", []]];
+params ["_patient", "_bodyPart", "_classname", ["_dose", 1], ["_iv", false], ["_alreadyAdmitted", false], ["_delivery", []], ["_transport", []], ["_medic", objNull, [objNull]]];
 TRACE_3("medicationLocal",_patient,_bodyPart,_classname);
 private _preparedMixture = (_delivery param [4, false]) isEqualTo true;
 // Critical RSI medications are ACM Extended gameplay systems, not disposable UI-only items. In ACE basic-medication
@@ -70,7 +70,7 @@ if ((_needle param [0, ""]) isEqualTo "needle") then {
 // These are local infiltration agents, not systemic medication adjustments. Dose is mg or U. Every syringe saved in the
 // Narc Box counts as a prepared mixture, so that must not send the antidote part past the injury it is given for.
 if (_classname in ["Phentolamine", "Hyaluronidase"] && {!_iv}) exitWith {
-    [_patient, _bodyPart, toLowerANSI _classname, _dose] call ACME_fnc_vesicantReverse;
+    [_patient, _bodyPart, toLowerANSI _classname, _dose, _medic] call ACME_fnc_vesicantReverse;
 };
 if (_classname in ["EpinephrineCardiac", "EpinephrineCardiac_IV"] && {!_iv} && {!_preparedMixture}) exitWith {};
 if (_classname in ["EpinephrineCardiac", "EpinephrineCardiac_IV"]) then {_classname = "Epinephrine_IV";};

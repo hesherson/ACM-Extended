@@ -23,7 +23,8 @@ private _displays = +allDisplays;
     // A queued IV return belongs to the provider who closed it, even if remote
     // control switches to another unit before this callback gets its frame.
     if (isNull _provider || {_provider isNotEqualTo (call ACME_fnc_controlledProvider)} || {!local _provider} || {!alive _provider}
-        || {_provider getVariable ["ACE_isUnconscious", false]}) exitWith {};
+        || {_provider getVariable ["ACE_isUnconscious", false]}
+        || {isNull findDisplay 312 && {_provider getVariable ["ace_captives_isHandcuffed", false] || {_provider getVariable ["ace_captives_isSurrendering", false]}}}) exitWith {};
     if ((missionNamespace getVariable ["ace_medical_gui_lastOpenedOn", -1]) != _lastOpened) exitWith {};
     if (dialog || {uiNamespace getVariable ["ACME_minigame_open", false]}) exitWith {};
     if ((uiNamespace getVariable ["ACME_minigame_reopen", ""]) != "") exitWith {};

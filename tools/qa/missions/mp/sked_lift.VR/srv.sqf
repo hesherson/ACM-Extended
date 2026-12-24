@@ -110,6 +110,8 @@ LFT_S_lanes = {
                 [_m1, "setDown", _o] call LFT_S_ask;
                 [{!(_o getVariable ["acme_sked_lifted", false])}, 4] call LFT_wait; sleep 1.5;
                 [_kind + ": it can be set down", !(_o getVariable ["acme_sked_lifted", false]) && {((getPosATL _o) select 2) < 0.35}, format ["height %1", ((getPosATL _o) select 2) toFixed 2]] call LFT_ok;
+                // (nobody unstraps him while a hand is on a handle: blkL.sqf goes on with him)
+                {[_x, "letGo", _o] call LFT_S_ask} forEach [_m1, _m2];
             };
             default {
                 private _left = [_m2, _m1] select ("partner" in _kind); private _gone = [_m1, _m2] select ("partner" in _kind);

@@ -338,6 +338,30 @@ if (isServer) then {
             };
         } forEach +acme_sked_vehicleLitters;
     }, 2] call CBA_fnc_addPerFrameHandler;
+    // v1.4.1.2: casualties in a seat with their litter stowed (fn_srvRelease.sqf): [casualty, on foot since, vehicle, litter
+    // laid out]. GetOutMan (below) asks once, 1.5 s after he got out. With the vehicle deleted under him, or him still in
+    // the seat at that moment, nothing brought the litter back and he stayed marked as stowed for good.
+    acme_sked_stowedList = [];
+    [{
+        acme_sked_stowedList = acme_sked_stowedList select {
+            _x params ["_patient", "_outAt", "_vehicle", "_class"];
+            if (isNull _patient) then {
+                // deleted, or he left the game, in his seat: the litter he had with him stays in the vehicle, packed
+                if (alive _vehicle) then {
+                    _vehicle addItemCargoGlobal [["ACME_SKED_Item", "ACME_TestZone_Talon"] select (_class == "ACME_Talon_Open"), 1];
+                };
+                false
+            } else {
+                private _seat = objectParent _patient;
+                if (!isNull _seat) then {_x set [1, -1]; _x set [2, _seat];} else {
+                    if (_outAt < 0) then {_x set [1, diag_tickTime];} else {
+                        if (diag_tickTime - _outAt > 3) then {[_patient] call acme_sked_fnc_srvRestore;};
+                    };
+                };
+                _patient getVariable ["acme_sked_stowed", false]
+            };
+        };
+    }, 2] call CBA_fnc_addPerFrameHandler;
 };
 if (hasInterface) then {
     // On the vehicle itself: take a litter out that lies on its cabin floor.
@@ -568,6 +592,13 @@ if (isServer) then {
         if (!isNull (_unit getVariable ["acme_carry_litter", objNull])) then {
             [_unit] call acme_sked_fnc_carrySrvEnd;
             if ((attachedTo _unit) getVariable ["acme_drag_carrier", false]) then {detach _unit;};
+        };
+        // (One who stays as AI could only walk from then on: just the machine that is gone would have ended that.)
+        if (!isNull _unit && {alive _unit}) then {
+            {
+                [_unit, "forceWalk", _x, false] call ace_common_fnc_statusEffect_set;
+                [_unit, "blockSprint", _x, false] call ace_common_fnc_statusEffect_set;
+            } forEach ["acme_drag", "acme_carry", "acme_sked", "acme_frontCarry"];
         };
         false
     }];

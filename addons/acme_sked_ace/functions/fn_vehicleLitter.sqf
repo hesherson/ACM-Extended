@@ -11,4 +11,5 @@ params ["_player", "_litter", "_vehicle"];
     (_this select 0) params ["_player", "_litter", "_vehicle"];
     !isNull _litter && {alive _vehicle} && {_player distance _vehicle < 12}
         && {(_litter getVariable ["acme_sked_inVehicle", objNull]) isEqualTo _vehicle}
+        && {[_vehicle] call acme_sked_fnc_vehicleStands}
 }] call ace_common_fnc_progressBar;

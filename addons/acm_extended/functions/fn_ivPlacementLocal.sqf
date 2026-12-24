@@ -1,6 +1,6 @@
 /* Called in the owner's unscheduled dispatcher. Keep the exact native event
    contract/listeners, then verify only this puncture's site within the same call. */
-params ["_medic", "_patient", "_bodyPart", "_type", "_site", "_epoch", ["_receipt", []], ["_refused", [], [[]]]];
+params ["_medic", "_patient", "_bodyPart", "_type", "_site", "_epoch", ["_receipt", []], ["_refused", [], [[]]], ["_log", [], [[]]]];
 // The owner found the site taken and answers here, on the medic's own machine: [donor, item, vehicle].
 if (_refused isNotEqualTo []) exitWith {
     _refused params [["_donor", objNull, [objNull]], ["_item", "", [""]], ["_vehicle", objNull, [objNull]]];
@@ -59,5 +59,6 @@ if (_type > 0 && {[_patient, _bodyPart, 0, _site] call ACM_circulation_fnc_hasIV
 };
 ["ACM_circulation_setIVLocal", [_medic, _patient, _bodyPart, _type, true, _site]] call CBA_fnc_localEvent;
 if (_type > 0) then {[_patient, _bodyPart, _site, _type, [], _epoch] call ACME_fnc_ivEnforceSite;};
+if (_log isNotEqualTo []) then {_log call ace_medical_treatment_fnc_addToLog;};
 
 if (_receipt isNotEqualTo []) then {["ACME_supplySettle", [_receipt, false], parseNumber ((_receipt param [3, "0"]) splitString ":" select 0)] call CBA_fnc_ownerEvent;};

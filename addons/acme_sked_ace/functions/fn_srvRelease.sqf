@@ -19,6 +19,8 @@ _patient setVariable ["acme_sked_litter", nil, true];
 if (_stow) exitWith {
     _patient setVariable ["acme_sked_stowedOpen", getText (configOf _litter >> "acmeLitterOpen"), true];
     _patient setVariable ["acme_sked_stowed", true, true];
+    // (watched until he is out of the vehicle: XEH_postInit.sqf)
+    acme_sked_stowedList pushBack [_patient, -1, objectParent _patient, getText (configOf _litter >> "acmeLitterOpen")];
     ["stowed", _litter, _patient, [objectParent _patient]] call acme_sked_fnc_traceTransport;
 };
 ["unstrapped", _litter, _patient] call acme_sked_fnc_traceTransport;

@@ -114,7 +114,7 @@ def test_fn_srv_set_down_lays_it_so():
     src = flat(read("fn_srvSetDown.sqf"))
     assert "_high = _high max _here; _under pushBack [_from select 0, _from select 1, _here]; } forEach _points;" in src
     floor = src.index("if (_onObject) then { private _cx = (_pos select 0) + _east; private _cy = (_pos select 1) + _north; if (!_glide) then {_litter setPosASL [_cx, _cy, _high];};")
-    assert src.index("if (!_glide) then {detach _litter;};") < floor
+    assert src.index('if (!_glide) then {detach _litter; _litter setVariable ["acme_glideStop", diag_tickTime];};') < floor
     assert 'if (_glide) then {[_at, _ahead, _up] call _goTo;} else {' in src
     assert '[_lead, _litter, ["world", _at, _ahead, _up], _time, _patient] call acme_sked_fnc_glideServer' in src
     for line in (

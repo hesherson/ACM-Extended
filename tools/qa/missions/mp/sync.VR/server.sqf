@@ -131,19 +131,31 @@ SYN_same = {
     {if !([_x, _b select _forEachIndex, _tol] call SYN_same) exitWith {_ok = false}} forEach _a;
     _ok
 };
+// What a new casualty is given on his own machine as he is made. The others may not have it yet, and every reader takes
+// the same value when it is missing.
+SYN_start = createHashMapFromArray [
+    ["acm_infection_metabolic_demand", 1], ["acm_infection_coag_mult", 1], ["acm_infection_infection_eligibletime", -1],
+    ["acm_infection_infection_nextstagetime", -1], ["acm_infection_sepsis_onset", -1], ["acm_burns_airwayburnonset", -1],
+    ["acm_burns_infectionriskmult", 1], ["acm_burns_lastburnat", -1], ["acm_burns_burnsurface", [0,0,0,0,0,0]],
+    ["acm_burns_burnprotected", [false,false,false,false,false,false]], ["acm_ophthalmology_eyeinjuries", [1,1]],
+    ["acm_ophthalmology_eyeshieldindex", -1], ["acm_ophthalmology_eyeshieldappliedat", -1]
+];
+// Sent only once it has moved by more than a hair: nobody can see these differences.
+SYN_coarse = ["acme_coag_extramult", "acme_ca_coagmult", "acme_aspiration_rrdrive", "acme_aspiration_spo2penalty"];
 SYN_equal = {
     // [name, reference value, other value]
     params ["_n", "_a", "_b"];
     // nothing on one machine and an empty value on the other: every reader takes both as "no"
     if (_a isEqualTo "#nil" && {_b in SYN_empty}) exitWith {SYN_soft set [_n, true]; true};
     if (_b isEqualTo "#nil" && {_a in SYN_empty}) exitWith {SYN_soft set [_n, true]; true};
+    if (_n in SYN_start && {"#nil" in [_a, _b]} && {(SYN_start get _n) in [_a, _b]}) exitWith {SYN_soft set [_n, true]; true};
     if (_n == "#place") exitWith {
         if !(_a isEqualType [] && {_b isEqualType []}) exitWith {false};
         private _dx = (_a select 0) - (_b select 0); private _dy = (_a select 1) - (_b select 1); private _dz = (_a select 2) - (_b select 2);
         private _turn = abs ((_a select 3) - (_b select 3)); _turn = _turn min (360 - _turn);
         sqrt (_dx * _dx + _dy * _dy) <= 0.3 && {abs _dz <= 0.3} && {_turn <= 15}
     };
-    [_a, _b, [0.002, 0.05] select (_n == "#speed")] call SYN_same
+    [_a, _b, [0.002, 0.05] select (_n == "#speed" || {_n in SYN_coarse})] call SYN_same
 };
 SYN_short = {
     // the first different part of two values, for the log
@@ -296,7 +308,8 @@ SYN_sMake = {
             sleep 6;
             // (a small wound: an AI without any injury has no running vital signs)
             [_u, 0.35, "leftleg", "stab"] call ace_medical_fnc_addDamageToUnit;
-            if (_kind == "holes") then {{[_u, 0.4, "body", "bullet"] call ace_medical_fnc_addDamageToUnit} forEach [1, 2]};
+            // (a hit this small makes a graze, which is no hole: the two holes are written down as the mod does for a deep one)
+            if (_kind == "holes") then {{[_u, 0.4, "body", "bullet"] call ace_medical_fnc_addDamageToUnit; [_u, 61, _x] call ACME_fnc_chestSealTrackWound} forEach [0.5, 0.6]};
             if (_kind == "arrest") then {sleep 3; [_u, 1] call ACME_fnc_arrestLocal};
             _u setVariable ["syn_probe_same", _l, true];
         };
@@ -337,6 +350,8 @@ SYN_sApart = {
     params ["_ls"];
     {[[_x] call SYN_objOf] joinSilent (createGroup [west, true])} forEach _ls;
     [MPX_actor] joinSilent (createGroup [west, true]);
+    // (a new group stays with the machine its first soldier was on)
+    [{{(group ([_x] call SYN_objOf)) setGroupOwner 2} forEach _this}, _ls, 0.5] call CBA_fnc_waitAndExecute;
     true
 };
 SYN_sFlip = {

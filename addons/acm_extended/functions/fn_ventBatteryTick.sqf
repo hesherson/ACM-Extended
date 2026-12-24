@@ -84,5 +84,5 @@ if (_pct <= 0) then {
     [_pat, "ACME_vent_connected", false] call ACME_fnc_setVarNet;
     [_pat, "ACME_vent_driving", false] call ACME_fnc_setVarNet;
     [_pat, "ACME_vent_battWarned", 0] call ACME_fnc_setVarNet;
-    ["Ventilator has shut down: battery exhausted. Ventilate manually.", 3, ACE_player] call ace_common_fnc_displayTextStructured;
+    ["Ventilator has shut down: battery exhausted. Ventilate manually.", 3, _pat getVariable ["ACME_vent_operator", objNull]] call ACME_fnc_netNotice;
 };

@@ -32,6 +32,8 @@ private _enteredProne = (_state param [20, false]) || {stance _medic == "PRONE"}
 private _exitUpright = _upright && {((toLowerANSI _main) find "ainvperc") == 0};
 if (_mode != "" && {_mode != _currentMode}) exitWith {};
 if (_epoch >= 0 && {_epoch != _currentEpoch}) exitWith {};
+// (in handcuffs or with his hands up ACE has put him into its own pose: no move out of ours, only the stance is freed)
+if (_medic getVariable ["ace_captives_isHandcuffed", false] || {_medic getVariable ["ace_captives_isSurrendering", false]}) then {_handoff = true;};
 // B251: a treatment-pose epoch alone cannot distinguish an away/back locality
 // round trip. Delayed exit and handoff callbacks must also match this owner generation.
 private _localityEpoch = _medic getVariable ["ACME_providerLocalityEpoch", 0];

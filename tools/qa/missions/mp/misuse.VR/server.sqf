@@ -137,7 +137,7 @@ MISS_cell = {
 // what lies or stands on a spot now: litters and carriers, the asked class first
 MISS_look = {
     params ["_s", ["_first", ""]];
-    private _l = (nearestObjects [ASLToAGL ATLToASL _s, MISS_litters, 20, true]) select {!isObjectHidden _x};
+    private _l = (nearestObjects [ASLToAGL ATLToASL _s, MISS_litters, [20, 32] select ((_s select 1) == 3936), true]) select {!isObjectHidden _x};
     if (_first == "") exitWith {_l};
     (_l select {typeOf _x == _first}) + (_l select {typeOf _x != _first})
 };

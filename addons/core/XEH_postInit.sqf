@@ -27,6 +27,9 @@ if (GVAR(ignoreIncompatibleAddonWarning)) then {
     if (!isNull _target && {CBA_missionTime - (_target getVariable ["ACME_movedAt", -100]) < 3}) exitWith {};
 
     ACEGVAR(medical_gui,pendingReopen) = false;
+    // (nor for a medic in handcuffs or with his hands up: it came up for a frame until ACE closed it)
+    private _provider = call ACME_fnc_controlledProvider;
+    if (isNull findDisplay 312 && {_provider getVariable [QACEGVAR(captives,isHandcuffed), false] || {_provider getVariable [QACEGVAR(captives,isSurrendering), false]}}) exitWith {};
     [ACEFUNC(medical_gui,openMenu), _target] call CBA_fnc_execNextFrame;
 }] call CBA_fnc_addEventHandler;
 

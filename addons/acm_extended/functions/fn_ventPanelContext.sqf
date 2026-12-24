@@ -11,6 +11,7 @@ if (!(_context isEqualType []) || {count _context != 5}) exitWith {false};
 _context params ["_provider", "_target", "_epoch", "_custody", "_kitEpoch"];
 if (isNull _provider || {isNull _target} || {!local _provider} || {!alive _provider}
     || {_provider getVariable ["ACE_isUnconscious", false]}
+    || {_provider getVariable ["ace_captives_isHandcuffed", false]} || {_provider getVariable ["ace_captives_isSurrendering", false]}
     || {_provider getVariable ["ACME_persistenceFrozen", false]}
     || {_target getVariable ["ACME_persistenceFrozen", false]}
     || {_provider isNotEqualTo (call ACME_fnc_controlledProvider)}

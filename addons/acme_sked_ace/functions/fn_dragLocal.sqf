@@ -297,6 +297,8 @@ private _pfh = [{
     };
     if ((_state select 3) && {diag_tickTime >= (_state select 28)}) then {
         _state set [28, diag_tickTime + 0.1];
+        // (ACE's clone of a dead body can drown on the way: its oxygen is refilled, as in ACE's own drag)
+        if (_body isNotEqualTo _target && {getOxygenRemaining _body < 0.8}) then {_body setOxygenRemaining 1;};
         _history pushBack [diag_tickTime, _feetZ, getPosWorldVisual _body, vectorDirVisual _body, vectorUpVisual _body,
             _body modelToWorldVisualWorld _tow, _body modelToWorldVisualWorld _rear];
         if (count _history > 10) then {_history deleteAt 0;};

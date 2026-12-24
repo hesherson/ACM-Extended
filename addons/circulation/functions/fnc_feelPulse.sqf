@@ -126,6 +126,7 @@ private _pfh = [{
     private _replacementDialog = _uiGuardArmed && {dialog};
     private _quit = isNull _medic || {isNull _patient} || {!alive _medic}
         || {_medic getVariable ["ACE_isUnconscious",false]}
+        || {_medic getVariable ["ace_captives_isHandcuffed", false]} || {_medic getVariable ["ace_captives_isSurrendering", false]}
         || {!(uiNamespace getVariable ["ACME_PulseCheckActive", false])}
         || {uiNamespace getVariable ["ACME_PulseCheckEscape",false]}
         || {uiNamespace getVariable ["ACME_PulseCheckCancel",false]}

@@ -32,7 +32,7 @@ if !([_unit, _target, []] call ACEFUNC(common,canInteractWith)) exitWith {false}
 
 // A litter in a vehicle comes out with "Unload litter". One that is lifted, held, dragged or on the hoist belongs to
 // those who have it: carried off, it left them holding nothing and its casualty behind.
-if (_target isKindOf "ACME_SKED_Open" && {
+if (_target isKindOf "ACME_SKED_Base" && {
     !isNull (_target getVariable ["acme_sked_inVehicle", objNull])
     || {_target getVariable ["acme_sked_lifted", false]}
     || {((_target getVariable ["acme_sked_bearers", []]) findIf {!isNull _x}) >= 0}
@@ -40,6 +40,8 @@ if (_target isKindOf "ACME_SKED_Open" && {
     || {!isNull (_target getVariable ["acme_hoistHook", objNull])}
     || {(_target getVariable ["acme_slingWork", []]) isNotEqualTo []}
     || {_target getVariable ["acme_hoistRigged", false]}
+    // (being mounted on a carrier, folded or unfolded: as fn_dragCan.sqf)
+    || {_target getVariable ["acme_talon_busy", false]}
     // (somebody is being strapped into it: fn_canHandleEmpty.sqf)
     || {isNull (_target getVariable ["acme_sked_patient", objNull])
         && {serverTime - ((_target getVariable ["acme_sked_placer", []]) param [1, -100]) < 30}}

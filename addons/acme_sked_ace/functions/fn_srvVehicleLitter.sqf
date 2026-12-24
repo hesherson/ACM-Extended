@@ -56,7 +56,7 @@ if (!isNull _vehicle) then {
     private _base = getPosASL _vehicle;
     private _floor = ([_base, (_base select 2) + 0.5, _vehicle, _actor] call acme_sked_fnc_dragSupport) select 0;
     private _top = ((getPosASL _litter) select 2) max (_floor + 0.5);
-    private _others = (_vehicle nearObjects ["ACME_SKED_Base", 12]) select {
+    private _others = (nearestObjects [_vehicle, ["ACME_SKED_Base", "ACME_WheeledLitterCarrier"], 12]) select {
         _x isNotEqualTo _litter && {(_x getVariable ["acme_sked_inVehicle", objNull]) isNotEqualTo _vehicle}
     };
     private _places = [];
@@ -67,7 +67,13 @@ if (!isNull _vehicle) then {
     private _fits = _places findIf {
         private _place = _x;
         _support = [_place, _top, _litter, _actor] call acme_sked_fnc_dragSupport;
-        (_support select 0) > _floor - 1 && {(_others findIf {_x distance2D _place < 0.9}) < 0}
+        // (free: no litter or carrier within its width and length, as that one is turned, measured along the vehicle)
+        (_support select 0) > _floor - 1 && {(_others findIf {
+            private _off = (_vehicle worldToModel (ASLToAGL getPosASL _x)) vectorDiff (_vehicle worldToModel _place);
+            private _turn = (getDir _x) - (getDir _vehicle);
+            abs (_off select 0) < 0.35 + 0.35 * abs cos _turn + 1.2 * abs sin _turn
+                && {abs (_off select 1) < 1.2 + 1.2 * abs cos _turn + 0.35 * abs sin _turn}
+        }) < 0}
     };
     _full = _fits < 0 && {!isNull _actor};
     _at = _places select (_fits max 0);

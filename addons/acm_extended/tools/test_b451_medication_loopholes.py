@@ -198,6 +198,20 @@ def test_the_medic_machine_never_hurts_the_casualty_itself(iv, accepted):
     ''')
 
 
+@pytest.mark.parametrize('iv', ['true', 'false'])
+def test_a_syringe_from_the_narc_box_hurts_once_too(iv):
+    text = read('skInjectSite')
+    rows = text[text.index('{_x pushBack _pushSec;'):text.index('if (!_valid) exitWith {')]
+    execute(f"""
+        // a mixture of two drugs is still one needle
+        private _iv = {iv}; private _pushSec = 3; private _virtual = true; private _amt = 2;
+        private _doses = [["Ketamine",50,_iv,"Ketamine"],["Morphine",5,_iv,"Morphine"]];
+        {adapt(rows)}
+        [((_doses select 0) param [6,[]]) isEqualTo ([["needle",2],[]] select _iv),"the first drug: " + str _doses] call _check;
+        [count (_doses select 1) == 6,"the second drug brought another needle"] call _check;
+    """)
+
+
 def test_a_syringe_in_another_inventory_is_refused_with_a_message():
     execute(inject_setup() + '''_magazines = [];
         [_medic,_patient,"leftarm","Morphine",10,false,false] call _inject;

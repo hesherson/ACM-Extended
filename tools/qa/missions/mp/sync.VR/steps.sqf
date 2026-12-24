@@ -60,7 +60,8 @@ SYN_jumpCase = {
     private _r = ["SYN_sJumps"] call SYN_srv;
     if !(_r isEqualType []) exitWith {[_id, "no reply from the server"] call SYN_skipped};
     if (_r isEqualTo []) exitWith {[_id, "no owner change was seen in this step"] call SYN_skipped};
-    private _bad = _r select {(_x select 3) isNotEqualTo []};
+    // (the casualty under compressions: the medic who left took the compressions with him, so his pulse does end there)
+    private _bad = _r select {(_x select 3) isNotEqualTo [] && {!((_x select 0) == "d_cpr" && {_id == "D.values.gone"})}};
     [_id, _bad isEqualTo [], format ["%1 owner changes|values that jumped: %2", count _r,
         if (_bad isEqualTo []) then {"none"} else {(_bad apply {format ["%1 (%2 to %3): %4", _x select 0, _x select 1, _x select 2, (_x select 3) joinString ", "]}) joinString "; "}]] call SYN_case;
 };
@@ -143,6 +144,7 @@ SYN_blockA = {
     // 2 ml of 50 mg/ml from each
     ["SYN_fPush", ["a_drug", "rightarm", "Ketamine", 2], "SYN_fPush", ["a_drug", "rightarm", "Ketamine", 2]] call SYN_both;
     private _got = [{((_this select 0) getVariable ["ACME_medicationAdmitted", createHashMap]) getOrDefault ["Ketamine_IV", 0] >= 199}, 15, [_p]] call SYN_wait;
+    sleep 3;      // (the machines report what they hold about once a second)
     ([ "a_drug", "acme_medicationadmitted", {_this isEqualType [] && {(_this findIf {(_x select 0) == str "Ketamine_IV" && {abs ((_x select 1) - 200) < 1}}) >= 0}}] call SYN_all) params ["_ok", "_txt"];
     ["A.drug.push", _ok, format ["two pushes of 100 mg at once must add up to 200 mg everywhere|%1", _txt]] call SYN_case;
 
@@ -233,8 +235,13 @@ SYN_blockA = {
     ["A.airway.items", _n - ((["ACME_OPA"] call SYN_countBoth) + (["ACME_IGel"] call SYN_countBoth)), [0, 1] select (_item != ""), format ["an OPA and an i-gel at once %1, in the mouth now '%2'", _r, _item]] call SYN_used;
 
     ["A.vent"] call SYN_ph;
-    _r = ["a_vent", "head", "InsertIGel"] call SYN_fTreat;
-    sleep 1;
+    // (an i-gel can fail or be refused, for vomit in the mouth for example; without one no ventilator goes on)
+    for "_try" from 1 to 3 do {
+        if ([([(["a_vent"] call SYN_cas_)] call ACME_fnc_ventCanAttach)] isEqualTo [true]) exitWith {};
+        _r = ["a_vent", "head", "InsertIGel"] call SYN_fTreat; sleep 1.5;
+        if ((_r param [0, false]) isNotEqualTo true) then {["a_vent", "head", "ACCUVAC"] call SYN_fTreat; sleep 0.5};
+        (format ["VENT|i-gel, try %1: %2, in the mouth '%3'", _try, _r, (["a_vent"] call SYN_cas_) getVariable ["ACM_airway_AirwayItem_Oral", ""]]) call SYN_info;
+    };
     _n = ["ACME_Ventilator"] call SYN_countBoth;
     ["SYN_fVentAttach", ["a_vent"], "SYN_fVentAttach", ["a_vent"]] call SYN_both;
     sleep 2;

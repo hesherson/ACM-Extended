@@ -20,7 +20,9 @@ if (diag_tickTime - _asked > 1) then {_limit = 1e9;};
 private _swims = [_unit] call ace_common_fnc_isSwimming;
 if (!_swims) then {_limit = _limit min ((_depth + 0.15) max (missionNamespace getVariable ["acme_sked_wadeDepth", 0.9]));};
 _unit setVariable ["acme_sked_wading", [diag_tickTime, _limit]];
-private _deep = if (_swims) then {_limit < 1e9} else {_depth > _limit};
+// (Only ACE's own drag can begin while he swims, fn_handsFree.sqf: with anything else in his hands he got in deep, and was
+// not asked while he still stood, as after a teleport.)
+private _deep = if (_swims) then {_limit < 1e9 || {!(_unit getVariable ["ace_dragging_isDragging", false])}} else {_depth > _limit};
 if (_deep) then {
     ["ace_common_displayTextStructured", ["The water is too deep. You let go.", 2, _unit], _unit] call CBA_fnc_targetEvent;
 };

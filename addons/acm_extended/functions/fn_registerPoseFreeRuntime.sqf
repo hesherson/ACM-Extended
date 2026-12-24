@@ -23,6 +23,33 @@ if (isNil "ACME_poseMoveEH") then {
         _unit switchMove [_state, 0, _blend, false];
     }] call CBA_fnc_addEventHandler;
 };
+// He got up, or woke without having been treated: [unit, the move he gets up with], sent by his own machine once it
+// plays that move. The others follow by themselves only from a pose with a way out, and ACM_LyingState and ACE's
+// unconscious poses (each machine picks its own) have none: he went on lying there for everybody else, awake and on
+// his feet (measured 2026-12-24: 15 s and more, until he walked). Each of them that still shows him so takes the same
+// way out, and looks again once the move is over.
+if (isNil "ACME_poseUpEH") then {
+    ACME_poseUpEH = ["ACME_poseUp", {
+        params [["_unit", objNull, [objNull]], ["_move", "", [""]]];
+        if (isNull _unit || {_move == ""}) exitWith {};
+        {
+            _x params ["_wait", "_way"];
+            [{
+                params ["_unit", "_way"];
+                if (isNull _unit || {local _unit} || {!alive _unit} || {!isNull objectParent _unit} || {!isNull attachedTo _unit}
+                    || {_unit getVariable ["ACE_isUnconscious", false]} || {_unit getVariable ["ACM_core_Lying_State", false]}
+                    || {!isNull (_unit getVariable ["acme_sked_litter", objNull])} || {_unit getVariable ["ACME_headElevated", false]}
+                    || {(_unit getVariable ["ACME_hpmk_state", ""]) in ["wrapped", "exposed"]}
+                    || {_unit getVariable ["ACM_airway_RecoveryPosition_State", false]}) exitWith {};
+                private _shown = toLowerANSI animationState _unit;
+                if (_shown in ["acm_lyingstate", "acme_obtundedback", "unconscious", "deadstate"]
+                    || {(_shown find "ace_medical_engine_uncon_anim") == 0} || {(_shown find "acme_wake") == 0}) then {
+                    _unit switchMove _way;
+                };
+            }, [_unit, _way], _wait] call CBA_fnc_waitAndExecute;
+        } forEach [[0.2, _move], [3, "AmovPpneMstpSnonWnonDnon"]];
+    }] call CBA_fnc_addEventHandler;
+};
 if (hasInterface && {isNil "ACME_poseLookPFH"}) then {
     ACME_poseLookPFH = [{call ACME_fnc_poseLookCam}, 0, []] call CBA_fnc_addPerFrameHandler;
 };

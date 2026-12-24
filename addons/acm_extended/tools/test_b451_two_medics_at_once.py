@@ -401,21 +401,91 @@ def test_a_ventilator_request_ends_with_the_medic_who_left(supplier, marked, lef
     ("refund", False, False, 30, -100, "finalizing", 1),      # never put on: it lies beside him
     ("returning", True, True, 30, 90, "finalizing", 1),       # the casualty is gone: it lies where he was
     ("attached", True, False, 30, 90, "attached", 0),
+    ("attached", True, True, 30, -100, "finalizing", 1),      # he was deleted with it and nobody came: it lies there
+    ("attached", True, True, 60, -100, "attached", 0),        # its owner still has time to come for it
 ])
 def test_a_ventilator_is_not_lost_with_the_medic_who_took_it_off(phase, on_patient, gone, since, sent, now_phase, items):
     code = read("ventCustodyTick")
-    code = code[code.index('if (_phase in ["refund", "returning"]) then {'):code.index('if (_phase == "finalizing") then {')]
+    code = code[code.index('if (_phase in ["refund", "returning"] ||'):code.index('if (_phase == "finalizing") then {')]
     code = (code.replace('createVehicle ["GroundWeaponHolder", ASLToAGL _where, [], 0, "CAN_COLLIDE"]', "_holder").replace("_seat setPosASL _where", "_placed = _where")
                 .replace('_seat addItemCargoGlobal ["ACME_Ventilator", 1]', "_items = _items + 1"))
     execute(f"""
         private _now = 100; private _patient = missionNamespace; private _holder = parsingNamespace; private _items = 0; private _placed = [];
         private _id = "vent:1"; private _gone = {str(gone).lower()}; private _phase = "{phase}";
         _patient setVariable ["ACME_vent_custodyId", "vent:1"]; _patient setVariable ["ACME_vent_onPatient", {str(on_patient).lower()}];
-        _patient setVariable ["ACME_vent_recovering", true];
+        _patient setVariable ["ACME_vent_recovering", true]; _patient setVariable ["ACME_vent_circuit", false];
+        ACME_fnc_ventCanAttach = {{true}};
         private _r = createHashMapFromArray [["phase", _phase], ["lastSent", {sent}], ["lastPos", [1, 2, 3]], ["lastVehicle", objNull], ["waitsSince", {since}]];
         call {{ {adapt(code)} }};
         [(_r get "phase") == "{now_phase}" && {{_phase == "{now_phase}"}}, "phase " + (_r get "phase")] call _check;
         [_items == {items}, "items " + str _items] call _check;
         [(_patient getVariable "ACME_vent_recovering") isEqualTo {str(not (phase == "returning" and now_phase == "attached")).lower()}, "blocked"] call _check;
-        if ("{phase}" == "attached") then {{[(_r get "waitsSince") == -1, "the time runs on"] call _check;}};
+        [(_patient getVariable "ACME_vent_circuit") isEqualTo {str(phase == "returning" and now_phase == "attached").lower()}, "circuit"] call _check;
+        if ("{phase}" == "attached" && {{!_gone}}) then {{[(_r get "waitsSince") == -1, "the time runs on"] call _check;}};
     """)
+
+
+@pytest.mark.parametrize("phase,recipient,late,ends", [
+    ("returning", "me", "", True),        # as always
+    ("returning", "other", "", False),
+    ("attached", "", "me", True),         # his machine hung: he has it, so it is no longer on the casualty
+    ("attached", "", "other", False),
+    ("attached", "", "", False),
+])
+def test_a_late_answer_does_not_double_the_ventilator(phase, recipient, late, ends):
+    code = read("ventCustodyAck")
+    code = code[code.index('if (_op == "give" && {_ok}) then {'):].replace("isNull _medic", "false")
+    execute(f"""
+        private _op = "give"; private _ok = true; private _medic = "me"; private _ticks = 0;
+        ACME_fnc_ventCustodyTick = {{_ticks = _ticks + 1;}};
+        private _r = createHashMapFromArray [["phase", "{phase}"], ["recipient", "{recipient}"], ["lateRecipient", "{late}"], ["lastSent", 0]];
+        {adapt(code)}
+        [((_r get "phase") == "finalizing") isEqualTo {str(ends).lower()}, "phase " + (_r get "phase")] call _check;
+        [_ticks == {int(ends)}, "ticks"] call _check;
+    """)
+
+
+def test_a_change_of_owner_adds_no_bleeding():
+    # the vitals loop counts from the last time on the owner's own machine, 5 s at the most
+    vitals = (ROOT / "addons/core/overrides/fnc_handleUnitVitals.sqf").read_text(encoding="utf-8-sig")
+    assert "private _deltaT = _elapsed min 5;" in vitals and "QACEGVAR(medical_vitals,lastTimeUpdated)" in vitals
+    taken = read("ownerInit").split('["CAManBase", "Local", {', 1)[1].split("if (_isLocal) then {", 1)[1].split("};", 1)[0]
+    assert '[_unit, [["vitalsLastTimeUpdated", CBA_missionTime]]] call ACM_core_fnc_setAceMedicalState;' in taken
+    bridge = (ROOT / "addons/core/functions/fnc_setAceMedicalState.sqf").read_text(encoding="utf-8")
+    assert 'case "vitalsLastTimeUpdated": {"ace_medical_vitals_lastTimeUpdated"};' in bridge
+
+
+def test_back_on_a_machine_that_had_him_the_drugs_do_not_fall_twice():
+    before = read("circHandle")
+    assert "if (!_resumed && {_pkOwner == clientOwner}) then {(_pkNow - _pkLast) max 0} else {0}" in before
+    change = read("ownerInit").split('["CAManBase", "Local", {', 1)[1]
+    for name in ("ACME_medicationTickOwner", "ACME_vent_battLastT"):
+        assert f'_unit setVariable ["{name}", nil, false];' in change
+    assert "if (_last < 0) exitWith {};" in read("ventBatteryTick")
+
+
+@pytest.mark.parametrize("waited,sent", [(0, 1), (49, 1), (50, 0), (58, 0)])
+def test_the_last_ventilator_is_sent_ten_seconds_before_it_goes_back(waited, sent):
+    code = read("ventCustodyTick")
+    code = code[code.index('    if (_phase == "returning") then {\n        private _recipient ='):code.index("} forEach (keys _records);")]
+    execute(f"""
+        private _now = 100; private _id = "vent:1"; private _phase = "returning"; private _patient = missionNamespace; private _sends = [];
+        private _r = createHashMapFromArray [["phase", _phase], ["recipient", _medic], ["recipientUID", ""], ["waitsSince", {100 - waited}], ["settings", []], ["lastPos", []], ["lastVehicle", objNull], ["lastSent", -100]];
+        ACME_fnc_ventRecoveryNear = {{true}}; CBA_fnc_targetEvent = {{_sends pushBack (_this select 1);}};
+        {adapt(code.replace("serverTime", "200").replace("alive _recipient", "true")).replace("continue;", "")}
+        [count _sends == {sent}, "sends " + str count _sends] call _check;
+        if (_sends isNotEqualTo []) then {{[((_sends select 0) select 7) == 210, "good until " + str _sends] call _check;}};
+    """)
+
+
+@pytest.mark.parametrize("until,taken", [("-1", True), ("205", True), ("199", False)])
+def test_a_game_that_hung_does_not_take_a_ventilator_that_went_elsewhere(until, taken):
+    code = read("ventInventoryLocal")
+    code = code[code.index("if (_goodUntil >= 0"):code.index("private _ok = false;")]
+    execute(f"""
+        private _goodUntil = {until}; private _went = false;
+        call {{ {adapt(code.replace("serverTime", "200"))} _went = true; }};
+        [_went isEqualTo {str(taken).lower()}, "taken " + str _went] call _check;
+    """)
+    line = read("ventInventoryLocal").split("params [", 1)[1].split("];\n", 1)[0]
+    assert line.count(",") and line.rstrip().endswith('["_goodUntil", -1]')

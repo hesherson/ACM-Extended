@@ -318,6 +318,7 @@ private _pfh = [{
     private _dialogCondition = isNull _display;
     private _patientCondition = isNull _patient;
     private _medicCondition = isNull _medic || {!alive _medic} || {IS_UNCONSCIOUS(_medic)}
+        || {_medic getVariable [QACEGVAR(captives,isHandcuffed), false]} || {_medic getVariable [QACEGVAR(captives,isSurrendering), false]}
         || {hasInterface && {_medic isNotEqualTo (call ACME_fnc_controlledProvider)}};
     private _vehicleCondition = false;
     private _distanceCondition = false;

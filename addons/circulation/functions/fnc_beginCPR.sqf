@@ -57,6 +57,7 @@ if (isMultiplayer && {_grant isEqualTo []}) exitWith {
 
 if (isNull _medic || {isNull _patient} || {!local _medic} || {!alive _medic}
     || {!([_medic] call ACEFUNC(common,isAwake))}
+    || {_medic getVariable [QACEGVAR(captives,isHandcuffed), false]} || {_medic getVariable [QACEGVAR(captives,isSurrendering), false]}
     || {_grant isEqualTo [] && {alive _patient && {!IS_UNCONSCIOUS(_patient)}}}
     || {!([_medic,_patient] call ACME_fnc_patientInteractionContact)}) exitWith {};
 // Held in place without the attachment so that he can look around (ACME_fnc_poseFreeWatch, after a swap from the
@@ -349,7 +350,8 @@ private _controller = [{
 
     private _patientCondition = isNull _patient || {(!(IS_UNCONSCIOUS(_patient)) && alive _patient)};
     private _medicCondition = isNull _medic || {!(alive _medic)} || {IS_UNCONSCIOUS(_medic)} || {!local _medic}
-        || {(_medic getVariable ["ACME_providerLocalityEpoch", 0]) != _localityEpoch};
+        || {(_medic getVariable ["ACME_providerLocalityEpoch", 0]) != _localityEpoch}
+        || {_medic getVariable [QACEGVAR(captives,isHandcuffed), false]} || {_medic getVariable [QACEGVAR(captives,isSurrendering), false]};
     private _vehicleCondition = !([_medic,_patient] call ACME_fnc_patientInteractionContact);
     private _enteredVehicle = _notInVehicle && {!isNull objectParent _medic};
     private _distanceCondition = _vehicleCondition;

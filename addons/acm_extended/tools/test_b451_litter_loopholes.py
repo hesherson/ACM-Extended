@@ -74,7 +74,8 @@ def test_a_litter_somebody_is_strapped_into_is_not_dragged_away(hold, patient, o
 
 def test_nor_carried_away():
     text = code(ROOT / "addons/core/overrides/fnc_canCarry.sqf")
-    block = text.split('if (_target isKindOf "ACME_SKED_Open" && {', 1)[1].split("exitWith {false};", 1)[0]
+    # (an empty litter and one with a casualty: the marks below are mostly on the second)
+    block = text.split('if (_target isKindOf "ACME_SKED_Base" && {', 1)[1].split("exitWith {false};", 1)[0]
     assert re.search(r'isNull \(_target getVariable \["acme_sked_patient", objNull\]\)\s*&& \{serverTime - '
                      r'\(\(_target getVariable \["acme_sked_placer", \[\]\]\) param \[1, -100\]\) < 30\}', block)
 
@@ -149,6 +150,9 @@ def test_every_way_in_and_out_asks_whether_it_stands():
 @pytest.mark.parametrize("ground,others,where", [
     ({}, [], 2.9),                                    # his own side
     ({}, [2.9], 4.0),                                 # another litter lies there: farther out
+    ({}, [(2.9, 1.6, 0)], 4.0),                       # pulled 1.6 m along the aircraft: the two would still lie on each other
+    ({}, [(2.9, 2.6, 0)], 2.9),                       # clear of it
+    ({}, [(4.4, 0, 90)], -2.9),                       # it lies across: no room on this side
     ({}, [2.9, 4.0, 5.1], -2.9),                      # no room on his side: the other one
     ({2.9: 1, 4.0: 1, 5.1: 1}, [], -2.9),             # a deck ends there (8 m lower): the other side
     ({3.0: 1}, [-2.9], 2.9),
@@ -161,12 +165,14 @@ def test_a_litter_comes_out_where_there_is_room(ground, others, where):
                      "[-1, 1] select (((_vehicle worldToModel (ASLToAGL getPosASL _actor)) select 0) > 0)": "1",
                      "_vehicle worldToModel (ASLToAGL getPosASL _litter)": "[0, 0.5, 1]",
                      "_vehicle modelToWorld ": "", "getPosASL _vehicle": "[0, 0, 9]", "getPosASL _litter": "[0, 0, 10]", "getDir _vehicle": "0",
-                     '(_vehicle nearObjects ["ACME_SKED_Base", 12]) select {': "_lie select {",
+                     '(nearestObjects [_vehicle, ["ACME_SKED_Base", "ACME_WheeledLitterCarrier"], 12]) select {': "_lie select {",
                      '_x isNotEqualTo _litter && {(_x getVariable ["acme_sked_inVehicle", objNull]) isNotEqualTo _vehicle}': "true",
-                     "_x distance2D _place": "abs (_x - (_place select 0))"}.items():
+                     "(_vehicle worldToModel (ASLToAGL getPosASL _x))": "[_x select 0, 0.5 + (_x select 1), 0]",
+                     "(_vehicle worldToModel _place)": "_place", "(getDir _x)": "(_x select 2)"}.items():
         assert old in part or old == "!false", old
         part = part.replace(old, new)
     low = "[" + ",".join(str(x) for x in ground) + "]"
+    others = [list(x) if isinstance(x, tuple) else [x, 0, 0] for x in others]
     execute(f"""
         private _litter = missionNamespace; private _vehicle = missionNamespace; private _actor = missionNamespace;
         private _at = [0, 0, 0]; private _dir = 0; private _lie = {others};
@@ -265,3 +271,19 @@ def test_what_he_takes_hold_of_after_that_stays():
         [_newUnit, _oldUnit] call _event;
         [(_newUnit getVariable ["acme_sked_bearing", ""]) isEqualTo "new", "cleared"] call _check;
     """)
+
+
+def test_nobody_loads_the_litter_while_somebody_straps_a_casualty_in():
+    begin = code(SKED / "functions/fn_request.sqf").split('_extra setVariable ["acme_sked_placer", [_actor, serverTime], true];', 1)[1]
+    assert begin.lstrip().startswith('if (isNull attachedTo _extra) then {_extra setVariable ["ace_cargo_canLoad", false, true];};')
+    end = code(SKED / "functions/fn_srvStrapAbort.sqf").split('_litter setVariable ["acme_sked_placer", nil, true];', 1)[1]
+    assert end.lstrip().startswith('if (isNull attachedTo _litter) then {_litter setVariable ["ace_cargo_canLoad", nil, true];};')
+
+
+def test_the_unload_bar_ends_when_the_aircraft_leaves():
+    assert "[_vehicle] call acme_sked_fnc_vehicleStands" in code(SKED / "functions/fn_vehicleLitter.sqf")
+
+
+def test_a_new_life_can_be_dragged_again():
+    text = code(ROOT / "addons/acm_extended/functions/fn_registerRhythmLifecycleRuntime.sqf")
+    assert re.search(r'if \(!isNil \{_newUnit getVariable "acme_sked_prevDrag"\}\) then \{\[_newUnit\] call acme_sked_fnc_srvDragOn;\};', text)

@@ -375,6 +375,7 @@ if (!_onLitter && {alive _patient} && {!(_patient getVariable ["ACE_isUnconsciou
     if (_forced && {(_asHeal find "unconsciousoutprone") < 0}) then {
         // This is a grounded full-heal engine-state release, not optional intervention presentation.
         [_patient, "UnconsciousOutProne", 2] call ace_common_fnc_doAnimation;
+        ["ACME_poseUp", [_patient, "UnconsciousOutProne"]] call CBA_fnc_globalEvent;
     };
 };
 

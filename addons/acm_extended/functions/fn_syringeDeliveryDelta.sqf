@@ -30,6 +30,10 @@ if !(_size isEqualType 0 && {finite _size} && {_size in [1,3,5,10]}
     && {_ns isEqualType 0} && {finite _ns} && {_ns >= 0}
     && {_changes isEqualType []}) exitWith {[]};
 
+// B451: the medic's machine draws the syringe down in many small steps, this one in a few sums of them. Rounding alone
+// set them apart by more than the 0.000001 mL allowed before, so the last part of a slow push of 1.4 to 4 mL was refused
+// and stayed in the syringe. Half the smallest amount a syringe holds is allowed; it never goes below empty.
+private _rounding = 0.0005;
 private _valid = true;
 private _componentTotal = 0;
 private _newParts = [];
@@ -68,7 +72,7 @@ private _deltaTotal = 0;
     };
     private _part = +(_newParts select _index);
     private _current = _part select 1;
-    if ((_part select 0) != _source || {!_restore && {_ml > _current + 0.000001}}) then {
+    if ((_part select 0) != _source || {!_restore && {_ml > _current + _rounding}}) then {
         _valid = false;
         continue;
     };
@@ -79,7 +83,7 @@ private _deltaTotal = 0;
 } forEach _changes;
 if (!_valid || {!finite _deltaTotal}
     || {count _parts > 0 && {abs (_deltaTotal - _drug) > 0.001}}
-    || {!_restore && {_drug > _currentDrug + 0.000001 || {_ns > _currentNs + 0.000001}}}) exitWith {[]};
+    || {!_restore && {_drug > _currentDrug + _rounding || {_ns > _currentNs + _rounding}}}) exitWith {[]};
 private _newDrug = if (_restore) then {_currentDrug + _drug} else {(_currentDrug - _drug) max 0};
 private _newNs = if (_restore) then {_currentNs + _ns} else {(_currentNs - _ns) max 0};
 if (!finite _newDrug || {!finite _newNs} || {_newDrug + _newNs > _size + 0.001}) exitWith {[]};

@@ -247,6 +247,11 @@ private _worker = {
 
         if (!(_keyID isEqualTo -1) && {!(_keyID isEqualTo "")}) then {[_keyID, "keydown"] call CBA_fnc_removeKeyHandler;};
 
+        // A window that ends because the casualty is out of reach says so, in the words of ACME_fnc_windowContact, on the
+        // next frame: over what the cancel callback says.
+        if (_isDialog && {_startupComplete} && {!_dialogCondition} && {!_medicCondition} && {!_identityChanged} && {_vehicleCondition}) then {
+            [{_this call ACEFUNC(common,displayTextStructured);}, [format ["Closed: the casualty is %1.", ["out of reach", "gone"] select _patientCondition], 2, _medic]] call CBA_fnc_execNextFrame;
+        };
         [_medic, _patient, _bodyPart, _extraArgs, _notInVehicle] call _onCancel;
 
         // (not while a pose that the cancel callback just ended plays its own way out: ACME_fnc_bvmPose "stop")

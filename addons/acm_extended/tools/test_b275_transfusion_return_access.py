@@ -114,7 +114,7 @@ def test_missing_return_access_uses_real_fallback_and_cancels_stale_intent():
 
 @pytest.mark.parametrize("iv,site", [(True,2),(False,0)])
 def test_delayed_reopen_passes_exact_route_into_the_first_native_selection(iv, site):
-    reopen = read("reopenTransfusion").replace("findDisplay 84000","objNull").replace("findDisplay 86200","objNull")
+    reopen = read("reopenTransfusion").replace("findDisplay 84000","objNull").replace("findDisplay 86200","objNull").replace("isNull findDisplay 312","true")
     execute(setup() + "private _reopen={" + adapt(reopen) + "};" + f'''
         private _ivPresent=[["rightarm",0],["rightarm",2]];
         private _ioPresent=["rightarm"];

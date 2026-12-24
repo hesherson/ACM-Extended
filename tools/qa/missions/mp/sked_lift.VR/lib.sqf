@@ -267,7 +267,9 @@ LFT_state = {
             ["straps", {!isNull _x} count (_o getVariable ["acme_strap_arcs", []])], ["bearers", (_o getVariable ["acme_sked_bearers", []]) apply {[_x] call _nid}],
             ["lifted", _o getVariable ["acme_sked_lifted", false]], ["dragged by", [_o getVariable ["acme_drag_by", objNull]] call _nid], ["foot end", [_o getVariable ["acme_carry_rear", objNull]] call _nid],
             ["in front of", [_o getVariable ["acme_frontHolder", objNull]] call _nid], ["claimed", [_o getVariable ["ace_common_owner", objNull]] call _nid], ["slings", _o getVariable ["acme_hoistRigged", false]], ["sling state", _o getVariable ["acme_hoistVisual", ""]],
-            ["hook", [_o getVariable ["acme_hoistHook", objNull]] call _nid], ["vehicle", [_o getVariable ["acme_sked_inVehicle", objNull]] call _nid], ["hidden", isObjectHidden _o]
+            ["hook", [_o getVariable ["acme_hoistHook", objNull]] call _nid], ["vehicle", [_o getVariable ["acme_sked_inVehicle", objNull]] call _nid], 
+            // (a carrier that is wheeled is hidden on every machine with a screen, which draws a copy of its own: fn_cartShown.sqf)
+            ["hidden", isObjectHidden _o && {isNull (_o getVariable ["acme_cart_shown", objNull])}]
         ];
     };
     if (!isNull _p) then {

@@ -8,7 +8,7 @@ For solo testing, open the standalone scenario from `missions/ACME_Acceptance.VR
 
 Select **ACME Multiplayer Acceptance** under **Virtual Reality** in Multiplayer. For a dedicated instance, put `ACME_Acceptance.VR.pbo` in the server's `MPMissions` directory and select it from the lobby. The rotation template is `ACME_Acceptance.VR`.
 
-For treatment handoffs, use two players and have one opt into the casualty role. For a two-provider SkedCo lift with a player casualty, use three players. Talon II's three-provider lift needs three medics and an AI casualty, or four players with a player casualty. The Hatchet lane is optional and requires the Hatchet mod on all participants. It exercises the current seat handoff only.
+For treatment handoffs, use two players and have one opt into the casualty role. For a two-provider SkedCo lift with a player casualty, use three players. Talon II's two-person carry needs two medics and an AI casualty, or three players with a player casualty. The Hatchet lane is optional and requires the Hatchet mod on all participants. It exercises the current seat handoff only.
 
 Select **Prepare AI patients** at the QA table to start the injury and unconsciousness cases. The player casualty can opt into the case using their own action at the Transfer marker. Each patient can be prepared once. Restart the mission between runs to clear prior wounds, litter custody, and equipment state.
 

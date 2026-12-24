@@ -5,6 +5,9 @@ if (!hasInterface) exitWith {};
     private _display = findDisplay 86200;
     if (isNull _display) exitWith {};
 
+    // it ends as every window on a casualty does, and ACME_fnc_windowContact tells him why
+    if !([ACE_player, (uiNamespace getVariable ["ACME_RollerClamp_Return", []]) param [1, objNull], _display] call ACME_fnc_windowContact) exitWith {_display closeDisplay 2;};
+
     // watchdog. this initializes the clamp dialog whatever created it.
     call ACME_fnc_onClampLoad;
 

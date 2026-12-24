@@ -178,7 +178,7 @@ if (_operation == "flush") then {
     private _systemic = _dose * _fraction;
     if (_viaIV) then {[_patient,_bodyPart,_site,_class,_dose - _systemic,false] call ACME_fnc_medicationLeak;};
     if (_systemic > 0) then {
-        [_patient,_bodyPart,_class,_systemic,_viaIV,false,[_site,_identity,_seconds,"bolus",_preparedMixture,_rateMeta]] call ace_medical_treatment_fnc_medicationLocal;
+        [_patient,_bodyPart,_class,_systemic,_viaIV,false,[_site,_identity,_seconds,"bolus",_preparedMixture,_rateMeta],[],_medic] call ace_medical_treatment_fnc_medicationLocal;
     };
 } forEach _deliver;
 if (!_hcPush) then {

@@ -1,6 +1,6 @@
 /* Inventory mutations execute only on the recipient owner. Receipts precede acknowledgement.
    A full carried container is used as fallback; never drop a returned device through a vehicle floor. */
-params ["_operation", "_id", "_medic", "_patient", ["_settings", []], ["_lastPos", []], ["_lastVehicle", objNull]];
+params ["_operation", "_id", "_medic", "_patient", ["_settings", []], ["_lastPos", []], ["_lastVehicle", objNull], ["_goodUntil", -1]];
 if (isNull _medic || {!local _medic} || {_id == ""}) exitWith {};
 private _receipts = _medic getVariable ["ACME_vent_inventoryReceipts", createHashMap];
 private _key = _id + ":" + _operation;
@@ -12,6 +12,8 @@ private _receipt = _receipts getOrDefault [_key, _localReceipts getOrDefault [_l
 if !(_receipt isEqualTo []) exitWith {
     ["ACME_ventCustodyAck", [_operation, _id, _medic, _receipt select 0, _receipt select 1]] call CBA_fnc_serverEvent;
 };
+// (this machine hung and gets to it only now: the server may have given the device to somebody else, fn_ventCustodyTick.sqf)
+if (_goodUntil >= 0 && {serverTime > _goodUntil}) exitWith {};
 private _ok = false;
 private _device = +_settings;
 if (_operation == "take") then {

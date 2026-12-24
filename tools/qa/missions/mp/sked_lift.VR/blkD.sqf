@@ -49,7 +49,9 @@ LFT_D_go = {
     {_x params ["_what", "_to"]; [LFT_Dc, _what, _to] call LFT_D_go} forEach [["frameOut", 1], ["wheelLOut", 2], ["wheelROut", 3], ["spreadFrame", 4]];
     LFT_Dcart = LFT_Dc getVariable ["acme_caseCarrier", objNull];
     // the carrier wheeled off: nothing goes back into the case until it is near again
-    [LFT_Dcart, (getPosATL LFT_Dcart) vectorAdd [0, 6, 0], 0] call LFT_moveTo; sleep 1;
+    [LFT_Dcart, (getPosATL LFT_Dcart) vectorAdd [0, 6, 0], 0] call LFT_moveTo;
+    // (a thing set down elsewhere by the server's script reaches the other machines seconds later)
+    [{(LFT_Dcart distance2D LFT_Dc) > 3}, 12] call LFT_wait; sleep 0.5;
     ["carrier far from its case", LFT_Dc, ["caseClose"], ["foldFrame", "wheelRIn", "frameIn", "frameOut"]] call LFT_must;
 }, 50] call LFT_step;
 ["mount", {

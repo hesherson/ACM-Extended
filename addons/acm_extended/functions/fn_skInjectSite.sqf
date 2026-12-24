@@ -100,6 +100,8 @@ if (abs (_componentMl - _amt) > 0.001) then {_valid = false;};
 // B115: use the provider-selected IV/IO push duration for rate-sensitive pharmacology. IM callers retain the
 // original 3-second default because the duration box is only exposed after selecting a vascular access site.
 {_x pushBack _pushSec; _x pushBack _virtual;} forEach _doses;
+// B451: one needle, as with a syringe used from the medical menu (fnc_Syringe_Inject.sqf): it did not hurt from here
+if (!_iv && {_doses isNotEqualTo []}) then {(_doses select 0) pushBack ["needle", _amt];};
 if (!_valid) exitWith {
     ["This syringe has an unsupported component or route. Nothing was administered or consumed.", 4, ACE_player] call ace_common_fnc_displayTextStructured;
 };

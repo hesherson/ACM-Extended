@@ -160,15 +160,30 @@ SYN_fMove = {
     _mine
 };
 // the chest screen: open, uncover the first hole (the wiping hand does that), put a seal on it, close
+// (how far it got is written down at every change: the screen opens only when the casualty's machine has prepared him)
+SYN_sealState = {
+    params ["_p"];
+    private _tok = uiNamespace getVariable ["ACME_CS_SessionToken", ""];
+    private _pose = player getVariable ["ACME_treatmentPoseState", []];
+    format ["session %1, casualty knows it %2, ready %3, carrier %4, screen %5, holes %6, wounds %7, pose %8 %9, in reach %10", _tok != "", _tok in (_p getVariable ["ACME_CS_ProcedureTokens", []]),
+        (_p getVariable ["ACME_CS_ProcedureReadyAt", -1]) >= 0, (_p getVariable ["ACME_CS_vestReadyServer", -1]) >= 0, !isNull (uiNamespace getVariable ["ACME_CS_DLG", displayNull]),
+        count (uiNamespace getVariable ["ACME_CS_Holes", []]), count (_p getVariable ["ACME_CS_penetratingWounds", []]), _pose param [1, ""], _pose param [3, ""], [player, _p] call ACME_fnc_patientInteractionContact]
+};
 SYN_fSealOpen = {
     params ["_l"];
     [_l] call SYN_fNear;
     private _p = [_l] call SYN_cas_;
+    (format ["SEAL|before|%1|%2", [_p] call SYN_sealState, (_p getVariable ["ace_medical_openWounds", createHashMap]) getOrDefault ["body", []]]) call SYN_info;
     [player, _p, "body"] call ACME_fnc_chestSealOpen;
-    [{!isNull (uiNamespace getVariable ["ACME_CS_DLG", displayNull]) && {count (uiNamespace getVariable ["ACME_CS_netSnapshot", []]) >= 5}
-        && {count (uiNamespace getVariable ["ACME_CS_Holes", []]) > 0}}, 25] call SYN_wait;
+    private _t0 = diag_tickTime; private _last = "";
+    while {diag_tickTime - _t0 < 33 && {isNull (uiNamespace getVariable ["ACME_CS_DLG", displayNull]) || {count (uiNamespace getVariable ["ACME_CS_netSnapshot", []]) < 5}
+        || {count (uiNamespace getVariable ["ACME_CS_Holes", []]) == 0}}} do {
+        private _s = [_p] call SYN_sealState;
+        if (_s != _last) then {_last = _s; (format ["SEAL|%1 s|%2", (diag_tickTime - _t0) toFixed 1, _s]) call SYN_info};
+        sleep 0.1;
+    };
     private _hole = (uiNamespace getVariable ["ACME_CS_Holes", []]) param [0, []];
-    if (_hole isEqualTo []) exitWith {"the screen did not open, or shows no hole"};
+    if (_hole isEqualTo []) exitWith {format ["the screen did not open, or shows no hole: %1", [_p] call SYN_sealState]};
     if !(_hole param [3, false]) then {["reveal", [[_hole] call ACME_fnc_chestSealKey]] call ACME_fnc_chestSealRequest};
     [{((uiNamespace getVariable ["ACME_CS_Holes", []]) param [0, []]) param [3, false]}, 5] call SYN_wait
 };

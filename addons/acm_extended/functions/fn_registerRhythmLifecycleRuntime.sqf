@@ -72,6 +72,8 @@ addMissionEventHandler ["EntityRespawned", {
             "acme_sked_bearing", "acme_cartInHand", "acme_frontObject", "acme_frontAction", "acme_frontPlaceSent",
             "acme_slingWorkLitter", "acme_sked_leading", "acme_sked_approaching", "acme_litterAhead"
         ];
+        // ACE's drag and carry were off for the old life (strapped in, acme_sked_fnc_srvDragOff), not for this one
+        if (!isNil {_newUnit getVariable "acme_sked_prevDrag"}) then {[_newUnit] call acme_sked_fnc_srvDragOn;};
         _clearCopied forEach ((allVariables _newUnit) select {
             private _name = toLowerANSI _x;
             (["acme_ivcompromised_", "acme_ivinfiltrationvisual_", "acme_headelev_",

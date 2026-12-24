@@ -129,7 +129,7 @@
                 class acme_cartHelp {
                     displayName = "Park to Access Litter";
                     condition = "typeOf ([_target] call acme_sked_fnc_holder) == 'ACME_WheeledLitterCarrier' && {!([_target] call acme_sked_fnc_carrierParked)}";
-                    statement = "['Use Park and brake at the head handles first.',3] call ace_common_fnc_displayTextStructured";
+                    statement = "['Use Park and Brake at the head handles first.',3] call ace_common_fnc_displayTextStructured";
                 };
                 class acme_talon_cartLift {
                     displayName = "Release Clamps and Lift Talon";
@@ -241,7 +241,7 @@
                 class acme_cartHelp {
                     displayName = "Park to Access Litter";
                     condition = "typeOf ([_target] call acme_sked_fnc_holder) == 'ACME_WheeledLitterCarrier' && {!([_target] call acme_sked_fnc_carrierParked)}";
-                    statement = "['Use Park and brake at the head handles first.',3] call ace_common_fnc_displayTextStructured";
+                    statement = "['Use Park and Brake at the head handles first.',3] call ace_common_fnc_displayTextStructured";
                 };
                 class acme_talon_cartLift {
                     displayName = "Release Clamps and Lift Talon";

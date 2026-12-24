@@ -115,6 +115,8 @@ if (_isUnconscious) then {
                 };
             }, [_unit,_poseTicket], 0.5] call CBA_fnc_waitAndExecute;
         } else {
+            // (and on the other machines, whose copy of him cannot leave its unconscious pose: fn_registerPoseFreeRuntime.sqf)
+            ["ACME_poseUp", [_unit, "UnconsciousOutProne"]] call CBA_fnc_globalEvent;
             if (animationState _unit in LYING_ANIMATION) then {
                 [_unit, "UnconsciousOutProne", 2] call ACEFUNC(common,doAnimation); // Roll out
             } else {

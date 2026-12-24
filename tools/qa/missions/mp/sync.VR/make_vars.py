@@ -31,11 +31,25 @@ HAND = {
     'ACME_circulatingVolume': ('AGED', VITAL), 'ACME_resp_neuralRR': ('AGED', VITAL),
     'ACME_resp_deliveredRR': ('AGED', VITAL), 'ACME_hypo_temp': ('AGED', VITAL),
     # whole tables, exact on the owner, sent at a fixed pace
+    # read by the owner's own loops only (2026-12-24, after the first whole run)
+    'ace_dragging_canDrag': ('LOCAL', 'screen'), 'ace_dragging_canCarry': ('LOCAL', 'screen'),   # ACE sets it on players' machines only
+    'ACM_airway_AirwayObstructionVomit_Count': ('LOCAL', 'owner'), 'ACME_sked_fallUntil': ('LOCAL', 'clock'),
+    'ACME_nrb_lastO2Uptake': ('LOCAL', 'clock'), 'ACME_juncLeakNext': ('LOCAL', 'clock'),
+    'ace_medical_statemachine_cardiacArrestTimeLeft': ('LOCAL', 'owner'),
+    'ACME_airwayWork': ('LOCAL', 'clock'),      # who works in the airway, for 1 to 3 s; two at once settle it by the end time
     'ACME_circ_State': ('AGED', 2), 'ACME_tbi_State': ('AGED', 1), 'ACME_tbi_ownerState': ('LOCAL', 'owner'),
     'ACM_circulation_IV_Bags': ('AGED', 1), 'ACME_infusion_BagMedications': ('AGED', 1),
     'ACME_infusion_HasBagMedications': ('AGED', 1), 'ACME_medicationDriveQueue': ('AGED', 1),
     'ACME_yFlushJobs': ('AGED', 2), 'ACME_sug_spent': ('AGED', 2), 'ACME_adenosineEpisodes': ('AGED', 2),
     'ACME_medicationReceiptsB14': ('AGED', 2),
+    # kept by the owner for its own loops: when it looks again, what it sent last, its handles
+    'ace_medical_blood_nextTime': ('LOCAL', 'clock'), 'ACME_nrb_o2Pending': ('LOCAL', 'owner'),
+    'ACM_breathing_Pneumothorax_PFH': ('LOCAL', 'handle'), 'ACME_chestAccess_vestPFH': ('LOCAL', 'handle'),
+    'ACME_CS_vestPFH': ('LOCAL', 'handle'),
+    'ACM_breathing_ForkStatePublished': ('LOCAL', 'cache'), 'ACM_breathing_ForkStatePublishOwner': ('LOCAL', 'cache'),
+    'ACM_circulation_ForkStatePublished': ('LOCAL', 'cache'), 'ACM_circulation_ForkStatePublishOwner': ('LOCAL', 'cache'),
+    'ACM_core_AceState_ForkPublished': ('LOCAL', 'cache'), 'ACM_core_AceState_ForkPublishOwner': ('LOCAL', 'cache'),
+    'ACM_core_TargetVitals_ForkPublished': ('LOCAL', 'cache'), 'ACM_core_TargetVitals_ForkPublishOwner': ('LOCAL', 'cache'),
     # drawn or heard by each machine for itself
     'ACME_CS_sealRevisions': ('LOCAL', 'server'), 'ACME_CS_ProcedureGeneration': ('LOCAL', 'owner'),
     'ACME_thora_bloodDecals': ('LOCAL', 'screen'), 'ACME_vent_sndLoopAt': ('LOCAL', 'screen'),
@@ -68,7 +82,7 @@ for _s in ('left', 'right'):
 for _n in 'Propofol Rocuronium Opioid Midazolam'.split():
     HAND[f'ACME_hcMed_rapid{_n}'] = ('AGED', 1)
 HAND_PREFIX = [('acm_circulation_aed_', 'LOCAL', 'screen'), ('acme_junc_packstamp_', 'LOCAL', 'clock'),
-               ('acme_clock_', 'LOCAL', 'clock'), ('acme_net_', 'LOCAL', 'cache'), ('acm_cbrn_', 'AGED', VITAL)]
+               ('acme_clock_', 'LOCAL', 'clock'), ('acme_slice_', 'LOCAL', 'clock'), ('acme_net_', 'LOCAL', 'cache'), ('acm_cbrn_', 'AGED', VITAL)]
 # of the defibrillator only what each client draws or beeps for itself; the rest is classed by its writers
 AED_DRAWN = re.compile(r'(?i)display|last|refresh|ekgrhythm|porhythm|corhythm|updatestep|monitor_')
 # names only ACE itself writes with a public flag (ACE 3.21.4)

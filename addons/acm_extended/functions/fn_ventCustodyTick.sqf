@@ -63,17 +63,20 @@ private _now = CBA_missionTime;
     // B451: he who takes it off left for good (or cannot be given it): after a minute it is on the casualty again, so
     // anybody can take it off. A device that was never put on lies at his side instead. Before, nobody could connect,
     // open or take off a ventilator on this casualty for the rest of the mission. (An answer that is still on its way has
-    // had two seconds since the last send.)
-    if (_phase in ["refund", "returning"]) then {
+    // had two seconds since the last send.) The same for a casualty who is gone, when nobody comes for his device.
+    if (_phase in ["refund", "returning"] || {_phase == "attached" && {_gone}}) then {
         private _since = _r getOrDefault ["waitsSince", -1];
         if (_since < 0) exitWith {_r set ["waitsSince", _now];};
         if (_now - _since < 60 || {_now - (_r get "lastSent") < 2}) exitWith {};
         private _mine = !_gone && {(_patient getVariable ["ACME_vent_custodyId", ""]) == _id};
         if (_mine && {_patient getVariable ["ACME_vent_onPatient", false]}) then {
             _r set ["phase", "attached"];
+            _r set ["lateRecipient", _r getOrDefault ["recipient", objNull]];
             _r set ["recipient", objNull];
             _r set ["recipientUID", ""];
             _patient setVariable ["ACME_vent_recovering", false, true];
+            // Its circuit too: without it the device could be opened and started, but gave no breath in simple mode or by mask.
+            if ([_patient, _r getOrDefault ["interface", "INVASIVE"]] call ACME_fnc_ventCanAttach) then {_patient setVariable ["ACME_vent_circuit", true, true];};
         } else {
             private _seat = _r getOrDefault ["lastVehicle", objNull];
             if (isNull _seat) then {
@@ -128,9 +131,12 @@ private _now = CBA_missionTime;
             private _new = (allPlayers select {alive _x && {getPlayerUID _x == _uid}}) param [0, objNull];
             if (!isNull _new) then {_recipient = _new; _r set ["recipient", _new];};
         };
-        if (!isNull _recipient && {[_recipient, _patient, _r get "lastPos", _r get "lastVehicle"] call ACME_fnc_ventRecoveryNear}) then {
+        // (each send is good for ten seconds and the last one goes out ten seconds before the minute above is over: a game
+        // that hung meanwhile takes none of them any more, when the device may be with somebody else by then)
+        if (!isNull _recipient && {_now - (_r getOrDefault ["waitsSince", _now]) < 50}
+            && {[_recipient, _patient, _r get "lastPos", _r get "lastVehicle"] call ACME_fnc_ventRecoveryNear}) then {
             _r set ["lastSent", _now];
-            ["ACME_ventInventory", ["give", _id, _recipient, _patient, _r get "settings", _r get "lastPos", _r get "lastVehicle"], _recipient] call CBA_fnc_targetEvent;
+            ["ACME_ventInventory", ["give", _id, _recipient, _patient, _r get "settings", _r get "lastPos", _r get "lastVehicle", serverTime + 10], _recipient] call CBA_fnc_targetEvent;
         };
     };
 } forEach (keys _records);

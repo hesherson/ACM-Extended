@@ -9,7 +9,7 @@ LFT_C_items = {{_x == "ACME_TestZone_Talon"} count items player};
     ["a Talon in the kit", player, ["acme_talon_placeFolded", "acme_talon_bagPack"], ["acme_talon_bagUnpack"], true] call LFT_must;
     [player, "acme_talon_bagPack", true] call LFT_act; [8] call LFT_bar; sleep 0.8;
     ["Talon into the bag on the back", secondaryWeapon player in ["ACME_TalonCarryBag", "ACME_TalonCarryBag_Pack"] && {(call LFT_C_items) == 0}, format ["slot '%1', items %2", secondaryWeapon player, call LFT_C_items]] call LFT_ok;
-    ["Talon bag on the back", player, ["acme_talon_bagUnpack"], ["acme_talon_placeFolded", "acme_talon_bagPack"], true] call LFT_must;
+    ["Talon bag on the back", player, ["acme_talon_bagUnpack", "acme_talon_placeFolded"], ["acme_talon_bagPack"], true] call LFT_must;
     [player, "acme_talon_bagUnpack", true] call LFT_act; [8] call LFT_bar; sleep 0.8;
     ["Talon out of the bag", secondaryWeapon player == "" && {(call LFT_C_items) == 1}, format ["slot '%1', items %2", secondaryWeapon player, call LFT_C_items]] call LFT_ok;
     [player, "acme_talon_placeFolded", true] call LFT_act; [8] call LFT_bar; sleep 1.5;
@@ -97,10 +97,14 @@ LFT_C_items = {{_x == "ACME_TestZone_Talon"} count items player};
     }, [LFT_Co]] call LFT_on;
     ["control: a third rescuer finds no free handle", _third isEqualTo true, str _third] call LFT_ok;
     if (!isNull (LFT_Co getVariable ["acme_talon_pole", objNull])) then {["a rescuer who does not carry could put a pole on a litter in motion", "seen"] call LFT_info};
-    // the partner lets go: back to a drag by one
+    // the partner's right click sets it down for both, as the front one's does
     ["helper", {call LFT_rmb}] call LFT_on;
-    ["the partner lets go, one drags on", [{isNull (LFT_Co getVariable ["acme_carry_rear", objNull])}, 4] call LFT_wait && {(LFT_Co getVariable ["acme_drag_by", objNull]) isEqualTo player} && {["helper", {sleep 0.5; [] call LFT_free}] call LFT_on isEqualTo true}, ""] call LFT_ok;
-    sleep 1.5;
+    ["the partner's right click sets it down for both", [{isNull (LFT_Co getVariable ["acme_carry_rear", objNull]) && {isNull (LFT_Co getVariable ["acme_drag_by", objNull])}}, 5] call LFT_wait
+        && {sleep 2; [] call LFT_free} && {["helper", {sleep 0.5; [] call LFT_free}] call LFT_on isEqualTo true} && {((getPosATL LFT_Co) select 2) < 0.25}, format ["height %1", ((getPosATL LFT_Co) select 2) toFixed 2]] call LFT_ok;
+    // and dragged again by one
+    [LFT_Co, "head", 0.6] call LFT_atNode; sleep 0.5;
+    ["drag it again", [LFT_Co, "acme_talon_head"] call LFT_act && {[{!isNil {player getVariable "acme_drag_state"}}, 8] call LFT_wait}, ""] call LFT_ok; sleep 1.5;
+    [2] call LFT_walk; sleep 0.8;
     ["one drags on", LFT_Co, LFT_C0, 0.3] call LFT_snap;
     // he joins again, from the entry on the rescuer in front this time; then the one in front lets go
     _r = ["helper", {

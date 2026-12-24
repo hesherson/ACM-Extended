@@ -13,7 +13,7 @@ if (!((_patient getVariable ["ACME_hpmk_state", ""]) in ["wrapped", "exposed"]))
 [_patient, "prepped", true, false] call ACME_fnc_hpmkStateCommit;
 if (!isNil "ACME_hpmk_activePatients") then { ACME_hpmk_activePatients = ACME_hpmk_activePatients - [_patient]; };
 
-["HPMK unwrapped.", 3, _medic] call ace_common_fnc_displayTextStructured;
+["HPMK unwrapped.", 3, _medic] call ACME_fnc_netNotice;
 if (!isNil "ace_medical_treatment_fnc_addToLog") then {
     [_patient, "activity", "NAR HPMK unwrapped", []] call ace_medical_treatment_fnc_addToLog;
 };
