@@ -111,6 +111,7 @@
 - Fixed a concussion being able to reach herniation with some server settings
 - Fixed the worn SKED or Talon bag being invisible after a respawn
 - Fixed hanging IV bags floating in the air when their Talon was deleted
+- Fixed equipment packed in an EFAK first aid kit not being found: ventilator, Tempus monitors, SKED, Talon, HPMK, drag straps, blood warmer and eyewash water
 - Talon II: no more thin dark spikes under the middle of the litter when a casualty is strapped in
 - Talon II: the casualty no longer sinks through the deck; the fabric now sags under the body.
 - Talon II: when folded the hinge knuckles now meet on their pins (silver pins added), the straps cinch the folded litter instead of clipping through it, and the wheeled carrier clamps fit the new poles and grip clear of the hinges.
