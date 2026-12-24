@@ -8,6 +8,9 @@ See the [current development and Workshop versions](README.md#current-version). 
 
 * Added Dismantle Set to Prepared IV Sets, with a Confirm step, returning all parts of an unused set
 * Assessment actions in the medical menu now have their own icons
+* Talon II litters now take a two-piece IV pole that can be raised, lowered and hung with IV bags
+* A packed SKED can now be slung over the shoulder, put away and set down from the self actions
+* Two new server settings for blood loss cardiac arrest: its chance and the blood volume where it can happen. The defaults play as before ([details](docs/blood-loss-arrest.md))
 
 ### Changes
 
@@ -51,6 +54,10 @@ See the [current development and Workshop versions](README.md#current-version). 
 * The BVM is now smoother, with no hand jump when swapping with CPR and no bobbing when bagging from the head
 * Intubate (Orotracheal) is renamed Intubate (Endotracheal)
 * Check Breathing is merged into Measure Respirations, which notes breathing quality after a few breaths and logs it
+* Transfer now lets you scroll between a seat and the cabin floor when a vehicle has room for both
+* Litter straps now fit the casualty's clothing, vest or HPMK
+* The Testing Zone now takes 8 players
+* When a change from CPR to the BVM is not possible, it now says why and compressions go on
 
 ### Fixes
 
@@ -91,6 +98,22 @@ See the [current development and Workshop versions](README.md#current-version). 
 * Fixed the HPMK hood showing blue stripes under a prepped casualty
 * Fixed the SKED tow handle not being grabbable after a casualty was strapped in.
 * Fixed the SKED tow handle dropping out of the medic's hand onto the ground whenever he stood still while dragging
+* Fixed a litter with a casualty getting stuck when it was carried, dragged or hoisted while someone tried ACE Carry on it or got into a vehicle
+* Fixed a litter staying in a destroyed or deleted helicopter's cabin slot, with its straps and IV pole left behind
+* Fixed a cancelled strap-in leaving the litter blocked for everyone else
+* Fixed the second bearer staying stuck to the litter or in the carry animation when the first one let go, died or left
+* Fixed the medic waiting 15 seconds when the server turned down a transfer. Right click now stops the wait
+* Fixed bagging staying blocked after a surgical airway or when the medic working on the airway disconnected
+* Fixed treatment gloves being saved as a casualty's own eyewear when they were packaged
+* Fixed empty chest access or HPMK swaps overwriting a casualty's stored vest and gear
+* Fixed Dismantle Set returning expired blood as good blood, and losing the blood warmer in the set
+* Fixed Dismantle Set staying greyed out after a lost request
+* Fixed IV lines snapping in vehicles
+* Fixed Tempus monitors being left behind when their litter goes into or out of a vehicle
+* Fixed Tempus leads disappearing when the casualty was moved far from the monitor, and a stopped cuff still giving a reading
+* Fixed a concussion being able to reach herniation with some server settings
+* Fixed the worn SKED or Talon bag being invisible after a respawn
+* Fixed hanging IV bags floating in the air when their Talon was deleted
 * Talon II: no more thin dark spikes under the middle of the litter when a casualty is strapped in
 * Talon II: the casualty no longer sinks through the deck; the fabric now sags under the body.
 * Talon II: when folded the hinge knuckles now meet on their pins (silver pins added), the straps cinch the folded litter instead of clipping through it, and the wheeled carrier clamps fit the new poles and grip clear of the hinges.

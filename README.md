@@ -22,3 +22,15 @@ ACM Extended is an Arma 3 medical mod built on Blue’s Advanced Combat Medicine
 **Steam Workshop release** · v1.4.1.1 (B442) on both main and dev.
 
 For the latest published changes, see the [main Workshop changelog](https://steamcommunity.com/sharedfiles/filedetails/changelog/3749759934) or the [dev Workshop changelog](https://steamcommunity.com/sharedfiles/filedetails/changelog/3800798331).
+
+## Working on the mod
+
+| Folder | What is in it |
+|---|---|
+| `addons` | The mod. `acm_extended` holds most of the medicine and menus, `acme_*` the equipment (SKED, Talon, Tempus, gloves), the rest is the ACM base |
+| `tools` | Tests, the scripts that build models and animations, and the release tools |
+| `tools/qa` | Test missions, the unattended Arma test runs and the installer ([guide](tools/qa/README.md)) |
+| `docs` | Design notes, maintenance notes and patch notes |
+| `missions` | The multiplayer acceptance mission |
+
+Build with `hemtt build` for testing or `hemtt release --no-archive` for a release, then sign it with `python tools/sign_release.py`. Built files go to `.hemttout`. Run the tests with `python -m pytest tools addons/acm_extended/tools`; tests that run game code need [SQF-VM](https://github.com/SQFvm/runtime).
