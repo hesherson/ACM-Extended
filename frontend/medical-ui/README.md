@@ -5,7 +5,6 @@ The B293 overview and access handoff were removed after user feedback. React
 renders the native two-card window; the body map, access selection, inventory,
 action buttons and navigation continue in the existing native menu.
 
-See [B294 scope, deployment and acceptance](../../docs/audits/B294-react-in-place.md)
 and the [BATDOK/Tempus Pro architecture](../../docs/design/react-medical-ui-architecture.md).
 
 `bridge.mjs` retains a device-independent session/store boundary. This view has

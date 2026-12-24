@@ -311,14 +311,13 @@ Everything below is new since B419.
 - Adds an opt-in, offline React IV/IO fluid overview with live connected-bag presentation, native bag scales and captured access navigation.
 - Adds a shared versioned local presentation bridge with patient/session/epoch fencing, stale-state handling and bounded snapshots. Native treatment and inventory transactions continue through existing controls.
 - Keeps native controls outside the browser and provides automatic startup fallback. The client CBA option defaults off; Arma 2.20+ is required. BATDOK and Tempus Pro device views remain future work.
-- [Usage, validation and deployment](docs/audits/B293-react-medical-ui.md). Public version stays **1.2.4.1**, multiplayer protocol **2**, with all **19 addons** required.
+- Public version stays **1.2.4.1**, multiplayer protocol **2**, with all **19 addons** required.
 
 ## 1.2.4.1 — B292 (ocular network publication)
 
 - Shield wearers and casualties with permanent ocular injuries no longer broadcast unchanged eye severity and shield history every second.
 - Ordinary eye recovery still publishes changed anatomy immediately. Exact healthy endpoints, severity changes, removed-shield metadata and expired settled history still publish once.
 - Unresolved spent shield records remain protected, including on dead casualties. Public version remains **1.2.4.1**, network protocol **2**, with all **19 addons** required.
-- Validation and deployment: [B292 ocular publication review](docs/audits/B292-ocular-publication.md).
 
 ## 1.2.4.1 — B291 (burns, infection and ocular injuries)
 
@@ -326,7 +325,7 @@ Everything below is new since B419.
 - Connects source-separated burn and infection effects to the current authoritative vital-sign, temperature, coagulation and airway writers. Preserves normal-mode recovery and hardcore evacuation requirements.
 - Extends clinical persistence and owner reconciliation for the new disease states and card records without replacing the newer IV, inventory or networking implementation.
 - Corrects imported treatment, antibiotic, eye-shield side and card patient/save lifecycle defects. Existing external EFAK compatibility remains optional; no legacy FAK PBOs are bundled.
-- The complete candidate now contains **19 addons**. Public version remains **1.2.4.1**, network protocol **2**. Native acceptance: [B291 integration review](docs/audits/B291-medmash-integration.md).
+- The complete candidate now contains **19 addons**. Public version remains **1.2.4.1**, network protocol **2**.
 
 ## 1.2.4.1 — B290 (IV connections and transfusion presentation)
 
@@ -335,7 +334,7 @@ Everything below is new since B419.
 - Fixes plain saline piggyback selection behind transfusion cards and adds direct loose-bag preparation/connection with real branch tubing and native inventory custody.
 - Aligns paired transfusion actions and tabs, unifies rounded corners and prevents pressed-label jumps and duplicate legacy return controls.
 - Removes duplicate IV sound cues and improves treatment transition/session handling. React and Rust remain discussion proposals.
-- Candidate validation and native acceptance: [B290 IV and transfusion review](docs/audits/B290-IV-transfusion-presentation.md). Public version remains **1.2.4.1**, network protocol **2**.
+- Public version remains **1.2.4.1**, network protocol **2**.
 
 ## 1.2.4.1 — B283 (community PR integration)
 
