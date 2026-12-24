@@ -22,7 +22,7 @@ Never run `hemtt` in the repository itself: it writes to `.hemttout`, which is t
 `multi_medic`, `release_clamps`, `late_joiner`, `seat_points`, `tubing` (`-NoWatch -JoinPattern 'TPM\| join'
 -DonePattern 'TPM\| DONE'`).
 
-**Single-player missions:** `equipment`, `tubing`, `config_audit`, `runtime_check` (both end with `ACMEPASS\|DONE`),
+**Single-player missions:** `settings` (moves every addon option: `-DonePattern 'SET\|DONE'`), `equipment`, `tubing`, `config_audit`, `runtime_check` (both end with `ACMEPASS\|DONE`),
 `sked_surface.mehland` (needs the Mehland terrain), `testzone` (blocks laid over the Testing Zone).
 
 ## Rules learned the hard way

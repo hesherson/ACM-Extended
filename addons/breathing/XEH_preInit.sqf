@@ -8,7 +8,6 @@ PREP_RECOMPILE_END;
 
 call FUNC(generatePTXMap);
 
-
 [
     QGVAR(altitudeAffectOxygen),
     "CHECKBOX",
@@ -49,29 +48,11 @@ call FUNC(generatePTXMap);
 ] call CBA_fnc_addSetting;
 
 [
-    QGVAR(pneumothoraxDeteriorateChance),
-    "SLIDER",
-    [LLSTRING(SETTING_PneumothoraxDeteriorateChance), LLSTRING(SETTING_PneumothoraxDeteriorateChance_Desc)],
-    ["ACME: Airway & Breathing", "Pneumothorax"],
-    [0, 2, 1, 1],
-    true
-] call CBA_fnc_addSetting;
-
-[
     QGVAR(hemothoraxChance),
     "SLIDER",
     [LLSTRING(SETTING_HemothoraxChance), LLSTRING(SETTING_HemothoraxChance_Desc)],
     ["ACME: Airway & Breathing", "Pneumothorax"],
     [0, 1, 0.2, 0, true],
-    true
-] call CBA_fnc_addSetting;
-
-[
-    QGVAR(Hardcore_ChestInjury),
-    "CHECKBOX",
-    [LLSTRING(SETTING_Hardcore_ChestInjury), LLSTRING(SETTING_Hardcore_ChestInjury_Desc)],
-    ["ACME: Systems", "Hardcore"],
-    [false],
     true
 ] call CBA_fnc_addSetting;
 

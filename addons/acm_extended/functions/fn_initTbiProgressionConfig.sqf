@@ -159,7 +159,6 @@ ACME_tbi_overloadRisePerSec   = 0.035;  // overload edema accrues slowly, like a
 ACME_tbi_compBudgetSeconds = 600;  // seconds of compensated time, where ICP is at or above cushing or CPP is under target, before the decline starts. the brain now defends perfusion for about 10 min before it tips over.
 ACME_tbi_compRecoverMult   = 1.0;  // reserve recovery rate, times dt, once the insult is relieved, with CPP restored or ICP controlled. B444: 0.4 -> 1.0, the reserve refills as fast as it drained.
 ACME_tbi_decompSeverityPerSec = 0.012;  // extra severity per second once past the budget. it accelerates the ICP cascade and the vitals decline.
-ACME_tbi_herniationStageSeconds = 360;  // per-stage herniation time once ICP is at or above the trigger. about 6 min per stage, and about 18 min from trigger to terminal, so herniation is a late event you have time to prevent or evac.
 // per-stage decompensation floor from herniation, indexed by stage 0 to 3. the lethal cardiovascular collapse
 // concentrates at stage 3. stages 1 and 2 are neuro warning signs, a fixed pupil or pupils and a dropping
 // GCS-m, set in fn_tbihandle, and carry a light vital penalty only. stage 3 drives full decompensation, with
@@ -235,5 +234,4 @@ ACME_tbi_csLowRR = 8;  // breaths/min at the trough of each cycle (nonterminal p
 ACME_tbi_csHighRR = 24;  // breaths/min at the crest of each cycle.
 ACME_tbi_minorICPMargin = 5;  // B445: a TBI below ACME_tbi_progressThreshold (CBA setting) keeps ICP this many mmHg under the cushing trigger.
 ACME_tbi_herniationMinSeconds = 600;  // ICP must stay at or above the herniation threshold this long before the cascade starts.
-ACME_tbi_herniationStageSeconds = 360;  // each actual herniation stage still takes about 6 minutes once the gate opens.
 ACME_tbi_reinjuryICPBump = 1;  // repeated head hits add slow pressure and severity, not an instant spike of +5.

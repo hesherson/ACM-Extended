@@ -19,15 +19,15 @@ ACME_laryngo_cuffMagnet = 0.17;        // B52: stronger pilot-valve magnet.
 ACME_laryngo_cuffBoxUV = [0.15, 0.19]; // B52: forgiving acceptance box around the actual pilot valve.
 ACME_laryngo_tubeVisualLiftV = 0.010;  // B52: hide advancing frame cutoff behind the tongue.
 ACME_ETT_MinSeatFrame = 5;  // seat at least one frame deeper than the old frame-4 threshold for most airways.
-ACME_darkness_boost = 1.25;  // multiplies ACE's alpha before the clamp. ACE tops out near 0.86 at a moonlit
+// ACME_darkness_boost (setting): multiplies ACE's alpha before the clamp. ACE tops out near 0.86 at a moonlit
                                     // ambient, because the map only needs to be hard to read. a minigame needs to be black, because 10 percent of
                                     // a white body image is still a readable silhouette.
-ACME_darkness_maxAlpha = 1.0;  // fully black with no light. it was 0.97, which still let 3 percent of the panel show,
+// ACME_darkness_maxAlpha (setting): fully black with no light. it was 0.97, which still let 3 percent of the panel show,
                                     // and 3 percent of a bright white body image is plenty to work by. it should be black.
-ACME_darkness_cabinRelief = 0.97;  // a buttoned-up cabin gets a hint of instrument glow. it is not a reading light.
+// ACME_darkness_cabinRelief (setting): a buttoned-up cabin gets a hint of instrument glow. it is not a reading light.
                                     // was 0.88, which combined with maxalpha to leave the cabin far too usable.
                                     // dark adaptation. a light should not be free.
-ACME_darkness_adaptRelief = 0.11;  // how much fully dark-adapted eyes lift the shade. it is not enough to work by.
+// ACME_darkness_adaptRelief (setting): how much fully dark-adapted eyes lift the shade. it is not enough to work by.
                                     // enough to make out a limb. it is the only thing that is ever less than black at night, and the torch is what
                                     // takes it away.
                                     // how much each color of light costs your night vision. it reads against the torch's own
@@ -47,8 +47,8 @@ ACME_darkness_bleachByColor = [
     ["white",  1.00]
 ];
 
-ACME_darkness_constrictTau = 1.6;  // seconds for your pupils to shut when the light comes on. this is fast.
-ACME_darkness_dilateTau = 16;  // seconds for your rods to recover when it goes off. this is slow, and that asymmetry
+// ACME_darkness_constrictTau (setting): seconds for your pupils to shut when the light comes on. this is fast.
+// ACME_darkness_dilateTau (setting): seconds for your rods to recover when it goes off. this is slow, and that asymmetry
                                     // is the entire point. a torch switched off does not give you your night vision back. it makes you blinder
                                     // than you were before you switched it on.
 
@@ -56,6 +56,6 @@ ACME_cyanosis_spo2Floor = 90;  // above this saturation ACM's cyanosis row is su
                                     // 5 g/dl of deoxygenated hemoglobin to be visible, which is the mid eighties in someone with a normal
                                     // hemoglobin and lower in a casualty who has bled, which is why an exsanguinating patient can be
                                     // profoundly hypoxic and never look blue. set it to 100 to get ACM's original rows back.
-ACME_darkness_beamScale = 1.55;  // beam width. it divides by each torch's own ACE_Flashlight_Size, exactly as ACE
+// ACME_darkness_beamScale (setting): beam width. it divides by each torch's own ACE_Flashlight_Size, exactly as ACE
                                     // does it, so a maglite throws a wider pool than a weapon light.
 ACME_laryngo_lightBrightness = 0.14;

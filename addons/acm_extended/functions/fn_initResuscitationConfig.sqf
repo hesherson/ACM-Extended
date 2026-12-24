@@ -50,7 +50,4 @@ ACME_pressor_resistPerMmHg = 2.0;
 // ACME_circ_ichMAPThreshold moved to CBA, under circulation.
 ACME_circ_ichSeverityPerSec = 0.01;  // ICH accrual rate at 20 mmhg over
 // distal-peripheral drip and pressor hypertensive surge, on the mid limb and lower limb.
-ACME_circ_hyperSpikeHalfLife = 25;  // s, brief surge decay
-ACME_circ_hyperSpikeMAP = 55;  // transient MAP surge from erratic distal catecholamine delivery.
 ACME_circ_distalDripHazardPerMin = 0.2;  // plain medicated drip, distal limb
-ACME_circ_distalPressorHazardPerMin = 0.6;  // distal pressor, higher surge risk

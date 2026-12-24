@@ -23,7 +23,6 @@
 // a category is display only: CBA stores values by setting name, so moving a setting never resets it. never rename
 // a setting variable to tidy the menu; that is what silently drops saved server values.
 
-
 // Keep ACME's patient-state dump next to ACE's own pause-menu diagnostics. This is intentionally client-only.
 if (hasInterface) then {
     [["ACME DEBUG TO CLIPBOARD", "Copies the current ACME/ACM patient state, physiology, and raw medical variables to the clipboard and RPT."], "ACME_MainMenuHelperDumpDebug"] call CBA_fnc_addPauseMenuOption;
@@ -102,7 +101,6 @@ private _settings = [
     ["ACME_hc_circ",     "CHECKBOX", ["[HARDCORE] Shock", "Lower shock floor, shorter push-dose, more distal surges. Takes effect immediately."], ["ACME: Systems", "Hardcore"], false, 1, { call ACME_fnc_applyHardcore; }],
     ["ACME_hc_medications", "CHECKBOX", ["[HARDCORE] Medications", "Enable rate-sensitive IV/IO syringe pushes, resumable one-handed pushes, and rapid-administration consequences. Closing or reopening medical menus does not interrupt an active push."], ["ACME: Systems", "Hardcore"], false, 1, { call ACME_fnc_applyHardcore; }],
 
-
     // These existing modes had no individual setting before the master switch was removed.
     ["ACME_hc_rhythm", "CHECKBOX",
         ["[HARDCORE] Cardiac Rhythms", "During cardiac arrest, require Extended's reversible-cause conditions for ROSC. Native circulation checks still apply. Takes effect immediately."],
@@ -156,12 +154,6 @@ private _settings = [
         ["IV panel: panel size", "1.0 is now the former 1.10 panel size. Minimum preserves the previous absolute minimum; maximum remains 50% larger than the new default. Use Up/Down arrows to pan an enlarged limb. Targets and placed items scale together; tray controls remain on screen. Takes effect the next time the panel opens."],
         ["ACME: IV & Blood", "IV mini-game"],
         [0.6486486486, 1.5, 1, 2], 2, {}
-    ],
-    [
-        "ACME_iv_trayIconBias", "SLIDER",
-        ["IV panel: tray icon height", "Moves the catheter toward the top (0) or bottom (1) of its tray box. Position is bounded to keep the full upward stock fan inside the box."],
-        ["ACME: IV & Blood", "IV mini-game"],
-        [0, 1, 0.66, 2], 2, {}
     ],
     [
         "ACME_iv_bruiseMaxAlpha", "SLIDER",
@@ -299,12 +291,6 @@ private _settings = [
         [60, 600, 240, 0], 1, {}
     ],
     [
-        "ACME_tbi_hypoxiaThreshold", "SLIDER",
-        ["Hypoxia threshold (SpO2 %)", "SpO2 below which hypoxic secondary insult accrues."],
-        ["ACME: Neuro", "TBI"],
-        [80, 95, 90, 0], 1, {}
-    ],
-    [
         "ACME_tbi_pressorMAPcap", "SLIDER",
         ["Pressor MAP cap (mmHg)", "Maximum MAP a pressor infusion may add on top of native pressure."],
         ["ACME: Neuro", "TBI"],
@@ -329,13 +315,6 @@ private _settings = [
         [0, 1, 0.5, 2], 1, {}
     ],
 
-    [
-        "ACME_infusion_dirtyEpiMargin", "SLIDER",
-        ["Dirty epi margin (+/-)", "Per-tick delivered-dose jitter for improvised 1 mg/1 L epi drips. 0 = perfectly accurate."],
-        ["ACME: IV & Blood", "Infusion"],
-        [0, 0.5, 0.25, 2], 1, {}
-    ],
-
     // circulation, shock and push-dose epi, which are global.
     [
         "ACME_circ_shockFloorMAP", "SLIDER",
@@ -354,18 +333,6 @@ private _settings = [
         ["ICH overshoot MAP (mmHg)", "MAP above which epi-driven overshoot accrues intracranial hemorrhage risk (worse on a TBI brain)."],
         ["ACME: Circulation", "Shock & pressors"],
         [110, 160, 130, 0], 1, {}
-    ],
-    [
-        "ACME_circ_distalPressorHazardPerMin", "SLIDER",
-        ["Distal pressor surge chance / min", "Per-minute chance a vasopressor running through a MID/LOWER arm or leg IV throws a severe hypertensive surge."],
-        ["ACME: Circulation", "Shock & pressors"],
-        [0, 1, 0.6, 2], 1, {}
-    ],
-    [
-        "ACME_circ_hyperSpikeMAP", "SLIDER",
-        ["Hypertensive surge size (mmHg)", "MAP spike from a distal-peripheral drip/pressor surge. Feeds ICH like any overshoot."],
-        ["ACME: Circulation", "Shock & pressors"],
-        [25, 90, 55, 0], 1, {}
     ],
     [
         "ACME_iv18gFlowFactor", "SLIDER",
@@ -464,49 +431,25 @@ private _settings = [
     ],
     [
         "ACME_ko_systemEnable", "CHECKBOX",
-        ["8. Two-posture cascade and black-screen cap", "Requires 1. Obtundation. Adds two things on top of the state: a second posture, where a better perfused casualty can slow-crawl prone instead of being stuck on their back, and a hard cap on how long a single black screen can last. OFF: one posture, stuck on the back, and no time cap, which is the original simple behavior. The six settings below tune this."],
+        ["8. Black-screen cap", "Requires 1. Obtundation. A hard cap on how long a single black screen can last. OFF: no time cap. The three settings below tune this."],
         ["ACME: Neuro", "Obtundation"],
         true, 1, {}
-    ],
-    [
-        "ACME_obtunded_proneEnable", "CHECKBOX",
-        ["9. Prone-crawl posture", "Requires 8. Two-posture cascade. Two awake-but-down states: prone and able to slow-crawl when better perfused, stuck on the back when worse. OFF: always stuck on the back."],
-        ["ACME: Neuro", "Obtundation"],
-        true, 1, {}
-    ],
-    [
-        "ACME_obtunded_crawlSpeedCoef", "SLIDER",
-        ["10. Crawl speed", "Requires 9. Prone-crawl posture. Movement speed while prone-crawling. 1 is a normal prone crawl and lower is a slower drag."],
-        ["ACME: Neuro", "Obtundation"],
-        [0.3, 1.0, 0.65, 2], 1, {}
-    ],
-    [
-        "ACME_obtunded_backSpO2", "SLIDER",
-        ["11. Prone or back split: SpO2", "Requires 9. Prone-crawl posture. At or above this saturation, and the MAP below, a casualty can prone-crawl. Below it they are stuck on their back."],
-        ["ACME: Neuro", "Obtundation"],
-        [80, 92, 86, 0], 1, {}
-    ],
-    [
-        "ACME_obtunded_backMAP", "SLIDER",
-        ["12. Prone or back split: MAP", "Requires 9. Prone-crawl posture. The MAP half of the prone-crawl versus stuck-on-back split."],
-        ["ACME: Neuro", "Obtundation"],
-        [50, 75, 62, 0], 1, {}
     ],
     [
         "ACME_ko_mercySeconds", "SLIDER",
-        ["13. Black-screen cap (s)", "Requires 8. Two-posture cascade. A hard cap on one continuous true knockout, meaning a black screen. At the cap the casualty is stabilised just enough to drop into the awake-but-down state instead. Worst case is one black window rather than a void."],
+        ["9. Longest black screen (s)", "Requires 8. Black-screen cap. A hard cap on one continuous true knockout, meaning a black screen. At the cap the casualty is stabilised just enough to drop into the awake-but-down state instead. Worst case is one black window rather than a void."],
         ["ACME: Neuro", "Obtundation"],
         [60, 600, 300, 0], 1, {}
     ],
     [
         "ACME_ko_mercyHoldSeconds", "SLIDER",
-        ["14. Mercy hold (s)", "Requires 8. Two-posture cascade. After the black-screen cap, how long the casualty is held awake-but-down regardless of vitals before the normal rules resume."],
+        ["10. Mercy hold (s)", "Requires 8. Black-screen cap. After the black-screen cap, how long the casualty is held awake-but-down regardless of vitals before the normal rules resume."],
         ["ACME: Neuro", "Obtundation"],
         [10, 120, 45, 0], 1, {}
     ],
     [
         "ACME_ko_wakeFloorSpO2", "SLIDER",
-        ["15. Wake-floor SpO2", "Requires 8. Two-posture cascade. The saturation the mercy backstop stabilises a casualty to, so consciousness sticks and ACE does not knock them straight back out. It sits above ACE's own knockout floor."],
+        ["11. Wake-floor SpO2", "Requires 8. Black-screen cap. The saturation the mercy backstop stabilises a casualty to, so consciousness sticks and ACE does not knock them straight back out. It sits above ACE's own knockout floor."],
         ["ACME: Neuro", "Obtundation"],
         [80, 92, 85, 0], 1, {}
     ],
@@ -618,9 +561,6 @@ private _settings = [
 ["ACME_skillMedicationPreparation", "LIST", ["Patient Narc Box: Required Training", "Minimum ACE medical trait for the previously Medic-gated patient Draw Medication action. Self preparation and native ACM medication permissions retain their own rules."], ["ACME: Circulation", "Medications"], [[0, 1, 2], ["Everyone", "Medic", "Doctor"], 1], 1, {}] call CBA_fnc_addSetting;
 
 ["ACME_skillMedicationBolus", "LIST", ["Dedicated Bolus Actions: Required Training", "Minimum ACE medical trait for dedicated push-dose epinephrine and osmotherapy bolus actions."], ["ACME: Circulation", "Medications"], [[0, 1, 2], ["Everyone", "Medic", "Doctor"], 1], 1, {}] call CBA_fnc_addSetting;
-
-
-
 
 // the blood, medications, hold bag, TBI tuning, debug and accessibility settings live in this file as standalone
 // "[...] call CBA_fnc_addSetting;" statements. it was never #included, so none of them registered, which is why

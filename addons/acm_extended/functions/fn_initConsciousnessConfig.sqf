@@ -53,12 +53,7 @@ ACME_obtunded_spo2Recover = 92;  // climb to here to leave the band
 ACME_obtunded_mapEnterLo = 55;  // MAP floor of the band. ACM raises fatal vitals below this, so it is cardiac arrest rather than unconsciousness.
 ACME_obtunded_mapEnterHi = 65;  // below this, and at or above the floor, they are obtunded.
 ACME_obtunded_mapRecover = 70;  // climb to here to leave the band
-// entry is sustained rather than instant. see fn_obtundedauto.
-ACME_obtunded_dwellEnter = 8;   // seconds continuously in the band before it takes them. a dip does not count.
-ACME_obtunded_hardSpO2 = 83;    // below this it is immediate. no amount of waiting makes the low eighties benign.
-ACME_obtunded_hardMAP = 59;     // below this it is immediate.
-ACME_obtunded_refractory = 45;  // seconds of grace after recovering on their own vitals.
-ACME_obtunded_dwellReEnter = 20;  // the longer dwell that applies inside that grace window.
+// entry is sustained rather than instant, see fn_obtundedAuto (its times and limits are settings, XEH_preInit.sqf).
 ACME_obtunded_blinkDuration = 0.6;  // length of one blink, the close and reopen, in seconds. slower reads as heavier-lidded.
 ACME_obtunded_blinkIntervalMin = 3.0;  // min seconds between blinks
 ACME_obtunded_blinkIntervalMax = 5.5;  // max seconds between blinks
@@ -72,13 +67,6 @@ ACME_obtunded_blurCycle = 4.5;  // seconds for one full fade-out/fade-in wave.
 ACME_obtunded_lucidBlur = 0.08;
 ACME_obtunded_vignetteMin = 0.10;
 ACME_obtunded_vignetteMax = 0.34;
-// two-posture obtundation and the consciousness budget.
-ACME_obtunded_proneEnable    = false;  // legacy/inert since B49; awake obtundation never forces a posture.
-ACME_obtunded_backSpO2       = 86;  // legacy/inert posture threshold retained for compatibility.
-ACME_obtunded_backMAP        = 62;  // legacy/inert posture threshold retained for compatibility.
-ACME_obtunded_postureHys     = 2;  // legacy/inert.
-ACME_obtunded_crawlSpeedCoef = 0.15;  // legacy/inert.
-ACME_obtunded_crawlMaxSpeed  = 0.35;  // legacy/inert.
 // getting up out of the lying state. UnconsciousOutProne is the vanilla roll onto the stomach and push up, and
 // it is the same animation ACM used, at core/functions/fnc_getUp.sqf:23. the difference is the priority: ACM
 // played it at 2, switchMove, which skips the transition and snaps. 1 is playMoveNow, which plays it.
@@ -88,9 +76,5 @@ ACME_getUp_animTime = 1.6;   // how long the roll is held before the backstop ch
 ACME_getUp_priority = 1;
 ACME_obtunded_rollToBackAnim = "AinjPpneMstpSnonWrflDnon_rolltoback";  // prone bridge into the obtunded-back fixed pose
 ACME_obtunded_rollSettle     = 0.8;  // seconds to let the roll-to-back play before we request the fixed pose.
-ACME_ko_mercySeconds         = 300;  // hard cap on a single continuous black-screen, true-ko, stretch, in seconds.
-ACME_ko_mercyHoldSeconds     = 45;  // after the cap, how long to force the awake-but-down hold whatever the vitals say.
-ACME_ko_systemEnable         = true;  // master for the down-and-out system, the budget and the posture cascade. false gives the original simple back-stuck obtundation with no time cap.
 ACME_obtunded_careGraceMax   = 25;  // seconds a being-treated mark lasts if the treatment-end event is missed. it auto-clears so the rolls resume.
-ACME_ko_wakeFloorSpO2        = 85;  // the SpO2 the mercy backstop stabilizes you to, so ACE does not re-ko you at once.
 ACME_ko_wakePainCap          = 0.5;  // pain ceiling applied by the mercy backstop, so pain does not re-ko you.

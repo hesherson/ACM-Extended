@@ -777,26 +777,6 @@
     true
   ],
   [
-    "ACME_circ_distalPressorHazardPerMin",
-    "",
-    true
-  ],
-  [
-    "ACME_circ_distalPressorSpike",
-    "",
-    true
-  ],
-  [
-    "ACME_circ_hyperSpikeHalfLife",
-    "",
-    true
-  ],
-  [
-    "ACME_circ_hyperSpikeMAP",
-    "",
-    true
-  ],
-  [
     "ACME_circ_ichMAPThreshold",
     "",
     true

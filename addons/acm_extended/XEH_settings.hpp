@@ -66,30 +66,6 @@
     {}
 ] call CBA_fnc_addSetting;
 
-// temperature-dependent blood flow rate.
-// cold, cooler-stored blood is viscous and runs slower, warmed blood runs slightly faster, and normal
-// room-temperature blood is unaffected, at a multiplier of 1. it encourages running cold units through the
-// warmer.
-[
-    "ACME_coldBlood_flowMult",
-    "SLIDER",
-    ["Cold blood flow rate (x)", "Flow-rate multiplier for unwarmed COLD ([Cooled]) blood. Below 1 = slower (more viscous). Set to 1 to remove the cold flow penalty."],
-    ["ACME: IV & Blood", "Blood"],
-    [0.2, 1, 0.65, 2],
-    1,
-    {}
-] call CBA_fnc_addSetting;
-
-[
-    "ACME_warmedBlood_flowMult",
-    "SLIDER",
-    ["Warmed blood flow rate (x)", "Flow-rate multiplier for WARMED blood. Above 1 = slightly faster. Set to 1 for no warmed-flow bonus."],
-    ["ACME: IV & Blood", "Blood"],
-    [1, 2, 1.1, 2],
-    1,
-    {}
-] call CBA_fnc_addSetting;
-
 // hold-bag weapon handling.
 // while holding an iv bag up, the back-slung weapons of the medic are removed and restored afterward, so they
 // cannot clip the ground in the crouch and loop collision audio with some weapon mods. turn it off to stow the
@@ -104,7 +80,6 @@
     1,
     {}
 ] call CBA_fnc_addSetting;
-
 
 // accessibility: the global colorblind-safe cue palette.
 // it applies to the procedural colored cues across the ACM extended minigames and HUD overlays.
@@ -647,7 +622,6 @@
     1,
     { params ["_v"]; missionNamespace setVariable ["ACME_darkness_boost", _v, false]; }
 ] call CBA_fnc_addSetting;
-
 
 [
     "ACME_darkness_adaptRelief", "SLIDER",

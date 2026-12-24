@@ -24,7 +24,6 @@ ACME_infusion_dropSets = [10, 15, 20, 60];
 // registerBagMedication, handleinfusions, the register, give and format prepared calls, and adjustDripRate all
 // resolved to nil. the ml/s math then broke and delivered nothing. 20 gtt/ml matches the fallback that the
 // clamp dialog already used.
-ACME_infusion_defaultDropSet = 20;
 ACME_infusion_minDropsPerMinute = 0;
 ACME_infusion_defaultClampPosition = 1;
 // wheel geometry, relative to the clamp art rect. 0 is the top edge and 1 is the bottom.

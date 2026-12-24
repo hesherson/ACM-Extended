@@ -5,7 +5,7 @@ CFG=(ROOT/'addons/acm_extended/config.cpp').read_text()
 helpers={
  'initProcedurePainConfig':('fn_initProcedurePainConfig.sqf','ACME_ioInsertionMinPain'),
  'initBlastLungConfig':('fn_initBlastLungConfig.sqf','ACME_blastLung_ardsEnterSev'),
- 'initFlightMotionConfig':('fn_initFlightMotionConfig.sqf','ACME_motion_vibAmplitude'),
+ 'initFlightMotionConfig':('fn_initFlightMotionConfig.sqf','ACME_flightChill_windMaxC'),
  'initVentilatorClinicalConfig':('fn_initVentilatorClinicalConfig.sqf','ACME_vent_dyssyncRiseSec'),
  'initMedicalMenuConfig':('fn_initMedicalMenuConfig.sqf','ACME_menuGroups'),
  'initVentilatorUiPowerConfig':('fn_initVentilatorUiPowerConfig.sqf','ACME_vent_batteryMinutes'),

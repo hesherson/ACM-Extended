@@ -51,5 +51,3 @@ ACME_iv_prepBruiseMeanOn   = 4;    // mean passes per cell at which the bruise s
 ACME_iv_prepBruiseMeanFull = 12;   // and at which it reaches its full strength.
 ACME_iv_prepBruiseAlphaMax = 0.30; // full strength. it is a LIGHT bruise and not a haematoma.
 ACME_iv_prepBruiseSpread   = 2.2;  // how far past the exact wiped edge the bruise spreads.
-ACME_iv18gFlowFactor = 0.5;
-ACME_iv20gFlowFactor = 0.35;  // the 20g, smaller again. it is the slowest line on the tray.

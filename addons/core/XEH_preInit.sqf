@@ -9,7 +9,6 @@ PREP_RECOMPILE_END;
 // B390: read before the first continuous action sets it (the first one of a session failed on it)
 GVAR(ContinuousAction_Active) = false;
 
-
 //ACEGVAR(medical,STATE_MACHINE) = (configFile >> "ACM_StateMachine") call CBA_statemachine_fnc_createFromConfig;
 
 [
@@ -67,15 +66,6 @@ GVAR(ContinuousAction_Active) = false;
     [LELSTRING(damage,SETTING_Allow_Wrap), LELSTRING(damage,SETTING_Allow_Wrap_Desc)],
     ["ACME: Trauma", "Wounds & sutures"],
     [SETTING_DROPDOWN_SKILL, 1],
-    true
-] call CBA_fnc_addSetting;
-
-[
-    QGVAR(wrappedWoundReopenChance),
-    "SLIDER",
-    [LELSTRING(damage,SETTING_WrappedWoundReopenChance), LELSTRING(damage,SETTING_WrappedWoundReopenChance_Desc)],
-    ["ACME: Trauma", "Wounds & sutures"],
-    [0.5, 2, 1, 1],
     true
 ] call CBA_fnc_addSetting;
 

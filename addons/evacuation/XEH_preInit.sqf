@@ -6,7 +6,6 @@ PREP_RECOMPILE_START;
 #include "XEH_PREP.hpp"
 PREP_RECOMPILE_END;
 
-
 [
     QGVAR(enable),
     "CHECKBOX",
@@ -24,15 +23,6 @@ PREP_RECOMPILE_END;
     [LLSTRING(SETTING_ClearCasualtyLoadout), LLSTRING(SETTING_ClearCasualtyLoadout_Desc)],
     ["ACME: Evacuation & Transport", "Evacuation"],
     [false],
-    true
-] call CBA_fnc_addSetting;
-
-[
-    QGVAR(requireAntibiotics),
-    "CHECKBOX",
-    [LLSTRING(SETTING_RequireAntibiotics), LLSTRING(SETTING_RequireAntibiotics_Desc)],
-    ["ACME: Evacuation & Transport", "Evacuation"],
-    [true],
     true
 ] call CBA_fnc_addSetting;
 
