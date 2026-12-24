@@ -28,6 +28,9 @@ def test_equipment_checks_include_kits():
         assert "ACME_fnc_itemCount" in text or "ACME_fnc_itemTake" in text, name
     vent = (ADDONS / "acm_extended/config.cpp").read_text(encoding="utf-8")
     assert "([_player, 'ACME_Ventilator', false] call ACME_fnc_itemCount) > 0" in vent
+    # (the shoulder bag still counts loose items when it stows the SKED again)
+    bag = (ADDONS / "acme_sked_ace/functions/fn_skedBag.sqf").read_text(encoding="utf-8")
+    assert "([_unit,ITEM,false] call ACME_fnc_itemCount) > 0" in bag and "[_unit,ITEM] call ACME_fnc_itemTake" in bag
     sked = (ADDONS / "acme_sked_ace/config.cpp").read_text(encoding="utf-8")
     assert "([_player, 'ACME_HPMK', false] call ACME_fnc_itemCount) > 0" in sked
 
