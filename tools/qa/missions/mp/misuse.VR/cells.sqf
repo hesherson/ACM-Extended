@@ -1,0 +1,326 @@
+// One player's cells: hold, interrupt, look at every machine, compare.
+// Results of a cell "A.towL.car": .released .player .marks .left .places .use .items .count
+
+// ---- the comparison after an interruption ----
+// ctx keys used: id key spot unit thing cas cart by hold int first use loss inv count mustEnd
+MIS_judge = {
+    params ["_c"];
+    private _id = _c get "id"; private _i = _c get "int";
+    private _wet = _c getOrDefault ["wet", false];
+    private _i2 = if (count _i == 4) then {_i select [1, 3]} else {_i};      // (pairs: "Acar" is "car")
+    // 1. every machine: marks and helper objects that were not there before. They may take up to 14 s to go.
+    private _use = _c get "use";
+    private _aim = if (_use in ["man", "acd", "acc", "bag", "cpr", "bvm", "touch"]) then {_c get "cas"} else {([_c get "thing", _c get "cart"] select (!isNull (_c get "cart")))};
+    if (isNil "_aim") then {_aim = objNull};
+    // what someone else can do is asked only where the thing still is what it was
+    private _askUse = !_wet && {!(_i2 in ["pde", "plo", "lde", "ltd", "lve", "idl", "lin"])}
+        && {!(_i2 == "pdi" && {_use in ["cpr", "bvm", "bag", "touch"]})} && {!(_i2 == "pwa" && {_use in ["man", "acd", "acc", "cpr", "bvm", "tow", "front", "cart", "ends"]})};
+    if (_askUse && {!isNull _aim}) then {["MISS_byAt", [_c get "role", _aim, _c get "spot"], 5] call MIS_srv};
+    private _t0 = time; private _p = []; private _clean = false;
+    waitUntil {
+        sleep 1.5;
+        _p = [_c, ["", _use] select _askUse] call MIS_probe;
+        _clean = ((_p select 0) findIf {private _d = _x select 1; (_d findIf {_x isNotEqualTo []}) >= 0}) < 0;
+        _clean || {time - _t0 > 14}
+    };
+    _p params ["_a", "_look", "_need"];
+    if (count _a < _need) then {[_id + ".answers", false, format ["%1 of %2 machines answered: %3", count _a, _need, _a apply {_x select 0}]] call MIS_check};
+    private _took = format ["%1 s after", (time - _t0) toFixed 1];
+    // (after a death his rifle and pack lie on the ground: that is not a leftover)
+    if (_i2 == "die") then {{private _d = _x select 1; _d set [3, (_d select 3) select {!("weaponholder" in _x)}]} forEach _a};
+    // (the mask and the ventilator stay on the casualty by design: their own parts are no leftover while they are on)
+    if ((_c get "hold") in ["nrb", "ven"] && {!isNull (_c get "cas")} && {[_c] call ((MISH get (_c get "hold")) select 2)}) then {
+        {private _d = _x select 1; _d set [3, (_d select 3) select {!("mask_visual" in _x) && {!("tubelink" in _x)} && {!("quantumcable" in _x)} && {!("iv_line" in _x)}}]} forEach _a;
+    };
+    private _m = [_a, [0, 1, 2]] call MIS_tell;
+    [_id + ".marks", _m == "", [_m, "nobody is marked as holding, on " + str (_a apply {_x select 0}) + ", " + _took] select (_m == "")] call MIS_check;
+    private _l = [_a, [3]] call MIS_tell;
+    [_id + ".left", _l == "", [_l, "no helper object left, " + _took] select (_l == "")] call MIS_check;
+    // 2. the player himself
+    (call MIS_playerOk) params ["_ok", "_txtP"];
+    [_id + ".player", _ok, _txtP] call MIS_check;
+    // 3. where the litter and the casualty are
+    if (_look isNotEqualTo []) then {
+        ([_a, _look, _wet] call MIS_places) params ["_bad", "_txt"];
+        [_id + ".places", _bad isEqualTo [], ([_txt, _bad] select (_bad isNotEqualTo [])) joinString "; "] call MIS_check;
+    };
+    private _cas = _c get "cas";
+    if (!isNull _cas) then {
+        ([_a, _wet, _i2 == "plo"] call MIS_casPlace) params ["_bad", "_txt"];
+        [_id + ".casualty", _bad isEqualTo [], ([_txt, _bad joinString "; "] select (_bad isNotEqualTo []))] call MIS_check;
+        // strapped before, he still is (except where that was the interruption)
+        if (_c getOrDefault ["strapped", false] && {!(_i2 in ["lde", "ltd", "plo", "pwa"])}) then {
+            private _lit = _cas getVariable ["acme_sked_litter", objNull];
+            [_id + ".strapped", !isNull _lit && {_cas distance _lit < 1.6}, format ["he is on %1, %2 m from its middle, attached to %3", typeOf _lit, (_cas distance _lit) toFixed 2, typeOf attachedTo _cas]] call MIS_check;
+        };
+        if (_c getOrDefault ["strapped", false] && {_i2 in ["lde", "ltd"]}) then {
+            [_id + ".freed", isNull (_cas getVariable ["acme_sked_litter", objNull]) && {isNull attachedTo _cas}, format ["litter deleted: his litter variable %1, attached to '%2'", _cas getVariable ["acme_sked_litter", objNull], typeOf attachedTo _cas]] call MIS_check;
+        };
+    };
+    if (_i2 == "pde" && {_c getOrDefault ["strapped", false]}) then {
+        // the casualty is gone (a player who left, body cleanup): the litter has to be an empty one again
+        private _free = _look select {typeOf _x in ["ACME_SKED_Open", "ACME_Talon_Open"] && {isNull (_x getVariable ["acme_sked_patient", objNull])}};
+        [_id + ".empty", _free isNotEqualTo [], format ["litters there now: %1", _look apply {typeOf _x}]] call MIS_check;
+    };
+    // 4. someone else can use it: asked on every machine
+    if (_askUse && {!isNull _aim}) then {
+        private _no = _a select {(_x select 4) != "yes"} apply {(_x select 0) + " " + (_x select 4)};
+        [_id + ".use", _no isEqualTo [], format ["%1 beside it can take it (%2): %3", "another person", _use, [_no joinString ", ", "yes on every machine"] select (_no isEqualTo [])]] call MIS_check;
+        ["MISS_byAt", [_c get "role", objNull, _c get "spot"], 5] call MIS_srv;
+    };
+    // 5. things: what he carried, and the litters on the spot
+    private _now = if (_i2 == "die" && {!alive (_c get "unit")}) then {
+        private _b = _c get "unit";
+        [_b, nearestObjects [_b, ["WeaponHolderSimulated", "GroundWeaponHolder"], 6]] call MIS_inv
+    } else {[player] call MIS_inv};
+    ([_c get "inv", _now] call MIS_invDiff) params ["_less", "_more"];
+    private _lost = _less select {!((_x select 0) in (_c get "loss"))};
+    // (a used tank comes back under its empty class)
+    private _new = _more select {!((_x select 0) in (_c get "loss"))};
+    [_id + ".items", _lost isEqualTo [] && {_new isEqualTo []}, format ["%1 missing %2, new %3%4", ["he carries:", "on his body and beside it:"] select (_i2 == "die"), _lost, _new,
+        ["", format [", used up or on the casualty %1", _less - _lost]] select (_less isNotEqualTo _lost)]] call MIS_check;
+    private _n = ["MISS_count", [_c get "spot"], 5] call MIS_srv;
+    private _want = (_c get "count") - ([0, 1] select (_i2 in ["lde", "ltd"]));
+    if (_n isEqualType 0) then {[_id + ".count", _n == _want, format ["litters and carriers on the spot: %1, expected %2 (vehicle cargo and stowed ones counted)", _n, _want]] call MIS_check};
+};
+
+// ---- a cell for one player ----
+MIS_cellSetup = {
+    // gives back "" or why it cannot run
+    params ["_c", "_h", "_i"];
+    [[]] call MIS_normal;
+    closeDialog 0;
+    player setUnitLoadout MIS_loadout;
+    player setVariable ["ace_medical_medicClass", 2, true];
+    private _r = ["MISS_cell", [MIS_role, _h, _i], 75] call MIS_srv;
+    if !(_r isEqualType []) exitWith {str _r};
+    _r params ["_spot", "_thing", "_cas", "_cart", "_by"];
+    _c set ["spot", _spot]; _c set ["thing", _thing]; _c set ["cas", _cas]; _c set ["cart", _cart]; _c set ["by", _by];
+    _c set ["strapped", !isNull _cas && {!isNull (_cas getVariable ["acme_sked_litter", objNull])}];
+    [_spot vectorAdd [-3, -4, 0], 0] call MIS_place;
+    player selectWeapon primaryWeapon player;
+    sleep 1;
+    _c set ["unit", player];
+    _c set ["count", ["MISS_count", [_spot], 5] call MIS_srv];
+    _c set ["inv", [player] call MIS_inv];
+    _c set ["key", format ["%1_%2", MIS_role, _c get "id"]];
+    ["MIS_base", [_c get "key", player, [_thing, _cart] select {!isNull _x}, _cas, _spot]] call CBA_fnc_globalEvent;
+    sleep 0.4;
+    ""
+};
+MIS_cellBody = {
+    params ["_c"];
+    private _id = _c get "id"; private _h = _c get "hold"; private _i = _c get "int";
+    // a control: he does nothing at all and must come out clean, and nothing may count as held
+    if (_h == "idl") exitWith {
+        private _w = [_c, "man", "idl"] call MIS_cellSetup;
+        if (_w != "") exitWith {["SKIP", _id, _w] call MIS_say};
+        _c set ["use", "touch"]; _c set ["loss", []]; _c set ["first", ""];
+        [_id + ".control", !([_c] call ((MISH get "man") select 2)), "nothing taken: the test must not call it held"] call MIS_check;
+        [_c] call MIS_judge;
+    };
+    (MISH get _h) params ["_begin", "_both", "_any", "_letGo", "_use", "_loss", "_first"];
+    _c set ["use", _use]; _c set ["loss", _loss]; _c set ["first", _first];
+    private _w = [_c, _h, _i] call MIS_cellSetup;
+    if (_w != "") exitWith {["SKIP", _id, "set up: " + _w] call MIS_say};
+    // take hold
+    _w = [_c] call _begin;
+    if (isNil "_w") then {_w = ""};
+    private _t = time;
+    private _on = [{params ["_c", "_both"]; [_c] call _both}, [9, 22] select (_h in ["acc", "acd"]), [_c, _both]] call MIS_wait;
+    if (!_on) exitWith {
+        ["SKIP", _id, format ["could not begin: %1; marks %2, animation %3", [_w, "nothing happened"] select (_w == ""), [player] call MIS_unitSigns, animationState player]] call MIS_say;
+        [_c] call _letGo;
+    };
+    sleep 1.5;
+    if (_i == "rel") then {
+        // control for the marks: while he holds it, the marks must say so
+        private _m = ([player] call MIS_unitSigns) + ([_c get "cas"] call MIS_casSigns) + ([_c get "thing"] call MIS_thingSigns) + ([_c get "cart"] call MIS_thingSigns);
+        if (_h in ["csl", "ivm", "lar", "tho", "suc", "nrb", "ven"]) then {["INFO", _id + ".held", format ["held after %1 s; marks %2", (time - _t) toFixed 1, _m]] call MIS_say}
+        else {[_id + ".held", _m isNotEqualTo [], format ["control, while held: %1", _m]] call MIS_check};
+    };
+    // interrupt
+    private _r = [_c] call (MISI get _i);
+    if (isNil "_r" || {!(_r isEqualType [])}) then {_r = [false, "no answer"]};
+    _r params ["_done", "_what"];
+    if (!_done) then {["SKIP", _id, "the interruption did not happen: " + _what + ". He lets go the normal way instead."] call MIS_say};
+    private _stays = _h in ["nrb", "ven"];
+    private _held = if (_stays) then {false} else {[_c] call _any};
+    if (_done && {!_stays}) then {
+        // (ACE's own drag and carry of a casualty go on while he swims, on purpose: that is how one is brought ashore)
+        if (_i in MIS_mustEnd && {!(_i == "wat" && {_h in ["acd", "acc"]})}) then {
+            // up to 5 s for the server to end it
+            private _t1 = time;
+            if (_held) then {[{params ["_c", "_any"]; !([_c] call _any)}, 5, [_c, _any]] call MIS_wait; _held = [_c] call _any};
+            [_id + ".released", !_held, format ["%1; %2", _what, [format ["let go by itself (looked %1 s)", (time - _t1) toFixed 1], format ["STILL HELD: %1", [_c get "unit"] call MIS_unitSigns]] select _held]] call MIS_check;
+        } else {
+            if (_i != "rel") then {["INFO", _id + ".after", format ["%1; still held %2", _what, _held]] call MIS_say};
+        };
+    };
+    if (_done && {_stays}) then {["INFO", _id + ".after", format ["%1; still on the casualty %2", _what, [_c] call _any]] call MIS_say};
+    // back to normal
+    private _spot = _c get "spot";
+    if (_i == "wat") then {
+        if (_held) then {[_c] call _letGo; sleep 1.5};
+        [_spot, 0] call MIS_place; sleep 1;
+    };
+    if (_i == "lad") then {player action ["ladderOff", _c getOrDefault ["ladder", objNull]]; sleep 1; if ("ladder" in toLowerANSI animationState player) then {[_spot vectorAdd [-3, -4, 0], 0] call MIS_place; sleep 1}};
+    [_spot] call MIS_normal;
+    // still held: let go with the player's own control
+    if (!_stays || {_i == "rel"}) then {
+        if (_held || {[_c] call _any} || {_i == "rel"}) then {
+            [_c] call _letGo;
+            private _off = [{params ["_c", "_any"]; !([_c] call _any)}, 6, [_c, _any]] call MIS_wait;
+            [_id + ".letgo", _off, ["his own control did not end it: " + str ([player] call MIS_unitSigns), "let go with his own control"] select _off] call MIS_check;
+        };
+    };
+    {private _o = _c getOrDefault [_x, objNull]; if (!isNull _o && {_i != "plo"} && {_i != "lve"}) then {["MISS_del", [_o], 5] call MIS_srv}} forEach ["veh", "ladder"];
+    [_c] call MIS_judge;
+    // the ventilator and the mask: exactly one, on him or in a pack
+    if (_h == "ven" && {_i != "pde"} && {_i != "die"}) then {
+        private _on2 = (_c get "cas") getVariable ["ACME_vent_onPatient", false]; private _in = ([player] call MIS_inv) getOrDefault ["acme_ventilator", 0];
+        [_id + ".one", ([0, 1] select _on2) + _in == 1, format ["ventilators: on the casualty %1, in his pack %2", _on2, _in]] call MIS_check;
+    };
+    if (_h == "nrb" && {_i != "pde"} && {_i != "die"}) then {
+        private _on2 = (_c get "cas") getVariable ["ACME_nrb_on", false]; private _in = ([player] call MIS_inv) getOrDefault ["acme_nrbmask", 0];
+        [_id + ".one", ([0, 1] select _on2) + _in == 1, format ["masks: on the casualty %1, in his pack %2", _on2, _in]] call MIS_check;
+    };
+};
+MIS_cell = {
+    params ["_letter", "_cell"];
+    _cell params ["_h", "_i"];
+    private _id = format ["%1.%2.%3", _letter, _h, _i];
+    if (_h == "spec") exitWith {
+        private _r = ["MISS_spec", [MIS_role, _i], 90] call MIS_srv;
+        if !(_r isEqualType []) exitWith {["SKIP", _id, "no answer from the server within 90 s"] call MIS_say};
+        {
+            if ((_x select 0) == "SKIP") then {["SKIP", _id + "." + (_x select 1), _x select 2] call MIS_say} else {[_id + "." + (_x select 1), _x select 2, _x select 3] call MIS_check};
+        } forEach _r;
+    };
+    private _c = createHashMapFromArray [["id", _id], ["hold", _h], ["int", _i], ["role", MIS_role], ["unit", player], ["cas", objNull], ["thing", objNull], ["cart", objNull], ["use", ""], ["loss", []], ["first", ""]];
+    private _t = time;
+    // (its own script: an error or a hang in one cell does not end the block)
+    private _run = [_c] spawn {params ["_c"]; [_c] call MIS_cellBody; _c set ["ended", true]};
+    waitUntil {sleep 0.2; scriptDone _run || {time - _t > 130}};
+    if !(_c getOrDefault ["ended", false]) then {
+        if (!scriptDone _run) then {terminate _run};
+        ["SKIP", _id + ".end", format ["the cell's script stopped after %1 s without its end (see the script error in this RPT, %2)", (time - _t) toFixed 0, MIS_role]] call MIS_say;
+    };
+    // whatever is left is taken off by force, so that the next cell starts clean (what was wrong is in the lines above)
+    private _spot = _c getOrDefault ["spot", []];
+    [_spot] call MIS_normal;
+    [] call MIS_force;
+    if (_spot isNotEqualTo []) then {["MISS_sweep", [_spot], 8] call MIS_srv};
+    diag_log text format ["MISR|TIME|%1|%2 s", _id, (time - _t) toFixed 1];
+};
+MIS_force = {
+    closeDialog 0;
+    if ((call MIS_dirty) isEqualTo []) exitWith {};
+    call MIS_rmb;
+    if (player getVariable ["ace_dragging_isDragging", false]) then {[player, player getVariable ["ace_dragging_draggedObject", objNull]] call ace_dragging_fnc_dropObject};
+    if (player getVariable ["ace_dragging_isCarrying", false]) then {[player, player getVariable ["ace_dragging_carriedObject", objNull]] call ace_dragging_fnc_dropObject_carry};
+    if (player getVariable ["ACME_hang_Active", false]) then {[true] call ACME_fnc_hangBagStop};
+    if (player getVariable ["ACME_DP_Active", false]) then {[true, player] call ACME_fnc_directPressureStop};
+    missionNamespace setVariable ["ACM_core_ContinuousAction_Active", false];
+    sleep 2;
+    if (!isNull attachedTo player) then {detach player};
+    if ((call MIS_dirty) isNotEqualTo []) then {
+        [player, ""] remoteExecCall ["switchMove", 0];
+        player setAnimSpeedCoef 1;
+    };
+    sleep 0.5;
+    private _d = call MIS_dirty;
+    if (_d isNotEqualTo []) then {["INFO", MIS_role + ".dirty", format ["starts the next cell with: %1", _d]] call MIS_say};
+};
+// what he carries as marks although he should hold nothing (MIS_idleSigns: what an idle player shows, client.sqf)
+MIS_dirty = {([player] call MIS_unitSigns) - MIS_idleSigns};
+// a player's share of a block: the next cell from the server until none is left
+MIS_lane = {
+    params ["_letter"];
+    private _n = 0;
+    while {true} do {
+        private _cell = ["MISS_next", [_letter, MIS_role], 20] call MIS_srv;
+        if (!(_cell isEqualType []) || {_cell isEqualTo []}) exitWith {};
+        _n = _n + 1;
+        if ((_cell select 1) == "x") then {[_letter, _cell] call MIS_twoCell} else {[_letter, _cell] call MIS_cell};
+    };
+    _n
+};
+
+// ---- can he take a second thing while he holds one ----
+// (block P) Beside him the server lays, one after another: a loaded SKED, an empty SKED, a Talon, a carrier, a casualty.
+MIS_twoCell = {
+    params ["_letter", "_cell"];
+    _cell params ["_h"];
+    private _id = format ["%1.%2", _letter, _h];
+    private _c = createHashMapFromArray [["id", _id], ["hold", _h], ["int", "x"], ["role", MIS_role], ["unit", player], ["cas", objNull], ["thing", objNull], ["cart", objNull]];
+    private _run = [_c] spawn {params ["_c"]; [_c] call MIS_twoBody; _c set ["ended", true]};
+    private _t = time;
+    waitUntil {sleep 0.2; scriptDone _run || {time - _t > 130}};
+    if !(_c getOrDefault ["ended", false]) then {if (!scriptDone _run) then {terminate _run}; ["SKIP", _id + ".end", "the cell's script stopped before its end"] call MIS_say};
+    private _spot = _c getOrDefault ["spot", []];
+    [_spot] call MIS_normal; [] call MIS_force;
+    if (_spot isNotEqualTo []) then {["MISS_sweep", [_spot], 8] call MIS_srv};
+};
+MIS_twoBody = {
+    params ["_c"];
+    private _id = _c get "id"; private _h = _c get "hold";
+    (MISH get _h) params ["_begin", "_both", "_any", "_letGo", "_use", "_loss", "_first"];
+    _c set ["use", _use]; _c set ["loss", _loss]; _c set ["first", _first];
+    private _w = [_c, _h, "x"] call MIS_cellSetup;
+    if (_w != "") exitWith {["SKIP", _id, "set up: " + _w] call MIS_say};
+    _w = [_c] call _begin;
+    if !([{params ["_c", "_both"]; [_c] call _both}, [9, 22] select (_h in ["acc", "acd"]), [_c, _both]] call MIS_wait) exitWith {["SKIP", _id, "could not begin: " + str _w] call MIS_say; [_c] call _letGo};
+    sleep 1;
+    {
+        _x params ["_kind", "_starts"];
+        private _o = ["MISS_second", [MIS_role, _kind, getPosATL player, (getDir player) + 90, _c get "spot"], 25] call MIS_srv;
+        if (!(_o isEqualType objNull) || {isNull _o}) then {["SKIP", _id + "." + _kind, "the second thing could not be set up"] call MIS_say} else {
+            sleep 0.5;
+            private _may = [];
+            {
+                _x params ["_name", "_can", "_do"];
+                if ([_o] call _can) then {_may pushBack [_name, _do]};
+            } forEach _starts;
+            if (_may isEqualTo []) then {[_id + "." + _kind, true, format ["none of %1 is offered", _starts apply {_x select 0}]] call MIS_check} else {
+                {
+                    _x params ["_name", "_do"];
+                    [_o] call _do;
+                    sleep 2.5;
+                    private _first2 = [_c] call _any;
+                    private _second = !isNull (_o getVariable ["acme_drag_by", objNull]) || {!isNull (_o getVariable ["acme_frontHolder", objNull])} || {!isNull (_o getVariable ["acme_cartOperator", objNull])}
+                        || {player in (_o getVariable ["acme_sked_bearers", []])} || {(attachedTo _o) isEqualTo player} || {(_o getVariable ["ACM_circulation_CPR_Medic", objNull]) isEqualTo player};
+                    [_id + "." + _kind + "." + _name, !(_first2 && _second), format ["offered while he holds the first; after taking it: first held %1, second held %2", _first2, _second]] call MIS_check;
+                    // let go of the second
+                    if (player in (_o getVariable ["acme_sked_bearers", []])) then {[player] call acme_sked_fnc_letGo; sleep 1};
+                    if (_o isKindOf "CAManBase" && {(_o getVariable ["ACM_circulation_CPR_Medic", objNull]) isEqualTo player}) then {missionNamespace setVariable ["ACM_core_ContinuousAction_Active", false]; sleep 2};
+                    if ((attachedTo _o) isEqualTo player && {player getVariable ["ace_dragging_isCarrying", false]}) then {[player, _o] call ace_dragging_fnc_dropObject_carry; sleep 1};
+                } forEach _may;
+            };
+            ["MISS_secondOff", [_o], 6] call MIS_srv;
+        };
+        if !([_c] call _any) exitWith {["INFO", _id, "the first hold ended on the way; the later things were not tried"] call MIS_say};
+    } forEach [
+        ["skedL", [
+            ["end handle", {params ["_o"]; [player, _o] call acme_sked_fnc_canTakeHandle}, {params ["_o"]; [player, "takeHandle", _o] call acme_sked_fnc_request}],
+            ["side handle", {params ["_o"]; [player, _o, 0] call acme_sked_fnc_canSideLift}, {params ["_o"]; [player, "takeSideL", _o] call acme_sked_fnc_request}],
+            ["tow", {params ["_o"]; [player, _o] call acme_sked_fnc_dragCan}, {params ["_o"]; [player, _o] call acme_sked_fnc_dragStart}],
+            ["ACE carry", {params ["_o"]; [player, _o] call ace_dragging_fnc_canCarry}, {params ["_o"]; [player, _o] call ace_dragging_fnc_startCarry}]
+        ]],
+        ["talon", [
+            ["end", {params ["_o"]; [player, _o] call acme_sked_fnc_dragCan}, {params ["_o"]; [player, "talonPickup", _o] call acme_sked_fnc_request}],
+            ["front", {params ["_o"]; [player, _o] call acme_sked_fnc_frontCan}, {params ["_o"]; [player, "frontLift", _o] call acme_sked_fnc_request}],
+            ["ACE carry", {params ["_o"]; [player, _o] call ace_dragging_fnc_canCarry}, {params ["_o"]; [player, _o] call ace_dragging_fnc_startCarry}]
+        ]],
+        ["cart", [
+            ["push", {params ["_o"]; [player, "cartPull", _o] call acme_sked_fnc_carrierCan}, {params ["_o"]; [player, "cartPull", _o] call acme_sked_fnc_request}]
+        ]],
+        ["man", [
+            ["drag", {params ["_o"]; [player, _o] call acme_sked_fnc_dragCan}, {params ["_o"]; [player, _o] call acme_sked_fnc_dragStart}],
+            ["ACE drag", {params ["_o"]; [player, _o] call ace_dragging_fnc_canDrag}, {params ["_o"]; [player, _o] call ace_dragging_fnc_startDrag}],
+            ["CPR", {params ["_o"]; [player, _o, "body", "CPR"] call ace_medical_treatment_fnc_canTreat}, {params ["_o"]; [_o, "body", "CPR"] call MIS_treat}]
+        ]]
+    ];
+    [_c] call _letGo;
+    sleep 1.5;
+};

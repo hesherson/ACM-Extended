@@ -1,0 +1,290 @@
+// Treatments and helpers for the two medics (actor and helper). Each SYN_f... function can be called on either machine;
+// SYN_both starts one on each at the same server time.
+SYN_reply = createHashMap; SYN_ids = 0;
+["SYN_re", {params ["_id", "_r"]; SYN_reply set [_id, _r]}] call CBA_fnc_addEventHandler;
+["SYN_h", {
+    // the other player asks this one to do something: [id, function name, arguments, start time, who asks]
+    params ["_id", "_fn", "_args", "_at", "_who"];
+    [_id, _fn, _args, _at, _who] spawn {
+        params ["_id", "_fn", "_args", "_at", "_who"];
+        waitUntil {serverTime >= _at};
+        private _r = _args call (missionNamespace getVariable [_fn, {"no such function"}]);
+        if (isNil "_r") then {_r = true};
+        (format ["DID|%1|%2|%3", _fn, _args, _r]) call SYN_log;
+        ["SYN_re", [_id, _r], _who] call CBA_fnc_targetEvent;
+    };
+}] call CBA_fnc_addEventHandler;
+SYN_answer = {
+    // waits for a reply; "no reply" when the time is over
+    params ["_id", "_max"];
+    private _t = diag_tickTime;
+    waitUntil {sleep 0.05; (_id in SYN_reply) || {diag_tickTime - _t > _max}};
+    SYN_reply getOrDefault [_id, "no reply"]
+};
+SYN_newId = {SYN_ids = SYN_ids + 1; format ["%1:%2:%3", SYN_me, clientOwner, SYN_ids]};
+SYN_srv = {
+    // [function on the server, arguments, longest wait]
+    params ["_fn", ["_args", []], ["_max", 10]];
+    private _id = call SYN_newId;
+    ["SYN_do", [_fn, _args, _id, player]] call CBA_fnc_serverEvent;
+    [_id, _max] call SYN_answer
+};
+SYN_other = {
+    // [function on the helper, arguments, start time]: returns an id for SYN_answer
+    params ["_fn", ["_args", []], ["_at", 0]];
+    private _id = call SYN_newId;
+    if (!isNil "MPX_helperUnit" && {!isNull MPX_helperUnit}) then {["SYN_h", [_id, _fn, _args, _at, player], MPX_helperUnit] call CBA_fnc_targetEvent};
+    _id
+};
+SYN_both = {
+    // the actor and the helper do something at the same moment: [function, arguments, function, arguments, longest wait]
+    params ["_fa", "_aa", "_fh", "_ah", ["_max", 40]];
+    private _at = serverTime + 1;
+    private _id = [_fh, _ah, _at] call SYN_other;
+    waitUntil {serverTime >= _at};
+    private _ra = _aa call (missionNamespace getVariable [_fa, {"no such function"}]);
+    if (isNil "_ra") then {_ra = true};
+    private _rh = [_id, _max] call SYN_answer;
+    (format ["BOTH|%1|actor %2|%3|helper %4", _fa, _ra, _fh, _rh]) call SYN_info;
+    [_ra, _rh]
+};
+SYN_cas_ = {params ["_l"]; private _i = SYN_cas findIf {(_x select 0) == _l}; if (_i < 0) then {objNull} else {(SYN_cas select _i) select 1}};
+
+// ---- standing beside the casualty: side 1 (actor) or -1 (helper), facing him ----
+SYN_beside = {
+    params ["_p", ["_side", 1], ["_d", 1.05]];
+    private _hd = _p modelToWorldVisualWorld (_p selectionPosition "head");
+    private _pv = _p modelToWorldVisualWorld (_p selectionPosition "pelvis");
+    private _ax = _hd vectorDiff _pv; _ax set [2, 0];
+    if (vectorMagnitude _ax < 0.05) then {_ax = [1, 0, 0]};
+    _ax = vectorNormalized _ax;
+    private _sd = [(_ax select 1) * _side, -(_ax select 0) * _side, 0];
+    private _to = ((_hd vectorAdd _pv) vectorMultiply 0.5) vectorAdd (_sd vectorMultiply _d);
+    _to set [2, getTerrainHeightASL _to];
+    player setPosASL _to; player setDir (((_sd select 0) atan2 (_sd select 1)) + 180); player setVelocity [0, 0, 0];
+    sleep 0.4;
+    true
+};
+SYN_side = [1, -1] select (profileName == "helper");
+SYN_fNear = {params ["_l"]; [[_l] call SYN_cas_, SYN_side] call SYN_beside};
+SYN_count = {params ["_item"]; [player, _item] call ace_common_fnc_getCountOfItem};
+SYN_isItem = {params ["_i"]; isClass (configFile >> "CfgWeapons" >> _i) || {isClass (configFile >> "CfgMagazines" >> _i)}};
+SYN_fKit = {
+    // a large pack with everything the steps need; the cargo command does not mind the weight
+    removeAllWeapons player; removeBackpack player; player addBackpack "B_Carryall_khk";
+    sleep 0.3;
+    private _none = [];
+    {
+        _x params ["_i", "_n"];
+        if !([_i] call SYN_isItem) then {_none pushBack _i} else {
+            if (isClass (configFile >> "CfgMagazines" >> _i)) then {(unitBackpack player) addMagazineCargoGlobal [_i, _n]} else {(unitBackpack player) addItemCargoGlobal [_i, _n]};
+        };
+    } forEach [["ACME_IV_16g", 6], ["ACME_IV_18g", 6], ["ACME_IV_14g", 14], ["ACME_IO_EZ", 4], ["ACE_tourniquet", 12], ["ACE_epinephrine", 4],
+        ["ACME_ChestSeal", 4], ["ACME_HPMK", 3], ["ACME_OPA", 3], ["ACME_IGel", 6], ["ACME_PocketBVM", 1], ["ACME_Ventilator", 5], ["ACE_salineIV_500", 10],
+        ["ACE_splint", 3], ["ACME_NRBMask", 2], ["ACME_OxygenTank_425", 2], ["ACME_TempusPro_Item", 1]];
+    player setVariable ["ace_medical_medicClass", 2, true];
+    if (_none isNotEqualTo []) then {(format ["kit of %1: no such item in this build: %2", SYN_me, _none]) call SYN_info};
+    _none
+};
+
+// ---- a treatment as the medical menu runs it: the action's own condition, its progress bar, its result ----
+SYN_fTreat = {
+    // [label, body part, action class, stand beside him first] -> [started, seconds]
+    params ["_l", "_part", "_cls", ["_go", true]];
+    private _p = [_l] call SYN_cas_;
+    if (_go) then {[_l] call SYN_fNear};
+    if !(isClass (configFile >> "ace_medical_treatment_actions" >> _cls)) exitWith {[false, "no such action"]};
+    if !([player, _p, _part, _cls] call ace_medical_treatment_fnc_canTreat) exitWith {[false, "its condition says no"]};
+    private _ok = [player, _p, _part, _cls] call ace_medical_treatment_fnc_treatment;
+    private _t = diag_tickTime; sleep 0.3;
+    waitUntil {sleep 0.05; isNull (uiNamespace getVariable ["ace_common_dlgProgress", displayNull]) || {diag_tickTime - _t > 25}};
+    [_ok, (diag_tickTime - _t) toFixed 1]
+};
+// the needle game's last step: take the catheter, then the owner puts it in (fn_ivMinigameRegister.sqf)
+SYN_fIV = {
+    params ["_l", "_part", "_type", "_item", "_site"];
+    private _p = [_l] call SYN_cas_;
+    private _rc = [player, _p, [_item], false, true] call ACME_fnc_treatmentSupplyTake;
+    if (_rc isEqualTo []) exitWith {"no catheter"};
+    [_p, "ivSite", [player, _p, _part, _type, _site, [_p] call ACME_fnc_clinicalEpoch, _rc]] call ACME_fnc_ownerDispatch;
+    true
+};
+// the Add Bag button of the transfusion menu, once its progress bar is through
+SYN_fHang = {
+    params ["_l", "_part", "_site"];
+    private _p = [_l] call SYN_cas_;
+    if !([_p, _part, true, _site] call ACME_fnc_transfusionAccessValid) exitWith {"no needle there"};
+    if !([player, "ACE_salineIV_500"] call ACME_fnc_itemTake) exitWith {"no bag"};
+    [player, _p, _part, "SalineIV_500", objNull, "ACE_salineIV_500", true, _site] call ace_medical_treatment_fnc_ivBag;
+    true
+};
+SYN_bagsOf = {
+    // [casualty, part] -> [[uid, volume, site], ...] as this machine sees them
+    params ["_p", "_part"];
+    ((_p getVariable ["ACM_circulation_IV_Bags", createHashMap]) getOrDefault [_part, []]) apply {[_x param [8, ""], _x param [1, 0], _x param [3, -1]]}
+};
+// a drug into the first bag on that limb (the transfusion menu's own function, without a vial receipt)
+SYN_fInfuse = {
+    params ["_l", "_part", "_med", "_mg"];
+    private _p = [_l] call SYN_cas_;
+    private _b = ((_p getVariable ["ACM_circulation_IV_Bags", createHashMap]) getOrDefault [_part, []]) param [0, []];
+    if (_b isEqualTo []) exitWith {"no bag"};
+    private _ctx = [_p, _part, 0, _b select 0, _b select 2, _b select 3, _b select 4, _b select 5, _b param [6, 500], _b param [7, -1], _b select 1, _b param [8, ""]];
+    [_ctx, _med, _mg] call ACME_fnc_registerBagMedication
+};
+// a filled 10 ml syringe pushed through the line
+SYN_fPush = {
+    params ["_l", "_part", "_med", "_ml"];
+    [_l] call SYN_fNear;
+    private _p = [_l] call SYN_cas_;
+    private _syringe = format ["ACME_Syringe_10_%1", _med];
+    if !([_syringe] call SYN_isItem) exitWith {"no such syringe: " + _syringe};
+    (unitBackpack player) addMagazineAmmoCargo [_syringe, 1, _ml * 100];
+    sleep 0.2;
+    [player, _p, _part, _med, 10, true, true] call ACM_circulation_fnc_Syringe_Inject;
+    // (the push goes on by itself; the mod opens the medical menu again, which would be in the way)
+    sleep 0.4;
+    if (dialog) then {closeDialog 0};
+    true
+};
+// a bag from one line to another, as the transfusion menu does: reserve, then place
+SYN_fMove = {
+    params ["_l", "_uid", "_from", "_to", "_site"];
+    private _p = [_l] call SYN_cas_;
+    private _token = format ["%1:%2", SYN_me, diag_tickTime];
+    private _ep = [_p] call ACME_fnc_clinicalEpoch;
+    [_p, "bagMove", [_p, player, _uid, "reserve", _from, true, _site, _ep, _token]] call ACME_fnc_ownerDispatch;
+    sleep 1.2;
+    private _mine = ((((_p getVariable ["ACME_bagMoves", createHashMap]) getOrDefault [_uid, []]) param [2, objNull]) isEqualTo player);
+    [_p, "bagMove", [_p, player, _uid, "place", _to, true, _site, _ep, _token]] call ACME_fnc_ownerDispatch;
+    _mine
+};
+// the chest screen: open, uncover the first hole (the wiping hand does that), put a seal on it, close
+SYN_fSealOpen = {
+    params ["_l"];
+    [_l] call SYN_fNear;
+    private _p = [_l] call SYN_cas_;
+    [player, _p, "body"] call ACME_fnc_chestSealOpen;
+    [{!isNull (uiNamespace getVariable ["ACME_CS_DLG", displayNull]) && {count (uiNamespace getVariable ["ACME_CS_netSnapshot", []]) >= 5}
+        && {count (uiNamespace getVariable ["ACME_CS_Holes", []]) > 0}}, 25] call SYN_wait;
+    private _hole = (uiNamespace getVariable ["ACME_CS_Holes", []]) param [0, []];
+    if (_hole isEqualTo []) exitWith {"the screen did not open, or shows no hole"};
+    if !(_hole param [3, false]) then {["reveal", [[_hole] call ACME_fnc_chestSealKey]] call ACME_fnc_chestSealRequest};
+    [{((uiNamespace getVariable ["ACME_CS_Holes", []]) param [0, []]) param [3, false]}, 5] call SYN_wait
+};
+SYN_fSealPut = {
+    private _holes = uiNamespace getVariable ["ACME_CS_Holes", []];
+    if (_holes isEqualTo []) exitWith {"no hole on the screen"};
+    [0] call ACME_fnc_chestSealApply;
+    sleep 4;
+    private _r = ((uiNamespace getVariable ["ACME_CS_Holes", []]) param [0, []]) param [4, false];
+    [] call ACME_fnc_chestSealClose;
+    if (dialog) then {closeDialog 0};
+    _r
+};
+// compressions and bagging: start as the menu does, stop as the cancel key does
+SYN_fCPR = {
+    params ["_l"];
+    [_l] call SYN_fNear;
+    private _p = [_l] call SYN_cas_;
+    if (dialog) then {closeDialog 0};
+    if ([player, _p, "body", "CPR"] call ace_medical_treatment_fnc_canTreat) then {[player, _p, "body", "CPR"] call ace_medical_treatment_fnc_treatment};
+    [{player getVariable ["ACM_circulation_isPerformingCPR", false]}, 6] call SYN_wait;
+    sleep 1.5;
+    player getVariable ["ACM_circulation_isPerformingCPR", false]
+};
+SYN_fBVM = {
+    params ["_l"];
+    [_l] call SYN_fNear;
+    private _p = [_l] call SYN_cas_;
+    if ([player, _p] call ACM_breathing_fnc_canUseBVM) then {[player, _p, false, false] call ACM_breathing_fnc_useBVM};
+    [{missionNamespace getVariable ["ACM_core_ContinuousAction_Active", false]}, 6] call SYN_wait;
+    sleep 1.5;
+    missionNamespace getVariable ["ACM_core_ContinuousAction_Active", false]
+};
+SYN_fStop = {
+    if (player getVariable ["ACM_circulation_isPerformingCPR", false]) then {
+        player setVariable ["ACM_circulation_CPR_Loop", false]; player setVariable ["ACM_circulation_CPR_Cancel", true];
+    };
+    if (missionNamespace getVariable ["ACM_core_ContinuousAction_Active", false]) then {ACM_core_ContinuousAction_Active = false};
+    [{!(player getVariable ["ACM_circulation_isPerformingCPR", false])}, 6] call SYN_wait
+};
+// the ventilator: connect, power button, weight, mode, interface, start
+SYN_fVentAttach = {
+    params ["_l"];
+    [_l] call SYN_fNear;
+    private _p = [_l] call SYN_cas_;
+    [player, _p] call ACME_fnc_ventConnectPatient;
+    [{(_this select 0) getVariable ["ACME_vent_onPatient", false]}, 8, [_p]] call SYN_wait
+};
+SYN_fVentPanel = {
+    params ["_l"];
+    [_l] call SYN_fNear;
+    private _p = [_l] call SYN_cas_;
+    if (isNull (uiNamespace getVariable ["ACME_vent_dlg", displayNull])) then {[_p] call ACME_fnc_ventPanelOpen};
+    [{!isNull (uiNamespace getVariable ["ACME_vent_dlg", displayNull])}, 4] call SYN_wait
+};
+SYN_fVentStart = {
+    params ["_l"];
+    private _p = [_l] call SYN_cas_;
+    if !([_l] call SYN_fVentPanel) exitWith {"no panel"};
+    sleep 0.5;
+    if !(uiNamespace getVariable ["ACME_vent_powered", false]) then {["power"] call ACME_fnc_ventFlip};
+    if !([{(uiNamespace getVariable ["ACME_vent_screen", ""]) in ["weight", "live"]}, 22] call SYN_wait) exitWith {
+        private _s = uiNamespace getVariable ["ACME_vent_screen", ""]; closeDialog 0; "stayed on screen " + _s};
+    private _n = 0;
+    while {!(_p getVariable ["ACME_vent_connected", false]) && {_n < 8}} do {
+        _n = _n + 1;
+        // (the 70 kg row is the only one the machine takes; the first row on the screens after it)
+        uiNamespace setVariable ["ACME_vent_selIdx", [0, 6] select ((uiNamespace getVariable ["ACME_vent_screen", ""]) == "weight")];
+        ["confirm"] call ACME_fnc_ventPanelNavClick;
+        sleep 0.4;
+    };
+    private _s = uiNamespace getVariable ["ACME_vent_screen", ""];
+    closeDialog 0;
+    if (_p getVariable ["ACME_vent_connected", false]) then {true} else {"stayed on screen " + _s}
+};
+SYN_fDial = {
+    // turns the breath rate dial on the live screen, _n clicks
+    params ["_l", "_dir", "_n"];
+    private _p = [_l] call SYN_cas_;
+    uiNamespace setVariable ["ACME_vent_selIdx", 0];
+    for "_i" from 1 to _n do {[_dir] call ACME_fnc_ventPanelLiveEdit; sleep 0.05};
+    _p getVariable ["ACME_vent_bpm", -1]
+};
+SYN_fClose = {if (dialog) then {closeDialog 0}; true};
+SYN_fValue = {
+    // this machine's own copy of a variable
+    params ["_l", "_n"];
+    [([_l] call SYN_cas_) getVariable _n] call SYN_canon
+};
+SYN_fValueOf = {params ["_n"]; private _v = player getVariable [_n, "#nil"]; _v};
+SYN_fMonitor = {
+    params ["_l"];
+    [_l] call SYN_fNear;
+    private _p = [_l] call SYN_cas_;
+    [player, _p, "pro", "setup", true] call ACME_fnc_equipmentMonitorAction;
+    [{private _d = (_this select 0) getVariable ["ACME_eq_pro", objNull]; !isNull _d && {!(_d getVariable ["ACME_eq_busy", false])}}, 20, [_p]] call SYN_wait
+};
+// this player becomes a casualty himself
+SYN_fDown = {
+    params ["_l"];
+    player allowDamage true;
+    [player, true, 1e6, true] call ace_medical_fnc_setUnconscious;
+    [player, 0.3, "leftleg", "stab"] call ace_medical_fnc_addDamageToUnit;
+    sleep 3;
+    player getVariable ["ACE_isUnconscious", false]
+};
+SYN_fDie = {
+    // dies and comes back: returns the new body
+    private _old = player;
+    [player, "SYN test"] call ace_medical_status_fnc_setDead;
+    private _ok = [{alive player && {player isNotEqualTo (_this select 0)}}, 20, [_old]] call SYN_wait;
+    if (!_ok) exitWith {"no new body"};
+    disableUserInput true;
+    player allowDamage false;
+    player setPosATL [4002, 3996, 0];
+    MPX_helperUnit = player; publicVariable "MPX_helperUnit";
+    [] call SYN_fKit;
+    true
+};

@@ -1,0 +1,9 @@
+briefing=0; debriefing=0; skipLobby=1; joinUnassigned=1; disabledAI=1; respawn=3; respawnOnStart=-1; enableDebugConsole=2;
+// Block H: only the vehicles named in this variable take a litter on the floor. The mod reads it at its start.
+// Two vanilla vehicles with a cargo bay are added, so this runs without the Hatchet helicopter.
+class Extended_PreInit_EventHandlers {
+    class MNU_kinds {
+        init = "acme_sked_vehicleLitterKinds = ['vtx_H60_base','B_T_VTOL_01_vehicle_F','B_Truck_01_flatbed_F'];";
+    };
+};
+class Header {gameType="Coop"; minPlayers=1; maxPlayers=4;};

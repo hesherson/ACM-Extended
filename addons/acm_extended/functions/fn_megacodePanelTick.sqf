@@ -5,7 +5,17 @@
  */
 private _display = uiNamespace getVariable ["ACME_Megacode_DLG",displayNull];
 private _dummy = uiNamespace getVariable ["ACME_MC_target",objNull];
-if (isNull _display || {isNull _dummy}) exitWith {};
+if (isNull _display) exitWith {};
+if (isNull _dummy) exitWith {
+    // B451: the manikin was deleted (a respawned one takes its place here at once, fn_megacodePanelRetarget.sqf): the panel
+    // stayed open with nothing behind it. Some seconds of grace for a new one that is still on its way.
+    private _since = _display getVariable ["ACME_MC_goneAt",-1];
+    if (_since < 0) exitWith {_display setVariable ["ACME_MC_goneAt",diag_tickTime];};
+    if (diag_tickTime - _since < 5) exitWith {};
+    _display closeDisplay 2;
+    ["Closed: the manikin is gone.",2,ACE_player] call ace_common_fnc_displayTextStructured;
+};
+if ((_display getVariable ["ACME_MC_goneAt",-1]) >= 0) then {_display setVariable ["ACME_MC_goneAt",-1];};
 
 // Keep the LifePak generator pointed at Kelly only while this exclusive dialog is open.
 [[["aedMonitorTarget", _dummy]]] call ACM_circulation_fnc_setLocalUiState;

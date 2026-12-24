@@ -1,0 +1,6 @@
+briefing=0; debriefing=0; skipLobby=1; joinUnassigned=1; disabledAI=1; respawn=3; respawnOnStart=-1; enableDebugConsole=2;
+corpseManagerMode=0; wreckManagerMode=0;
+// Lets this mission put a counter around the functions that are called over the network (measure.sqf).
+// Only this mission has it. The functions do the same work.
+allowFunctionsRecompile=1;
+class Header {gameType="Coop"; minPlayers=1; maxPlayers=4;};

@@ -323,3 +323,31 @@ def test_the_narc_box_already_ends_with_its_casualty():
     core = text("addons/core/functions/fnc_beginContinuousAction.sqf")
     assert "private _patientCondition = (isNull _patient);" in core
     assert "!([_medic,_patient] call ACME_fnc_patientInteractionContact)" in core
+
+
+# ---- the manikin's panel and a cooler box in the world ------------------------------------------------------------
+
+@pytest.mark.parametrize("gone,since,now,closes", [(False, -1, 100, 0), (True, -1, 100, 0), (True, 97, 100, 0), (True, 94, 100, 1)])
+def test_the_manikin_panel_closes_when_the_manikin_was_deleted(gone, since, now, closes):
+    code = read("megacodePanelTick")
+    code = code[code.index("if (isNull _dummy) exitWith {"):code.index("// Keep the LifePak generator")]
+    code = (code.replace("isNull _dummy", str(gone).lower()).replace("diag_tickTime", "_now")
+                .replace("_display closeDisplay 2", "_closed = _closed + 1").replace("ACE_player", "0"))
+    execute(f"""
+        private _closed = 0; private _now = {now}; private _display = missionNamespace;
+        ace_common_fnc_displayTextStructured = {{}};
+        _display setVariable ["ACME_MC_goneAt", {since}];
+        call {{ {code} }};
+        [_closed == {closes}, "closed " + str _closed] call _check;
+        private _want = if ({str(gone).lower()}) then {{if ({since} < 0) then {{{now}}} else {{{since}}}}} else {{-1}};
+        [(_display getVariable "ACME_MC_goneAt") == _want, "remembers " + str (_display getVariable "ACME_MC_goneAt")] call _check;
+    """)
+
+
+def test_a_cooler_box_deleted_in_the_world_closes_its_window():
+    tick = (ROOT / "addons/acme_equipment/functions/fn_equipmentCoolerVisualTick.sqf").read_text(encoding="utf-8")
+    opened = (ROOT / "addons/acme_equipment/functions/fn_equipmentCoolerOpen.sqf").read_text(encoding="utf-8")
+    assert 'setVariable ["ACME_CLR_World",true]' in opened
+    # a carried cooler uses the same window without a box: only the mark of a box in the world closes it
+    assert '{_window getVariable ["ACME_CLR_World",false]}' in tick
+    assert "ACME_CLR_World" not in read("coolerOpenDialog")
