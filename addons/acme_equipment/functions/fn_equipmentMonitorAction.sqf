@@ -1,4 +1,6 @@
 /* Medical-menu eligibility; sensor commits are serialized on the server. */
+// v1.4.1.2: a monitor the server set on the casualty's litter (ACME_eq_litterMount) stays usable; every Tempus
+// action vanished after the first one on a packaged Talon/SKED casualty.
 params ["_medic","_patient","_kind","_action",["_apply",false],["_device",objNull]];
 if (isNull _medic || {isNull _patient} || {!alive _medic} || {!alive _patient}
     || {!(_medic isKindOf "CAManBase")} || {!(_patient isKindOf "CAManBase")}
@@ -23,7 +25,8 @@ private _usable = {
     !isNull _candidate && {_candidate isKindOf _class} && {_candidate distance _medic <= 3.5}
         && {_candidate distance _patient <= 6} && {!(_candidate getVariable ["ACME_eq_busy",false])}
         && {!(_candidate getVariable ["ACME_eq_restoreStaged",false])} && {!isObjectHidden _candidate}
-        && {isNull (attachedTo _candidate) || {_candidate getVariable ["ACME_eq_mounted",false]}}
+        && {isNull (attachedTo _candidate) || {_candidate getVariable ["ACME_eq_mounted",false]}
+            || {(attachedTo _candidate) isEqualTo (_candidate getVariable ["ACME_eq_litterMount",objNull])}}
 };
 if (isNull _device) then {_device = _slot;};
 if ((_setup || {_connect}) && {isNull _slot} && {isNull _device}) then {

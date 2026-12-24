@@ -58,7 +58,7 @@ if (count _bits == 3 && {parseNumber (_bits select 1) > 0} && {(_bits select 2) 
 
 private _meds = [
 	["morphine", "Morphine", "10", "mg", "IM"], ["epinephrine", "Epinephrine", "1", "mg", "IM"], ["adenosine", "Adenosine", "6", "mg", "IM"],
-	["painkillers", "Painkillers", "1", "tab", "PO"], ["paracetamol", "Paracetamol", "1", "g", "PO"], ["penthrox", "Methoxyflurane", "3", "mL", "Other"],
+	["painkillers", "Painkillers", "1", "tab", "PO"], ["paracetamol", "Acetaminophen", "1", "g", "PO"], ["penthrox", "Methoxyflurane", "3", "mL", "Other"],
 	["naloxone", "Naloxone", "4", "mg", "IN"], ["fentanyllozenge", "Fentanyl", "800", "mcg", "Other"], ["atna", "ATNAA", "1", "dose", "IM"],
 	["midazolam", "Midazolam", "10", "mg", "IM"], ["acme_esketamine", "Esketamine", "28", "mg", "IN"], ["acme_givecalcium", "Calcium gluconate", "1", "g", "IV"],
 	["acme_givemagnesium", "Magnesium sulfate", "2", "g", "IV"], ["acme_pushdoseepi", "Epinephrine", "10", "mcg", "IV"],

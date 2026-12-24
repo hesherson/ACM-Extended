@@ -25,7 +25,13 @@ _o setVariable ["acme_tempusls_feeding", [_u, _generation]];
         call _stop;
         [_o, _u] remoteExecCall ["ACME_fnc_tempusLsFeed", _u];
     };
-    if (_u distance _o > 6) exitWith {
+    // (v1.4.1.2 smoke G6: and not while he rides in a vehicle on his litter: the litter is put away while he rides,
+    // so a monitor on it was left more than 6 m off, every lead came off and it stayed unlinked after the unload. Kept
+    // linked, it is put on his new litter when he is unloaded, fn_equipmentTick.sqf. In the vehicle at all: he is in
+    // it a moment before his litter is put away, and one tick then was enough to unlink it.)
+    // (and for 5 s after: he is unloaded a moment before his new litter is made and the monitor put back on it)
+    if (!isNull objectParent _u || {_u getVariable ["acme_sked_stowed", false]}) then {_o setVariable ["acme_tempusls_rideT", CBA_missionTime];};
+    if (_u distance _o > 6 && {CBA_missionTime - (_o getVariable ["acme_tempusls_rideT", -10]) > 5}) exitWith {
         call _stop;
         [_o, _u, false] call ACME_fnc_tempusLsPace;
         [_o] call ACME_fnc_tempusLsChargeClear;

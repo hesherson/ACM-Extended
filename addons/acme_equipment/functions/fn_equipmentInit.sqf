@@ -19,7 +19,7 @@ if (!hasInterface) exitWith {};
     private _accuRoot = ["ACME_AccuvacRoot","ACCUVAC Rescue","\acm_extended\ui\actions\box_ca.paa",{},{true},{},[],[0,0,0.08],3.5] call ace_interact_menu_fnc_createAction;
     ["ACME_AccuvacRescue",0,[],_accuRoot,true] call ace_interact_menu_fnc_addActionToClass;
 
-    private _pickup=["ACME_PickAccuvac","Pick Up ACCUVAC","\acm_extended\ui\actions\pickup_ca.paa",{
+    private _pickup=["ACME_PickAccuvac","Take ACCUVAC","\acm_extended\ui\actions\pickup_ca.paa",{
         [_player,_target getVariable ["ACME_eq_patient",objNull],"accu","pickup",false,[],_target] remoteExecCall ["ACME_fnc_equipmentRequest",2];
     },{(_target getVariable ["ACME_eq_kind",""])=="accu" && {!(_target getVariable ["ACME_eq_busy",false])}}] call ace_interact_menu_fnc_createAction;
     ["ACME_AccuvacRescue",0,["ACME_AccuvacRoot"],_pickup,true] call ace_interact_menu_fnc_addActionToClass;

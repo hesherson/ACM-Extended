@@ -35,7 +35,10 @@ private _devices=missionNamespace getVariable ["ACME_eqDevices",[]];
             && {(_x getVariable ["ACME_eq_kind",""]) in ["pro","ls"]}
             && {!(_x getVariable ["ACME_eq_mounted",false])}} >= 0
     };
-    if ((_litter isNotEqualTo _old || {_shelf != (!isNull (_o getVariable ["ACME_eq_litterShelf",objNull]))}) && {!(_o getVariable ["ACME_eq_mounted",false])}
+    // (B443: and again when the casualty is wrapped in the HPMK or taken out of it: it stands on the blanket then,
+    // ACME_fnc_litterEquipmentSlot)
+    private _wrap = !isNull _litter && {(_patient getVariable ["ACME_hpmk_state",""]) in ["wrapped","exposed"]};
+    if ((_litter isNotEqualTo _old || {_shelf != (!isNull (_o getVariable ["ACME_eq_litterShelf",objNull]))} || {_wrap isNotEqualTo (_o getVariable ["ACME_eq_litterWrap",false])}) && {!(_o getVariable ["ACME_eq_mounted",false])}
         && {isNull attachedTo _o || {attachedTo _o isEqualTo _old}}) then {
         deleteVehicle (_o getVariable ["ACME_eq_litterShelf",objNull]);
         if (isNull _litter) then {
@@ -62,6 +65,7 @@ private _devices=missionNamespace getVariable ["ACME_eqDevices",[]];
             };
         };
         _o setVariable ["ACME_eq_litterMount",_litter,true];
+        _o setVariable ["ACME_eq_litterWrap",_wrap];
     };
     if ((_o getVariable ["ACME_eq_kind",""])=="vent") then {
         if (isNull _patient || {!(_patient getVariable ["ACME_vent_onPatient",false])}) then {deleteVehicle _o;} else {

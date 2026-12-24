@@ -30,6 +30,9 @@ switch (_p param [1, ""]) do {
 	case "nibp": {
 		if (_mode isEqualTo "dialog" && {!isNull _o}) then { _o setVariable ["acme_tempus_nibp", CBA_missionTime, true] };
 	};
+	case "nibpstop": {
+		if (_mode isEqualTo "dialog" && {!isNull _o}) then { _o setVariable ["acme_tempus_nibpStop", CBA_missionTime, true] };
+	};
 	case "state": {
 		if (_mode isEqualTo "dialog" && {!isNull _o}) then {
 			private _i = parseNumber (_p param [2, "0"]);

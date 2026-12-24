@@ -25,7 +25,13 @@ _o setVariable ["acme_tempus_feeding", [_u, _generation]];
         call _stop;
         [_o, _u] remoteExecCall ["ACME_fnc_tempusFeed", _u];
     };
-    if (_u distance _o > 6) exitWith {
+    // (v1.4.1.2 smoke G6: and not while he rides in a vehicle on his litter: the litter is put away while he rides,
+    // so a monitor on it was left more than 6 m off, every lead came off and it stayed unlinked after the unload. Kept
+    // linked, it is put on his new litter when he is unloaded, fn_equipmentTick.sqf. In the vehicle at all: he is in
+    // it a moment before his litter is put away, and one tick then was enough to unlink it.)
+    // (and for 5 s after: he is unloaded a moment before his new litter is made and the monitor put back on it)
+    if (!isNull objectParent _u || {_u getVariable ["acme_sked_stowed", false]}) then {_o setVariable ["acme_tempus_rideT", CBA_missionTime];};
+    if (_u distance _o > 6 && {CBA_missionTime - (_o getVariable ["acme_tempus_rideT", -10]) > 5}) exitWith {
         call _stop;
         _o setVariable ["acme_tempus_pat", objNull, true];
         _o setVariable ["acme_tempus_v", [], true];
@@ -33,13 +39,31 @@ _o setVariable ["acme_tempus_feeding", [_u, _generation]];
     if !((_o getVariable ["acme_tempus_pw", [false]]) select 0) exitWith {};
     private _v = [_u] call ACME_fnc_tempusVitals;
     if (_v isNotEqualTo (_o getVariable ["acme_tempus_v", []])) then { _o setVariable ["acme_tempus_v", _v, true] };
-    // Keep the last completed NIBP cycle for the medical menu row. A cycle is started from the screen
-    // (acme_tempus_nibp) or the medical menu (ACME_eq_nibpRequest) and takes 6 s, like the screen's own cuff run.
+    // Keep the last completed NIBP cycle for the medical menu row and the screen. A cycle is started from the
+    // screen (acme_tempus_nibp) or the medical menu (ACME_eq_nibpRequest). Its length follows the screen's
+    // oscillometric cycle (tp.nibpPlan in tempus.html, keep both in step): fast inflation to 160 mmHg or
+    // systolic + 40, then 5 mmHg steps every 0.8 s down to diastolic - 10, then the dump. A start while a cycle
+    // runs joins it, like the screen. The plan is local to this feed and never sent over the network.
     private _stamp = (_o getVariable ["acme_tempus_nibp", -1]) max (_o getVariable ["ACME_eq_nibpRequest", -1]);
-    private _age = CBA_missionTime - _stamp;
-    if (_stamp >= 0 && {_age >= 6} && {_age < 30}
-        && {_stamp > ((_o getVariable ["acme_tempus_bp", []]) param [2, -1])}
-        && {(_o getVariable ["acme_tempus_sensors", [true, false, false, false, false]]) param [2, false]}) then {
-        _o setVariable ["acme_tempus_bp", [_v select 3, _v select 4, _stamp, _u], true];
+    private _plan = _o getVariable ["acme_tempus_nibpPlan", [-1, -1, true]];
+    if (_stamp > (_plan select 0) && {CBA_missionTime - _stamp < 10}) then {
+        if (!(_plan select 2) && {CBA_missionTime < (_plan select 1)}) then {
+            _plan set [0, _stamp];
+        } else {
+            private _top = 280 min (160 max ((ceil (((_v select 3) + 40) / 5)) * 5));
+            private _steps = 1 max (ceil ((_top - (20 max ((_v select 4) - 10))) / 5));
+            _plan = [_stamp, _stamp + 1 + _top / 80 + 0.6 + _steps * 0.8 + 1.2, false];
+        };
+        _o setVariable ["acme_tempus_nibpPlan", _plan];
+    };
+    if (!(_plan select 2) && {CBA_missionTime >= (_plan select 1)}) then {
+        _plan set [2, true];
+        // Stopped on the screen after it started: no result.
+        if ((_o getVariable ["acme_tempus_nibpStop", -1]) < (_plan select 0)
+            && {(_o getVariable ["acme_tempus_sensors", [true, false, false, false, false]]) param [2, false]}) then {
+            // Oscillometry needs a pulse. Without one the cycle fails, the screen shows "NIBP failed".
+            private _bp = if ((_v select 3) >= 40 && {(_v select 0) > 0}) then { [_v select 3, _v select 4] } else { [-1, -1] };
+            _o setVariable ["acme_tempus_bp", _bp + [CBA_missionTime, _u], true];
+        };
     };
 }, 1.5, [_o, _u, _generation]] call CBA_fnc_addPerFrameHandler;

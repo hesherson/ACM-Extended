@@ -18,9 +18,23 @@ if ((_c getVariable ["acme_tempus_mode",""]) == "mirror" && {_nb isNotEqualTo (_
 	_c setVariable ["acme_tempus_sNb", _nb];
 	if (_nb >= 0 && {CBA_missionTime-_nb < 6}) then { _c ctrlWebBrowserAction ["ExecJS", "tp.nibp()"] };
 };
+private _nbStop = _o getVariable ["acme_tempus_nibpStop", -1];
+if ((_c getVariable ["acme_tempus_mode",""]) == "mirror" && {_nbStop isNotEqualTo (_c getVariable ["acme_tempus_sNbStop", -1])}) then {
+	_c setVariable ["acme_tempus_sNbStop", _nbStop];
+	if (_nbStop >= 0 && {CBA_missionTime-_nbStop < 6}) then { _c ctrlWebBrowserAction ["ExecJS", "tp.nibpStop()"] };
+};
+// A menu request only starts a cycle. It never stops one that is already running.
 if (_request isNotEqualTo (_c getVariable ["ACME_eq_nibpSeen",-1])) then {
     _c setVariable ["ACME_eq_nibpSeen",_request];
-    if (_request >= 0 && {CBA_missionTime-_request < 6}) then {_c ctrlWebBrowserAction ["ExecJS","tp.key('nibp')"];};
+    if (_request >= 0 && {CBA_missionTime-_request < 6}) then {_c ctrlWebBrowserAction ["ExecJS","tp.nibp(0)"];};
+};
+// The last finished cycle of this power-on, so a reopened screen keeps showing it with its time.
+private _lastBp = _o getVariable ["acme_tempus_bp", []];
+if (count _lastBp == 4 && {(_lastBp select 3) isEqualTo (_o getVariable ["acme_tempus_pat", objNull])}
+    && {(_lastBp select 2) >= (_pw param [1, 0])}
+    && {_force || {_lastBp isNotEqualTo (_c getVariable ["acme_tempus_sBp", []])}}) then {
+    _c setVariable ["acme_tempus_sBp", _lastBp];
+    _c ctrlWebBrowserAction ["ExecJS", format ["tp.lastBp(%1,%2,%3)", _lastBp select 0, _lastBp select 1, round ((CBA_missionTime - (_lastBp select 2)) * 1000)]];
 };
 private _pat = _o getVariable ["acme_tempus_pat", objNull];
 private _v = +(_o getVariable ["acme_tempus_v", []]);
