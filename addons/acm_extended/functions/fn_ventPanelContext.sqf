@@ -21,7 +21,7 @@ if (isNull _provider || {isNull _target} || {!local _provider} || {!alive _provi
     || {!([_provider, "ventilator", true] call ACME_fnc_procedureAllowed)}) exitWith {false};
 if (_provider isEqualTo _target) exitWith {
     (_provider getVariable ["ACME_equipmentKitEpoch", 0]) == _kitEpoch
-        && {([_provider, "ACME_Ventilator"] call ace_common_fnc_getCountOfItem) > 0}
+        && {([_provider, "ACME_Ventilator", false] call ACME_fnc_itemCount) > 0}
 };
 (_target getVariable ["ACME_vent_onPatient", false])
     && {!(_target getVariable ["ACME_vent_recovering", false])}

@@ -24,8 +24,8 @@ def test_inventory_placement(item, expected, case):
         "ASLToATL _at": "_at",
         "getDir _player": "0",
         "isNull _litter": '(_case == "createFailed")',
-        "items _player": "_inventory",
-        "_player removeItem _item": 'if (_case != "removeFailed") then {_inventory deleteAt 0}',
+        "([_player, _item, false] call ACME_fnc_itemCount)": "(count _inventory)",
+        "[_player, _item] call ACME_fnc_itemTake": 'if (_case != "removeFailed") then {_inventory deleteAt 0; true} else {false}',
         "deleteVehicle _litter": "_deleted = true",
         "!isServer": "true",
         # B427: a packed Talon can ride in the launcher slot in its carry bag; these cases carry it as an item.
