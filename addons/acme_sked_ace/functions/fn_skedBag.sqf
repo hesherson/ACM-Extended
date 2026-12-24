@@ -17,7 +17,7 @@ private _equip = {
     secondaryWeapon _unit == BAG
 };
 switch (_mode) do {
-    case "canSling": {_free && {secondaryWeapon _unit == ""} && {ITEM in items _unit}};
+    case "canSling": {_free && {secondaryWeapon _unit == ""} && {([_unit,ITEM,false] call ACME_fnc_itemCount) > 0}};
     case "canStore": {_free && {_worn} && {_unit canAdd ITEM}};
     case "canGround": {_free && {secondaryWeapon _unit == ""} && {typeOf _target == "ACME_SKED_Pack"}
         && {_unit distance _target <= 3.5} && {[_unit,_target] call acme_sked_fnc_canHandleEmpty}};
@@ -54,15 +54,13 @@ switch (_mode) do {
                 _unit removeWeapon BAG;
                 if (secondaryWeapon _unit == BAG) then {deleteVehicle _bag};
             };
-            private _before = {_x == ITEM} count items _unit;
             if (_op == "Sling") exitWith {
-                _unit removeItem ITEM;
-                if (({_x == ITEM} count items _unit) == _before-1) then {
-                    ["Give",_unit] call acme_sked_fnc_skedBag;
-                };
+                // (a loose one first, else straight out of an EFAK kit)
+                if ([_unit,ITEM] call ACME_fnc_itemTake) then {["Give",_unit] call acme_sked_fnc_skedBag};
             };
             _unit removeWeapon BAG;
             if (secondaryWeapon _unit == BAG) exitWith {};
+            private _before = {_x == ITEM} count items _unit;
             _unit addItem ITEM;
             if (({_x == ITEM} count items _unit) != _before+1) then {["Give",_unit] call acme_sked_fnc_skedBag};
         },{},_text,{

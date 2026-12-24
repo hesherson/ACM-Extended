@@ -32,7 +32,7 @@ if ((values _pending findIf {
         && {(_request select 4) isEqualTo _iv} && {(_request select 5) == _site}
 }) >= 0) exitWith {false};
 private _receipt = [];
-if (_operation == "add") then {_receipt = [_medic, _patient, ["ACME_BloodWarmer"], true] call ACME_fnc_treatmentSupplyTake;};
+if (_operation == "add") then {_receipt = [_medic, _patient, ["ACME_BloodWarmer"], false, true] call ACME_fnc_treatmentSupplyTake;};
 if (_operation == "add" && {_receipt isEqualTo []}) exitWith {false};
 uiNamespace setVariable ["ACME_lineWarmerConfirm", []];
 uiNamespace setVariable ["ACME_lineWarmerSupplyCache", []];
