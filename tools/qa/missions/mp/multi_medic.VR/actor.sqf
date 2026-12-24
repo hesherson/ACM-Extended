@@ -178,7 +178,7 @@ sleep 3;
 MPS_dockC = _c1;
 private _dk = [{[player, "cartMount", MPS_dockC] call acme_sked_fnc_carrierCan}, 30] call MPS_wait;
 [player, "cartMount", _c1] call acme_sked_fnc_request;
-[{typeOf attachedTo (MPX_pat getVariable ["acme_sked_litter", objNull]) == "ACME_WheeledLitterCarrier"}, 15] call MPS_wait;
+[{typeOf ([MPX_pat getVariable ["acme_sked_litter", objNull]] call acme_sked_fnc_holder) == "ACME_WheeledLitterCarrier"}, 15] call MPS_wait;
 sleep 4;
 _o1 = [_pat, _o1] call MPS_litterOf;
 (format ["G5 setup: 3 %1 on '%2', 2 %3 on %4, 1 %5 on %6 on %7 (dock %8)", _pat3 getVariable ["ACME_hpmk_state", ""], typeOf attachedTo _pat3, _pat2 getVariable ["ACME_hpmk_state", ""], typeOf attachedTo _pat2,
@@ -264,7 +264,7 @@ MPS_dockC = _c4;
 [{[player, "cartMount", MPS_dockC] call acme_sked_fnc_carrierCan}, 30] call MPS_wait;
 ["G6dock", [_c4, _o4, _pat4, MPX_pat4 getVariable ["ACME_eq_pro", objNull]]] call MPS_set;
 [player, "cartMount", _c4] call acme_sked_fnc_request;
-[{typeOf attachedTo (MPX_pat4 getVariable ["acme_sked_litter", objNull]) == "ACME_WheeledLitterCarrier"}, 15] call MPS_wait;
+[{typeOf ([MPX_pat4 getVariable ["acme_sked_litter", objNull]] call acme_sked_fnc_holder) == "ACME_WheeledLitterCarrier"}, 15] call MPS_wait;
 sleep 4;
 private _ca = _c4 modelToWorldVisualWorld [0, -1.07, 0]; private _cb = getDir _c4 + 180;
 [_ca vectorAdd [0.6 * sin _cb, 0.6 * cos _cb, 0], _cb] call MPS_place; sleep 1;

@@ -59,11 +59,11 @@ sleep 3;
 MPS_dockC = _c1;
 private _ok1 = [{[player, "cartMount", MPS_dockC] call acme_sked_fnc_carrierCan}, 30] call MPS_wait;
 [player, "cartMount", _c1] call acme_sked_fnc_request;
-[{typeOf attachedTo (MPX_pat getVariable ["acme_sked_litter", objNull]) == "ACME_WheeledLitterCarrier"}, 15] call MPS_wait;
+[{typeOf ([MPX_pat getVariable ["acme_sked_litter", objNull]] call acme_sked_fnc_holder) == "ACME_WheeledLitterCarrier"}, 15] call MPS_wait;
 sleep 4;
 _o1 = [_pat, _o1] call MPS_litterOf;
 sleep 2;
-["RC dock", _ok1 && {(attachedTo _o1) isEqualTo _c1} && {_w}, format ["can mount %1, Talon on %2, wrapped %3", _ok1, typeOf attachedTo _o1, _w]] call MPS_case;
+["RC dock", _ok1 && {([_o1] call acme_sked_fnc_holder) isEqualTo _c1} && {_w}, format ["can mount %1, Talon on %2, wrapped %3", _ok1, typeOf attachedTo _o1, _w]] call MPS_case;
 
 // ======== where the release node is, parked; what the handles offer ========
 private _hg = _o1 modelToWorldVisual ([_o1, "headGrip"] call acme_sked_fnc_menuPos);
@@ -99,7 +99,7 @@ sleep 2;
 [player, true] call acme_sked_fnc_dragStop;
 sleep 5;
 private _parked = isNil {player getVariable "acme_drag_state"} && {isNull (_c1 getVariable ["acme_cartOperator", objNull])};
-["RC park", _parked && {(attachedTo _o1) isEqualTo _c1}, format ["parked %1, Talon on %2", _parked, typeOf attachedTo _o1]] call MPS_case;
+["RC park", _parked && {([_o1] call acme_sked_fnc_holder) isEqualTo _c1}, format ["parked %1, Talon on %2", _parked, typeOf attachedTo _o1]] call MPS_case;
 [_c1, [-4, -4, 2.4]] call MPS_camNear; sleep 3;
 [_o1, "after wheeling"] call MPS_measBoth;
 sleep 3;

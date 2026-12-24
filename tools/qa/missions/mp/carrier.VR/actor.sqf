@@ -36,7 +36,7 @@ MPS_dock = {
     MPS_dockC = _c;
     private _ok = [{[player, "cartMount", MPS_dockC] call acme_sked_fnc_carrierCan}, 30] call MPS_wait;
     [player, "cartMount", _c] call acme_sked_fnc_request;
-    [{typeOf attachedTo ([_p, objNull] call MPS_litterOf) == "ACME_WheeledLitterCarrier"}, 15] call MPS_wait;
+    [{typeOf ([[_p, objNull] call MPS_litterOf] call acme_sked_fnc_holder) == "ACME_WheeledLitterCarrier"}, 15] call MPS_wait;
     sleep 4;
     [_ok, [_p, _occ] call MPS_litterOf]
 };
@@ -69,7 +69,7 @@ MPX_cart = _c1; publicVariable "MPX_cart";
 sleep 3;
 ([_pat2, _o2, _c2] call MPS_dock) params ["_ok2", "_d2"];
 _o2 = _d2;
-(format ["setup casualty 2 docked %1 on %2", _ok2, typeOf attachedTo _o2]) call MPS_log;
+(format ["setup casualty 2 docked %1 on %2", _ok2, typeOf ([_o2] call acme_sked_fnc_holder)]) call MPS_log;
 
 // ======== C1: dock casualty 1's Talon (wrapped); what the menus offer ========
 [_c1, [-4, -4, 2.4]] call MPS_camNear;
@@ -77,7 +77,7 @@ _o2 = _d2;
 ([_pat, _o1, _c1] call MPS_dock) params ["_ok1", "_d1"];
 _o1 = _d1;
 sleep 2;
-["C1 dock", _ok1 && {(attachedTo _o1) isEqualTo _c1} && {_w}, format ["can mount %1, Talon on %2, wrapped %3", _ok1, typeOf attachedTo _o1, _w]] call MPS_case;
+["C1 dock", _ok1 && {([_o1] call acme_sked_fnc_holder) isEqualTo _c1} && {_w}, format ["can mount %1, Talon on %2, wrapped %3", _ok1, typeOf ([_o1] call acme_sked_fnc_holder), _w]] call MPS_case;
 private _hg = _o1 modelToWorldVisual ([_o1, "headGrip"] call acme_sked_fnc_menuPos);
 MPS_menuCheck = {
     params ["_tag"];
@@ -91,9 +91,9 @@ MPS_menuCheck = {
 [_hg vectorAdd [0, 0, -(_hg select 2)], getDir player] call MPS_place;
 [_o1] call MPS_head; sleep 1;
 (["C1 parked"] call MPS_menuCheck) params ["_grip", "_lift", "_ends"];
-private _liftY = if (_lift isEqualTo []) then {99} else {abs (parseNumber (((_lift select 0) select 2) param [1, "99"]))};
 ["C1 handles parked", _grip isEqualTo ["acme_talon_cartPull"] && {_ends isEqualTo []}, format ["handle node offers %1, end nodes %2", _grip, _ends apply {_x select 1}]] call MPS_case;
-["C1 release in middle", count _lift == 1 && {_liftY < 0.4}, format ["%1", _lift]] call MPS_case;
+// (inside the litter's own menu, which stands at its middle, and nowhere else)
+["C1 release in middle", count _lift == 1 && {((_lift select 0) select 0) == "/ACE_MainActions/acme_talon_cartLift"}, format ["%1", _lift]] call MPS_case;
 (format ["C1 carrier own menu %1", [_c1] call MPS_menu]) call MPS_log;
 [_o1, _side, [0, 0, 0.2], "C1: wrapped casualty on the docked Talon", [_pat]] call MPS_lookAt;
 
@@ -108,7 +108,7 @@ sleep 2;
 [_c1, [-5, -6, 3]] call MPS_camNear;
 acme_cart_debug = true; publicVariable "acme_cart_debug";
 ["C2", [["walk", 15], ["turn", 90, 40], ["walk", 12], ["turn", -90, 40], ["walk", 10], ["turn", 45, 40], ["walk", 10], ["hold", 1]], [_c1, _o1, _pat]] call MPS_walk;
-["C2 wheel 50 m", _pull && {(attachedTo _o1) isEqualTo _c1}, format ["pulling %1, Talon on %2, moved %3 m", _pull, typeOf attachedTo _o1, ((getPosATL _c1) distance2D ((getPosATL _pat) vectorAdd [0,0,0])) toFixed 1]] call MPS_case;
+["C2 wheel 50 m", _pull && {([_o1] call acme_sked_fnc_holder) isEqualTo _c1}, format ["pulling %1, Talon on %2, moved %3 m", _pull, typeOf ([_o1] call acme_sked_fnc_holder), ((getPosATL _c1) distance2D ((getPosATL _pat) vectorAdd [0,0,0])) toFixed 1]] call MPS_case;
 
 // ======== C3: park (let go), stand, take up again, park ========
 ["C3park", [_c1, _o1, _pat]] call MPS_set;
@@ -124,7 +124,7 @@ sleep 1;
 ["C3park2", [_c1, _o1, _pat]] call MPS_set;
 [player, true] call acme_sked_fnc_dragStop;
 sleep 4;
-["C3 park/take up", _parked && _pull2 && {(attachedTo _o1) isEqualTo _c1}, format ["parked %1, taken up %2, Talon on %3", _parked, _pull2, typeOf attachedTo _o1]] call MPS_case;
+["C3 park/take up", _parked && _pull2 && {([_o1] call acme_sked_fnc_holder) isEqualTo _c1}, format ["parked %1, taken up %2, Talon on %3", _parked, _pull2, typeOf ([_o1] call acme_sked_fnc_holder)]] call MPS_case;
 
 // ======== C4: standing CPR and BVM at the carrier; moving the litter cancels both ========
 MPS_atChest = {
@@ -156,7 +156,10 @@ for "_k" from 1 to 5 do {
 };
 ["C4 BVM 5/5", MPS_bvmIn == 5, format ["started %1 of %2 (a restart takes 100)", MPS_bvmIn, MPS_bvmN]] call MPS_case;
 // CPR, then the helper wheels the carrier
+// (a wrapped casualty: the chest of the HPMK is opened first, CPR through the closed one is refused)
 call MPS_atChest; sleep 1;
+[player, _pat] call ACME_fnc_hpmkExposeChest;
+[{(MPX_pat getVariable ["ACME_hpmk_state", ""]) == "exposed"}, 10] call MPS_wait; sleep 1;
 ["C4cpr", [_c1, _o1, _pat]] call MPS_set;
 [player, _pat] call ACM_circulation_fnc_beginCPR;
 private _cin = [{((call MPS_anim) select [0, 10]) == "acme_cpr_s"}, 15] call MPS_wait;
@@ -216,7 +219,7 @@ player playActionNow "Stop";
 [player, true] call acme_sked_fnc_dragStop;
 ["", objNull] call MPS_cmd;
 sleep 6;
-["F load 5 min", "INFO", format ["carrier 1 Talon on %1, casualty 3 on %2, casualty 2 on %3", typeOf attachedTo _o1, typeOf attachedTo _pat3, typeOf attachedTo _pat2]] call MPS_case;
+["F load 5 min", "INFO", format ["carrier 1 Talon on %1, casualty 3 on %2, casualty 2 on %3", typeOf ([_o1] call acme_sked_fnc_holder), typeOf attachedTo _pat3, typeOf attachedTo _pat2]] call MPS_case;
 ["DONE", []] call MPS_set;
 sleep 3;
 "DONE" call MPS_log;
