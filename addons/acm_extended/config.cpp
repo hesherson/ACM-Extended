@@ -2990,6 +2990,7 @@ class CfgFunctions {
             class oxygenTankCarried {};
             class registerPoseFreeRuntime {};
             class downedNoPush {};
+            class registerDownedNoPushRuntime {};
             class clinicalNeedsTick {};
             class bpCompute {};
             class clinicalBindings {};
@@ -3345,6 +3346,7 @@ class CfgFunctions {
             class coolerYDrawDone {};
             class coolerPropCue {};
             class coolerPropShow {};
+            class registerCoolerPropRuntime {};
             class coolerFind4U {};
             class coolerTake4UBroker {};
             class coolerSnapshot {};

@@ -9,6 +9,8 @@ ADDONS = ROOT / "addons"
 CLINICAL_PATCHES = {"ACM_burns", "ACM_infection", "ACM_ophthalmology"}
 CARD_PATCHES = {"DD1380_main", "DD1380_card"}
 ADDITIONAL_PATCHES = CLINICAL_PATCHES | CARD_PATCHES
+# Equipment addons that extend Extended's own classes and so load after it.
+EQUIPMENT_AFTER_EXTENDED = {"acme_atak", "acme_equipment", "acme_gloves", "acme_tempus", "acme_tempusls"}
 
 
 def component_for(addon_dir: Path) -> str:
@@ -55,6 +57,12 @@ def patch_name(addon_dir: Path) -> str:
         return "ACM_Extended"
     if addon_dir.name == "itemtext":
         return "ACM_itemtext"
+    if addon_dir.name.startswith("acme_"):
+        # The equipment addons carry their patch class by name, the same as their folder.
+        text = (addon_dir / "config.cpp").read_text(encoding="utf-8-sig", errors="replace")
+        m = re.search(r"class\s+CfgPatches\s*\{\s*class\s+(\w+)", text)
+        assert m and m.group(1) == addon_dir.name, f"patch class of {addon_dir.name} is not its folder name"
+        return addon_dir.name
     return f"{namespace_for(addon_dir)}_{component_for(addon_dir)}"
 
 
@@ -67,7 +75,7 @@ def required_addons(config: Path) -> list[str]:
 
 def main() -> None:
     dirs = sorted(p.parent for p in ADDONS.glob("*/config.cpp"))
-    assert len(dirs) == 19, f"expected 19 addon configs, found {len(dirs)}"
+    assert len(dirs) == 31, f"expected 31 addon configs, found {len(dirs)}"
 
     patches: dict[str, tuple[Path, list[str]]] = {}
     for d in dirs:
@@ -85,7 +93,7 @@ def main() -> None:
     unresolved: list[tuple[str, str]] = []
     for owner, (_, req) in patches.items():
         for dep in req:
-            if dep.startswith(("ACM_", "DD1380_")) and dep not in patches:
+            if dep.startswith(("ACM_", "acme_", "DD1380_")) and dep not in patches:
                 unresolved.append((owner, dep))
     assert not unresolved, "unresolved internal ACM/DD1380 requiredAddons: " + repr(unresolved)
 
@@ -115,7 +123,7 @@ def main() -> None:
     assert "ACM_core" in ext_deps and "ACM_gui" in ext_deps, "Extended must load after fork core/gui"
     assert graph["ACM_itemtext"] == ["ACM_Extended"], "late itemtext patches must load after Extended"
     assert all("ACM_Extended" not in deps for n, deps in graph.items()
-               if n not in {"ACM_Extended", "ACM_itemtext"} | ADDITIONAL_PATCHES), \
+               if n not in {"ACM_Extended", "ACM_itemtext"} | ADDITIONAL_PATCHES | EQUIPMENT_AFTER_EXTENDED), \
         "native fork addons must not depend back on ACM_Extended"
     assert all("ACM_Extended" in graph[n] for n in CLINICAL_PATCHES), \
         "integrated clinical addons must load after the authoritative Extended runtime"

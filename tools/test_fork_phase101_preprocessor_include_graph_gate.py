@@ -8,6 +8,8 @@ import re
 ROOT = Path(__file__).resolve().parents[1]
 ADDONS = ROOT / "addons"
 INC_RE = re.compile(r'^\s*#\s*include\s*["<]([^">]+)[">]', re.M)
+# The same block of actions in two different classes (the litter on the ground, the litter on the carrier).
+REVIEWED_REPEATS = {("addons/acme_sked_ace/Talon.hpp", "TalonPole.hpp"): 2}
 EXTERNAL = ("\\a3\\", "\\x\\cba\\", "\\z\\ace\\")
 
 
@@ -39,7 +41,7 @@ def main() -> None:
         text = path.read_text(encoding="utf-8", errors="replace")
         includes = INC_RE.findall(text)
         for raw, count in Counter(includes).items():
-            if count > 1:
+            if count > REVIEWED_REPEATS.get((path.relative_to(ROOT).as_posix(), raw), 1):
                 duplicates.append(f"{path.relative_to(ROOT)}: {raw} x{count}")
         edges: list[Path] = []
         for raw in includes:

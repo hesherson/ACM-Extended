@@ -170,7 +170,10 @@ def test_hooks_registration_and_draw_path():
     config = (ADDON / 'config.cpp').read_text(encoding='utf-8')
     assert 'class coolerPropCue {};' in config and 'class coolerPropShow {};' in config
     post = read('postInit')
-    assert 'if (hasInterface) then {["ACME_coolerProp",{_this call ACME_fnc_coolerPropShow;}] call CBA_fnc_addEventHandler;};' in post
+    assert post.count('call ACME_fnc_registerCoolerPropRuntime;') == 1 and 'class registerCoolerPropRuntime {};' in config
+    register = read('registerCoolerPropRuntime')
+    assert 'if (hasInterface && {isNil "ACME_coolerPropEH"}) then {' in register
+    assert 'ACME_coolerPropEH = ["ACME_coolerProp", {_this call ACME_fnc_coolerPropShow;}] call CBA_fnc_addEventHandler;' in register
     layout = read('layoutTransfusionMenu')
     assert '[ACE_player,"close"] call ACME_fnc_coolerPropCue;' in layout
     assert layout.count('[ACE_player,"pick"] call ACME_fnc_coolerPropCue;') == 3

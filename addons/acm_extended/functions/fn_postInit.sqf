@@ -232,9 +232,7 @@ call ACME_fnc_registerPoseFreeRuntime;
 
 // v1.4.1.2: downed casualties lying on the ground can't be pushed around by the people walking into them
 // (ACME_fnc_downedNoPush, 4 times a second on every machine, nothing sent over the network).
-if (isNil "ACME_noPushPFH") then {
-    ACME_noPushPFH = [{call ACME_fnc_downedNoPush}, 0.25, []] call CBA_fnc_addPerFrameHandler;
-};
+call ACME_fnc_registerDownedNoPushRuntime;
 
 // Phase 25: Chest-seal collaborative cursor/tool presence events.
 call ACME_fnc_registerChestSealPresenceRuntime;
@@ -375,4 +373,4 @@ call ACME_fnc_registerEcgJostleRuntime;
 call ACME_fnc_registerSyringeLifecycleRuntime;
 
 // v1.4.1.2: cosmetic carried-cooler prop beside a medic setting up blood (local simple objects, fn_coolerPropShow).
-if (hasInterface) then {["ACME_coolerProp",{_this call ACME_fnc_coolerPropShow;}] call CBA_fnc_addEventHandler;};
+call ACME_fnc_registerCoolerPropRuntime;
