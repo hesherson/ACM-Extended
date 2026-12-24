@@ -243,7 +243,12 @@ if (_action == "strap") exitWith {
         [_actor, _target, _extra] call acme_sked_fnc_srvLoad;
     };
 };
-if (isNull _target || {!(_target isKindOf "ACME_SKED_Wrapped") && {!(_action in ["selfGetUp","unstrap"] && {[_target] call acme_sked_fnc_isFieldCot})}} || {_actor distance _target > 4}) exitWith {};
+// (a litter in a vehicle is taken out through the vehicle's own menu, and its timer runs up to 12 m from the vehicle:
+// fn_vehicleLitter.sqf. Asked for from more than 4 m from the litter, nothing happened when the timer was over.)
+private _inReach = if (_action == "vehicleLitterOut" && {!isNull _target}) then {
+    _actor distance (_target getVariable ["acme_sked_inVehicle", _target]) < 12
+} else {_actor distance _target <= 4};
+if (isNull _target || {!(_target isKindOf "ACME_SKED_Wrapped") && {!(_action in ["selfGetUp","unstrap"] && {[_target] call acme_sked_fnc_isFieldCot})}} || {!_inReach}) exitWith {};
 private _patient = _target getVariable ["acme_sked_patient", objNull];
 if (isNull _patient || {(_patient getVariable ["acme_sked_litter", objNull]) isNotEqualTo _target}) exitWith {};
 switch (_action) do {

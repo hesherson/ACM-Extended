@@ -6,6 +6,8 @@ if !(missionNamespace getVariable ["ACME_interventionAnimations", true]) exitWit
 params ["_medic", ["_prone", false]];
 if (isNull _medic || {!local _medic} || {_medic getVariable ["ACE_isUnconscious", false]} || {!([_medic] call ace_common_fnc_isAwake)} || {!alive _medic} || {[_medic] call ACME_fnc_animBlocked}
     || {[_medic, _medic getVariable ["ACME_DP_Patient", objNull]] call ACME_fnc_directPressurePoseBusy}) exitWith {false};
+// (B451: ACE has put him into its own pose: no move out of ours, but the stance we fixed for the hold is freed)
+if (_medic getVariable ["ace_captives_isHandcuffed", false] || {_medic getVariable ["ace_captives_isSurrendering", false]}) exitWith {_medic setUnitPos "AUTO"; false};
 if ((_medic getVariable ["ACME_DP_Exit", []]) isNotEqualTo []) exitWith {true};
 private _neutral = [_medic, "AmovPknlMstpSnonWnonDnon", _prone] call ACME_fnc_providerAnimation;
 _medic setUnitPos "AUTO";

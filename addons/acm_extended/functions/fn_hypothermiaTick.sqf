@@ -59,10 +59,15 @@ private _afibChance = missionNamespace getVariable ["ACME_rhythm_afibHypoChance"
     private _tx = _u getVariable ["ACM_circulation_TransfusedBlood_Volume", 0];
 
     // the cumulative blood loss accumulator, which only ever increases from bleeding.
-    private _lastBV = _u getVariable ["ACME_hypo_lastBV", _bv];
+    // The last volume counts only for the owner who read it. After an owner change it starts from the blood he has now:
+    // an old reading would count a loss the other owner already counted.
+    private _period = _u getVariable ["ACME_providerLocalityEpoch", 0];
+    private _lastBV = if ((_u getVariable ["ACME_hypo_lastBVPeriod", -1]) == _period) then {_u getVariable ["ACME_hypo_lastBV", _bv]} else {_bv};
     private _cumLoss = _u getVariable ["ACME_hypo_cumLoss", 0];
+    private _hadLoss = _cumLoss > 0;
     if (_bv < _lastBV) then { _cumLoss = _cumLoss + (_lastBV - _bv); };
     _u setVariable ["ACME_hypo_lastBV", _bv];
+    _u setVariable ["ACME_hypo_lastBVPeriod", _period];
 
     // cold-load recovery.
     // when the driver is controlled, the thermal debt clears. the gates are: not actively bleeding, with ACE
@@ -107,7 +112,11 @@ private _afibChance = missionNamespace getVariable ["ACME_rhythm_afibHypoChance"
             };
         };
     };
-    _u setVariable ["ACME_hypo_cumLoss", _cumLoss];
+    // A new owner goes on from the last quarter liter the others were told, also when the old owner has left the game.
+    // Nothing is sent for a casualty who has not bled.
+    if (_hadLoss || {_cumLoss > 0}) then {
+        [_u, "ACME_hypo_cumLoss", _cumLoss, [0.25, 0] select (_cumLoss == 0), 0] call ACME_fnc_setVarNetApprox;
+    };
 
     // the injury-driven cold load, primary plus secondary. no injury load means no hypothermia.
     private _lossDrop = linearConversion [_lossStart, _lossFull, _cumLoss, 0, _maxLoss, true];

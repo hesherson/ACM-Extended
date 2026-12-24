@@ -29,7 +29,7 @@ private _fnc_setIVPain = {
     _painPlacement set [_partIndex, _painPlacementOnBodyPart];
 
     _patient setVariable [VAR_IV_COMPLICATIONS_PAIN, _painPlacement, true];
-    [_patient, (((random 0.1) + 0.05) * _amount)] call ACEFUNC(medical,adjustPainLevel);
+    [_patient, "procedurePain", [((random 0.1) + 0.05) * _amount]] call ACME_fnc_ownerDispatch;
 };
 
 private _fnc_setIVFlow = {

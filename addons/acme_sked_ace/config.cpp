@@ -94,6 +94,10 @@ class CfgFunctions {
             class frontRelease {};
             class dragCasualtyDown {};
             class dragClimbing {};
+            class tooDeep {};
+            class isCaptive {};
+            class handsFree {};
+            class handsLetGo {};
             class dragDustLocal {};
             class dragSoundLocal {};
             class dragFree {};

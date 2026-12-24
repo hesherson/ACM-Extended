@@ -80,6 +80,8 @@ if (_claimLost) exitWith {
 
 private _stop = "";
 if (!alive _medic || {_medic getVariable ["ACE_isUnconscious", false]}) then {_stop = "down";};
+// (B451: handcuffed, or with his hands up, his hands are off the wound)
+if (_stop == "" && {_medic getVariable ["ace_captives_isHandcuffed", false] || {_medic getVariable ["ace_captives_isSurrendering", false]}}) then {_stop = "captive";};
 if (_stop == "" && {isNull _patient}) then {_stop = "patient";};
 
 private _leash = if (_mode == "torso") then {
@@ -93,7 +95,7 @@ if (_stop == "" && {_medicVehicle isNotEqualTo _patientVehicle}) then {_stop = "
 if (_stop == "" && {([_medic, _patient] call ACME_fnc_patientInteractionDistance) > _leash}) then {_stop = "far";};
 
 if (_stop != "") exitWith {
-    if (_stop == "far") then {["Direct pressure released.", 2, _medic] call ace_common_fnc_displayTextStructured;};
+    if (_stop in ["far", "captive"]) then {["Direct pressure released.", 2, _medic] call ace_common_fnc_displayTextStructured;};
     [true, _medic, false] call ACME_fnc_directPressureStop;
     [_pfhId] call CBA_fnc_removePerFrameHandler;
 };

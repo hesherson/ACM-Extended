@@ -117,12 +117,12 @@ private _watch = [{
         };
     };
     // he walked away from it, or took something else up with ACE: he lets go
-    // (or climbs, or gets into a vehicle: B435)
+    // (or climbs, or gets into a vehicle: B435; or walks into deep water, fn_tooDeep.sqf: B451)
     // (B443c: the second one at a side lift only when he is far off, 8 m: at 3.5 m a few steps out of time with the
     // one who leads set the SKED down and the casualty was left behind, 2026-12-13)
     if (_unit distance _litter > ([3.5, 8] select (!(_unit getVariable ["acme_sked_leading", false]) && {_litter getVariable ["acme_sked_side", false]}))
         || {_unit getVariable ["ace_dragging_isDragging", false]} || {_unit getVariable ["ace_dragging_isCarrying", false]}
-        || {!isNull objectParent _unit} || {[_unit] call acme_sked_fnc_dragClimbing}) then {
+        || {!isNull objectParent _unit} || {[_unit] call acme_sked_fnc_dragClimbing} || {[_unit] call acme_sked_fnc_tooDeep}) then {
         [_unit, "letGo"] call acme_sked_fnc_request;
     };
 }, 0.1, [_unit, _litter]] call CBA_fnc_addPerFrameHandler;

@@ -545,7 +545,53 @@ uiNamespace setVariable ["ACME_vent_pfh", _pfh];
 _dlg displayAddEventHandler ["MouseZChanged", {
     if ([_this,"wheel"] call ACME_fnc_minigameInputMouse) exitWith {true};
     params ["_d", "_scroll"];
+    private _target = uiNamespace getVariable ["ACME_vent_target", objNull];
+    private _fields = call ACME_fnc_ventDeviceFields;
+    private _before = _fields apply {_target getVariable [_x, ""]};
     [[1,-1] select (_scroll < 0)] call ACME_fnc_ventPanelKnob;
+    // Two medics who turn the same dial in the same moment each receive the other's value after their own, and would
+    // keep different settings on their screens. When the dial has rested and shows a value this medic did not set, the
+    // shown value is sent once more. The medics at the casualty do that one after the other, so all end on the same one.
+    {
+        private _mine = _target getVariable [_x, ""];
+        if (_mine isNotEqualTo (_before select _forEachIndex)) then {
+            private _at = diag_tickTime;
+            uiNamespace setVariable ["ACME_vent_turnedAt_" + _x, _at];
+            [{
+                params ["_target", "_name", "_mine", "_at"];
+                if (isNull _target || {(uiNamespace getVariable ["ACME_vent_turnedAt_" + _name, -1]) != _at}) exitWith {};
+                private _shown = _target getVariable [_name, ""];
+                // "" means the setting is gone: the ventilator was taken off meanwhile. Never write that back as a value.
+                if (_shown isEqualTo _mine || {_shown isEqualTo ""}) exitWith {};
+                private _medics = (allPlayers select {_x distance _target < 10}) apply {netId _x};
+                _medics sort true;
+                private _turn = _medics find (netId player);
+                if (_turn < 0) then {_turn = count _medics;};
+                [{
+                    params ["_target", "_name", "_shown"];
+                    if (isNull _target) exitWith {};
+                    // changed again: another medic has settled it already, or somebody is still turning
+                    if ((_target getVariable [_name, ""]) isEqualTo _shown) then {
+                        _target setVariable [_name, _shown, true];
+                    };
+                    // PARAMS and ALERTS write a number only when the page opens or this medic turns the dial, so his own
+                    // old number would stay on the screen. Paint the page again and keep the row he is on.
+                    private _screen = uiNamespace getVariable ["ACME_vent_screen", ""];
+                    if (_screen in ["params", "alerts", "alerts2"]
+                        && {(uiNamespace getVariable ["ACME_vent_target", objNull]) isEqualTo _target}
+                        && {uiNamespace getVariable ["ACME_vent_powered", false]}
+                        && {!(uiNamespace getVariable ["ACME_vent_flipped", false])}
+                        && {!(uiNamespace getVariable ["ACME_vent_alarmWinOpen", false])}) then {
+                        private _row = ["ACME_vent_selIdx", "ACME_vent_listSel", "ACME_vent_editingParam", "ACME_vent_editingAlert"]
+                            apply {[_x, uiNamespace getVariable [_x, -1]]};
+                        [_screen] call ACME_fnc_ventPanelShowScreen;
+                        {uiNamespace setVariable _x;} forEach _row;
+                        [] call ACME_fnc_ventPanelListRefresh;
+                    };
+                }, [_target, _name, _shown], 0.5 + 0.7 * _turn] call CBA_fnc_waitAndExecute;
+            }, [_target, _x, _mine, _at], 0.7] call CBA_fnc_waitAndExecute;
+        };
+    } forEach _fields;
     true
 }];
 

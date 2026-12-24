@@ -59,6 +59,8 @@
 - Litter straps now fit the casualty's clothing, vest or HPMK
 - The Testing Zone now takes 8 players
 - When a change from CPR to the BVM is not possible, it now says why and compressions go on
+- A medic who is handcuffed or puts their hands up now lets go of whatever they drag, carry or hold, and stops treating
+- A medic who walks into deep water with a litter or casualty now lets go before it goes under
 ## FIXES
 - Fixed IV and IO pushes that need a saline flush (adenosine, amiodarone, calcium, standard epinephrine) never taking effect: the Narc Box Body Map has a Flush 10 mL button again, and a line with a dose waiting for its flush is marked
 - Fixed the Talon carry bag hanging off the left side of the back: it now hangs straighter on your back with no backpack, and its two belt halves no longer dangle down to the thigh
@@ -118,5 +120,27 @@
 - Talon II: no more thin dark spikes under the middle of the litter when a casualty is strapped in
 - Talon II: the casualty no longer sinks through the deck; the fabric now sags under the body.
 - Talon II: when folded the hinge knuckles now meet on their pins (silver pins added), the straps cinch the folded litter instead of clipping through it, and the wheeled carrier clamps fit the new poles and grip clear of the hinges.
+- Fixed awake players strapped into a SKED or Talon not being able to get up on their own
+- Fixed medics being able to grab a second SKED while already towing or carrying something
+- Fixed a SKED being rolled up, or a Talon folded, while another medic was strapping a casualty in
+- Fixed "Unload litter" doing nothing when used from the far side of a large aircraft
+- Fixed a litter unloaded on a ship, pier or roof ending up on the ground below
+- Fixed the wheel case offering no actions after its carrier was deleted
+- Fixed airway, chest seal, monitor and blood fridge windows staying open after the casualty was moved away or deleted
+- Fixed TCCC card entries getting lost when the casualty was dragged away during writing
+- Fixed phentolamine and hyaluronidase from the Narc Box having no effect
+- Fixed the adenosine autoinjector being used up without any effect
+- Fixed injections, needles and incisions not hurting casualties on other players' machines
+- Fixed a bag being lost when its line was pulled out while it was being hung
+- Fixed a flushed line showing twice in the casualty's log
+- Fixed a syringe being lost when it was handed back to a medic with a full inventory
+- Fixed ACE painkillers having no effect with advanced medication turned on
+- Fixed one item being lost when two medics placed an IV, IO or airway at the same moment. The second medic now gets theirs back
+- Fixed two medics seeing different ventilator settings after both turned a dial
+- Fixed a casualty never accepting a ventilator again when the medic left the game while connecting one
+- Fixed the stethoscope and chest windows closing at once beside a litter inside an aircraft
+- Fixed the SKED's foot strap cutting into an HPMK wrapped casualty
+- SKEDs lying on the ground now cost far less frame rate
+- Fixed the medic's arms jumping when switching from CPR to the BVM at a Talon or wheeled carrier
 
 -# **[See documentation here](https://hesherson.github.io/ACM-Extended-Wiki/index.html)**

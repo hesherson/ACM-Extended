@@ -80,7 +80,9 @@ switch (_mode) do {
         if (!_present || {_medic distance _patient > 5 && {isNull objectParent _medic || {objectParent _medic != objectParent _patient}}}) exitWith {};
         private _receipt = [_medic,_patient,["ACME_SalineFlush_10"]] call ACME_fnc_treatmentSupplyTake;
         if (_receipt isEqualTo []) exitWith {};
-        [_medic, _patient, _bodyPart, [], "flush", _site, [[],[],[],[_receipt]]] call ACME_fnc_medicationRequest;
-        [_patient, "activity", "%1 flushed %2 IV/IO access", [[_medic, false, true] call ace_common_fnc_getName, _bodyPart]] call ace_medical_treatment_fnc_addToLog;
+        // The casualty's machine writes the log entry when it accepts the flush. A refused one gives the flush back.
+        if (([_medic, _patient, _bodyPart, [], "flush", _site, [[],[],[],[_receipt]]] call ACME_fnc_medicationRequest) isEqualTo false) then {
+            ["The line was not flushed. The saline flush was returned.", 2.5, _medic, 13] call ace_common_fnc_displayTextStructured;
+        };
     };
 };

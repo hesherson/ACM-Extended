@@ -108,12 +108,21 @@ def juts(role, ph, ci, li):
         if dev > 10: bad += 1
     ups = [abs(r[3][ci][2][2]) for r in rs]
     return bad, worst, len(pts)
+# Which logged thing is the Talon in a carrier phase: the first one that rides 0.5 to 1.1 m over the carrier (thing 1). Some
+# missions log the drag point between them, which steps at the server's rate and is not drawn.
+def talon(role, ph):
+    rs = [r for r in jtab(role).get(ph, []) if len(r[3]) > 2 and r[3][1]]
+    for i in range(2, 6):
+        up = sorted(r[3][i][0][2] - r[3][1][0][2] for r in rs if len(r[3]) > i and r[3][i])
+        if up and 0.5 < up[len(up) // 2] < 1.1: return i
+    return 2
 p('\n## casualty in the litter axes (watch): frames > 10 mm off the local median, worst mm')
 for ph in sorted(jtab('watch')):
     if ph.endswith('hold') or ph.endswith('on') or ph.startswith('C') or ph.startswith('F'):
-        j = juts('watch', ph, 3, 2) if (ph.startswith('C') or ph.startswith('F')) else juts('watch', ph, 1, 2)
+        t = talon('watch', ph)
+        j = juts('watch', ph, t + 1, t) if (ph.startswith('C') or ph.startswith('F')) else juts('watch', ph, 1, 2)
         if j: p('%-16s juts %d worst %.1f mm of %d frames' % (ph, j[0], j[1], j[2]))
-# ---- married pair: the Talon (thing 2) in the carrier's axes (thing 1), carrier phases
+# ---- married pair: the Talon in the carrier's axes (thing 1), carrier phases
 def pair(role, ph, ai, bi):
     rs = [r for r in jtab(role).get(ph, []) if len(r[3]) > max(ai, bi) and r[3][ai] and r[3][bi]]
     if len(rs) < 12: return None
@@ -130,7 +139,7 @@ for role in ('watch', 'helper'):
     rows = []
     for ph in sorted(jtab(role)):
         if ph[:1] in ('C', 'F'):
-            q = pair(role, ph, 1, 2)
+            q = pair(role, ph, 1, talon(role, ph))
             if q: rows.append('%-16s Talon in carrier axes: range side/fore/up %s mm, yaw range %.2f deg, %d frames' % (ph, q[0], q[1], q[2]))
     if rows:
         p('\n## married pair (%s)' % role)

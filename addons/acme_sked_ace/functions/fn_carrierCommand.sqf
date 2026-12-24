@@ -91,7 +91,7 @@ if (_action == "cartMount") exitWith {
 if (!isServer || {!([_actor,_action,_target] call acme_sked_fnc_carrierCan)}) exitWith {};
 if (typeOf _target == "ACME_WheelCase") exitWith {
     private _cart = _target getVariable ["acme_caseCarrier",objNull];
-    private _stage = _target getVariable ["acme_caseStage",0];
+    private _stage = if (isNull _cart) then {0} else {_target getVariable ["acme_caseStage",0]};
     if (_action in ["caseOpen","caseClose"]) exitWith {
         private _opening = _action == "caseOpen";
         _target setVariable ["acme_caseOpen",_opening,true];

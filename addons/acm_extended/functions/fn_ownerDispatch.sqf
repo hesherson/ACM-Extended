@@ -398,6 +398,15 @@ switch (_operation) do {
             };
         };
     };
+    // What a procedure hurts. ACE adds pain only where the casualty is local, elsewhere it writes an error and does nothing:
+    // a player who was cut or drilled by another medic felt nothing.
+    case "procedurePain": {
+        _args params [["_pain", 0, [0]], ["_cry", false, [false]]];
+        if (alive _patient && {finite _pain} && {_pain > 0}) then {
+            [_patient, _pain min 1] call ace_medical_fnc_adjustPainLevel;
+            if (_cry) then {[_patient, "hit"] call ace_medical_feedback_fnc_playInjuredSound;};
+        };
+    };
     case "junctionalPackDone": {
         _args params [["_medic", objNull, [objNull]], ["_bodyPart", "", [""]]];
         private _part = toLower _bodyPart;

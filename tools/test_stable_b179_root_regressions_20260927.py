@@ -124,11 +124,10 @@ def test_chest_and_thoracostomy_workspaces_accept_same_vehicle_without_body_thea
     assert "removeVest" not in vehicle
     assert "doAnim" not in vehicle
 
-    assert "objectParent _m isNotEqualTo objectParent _p" in seal
-    assert "call ACME_fnc_patientInteractionDistance" in seal
-    assert "objectParent _m isNotEqualTo objectParent _p" in thora
-    assert "isNull objectParent _m && {(_m distance _p)" in thora
-    assert "objectParent _thMedic isNotEqualTo objectParent _thPatient" in thora_tick
+    # one rule: any seat of one vehicle, beside a litter fixed in the same aircraft, else the treatment distance
+    assert seal.count("!([_m, _p] call ACME_fnc_patientInteractionContact)") == 2
+    assert thora.count("!([_m, _p] call ACME_fnc_patientInteractionContact)") == 2
+    assert "!([_thMedic, _thPatient, _display] call ACME_fnc_windowContact)" in thora_tick
 
 
 def test_chest_holes_are_authoritatively_capped_at_six_front_and_six_back():

@@ -1,7 +1,7 @@
 params ["_actor","_action","_target"];
 if (isNull _target || {!alive _actor} || {([_actor, _target] call acme_sked_fnc_reach) > 3} || {!isNull objectParent _actor} || {_actor getVariable ["ACE_isUnconscious",false]}) exitWith {false};
 // his hands are free: he wheels, carries, drags or bears nothing
-private _free = isNull (_actor getVariable ["acme_frontObject",objNull]) && {isNull (_actor getVariable ["acme_carry_litter",objNull])} && isNull ([_actor] call acme_sked_fnc_carrierHeld) && {isNull (_actor getVariable ["acme_drag_target",objNull])} && {isNull (_actor getVariable ["acme_sked_bearing",objNull])} && {isNull (_actor getVariable ["acme_cartInHand",objNull])} && {!(_actor getVariable ["ace_dragging_isCarrying",false])} && {!(_actor getVariable ["ace_dragging_isDragging",false])};
+private _free = [_actor] call acme_sked_fnc_handsFree;
 // B425: a Talon lying by a parked, empty carrier is mounted on it from either one's menu (fn_carrierPair.sqf)
 if (_action == "cartMount") exitWith {
     _free && {
@@ -13,7 +13,8 @@ if (typeOf _target == "ACME_WheelCase") exitWith {
     if (!isNull attachedTo _target || {!isNull (_target getVariable ["ace_common_owner",objNull])} || {serverTime < (_target getVariable ["acme_caseBusyUntil",-1])}) exitWith {false};
     private _open = _target getVariable ["acme_caseOpen",false];
     private _cart = _target getVariable ["acme_caseCarrier",objNull];
-    private _stage = _target getVariable ["acme_caseStage",0];
+    // (its carrier is gone, deleted by Zeus or a clean-up script: the case is packed again, or it offered nothing for good)
+    private _stage = if (isNull _cart) then {0} else {_target getVariable ["acme_caseStage",0]};
     private _near = !isNull _cart && {_cart distance2D _target < 2.6} && {isNull (_cart getVariable ["acme_cartOperator",objNull])} && {isNull (_cart getVariable ["acme_cartLitter",objNull])};
     switch (_action) do {
         case "caseOpen": {!_open};

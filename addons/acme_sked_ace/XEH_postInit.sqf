@@ -403,6 +403,7 @@ if (hasInterface) then {
     // is taken with ACE's Carry) is let go where it was before he climbs (Enhanced Movement, the game's step over:
     // fn_dragClimbing.sqf, or 0.9 m up in half a second) or gets into a vehicle, not taken over the wall or into the
     // vehicle with him. (ACME's own drag does the same in fn_dragLocal.sqf, Lift in front in fn_frontCarry.sqf.)
+    // B451: at the edge of deep water too (fn_tooDeep.sqf).
     acme_aceHold_history = [];
     [{
         private _unit = call ace_common_fnc_player;
@@ -413,7 +414,7 @@ if (hasInterface) then {
         private _feet = (getPosASL _unit) select 2;
         private _climbing = [_unit] call acme_sked_fnc_dragClimbing
             || {(acme_aceHold_history findIf {_feet - (_x select 0) > 0.9}) >= 0};
-        if (_climbing || {!isNull objectParent _unit}) exitWith {
+        if (_climbing || {!isNull objectParent _unit} || {[_unit] call acme_sked_fnc_tooDeep}) exitWith {
             private _before = [];
             if (acme_aceHold_history isNotEqualTo []) then {
                 private _low = selectMin (acme_aceHold_history apply {_x select 0});
@@ -561,6 +562,13 @@ if (isServer) then {
     addMissionEventHandler ["HandleDisconnect", {
         params ["_unit"];
         if (!isNull (_unit getVariable ["acme_drag_target", objNull])) then {[_unit] call acme_sked_fnc_dragSrvEnd;};
+        // B451: the one at a Talon's foot end. His unit can stay in the world, alive, as AI: the watch above lets go only
+        // one who is dead, out or in a vehicle, and he stayed fixed to the drag's carrier. (The litter somebody lifted in
+        // front needs nothing here: fn_frontCarry.sqf sees within a quarter of a second that no player has him any more.)
+        if (!isNull (_unit getVariable ["acme_carry_litter", objNull])) then {
+            [_unit] call acme_sked_fnc_carrySrvEnd;
+            if ((attachedTo _unit) getVariable ["acme_drag_carrier", false]) then {detach _unit;};
+        };
         false
     }];
 };
@@ -664,6 +672,20 @@ if (isServer) then {
     if (_active && {local _unit} && {!isNull (_unit getVariable ["acme_sked_bearing", objNull])}) then {
         [_unit, "letGo"] call acme_sked_fnc_request;
     };
+}] call CBA_fnc_addEventHandler;
+// B451: a rescuer who is handcuffed or surrenders lets go of everything (fn_handsLetGo.sqf), as ACE's own drag and carry
+// do on this event. ACE raises it on every machine, for both. A frame later, as a mission can handcuff him with a
+// remote call, inside which fn_request.sqf sends nothing; and once more after a second, for what the server was just
+// giving him when it happened.
+["ace_captiveStatusChanged", {
+    params ["_unit", "_captive"];
+    if (!_captive || {!local _unit}) exitWith {};
+    private _letGo = {
+        params ["_unit"];
+        if ([_unit] call acme_sked_fnc_isCaptive) then {[_unit] call acme_sked_fnc_handsLetGo;};
+    };
+    [_letGo, [_unit]] call CBA_fnc_execNextFrame;
+    [_letGo, [_unit], 1] call CBA_fnc_waitAndExecute;
 }] call CBA_fnc_addEventHandler;
 
 ["ace_medical_FullHeal", {

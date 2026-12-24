@@ -140,8 +140,10 @@ def test_idle_pickup_release_retake_and_late_join(tmp_path):
         CBA_fnc_removePerFrameHandler = {_removed=true};
         acme_sked_fnc_dragStrapClass = {"hip"};
         acme_sked_fnc_dragHand = {[_fist,[1,0,0]]};
-        acme_sked_fnc_dragSupport = {[0,[0,0,1]]};
+        private _floor = 0; private _draws = 0;
+        acme_sked_fnc_dragSupport = {[_floor,[0,0,1]]};
         acme_sked_fnc_dragDrawWebbing = {
+            _draws = _draws + 1;
             private _pool = (_this select 6) select 2;
             if (_pool isEqualTo []) then {_parts=_parts+1; _pool pushBack _parts};
             _seen = +(_this select 1);
@@ -156,6 +158,22 @@ def test_idle_pickup_release_retake_and_late_join(tmp_path):
         [_body] call _init;
         1 call _frame;
         if ((abs ((_seen select 2)-.011))>.001 || {_parts!=1}) then {_ok=false};
+        // Lying still: drawn once, and again only when the ground moved or after five seconds.
+        for "_i" from 1 to 20 do {(1+_i*.1) call _frame;};
+        if (_draws!=1) then {_ok=false; diag_log format ["TOW drawn %1 times at rest",_draws]};
+        _floor = -.4;
+        3.3 call _frame;
+        if (_draws!=2 || {abs ((_seen select 2)+.389)>.001}) then {_ok=false; diag_log "TOW the ground went away"};
+        _floor = 0;
+        3.6 call _frame;
+        if (_draws!=3) then {_ok=false; diag_log "TOW the ground came back"};
+        8.7 call _frame;
+        if (_draws!=4) then {_ok=false; diag_log "TOW not drawn again after five seconds"};
+        _clock = 1;
+        _body setVariable ["acme_sked_towActive",false];
+        _parts = 0;
+        [_body] call _init;
+        1 call _frame;
         private _idle = +_seen;
         _holder = _carrier;
         _carrier setVariable ["acme_drag_unit",_medic];

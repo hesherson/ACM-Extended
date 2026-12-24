@@ -44,7 +44,9 @@ if (!isNull _patient) then {
     // history spans, and must not set it down)
     if (!isNull _object && {!isNull _actor} && {_object isEqualTo (_actor getVariable ["acme_frontObject",objNull])}
         && {([_object] call acme_sked_fnc_holder) isEqualTo _actor || {(_object getVariable ["acme_glideUntil", -1]) > serverTime}} && {alive _actor} && {isNull objectParent _actor} && {!_climbing}
-        && {!(_actor getVariable ["ACE_isUnconscious",false])} && {!_wasPlayer || {isPlayer _actor}}) exitWith {
+        && {!(_actor getVariable ["ACE_isUnconscious",false])} && {!_wasPlayer || {isPlayer _actor}}
+        // (B451: nor into water too deep to wade, fn_tooDeep.sqf: it is set down where he stands)
+        && {!([_actor] call acme_sked_fnc_tooDeep)}) exitWith {
         _history pushBack [(getPosASL _actor) select 2, getPosWorld _object, vectorDir _object];
         if (count _history > 4) then {_history deleteAt 0;};
     };

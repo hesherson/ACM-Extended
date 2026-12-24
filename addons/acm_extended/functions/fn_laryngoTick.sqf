@@ -19,6 +19,10 @@ _acmeNVArgs call {
 disableSerialization;
 private _dlg = uiNamespace getVariable ["ACME_laryngo_dlg", displayNull];
 if (isNull _dlg) exitWith {};
+// carried off, loaded or deleted: nobody finishes an intubation or suctions from there. the screen closes as with
+// done, so its unload puts the blade, the light, the suction and the pose down.
+if !([uiNamespace getVariable ["ACME_laryngo_medic", objNull], uiNamespace getVariable ["ACME_laryngo_patient", objNull],
+    _dlg] call ACME_fnc_windowContact) exitWith {[87800] call ACME_fnc_minigameClose;};
 if (uiNamespace getVariable ["ACME_laryngo_done", false]) exitWith {};
 
 // clamped. every spring in here integrates explicitly, so one long frame, from an alt-tab, a hitch or a loading

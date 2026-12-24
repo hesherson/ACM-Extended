@@ -70,7 +70,9 @@ private _worker = {
 
     private _patientCondition = isNull _patient;
     private _medicCondition = isNull _medic || {!local _medic} || {!(alive _medic)} || {_medic getVariable ["ACE_isUnconscious", false]};
-    private _vehicleCondition = (objectParent _medic isNotEqualTo objectParent _patient);
+    // (a casualty on a litter that is fixed in the cabin sits in no seat: the medic beside him lost the scope at once)
+    private _vehicleCondition = (objectParent _medic isNotEqualTo objectParent _patient)
+        && {!([_medic, _patient] call ACME_fnc_patientInteractionContact)};
     private _enteredVehicle = _notInVehicle && {!isNull objectParent _medic};
     private _distanceCondition = (!isNull _patient) && {(_patient distance2D _medic > ace_medical_gui_maxDistance)};
 

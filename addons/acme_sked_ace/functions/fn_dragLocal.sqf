@@ -291,6 +291,10 @@ private _pfh = [{
     if (_rose || {[_unit] call acme_sked_fnc_dragClimbing}) exitWith {
         [_unit, true, _state select 3] call acme_sked_fnc_dragStop;
     };
+    // B451: into water too deep to wade he lets go at the edge (fn_tooDeep.sqf)
+    if ([_unit] call acme_sked_fnc_tooDeep) exitWith {
+        [_unit, true] call acme_sked_fnc_dragStop;
+    };
     if ((_state select 3) && {diag_tickTime >= (_state select 28)}) then {
         _state set [28, diag_tickTime + 0.1];
         _history pushBack [diag_tickTime, _feetZ, getPosWorldVisual _body, vectorDirVisual _body, vectorUpVisual _body,

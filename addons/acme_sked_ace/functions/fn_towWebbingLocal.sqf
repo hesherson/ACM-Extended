@@ -26,11 +26,19 @@ private _length = (getNumber (configOf _body >> "acmeDragStrap")) max (_root dis
     private _held = !isNull _medic;
     private _drop = _body getVariable ["acme_sked_towDrop",[]];
     _state params [["_wasHeld",false],["_last",[]],["_axis",[1,0,0]],["_start",[]],["_since",0],
-        ["_sign",0],["_tension",0],["_stamp",[]],["_next",0],["_flight",[]],["_landed",[]],["_startAxis",[]]];
+        ["_sign",0],["_tension",0],["_stamp",[]],["_next",0],["_flight",[]],["_landed",[]],["_startAxis",[]],["_lies",[]]];
     private _revision = _drop param [2,-1];
     private _pose = [getPosWorldVisual _body,vectorDirVisual _body,vectorUpVisual _body,_revision];
-    // Stationary hardware still samples moving platforms at five Hz.
-    if (!_held && {!_wasHeld} && {_flight isEqualTo []} && {time < _next} && {_pose isEqualTo _stamp}) exitWith {};
+    // Stationary hardware still samples moving platforms at five Hz. That is one probe, under the handle: the strap itself
+    // (34 more probes, 68 bones, 3 ms) is drawn again only when what it lies on moved, and every five seconds. Twelve
+    // SKEDs lying still cost each client a fifth of its frame time (B451, load test).
+    if (!_held && {!_wasHeld} && {_flight isEqualTo []} && {_pose isEqualTo _stamp} && {time < _next || {
+        if (_lies isEqualTo [] || {time >= (_lies select 3)}) exitWith {false};
+        private _z = ([_lies select 0, _lies select 1, _body, objNull] call acme_sked_fnc_dragSupport) select 0;
+        if (abs (_z - (_lies select 2)) > 0.002) exitWith {false};
+        _state set [8, time + 0.2];
+        true
+    }}) exitWith {};
     private _right = (vectorDirVisual _body) vectorCrossProduct (vectorUpVisual _body);
     private _roots = [-0.08,0.08] apply {_body modelToWorldVisualWorld (_root vectorAdd [_x,0,0])};
     private _rootASL = _body modelToWorldVisualWorld _root;
@@ -124,6 +132,11 @@ private _length = (getNumber (configOf _body >> "acmeDragStrap")) max (_root dis
         private _mix = [1,((serverTime-_since)/0.35) max 0 min 1] select (_flight isNotEqualTo []);
         _axis = vectorNormalized ((_axis vectorMultiply (1-_mix)) vectorAdd (_flat vectorMultiply _mix));
     };
+    _lies = [];
+    if (!_held && {_flight isEqualTo []}) then {
+        private _ceiling = _deckZ + 0.28 + 0.35*(_at distance2D _rootASL);
+        _lies = [+_at, _ceiling, ([_at, _ceiling, _body, objNull] call acme_sked_fnc_dragSupport) select 0, time + 5];
+    };
     _tension = [_body,_at,_axis,_roots,[],_right,_pools,!_held,_tension,true,_floorUp,_contact,_floorAt,_groundCache] call acme_sked_fnc_dragDrawWebbing;
-    _args set [4,[_held,_at,_axis,_start,_since,_sign,_tension,_pose,time+0.2,_flight,_landed,_startAxis]];
+    _args set [4,[_held,_at,_axis,_start,_since,_sign,_tension,_pose,time+0.2,_flight,_landed,_startAxis,_lies]];
 },0,[_body,_root,_home,[[],[],[],[]],[],[],_length]] call CBA_fnc_addPerFrameHandler;

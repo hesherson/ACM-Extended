@@ -43,7 +43,9 @@ _suppressProviderAnim = _suppressProviderAnim || {_onCarrier} || {!(missionNames
 
 // Preserve native exclusivity. An incoming provider's absent heartbeat says nothing about the current owner.
 // The existing reconciliation pass recovers the recorded controller through its own cancellation callback.
+// (B451: and no start by a provider in handcuffs or with his hands up, ACE captives)
 if (isNull _medic || {isNull _patient} || {!local _medic} || {!alive _medic}
+    || {_medic getVariable [QACEGVAR(captives,isHandcuffed), false]} || {_medic getVariable [QACEGVAR(captives,isSurrendering), false]}
     || {IS_UNCONSCIOUS(_medic)} || {missionNamespace getVariable [QGVAR(ContinuousAction_Active), false]}
     || {!([_medic,_patient] call ACME_fnc_patientInteractionContact)}) exitWith {false};
 
@@ -191,7 +193,10 @@ private _worker = {
     private _patientCondition = (isNull _patient);
     private _identityChanged = _playerBound && {!(_medic isEqualTo (call ACME_fnc_controlledProvider))};
     private _localityChanged = (_medic getVariable ["ACME_providerLocalityEpoch", 0]) != _localityEpoch;
-    private _medicCondition = (isNull _medic || {!local _medic} || {_localityChanged} || {!(alive _medic)} || {IS_UNCONSCIOUS(_medic)});
+    // (B451: handcuffed, or with his hands up, he stops as one who is knocked out does: no way out of the pose is played,
+    // ACE has put him into its own, and no menu comes back)
+    private _medicCondition = (isNull _medic || {!local _medic} || {_localityChanged} || {!(alive _medic)} || {IS_UNCONSCIOUS(_medic)}
+        || {_medic getVariable [QACEGVAR(captives,isHandcuffed), false]} || {_medic getVariable [QACEGVAR(captives,isSurrendering), false]});
     private _vehicleCondition = !([_medic,_patient] call ACME_fnc_patientInteractionContact);
     private _enteredVehicle = _notInVehicle && {!isNull objectParent _medic};
     private _distanceCondition = _vehicleCondition;

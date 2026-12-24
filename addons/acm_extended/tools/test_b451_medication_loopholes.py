@@ -1,0 +1,332 @@
+"""B451: a drug or a bag is given once, with its effect, and only when there really was one.
+
+The real SQF runs in SQF-VM. Inventory, config records, networking and UI are explicit stand-ins; what the engine does
+with two machines at the same moment is not covered here.
+"""
+import re
+
+import pytest
+
+import test_bounded_flush_patient_context as flush
+from test_historical_medication_rows import iteration_scopes
+from test_menu_death_lifecycle import ROOT, adapt, execute, expand_macros, read
+
+ADDONS = ROOT / 'addons'
+
+
+def swap(text, pairs):
+    for old, new in pairs:
+        assert old in text, old
+        text = text.replace(old, new)
+    return text
+
+
+# --- What the casualty's machine does with a dose -------------------------------------------------------------------
+
+def route_gate():
+    # [route, concentration] of the few drugs used here, as ACM_Medication.hpp and the config of acm_extended have them.
+    text = read('medicationRouteAllowed')
+    text = text.replace('configFile >> "ACM_Medication" >> "Medications" >> _class', '_class')
+    text = text.replace('configFile >> "ACM_Medication" >> "Concentration" >> _source', '_source')
+    text = text.replace('isClass _cfg', '(_cfg in _routes)')
+    text = text.replace('getNumber (_cfg >> "administrationType")', '(_routes get _cfg)')
+    text = re.sub(r'getNumber \(_sourceCfg >> "\w+"\)', '([0, 1] select (_sourceCfg in _vials))', text)
+    return adapt(text)
+
+
+def dose_setup():
+    text = (ADDONS / 'core/overrides/fnc_medicationLocal.sqf').read_text()
+    # Everything up to the point where an arrived dose starts to act on the body.
+    text = text.split('// These two ready-to-push products', 1)[0]
+    text = re.sub(r'^(?:#define[^\n]*|\s*TRACE_\d\([^\n]*)$', '', text, flags=re.M)
+    text = expand_macros(text, ('HAS_TOURNIQUET_APPLIED_ON', 'GET_TOURNIQUETS', 'VAR_TOURNIQUET',
+                                'DEFAULT_TOURNIQUET_VALUES', 'ALL_BODY_PARTS'))
+    text = swap(text, [('finite _dose', 'true'),
+                       ('linearConversion [1, 10, _needle param [1, 1], 0.1, 0.4]',
+                        '([1, 10, _needle param [1, 1], 0.1, 0.4] call _linear)')])
+    reverse = adapt(iteration_scopes(read('vesicantReverse').replace('finite _dose', 'true')))
+    return '''
+        private _routes = createHashMapFromArray [["Adenosine",0],["Adenosine_IV",1],["Ketamine",0],["Ketamine_IV",1],
+            ["Phentolamine",0],["Hyaluronidase",0],["Morphine",0],["Paracetamol",2]];
+        private _vials = ["Adenosine","Ketamine","Phentolamine","Hyaluronidase","Morphine"];
+        private _linear = {params ["_a","_b","_v","_c","_d"]; _c + (_v - _a) * (_d - _c) / (_b - _a)};
+        private _systemic = []; private _pain = []; private _cries = 0; private _numb = 0; private _flow = 1;
+        ace_medical_treatment_advancedMedication = true;
+        ace_medical_status_fnc_getMedicationCount = {_numb};
+        ace_medical_fnc_adjustPainLevel = {_pain pushBack (_this select 1);};
+        ace_medical_feedback_fnc_playInjuredSound = {_cries = _cries + 1;};
+        ACME_fnc_aajtOccludes = {false};
+        ACM_circulation_fnc_hasIO = {false};
+        ACME_fnc_medicationTransportFlow = {_flow};
+        ACME_fnc_clinicalClock = {10};
+        ACME_fnc_vesicantRegistryCommit = {};
+        private _injury = {
+            // One leak on the left arm that this antidote reverses.
+            _patient setVariable ["ACME_vesicant_records",[["leak","LeftArm","Norepinephrine"]]];
+            _patient setVariable ["leak",["LeftArm","Norepinephrine",2,5,0,0,0,0,_this]];
+        };
+        private _reversed = {(_patient getVariable "leak") param [12, 0]};
+    ''' + 'ACME_fnc_medicationRouteAllowed = {' + route_gate() + '};\n' \
+        + 'ACME_fnc_vesicantReverse = {' + reverse + '};\n' \
+        + 'ace_medical_treatment_fnc_medicationLocal = {' + adapt(text) \
+        + '\n_systemic pushBack [_classname, _dose, _iv, _delivery];};\n'
+
+
+NARC = '[-2,[],3,"bolus",true,[]]'  # the delivery of a syringe saved in the Narc Box, given into tissue
+
+
+@pytest.mark.parametrize('drug,reference', [('Phentolamine', 5), ('Hyaluronidase', 150)])
+@pytest.mark.parametrize('delivery', [NARC, '[-2,[],3,"bolus",false,[]]'], ids=['narc box', 'native syringe'])
+@pytest.mark.parametrize('blocked', ['', '_flow = 0;', '_patient setVariable ["ace_medical_tourniquets",[0,0,1,0,0,0]];'],
+                         ids=['flowing', 'arrest', 'tourniquet'])
+def test_an_antidote_reverses_the_leak_once_from_any_syringe(drug, reference, delivery, blocked):
+    execute(dose_setup() + f'"{drug.lower()}" call _injury; {blocked}' + f'''
+        [_patient,"leftarm","{drug}",{reference / 2},false,false,{delivery}] call ace_medical_treatment_fnc_medicationLocal;
+        [abs ((call _reversed) - 0.5) < 0.0001,"half a dose did not reverse the leak by half"] call _check;
+        [_systemic isEqualTo [],"the antidote was counted a second time in the body"] call _check;
+        [(_patient getVariable ["ACME_medicationPendingFlow",[]]) isEqualTo []
+            && {{(_patient getVariable ["ace_medical_occludedMedications",[]]) isEqualTo []}},"the antidote waits to act again"] call _check;
+    ''')
+
+
+def test_a_mixture_gives_each_part_its_own_effect():
+    execute(dose_setup() + f'''"phentolamine" call _injury;
+        [_patient,"leftarm","Ketamine",50,false,false,{NARC}] call ace_medical_treatment_fnc_medicationLocal;
+        [_patient,"leftarm","Phentolamine",5,false,false,{NARC}] call ace_medical_treatment_fnc_medicationLocal;
+        [(call _reversed) == 1,"the antidote in a mixture did nothing"] call _check;
+        [(_systemic apply {{_x select 0}}) isEqualTo ["Ketamine"],"the other drug of the mixture is lost or doubled"] call _check;
+    ''')
+
+
+def test_hyaluronidase_is_not_accepted_into_a_vein():
+    execute(dose_setup() + '''
+        [!(["Hyaluronidase",true,true,true] call ACME_fnc_medicationRouteAllowed),"used up in a vein without any effect"] call _check;
+        [["Hyaluronidase",false,true,true] call ACME_fnc_medicationRouteAllowed,"refused where it works"] call _check;
+        [["Phentolamine",true,true,true] call ACME_fnc_medicationRouteAllowed,"phentolamine by vein was allowed before"] call _check;
+        [["Ketamine_IV",true,true,true] call ACME_fnc_medicationRouteAllowed,"other prepared drugs changed"] call _check;
+    ''')
+
+
+def test_the_old_adenosine_autoinjector_gives_one_six_mg_dose():
+    # What fnc_medication sends for an autoinjector: the class, one unit, no line and no delivery record.
+    execute(dose_setup() + '''
+        [_patient,"LeftArm","Adenosine",1,false] call ace_medical_treatment_fnc_medicationLocal;
+        [count _systemic == 1,"the autoinjector gave nothing, or gave twice"] call _check;
+        (_systemic param [0,["",0,true,[]]]) params ["_class","_dose","_iv","_delivery"];
+        [_class == "Adenosine_IV" && {_dose == 6} && {!_iv} && {(_delivery param [4,false]) isEqualTo true},"wrong drug, dose or route"] call _check;
+    ''')
+
+
+def test_a_tourniquet_keeps_the_autoinjector_dose_for_later():
+    execute(dose_setup() + '''
+        _patient setVariable ["ace_medical_tourniquets",[0,0,1,0,0,0]];
+        [_patient,"LeftArm","Adenosine",1,false] call ace_medical_treatment_fnc_medicationLocal;
+        private _kept = _patient getVariable ["ace_medical_occludedMedications",[]];
+        [_systemic isEqualTo [] && {count _kept == 1},"the dose passed the tourniquet or was lost"] call _check;
+        _patient setVariable ["ace_medical_tourniquets",[0,0,0,0,0,0]];
+        (_kept select 0) params ["","_class","_dose","_iv","_delivery"];
+        [_patient,"LeftArm",_class,_dose,_iv,false,_delivery] call ace_medical_treatment_fnc_medicationLocal;
+        [count _systemic == 1 && {((_systemic select 0) select 1) == 6},"the released dose is refused or six times too big"] call _check;
+    ''')
+
+
+@pytest.mark.parametrize('advanced,given', [('true', 'Paracetamol'), ('false', 'Painkillers')])
+def test_the_old_ace_painkillers_act_as_paracetamol(advanced, given):
+    # ACE's basic medication handles the class itself, so it must stay as it is there.
+    execute(dose_setup() + f'''ace_medical_treatment_advancedMedication = {advanced};
+        [_patient,"Head","Painkillers",1,false] call ace_medical_treatment_fnc_medicationLocal;
+        [count _systemic == 1 && {{((_systemic param [0,[""]]) select 0) == "{given}"}},"the tablets were used up for nothing"] call _check;
+        [((_systemic param [0,["",0]]) select 1) == 1,"not one tablet"] call _check;
+    ''')
+
+
+# --- The needle ------------------------------------------------------------------------------------------------------
+
+def test_the_needle_hurts_once_where_the_casualty_is_simulated():
+    needle = '[-2,[],3,"bolus",false,["needle",10]]'
+    execute(dose_setup() + f'''_flow = 0;
+        [_patient,"leftarm","Morphine",10,false,false,{needle}] call ace_medical_treatment_fnc_medicationLocal;
+        [count _pain == 1 && {{abs ((_pain select 0) - 0.4) < 0.0001}} && {{_cries == 1}},"the needle did not hurt once"] call _check;
+        private _waiting = (_patient getVariable ["ACME_medicationPendingFlow",[]]) param [0,[]];
+        [((_waiting param [4,[]]) param [5,[]]) isEqualTo [],"a dose that arrives later would hurt again"] call _check;
+        _numb = 1; _flow = 1;
+        [_patient,"leftarm","Morphine",10,false,false,{needle}] call ace_medical_treatment_fnc_medicationLocal;
+        [count _pain == 1 && {{count _systemic == 1}},"a numbed limb hurt, or the drug was lost"] call _check;
+    ''')
+
+
+def test_a_dose_the_casualty_machine_refuses_does_not_hurt():
+    execute(dose_setup() + '''
+        [_patient,"leftarm","Amiodarone",10,false,false,[-2,[],3,"bolus",false,["needle",10]]] call ace_medical_treatment_fnc_medicationLocal;
+        [_pain isEqualTo [] && {_cries == 0} && {_systemic isEqualTo []},"a refused injection hurt"] call _check;
+    ''')
+
+
+def inject_setup():
+    text = (ADDONS / 'circulation/functions/fnc_Syringe_Inject.sqf').read_text()
+    text = swap(text, [
+        ('uniformContainer _medic', '_medic'), ('vestContainer _medic', 'objNull'), ('backpackContainer _medic', 'objNull'),
+        ('magazinesAmmoCargo _x', '_magazines'),
+        ('getNumber (configFile >> "ACM_Medication" >> "Concentration" >> _classname >> "concentration")', '10'),
+        ('_x addMagazineAmmoCargo [_itemClassname, -1, _count];', '_magazines deleteAt (_magazines find [_itemClassname,_count]);'),
+    ])
+    text = re.sub(r'localize \(format \[[^\]]*\]\)', '_classname', text)
+    return '''
+        private _magazines = [["ACME_Syringe_10_Morphine",200]];
+        private _asked = []; private _hints = []; private _pain = 0; private _accept = true;
+        ACME_fnc_medicationRouteAllowed = {true};
+        ACM_circulation_fnc_hasIV = {true}; ACM_circulation_fnc_hasIO = {true};
+        ACME_fnc_narcStoreCommit = {};
+        ACME_fnc_medicationRequest = {_asked pushBack _this; _accept};
+        ace_common_fnc_displayTextStructured = {_hints pushBack (_this select 0);};
+        ace_medical_status_fnc_getMedicationCount = {0};
+        ace_medical_fnc_adjustPainLevel = {_pain = _pain + 1;};
+        ace_medical_feedback_fnc_playInjuredSound = {_pain = _pain + 1;};
+    ''' + 'private _inject = {' + adapt(iteration_scopes(text), 'circulation') + '};\n'
+
+
+@pytest.mark.parametrize('iv', ['true', 'false'])
+@pytest.mark.parametrize('accepted', ['true', 'false'])
+def test_the_medic_machine_never_hurts_the_casualty_itself(iv, accepted):
+    execute(inject_setup() + f'''_accept = {accepted};
+        [_medic,_patient,"leftarm","Morphine",10,{iv},false] call _inject;
+        [count _asked == 1 && {{_magazines isEqualTo []}},"one syringe is one request"] call _check;
+        [_pain == 0,"the medic's machine applied pain, also for an injection that was refused"] call _check;
+        [count _hints == ([1,0] select _accept),"a refusal must be told, an accepted dose needs no message"] call _check;
+        private _row = ((_asked select 0) select 3) select 0;
+        [(_row param [6,[]]) isEqualTo ([["needle",2],[]] select {iv}) && {{!(_row param [5,false])}},"the needle or the route is wrong"] call _check;
+    ''')
+
+
+def test_a_syringe_in_another_inventory_is_refused_with_a_message():
+    execute(inject_setup() + '''_magazines = [];
+        [_medic,_patient,"leftarm","Morphine",10,false,false] call _inject;
+        [_asked isEqualTo [] && {count _hints == 1},"no syringe, but a dose or no message"] call _check;
+    ''')
+
+
+# --- Hanging a bag from an inventory ------------------------------------------------------------------------------
+
+BAG = 'ACME_SalineBag_500'
+
+
+def bag_setup():
+    text = (ADDONS / 'circulation/functions/fnc_TransfusionMenu_AddBag.sqf').read_text()
+    text = swap(text, [
+        ('_display displayCtrl IDC_TRANSFUSIONMENU_RIGHTLISTPANEL', 'objNull'),
+        ('lbCurSel _ctrlInventoryPanel', '0'),
+        ('_ctrlInventoryPanel lbData _targetIndex', f'"{BAG}|SalineIV_500"'),
+        ('(_itemClassname in FBTK_ARRAY) || {_actionClassname in FBTK_ARRAY_DATA}', 'false'),
+        ('getNumber (_itemCfg >> "uniqueBag")', '0'),
+        ('getText (configFile >> "CfgWeapons" >> _itemClassname >> "displayName")', '"bag"'),
+        ('configFile >> "CfgWeapons" >> _itemClassname', '_itemClassname'),
+        ('objectParent _medic', '_medicVehicle'), ('local _target', '_targetLocal'),
+        ('itemCargo _vehicle', '_cargo'),
+        ('_vehicle addItemCargoGlobal [_itemClassname, -1];', '_cargo deleteAt (_cargo find _itemClassname);'),
+        ('_vehicle addItemCargoGlobal [_itemClassname, 1];', '_cargo pushBack _itemClassname;'),
+    ])
+    text = re.sub(r'(?:LLSTRING|LSTRING)\(\w+\)', '"%1"', text)
+    return f'''
+        private _bag = "{BAG}";
+        private _cargo = []; private _medicItems = []; private _patientItems = [];
+        private _medicVehicle = missionNamespace; private _targetLocal = true; private _access = true;
+        private _bars = []; private _hung = []; private _hints = []; private _relisted = 0; private _reopened = 0;
+        ACM_circulation_TransfusionMenu_Medic = _medic; ACM_circulation_TransfusionMenu_Target = _patient;
+        ACM_circulation_TransfusionMenu_Selected_BodyPart = "leftarm";
+        ACM_circulation_TransfusionMenu_SelectIV = true;
+        ACM_circulation_TransfusionMenu_Selected_AccessSite = 0;
+        uiNamespace setVariable ["ACME_yRefillActive",[]];
+        private _itemsOf = {{if ((_this select 0) isEqualTo _medic) then {{_medicItems}} else {{_patientItems}}}};
+        ACME_fnc_itemCount = {{private _list = _this call _itemsOf; private _want = _this select 1; {{_x == _want}} count _list}};
+        ACME_fnc_itemTake = {{
+            private _list = _this call _itemsOf; private _at = _list find (_this select 1);
+            if (_at < 0) exitWith {{false}};
+            _list deleteAt _at;
+            // The new count of another machine's casualty is not there yet, so this cannot say that it worked.
+            _targetLocal
+        }};
+        ace_common_fnc_addToInventory = {{(_this call _itemsOf) pushBack (_this select 1);}};
+        ace_common_fnc_displayTextStructured = {{_hints pushBack (_this select 0);}};
+        ACME_fnc_bloodUseSeed = {{[]}}; ACME_fnc_bloodUseRow = {{[]}};
+        ACME_fnc_transfusionAccessValid = {{_access}};
+        ACM_circulation_fnc_TransfusionMenu_SwitchTargetInventory = {{_relisted = _relisted + 1;}};
+        ACM_circulation_fnc_openTransfusionMenu = {{_reopened = _reopened + 1;}};
+        ace_medical_treatment_fnc_ivBag = {{_hung pushBack (_this select 5);}};
+        ACM_core_fnc_progressBarAction = {{_bars pushBack _this;}};
+        private _finish = {{((_bars select 0) select 0) call ((_bars select 0) select 1);}};
+        private _stop = {{((_bars select 0) select 0) call ((_bars select 0) select 2);}};
+    ''' + 'private _addBag = {' + adapt(text, 'circulation') + '};\n'
+
+
+SOURCES = [(0, '_medicItems'), (1, '_patientItems'), (2, '_cargo')]
+
+
+@pytest.mark.parametrize('mode,items', SOURCES)
+def test_a_bag_that_is_gone_is_not_hung_and_not_handed_back(mode, items):
+    # The list still shows the bag that was dropped, or that another medic took a moment ago.
+    execute(bag_setup() + f'''ACM_circulation_TransfusionMenu_Selected_Inventory = {mode};
+        call _addBag;
+        [_bars isEqualTo [],"a bag nobody has was being hung"] call _check;
+        [count _hints == 1 && {{_relisted == 1}},"the medic was not told, or still sees the old list"] call _check;
+        [{items} isEqualTo [],"a bag appeared from nowhere"] call _check;
+    ''')
+
+
+@pytest.mark.parametrize('mode,items', SOURCES)
+@pytest.mark.parametrize('end', ['stop', 'finish', 'line pulled'])
+@pytest.mark.parametrize('local', ['true', 'false'])
+def test_one_bag_stays_one_bag(mode, items, end, local):
+    execute(bag_setup() + f'''ACM_circulation_TransfusionMenu_Selected_Inventory = {mode}; _targetLocal = {local};
+        {items} pushBack _bag;
+        call _addBag;
+        [count _bars == 1 && {{{items} isEqualTo []}},"the bag was not taken while it is being hung"] call _check;
+        ACM_circulation_TransfusionMenu_Selected_Inventory = {(mode + 1) % 3};
+    ''' + {
+        'stop': 'call _stop;', 'finish': 'call _finish;', 'line pulled': '_access = false; call _finish;',
+    }[end] + f'''
+        private _isHung = {str(end == 'finish').lower()};
+        [count _hung == ([0,1] select _isHung),"hung on no line, or not hung"] call _check;
+        [{items} isEqualTo ([[_bag],[]] select _isHung),"the bag was lost, doubled or put somewhere else"] call _check;
+        [count _medicItems + count _patientItems + count _cargo == ([1,0] select _isHung),"another inventory got a bag"] call _check;
+    ''' + ('[count _hints == 1 && {_reopened == 1},"the medic was not told that the line is gone"] call _check;' if end == 'line pulled' else ''))
+
+
+def test_the_last_bag_of_a_vehicle_is_hung_by_one_medic_only():
+    execute(bag_setup() + '''ACM_circulation_TransfusionMenu_Selected_Inventory = 2;
+        _cargo pushBack _bag;
+        call _addBag; call _addBag;
+        [count _bars == 1 && {_cargo isEqualTo []},"one bag was hung twice"] call _check;
+        call _stop;
+        [_cargo isEqualTo [_bag],"stopping gave back more than was taken"] call _check;
+    ''')
+
+
+def test_a_refused_bag_hands_the_y_line_claim_back():
+    execute(bag_setup() + '''ACM_circulation_TransfusionMenu_Selected_Inventory = 0;
+        uiNamespace setVariable ["ACME_yRefillActive",[_patient,"claim","saline","leftarm",true,0,1,"",""]];
+        call _addBag;
+        [_bars isEqualTo [] && {(uiNamespace getVariable "ACME_yRefillActive") isEqualTo []},"the claim stays open"] call _check;
+        [({(_x select 1) == "yRefill" && {((_x select 2) select 2) == "cancel"}} count _events) == 1,"the casualty's machine still waits for a bag"] call _check;
+    ''')
+
+
+# --- Flush and draw ------------------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize('accepted', ['true', 'false'])
+def test_a_flush_is_logged_by_the_casualty_machine_only(accepted):
+    execute(flush.setup() + f'''private _hints = [];
+        ACME_fnc_medicationRequest = {{_requests pushBack _this; {accepted}}};
+        ace_common_fnc_displayTextStructured = {{_hints pushBack (_this select 0);}};
+        uiNamespace setVariable ["ACME_SK_SiteIdx",0];
+        ["leftarm"] call ACME_fnc_skFlushSite;
+        [count _requests == 1 && {{_logs isEqualTo []}},"a second log entry, also for a flush that was refused"] call _check;
+        [count _hints == ([1,0] select {accepted}),"a refused flush must be told"] call _check;
+    ''')
+    assert '"flushed %1"' in read('medicationLineLocal')
+
+
+def test_a_failed_draw_does_not_say_that_the_drug_was_drawn():
+    text = (ADDONS / 'circulation/functions/fnc_Syringe_Draw_Button.sqf').read_text()
+    drawn = text.index('localize "STR_ACM_Circulation_Syringe_Drawn"')
+    assert text.rindex('if (_prepared) then {', 0, drawn) > text.rindex('call ACME_fnc_skAfterSaveOpenBody', 0, drawn)
+    assert text.count('Nothing was drawn.') == 2

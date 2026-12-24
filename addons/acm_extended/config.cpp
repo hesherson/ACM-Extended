@@ -2929,6 +2929,7 @@ class CfgFunctions {
             class ventBatteryCharge {};
             class flightDeliveredFiO2 {};
             class patientInteractionContact {};
+            class windowContact {};
             class aspirationEventKey {};
             class aspirationState {};
             class aspirationRestore {};
@@ -8618,9 +8619,12 @@ class CfgVehicles {
                     // the statement is ACM's, which routes to the getUp override. that override already tears the elevation
                     // down, re-vests the plate carrier, deletes the bolster and then stands the casualty up, so there is
                     // nothing to add here.
+                    // STRAPPED ON A LITTER, AWAKE: he unstraps himself first, through the server (selfGetUp), as core's own
+                    // entry has done since B411. this copy hid that: he hangs on the litter, so Get Up only told him to be
+                    // put down first and he could never leave a SKED or Talon by himself.
                     class ACM_Action_GetUp {
-                        condition = "((_player getVariable ['ACM_core_Lying_State', false]) || {_player getVariable ['ACME_headElevated', false]})";
-                        statement = "[_player, true] call ACM_core_fnc_getUp";
+                        condition = "alive _player && {!(_player getVariable ['ACE_isUnconscious',false])} && {!(_player getVariable ['acme_sked_stowed',false])} && {isNull (_player getVariable ['acme_sked_placing',objNull])} && {if (isNull (_player getVariable ['acme_sked_litter',objNull])) then {(_player getVariable ['ACM_core_Lying_State', false]) || {_player getVariable ['ACME_headElevated', false]}} else {[_player,_player] call acme_sked_fnc_canUnstrap}}";
+                        statement = "private _litter = _player getVariable ['acme_sked_litter',objNull]; if (isNull _litter) then {[_player, true] call ACM_core_fnc_getUp} else {[_player,'selfGetUp',_litter] call acme_sked_fnc_request}";
                     };
                 };
                 class ACME_Cat_Medications {

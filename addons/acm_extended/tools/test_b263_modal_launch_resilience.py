@@ -61,7 +61,8 @@ def test_chest_entry_pause_precedes_menu_close_and_ack_wait_is_bounded():
     assert "if (CBA_missionTime >= _deadline) exitWith {" in s
     assert 'if (!_member && {CBA_missionTime >= _nextRetry} && {_retryCount < 4}) then {' in s
     assert '[_p, "chestSealPatientBegin", [_p, _tok, _m]] call ACME_fnc_ownerDispatch;' in s
-    assert "if (owner _p != _patientOwner) exitWith {" in s
+    # B451: owner is always 0 on a client; the period the owner publishes is what a client can compare
+    assert "if (_patientOwner isNotEqualTo [] && {_ownerNow isNotEqualTo _patientOwner}) exitWith {" in s
     assert "[] call ACME_fnc_chestSealClose;" in s
     assert 'ACME_CS_EntryPFH' in close
     begin = read("addons/acm_extended/functions/fn_chestSealPatientBegin.sqf")

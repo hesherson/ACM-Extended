@@ -74,7 +74,7 @@ def test_flush_uses_the_patient_shown_and_checked_by_the_actual_site_click(site,
         [_stock==1 && {{count _removedItems==1}},"flush debit count changed"] call _check;
         [(_requests select 0 select 6) isEqualTo [[],[],[],[[_medic,"ACM_SalineFlush_10",objNull,"7:1"]]],"flush lost its exact stock reservation"] call _check;
         [count (missionNamespace getVariable ["ACME_supplyReceipts",createHashMap])==1,"stock reservation was discarded before owner ACK"] call _check;
-        [count _logs==1 && {{(_logs select 0 select 0) isEqualTo _patient}},"activity log patient differs"] call _check;
+        [count _logs==0,"the medic's machine wrote the log entry that the casualty's machine writes on acceptance"] call _check;
         [(_access findIf {{!((_x select 1 select 0) isEqualTo _patient)}})<0,"access checks changed patient"] call _check;
         [count _staged==0 && {{count _waits==0}},"flush staged medication or a delay"] call _check;
         [(uiNamespace getVariable ["ACME_SK_PendingInjection",[]]) isEqualTo ["leftarm",0,"vascular"],"flush mutated pending medication"] call _check;

@@ -25,8 +25,7 @@ def test_core_treatment_uses_vehicle_aware_proximity():
 
 def test_chest_workspace_does_not_reject_vehicle_occupants():
     s = read("addons/acm_extended/functions/fn_chestSealOpen.sqf")
-    assert "objectParent _m isNotEqualTo objectParent _p" in s
-    assert "ACME_fnc_patientInteractionDistance" in s
+    assert s.count("!([_m, _p] call ACME_fnc_patientInteractionContact)") == 2
     assert "|| {!isNull objectParent _m} || {!isNull objectParent _p}" not in s
 
 

@@ -20,8 +20,8 @@ private _invalidContact = _kitChanged || {isNull _thMedic} || {isNull _thPatient
     || {!([_thMedic] call ace_common_fnc_isPlayer)}
     || {_thMedic getVariable ["ACE_isUnconscious", false]}
     || {([_thPatient] call ACME_fnc_clinicalEpoch) != (uiNamespace getVariable ["ACME_Thora_PrepEpoch", -1])}
-    || {isNull objectParent _thMedic && {(_thMedic distance _thPatient) > ace_medical_gui_maxDistance}}
-    || {objectParent _thMedic isNotEqualTo objectParent _thPatient};
+    // out of reach: the one rule for every window (it closed at once beside a litter fixed in an aircraft's cabin)
+    || {!([_thMedic, _thPatient, _display] call ACME_fnc_windowContact)};
 if (_invalidContact) exitWith {
     [86600] call ACME_fnc_minigameClose;
 };

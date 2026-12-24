@@ -108,7 +108,9 @@ private _dose = 0;
     _x addMagazineAmmoCargo [_itemClassname, -1, _count];
 } forEach [uniformContainer _medic, vestContainer _medic, backpackContainer _medic];
 
-if (_dose < 1) exitWith {};
+if (_dose < 1) exitWith {
+    ["That syringe is not in your own inventory. Nothing was given.", 3, _medic, 13] call ACEFUNC(common,displayTextStructured);
+};
 
 private _medicationConcentration = getNumber (configFile >> "ACM_Medication" >> "Concentration" >> _classname >> "concentration");
 
@@ -149,11 +151,11 @@ private _pushSec = if (_iv) then {
         max (missionNamespace getVariable ["ACME_syringe_pushMinSec",1.5]))
         min (missionNamespace getVariable ["ACME_syringe_pushMaxSec",10])
 } else {missionNamespace getVariable ["ACME_syringe_imDeliverySec",3]};
-[_medic, _patient, _bodyPart, [[_medicationClassname, _concentrationDose, _iv, _medicationName, _pushSec]], "administer", -2, [[[_itemClassname,_dose]],_refundRows,_empty]] call ACME_fnc_medicationRequest;
-
-if (alive _patient && {!_iv} && {([_patient, "Lidocaine", false, GET_BODYPART_INDEX(_bodyPart)] call ACEFUNC(medical_status,getMedicationCount)) < 0.5}) then {
-    [_patient, (linearConversion [1, 10, (_dose / 100), 0.1, 0.4])] call ACEFUNC(medical,adjustPainLevel);
-    [_patient, "hit"] call ACEFUNC(medical_feedback,playInjuredSound);
+private _doseRow = [_medicationClassname, _concentrationDose, _iv, _medicationName, _pushSec];
+// An injection into muscle carries its volume along: medicationLocal lets the needle hurt once the dose is accepted.
+if (!_iv) then {_doseRow append [false, ["needle", _pushMl]];};
+if (([_medic, _patient, _bodyPart, [_doseRow], "administer", -2, [[[_itemClassname,_dose]],_refundRows,_empty]] call ACME_fnc_medicationRequest) isEqualTo false) then {
+    [["Nothing was given. The syringe was returned.", "Nothing was given: blood is in that line, or the line is gone. The syringe was returned."] select _iv, 3, _medic, 13] call ACEFUNC(common,displayTextStructured);
 };
 
 [QEGVAR(core,openMedicalMenu), _patient] call CBA_fnc_localEvent;

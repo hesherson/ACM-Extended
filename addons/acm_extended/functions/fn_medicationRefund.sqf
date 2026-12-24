@@ -8,7 +8,15 @@ _payload params [["_mags",[]],["_drawn",[]],["_successItems",[]],["_supplyReceip
 if (_accepted) exitWith {
     {[_medic,_x] call ace_common_fnc_addToInventory;} forEach _successItems;
 };
-{_x params ["_class","_ammo"]; _medic addMagazine [_class,_ammo];} forEach _mags;
+{
+    _x params ["_class","_ammo"];
+    // (a full medic: into a worn container, as a freshly drawn syringe goes, fnc_Syringe_PrepareFinish.sqf. addMagazine
+    // gave nothing back without a word when there was no room.)
+    private _worn = [uniformContainer _medic, vestContainer _medic, backpackContainer _medic] select {!isNull _x};
+    if (_worn isEqualTo [] || {_medic canAdd [_class,1,true]}) then {
+        [_medic,_class,"",_ammo] call ace_common_fnc_addToInventory;
+    } else {(_worn select (count _worn - 1)) addMagazineAmmoCargo [_class,1,_ammo];};
+} forEach _mags;
 if !(_drawn isEqualTo []) then {
     private _store = +(_medic getVariable ["ACME_narcStore",[]]);
     {

@@ -105,7 +105,7 @@ def iv_setup():
     return laryngo_setup()+supply_setup()+'''
         ACME_fnc_ivUiValid={true};ACME_fnc_ivSiteIndex={0};ACME_fnc_ivLogSite={"upper arm"};
         ACME_fnc_ivExtravasationCheck={false};ACME_fnc_ivEnforceSite={};
-        private _nativePlacements=[];
+        private _nativePlacements=[];ACM_circulation_fnc_hasIV={false};
         CBA_fnc_localEvent={_nativePlacements pushBack _this;};
         CBA_fnc_targetEvent={if ((_this select 0)=="ACME_supplySettle") then {(_this select 1) call ACME_fnc_treatmentSupplyRefund;};};
         CBA_fnc_ownerEvent=CBA_fnc_targetEvent;

@@ -92,7 +92,11 @@ private _componentsValid = !(_sourceParts isEqualTo []);
         };
     };
 } forEach _sourceParts;
-if (!_componentsValid || {abs (_componentMl-_drug) > 0.001}) exitWith {false};
+if (!_componentsValid || {abs (_componentMl-_drug) > 0.001}) exitWith {
+    // (as a short push says it, fn_skInjectSite.sqf; a long one did nothing without a word)
+    ["This syringe has an unsupported component or route. Nothing was administered or consumed.", 4, ACE_player] call ace_common_fnc_displayTextStructured;
+    false
+};
 private _target = _total;
 if (_kind == "epiMixB12") then {
     private _choice = uiNamespace getVariable ["ACME_SK_EpiDoseChoice",0];

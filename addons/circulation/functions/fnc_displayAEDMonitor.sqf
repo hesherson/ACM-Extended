@@ -149,6 +149,14 @@ private _PFH = [{
 
     private _dlg = (uiNamespace getVariable [QGVAR(AEDMonitor_DLG),displayNull]);
 
+    // The casualty was carried off, driven away or deleted. Looked at before anything is read from him. The next frame
+    // ends this handler below. One left over from an earlier casualty must not judge the monitor now on screen.
+    if (!isNull _dlg && {_patient isEqualTo GVAR(AED_Monitor_Target)}
+        && {!([GVAR(AED_Monitor_Medic), _patient, _dlg] call ACME_fnc_windowContact)}) exitWith {
+        GVAR(AED_ReOpenMenu) = false; // the medical menu cannot open on him from here
+        _dlg closeDisplay 2;
+    };
+
     private _padsState = [_patient, "", 1] call FUNC(hasAED);
     private _pulseOximeterState = [_patient, "", 2] call FUNC(hasAED);
     private _capnographState = [_patient, "", 4] call FUNC(hasAED);

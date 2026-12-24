@@ -25,6 +25,18 @@ Never run `hemtt` in the repository itself: it writes to `.hemttout`, which is t
 **Single-player missions:** `settings` (moves every addon option: `-DonePattern 'SET\|DONE'`), `equipment`, `tubing`, `config_audit`, `runtime_check` (both end with `ACMEPASS\|DONE`),
 `sked_surface.mehland` (needs the Mehland terrain), `testzone` (blocks laid over the Testing Zone).
 
+**Everything, in blocks of about six minutes.** Each prints PASS, FAIL or SKIP lines and ends with its DONE line. The letter
+in `-Part` picks the block of a multiplayer mission, a small overlay folder that of a single-player one.
+
+| Mission | Tests | Blocks | How |
+| --- | --- | --- | --- |
+| `sp\medications` | every drug by every way in, fluids, blood, infusions, mistakes, antidotes | A-H | `-Part meda -Overlay missions\sp\medications.VR\run_a -DonePattern 'MED\|DONE' -LimitMin 12` |
+| `sp\menus` | every window, every menu entry in every state, every option | A-I | `-Part mnua -Overlay missions\sp\menus.VR\only\A -DonePattern 'MNU\|DONE' -LimitMin 10` |
+| `mp\sked_lift` | every way to load, lift, carry, tow, hoist and unload | A-G, L, V | `-Part lfta -Helper -DonePattern 'LFT\|DONE' -LimitMin 13` (G also `-Rejoin`) |
+| `mp\misuse` | what players break: vehicles, cuffs, death, disconnects, two at once | A-R | `-Part misa -Helper -JoinPattern 'MIS\|join' -DonePattern 'MIS\|DONE' -LimitMin 15` (N, O, Q, R also `-Rejoin`) |
+| `mp\sync` | the same casualty on every machine, two medics at once, owner changes | A-D | `-Part syna -Helper -JoinPattern 'SYN\|join' -DonePattern 'SYN\|DONE' -LimitMin 12` (D also `-Rejoin`) |
+| `mp\load` | frame rate, traffic and leftovers with 0 to 30 casualties | A-C | `-Part loda -Helper -JoinPattern 'LOD\|join' -DonePattern 'LOD\|DONE' -LimitMin 13`, then `python missions\mp\load.VR\analyse_load.py <run folder>` |
+
 ## Rules learned the hard way
 
 - One heavy program at a time: Arma, `hemtt` or Blender. Two `hemtt` runs in one folder pack raw models without errors.

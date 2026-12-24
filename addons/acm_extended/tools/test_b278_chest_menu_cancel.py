@@ -134,7 +134,7 @@ def test_patient_owner_receives_cancel_before_begin_without_resurrecting_workspa
     'uiNamespace setVariable ["ACME_medicalMenuRendererEpoch",99];',
     '_medic setVariable ["ACE_isUnconscious",true];',
     '_medic setVariable ["ACME_providerLocalityEpoch",1];',
-    '_patientOwnerFixture=3;',
+    '_patient setVariable ["ACME_vent_batterySwapOwnerPeriod",[3,1]];',
     '_alive=false;',
     '_isLocal=false;',
 ])

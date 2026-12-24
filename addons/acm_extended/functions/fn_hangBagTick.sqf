@@ -41,7 +41,9 @@ if (!_stop && {!isNull _outlet}) then {
         _why = _snapped + " Bag lowered.";
     };
 };
-if (!_stop && {!isNull objectParent _medic || {_medic getVariable ["ACE_isUnconscious", false]}}) then {
+// (B451: handcuffed, or with his hands up, he cannot hold it either)
+if (!_stop && {!isNull objectParent _medic || {_medic getVariable ["ACE_isUnconscious", false]}
+    || {_medic getVariable ["ace_captives_isHandcuffed", false]} || {_medic getVariable ["ace_captives_isSurrendering", false]}}) then {
     _stop = true;
     _why = "Bag lowered.";
 };

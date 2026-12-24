@@ -30,7 +30,7 @@ if (_action == "hookSlings") exitWith {
             [_id] call CBA_fnc_removePerFrameHandler;
         };
         if (isNull _hook || {([_litter] call acme_sked_fnc_hoistNear) != _hook} || {!alive _actor} || {_actor distance _litter > 4} || {!isNull objectParent _actor}
-            || {_actor getVariable ["ACE_isUnconscious",false]} || {_now-_start > 10}
+            || {_actor getVariable ["ACE_isUnconscious",false]} || {[_actor] call acme_sked_fnc_isCaptive} || {_now-_start > 10}
             || {!(_litter getVariable ["acme_hoistRigged",false])} || {!isNull attachedTo _litter}) then {
             if (isPlayer _actor && {_now-_start > 10}) then {
                 ["ace_common_displayTextStructured",["Bring the hook within reach of the staged carabiner.",2],_actor] call CBA_fnc_targetEvent;

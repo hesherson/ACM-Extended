@@ -16,9 +16,4 @@ alive _unit && {!isNull _litter} && {isNull objectParent _unit} && {!(_unit getV
     && {_unit distance2D _lead > ((_litter getVariable ["acme_carry_span",3]) - 1.4)} && {_unit distance2D _lead < (_litter getVariable ["acme_carry_span", 3]) + 0.8}
 }
 && {isNull (_litter getVariable ["acme_carry_rear", objNull])}
-&& {isNull (_unit getVariable ["acme_frontObject",objNull])}
-&& {isNull (_unit getVariable ["acme_cartInHand",objNull])}
-&& {isNull (_unit getVariable ["acme_carry_litter", objNull])}
-&& {isNull (_unit getVariable ["acme_drag_target", objNull])}
-&& {isNull (_unit getVariable ["acme_sked_bearing", objNull])}
-&& {!(_unit getVariable ["ace_dragging_isDragging", false])} && {!(_unit getVariable ["ace_dragging_isCarrying", false])}
+&& {[_unit] call acme_sked_fnc_handsFree}

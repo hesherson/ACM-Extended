@@ -67,13 +67,17 @@ addMissionEventHandler ["EntityRespawned", {
             "ACME_hpmk_stowed", "ACME_hpmk_returnPending", "acme_sked_litter", "acme_sked_diedSecured",
             "acme_sked_freeAnchor", "acme_sked_freeHold", "acme_sked_freeOn", "acme_sked_loading",
             "acme_sked_guard", "acme_sked_placing", "acme_sked_stowed", "acme_sked_stowedOpen",
-            "acme_sked_gear", "acme_sked_gearReturning"
+            "acme_sked_gear", "acme_sked_gearReturning",
+            // what he had in his hands when he died: copied, his new hands never counted as free (acme_sked_fnc_handsFree)
+            "acme_sked_bearing", "acme_cartInHand", "acme_frontObject", "acme_frontAction", "acme_frontPlaceSent",
+            "acme_slingWorkLitter", "acme_sked_leading", "acme_sked_approaching", "acme_litterAhead"
         ];
         _clearCopied forEach ((allVariables _newUnit) select {
             private _name = toLowerANSI _x;
             (["acme_ivcompromised_", "acme_ivinfiltrationvisual_", "acme_headelev_",
               "acme_chestaccess_", "acme_seizure_motion", "acme_confused_", "acme_blast_",
-              "acme_obtunded_", "acme_aajt_", "acme_cs_", "acme_bs_", "acme_dp_"] findIf {(_name find _x) == 0}) >= 0
+              "acme_obtunded_", "acme_aajt_", "acme_cs_", "acme_bs_", "acme_dp_",
+              "acme_drag_", "acme_carry_", "acme_pace_", "acme_sked_bearer"] findIf {(_name find _x) == 0}) >= 0
         });
 
         {

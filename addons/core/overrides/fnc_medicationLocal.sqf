@@ -42,11 +42,34 @@ private _useAdvanced = ACEGVAR(medical_treatment,advancedMedication) || {_forceA
 // Medication has no effects on dead units
 if (!local _patient) exitWith {["ace_medical_treatment_medicationLocal", _this, _patient] call CBA_fnc_targetEvent;};
 if (isNull _patient || {!alive _patient} || {!(_dose isEqualType 0)} || {_dose <= 0} || {!finite _dose}) exitWith {};
+// The old ACE adenosine autoinjector (a hidden item, still in old loadouts) names a class without any effect, so it was
+// used up for nothing. It is one 6 mg dose into muscle, given as the Narc Box gives adenosine there.
+if (_classname == "Adenosine" && {!_iv} && {!_preparedMixture}) then {
+    _classname = "Adenosine_IV";
+    _dose = _dose * 6;
+    _preparedMixture = true;
+    _delivery = [-1, [], 3, "bolus", true];
+};
+// The same with ACE's own painkillers (hidden here, still in ACE's supply crates): only ACE's basic medication knows their
+// class. They are a tablet as strong as paracetamol, so they act as one.
+if (_useAdvanced && {_classname == "Painkillers"}) then {_classname = "Paracetamol";};
 if (_useAdvanced && {!([_classname, _iv, false, _preparedMixture] call ACME_fnc_medicationRouteAllowed)}) exitWith {};
 if ((toLowerANSI _bodyPart) == "ej") then {_bodyPart = "Head";};
 if !((toLowerANSI _bodyPart) in ["head","body","leftarm","rightarm","leftleg","rightleg"]) exitWith {};
-// These are local infiltration agents, not systemic medication adjustments. Dose is mg or U.
-if (_classname in ["Phentolamine", "Hyaluronidase"] && {!_iv} && {!_preparedMixture}) exitWith {
+// The needle hurts once, when the casualty's own machine takes the injection: not when it was refused, and not again
+// when a tourniquet or a slow circulation hands the same dose back later. Pain and cry only work on that machine.
+private _needle = _delivery param [5, []];
+if ((_needle param [0, ""]) isEqualTo "needle") then {
+    _delivery = +_delivery;
+    _delivery set [5, []];
+    if (([_patient, "Lidocaine", false, ALL_BODY_PARTS find toLowerANSI _bodyPart] call ACEFUNC(medical_status,getMedicationCount)) < 0.5) then {
+        [_patient, linearConversion [1, 10, _needle param [1, 1], 0.1, 0.4]] call ACEFUNC(medical,adjustPainLevel);
+        [_patient, "hit"] call ACEFUNC(medical_feedback,playInjuredSound);
+    };
+};
+// These are local infiltration agents, not systemic medication adjustments. Dose is mg or U. Every syringe saved in the
+// Narc Box counts as a prepared mixture, so that must not send the antidote part past the injury it is given for.
+if (_classname in ["Phentolamine", "Hyaluronidase"] && {!_iv}) exitWith {
     [_patient, _bodyPart, toLowerANSI _classname, _dose] call ACME_fnc_vesicantReverse;
 };
 if (_classname in ["EpinephrineCardiac", "EpinephrineCardiac_IV"] && {!_iv} && {!_preparedMixture}) exitWith {};

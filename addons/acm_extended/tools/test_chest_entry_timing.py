@@ -19,7 +19,7 @@ def engine(text):
                          ('netId '+var, '"provider"')]:
             text=re.sub(re.escape(old)+r'\b', lambda _: new, text)
     for var in ('_patient', '_p'):
-        for old,new in [('objectParent '+var, '_patientParent'), ('owner '+var, '_patientOwnerFixture')]:
+        for old,new in [('objectParent '+var, '_patientParent')]:
             text=re.sub(re.escape(old)+r'\b', lambda _: new,text)
     text=text.replace('_m distance _p','_distance')
     text=text.replace('serverTime','_serverTime').replace('netId _viewer','"provider"')
@@ -31,7 +31,7 @@ def engine(text):
 
 def setup():
     code=pose.setup()+r'''
-        private _patientParent=objNull; private _patientOwnerFixture=2;
+        private _patientParent=objNull; _patient setVariable ["ACME_vent_batterySwapOwnerPeriod",[2,1]];
         private _serverTime=10; private _opened=[]; private _preparing=[];
         private _capturedKeys=[];
         CBA_fnc_addKeyHandler={private _id=format ["key%1",count _capturedKeys]; _capturedKeys pushBack [_id,_this select 2]; _id};
@@ -55,7 +55,7 @@ def setup():
             _patient setVariable ["ACME_CS_ProcedureReadyAt",_serverTime];
         };
     '''
-    for name in ('patientInteractionDistance','chestAccessVestProvider','chestSealProviderHoldStart','chestSealClose','chestSealOpen'):
+    for name in ('patientInteractionDistance','patientInteractionContact','chestAccessVestProvider','chestSealProviderHoldStart','chestSealClose','chestSealOpen'):
         code+='ACME_fnc_'+name+'={'+engine(pose.source(name))+'};\n'
     return code
 
@@ -109,7 +109,7 @@ def test_normal_frozen_provider_hands_off_at_patient_ack_without_extra_delay():
 @pytest.mark.parametrize('change',[
     '_alive=false;', '_isLocal=false;', '_medic setVariable ["ACE_isUnconscious",true];',
     '_parent=missionNamespace;', '_patientParent=missionNamespace;', '_distance=3.1;',
-    '_patientOwnerFixture=3;', 'ACE_player=missionNamespace;',
+    '_patient setVariable ["ACME_vent_batterySwapOwnerPeriod",[3,1]];', 'ACE_player=missionNamespace;',
     'call ((_capturedKeys select 0) select 1);', 'call ((_capturedKeys select 1) select 1);',
     '_patient setVariable ["ACME_CS_ProcedureTokens",[]];',
 ])

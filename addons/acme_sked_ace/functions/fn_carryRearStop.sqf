@@ -13,6 +13,8 @@ if (_pfh >= 0 || {toLowerANSI gestureState _unit in ["acme_collargrip","acme_dra
 if (!isNil {_unit getVariable "acme_carry_step"}) then {
     if ((attachedTo _unit) getVariable ["acme_drag_carrier", false]) then {detach _unit;};
     _unit setVariable ["acme_carry_step", nil];
+    // (nor one in handcuffs or with his hands up: ACE has put him into that pose)
+    if ([_unit] call acme_sked_fnc_isCaptive) exitWith {};
     // (not one who was knocked out, or got into a vehicle: he plays nothing then)
     if (alive _unit && {isNull objectParent _unit} && {!(_unit getVariable ["ACE_isUnconscious", false])}) then {_unit playMoveNow "AmovPercMstpSnonWnonDnon";};
 };

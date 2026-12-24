@@ -44,7 +44,10 @@ class B17Release(unittest.TestCase):
         # Thoracostomy incision pain remains pain-only.
         block=th[th.index('// Incision pain is real'):th.index('// the score:')]
         self.assertNotIn('setUnconscious',block)
-        self.assertIn('adjustPainLevel',block)
+        # B451: added on the casualty's own machine (ownerDispatch), where ACE accepts it.
+        self.assertIn('"procedurePain"',block)
+        own=read('functions/fn_ownerDispatch.sqf').split('case "procedurePain": {',1)[1].split('\n    };',1)[0]
+        self.assertIn('adjustPainLevel',own); self.assertNotIn('setUnconscious',own)
     def test_local_lidocaine_is_bodypart_specific(self):
         s=read('functions/fn_proceduralAnalgesiaOnBoard.sqf')
         self.assertIn('getMedicationCount',s); self.assertIn('_pi',s)

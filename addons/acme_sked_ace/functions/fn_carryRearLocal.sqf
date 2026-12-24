@@ -22,7 +22,8 @@ private _pfh = [{
     if (isNull _unit || {!alive _unit} || {!local _unit} || {_unit getVariable ["ACE_isUnconscious", false]} || {!isNull objectParent _unit}
         || {isNull _lead} || {!alive _lead}
         || {(_litter getVariable ["acme_carry_rear", objNull]) isNotEqualTo _unit}
-        || {_unit getVariable ["ace_dragging_isDragging", false]} || {_unit getVariable ["ace_dragging_isCarrying", false]}) exitWith {
+        || {_unit getVariable ["ace_dragging_isDragging", false]} || {_unit getVariable ["ace_dragging_isCarrying", false]}
+        || {[_unit] call acme_sked_fnc_tooDeep}) exitWith {
         [_unit, true] call acme_sked_fnc_carryRearStop;
     };
     // B443c: once the litter lies level between them he rides at the foot end, on what carries it on the first one's

@@ -75,7 +75,16 @@ private _now = CBA_missionTime;
     if (_phase == "taking") then {
         _r set ["lastSent", _now];
         private _supplier = _r get "supplier";
-        if (!isNull _supplier) then {["ACME_ventInventory", ["take", _id, _supplier, _patient], _supplier] call CBA_fnc_targetEvent;};
+        // B451: he left the game before his machine answered. Nothing was taken from anybody, so the request ends here:
+        // it stayed open for the rest of the mission before, and nobody could connect a ventilator to this casualty.
+        if (isNull _supplier) then {
+            if (!isNull _patient && {(_patient getVariable ["ACME_vent_custodyId", ""]) == _id}) then {
+                _patient setVariable ["ACME_vent_custodyId", "", true];
+            };
+            _records deleteAt _id;
+        } else {
+            ["ACME_ventInventory", ["take", _id, _supplier, _patient], _supplier] call CBA_fnc_targetEvent;
+        };
     };
     if (_phase == "returning") then {
         private _recipient = _r getOrDefault ["recipient", objNull];

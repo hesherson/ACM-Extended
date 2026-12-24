@@ -92,45 +92,29 @@ if (!_freshMetadataReady) exitWith {
     ["Donor blood bag data is still synchronizing. Reopen the transfusion menu in a moment.", 2.5] call ACEFUNC(common,displayTextStructured);
 };
 
-if (GVAR(TransfusionMenu_Selected_Inventory) == 2) then {
-    _vehicle addItemCargoGlobal [_itemClassname, -1];
+// Take one real bag, or hang nothing. A bag that is gone must not be hung for free, nor come back as a new one when the
+// bar is stopped. The caller may have looked for it too, but only a bag that was really taken counts.
+private _mode = GVAR(TransfusionMenu_Selected_Inventory);
+private _taken = if (_mode == 2) then {
+    private _present = !isNull _vehicle && {_itemClassname in itemCargo _vehicle};
+    if (_present) then {_vehicle addItemCargoGlobal [_itemClassname, -1];};
+    _present
 } else {
-    [_target, _itemClassname] call ACME_fnc_itemTake;
+    // The count of a casualty on another machine may only follow a moment later: for him the look before decides.
+    !isNull _target && {([_target, _itemClassname] call ACME_fnc_itemCount) > 0}
+        && {([_target, _itemClassname] call ACME_fnc_itemTake) || {!local _target}}
+};
+if (!_taken) exitWith {
+    call _yAbort;
+    ["The selected bag is no longer in that inventory.", 3, _medic, 13] call ACEFUNC(common,displayTextStructured);
+    [false] call FUNC(TransfusionMenu_SwitchTargetInventory);
 };
 
-private _itemClassNameString = getText (configFile >> "CfgWeapons" >> _itemClassname >> "displayName");
+// The bag goes back where it came from, also when the menu shows another inventory by then.
+private _fnc_giveBack = {
+    params ["_medic", "_patient", "_target", "_itemClassname", "", "_vehicle", "_yRefill", "", "_mode"];
 
-[[_medic, _patient, _target, _itemClassname, _actionClassname, _vehicle, _yRefill,_useClock], {
-    params ["_medic", "_patient", "_target", "_itemClassname", "_actionClassname", "_vehicle", "_yRefill",["_useClock",[]]];
-
-    private _bodyPart = GVAR(TransfusionMenu_Selected_BodyPart);
-    private _iv = GVAR(TransfusionMenu_SelectIV);
-    private _site = GVAR(TransfusionMenu_Selected_AccessSite);
-    private _yRequest = "";
-    if (_yRefill isEqualType [] && {count _yRefill >= 11} && {(_yRefill select 0) isEqualTo _patient}
-        && {(_yRefill select 9) == _itemClassname} && {(_yRefill select 10) == _actionClassname}) then {
-        _yRefill params ["", "_yRequest", "_yMode", "_yPart", "_yIV", "_ySite", "_yEpoch", "_yCooler", "_yWarmer"];
-        _bodyPart = _yPart;
-        _iv = _yIV;
-        _site = _ySite;
-    };
-
-    [_medic, _patient, _bodyPart, _actionClassname, objNull, _itemClassname, _iv, _site,_useClock] call ACEFUNC(medical_treatment,ivBag);
-    if (_yRequest != "") then {
-        [_patient,"yRefill",[_patient,_medic,"finalize",_yRequest,_yMode,_bodyPart,_iv,_site,_yEpoch,_yCooler,_yWarmer]] call ACME_fnc_ownerDispatch;
-        private _active = uiNamespace getVariable ["ACME_yRefillActive",[]];
-        if (_active isEqualType [] && {(_active param [1,""]) == _yRequest}) then {uiNamespace setVariable ["ACME_yRefillActive",[]];};
-    };
-    closeDialog 0;
-
-    [{
-        params ["_medic", "_patient", "_bodyPart"];
-        [_medic, _patient, _bodyPart] call FUNC(openTransfusionMenu);
-    }, [_medic, _patient, _bodyPart], 0.05] call CBA_fnc_waitAndExecute;
-}, {
-    params ["_medic", "_patient", "_target", "_itemClassname", "", "_vehicle", "_yRefill"];
-
-    if (GVAR(TransfusionMenu_Selected_Inventory) == 2) then {
+    if (_mode == 2) then {
         _vehicle addItemCargoGlobal [_itemClassname, 1];
     } else {
         [_target, _itemClassname] call ACEFUNC(common,addToInventory);
@@ -146,4 +130,40 @@ private _itemClassNameString = getText (configFile >> "CfgWeapons" >> _itemClass
     closeDialog 0;
 
     [_medic, _patient, _bodyPart] call FUNC(openTransfusionMenu);
-}, (format [LLSTRING(TransfusionMenu_AddBag_Progress), _itemClassNameString]), 5] call EFUNC(core,progressBarAction);
+};
+
+private _itemClassNameString = getText (configFile >> "CfgWeapons" >> _itemClassname >> "displayName");
+
+[[_medic, _patient, _target, _itemClassname, _actionClassname, _vehicle, _yRefill,_useClock,_mode,_fnc_giveBack], {
+    params ["_medic", "_patient", "_target", "_itemClassname", "_actionClassname", "_vehicle", "_yRefill",["_useClock",[]],"_mode","_fnc_giveBack"];
+
+    private _bodyPart = GVAR(TransfusionMenu_Selected_BodyPart);
+    private _iv = GVAR(TransfusionMenu_SelectIV);
+    private _site = GVAR(TransfusionMenu_Selected_AccessSite);
+    private _yRequest = "";
+    if (_yRefill isEqualType [] && {count _yRefill >= 11} && {(_yRefill select 0) isEqualTo _patient}
+        && {(_yRefill select 9) == _itemClassname} && {(_yRefill select 10) == _actionClassname}) then {
+        _yRefill params ["", "_yRequest", "_yMode", "_yPart", "_yIV", "_ySite", "_yEpoch", "_yCooler", "_yWarmer"];
+        _bodyPart = _yPart;
+        _iv = _yIV;
+        _site = _ySite;
+    };
+    // The line can be pulled out while the bag is being hung. On no line the bag would be lost, so it goes back.
+    if !([_patient, _bodyPart, _iv, _site] call ACME_fnc_transfusionAccessValid) exitWith {
+        _this call _fnc_giveBack;
+        ["That IV/IO access is no longer available.", 2.5, _medic, 13] call ACEFUNC(common,displayTextStructured);
+    };
+
+    [_medic, _patient, _bodyPart, _actionClassname, objNull, _itemClassname, _iv, _site,_useClock] call ACEFUNC(medical_treatment,ivBag);
+    if (_yRequest != "") then {
+        [_patient,"yRefill",[_patient,_medic,"finalize",_yRequest,_yMode,_bodyPart,_iv,_site,_yEpoch,_yCooler,_yWarmer]] call ACME_fnc_ownerDispatch;
+        private _active = uiNamespace getVariable ["ACME_yRefillActive",[]];
+        if (_active isEqualType [] && {(_active param [1,""]) == _yRequest}) then {uiNamespace setVariable ["ACME_yRefillActive",[]];};
+    };
+    closeDialog 0;
+
+    [{
+        params ["_medic", "_patient", "_bodyPart"];
+        [_medic, _patient, _bodyPart] call FUNC(openTransfusionMenu);
+    }, [_medic, _patient, _bodyPart], 0.05] call CBA_fnc_waitAndExecute;
+}, _fnc_giveBack, (format [LLSTRING(TransfusionMenu_AddBag_Progress), _itemClassNameString]), 5] call EFUNC(core,progressBarAction);
