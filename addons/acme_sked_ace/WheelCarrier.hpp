@@ -66,7 +66,7 @@
         };
         class ACE_Actions {
             class cartDock {
-                displayName = "Lower Talon into clamps";
+                displayName = "Lower Talon into Clamps";
                 selection = "rail_seat";
                 distance = ACME_LITTER_REACH;
                 icon = "\acm_extended\ui\actions\litter_ca.paa";
@@ -101,7 +101,7 @@
             // when none of its options can run. One way to wheel it, the pull (the class keeps B423's name: the
             // server's action is still "cartPull"); a Talon lying beside it is mounted from here too.
             class cartHandles {
-                displayName = "Wheeled carrier";
+                displayName = "Wheeled Carrier";
                 position = "[0,-0.717,0.634]";
                 distance = ACME_LITTER_REACH;
                 icon = "\acm_extended\ui\actions\handle_ca.paa";
@@ -109,7 +109,7 @@
                 condition = "isNull (_target getVariable ['acme_cartLitter',objNull])";
                 statement = "";
                 class cartPull {
-                    displayName = "Wheel carrier";
+                    displayName = "Wheel Carrier";
                     icon = "\acm_extended\ui\actions\drag_ca.paa";
                     exceptions[] = {"isNotDragging","isNotCarrying","acme_sked_notBearing"};
                     condition = "isNull (_target getVariable ['acme_cartLitter',objNull]) && {[_player,'cartPull',_target] call acme_sked_fnc_carrierCan}";
@@ -119,14 +119,14 @@
                 // litter carrier, there should be the option to mount it, both for the litter carrier or the litter
                 // itself", 2026-12-08)
                 class cartMount {
-                    displayName = "Mount Talon on carrier";
+                    displayName = "Mount Talon on Carrier";
                     icon = "\acm_extended\ui\actions\litter_ca.paa";
                     exceptions[] = {"isNotDragging","isNotCarrying","acme_sked_notBearing"};
                     condition = "[_player,'cartMount',_target] call acme_sked_fnc_carrierCan";
                     statement = "[_player,'cartMount',_target] call acme_sked_fnc_request";
                 };
                 class cartPark {
-                    displayName = "Park and brake";
+                    displayName = "Park and Brake";
                     icon = "\acm_extended\ui\actions\set_down_ca.paa";
                     exceptions[] = {"isNotDragging","isNotCarrying","acme_sked_notBearing"};
                     condition = "isNull (_target getVariable ['acme_cartLitter',objNull]) && {[_player,'cartPark',_target] call acme_sked_fnc_carrierCan}";
@@ -178,7 +178,7 @@
         };
         class ACE_Actions {
             class caseOpen {
-                displayName = "Unlatch and open case";
+                displayName = "Unlatch and Open Case";
                 selection = "chest_actions";
                 distance = ACME_LITTER_REACH;
                 icon = "\acm_extended\ui\actions\handle_ca.paa";
@@ -187,7 +187,7 @@
                 statement = "[_player,'caseOpen',_target] call acme_sked_fnc_request";
             };
             class caseClose {
-                displayName = "Close and latch case";
+                displayName = "Close and Latch Case";
                 selection = "chest_actions";
                 distance = ACME_LITTER_REACH;
                 icon = "\acm_extended\ui\actions\handle_ca.paa";
@@ -196,7 +196,7 @@
                 statement = "[_player,'caseClose',_target] call acme_sked_fnc_request";
             };
             class frameOut {
-                displayName = "Lift folded frame out of case";
+                displayName = "Lift Folded Frame Out of Case";
                 selection = "frame_point";
                 distance = ACME_LITTER_REACH;
                 icon = "\acm_extended\ui\actions\unfold_ca.paa";
@@ -205,7 +205,7 @@
                 statement = "[_player,'frameOut',_target] call acme_sked_fnc_request";
             };
             class spreadFrame {
-                displayName = "Spread frame and lock braces";
+                displayName = "Spread Frame and Lock Braces";
                 selection = "frame_point";
                 distance = ACME_LITTER_REACH;
                 icon = "\acm_extended\ui\actions\unfold_ca.paa";
@@ -214,7 +214,7 @@
                 statement = "[_player,'spreadFrame',_target] call acme_sked_fnc_request";
             };
             class foldFrame {
-                displayName = "Release braces and fold frame";
+                displayName = "Release Braces and Fold Frame";
                 selection = "frame_point";
                 distance = ACME_LITTER_REACH;
                 icon = "\acm_extended\ui\actions\fold_ca.paa";
@@ -223,7 +223,7 @@
                 statement = "[_player,'foldFrame',_target] call acme_sked_fnc_request";
             };
             class frameIn {
-                displayName = "Stow folded frame";
+                displayName = "Stow Folded Frame";
                 selection = "frame_point";
                 distance = ACME_LITTER_REACH;
                 icon = "\acm_extended\ui\actions\fold_ca.paa";
@@ -232,7 +232,7 @@
                 statement = "[_player,'frameIn',_target] call acme_sked_fnc_request";
             };
             class wheelLOut {
-                displayName = "Fit left wheel";
+                displayName = "Fit Left Wheel";
                 selection = "wheel_l_point";
                 distance = ACME_LITTER_REACH;
                 icon = "\acm_extended\ui\actions\rig_setup_ca.paa";
@@ -241,7 +241,7 @@
                 statement = "[_player,'wheelLOut',_target] call acme_sked_fnc_request";
             };
             class wheelROut {
-                displayName = "Fit right wheel";
+                displayName = "Fit Right Wheel";
                 selection = "wheel_r_point";
                 distance = ACME_LITTER_REACH;
                 icon = "\acm_extended\ui\actions\rig_setup_ca.paa";
@@ -250,7 +250,7 @@
                 statement = "[_player,'wheelROut',_target] call acme_sked_fnc_request";
             };
             class wheelRIn {
-                displayName = "Stow right wheel";
+                displayName = "Stow Right Wheel";
                 selection = "wheel_r_point";
                 distance = ACME_LITTER_REACH;
                 icon = "\acm_extended\ui\actions\rig_remove_ca.paa";
@@ -259,7 +259,7 @@
                 statement = "[_player,'wheelRIn',_target] call acme_sked_fnc_request";
             };
             class wheelLIn {
-                displayName = "Stow left wheel";
+                displayName = "Stow Left Wheel";
                 selection = "wheel_l_point";
                 distance = ACME_LITTER_REACH;
                 icon = "\acm_extended\ui\actions\rig_remove_ca.paa";

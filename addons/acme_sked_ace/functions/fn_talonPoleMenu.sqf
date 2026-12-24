@@ -2,7 +2,7 @@ params ["_litter"];
 private _head = _litter getVariable ["acme_talon_pole",objNull];
 private _icon = "\acm_extended\ui\actions\iv_hang_ca.paa";
 if (isNull _head) exitWith {
-    private _attach = ["poleAttach","Attach IV pole",_icon,{
+    private _attach = ["poleAttach","Attach IV Pole",_icon,{
         params ["_target","_player"];
         [_player,"poleAttach",_target] call acme_sked_fnc_request;
     },{true}] call ace_interact_menu_fnc_createAction;
@@ -17,7 +17,7 @@ private _adjust = ["poleHeight","Adjust IV Pole Height",_icon,{
     !isNull _head && {isNull (_head getVariable ["acme_poleEditor",objNull])}
 },{},_head] call ace_interact_menu_fnc_createAction;
 _out pushBack [_adjust,[],_litter];
-private _detach = ["poleDetach","Detach pole (lower bags, return staged sets)","\acm_extended\ui\actions\iv_lower_ca.paa",{
+private _detach = ["poleDetach","Detach IV Pole (Lowers Its Bags)","\acm_extended\ui\actions\iv_lower_ca.paa",{
     params ["_target","_player","_head"];
     if (!isNull _head) then {[_player,"poleDetach",_target,_head] call acme_sked_fnc_request};
 },{true},{},_head] call ace_interact_menu_fnc_createAction;

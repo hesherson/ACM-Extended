@@ -286,7 +286,7 @@ switch (_action) do {
     };
     case "vehicleLitterOut": {
         private _vehicle = _target getVariable ["acme_sked_inVehicle", objNull];
-        if (!isNull _vehicle && {abs (speed _vehicle) < 4} && {((getPosATL _vehicle) select 2) < 3}) then {
+        if ([_vehicle] call acme_sked_fnc_vehicleStands) then {
             [_actor, _target, _vehicle, false] call acme_sked_fnc_srvVehicleLitter;
         };
     };

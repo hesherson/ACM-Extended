@@ -106,9 +106,9 @@ def test_idle_pickup_release_retake_and_late_join(tmp_path):
         'getArray (configOf _body >> "acmeTowRest")': '[0,1.45,0]',
         'linearConversion [0,0.18,(_at select 2)-_floor-_radius,1,0,true]': '(1-(((_at select 2)-_floor-_radius)/0.18 max 0 min 1))',
         'getNumber (configOf _body >> "acmeDragStrap")': '1.5',
-        'getPosWorldVisual _body': '[0,0,0]',
+        'getPosWorldVisual _body': '_place',
         'vectorDirVisual _body': '[0,1,0]',
-        'vectorUpVisual _body': '[0,0,1]',
+        'vectorUpVisual _body': '_lean',
         '_body modelToWorldVisualWorld ': '',
         '_body worldToModelVisual ': '',
         '_body vectorModelToWorldVisual ': '',
@@ -140,8 +140,8 @@ def test_idle_pickup_release_retake_and_late_join(tmp_path):
         CBA_fnc_removePerFrameHandler = {_removed=true};
         acme_sked_fnc_dragStrapClass = {"hip"};
         acme_sked_fnc_dragHand = {[_fist,[1,0,0]]};
-        private _floor = 0; private _draws = 0;
-        acme_sked_fnc_dragSupport = {[_floor,[0,0,1]]};
+        private _floor = 0; private _draws = 0; private _probes = 0; private _place = [0,0,0]; private _lean = [0,0,1];
+        acme_sked_fnc_dragSupport = {_probes = _probes + 1; [_floor,[0,0,1]]};
         acme_sked_fnc_dragDrawWebbing = {
             _draws = _draws + 1;
             private _pool = (_this select 6) select 2;
@@ -167,8 +167,18 @@ def test_idle_pickup_release_retake_and_late_join(tmp_path):
         _floor = 0;
         3.6 call _frame;
         if (_draws!=3) then {_ok=false; diag_log "TOW the ground came back"};
-        8.7 call _frame;
-        if (_draws!=4) then {_ok=false; diag_log "TOW not drawn again after five seconds"};
+        9.7 call _frame;
+        if (_draws!=4) then {_ok=false; diag_log "TOW not drawn again after four to six seconds"};
+        // moved or tilted while it lies still: at once, not at the next probe
+        _place = [.1,0,0]; 9.72 call _frame;
+        if (_draws!=5) then {_ok=false; diag_log "TOW stayed behind when the SKED was moved"};
+        _lean = vectorNormalized [0,.05,1]; 9.74 call _frame;
+        if (_draws!=6) then {_ok=false; diag_log "TOW stayed behind when the SKED was tilted"};
+        // lying still it is five probes a second, not one a frame
+        _probes = 0;
+        for "_i" from 1 to 100 do {(9.74+_i*.01) call _frame;};
+        if (_probes<4 || {_probes>6}) then {_ok=false; diag_log format ["TOW %1 probes in a second",_probes]};
+        _place = [0,0,0]; _lean = [0,0,1];
         _clock = 1;
         _body setVariable ["acme_sked_towActive",false];
         _parts = 0;

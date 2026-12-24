@@ -1,9 +1,21 @@
 /* Scheduler maintains throttles/pending tails; actual delivered mg originate only in fluidCommit.
  * B246: bag registration/owner recovery enroll immediately and the shared 1 Hz discovery pass
  * repairs missed legacy transitions. This 4 Hz worker never scans every owned unit.
+ * B451: it runs every frame and takes the patients that are due (ACME_fnc_sliceDue), four times a second each. All of
+ * them in one frame took 11 to 37 ms with 30 drips running. Doses go by measured time, so the cadence changes nothing.
  */
-private _patients = ACME_infusion_activePatients select {!isNull _x && {alive _x} && {local _x}};
+private _patients = ["infusion", 0.25, missionNamespace getVariable ["ACME_perf_coldPeriodInfusion", 0.5], {
+    ACME_infusion_activePatients = ACME_infusion_activePatients select {!isNull _x && {alive _x} && {local _x}};
+    ACME_infusion_activePatients
+}, 0.0005] call ACME_fnc_sliceDue;
+if (_patients isEqualTo []) exitWith {};
 private _kept = [];
+{
+    // (handed out from a list up to a quarter of a second old)
+    if (alive _x && {local _x}) then {_kept pushBack _x;};
+} forEach _patients;
+_patients = _kept;
+_kept = [];
 {
     private _p = _x;
     private _entries = _p getVariable ["ACME_infusion_BagMedications", []];
@@ -39,4 +51,5 @@ private _kept = [];
     // a permanent post-treatment heartbeat.
     if !(_updated isEqualTo []) then {_kept pushBack _p;};
 } forEach _patients;
-ACME_infusion_activePatients = _kept;
+// Only a patient of this frame can end here. One who was enrolled meanwhile, or whose turn comes later, stays.
+ACME_infusion_activePatients = ACME_infusion_activePatients - (_patients - _kept);

@@ -102,7 +102,7 @@ if (hasInterface) then {
             }, {}, [_item, _request], [0,0,0], 3] call ace_interact_menu_fnc_createAction;
             [_holder, 0, ["ACE_MainActions"], _action] call ace_interact_menu_fnc_addActionToObject;
         } forEach [
-            ["deployGroundSked", "Lay out SKED", "ACME_SKED_Item"],
+            ["deployGroundSked", "Lay Out SKED", "ACME_SKED_Item"],
             ["deployGroundTalon", "Deploy Talon II", "ACME_TestZone_Talon"]
         ];
     };
@@ -343,10 +343,10 @@ if (hasInterface) then {
     // On the vehicle itself: take a litter out that lies on its cabin floor.
     {
         if (isClass (configFile >> "CfgVehicles" >> _x)) then {
-            private _out = ["acme_sked_litterOut", "Unload litter", "\acm_extended\ui\actions\vehicle_unload_ca.paa", {
+            private _out = ["acme_sked_litterOut", "Unload Litter", "\acm_extended\ui\actions\vehicle_unload_ca.paa", {
                 private _litter = ((_target getVariable ["acme_sked_litters", []]) select {!isNull _x}) param [0, objNull];
                 if (!isNull _litter) then {[_player, _litter, _target] call acme_sked_fnc_vehicleLitter;};
-            }, {((_target getVariable ["acme_sked_litters", []]) findIf {!isNull _x}) >= 0 && {isNull objectParent _player}}] call ace_interact_menu_fnc_createAction;
+            }, {((_target getVariable ["acme_sked_litters", []]) findIf {!isNull _x}) >= 0 && {isNull objectParent _player} && {[_target] call acme_sked_fnc_vehicleStands}}] call ace_interact_menu_fnc_createAction;
             [_x, 0, ["ACE_MainActions"], _out, true] call ace_interact_menu_fnc_addActionToClass;
         };
     } forEach (missionNamespace getVariable ["acme_sked_vehicleLitterKinds", ["vtx_H60_base"]]);
@@ -458,7 +458,7 @@ if (hasInterface) then {
     // "Drag behind you" on things, inside each thing's own menu (fn_dragAction.sqf says why). Not on the
     // litters (their classes have the action), on things with a menu root of their own (their addons add it
     // there) and on things nobody is to take away (parts of a medical chest, hanging bags, rope ends).
-    private _front = ["acme_frontLift","Lift in front","\acm_extended\ui\actions\lift_ca.paa",
+    private _front = ["acme_frontLift","Lift in Front","\acm_extended\ui\actions\lift_ca.paa",
         {[_player,"frontLift",_target] call acme_sked_fnc_request},
         // (B422: not on a Talon II: its middle has ACE's own Carry instead, with ACE's finer height control, Talon.hpp)
         {[_player,_target] call acme_sked_fnc_frontCan && {!(typeOf _target in ["ACME_Talon_Open","ACME_Talon_Occupied"])}}] call ace_interact_menu_fnc_createAction;
@@ -703,6 +703,14 @@ if (isServer) then {
 // A strapped casualty who changes owner (player leaves, AI takes over) keeps the pose guard.
 ["CAManBase", "Local", {
     params ["_unit", "_isLocal"];
+    // v1.4.1.2: the machine that was loading him into a seat left before it could end that (fn_loadLocal.sqf, 3 s):
+    // the mark stayed, and nobody could unstrap, lift or drag him any more
+    if (_isLocal && {_unit getVariable ["acme_sked_loading", false]}) then {
+        [{
+            params ["_unit"];
+            if (local _unit && {_unit getVariable ["acme_sked_loading", false]}) then {_unit setVariable ["acme_sked_loading", nil, true];};
+        }, [_unit], 4] call CBA_fnc_waitAndExecute;
+    };
     private _litter = _unit getVariable ["acme_sked_litter", objNull];
     if (_isLocal && {!isNull _litter}) then {
         if ((_litter getVariable ["acme_sked_attach",[]]) isEqualTo []) then {

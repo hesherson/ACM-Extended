@@ -66,8 +66,9 @@ def test_workers_ask_the_scheduler_and_run_every_frame():
         assert f'["{key}", {{call ACME_fnc_{fn}}}] call ACME_fnc_sliceRun;' in expansion
     assert '["idle", {[_idleDue] call ACME_fnc_idlePhysDiscovery}] call ACME_fnc_sliceRun;' in expansion
     assert '[{["tbi", {call ACME_fnc_tbiHandle}] call ACME_fnc_sliceRun}, 0, []] call CBA_fnc_addPerFrameHandler;' in src("registerTbiRuntime")
+    assert '[{["infusion", {call ACME_fnc_handleInfusions}] call ACME_fnc_sliceRun}, 0, []] call CBA_fnc_addPerFrameHandler;' in src("registerInfusionProcessingRuntime")
     for name, key, hot in (("circHandle", "circ", "0.25"), ("tbiHandle", "tbi", "0.25"), ("shockPhenotypeTick", "shock", "0.5"),
-                           ("coagulationTick", "coag", "0.2"), ("flightTick", "flight", "0.25"), ("aspirationTick", "aspiration", "0.5")):
+                           ("coagulationTick", "coag", "0.2"), ("flightTick", "flight", "0.25"), ("aspirationTick", "aspiration", "0.5"), ("handleInfusions", "infusion", "0.25")):
         assert f'["{key}", {hot}, missionNamespace getVariable ["ACME_perf_coldPeriod' in src(name)
         assert "call ACME_fnc_sliceDue;" in src(name) or "call ACME_fnc_sliceDue\n" in src(name).replace("\r\n", "\n")
 

@@ -30,7 +30,7 @@ private _length = (getNumber (configOf _body >> "acmeDragStrap")) max (_root dis
     private _revision = _drop param [2,-1];
     private _pose = [getPosWorldVisual _body,vectorDirVisual _body,vectorUpVisual _body,_revision];
     // Stationary hardware still samples moving platforms at five Hz. That is one probe, under the handle: the strap itself
-    // (34 more probes, 68 bones, 3 ms) is drawn again only when what it lies on moved, and every five seconds. Twelve
+    // (34 more probes, 68 bones, 3 ms) is drawn again only when what it lies on moved, and every four to six seconds. Twelve
     // SKEDs lying still cost each client a fifth of its frame time (B451, load test).
     if (!_held && {!_wasHeld} && {_flight isEqualTo []} && {_pose isEqualTo _stamp} && {time < _next || {
         if (_lies isEqualTo [] || {time >= (_lies select 3)}) exitWith {false};
@@ -135,7 +135,7 @@ private _length = (getNumber (configOf _body >> "acmeDragStrap")) max (_root dis
     _lies = [];
     if (!_held && {_flight isEqualTo []}) then {
         private _ceiling = _deckZ + 0.28 + 0.35*(_at distance2D _rootASL);
-        _lies = [+_at, _ceiling, ([_at, _ceiling, _body, objNull] call acme_sked_fnc_dragSupport) select 0, time + 5];
+        _lies = [+_at, _ceiling, ([_at, _ceiling, _body, objNull] call acme_sked_fnc_dragSupport) select 0, time + 4 + random 2];
     };
     _tension = [_body,_at,_axis,_roots,[],_right,_pools,!_held,_tension,true,_floorUp,_contact,_floorAt,_groundCache] call acme_sked_fnc_dragDrawWebbing;
     _args set [4,[_held,_at,_axis,_start,_since,_sign,_tension,_pose,time+0.2,_flight,_landed,_startAxis,_lies]];

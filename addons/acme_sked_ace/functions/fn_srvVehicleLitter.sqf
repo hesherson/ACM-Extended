@@ -4,7 +4,8 @@
  * casualty stays strapped in it; he hangs on the vehicle too (fn_reattach.sqf attaches him to what his litter
  * hangs on).
  * Out: it is set down beside the vehicle, on the side of the rescuer who takes it out: on the ground, or on what the
- * vehicle stands on (a ship's deck, a pier, a roof; v1.4.1.2: it went onto the ground or the sea bed below that).
+ * vehicle stands on (a ship's deck, a pier, a roof; v1.4.1.2: it went onto the ground or the sea bed below that). Not
+ * where another litter lies already, and not over an edge: then farther out, then on the other side, else not at all.
  * Arguments: 0: rescuer (may be null when the vehicle is lost), 1: litter, 2: vehicle, 3: in <BOOL>, 4: any litter
  * (B445: a SKED off the rescue hoist, fn_hoistCabin.sqf; fn_vehicleLitterSpot.sqf) <BOOL> (default: false).
  */
@@ -45,17 +46,45 @@ _vehicle = _litter getVariable ["acme_sked_inVehicle", objNull];
 // where it is set down: beside the vehicle, on the rescuer's side (to the left when nobody takes it out)
 private _at = getPosATL _litter;
 private _dir = getDir _litter;
+private _support = [];
+private _full = false;
 if (!isNull _vehicle) then {
     private _side = if (isNull _actor) then {-1} else {[-1, 1] select (((_vehicle worldToModel (ASLToAGL getPosASL _actor)) select 0) > 0)};
     private _own = _vehicle worldToModel (ASLToAGL getPosASL _litter);
-    _at = _vehicle modelToWorld [_side * (missionNamespace getVariable ["acme_sked_vehicleLitterOut", 2.9]), _own select 1, 0];
+    private _out = missionNamespace getVariable ["acme_sked_vehicleLitterOut", 2.9];
+    // what the vehicle stands on: a SKED held at the door can hang lower than that, and a litter does not go over its edge
+    private _base = getPosASL _vehicle;
+    private _floor = ([_base, (_base select 2) + 0.5, _vehicle, _actor] call acme_sked_fnc_dragSupport) select 0;
+    private _top = ((getPosASL _litter) select 2) max (_floor + 0.5);
+    private _others = (_vehicle nearObjects ["ACME_SKED_Base", 12]) select {
+        _x isNotEqualTo _litter && {(_x getVariable ["acme_sked_inVehicle", objNull]) isNotEqualTo _vehicle}
+    };
+    private _places = [];
+    {
+        private _way = _x;
+        {_places pushBack (_vehicle modelToWorld [_way * (_out + _x), _own select 1, 0]);} forEach [0, 1.1, 2.2];
+    } forEach [_side, -_side];
+    private _fits = _places findIf {
+        private _place = _x;
+        _support = [_place, _top, _litter, _actor] call acme_sked_fnc_dragSupport;
+        (_support select 0) > _floor - 1 && {(_others findIf {_x distance2D _place < 0.9}) < 0}
+    };
+    _full = _fits < 0 && {!isNull _actor};
+    _at = _places select (_fits max 0);
+    if (_fits < 0) then {_support = [_at, _top, _litter, _actor] call acme_sked_fnc_dragSupport;};
     _dir = getDir _vehicle;
+};
+if (_full) exitWith {
+    ["ace_common_displayTextStructured", ["No room to put the litter down here.", 3], _actor] call CBA_fnc_targetEvent;
+};
+if (!isNull _vehicle) then {
     private _held = +(_vehicle getVariable ["acme_sked_litters", []]);
     {if (_x isEqualTo _litter) then {_held set [_forEachIndex, objNull];};} forEach _held;
     _vehicle setVariable ["acme_sked_litters", _held, true];
 };
 // (asked while it still hangs on the vehicle: what it hangs on does not count as ground)
-([_at, (getPosASL _litter) select 2, _litter, _actor] call acme_sked_fnc_dragSupport) params ["_ground", "_up"];
+if (_support isEqualTo []) then {_support = [_at, (getPosASL _litter) select 2, _litter, _actor] call acme_sked_fnc_dragSupport;};
+_support params ["_ground", "_up"];
 _litter setVariable ["acme_sked_inVehicle", nil, true];
 _litter setVariable ["acme_sked_vehicleFrame", nil, true];
 acme_sked_vehicleLitters = acme_sked_vehicleLitters - [_litter];

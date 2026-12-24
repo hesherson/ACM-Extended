@@ -24,7 +24,7 @@
 - The HPMK now carries a real TCCC card (DD Form 1380) on its front
 - The tape on the HPMK's TCCC card now shows the triage color set in the medical menu
 - A Talon docked on the wheeled litter carrier now only offers wheeling at its handles
-- "Release clamps and lift Talon" is now in the middle of a docked Talon
+- "Release Clamps and Lift Talon" is now in the middle of a docked Talon
 - Lift in Front and SKED or Talon team lifts are now set down or let go with right click, from either end
 - The SKED tow handle interaction now floats above the handle and is in the SKED menu
 - The rescue hoist hook now clips to a SKED from up to 3 m away
@@ -42,7 +42,7 @@
 - The Narc Box and a carried blood cooler now open straight from the self menu, one click less
 - Paracetamol is now called by its US name, Acetaminophen, everywhere in game
 - Litter, SKED, Talon and equipment menus now say "Take" for items going into your inventory, never "Pick up"
-- Grabbing a handle or tow strap now says "Grab"; moving a Talon by its ends says "Drag from head" or "Drag from feet"
+- Grabbing a handle or tow strap now says "Grab"; moving a Talon by its ends says "Drag from Head" or "Drag from Feet"
 - A bagged or rolled SKED now has a "SKED" menu, like a laid out one
 - Taking a SKED, Talon or HPMK off the ground is now in its ACE menu
 - A SKED's tow strap, handles and side lift are now always usable unless the hoist slings are out
@@ -123,8 +123,10 @@
 - Fixed awake players strapped into a SKED or Talon not being able to get up on their own
 - Fixed medics being able to grab a second SKED while already towing or carrying something
 - Fixed a SKED being rolled up, or a Talon folded, while another medic was strapping a casualty in
-- Fixed "Unload litter" doing nothing when used from the far side of a large aircraft
-- Fixed a litter unloaded on a ship, pier or roof ending up on the ground below
+- Fixed "Unload Litter" doing nothing when used from the far side of a large aircraft
+- Fixed litters not going in or out of an aircraft that stands on a ship, pier or roof
+- Fixed a second litter being unloaded into the first one, or over the edge of a deck
+- Fixed an empty litter being dragged or carried off while another medic straps a casualty into it
 - Fixed the wheel case offering no actions after its carrier was deleted
 - Fixed airway, chest seal, monitor and blood fridge windows staying open after the casualty was moved away or deleted
 - Fixed TCCC card entries getting lost when the casualty was dragged away during writing
@@ -137,9 +139,11 @@
 - Fixed ACE painkillers having no effect with advanced medication turned on
 - Fixed one item being lost when two medics placed an IV, IO or airway at the same moment. The second medic now gets theirs back
 - Fixed two medics seeing different ventilator settings after both turned a dial
-- Fixed a casualty never accepting a ventilator again when the medic left the game while connecting one
-- Fixed the stethoscope and chest windows closing at once beside a litter inside an aircraft
+- Fixed a casualty never accepting a ventilator again when the medic left the game while connecting or disconnecting one
+- Fixed the stethoscope and chest windows closing at once, and slow pushes not starting, beside a litter inside an aircraft
+- Fixed the Megacode panel and blood cooler window staying open after the manikin or cooler was deleted
 - Fixed the SKED's foot strap cutting into an HPMK wrapped casualty
+- Infusions running on many casualties no longer cause a small stutter four times a second
 - SKEDs lying on the ground now cost far less frame rate
 - Fixed the medic's arms jumping when switching from CPR to the BVM at a Talon or wheeled carrier
 

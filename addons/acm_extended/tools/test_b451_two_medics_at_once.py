@@ -391,3 +391,31 @@ def test_a_ventilator_request_ends_with_the_medic_who_left(supplier, marked, lef
         [_asked=={asked},"asked "+str _asked] call _check;
         [(_patient getVariable "ACME_vent_custodyId")=="{mark}","mark "+(_patient getVariable "ACME_vent_custodyId")] call _check;
     """)
+
+
+@pytest.mark.parametrize("phase,on_patient,gone,since,sent,now_phase,items", [
+    ("returning", True, False, -1, 90, "returning", 0),       # it begins: the time is noted
+    ("returning", True, False, 60, 90, "returning", 0),       # 40 s: he may still come back
+    ("returning", True, False, 30, 99, "returning", 0),       # an answer to the last send may still be on its way
+    ("returning", True, False, 30, 90, "attached", 0),        # it is on the casualty again, for anybody to take off
+    ("refund", False, False, 30, -100, "finalizing", 1),      # never put on: it lies beside him
+    ("returning", True, True, 30, 90, "finalizing", 1),       # the casualty is gone: it lies where he was
+    ("attached", True, False, 30, 90, "attached", 0),
+])
+def test_a_ventilator_is_not_lost_with_the_medic_who_took_it_off(phase, on_patient, gone, since, sent, now_phase, items):
+    code = read("ventCustodyTick")
+    code = code[code.index('if (_phase in ["refund", "returning"]) then {'):code.index('if (_phase == "finalizing") then {')]
+    code = (code.replace('createVehicle ["GroundWeaponHolder", ASLToAGL _where, [], 0, "CAN_COLLIDE"]', "_holder").replace("_seat setPosASL _where", "_placed = _where")
+                .replace('_seat addItemCargoGlobal ["ACME_Ventilator", 1]', "_items = _items + 1"))
+    execute(f"""
+        private _now = 100; private _patient = missionNamespace; private _holder = parsingNamespace; private _items = 0; private _placed = [];
+        private _id = "vent:1"; private _gone = {str(gone).lower()}; private _phase = "{phase}";
+        _patient setVariable ["ACME_vent_custodyId", "vent:1"]; _patient setVariable ["ACME_vent_onPatient", {str(on_patient).lower()}];
+        _patient setVariable ["ACME_vent_recovering", true];
+        private _r = createHashMapFromArray [["phase", _phase], ["lastSent", {sent}], ["lastPos", [1, 2, 3]], ["lastVehicle", objNull], ["waitsSince", {since}]];
+        call {{ {adapt(code)} }};
+        [(_r get "phase") == "{now_phase}" && {{_phase == "{now_phase}"}}, "phase " + (_r get "phase")] call _check;
+        [_items == {items}, "items " + str _items] call _check;
+        [(_patient getVariable "ACME_vent_recovering") isEqualTo {str(not (phase == "returning" and now_phase == "attached")).lower()}, "blocked"] call _check;
+        if ("{phase}" == "attached") then {{[(_r get "waitsSince") == -1, "the time runs on"] call _check;}};
+    """)

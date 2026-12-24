@@ -60,6 +60,35 @@ private _now = CBA_missionTime;
             _phase = "returning";
         };
     };
+    // B451: he who takes it off left for good (or cannot be given it): after a minute it is on the casualty again, so
+    // anybody can take it off. A device that was never put on lies at his side instead. Before, nobody could connect,
+    // open or take off a ventilator on this casualty for the rest of the mission. (An answer that is still on its way has
+    // had two seconds since the last send.)
+    if (_phase in ["refund", "returning"]) then {
+        private _since = _r getOrDefault ["waitsSince", -1];
+        if (_since < 0) exitWith {_r set ["waitsSince", _now];};
+        if (_now - _since < 60 || {_now - (_r get "lastSent") < 2}) exitWith {};
+        private _mine = !_gone && {(_patient getVariable ["ACME_vent_custodyId", ""]) == _id};
+        if (_mine && {_patient getVariable ["ACME_vent_onPatient", false]}) then {
+            _r set ["phase", "attached"];
+            _r set ["recipient", objNull];
+            _r set ["recipientUID", ""];
+            _patient setVariable ["ACME_vent_recovering", false, true];
+        } else {
+            private _seat = _r getOrDefault ["lastVehicle", objNull];
+            if (isNull _seat) then {
+                private _where = _r get "lastPos";
+                _seat = createVehicle ["GroundWeaponHolder", ASLToAGL _where, [], 0, "CAN_COLLIDE"];
+                _seat setPosASL _where;
+            };
+            _seat addItemCargoGlobal ["ACME_Ventilator", 1];
+            _r set ["phase", "finalizing"];
+            _r set ["lastSent", -100];
+        };
+        _phase = _r get "phase";
+    } else {
+        if ((_r getOrDefault ["waitsSince", -1]) >= 0) then {_r set ["waitsSince", -1];};
+    };
     if (_phase == "finalizing") then {
         if (isNull _patient || {_deleted} || {(_patient getVariable ["ACME_vent_custodyId", ""]) != _id}) then {
             _records deleteAt _id;

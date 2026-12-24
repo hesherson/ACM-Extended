@@ -13,7 +13,8 @@ _display setVariable ["ACME_stethPressed",false];
 
 // Match chest-seal behavior: a conscious/mobile patient gets a view-only side change. Physical animation is only
 // permitted when chestSealCanPhysicalRoll says the casualty is legitimately under the authored lying state.
-if !([_patient] call ACME_fnc_chestSealCanPhysicalRoll) exitWith {
+// (B451: the same for a medic in an aircraft seat beside a cabin litter, who cannot roll anybody: Flip did nothing)
+if ([_provider] call ACME_fnc_animBlocked || {!([_patient] call ACME_fnc_chestSealCanPhysicalRoll)}) exitWith {
     [_display,_target] call ACME_fnc_stethoscopeSetView;
 };
 

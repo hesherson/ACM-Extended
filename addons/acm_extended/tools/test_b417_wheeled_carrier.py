@@ -131,7 +131,7 @@ def test_memory_points_the_game_uses():
     assert 'acmeDragPoint = "handle_actions";' in hpp
     # pushing and parking are offered at the handles, not in the middle of the frame (B422: "move the ace options
     # for the carrier handles closer to the actual handles", 2026-12-07: a fixed spot just over the bar ends)
-    # (B425: one node there, "Wheeled carrier", with wheel, mount and park inside it as a list)
+    # (B425: one node there, "Wheeled Carrier", with wheel, mount and park inside it as a list)
     for action in ("cartHandles",):
         block = hpp[hpp.index("class " + action):]
         block = block[:block.index("};")]
@@ -349,7 +349,7 @@ def test_b423_carrier_options_only_on_an_empty_carrier_and_at_the_grips():
     assert talon.count("class acme_talon_cartPark: acme_talon_cartPull {") == 2
     assert talon.count("typeOf _cart == 'ACME_WheeledLitterCarrier' && {(_cart getVariable ['acme_cartLitter',objNull]) isEqualTo _target}") == 2
     # the docked Talon's own menu floats 0.30 m over the casualty's torso, found by a ray down through his chest
-    # (v1.4.1.2: over the litter's middle at that height, where "Release clamps and lift Talon" belongs, not over the chest)
+    # (v1.4.1.2: over the litter's middle at that height, where "Release Clamps and Lift Talon" belongs, not over the chest)
     menu = (SKED / "functions/fn_menuPos.sqf").read_text(encoding="utf-8")
     # (B439: the Talon sits on the carrier's seat point: its carrier is found through it, fn_holder.sqf)
     assert 'typeOf ([_litter] call acme_sked_fnc_holder) == "ACME_WheeledLitterCarrier"' in menu
@@ -374,7 +374,7 @@ def test_b425_the_push_is_gone_and_the_pull_is_b423s():
                     "Push (wheels ahead)", "Pull behind you"):
             assert old not in text, old
     # one way to wheel it, plainly named, on the empty carrier and in the docked Talon's node
-    assert hpp.count('displayName = "Wheel carrier";') == 1 and talon.count('displayName = "Wheel carrier";') == 2
+    assert hpp.count('displayName = "Wheel Carrier";') == 1 and talon.count('displayName = "Wheel Carrier";') == 2
     # pulling: B424's (test_b426_pivot_hold.py: the same path with the stand-off off)
     assert 'private _pivotHold = _unit getVariable ["acme_pivotHold", []];' in drag
     assert "_rearAt set [0, (_towAt select 0) - _hx * _axle];" in drag

@@ -37,8 +37,10 @@ if ([_patient,_body,_site] call ACME_fnc_medicationLineBloodBusy) exitWith {
     false
 };
 private _leash = missionNamespace getVariable ["ACM_circulation_AEDDistanceLimit",5];
-if (((objectParent ACE_player) isNotEqualTo (objectParent _patient))
-    || {([ACE_player, _patient] call ACME_fnc_patientInteractionDistance) > _leash}) exitWith {false};
+if !([ACE_player, _patient, _leash] call ACME_fnc_patientInteractionContact) exitWith {
+    ["You are too far away to push this.",3,ACE_player] call ace_common_fnc_displayTextStructured;
+    false
+};
 private _store = [ACE_player] call ACME_fnc_skStoreEnsureIds;
 private _idx = [_store] call ACME_fnc_skSelectedIndex;
 if (_idx < 0 || {_idx >= count _store}) exitWith {false};
@@ -66,7 +68,10 @@ if (!(_size isEqualType 0) || {!finite _size} || {!(_size in [1,3,5,10])}
     || {!(_ns isEqualType 0)} || {!finite _ns} || {_ns < 0}) exitWith {false};
 // The original one-shot path never allowed legacy non-source-funded mixtures. Preserve that guard here rather
 // than letting a persistent push make an invalid row partly systemic before discovering the bad component.
-if (!_virtual && {(_ns > 0.0005) || {!(_components isEqualTo [])}}) exitWith {false};
+if (!_virtual && {(_ns > 0.0005) || {!(_components isEqualTo [])}}) exitWith {
+    ["This older mixture has no verified source-volume record. Discard it and prepare a fresh syringe.",4,ACE_player] call ace_common_fnc_displayTextStructured;
+    false
+};
 // Physical syringe magazines are stored in hundredths of a milliliter. Quantize the live row up front so every
 // later stop/restart and the returned magazine agree on the exact same plunger volume.
 if (!_virtual) then {_drug = (round (_drug*100))/100; _row set [2,_drug]; _store set [_idx,_row]; [ACE_player,_store,false] call ACME_fnc_narcStoreCommit;};

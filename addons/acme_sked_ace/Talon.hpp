@@ -60,7 +60,7 @@
             // Patient option and folding options in the middle", 2026-11-20).
             #include "TalonPole.hpp"
             class acme_talon_head {
-                displayName = "Drag from head";
+                displayName = "Drag from Head";
                 icon = "\acm_extended\ui\actions\drag_ca.paa";
                 position = "[_target,[_target, 'head'] call acme_sked_fnc_menuPos,'head'] call acme_sked_fnc_menuClear";
                 distance = ACME_LITTER_REACH;
@@ -70,7 +70,7 @@
                 // litter is near a litter carrier, there should be the option to mount it, both for the litter carrier
                 // or the litter itself", 2026-12-08): inside the node at its handles, never a second node on that spot.
                 class acme_talon_mount {
-                    displayName = "Mount Talon on carrier";
+                    displayName = "Mount Talon on Carrier";
                     icon = "\acm_extended\ui\actions\litter_ca.paa";
                     exceptions[] = {"isNotDragging","isNotCarrying","acme_sked_notBearing"};
                     condition = "[_player,'cartMount',_target] call acme_sked_fnc_carrierCan";
@@ -78,7 +78,7 @@
                 };
             };
             class acme_talon_foot: acme_talon_head {
-                displayName = "Drag from feet";
+                displayName = "Drag from Feet";
                 statement = "[_player,'talonFoot',_target] call acme_sked_fnc_request";
                 position = "[_target,[_target, 'foot'] call acme_sked_fnc_menuPos,'foot'] call acme_sked_fnc_menuClear";
             };
@@ -88,7 +88,7 @@
             // Both carrier actions sit in one node: two roots on the same spot stack and only one can be picked.
             // ACE drops this parent (no statement) when neither child can run.
             class acme_talon_carrier: acme_talon_head {
-                displayName = "Wheeled carrier";
+                displayName = "Wheeled Carrier";
                 icon = "\acm_extended\ui\actions\handle_ca.paa";
                 // (B422: on the carrier's handles, as the carrier's own points are, not over the Talon's head end)
                 // (B423: between the carrier's two grips.) B425: at the Talon's own head handles, between them at hand
@@ -105,7 +105,7 @@
                 class acme_talon_mount: acme_talon_mount {condition = "false";};
                 // B425: one way to wheel it (B424's "Push (wheels ahead)" is gone)
                 class acme_talon_cartPull {
-                    displayName = "Wheel carrier";
+                    displayName = "Wheel Carrier";
                     icon = "\acm_extended\ui\actions\drag_ca.paa";
                     exceptions[] = {"isNotDragging","isNotCarrying","acme_sked_notBearing"};
                     condition = "[_player,'cartPull',([_target] call acme_sked_fnc_holder)] call acme_sked_fnc_carrierCan";
@@ -114,7 +114,7 @@
                 // (B443: lifting it off is at its middle, ACE_MainActions: the handles offer the wheeling only, and park and
                 // brake to the one wheeling it, mavis 2026-12-13)
                 class acme_talon_cartPark: acme_talon_cartPull {
-                    displayName = "Park and brake";
+                    displayName = "Park and Brake";
                     icon = "\acm_extended\ui\actions\set_down_ca.paa";
                     condition = "[_player,'cartPark',([_target] call acme_sked_fnc_holder)] call acme_sked_fnc_carrierCan";
                     statement = "if (isNil {_player getVariable 'acme_drag_state'}) then {[_player,'cartPark',([_target] call acme_sked_fnc_holder)] call acme_sked_fnc_request} else {[_player,true] call acme_sked_fnc_dragStop}";
@@ -127,12 +127,12 @@
                 // B443: docked on the wheeled carrier, the Talon is lifted off from its middle ("the release litter option
                 // can be in the middle of the litter not on the handles list", mavis 2026-12-13)
                 class acme_cartHelp {
-                    displayName = "Park to access litter";
+                    displayName = "Park to Access Litter";
                     condition = "typeOf ([_target] call acme_sked_fnc_holder) == 'ACME_WheeledLitterCarrier' && {!([_target] call acme_sked_fnc_carrierParked)}";
                     statement = "['Use Park and brake at the head handles first.',3] call ace_common_fnc_displayTextStructured";
                 };
                 class acme_talon_cartLift {
-                    displayName = "Release clamps and lift Talon";
+                    displayName = "Release Clamps and Lift Talon";
                     icon = "\acm_extended\ui\actions\lift_ca.paa";
                     exceptions[] = {"isNotDragging","isNotCarrying","acme_sked_notBearing"};
                     condition = "[_player,'cartLift',([_target] call acme_sked_fnc_holder)] call acme_sked_fnc_carrierCan";
@@ -172,7 +172,7 @@
             // Patient option and folding options in the middle", 2026-11-20).
             #include "TalonPole.hpp"
             class acme_talon_head {
-                displayName = "Drag from head";
+                displayName = "Drag from Head";
                 icon = "\acm_extended\ui\actions\drag_ca.paa";
                 position = "[_target,[_target, 'head'] call acme_sked_fnc_menuPos,'head'] call acme_sked_fnc_menuClear";
                 distance = ACME_LITTER_REACH;
@@ -182,7 +182,7 @@
                 // litter is near a litter carrier, there should be the option to mount it, both for the litter carrier
                 // or the litter itself", 2026-12-08): inside the node at its handles, never a second node on that spot.
                 class acme_talon_mount {
-                    displayName = "Mount Talon on carrier";
+                    displayName = "Mount Talon on Carrier";
                     icon = "\acm_extended\ui\actions\litter_ca.paa";
                     exceptions[] = {"isNotDragging","isNotCarrying","acme_sked_notBearing"};
                     condition = "[_player,'cartMount',_target] call acme_sked_fnc_carrierCan";
@@ -190,7 +190,7 @@
                 };
             };
             class acme_talon_foot: acme_talon_head {
-                displayName = "Drag from feet";
+                displayName = "Drag from Feet";
                 statement = "[_player,'talonFoot',_target] call acme_sked_fnc_request";
                 position = "[_target,[_target, 'foot'] call acme_sked_fnc_menuPos,'foot'] call acme_sked_fnc_menuClear";
             };
@@ -200,7 +200,7 @@
             // Both carrier actions sit in one node: two roots on the same spot stack and only one can be picked.
             // ACE drops this parent (no statement) when neither child can run.
             class acme_talon_carrier: acme_talon_head {
-                displayName = "Wheeled carrier";
+                displayName = "Wheeled Carrier";
                 icon = "\acm_extended\ui\actions\handle_ca.paa";
                 // (B422: on the carrier's handles, as the carrier's own points are, not over the Talon's head end)
                 // (B423: between the carrier's two grips.) B425: at the Talon's own head handles, between them at hand
@@ -217,7 +217,7 @@
                 class acme_talon_mount: acme_talon_mount {condition = "false";};
                 // B425: one way to wheel it (B424's "Push (wheels ahead)" is gone)
                 class acme_talon_cartPull {
-                    displayName = "Wheel carrier";
+                    displayName = "Wheel Carrier";
                     icon = "\acm_extended\ui\actions\drag_ca.paa";
                     exceptions[] = {"isNotDragging","isNotCarrying","acme_sked_notBearing"};
                     condition = "[_player,'cartPull',([_target] call acme_sked_fnc_holder)] call acme_sked_fnc_carrierCan";
@@ -226,7 +226,7 @@
                 // (B443: lifting it off is at its middle, ACE_MainActions: the handles offer the wheeling only, and park and
                 // brake to the one wheeling it, mavis 2026-12-13)
                 class acme_talon_cartPark: acme_talon_cartPull {
-                    displayName = "Park and brake";
+                    displayName = "Park and Brake";
                     icon = "\acm_extended\ui\actions\set_down_ca.paa";
                     condition = "[_player,'cartPark',([_target] call acme_sked_fnc_holder)] call acme_sked_fnc_carrierCan";
                     statement = "if (isNil {_player getVariable 'acme_drag_state'}) then {[_player,'cartPark',([_target] call acme_sked_fnc_holder)] call acme_sked_fnc_request} else {[_player,true] call acme_sked_fnc_dragStop}";
@@ -239,12 +239,12 @@
                 // B443: docked on the wheeled carrier, the Talon is lifted off from its middle ("the release litter option
                 // can be in the middle of the litter not on the handles list", mavis 2026-12-13)
                 class acme_cartHelp {
-                    displayName = "Park to access litter";
+                    displayName = "Park to Access Litter";
                     condition = "typeOf ([_target] call acme_sked_fnc_holder) == 'ACME_WheeledLitterCarrier' && {!([_target] call acme_sked_fnc_carrierParked)}";
                     statement = "['Use Park and brake at the head handles first.',3] call ace_common_fnc_displayTextStructured";
                 };
                 class acme_talon_cartLift {
-                    displayName = "Release clamps and lift Talon";
+                    displayName = "Release Clamps and Lift Talon";
                     icon = "\acm_extended\ui\actions\lift_ca.paa";
                     exceptions[] = {"isNotDragging","isNotCarrying","acme_sked_notBearing"};
                     condition = "[_player,'cartLift',([_target] call acme_sked_fnc_holder)] call acme_sked_fnc_carrierCan";
@@ -293,19 +293,19 @@
                 distance = ACME_LITTER_REACH;
                 condition = "true";
                 class acme_drag {
-                    displayName = "Drag behind you";
+                    displayName = "Drag Behind You";
                     icon = "\acm_extended\ui\actions\drag_ca.paa";
                     condition = "[_player, _target] call acme_sked_fnc_dragCan";
                     statement = "[_player, _target] call acme_sked_fnc_dragStart";
                 };
                 class acme_talon_pack {
-                    displayName = "Take folded Talon II";
+                    displayName = "Take Folded Talon II";
                     icon = "\acm_extended\ui\actions\pickup_ca.paa";
                     condition = "[_player, _target] call acme_sked_fnc_canHandleEmpty";
                     statement = "[_player, _target] call acme_sked_fnc_pickUp";
                 };
                 class acme_talon_bagPack {
-                    displayName = "Pack into carry bag";
+                    displayName = "Pack into Carry Bag";
                     icon = "\acm_extended\ui\actions\pickup_ca.paa";
                     condition = "['canGround', _player, _target] call acme_sked_fnc_talonBag";
                     statement = "['ground', _player, _target] call acme_sked_fnc_talonBag";

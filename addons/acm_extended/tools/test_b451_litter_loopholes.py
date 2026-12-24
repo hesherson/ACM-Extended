@@ -10,8 +10,8 @@ import re
 import pytest
 
 import test_b282_respawn_reset as respawn
-from test_b451_hands_free import SKED, code, hands, sked, vm
-from test_menu_death_lifecycle import execute
+from test_b451_hands_free import ROOT, SKED, code, hands, sked, vm
+from test_menu_death_lifecycle import adapt, execute
 
 SHARED = {"serverTime": "_serverTime"}
 
@@ -52,6 +52,39 @@ def test_everyone_is_told_that_he_is_being_loaded():
     assert re.findall(r'setVariable \["acme_sked_loading", (\w+), (\w+)\]', text) == [("true", "true"), ("nil", "true")]
 
 
+@pytest.mark.parametrize("hold,patient,others", [
+    ("nil", "objNull", True), ("[_medic, 95]", "objNull", False), ("[_medic, 60]", "objNull", True),
+    ("[_medic, 95]", "_medic", True),           # he is in it: the work is done, the mark only runs out
+])
+def test_a_litter_somebody_is_strapped_into_is_not_dragged_away(hold, patient, others):
+    text = code(SKED / "functions/fn_dragCan.sqf")
+    rule = text[text.index('(_target getVariable ["acme_sked_placer", []])'):text.index('&& {_front || {getNumber')].rstrip().rstrip("}")
+    rule = rule.replace('!isNull (_target getVariable ["acme_sked_patient", objNull])', '!((_target getVariable ["acme_sked_patient", objNull]) isEqualTo objNull)')
+    execute(f"""
+        private _serverTime = 100; private _target = missionNamespace; private _other = parsingNamespace; private _hold = {hold};
+        _target setVariable ["acme_sked_placer", if (isNil "_hold") then {{[]}} else {{_hold}}];
+        _target setVariable ["acme_sked_patient", {patient}];
+        private _rule = {{{rule.replace("serverTime", "_serverTime")}}};
+        private _unit = _other;
+        [(call _rule) isEqualTo {str(others).lower()}, "another medic"] call _check;
+        _unit = _medic;
+        [call _rule, "the medic who straps"] call _check;
+    """)
+
+
+def test_nor_carried_away():
+    text = code(ROOT / "addons/core/overrides/fnc_canCarry.sqf")
+    block = text.split('if (_target isKindOf "ACME_SKED_Open" && {', 1)[1].split("exitWith {false};", 1)[0]
+    assert re.search(r'isNull \(_target getVariable \["acme_sked_patient", objNull\]\)\s*&& \{serverTime - '
+                     r'\(\(_target getVariable \["acme_sked_placer", \[\]\]\) param \[1, -100\]\) < 30\}', block)
+
+
+def test_the_loading_mark_ends_when_the_machine_that_set_it_left():
+    handler = code(SKED / "XEH_postInit.sqf").split('["CAManBase", "Local", {', 1)[1].split("call CBA_fnc_addClassEventHandler", 1)[0]
+    assert re.search(r'if \(local _unit && \{_unit getVariable \["acme_sked_loading", false\]\}\) then '
+                     r'\{_unit setVariable \["acme_sked_loading", nil, true\];\};\s*\}, \[_unit\], 4\]', handler)
+
+
 # ---- out of a vehicle ---------------------------------------------------------------------------------------------
 
 def reach(action, to_litter, to_vehicle):
@@ -76,6 +109,81 @@ def test_everything_else_stays_within_arms_reach():
     for action in ("takeHandle", "unstrap", "selfGetUp", "lift", "setDown"):
         with pytest.raises(AssertionError):
             reach(action, 4.1, 0)
+
+
+@pytest.mark.parametrize("low,floor,speed,stands", [
+    (0.1, 5, 0, True),        # on the ground
+    (39, 0.2, 0, True),       # on a ship: 39 m over the sea bed, 0.2 m over the deck
+    (39, 2.9, 0, True),
+    (39, 6, 0, False),        # it hovers over the deck
+    (0.1, 5, 5, False),       # it drives
+])
+def test_a_vehicle_stands_on_a_deck_as_on_the_ground(low, floor, speed, stands):
+    """Its height was taken from the terrain or the sea bed: on a ship or a roof no litter went in or out."""
+    execute(f"""
+        private _vehicle = missionNamespace;
+        acme_sked_fnc_dragSupport = {{[9 - {floor}, [0, 0, 1]]}};
+    """ + sked("vehicleStands", {"isNull _vehicle": "false", "abs (speed _vehicle)": str(speed), "getPosATL _vehicle": f"[0, 0, {low}]",
+                                 "getPosASL _vehicle": "[0, 0, 9]"}) + f"""
+        [([_vehicle] call acme_sked_fnc_vehicleStands) isEqualTo {str(stands).lower()}, "wrong answer"] call _check;
+    """)
+
+
+def test_a_vehicle_over_open_water_does_not_stand():
+    execute("private _vehicle = missionNamespace; acme_sked_fnc_dragSupport = {[-0.6, [0, 0, 1]]};"
+            + sked("vehicleStands", {"isNull _vehicle": "false", "abs (speed _vehicle)": "0", "getPosATL _vehicle": "[0, 0, 30]",
+                                     "getPosASL _vehicle": "[0, 0, 1]"})
+            + '[!([_vehicle] call acme_sked_fnc_vehicleStands), "put into the water"] call _check;')
+
+
+def test_every_way_in_and_out_asks_whether_it_stands():
+    assert "if ([_vehicle] call acme_sked_fnc_vehicleStands) then {" in code(SKED / "functions/fn_request.sqf").split('case "vehicleLitterOut"', 1)[1]
+    assert "[_x] call acme_sked_fnc_vehicleStands" in code(SKED / "functions/fn_vehicleLitterNear.sqf")
+    assert "class vehicleStands {};" in code(SKED / "config.cpp")
+    menu = code(SKED / "config.cpp").split("class acme_sked_unloadVehicle {", 1)[1].split("};", 1)[0]
+    assert "acme_sked_fnc_vehicleStands" in menu
+    menu = code(SKED / "XEH_postInit.sqf").split('"Unload Litter"', 1)[1].split("createAction", 1)[0]
+    assert "acme_sked_fnc_vehicleStands" in menu
+
+
+@pytest.mark.parametrize("ground,others,where", [
+    ({}, [], 2.9),                                    # his own side
+    ({}, [2.9], 4.0),                                 # another litter lies there: farther out
+    ({}, [2.9, 4.0, 5.1], -2.9),                      # no room on his side: the other one
+    ({2.9: 1, 4.0: 1, 5.1: 1}, [], -2.9),             # a deck ends there (8 m lower): the other side
+    ({3.0: 1}, [-2.9], 2.9),
+    ({2.9: 1, 4.0: 1, 5.1: 1}, [-2.9, -4.0, -5.1], None),   # nowhere: it stays in, and he is told
+])
+def test_a_litter_comes_out_where_there_is_room(ground, others, where):
+    text = code(SKED / "functions/fn_srvVehicleLitter.sqf")
+    part = text[text.index("private _support = [];"):text.index("if (_full) exitWith {")]
+    for old, new in {"!isNull _vehicle": "true", "isNull _actor": "false", "!false": "true",
+                     "[-1, 1] select (((_vehicle worldToModel (ASLToAGL getPosASL _actor)) select 0) > 0)": "1",
+                     "_vehicle worldToModel (ASLToAGL getPosASL _litter)": "[0, 0.5, 1]",
+                     "_vehicle modelToWorld ": "", "getPosASL _vehicle": "[0, 0, 9]", "getPosASL _litter": "[0, 0, 10]", "getDir _vehicle": "0",
+                     '(_vehicle nearObjects ["ACME_SKED_Base", 12]) select {': "_lie select {",
+                     '_x isNotEqualTo _litter && {(_x getVariable ["acme_sked_inVehicle", objNull]) isNotEqualTo _vehicle}': "true",
+                     "_x distance2D _place": "abs (_x - (_place select 0))"}.items():
+        assert old in part or old == "!false", old
+        part = part.replace(old, new)
+    low = "[" + ",".join(str(x) for x in ground) + "]"
+    execute(f"""
+        private _litter = missionNamespace; private _vehicle = missionNamespace; private _actor = missionNamespace;
+        private _at = [0, 0, 0]; private _dir = 0; private _lie = {others};
+        acme_sked_fnc_dragSupport = {{
+            private _x0 = (_this select 0) select 0;
+            [[9, 1] select (({low} findIf {{abs (_x - _x0) < 0.05}}) >= 0), [0, 0, 1]]
+        }};
+        {adapt(part)}
+        [_full isEqualTo {str(where is None).lower()}, "refused: " + str _full] call _check;
+        if (!_full) then {{[abs ((_at select 0) - ({where or 0})) < 0.01, "put at " + str _at] call _check;
+            [(_support select 0) == 9, "over the edge"] call _check;}};
+    """)
+
+
+def test_a_litter_without_room_stays_in_the_vehicle():
+    text = code(SKED / "functions/fn_srvVehicleLitter.sqf")
+    assert text.index("if (_full) exitWith {") < text.index("_held set [_forEachIndex, objNull]") < text.index("detach _litter;")
 
 
 def test_a_litter_taken_out_on_a_deck_lies_on_the_deck():

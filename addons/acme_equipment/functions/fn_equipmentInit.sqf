@@ -26,7 +26,7 @@ if (!hasInterface) exitWith {};
     if (_drag isNotEqualTo []) then {["ACME_AccuvacRescue",0,["ACME_AccuvacRoot"],_drag,true] call ace_interact_menu_fnc_addActionToClass;};
     private _open=["ACME_OpenWorldCooler","Open Blood Cooler","\acm_extended\ui\actions\box_ca.paa",{[_target] call ACME_fnc_equipmentCoolerOpen;},{!(_target getVariable ["ACME_coolerRetired",false]) && {!(_target getVariable ["ACME_coolerPacking",false])}}] call ace_interact_menu_fnc_createAction;
     {[_x,0,["ACE_MainActions"],_open,true] call ace_interact_menu_fnc_addActionToClass;} forEach ["ACME_BloodCoolerBox_CSWB1U","ACME_BloodCoolerBox_CSWB2U","ACME_BloodCoolerBox_CSWB4U"];
-    private _rotate = ["ACME_RotateEquipment","Rotate towards me","\acm_extended\ui\actions\rotate_ca.paa",{
+    private _rotate = ["ACME_RotateEquipment","Rotate Towards Me","\acm_extended\ui\actions\rotate_ca.paa",{
         [_player,_target] remoteExecCall ["ACME_fnc_equipmentRotate",2];
     },{[_player,_target] call ACME_fnc_equipmentRotateReady;}] call ace_interact_menu_fnc_createAction;
     {

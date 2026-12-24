@@ -1,6 +1,6 @@
 """v1.4.1.2 (2026-12-14, mavis): litter, SKED, Talon and equipment ACE menus read the same way everywhere. "Take <item>"
 puts the thing in your inventory ("people know they are actually TAKING the object not picking it up to relocate it");
-"Grab" takes hold of a handle or strap to move it; "Drag from head" and "Drag from feet" move a Talon by that end (they
+"Grab" takes hold of a handle or strap to move it; "Drag from Head" and "Drag from Feet" move a Talon by that end (they
 took the place of one "Drag / Carry" at each end). No ACE action says "Pick up" any more.
 A SKED in its bag or rolled has its menu named "SKED", as the laid out one does. Packed litters and an HPMK dropped
 from gear are taken from the ground holder's ACE menu, not from a scroll-wheel action. And the HPMK's hood shows no blue:
@@ -46,10 +46,10 @@ def test_take_means_inventory():
     sked = code((ADDONS / "acme_sked_ace/config.cpp").read_text(encoding="utf-8"))
     talon = code((ADDONS / "acme_sked_ace/Talon.hpp").read_text(encoding="utf-8"))
     assert 'displayName = "Take SKED";' in sked
-    assert 'displayName = "Take folded Talon II";' in talon
-    assert sked.count('displayName = "Grab tow handle";') == 4
+    assert 'displayName = "Take Folded Talon II";' in talon
+    assert sked.count('displayName = "Grab Tow Handle";') == 4
     # laid out and with a casualty: each end of a Talon says which end it is
-    for end, request in (("head", "talonHead"), ("feet", "talonFoot")):
+    for end, request in (("Head", "talonHead"), ("Feet", "talonFoot")):
         assert talon.count('displayName = "Drag from %s";' % end) == 2
         assert len(re.findall(r'displayName = "Drag from %s";(?:(?!displayName).)*?\[_player,\'%s\',_target\] '
                               r'call acme_sked_fnc_request' % (end, request), talon, re.S)) == 2
@@ -64,7 +64,7 @@ def test_a_handle_is_grabbed_never_taken():
     # the release notes: 'Grabbing a handle or tow strap now says "Grab"'
     sked = code((ADDONS / "acme_sked_ace/config.cpp").read_text(encoding="utf-8"))
     handle = re.search(r'class acme_sked_takeHandle \{\s*displayName = "([^"]+)";', sked)[1]
-    assert re.match(r"Grab .*handle$", handle), handle
+    assert re.match(r"Grab .*Handle$", handle), handle
     for rel in MENUS:
         for label in labels(code((ADDONS / rel).read_text(encoding="utf-8"))):
             assert not re.match(r"Take .*(handle|strap)", label, re.I), (rel, label)

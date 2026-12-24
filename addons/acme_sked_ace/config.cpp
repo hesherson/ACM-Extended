@@ -218,6 +218,7 @@ class CfgFunctions {
             class vehicleLitterClear {};
             class vehicleLitterNear {};
             class vehicleLitterSpot {};
+            class vehicleStands {};
             class srvVehicleLitter {};
             class srvVehicleLost {};
             class validCasualty {};
@@ -588,13 +589,13 @@ class CfgVehicles {
                     statement = "[_player, _target] call acme_sked_fnc_pickUp";
                 };
                 class acme_sked_bag_Ground {
-                    displayName = "Sling SKED over shoulder";
+                    displayName = "Sling SKED Over Shoulder";
                     icon = "\acm_extended\ui\actions\pickup_ca.paa";
                     condition = "['canGround', _player, _target] call acme_sked_fnc_skedBag";
                     statement = "['Ground', _player, _target] call acme_sked_fnc_skedBag";
                 };
                 class acme_sked_layOutPack {
-                    displayName = "Lay out SKED";
+                    displayName = "Lay Out SKED";
                     icon = "\acm_extended\ui\actions\unfold_ca.paa";
                     condition = "[_player, _target] call acme_sked_fnc_canHandleEmpty";
                     statement = "[_player, _target] call acme_sked_fnc_layOut";
@@ -613,7 +614,7 @@ class CfgVehicles {
             // (B445: 25 cm over the handle, not on the ground where grass hid it: "the handle to be easier to find
             // and grab", mavis 2026-12-13; the same action is in the SKED menu too, acme_sked_towHandle)
             class acme_drag_strap {
-                displayName = "Grab tow handle";
+                displayName = "Grab Tow Handle";
                 icon = "\acm_extended\ui\actions\drag_ca.paa";
                 position = "([_target] call acme_sked_fnc_towRest) vectorAdd [0, 0, 0.25]";
                 distance = ACME_LITTER_REACH;
@@ -634,21 +635,21 @@ class CfgVehicles {
                     icon = "\acm_extended\ui\actions\drag_ca.paa";
                     condition = "getNumber (configOf _target >> 'acmeDragStrap') > 0";
                     class acme_sked_towHandle {
-                        displayName = "Grab tow handle";
+                        displayName = "Grab Tow Handle";
                         icon = "\acm_extended\ui\actions\drag_ca.paa";
                         condition = "getNumber (configOf _target >> 'acmeDragStrap') > 0 && {[_player, _target] call acme_sked_fnc_dragCan}";
                         statement = "[_player, _target] call acme_sked_fnc_dragStart";
                     };
                 };
                 class acme_sked_strapNearest {
-                    displayName = "Load casualty";
+                    displayName = "Load Casualty";
                     icon = "\acm_extended\ui\actions\load_patient_ca.paa";
                     condition = "[_player, _target] call acme_sked_fnc_canStrapNearest";
                     statement = "";
                     insertChildren = "[_target, _player] call acme_sked_fnc_strapActions";
                 };
                 class acme_sked_rollUp {
-                    displayName = "Roll up SKED";
+                    displayName = "Roll Up SKED";
                     icon = "\acm_extended\ui\actions\fold_ca.paa";
                     condition = "[_player, _target] call acme_sked_fnc_canHandleEmpty";
                     statement = "[_player, _target] call acme_sked_fnc_rollUp";
@@ -662,7 +663,7 @@ class CfgVehicles {
                     statement = "[_player, _target, 'start'] call acme_sked_fnc_stageHpmk";
                 };
                 class acme_sked_unstageHpmk {
-                    displayName = "Take staged HPMK";
+                    displayName = "Take Staged HPMK";
                     icon = "\acm_extended\ui\actions\take_blanket_ca.paa";
                     condition = "(_target getVariable ['acme_sked_hpmkStaged', false]) && {[_player, _target] call acme_sked_fnc_canHandleEmpty}";
                     statement = "[_player, _target, 'start'] call acme_sked_fnc_stageHpmk";
@@ -676,7 +677,7 @@ class CfgVehicles {
             // (B445: 25 cm over the handle, not on the ground where grass hid it: "the handle to be easier to find
             // and grab", mavis 2026-12-13; the same action is in the SKED menu too, acme_sked_towHandle)
             class acme_drag_strap {
-                displayName = "Grab tow handle";
+                displayName = "Grab Tow Handle";
                 icon = "\acm_extended\ui\actions\drag_ca.paa";
                 position = "([_target] call acme_sked_fnc_towRest) vectorAdd [0, 0, 0.25]";
                 distance = ACME_LITTER_REACH;
@@ -685,7 +686,7 @@ class CfgVehicles {
             };
             // B435: a SKED lifted by its two long sides, one person on each (fn_srvTakeSide.sqf)
             class acme_sked_takeHandle {
-                displayName = "Grab nearest free handle";
+                displayName = "Grab Nearest Free Handle";
                 icon = "\acm_extended\ui\actions\handle_ca.paa";
                 distance = ACME_LITTER_REACH;
                 position = "[_target,[_target, 'grip'] call acme_sked_fnc_menuPos,'grip'] call acme_sked_fnc_menuClear";
@@ -694,7 +695,7 @@ class CfgVehicles {
             };
             class acme_sked_side0 {
                 icon = "\acm_extended\ui\actions\handle_ca.paa";
-                displayName = "Lift left side (2 people)";
+                displayName = "Lift Left Side (2 People)";
                 modifierFunction = "if (_target getVariable ['acme_sked_side',false]) then {(_this select 3) set [1,'Join lift - left side']}";
                 position = "[_target,[_target, 'side0'] call acme_sked_fnc_menuPos,'side0'] call acme_sked_fnc_menuClear";
                 distance = ACME_LITTER_REACH;
@@ -702,32 +703,32 @@ class CfgVehicles {
                 statement = "[_player, 'takeSideL', _target] call acme_sked_fnc_request";
             };
             class acme_sked_side1: acme_sked_side0 {
-                displayName = "Lift right side (2 people)";
+                displayName = "Lift Right Side (2 People)";
                 modifierFunction = "if (_target getVariable ['acme_sked_side',false]) then {(_this select 3) set [1,'Join lift - right side']}";
                 position = "[_target,[_target, 'side1'] call acme_sked_fnc_menuPos,'side1'] call acme_sked_fnc_menuClear";
                 condition = "[_player, _target, 1] call acme_sked_fnc_canSideLift";
                 statement = "[_player, 'takeSideR', _target] call acme_sked_fnc_request";
             };
             class acme_hoistSlings {
-                displayName = "Hoist slings";
+                displayName = "Hoist Slings";
                 icon = "\acm_extended\ui\actions\handle_ca.paa";
                 distance = ACME_LITTER_REACH;
                 position = "private _hook = _target getVariable ['acme_hoistHook',objNull]; if (isNull _hook) then {getArray (configFile >> 'ACME_HoistPaths' >> 'restPin')} else {_target worldToModelVisual (_hook modelToWorldVisual (getArray (configFile >> 'ACME_HoistPaths' >> 'hookPoint')))}";
                 condition = "_target getVariable ['acme_hoistRigged',false] && {isNull attachedTo _target} && {(_target getVariable ['acme_slingWork',[]]) isEqualTo []}";
                 class acme_hookHorizontal {
-                    displayName = "Clip to rescue hoist";
+                    displayName = "Clip to Rescue Hoist";
                     icon = "\acm_extended\ui\actions\handle_ca.paa";
                     condition = "_target getVariable ['acme_hoistRigged',false] && {isNull (_target getVariable ['acme_hoistHook',objNull])} && {!isNull ([_target] call acme_sked_fnc_hoistNear)}";
                     statement = "[_player,'hookSlings',_target,[_target] call acme_sked_fnc_hoistNear] call acme_sked_fnc_request";
                 };
                 class acme_unrigHorizontal {
-                    displayName = "Put slings away";
+                    displayName = "Put Slings Away";
                     icon = "\acm_extended\ui\actions\handle_ca.paa";
                     condition = "_target getVariable ['acme_hoistRigged',false] && {isNull (_target getVariable ['acme_hoistHook',objNull])} && {isNull attachedTo _target}";
                     statement = "[_player,'unrigSlings',_target] call acme_sked_fnc_request";
                 };
                 class acme_unhookHorizontal {
-                    displayName = "Unclip rescue hoist";
+                    displayName = "Unclip Rescue Hoist";
                     condition = "!isNull (_target getVariable ['acme_hoistHook',objNull]) && {isNull attachedTo _target}";
                     statement = "[_player,'unhookSlings',_target] call acme_sked_fnc_request";
                 };
@@ -746,26 +747,26 @@ class CfgVehicles {
                     icon = "\acm_extended\ui\actions\drag_ca.paa";
                     condition = "getNumber (configOf _target >> 'acmeDragStrap') > 0";
                     class acme_sked_towHandle {
-                        displayName = "Grab tow handle";
+                        displayName = "Grab Tow Handle";
                         icon = "\acm_extended\ui\actions\drag_ca.paa";
                         condition = "getNumber (configOf _target >> 'acmeDragStrap') > 0 && {[_player, _target] call acme_sked_fnc_dragCan}";
                         statement = "[_player, _target] call acme_sked_fnc_dragStart";
                     };
                 };
                 class acme_releaseWaistTow {
-                    displayName = "Release tow handle from waist";
+                    displayName = "Release Tow Handle from Waist";
                     icon = "\acm_extended\ui\actions\handle_ca.paa";
                     condition = "_target getVariable ['acme_waistStowed',false] && {!(_target getVariable ['acme_hoistRigged',false])} && {isNull attachedTo _target}";
                     statement = "[_player,'releaseWaist',_target] call acme_sked_fnc_request";
                 };
                 class acme_rigHorizontal {
-                    displayName = "Stage lift slings";
+                    displayName = "Stage Lift Slings";
                     icon = "\acm_extended\ui\actions\handle_ca.paa";
                     condition = "typeOf _target == 'ACME_SKED_Wrapped' && {!(_target getVariable ['acme_hoistRigged',false])} && {[_player,_target] call acme_sked_fnc_canUnstrapLitter} && {isNull attachedTo _target} && {count (_target getVariable ['acme_strap_arcs',[]]) >= 5} && {((_target getVariable ['acme_sked_patient',objNull]) getVariable ['ACME_hpmk_state','']) != 'exposed'}";
                     statement = "[_player,'rigSlings',_target] call acme_sked_fnc_request";
                 };
                 class acme_sked_transfer {
-                    displayName = "Transfer patient";
+                    displayName = "Transfer Patient";
                     icon = "\acm_extended\ui\actions\transfer_ca.paa";
                     // (B422: also from a Talon docked on a parked wheeled carrier, to another litter or a cot;
                     // fn_transferKind.sqf: not to a vehicle from there)
@@ -779,13 +780,13 @@ class CfgVehicles {
                     insertChildren = "[_target,_player] call acme_sked_fnc_hpmkActions";
                 };
                 class acme_sked_unloadVehicle {
-                    displayName = "Unload litter";
+                    displayName = "Unload Litter";
                     icon = "\acm_extended\ui\actions\vehicle_unload_ca.paa";
-                    condition = "!isNull (_target getVariable ['acme_sked_inVehicle', objNull])";
+                    condition = "[_target getVariable ['acme_sked_inVehicle', objNull]] call acme_sked_fnc_vehicleStands";
                     statement = "[_player, _target, _target getVariable ['acme_sked_inVehicle', objNull]] call acme_sked_fnc_vehicleLitter";
                 };
                 class acme_sked_unstrapObj {
-                    displayName = "Unstrap casualty";
+                    displayName = "Unstrap Casualty";
                     icon = "\acm_extended\ui\actions\unstrap_ca.paa";
                     condition = "[_player, _target] call acme_sked_fnc_canUnstrapLitter";
                     statement = "[_player, _target] call acme_sked_fnc_unstrapLitter";
@@ -803,7 +804,7 @@ class CfgVehicles {
         class ACE_Actions {
             // A claimed litter has no ACE menu for other players. Put this action at its free end on the lead's menu.
             class acme_carry_freeEnd {
-                displayName = "Join carry at free end";
+                displayName = "Join Carry at Free End";
                 icon = "\acm_extended\ui\actions\drag_ca.paa";
                 distance = ACME_LITTER_REACH;
                 condition = "[_player,_target getVariable ['acme_drag_target',objNull]] call acme_sked_fnc_carryCan";
@@ -812,19 +813,19 @@ class CfgVehicles {
             };
             class ACE_MainActions {
                 class acme_drag {
-                    displayName = "Drag behind you";
+                    displayName = "Drag Behind You";
                     icon = "\acm_extended\ui\actions\drag_ca.paa";
                     condition = "[_player, _target] call acme_sked_fnc_dragCan";
                     statement = "[_player, _target] call acme_sked_fnc_dragStart";
                 };
                 class acme_sked_transferPatient {
-                    displayName = "Transfer patient";
+                    displayName = "Transfer Patient";
                     icon = "\acm_extended\ui\actions\transfer_ca.paa";
                     condition = "_player != _target && {[_target getVariable ['acme_sked_litter',objNull]] call acme_sked_fnc_isFieldCot} && {private _lit = _target getVariable ['acme_sked_litter',objNull]; isNull attachedTo _lit || {[_lit] call acme_sked_fnc_carrierParked}} && {[_player,_target getVariable ['acme_sked_litter',objNull]] call acme_sked_fnc_canUnstrapLitter}";
                     statement = "[_player,_target getVariable ['acme_sked_litter',objNull]] call acme_sked_fnc_transferSelect";
                 };
                 class acme_sked_loadAtHips {
-                    displayName = "Load onto nearby litter or SKED";
+                    displayName = "Load Onto Nearby Litter or SKED";
                     selection = "pelvis";
                     distance = 3.5;
                     icon = "\acm_extended\ui\actions\load_patient_ca.paa";
@@ -865,7 +866,7 @@ class CfgVehicles {
                         statement = "[_player, 'ACME_TestZone_Talon'] call acme_sked_fnc_layOutItem";
                     };
                     class acme_sked_bag_Sling {
-                        displayName = "Sling SKED over Shoulder";
+                        displayName = "Sling SKED Over Shoulder";
                         icon = "\acm_extended\ui\actions\pickup_ca.paa";
                         condition = "['canSling', _player] call acme_sked_fnc_skedBag";
                         statement = "['Sling', _player] call acme_sked_fnc_skedBag";

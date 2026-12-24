@@ -90,18 +90,48 @@ def test_a_returned_syringe_is_never_lost(room, worn, to_inventory, to_container
 
 # ---- a casualty on a litter in the cabin --------------------------------------------------------------------------
 
-@pytest.mark.parametrize("same_seat_vehicle,contact,closes", [
-    (True, True, False), (False, True, False), (False, False, True),
-])
-def test_the_stethoscope_stays_beside_a_litter_in_the_cabin(same_seat_vehicle, contact, closes):
+@pytest.mark.parametrize("contact,closes", [(True, False), (False, True)])
+def test_the_stethoscope_stays_beside_a_litter_in_the_cabin(contact, closes):
     source = read("beginStethoscopeAction")
     rule = source[source.index("private _vehicleCondition"):source.index("private _enteredVehicle")]
-    rule = rule.replace("objectParent _medic isNotEqualTo objectParent _patient", str(not same_seat_vehicle).lower())
     execute(f"""
         private _medic = missionNamespace; private _patient = parsingNamespace;
         ACME_fnc_patientInteractionContact = {{{str(contact).lower()}}};
         {rule}
         [_vehicleCondition isEqualTo {str(closes).lower()}, "closes: " + str _vehicleCondition] call _check;
+    """)
+
+
+@pytest.mark.parametrize("name,rule", [
+    ("chestSealFlip", "private _willAnimate = (!_dead) && {!_self} && {!([_provider] call ACME_fnc_animBlocked)} && "),
+    ("stethoscopeFlip", "if ([_provider] call ACME_fnc_animBlocked || {!([_patient] call ACME_fnc_chestSealCanPhysicalRoll)}) exitWith {"),
+])
+def test_flip_only_turns_the_view_for_a_medic_in_a_seat(name, rule):
+    """He cannot roll the casualty from there: the button did nothing, and a wound on the back could not be seen or sealed."""
+    assert read(name).count(rule) == 1
+
+
+def test_an_old_mixture_or_too_far_away_is_said_on_a_long_push_too():
+    source = read("hardcorePushStart")
+    for refused, words in (("if !([ACE_player, _patient, _leash] call ACME_fnc_patientInteractionContact) exitWith {", "too far away"),
+                           ("if (!_virtual && {(_ns > 0.0005) || {!(_components isEqualTo [])}}) exitWith {", "This older mixture has no verified")):
+        block = source.split(refused, 1)[1].split("};", 1)[0]
+        assert words in block and block.rstrip().endswith("false")
+
+
+@pytest.mark.parametrize("local", [True, False])
+def test_pain_goes_to_the_casualty_s_machine_and_only_there(local):
+    dispatch = read("ownerDispatch")
+    remote = dispatch[dispatch.index("if (!local _patient) exitWith {"):]
+    remote = remote[:remote.index("\n};") + 3].replace("!local _patient", str(not local).lower())
+    execute(f"""
+        private _patient = missionNamespace; private _operation = "procedurePain"; private _args = [0.7, true]; private _hops = 0; private _equipmentEpoch = 0;
+        private _sent = 0; private _pains = 0;
+        CBA_fnc_targetEvent = {{_sent = _sent + 1;}};
+        ace_medical_fnc_adjustPainLevel = {{_pains = _pains + 1;}}; ace_medical_feedback_fnc_playInjuredSound = {{}};
+        private _lives = true;
+        call {{ {remote} {pain_case()} }};
+        [[_sent, _pains] isEqualTo {[0, 1] if local else [1, 0]}, str [_sent, _pains]] call _check;
     """)
 
 

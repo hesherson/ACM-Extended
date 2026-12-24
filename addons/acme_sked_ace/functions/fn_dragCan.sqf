@@ -32,6 +32,11 @@ params ["_unit", "_target", ["_front",false]];
         // (B443c: and not while the casualty still hangs on anything but this litter: just strapped in, he hangs a moment on the
         // open litter he was laid out on, and a lift then left him behind, 2026-12-13)
         && {private _pt = _target getVariable ["acme_sked_patient", objNull]; isNull _pt || {!(_pt getVariable ["acme_sked_loading", false]) && {isNull attachedTo _pt || {(attachedTo _pt) isEqualTo _target}}}}
+        // (v1.4.1.2: nor an empty litter another medic is strapping somebody into: fn_canHandleEmpty.sqf)
+        && {
+            (_target getVariable ["acme_sked_placer", []]) params [["_strapper", objNull], ["_since", -100]];
+            !isNull (_target getVariable ["acme_sked_patient", objNull]) || {_strapper isEqualTo _unit} || {serverTime - _since >= 30}
+        }
         && {_front || {getNumber (configOf _target >> "acmeDragStrap") <= 0 || {
             // (the same reach as every other litter action, from the strap's end where its menu point is: config.cpp)
             private _reach = 3;

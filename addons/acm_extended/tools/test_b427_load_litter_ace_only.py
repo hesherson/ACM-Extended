@@ -1,7 +1,7 @@
 """B427: "Load into nearby litter" is offered only in the ACE interaction menu, not in the ACE medical menu.
 
 mavis, 2026-12-09: "get rid of the Load into nearby litter option in the medical menu and keep that only in the ace menu".
-The medical-menu treatment ACME_SKED_StrapIn is gone; the casualty's ACE interaction "Load onto nearby litter or SKED"
+The medical-menu treatment ACME_SKED_StrapIn is gone; the casualty's ACE interaction "Load Onto Nearby Litter or SKED"
 (ACE_MainActions >> acme_sked_loadAtHips) keeps its condition, statement and timer (fn_strapNearest.sqf, 10 s, its own
 progress bar and kneeling animation) unchanged.
 """
@@ -28,7 +28,7 @@ def test_ace_interaction_entry_unchanged():
     m = re.search(r"class acme_sked_loadAtHips \{(.*?)\n\s*\};", CFG, re.S)
     assert m, "the casualty's ACE interaction entry is missing"
     body = m.group(1)
-    assert 'displayName = "Load onto nearby litter or SKED";' in body
+    assert 'displayName = "Load Onto Nearby Litter or SKED";' in body
     assert 'condition = "[_player, _target] call acme_sked_fnc_canStrapIn";' in body
     assert 'statement = "[_player, [_target] call acme_sked_fnc_findLitter, _target] call acme_sked_fnc_strapNearest";' in body
     assert 'insertChildren = "[_target,_player] call acme_sked_fnc_loadPatientActions";' in body

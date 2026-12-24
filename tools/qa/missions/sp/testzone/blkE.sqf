@@ -1,5 +1,5 @@
 // Block E: SKED tow handle after strapping (files-b448). Laid-out SKED, casualty loaded, all 5 straps; waist state,
-// dragCan, ACE "Grab tow handle"; drag 5 m with a still from 3/4; empty SKED quick check.
+// dragCan, ACE "Grab Tow Handle"; drag 5 m with a still from 3/4; empty SKED quick check.
 private _base = [5045, 5000, 0];
 (format ["E clear spot: %1 objects within 12 m", [_base] call TQ_clear]) call TQ_log;
 [_base vectorAdd [-1.5, 0, 0], 90] call TQ_place;
@@ -31,8 +31,8 @@ private _can = [player, _w] call acme_sked_fnc_dragCan;
 private _ns = ace_interact_menu_ActNamespace;
 private _tree = if (_ns isEqualType createHashMap) then {_ns getOrDefault [typeOf _w, []]} else {_ns getVariable [typeOf _w, []]};
 private _rows = []; [_tree, _w, player, [], _rows] call TQ_aceWalk;
-private _tow = _rows select {(_x select 1) == "Grab tow handle"};
-(format ["E ACE rows named 'Grab tow handle': %1", _tow apply {[(_x select 0) joinString ">", _x select 2]}]) call TQ_log;
+private _tow = _rows select {(_x select 1) == "Grab Tow Handle"};
+(format ["E ACE rows named 'Grab Tow Handle': %1", _tow apply {[(_x select 0) joinString ">", _x select 2]}]) call TQ_log;
 ["E_tow_strapped", !_stowed && {_can} && {(_tow findIf {(_x select 2) == "true"}) > -1},
     format ["arcsFor %1 waistStowed %2 dragCan %3 towRows %4 waistParts %5", _arcsFor, _stowed, _can, count _tow, count (_w getVariable ["acme_waistParts", []])]] call TQ_check;
 // grab and drag 5 m
@@ -63,5 +63,5 @@ player setPosATL (_er vectorAdd [1.2, 0, 0]); player setDir (player getDir _er);
 _tree = if (_ns isEqualType createHashMap) then {_ns getOrDefault [typeOf _e, []]} else {_ns getVariable [typeOf _e, []]};
 _rows = []; [_tree, _e, player, [], _rows] call TQ_aceWalk;
 private _ecan = [player, _e] call acme_sked_fnc_dragCan;
-["E_tow_empty", _ecan && {(_rows findIf {(_x select 1) == "Grab tow handle" && {(_x select 2) == "true"}}) > -1}, format ["dragCan %1 rows %2", _ecan, (_rows select {(_x select 1) == "Grab tow handle"}) apply {_x select 2}]] call TQ_check;
+["E_tow_empty", _ecan && {(_rows findIf {(_x select 1) == "Grab Tow Handle" && {(_x select 2) == "true"}}) > -1}, format ["dragCan %1 rows %2", _ecan, (_rows select {(_x select 1) == "Grab Tow Handle"}) apply {_x select 2}]] call TQ_check;
 {deleteVehicle _x} forEach [_e];

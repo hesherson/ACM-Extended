@@ -33,8 +33,10 @@ def test_active_medication_push_uses_vehicle_aware_leash():
     start = read("addons/acm_extended/functions/fn_hardcorePushStart.sqf")
     tick = read("addons/acm_extended/functions/fn_hardcorePushTick.sqf")
     request = read("addons/acm_extended/functions/fn_medicationRequest.sqf")
-    for s in (start, tick, request):
-        assert "ACME_fnc_patientInteractionDistance" in s
+    # one rule (it holds the distance too), also for a medic in a seat beside a litter that is fixed in the cabin
+    for s, medic in ((start, "ACE_player"), (tick, "_medic"), (request, "_medic")):
+        assert f"!([{medic}, _patient, _leash] call ACME_fnc_patientInteractionContact)" in s
+    assert "isNotEqualTo (objectParent _patient)" not in start + tick
     assert "ACE_player distance _patient > _leash" not in start
     assert "(_patient distance _medic) > _leash" not in tick
 
@@ -49,7 +51,7 @@ def test_continuous_actions_keep_same_vehicle_session_alive():
     core = read("addons/core/functions/fnc_beginContinuousAction.sqf")
     steth = read("addons/acm_extended/functions/fn_beginStethoscopeAction.sqf")
     assert "ACME_fnc_patientInteractionContact" in core
-    assert "objectParent _medic isNotEqualTo objectParent _patient" in steth
+    assert "private _vehicleCondition = !([_medic, _patient] call ACME_fnc_patientInteractionContact);" in steth
     for s in (core, steth):
         assert "(!_notInVehicle && _vehicleCondition)" in s
 

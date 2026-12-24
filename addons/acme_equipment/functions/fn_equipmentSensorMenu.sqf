@@ -13,7 +13,7 @@ private _actions = [];
         [_player,_target getVariable ["acme_tempus_pat",objNull],"pro",_operation,false,_target] call ACME_fnc_equipmentMonitorAction
     },{},[_index,_attach]] call ace_interact_menu_fnc_createAction;
     _actions pushBack [_action,[],_target];
-} forEach ["ECG leads","SpO2 sensor","NIBP cuff","EtCO2 line","Temperature probe"];
+} forEach ["ECG Leads","SpO2 Sensor","NIBP Cuff","EtCO2 Line","Temperature Probe"];
 private _bp = ["ACME_TempusMeasureBP","Measure NIBP","\acm_extended\ui\actions\heart_ca.paa",{
     [_player,_target getVariable ["acme_tempus_pat",objNull],"pro","nibp",true,_target] call ACME_fnc_equipmentMonitorAction;
 },{
