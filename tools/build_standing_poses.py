@@ -7,7 +7,8 @@ go to the floor CPR animation", 2026-12-12.)
 
 No CPR or BVM animation of the game or of the loaded mods stands (searched every addon's animation names: only the
 kneeling vanilla revive CPR and ACME's own sets). So these are made from ACME's Talon II sets (_t, for the r3 Talon's
-bed 0.124 m up; build these again whenever the _t sets change), whose hands are raised once more by RISE, the height of
+bed 0.124 m up; build these again whenever the _t sets change: build_cpr_raised.py, then build_bvm_poses.py, then this),
+whose hands are raised once more by RISE, the height of
 a Talon's own ground over the carrier's (the clamps' seat 0.894 m, tools/build_wheeled_carrier.py SEAT_Y, less the
 Talon's 0.119 m under its poles, fn_cartSeat.sqf). fn_bvmPose.sqf's SEAT_ST is the _T sets' mask seat plus RISE.
 
@@ -20,8 +21,16 @@ solved again from the shoulders to the hands (two bones, the elbows out and back
 The hands of the carrier's casualty are 1.15 m up: about a standing man's elbows. Straight locked arms are not
 possible there (his shoulders would have to be 1.71 m up); his elbows stay bent and he leans in, as at a high bed.
 
-The entry and the exit are made, not converted (the kneeling ones go down to the knees): from a standing rest, arms
-hanging, the hands go up and forward to the first frame of the loop in IN_FRAMES frames; the exit is the same, back.
+The entry and the exit of the compressions and of the head place are made, not converted (the kneeling ones go down to
+the knees): from a standing rest, arms hanging, the hands go up and forward to the first frame of the loop in IN_FRAMES
+frames; the exit is the same, back.
+
+The side places' reach starts from the standing compressions, so it is the Talon II set's own reach (_t_in, which starts
+from the compressions), made to stand frame by frame. The hands take the path they take there. The trunk's turn, the
+feet and the elbows go from those of the standing compressions to those of the standing hold. So the first frame is the
+compressions' first frame and the last one is the hold's.
+(Until 2026-12-24 every frame of it had the hold's trunk, already turned to the face: the far hand began 17 cm short
+of the chest and the head 32 cm off its place.)
 
 Run: python tools/build_standing_poses.py [--check]   (writes the files above; --check only prints the measures)
 
@@ -46,6 +55,11 @@ FOOT_Y = 0.125                  # the ankle joints over the ground, feet flat
 HIP_Y = 0.97                    # the hips' joints over the ground: knees bent a little (0.99: straight)
 IN_FRAMES = 37                  # the entry and the exit: 1.2 s at ACME_CPR_In's speed
 STAND = 0.04                    # the lean of the rest pose the entry starts from (radians)
+# Where an elbow goes from the line between shoulder and wrist, for the left arm (the right one mirrored): out and back.
+ELBOW = (0.6, -0.25, 0.75)
+# The mask arm at the side place: out and down, over the casualty toward his feet, as in the kneeling set. (With ELBOW
+# this elbow bent 74 to 84 degrees sideways of the way an elbow bends, and lay 11 cm nearer his own trunk.)
+MASK_ELBOW = (0.79, -0.45, -0.38)
 
 # bind positions of the joints, in the files' axes
 PIV = {k: np.array([v[0], v[2], v[1]]) for k, v in L.PIV.items()}
@@ -112,9 +126,10 @@ def two_bone(p, upper, lower, end, target, hint):
     p.move(tree(lower), L.turn(p.j(end) - mid, a + d * n - mid), mid)
 
 
-def stand(src, k, turn, hip_at, wrists, hands=None, hand_share=1.0, feet=None, head_keep=0.7):
+def stand(src, k, turn, hip_at, wrists, hands=None, hand_share=1.0, feet=None, head_keep=0.7, elbows=(ELBOW, ELBOW)):
     """Frame k of src standing: trunk turned by `turn` about the hips and its hips put at hip_at; hands' wrists to
-    `wrists` (left, right); hands turned to `hands` (their world 3x3, left, right) by hand_share; feet at `feet`."""
+    `wrists` (left, right); hands turned to `hands` (their world 3x3, left, right) by hand_share; feet at `feet`;
+    elbows toward `elbows` (left, right; each as for a left arm)."""
     p = Pose(src["names"], src["R"][k], src["T"][k])
     upper = [n.lower() for n in src["names"] if n.lower() not in LEGS]
     hips = p.hips()
@@ -124,10 +139,10 @@ def stand(src, k, turn, hip_at, wrists, hands=None, hand_share=1.0, feet=None, h
     p.move(upper, np.eye(3), np.zeros(3), hip_at - p.hips())
     # the head turned back down by most of the trunk's turn, about the neck
     p.move(HEAD, C.rot_axis(u, -head_keep * turn), p.j("neck"))
-    # the arms from the shoulders to the wrists, elbows out and back; the hands as they were in the world (or blended)
-    for side, sign, w in (("left", 1, wrists[0]), ("right", -1, wrists[1])):
+    # the arms from the shoulders to the wrists; the hands as they were in the world (or blended)
+    for side, sign, w, way in (("left", 1, wrists[0], elbows[0]), ("right", -1, wrists[1], elbows[1])):
         keep = p.R[p.idx[side + "hand"]].copy() if hands is None else None
-        two_bone(p, side + "arm", side + "forearm", side + "hand", w, np.array([sign * 0.6, -0.25, 0.75]))
+        two_bone(p, side + "arm", side + "forearm", side + "hand", w, np.array([sign * way[0], way[1], way[2]]))
         want = keep if hands is None else hands[0 if side == "left" else 1]
         now = p.R[p.idx[side + "hand"]].copy()
         if hand_share < 1.0:
@@ -174,12 +189,38 @@ def solve_turn(src, target):
     return 0.5 * (lo + hi)
 
 
-def build(src_path, dst_loop, dst_in, dst_out, *, lean_deg, hip_at=None, back=0.47, write=True, entry_from=None):
-    """The standing loop of a kneeling loop, and its made entry and exit."""
+def reach(src, start, end):
+    """The kneeling reach `src` standing: from the pose `start` to the pose `end` (what build() returns as "pose")."""
+    n = len(src["times"])
+    out = {"disp": src["disp"], "names": src["names"], "times": src["times"].copy(),
+           "R": src["R"].copy(), "T": src["T"].copy()}
+    rise = np.array([0.0, RISE, 0.0])
+    worst = 0.0
+    for k in range(n):
+        s = C.smooth(k / (n - 1))
+
+        def between(key):
+            a, b = start[key], end[key]
+            return {f: (1 - s) * a[f] + s * b[f] for f in a} if isinstance(a, dict) else (1 - s) * a + s * b
+
+        wl, wr, hl, hr = wrists_of(src, k)
+        p = stand(src, k, between("turn"), between("hips"), (wl + rise, wr + rise), hands=(hl, hr), feet=between("feet"),
+                  elbows=between("elbows"))
+        out["R"][k], out["T"][k] = p.R, p.T
+        worst = max(worst, np.linalg.norm(p.j("lefthand") - (wl + rise)), np.linalg.norm(p.j("righthand") - (wr + rise)))
+    return out, worst
+
+
+def build(src_path, dst_loop, dst_in, dst_out, *, lean_deg, hip_at=None, back=0.47, write=True, start=None, src_in=None,
+          mask_arm=None):
+    """The standing loop of a kneeling loop, and its entry and exit: made from the standing rest, or with `start` (the
+    "pose" of the standing compressions) the kneeling reach src_in made to stand. mask_arm: the side place's arm that
+    holds the mask, "left" or "right"."""
     src = C.read(src_path)
     n = len(src["times"])
     turn = solve_turn(src, math.radians(lean_deg))
     wl0, wr0, hl0, hr0 = wrists_of(src, 0)
+    elbows = np.array([MASK_ELBOW if side == mask_arm else ELBOW for side in ("left", "right")])
     if hip_at is None:
         hands0 = 0.5 * (wl0 + wr0)
         hip_at = np.array([0.0, HIP_Y, hands0[2] + back])
@@ -198,32 +239,28 @@ def build(src_path, dst_loop, dst_in, dst_out, *, lean_deg, hip_at=None, back=0.
     for k in range(n):
         wl, wr, hl, hr = wrists_of(src, k)
         sway = Pose(src["names"], src["R"][k], src["T"][k]).hips() - hip_src0
-        p = stand(src, k, turn, hip_at + sway, (wl + rise, wr + rise), hands=(hl, hr), feet=feet)
+        p = stand(src, k, turn, hip_at + sway, (wl + rise, wr + rise), hands=(hl, hr), feet=feet, elbows=elbows)
         out["R"][k], out["T"][k] = p.R, p.T
         worst = max(worst, np.linalg.norm(p.j("lefthand") - (wl + rise)), np.linalg.norm(p.j("righthand") - (wr + rise)))
     first = Pose(src["names"], out["R"][0], out["T"][0])
-    # the entry: from the rest pose (upright, arms hanging) to the loop's first frame
-    turn_rest = solve_turn(src, STAND) if entry_from is None else entry_from["turn"]
-    if entry_from is None:
+    pose = {"turn": turn, "hips": hip_at, "feet": feet, "elbows": elbows}
+    if start is not None:
+        ent, miss = reach(C.read(src_in), start, pose)
+        worst = max(worst, miss)
+    else:
+        # the entry: from the rest pose (upright, arms hanging) to the loop's first frame
+        turn_rest = solve_turn(src, STAND)
         hang = [np.array([first.j("leftarm")[0] + 0.07, first.j("leftarm")[1] - 0.53, first.j("leftarm")[2] + 0.03]),
                 np.array([first.j("rightarm")[0] - 0.07, first.j("rightarm")[1] - 0.53, first.j("rightarm")[2] + 0.03])]
-        hand_from = None
-    else:
-        hang = entry_from["wrists"]
-        hand_from = entry_from["hands"]
-    ent = {"disp": src["disp"], "names": src["names"], "times": np.linspace(0, 1, IN_FRAMES),
-           "R": np.zeros((IN_FRAMES,) + src["R"].shape[1:]), "T": np.zeros((IN_FRAMES,) + src["T"].shape[1:])}
-    for i in range(IN_FRAMES):
-        s = C.smooth(i / (IN_FRAMES - 1))
-        t = turn_rest + (turn - turn_rest) * s
-        arc = np.array([0.0, 0.10, -0.06]) * math.sin(math.pi * s)
-        w = [hang[0] + ((wl0 + rise) - hang[0]) * s + arc, hang[1] + ((wr0 + rise) - hang[1]) * s + arc]
-        if hand_from is None:
-            p = stand(src, 0, t, hip_at, w, hands=(hl0, hr0), hand_share=s, feet=feet)
-        else:
-            p = stand(src, 0, t, hip_at, w, hands=(L.slerp(hand_from[0], hl0, s), L.slerp(hand_from[1], hr0, s)), feet=feet)
-        ent["R"][i], ent["T"][i] = p.R, p.T
-    ext = {"disp": src["disp"], "names": src["names"], "times": np.linspace(0, 1, IN_FRAMES),
+        ent = {"disp": src["disp"], "names": src["names"], "times": np.linspace(0, 1, IN_FRAMES),
+               "R": np.zeros((IN_FRAMES,) + src["R"].shape[1:]), "T": np.zeros((IN_FRAMES,) + src["T"].shape[1:])}
+        for i in range(IN_FRAMES):
+            s = C.smooth(i / (IN_FRAMES - 1))
+            arc = np.array([0.0, 0.10, -0.06]) * math.sin(math.pi * s)
+            w = [hang[0] + ((wl0 + rise) - hang[0]) * s + arc, hang[1] + ((wr0 + rise) - hang[1]) * s + arc]
+            p = stand(src, 0, turn_rest + (turn - turn_rest) * s, hip_at, w, hands=(hl0, hr0), hand_share=s, feet=feet)
+            ent["R"][i], ent["T"][i] = p.R, p.T
+    ext = {"disp": src["disp"], "names": src["names"], "times": ent["times"],
            "R": ent["R"][::-1].copy(), "T": ent["T"][::-1].copy()}
     if write:
         C.write(dst_loop, out)
@@ -233,14 +270,17 @@ def build(src_path, dst_loop, dst_in, dst_out, *, lean_deg, hip_at=None, back=0.
             "hands": 0.5 * (first.j("lefthand") + first.j("righthand")), "worst_hand_miss": worst,
             "feet": (first.j("leftfoot"), first.j("rightfoot")), "head": first.j("head"),
             "elbow": elbow(first, "left"), "loop_closes": float(np.abs(out["T"][0] - out["T"][-1]).max()),
-            "entry_from": {"turn": turn, "wrists": [wl0 + rise, wr0 + rise], "hands": (hl0, hr0)}}
+            "pose": pose}
 
 
-# (source, out-stem, lean in degrees, hips: None = BACK behind the hands, "cpr" = where the standing CPR has them)
 SETS_CPR = [("acme_cpr_loop_t.rtm", "acme_cpr_loop_s.rtm"), ("acme_cpr_loop_l_t.rtm", "acme_cpr_loop_l_s.rtm")]
-SETS_BVM = [("head_t", "head_st", 12, None), ("head_t_aw", "head_st_aw", 12, None),
-            ("side_t", "side_st", 15, "cpr"), ("side_t_l", "side_st_l", 15, "cpr_l"),
-            ("side_t_aw", "side_st_aw", 15, "cpr"), ("side_t_aw_l", "side_st_aw_l", 15, "cpr_l")]
+# (source, out-stem, lean in degrees; at the side place, whose hips stay where the standing compressions have them: the
+# compressions its reach starts from and the arm that holds the mask)
+SETS_BVM = [("head_t", "head_st", 12, None, None), ("head_t_aw", "head_st_aw", 12, None, None),
+            ("side_t", "side_st", 15, "acme_cpr_loop_s.rtm", "right"),
+            ("side_t_l", "side_st_l", 15, "acme_cpr_loop_l_s.rtm", "left"),
+            ("side_t_aw", "side_st_aw", 15, "acme_cpr_loop_s.rtm", "right"),
+            ("side_t_aw_l", "side_st_aw_l", 15, "acme_cpr_loop_l_s.rtm", "left")]
 CPR_LEAN = 22
 CPR_BACK = 0.57                 # the hips this far behind the hands: the arms nearly straight, angled in
 
@@ -253,11 +293,12 @@ def main():
                   os.path.join(CPR, "acme_cpr_out_s.rtm"), lean_deg=CPR_LEAN, back=CPR_BACK, write=write)
         res[dst] = r
     cpr_hips = res["acme_cpr_loop_s.rtm"]["hips"]
-    for src, dst, lean_deg, hips in SETS_BVM:
+    for src, dst, lean_deg, cpr, mask_arm in SETS_BVM:
         r = build(os.path.join(BVM, "acme_bvm_%s_loop.rtm" % src), os.path.join(BVM, "acme_bvm_%s_loop.rtm" % dst),
                   os.path.join(BVM, "acme_bvm_%s_in.rtm" % dst), os.path.join(BVM, "acme_bvm_%s_out.rtm" % dst),
-                  lean_deg=lean_deg, hip_at=None if hips is None else cpr_hips, write=write,
-                  entry_from=None if hips is None else res[{"cpr": "acme_cpr_loop_s.rtm", "cpr_l": "acme_cpr_loop_l_s.rtm"}[hips]]["entry_from"])
+                  lean_deg=lean_deg, hip_at=None if cpr is None else cpr_hips, write=write,
+                  start=None if cpr is None else res[cpr]["pose"],
+                  src_in=os.path.join(BVM, "acme_bvm_%s_in.rtm" % src), mask_arm=mask_arm)
         res[dst] = r
     for k, r in res.items():
         print("%-26s frames %5d turn %6.1f hips %s shoulders %s hands %s elbow %.0f miss %.4f closes %.5f" % (

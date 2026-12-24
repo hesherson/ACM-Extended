@@ -11,7 +11,6 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "tools"))
 import build_bvm_poses as poses                                 # noqa: E402
-import fix_bvm_mirrored_weapon as rifle                         # noqa: E402
 LOOK = (ROOT / "addons/acm_extended/functions/fn_poseLookCam.sqf").read_text(encoding="utf-8")
 REG = (ROOT / "addons/acm_extended/functions/fn_registerPoseFreeRuntime.sqf").read_text(encoding="utf-8")
 CONFIG = (ROOT / "addons/acm_extended/config.cpp").read_text(encoding="utf-8")
@@ -23,11 +22,19 @@ MOVES = (ROOT / "addons/circulation/CfgMoves.hpp").read_text(encoding="utf-8")
 BVM_MOVES = (ROOT / "addons/acm_extended/BvmMoves.hpp").read_text(encoding="utf-8")
 CONT = (ROOT / "addons/core/functions/fnc_beginContinuousAction.sqf").read_text(encoding="utf-8")
 GEN = (ROOT / "tools/build_bvm_poses.py").read_text(encoding="utf-8")
+RIDERS = ("weapon", "launcher")
 
 
 def frames(path):
-    names, mats = rifle.L.read_rtm(path)
+    names, mats = poses.L.read_rtm(path)
     return [{n.lower(): m.astype(float) for n, m in zip(names, frame)} for frame in mats]
+
+
+def twin(path):
+    """acme_bvm_side_lo_aw_l_loop.rtm -> acme_bvm_side_lo_aw_loop.rtm"""
+    parts = path.stem.split("_")
+    i = len(parts) - 1 - parts[::-1].index("l")
+    return path.with_name("_".join(parts[:i] + parts[i + 1:]) + ".rtm")
 
 
 def ride(pose, bone):
@@ -38,27 +45,40 @@ def test_the_slung_rifle_rides_the_back_in_the_mirrored_side_poses():
     # The pose files themselves: every mirrored file's weapon bone rides the chest as in its unmirrored twin. The
     # reaches out of and back to compressions start from the left side's own loop, not from the right one reflected:
     # there it is as in the twin where the reach starts and ends, and on the way where that reach itself carries it.
-    paths = sorted(rifle.ANIM.glob("acme_bvm_side*_l_*.rtm"))
-    reaches = [p for p in paths if p.stem.split("_")[-1] in ("in", "out") and "_st_" not in p.stem]
-    assert len(paths) == 24 and len(reaches) == 12
+    # The standing reaches are the Talon ones made to stand: on the way the rifle rides the chest as it does there.
+    paths = sorted(poses.OUT.glob("acme_bvm_side*_l_*.rtm"))
+    reaches = [p for p in paths if p.stem.split("_")[-1] in ("in", "out")]
+    assert len(paths) == 24 and len(reaches) == 16
     for path in paths:
-        mine, twin = frames(path), frames(rifle.twin(path))
-        assert len(mine) == len(twin), path.name
-        for bone in rifle.RIDERS:
+        mine, other_side = frames(path), frames(twin(path))
+        assert len(mine) == len(other_side), path.name
+        for bone in RIDERS:
             if path not in reaches:
-                for pose, other in zip(mine, twin):
+                for pose, other in zip(mine, other_side):
                     assert np.abs(pose[bone] - pose["spine3"] @ ride(other, bone)).max() <= 1e-3, (path.name, bone)
                 continue
             for i in (0, -1):
-                assert np.abs(mine[i][bone] - mine[i]["spine3"] @ ride(twin[i], bone)).max() <= 1e-3, (path.name, bone, i)
-        if path in reaches:
-            way = mine if path.stem.endswith("_in") else mine[::-1]
-            held = frames(path.with_name(rifle.twin(path).stem.rsplit("_", 1)[0] + "_loop.rtm"))[0]
-            start = poses.mirror(way[0])
-            for i, pose in enumerate(way):
-                want = poses.mirror(poses.reach(start, held, held, i / (len(way) - 1)))
-                for bone in rifle.RIDERS + ("spine3",):
-                    assert np.abs(pose[bone] - want[bone]).max() <= 1e-3, (path.name, bone, i)
+                assert np.abs(mine[i][bone] - mine[i]["spine3"] @ ride(other_side[i], bone)).max() <= 1e-3, (path.name, bone, i)
+        if path not in reaches:
+            continue
+        if "_st_" in path.stem:
+            talon = frames(path.with_name(path.name.replace("_st_", "_t_")))
+            assert len(mine) == len(talon), path.name
+            for i, (pose, other) in enumerate(zip(mine, talon)):
+                for bone in RIDERS:
+                    assert np.abs(pose[bone] - pose["spine3"] @ ride(other, bone)).max() <= 1e-3, (path.name, bone, i)
+            continue
+        way = mine if path.stem.endswith("_in") else mine[::-1]
+        held = frames(path.with_name(twin(path).stem.rsplit("_", 1)[0] + "_loop.rtm"))[0]
+        start = poses.mirror(way[0])
+        times = np.linspace(0, 1, len(way))
+        if "_side_t_" in path.stem:
+            # (the Talon reach goes the same way at its own pace)
+            times = poses.pace(poses.side_reach(start, held), poses.talon_limit("_aw_" in path.stem, True))
+        for i, (pose, s) in enumerate(zip(way, times)):
+            want = poses.mirror(poses.reach(start, held, held, s))
+            for bone in RIDERS + ("spine3",):
+                assert np.abs(pose[bone] - want[bone]).max() <= 1e-3, (path.name, bone, i)
     # and the generator no longer reflects the rifle's bone
     mirror = GEN[GEN.index("def mirror(p):"):GEN.index("def blend(")]
     assert 'ride = out["spine3"] @ np.linalg.inv(p["spine3"])' in mirror

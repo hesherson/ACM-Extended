@@ -161,6 +161,20 @@ def clasps(name, entry, P, recs):
     return out, knots
 
 
+def marks_cut_out(entry, P, fitted):
+    """The points of the stitch marks sewn on the web between the two keepers of a moulded clasp. That web is taken
+    out and the mark with it. The mouldings reach 62 mm from the middle of a clasp whose pins are 76.5 mm apart."""
+    out = set()
+    for k, c in fitted.items():
+        a, b = (P[pin].mean(0) for pin in c["pins"])
+        size = np.linalg.norm(b - a)
+        for piece in entry["pieces"]:
+            if piece["band"] == k and len(piece["points"]) == 4:
+                if abs((P[piece["points"]].mean(0) - (a + b) / 2) @ (b - a)) / size < size * 62 / 76.5:
+                    out.update(piece["points"])
+    return out
+
+
 def others_top(bands, skip):
     """The tops of the bands of a model laid before this one, on 5 mm cells (a strap that crosses another lies
     on it, and a strap's free end on the strap; the builder writes them in the order it lays them)."""
@@ -456,10 +470,12 @@ def test_every_buckle_sits_on_its_strap_on_the_bag():
         bands = band_points(entry, P)
         drawn = drawn_points(recs)
         fitted, _ = clasps(name, entry, P, recs)
+        cut_out = marks_cut_out(entry, P, fitted)
+        assert not cut_out & drawn, (name, "a stitch mark left where the web is taken out")
         # (of a buckle that a moulded clasp took the place of only the pins are left: they are part of the clasp)
         buckles = [{"band": k, "points": sum(c["pins"] + c["parts"], [])} for k, c in fitted.items()]
         for piece in entry["pieces"]:
-            if piece["kind"] == "rigid" and not (piece["band"] in fitted and len(piece["points"]) > 200):
+            if piece["kind"] == "rigid" and not (piece["band"] in fitted and len(piece["points"]) > 200) and not cut_out.issuperset(piece["points"]):
                 assert drawn.issuperset(piece["points"]), (name, "a part of a buckle that is not drawn")
                 buckles.append(piece)
         for piece in buckles:
@@ -591,7 +607,9 @@ def test_nothing_is_left_of_the_old_straps_and_nothing_floats_loose():
         assert used == baked_points(entry), name
         fitted, knots = clasps(name, entry, P, recs)
         drawn, cuts = drawn_points(recs), cut_stations(entry, recs)
-        gone = set()
+        # the one stitch mark that was sewn between two keepers, on the diagonal over his right foot, and no other
+        gone = marks_cut_out(entry, P, fitted)
+        assert len(gone) == (4 if group(name) == "feet" else 0), name
         for k, c in fitted.items():
             # every part of it in its place round the two pins (62 mm to either end, 5.6 mm down and 10.4 mm up and
             # 43 mm to either side of a clasp whose pins are 76.5 mm apart)

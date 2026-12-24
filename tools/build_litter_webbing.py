@@ -123,12 +123,17 @@ def paired(scene,indices,level,empty,name):
         # same dark material as the housing.
         for j in (ai,bi):
             for face in scene.g[j]:face[2:]=CLASP
-        up=None
+        up=lay=None
         if not empty and np.linalg.norm(a-b)<40:up=unit([np.sign(a[0]),.7,1])
         if name=='strap_feet_hpmk' and position==0:
-            # Seat the foot crossing on the curved boot crown.
-            a=a+np.array([0.,-6.,0.])
-            b=b+np.array([0.,9.,-5.])
+            # Seat the foot crossing on the curved boot crown. The boots rise
+            # toward the toes there, so the clasp leans back with the strap.
+            # Level, one corner of it went 5 mm into the blanket. Leaning
+            # further (24 degrees), its free end left the pin askew.
+            a=a+np.array([0.,-8.,0.])
+            b=b+np.array([0.,9.,3.])
+            z=unit(np.array([0.,-.25,1.]))
+            lay=46.
         buckle(scene,a,b,z,level,keep_axles=True,up=up)
         if 'bare' in name:continue
         joints=[None,None] if empty else cut_band(scene,name,position,a,b)
@@ -158,7 +163,7 @@ def paired(scene,indices,level,empty,name):
             if axis@w<0:axis=-axis
             from build_litter_poses import turn
             scene.move(idx,pin@turn(axis,w).T+bar)
-            thread(scene,bar,d,w,normal,width,wrap,tail,foot,joints[int(idx==bi)])
+            thread(scene,bar,d,w,normal,width,wrap,tail,foot,joints[int(idx==bi)],lay)
 
 
 def socket_path(sign):

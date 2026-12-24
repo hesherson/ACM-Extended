@@ -162,6 +162,45 @@ def test_overhand_knots_clear_flap_and_their_own_crossings(fit):
             assert end>=9.,(fit,side,row,end)
 
 
+def test_gathered_foot_ends_clear_the_flap_and_its_eyes():
+    # The insulated diagonals end inside the flap, at its two eyes.
+    folder=ROOT/"addons/acme_sked"
+    shell,_,records,_,_=lod((folder/"sked_wrapped.p3d").read_bytes(),12)
+    groups=components(records)
+    fixed=triangle_vertices(np.asarray(shell)[:,:3],[max(groups,key=len)]+
+                            [g for g in groups if g[0][2].endswith(b"eyes_co.paa")])
+    p,_,f,_,_=lod((folder/"sked_strap_feet_hpmk.p3d").read_bytes(),12)
+    xyz=np.asarray(p)[:,:3]
+    ends=[g for g in components(f) if g[0][2]==WEB[0]
+          and xyz[point_ids(g),2].min()<-.985 and xyz[point_ids(g),2].max()>-.95]
+    assert sorted(np.sign(xyz[point_ids(g),0].mean()) for g in ends)==[-1,1]
+    for g in ends:
+        mesh=triangle_vertices(xyz,[g])
+        near=((fixed.min(1)<=mesh.max((0,1)))&(fixed.max(1)>=mesh.min((0,1)))).all(1)
+        assert near.any()
+        assert_disjoint(mesh,fixed[near])
+
+
+def test_free_end_of_the_foot_crossing_lies_on_its_strap():
+    # Its clasp leans back on the boots. The web leaves the pin square, turns
+    # gradually and neither goes into its strap nor runs back at an edge.
+    p,_,f,_,_=lod((ROOT/"addons/acme_sked/sked_strap_feet_hpmk.p3d").read_bytes(),12)
+    xyz=np.asarray(p)[:,:3]
+    web=[(g,xyz[point_ids(g)]) for g in components(f) if g[0][2]==WEB[0]]
+    crossing=[(g,q) for g,q in web if abs(q[:,2].mean()+.727)<.02 and np.ptp(q[:,2])<.06]
+    # Only the free end carries the melted bead.
+    (tail,q),=[(g,q) for g,q in crossing if g[-1][3].endswith(b"sked_seal.rvmat")]
+    band,=[g for g,q in crossing if q[:,0].max()>.2 and q[:,0].min()>-.09 and len(g)>300]
+    rings=q.reshape(-1,4,3)
+    middle=np.diff(rings.mean(1),axis=0)
+    size=np.linalg.norm(middle,axis=1)
+    way=middle/size[:,None]
+    for edge in ((0,3),(1,2)):
+        along=(np.diff(rings[:,list(edge)].mean(1),axis=0)*way).sum(1)/size
+        assert .7<along.min() and along.max()<1.3,(edge,along.round(2))
+    assert_disjoint(triangle_vertices(xyz,[tail]),triangle_vertices(xyz,[band]))
+
+
 def test_bare_cinches_feed_from_inside_and_retain_their_stock():
     from build_sked_loose import distance
     folder=ROOT/"addons/acme_sked"
