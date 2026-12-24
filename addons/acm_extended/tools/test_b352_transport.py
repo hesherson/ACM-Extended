@@ -38,13 +38,22 @@ def test_team_limits_and_hatchet_preference():
 
 def test_guard_repairs_old_dragger_and_leaves_seated_casualty_alone():
     # The fixture's carriers are people (the medic), never a wheeled litter carrier, whose casualty stays on the litter.
-    root = read("patientRoot").replace("attachedTo _litter", "_litterParent").replace(
+    # They hold the litter themselves: what it hangs on is no seat point (fn_holder.sqf has its own tests, B439).
+    holder = read("holder").replace('typeOf _holder == "ACME_SeatPoint"', "false").replace(
+        "attachedTo _object", "_litterParent")
+    root = read("patientRoot").replace("serverTime", "_serverNow").replace("typeOf _litter", "_litterType").replace(
         'typeOf _root == "ACME_WheeledLitterCarrier"', "false")
+    # (the VM's isNull does not take the namespaces that stand in for people)
+    root = re.sub(r"!isNull (\(_litter getVariable \[[^]]+\]\))", r"!(\1 isEqualTo objNull)", root)
     guard = read("poseGuard").replace("objectParent _patient", "_seat").replace(
         "attachedTo _patient", "_patientParent"
     )
-    execute("acme_sked_fnc_patientRoot = {" + adapt(root) + "};"
+    execute("acme_sked_fnc_holder = {" + adapt(holder) + "};"
+            "acme_sked_fnc_patientRoot = {" + adapt(root) + "};"
             "private _guard = {" + adapt(guard) + "};" + r"""
+        private _serverNow = 10;
+        private _litterType = "ACME_SKED_Open";
+        acme_sked_fnc_strapFit = {};
         private _pfh = {};
         CBA_fnc_addPerFrameHandler = {_pfh = _this select 0; 5};
         private _litterParent = objNull;
@@ -67,6 +76,26 @@ def test_guard_repairs_old_dragger_and_leaves_seated_casualty_alone():
         _seat = _medic;
         [[_patient], 5] call _pfh;
         [_repaired isEqualTo 2, "seated patient was reattached"] call _check;
+        // B437: he rides the litter while it glides, is held up, or (a Talon) still hangs on one who let go of it
+        _seat = objNull;
+        _litterParent = _medic;
+        {
+            _x params ["_set", "_clear", "_what"];
+            _patientParent = _medic;
+            _repaired = 0;
+            call _set;
+            [[_patient], 5] call _pfh;
+            [_repaired isEqualTo 1 && {_patientParent isEqualTo missionNamespace}, _what + ": patient left the litter"] call _check;
+            call _clear;
+            [[_patient], 5] call _pfh;
+            [_repaired isEqualTo 2 && {_patientParent isEqualTo _medic}, _what + ": patient not given to the one who has it"] call _check;
+        } forEach [
+            [{missionNamespace setVariable ["acme_glideUntil", 12]}, {_serverNow = 13}, "gliding litter"],
+            [{missionNamespace setVariable ["acme_sked_lifted", true]}, {missionNamespace setVariable ["acme_sked_lifted", false]}, "lifted litter"],
+            [{missionNamespace setVariable ["acme_frontHolder", _medic]}, {missionNamespace setVariable ["acme_frontHolder", objNull]}, "litter held in front"],
+            [{missionNamespace setVariable ["acme_drag_by", _medic]}, {missionNamespace setVariable ["acme_drag_by", objNull]}, "dragged litter"],
+            [{_litterType = "ACME_Talon_Occupied"}, {_medic setVariable ["ace_dragging_isCarrying", true]}, "Talon let go"]
+        ];
     """)
 
 

@@ -40,7 +40,7 @@
 - All ACME self actions are now in one menu, renamed from "Medical Equipment" to "ACME Functions" and sorted into Medications, Blood and IV, Monitors and Devices, Litters and Transport, CBRN, and General, with every entry in Title Case
 - Paracetamol is now called by its US name, Acetaminophen, everywhere in game
 - Litter, SKED, Talon and equipment menus now say "Take" for items going into your inventory, never "Pick up"
-- Grabbing a handle or tow strap now says "Grab"; moving a Talon by its ends says "Drag / Carry"
+- Grabbing a handle or tow strap now says "Grab"; moving a Talon by its ends says "Drag from head" or "Drag from feet"
 - A bagged or rolled SKED now has a "SKED" menu, like a laid out one
 - Taking a SKED, Talon or HPMK off the ground is now in its ACE menu
 - A SKED's tow strap, handles and side lift are now always usable unless the hoist slings are out

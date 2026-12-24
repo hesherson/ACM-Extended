@@ -27,11 +27,11 @@ if ((_patient getVariable ["ACME_cs_active", false]) && {alive _patient}) exitWi
 };
 private _hintKey = "STR_ACM_Breathing_CheckBreathing_Normal";
 private _logKey = "STR_ACM_Breathing_CheckBreathing_Normal_Short";
-private _rr = _patient getVariable ["ACM_breathing_RespirationRate", 18];
-if !(_rr isEqualType 0 && {finite _rr}) then {_rr = 0;};
+// The same rate Measure Respirations counts: none in arrest or paralysis unless he is bagged, so the words can never
+// contradict the number beside them (2026-12-24).
+private _rr = [_patient] call ACME_fnc_respirationRate;
 private _pneumothorax = (_patient getVariable ["ACM_breathing_Pneumothorax_State", 0]) > 0;
 private _arrest = _rr < 1
-    || {(_patient getVariable ["ace_medical_heartRate", 80]) < 20}
     || {!alive _patient}
     || {_patient getVariable ["ACM_breathing_TensionPneumothorax_State", false]}
     || {(_patient getVariable ["ACM_breathing_Hemothorax_Fluid", 0]) > 1.4};

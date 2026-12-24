@@ -1,6 +1,7 @@
 """v1.4.1.2 (2026-12-14, mavis): litter, SKED, Talon and equipment ACE menus read the same way everywhere. "Take <item>"
 puts the thing in your inventory ("people know they are actually TAKING the object not picking it up to relocate it");
-"Grab" takes hold of a handle or strap to move it; "Drag / Carry" moves it. No ACE action says "Pick up" any more.
+"Grab" takes hold of a handle or strap to move it; "Drag from head" and "Drag from feet" move a Talon by that end (they
+took the place of one "Drag / Carry" at each end). No ACE action says "Pick up" any more.
 A SKED in its bag or rolled has its menu named "SKED", as the laid out one does. Packed litters and an HPMK dropped
 from gear are taken from the ground holder's ACE menu, not from a scroll-wheel action. And the HPMK's hood shows no blue:
 its inner skin is the shell's cloth (tools/hpmk_hood_lining.py)."""
@@ -47,13 +48,26 @@ def test_take_means_inventory():
     assert 'displayName = "Take SKED";' in sked
     assert 'displayName = "Take folded Talon II";' in talon
     assert sked.count('displayName = "Grab tow handle";') == 4
-    assert 'displayName = "Grab a handle";' in sked and '"Take a handle"' not in sked
-    assert talon.count('displayName = "Drag / Carry";') == 2
+    # laid out and with a casualty: each end of a Talon says which end it is
+    for end, request in (("head", "talonHead"), ("feet", "talonFoot")):
+        assert talon.count('displayName = "Drag from %s";' % end) == 2
+        assert len(re.findall(r'displayName = "Drag from %s";(?:(?!displayName).)*?\[_player,\'%s\',_target\] '
+                              r'call acme_sked_fnc_request' % (end, request), talon, re.S)) == 2
     assert '"Take Talon II out of carry bag"' not in sked
     assert '"Take Tempus Pro"' in code((ADDONS / "acme_tempus/functions/fn_tempusInit.sqf").read_text(encoding="utf-8"))
     assert '"Take Tempus LS"' in code((ADDONS / "acme_tempusls/functions/fn_tempusLsInit.sqf").read_text(encoding="utf-8"))
     assert '"Take ACCUVAC"' in code((ADDONS / "acme_equipment/functions/fn_equipmentInit.sqf").read_text(encoding="utf-8"))
     assert '"Take HPMK"' in code((ADDONS / "acm_extended/functions/fn_registerHpmkVisualRuntime.sqf").read_text(encoding="utf-8"))
+
+
+def test_a_handle_is_grabbed_never_taken():
+    # the release notes: 'Grabbing a handle or tow strap now says "Grab"'
+    sked = code((ADDONS / "acme_sked_ace/config.cpp").read_text(encoding="utf-8"))
+    handle = re.search(r'class acme_sked_takeHandle \{\s*displayName = "([^"]+)";', sked)[1]
+    assert re.match(r"Grab .*handle$", handle), handle
+    for rel in MENUS:
+        for label in labels(code((ADDONS / rel).read_text(encoding="utf-8"))):
+            assert not re.match(r"Take .*(handle|strap)", label, re.I), (rel, label)
 
 
 def test_packed_sked_menu_is_named_sked():

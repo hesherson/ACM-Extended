@@ -105,13 +105,37 @@ def test_swap_keeps_the_color_and_every_check_takes_colored_shells():
     assert "_was isEqualTo _from" in swap
     four = '"ACME_HPMK_Worn", "ACME_HPMK_Worn_Sked", "ACME_HPMK_Worn_Open", "ACME_HPMK_Worn_Open_Sked"]'
     for rel in ("acme_sked_ace/functions/fn_gearHide.sqf", "acme_sked_ace/functions/fn_patientPose.sqf",
-                "acme_sked_ace/functions/fn_strapFit.sqf", "acme_sked_ace/functions/fn_strapStage.sqf",
                 "acme_sked_ace/functions/fn_releaseLocal.sqf"):
         c = code(text(rel))
         assert four not in c.replace('","', '", "'), rel
         assert 'find "ACME_HPMK_Worn") == 0' in c, rel
+    # the straps ask one function which set fits what he wears, while they are closed and once a second after
+    for rel, call in (("fn_strapFit.sqf", "private _set = [_patient,_cfg] call acme_sked_fnc_strapProfile;"),
+                      ("fn_strapStage.sqf", "private _set = [_patient,configOf _litter] call acme_sked_fnc_strapProfile;")):
+        c = code(text("acme_sked_ace/functions/" + rel))
+        assert call in c and "ACME_HPMK" not in c, rel
     show = code(text("acme_sked_ace/functions/fn_gearShow.sqf"))
     assert '{_hpmk append [_x + "_T1", _x + "_T2", _x + "_T3", _x + "_T4"];} forEach ["ACME_HPMK_Worn", "ACME_HPMK_Worn_Sked"];' in show
+
+
+def test_the_straps_fit_every_colored_shell_as_an_hpmk():
+    from test_menu_death_lifecycle import adapt, execute
+    config = text("acme_hpmk/config.cpp")
+    shells = re.findall(r"class (ACME_HPMK_Worn\w*)\s*:", config)
+    assert len(shells) == 12 and sum(bool(re.search(r"_T[1-4]$", s)) for s in shells) == 8
+    profile = text("acme_sked_ace/functions/fn_strapProfile.sqf").replace("vest _patient", "_worn")
+    profile = profile.replace("uniform _patient", '"U_B_CombatUniform_mcam"')
+    profile = re.sub(r'isArray \(_cfg >> "\w+"\)', "true", profile)
+    expected = ",".join('["%s",%d]' % (s, 2 if "_Open" in s else 1) for s in shells)
+    execute("private _profile = {" + adapt(profile) + "};private _worn = \"\";" + """
+        {
+            _x params ["_shell", "_set"];
+            _worn = _shell;
+            [([_patient, configNull] call _profile) isEqualTo _set, _shell + " got the straps of other clothes"] call _check;
+        } forEach [%s];
+        _worn = "";
+        [([_patient, configNull] call _profile) isEqualTo 3, "a uniform got the straps of an HPMK"] call _check;
+    """ % expected)
 
 
 def test_patch_note():

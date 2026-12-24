@@ -26,6 +26,7 @@ def source(name):
         'isNull _unit': '(_unit isEqualTo objNull)',
         'isNull _old': '(_old isEqualTo objNull)',
         'local _old': 'true',
+        'local _medic': '_medicLocal',
         'alive _medic': '_alive',
         'owner _medic': '_testOwner',
         'objectParent _medic': '_medicVehicle',
@@ -66,6 +67,7 @@ def execute(scenario, runtime=False):
         private _medic = uiNamespace;
         private _patient = profileNamespace;
         private _alive = true;
+        private _medicLocal = true;
         private _awake = true;
         private _testOwner = 7;
         private _medicVehicle = objNull;
@@ -108,6 +110,9 @@ def execute(scenario, runtime=False):
         CBA_fnc_addPerFrameHandler = {_handlers pushBack _this; count _handlers - 1};
         CBA_fnc_addEventHandler = {_trackHandler = _this select 1;};
         CBA_fnc_addPlayerEventHandler = {_unitHandler = _this select 1;};
+        // The pose itself is animation; note each request and whether his session was still there.
+        private _poses = [];
+        ACME_fnc_bvmPose = {_poses pushBack [+_this, +ACM_breathing_BVM_LocalSession];};
         private _check = {if !(_this select 0) then {_ok = false; diag_log ("SERVER_FIX_FAIL " + (_this select 1));};};
     '''
     code += contact_source()
@@ -133,6 +138,20 @@ def test_cleanup_accepts_string_ids_and_frees_patient_provider_and_controller():
         [!ACM_core_ContinuousAction_Active && {ACM_core_ContinuousAction_PFH == -1}, "controller stuck"] call _check;
         [count _removedKeys == 4 && {_cuts == 1}, "string handlers not removed"] call _check;
         [!(_patient getVariable "ACM_breathing_BVM_ConnectedOxygen"), "oxygen ownership retained"] call _check;
+    ''')
+
+
+# B443c: the casualty's side did not take the release (another episode there); his own unit must still be freed.
+@pytest.mark.parametrize('local', [True, False])
+def test_refused_release_still_frees_the_local_provider(local):
+    execute(f'_medicLocal = {str(local).lower()};' + '''
+        _patient setVariable ["ACM_breathing_BVM_session", [_medic, 5]];
+        _medic setVariable ["ACM_breathing_BVM_epoch", 5];
+        [_medic, _patient, 4] call ACM_breathing_fnc_bvmCleanupLocal;
+        [(_patient getVariable "ACM_breathing_BVM_Medic") isEqualTo _medic, "refused release cleared the patient"] call _check;
+    ''' + f'''
+        [(_medic getVariable "ACM_breathing_isUsingBVM") isEqualTo {str(not local).lower()}, "provider left bagging, or changed from another machine"] call _check;
+        [((_medic getVariable "ACM_breathing_BVM_patient") isEqualTo objNull) isEqualTo {str(local).lower()}, "provider's patient wrong"] call _check;
     ''')
 
 
@@ -200,6 +219,7 @@ def test_respawn_cleans_captured_old_provider_and_local_gate():
         [!ACM_core_ContinuousAction_Active && {ACM_breathing_BVMTarget isEqualTo objNull}, "respawn gate retained"] call _check;
         [(_patient getVariable "ACM_breathing_BVM_Medic") isEqualTo objNull, "respawn retained reservation"] call _check;
         [count _removedKeys == 4, "respawn handlers retained"] call _check;
+        [_poses isEqualTo [[[_medic, _patient, "stop", false], [_medic, _patient, 4]]], "old unit left in the bagging pose"] call _check;
     ''', runtime=True)
 
 

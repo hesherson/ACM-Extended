@@ -340,7 +340,7 @@ private _b = call _outletWorld;
             };
             _x attachTo [_root,_p];
             _x setVectorDirAndUp [_face,_axis];
-            _x setObjectScale ((_q vectorDistance _p)/.05);
+            _x setObjectScale (((_q vectorDistance _p)/.05) min 2); // never thicker than twice its size, like below
             _x hideObject false;
             _p = _q;
         } forEach _links;

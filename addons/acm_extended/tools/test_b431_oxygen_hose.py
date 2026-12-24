@@ -122,14 +122,17 @@ def test_the_hose_link_is_the_iv_links_length():
 def test_an_oxygen_hose_is_solved_and_drawn_as_the_iv_tube_with_a_rigid_link_at_each_fitting():
     cord = read('fn_pinnedCord.sqf')
     made, handler = cord.split('[{\n    params ["_state","_id"];', 1)
-    assert '["_tubeMesh",""],["_aAxis",[]],["_bAxis",[]]];' in made
+    assert '["_tubeMesh",""],["_aAxis",[]],["_bAxis",[]],["_linkMesh",""]];' in made
+    # (the 550 cord alone may have more than 40 pieces, B445)
+    assert ('private _count = (ceil (_length / 0.15) max 3) min ([40,80] select '
+            '(!_oxygen && {_tubeMesh == ""} && {_linkMesh == ""}));') in made
     assert ('private _ends = [[],[_aAxis,_bAxis]] select (_oxygen && {_pinnedTube} && {_aAxis isNotEqualTo []} '
             '&& {_bAxis isNotEqualTo []});') in made
     # the IV set's own parts stay the IV set's
     assert 'if (_pinnedTube && {!_oxygen}) then {\n    _luer = ["acm_extended\\models\\iv_luer_lock.p3d",_parent' in made
     assert handler.count('if (_pinnedTube && {!_oxygen}) then {') == 1
     # the same handler rate, engine rope hidden, and never the engine rope's own shape
-    assert '},[0.033,0] select _pinnedTube,[' in handler
+    assert '},[[0.033,0.1] select (_sectionSag >= 0),0] select _pinnedTube,[' in handler
     assert 'if (_pinnedTube || {!_oxygen}) then {\n    _rope hideObject true;' in made
     assert 'private _native = !_pinnedTube &&' in handler
     # the solved line's ends stand half a piece beyond the two rigid links, so the drawn hose leaves them straight on

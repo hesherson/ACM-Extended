@@ -43,6 +43,8 @@ function W($m){ try {[IO.File]::AppendAllText($watch,(Get-Date -Format 'HH:mm:ss
 try {
  Copy-Item -LiteralPath $Mission -Destination $dst -Recurse
  if ($Overlay) { Copy-Item -Path (Join-Path $Overlay '*') -Destination $dst -Recurse -Force }
+ # the Testing Zone's own init.sqf knows nothing of the checks laid over it: start them from the copy
+ if ($Overlay -and (Test-Path -LiteralPath (Join-Path $dst 'tqa.sqf'))) { [IO.File]::AppendAllText((Join-Path $dst 'init.sqf'), "`r`nif (hasInterface) then {[] execVM 'tqa.sqf'};`r`n") }
  Log "mission $Mission -> $dst; mods $mods"
  $desk=[Ws47]::Create('x'); $made=$true
  if (-not $desk -or $desk -like 'WinSta0*') { throw "no separate window station ($desk)" }

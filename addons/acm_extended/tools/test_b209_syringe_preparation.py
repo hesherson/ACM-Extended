@@ -15,6 +15,28 @@ def native(name):
     return (ROOT / 'addons/circulation/functions' / ('fnc_' + name + '.sqf')).read_text()
 
 
+def prepare_finish_code():
+    # Inventory room and worn containers are engine reads; which of them takes the drawn syringe is production code.
+    text = native('Syringe_PrepareFinish')
+    for old, new in [
+        ('_medic canAdd [_drawn, 1, true]', '_drawnFits'),
+        ('uniformContainer _medic', '_wornUniform'), ('vestContainer _medic', '_wornVest'),
+        ('backpackContainer _medic', '_wornBackpack'),
+        ('(_worn select (count _worn - 1)) addMagazineAmmoCargo [_drawn, 1, _ammo];',
+         '_containerCargo pushBack [_worn select (count _worn - 1), _drawn, 1, _ammo];'),
+    ]:
+        assert text.count(old) == 1, old
+        text = text.replace(old, new)
+    return prep_code(text)
+
+
+def inventory_setup():
+    return '''
+        private _drawnFits=true; private _containerCargo=[];
+        private _wornUniform=objNull; private _wornVest=objNull; private _wornBackpack=objNull;
+    '''
+
+
 def button_code():
     text = native('Syringe_Draw_Button')
     text = text.replace('findDisplay 84000', '_drawDisplay')
@@ -27,7 +49,7 @@ def button_code():
 
 
 def setup():
-    return (transaction_setup() + '''
+    return (transaction_setup() + inventory_setup() + '''
         private _drawDisplay=parsingNamespace;
         ACM_circulation_SyringeDraw_Medic=_medic;
         // This fixture enters a live UI with one deliberately selected 10 mL
@@ -38,7 +60,7 @@ def setup():
         ACME_fnc_skPendingTagCommit={}; ACME_fnc_skApplyPendingTag={_this select 0};
         ACME_fnc_skRefreshDrawn={}; ACME_fnc_skAfterSaveOpenBody={};
     ''' + 'ACME_fnc_narcStoreCommit={' + prep_code(read('narcStoreCommit').replace('local _owner','true').replace('_owner setVariable ["ACME_narcStore", _store, _public];','_owner setVariable ["ACME_narcStore",_store];')) + '};' +
-        'ACM_circulation_fnc_Syringe_PrepareFinish={' + prep_code(native('Syringe_PrepareFinish')) + '};' +
+        'ACM_circulation_fnc_Syringe_PrepareFinish={' + prepare_finish_code() + '};' +
         'private _drawButton={' + button_code() + '};')
 
 

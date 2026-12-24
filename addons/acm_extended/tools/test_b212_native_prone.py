@@ -113,8 +113,11 @@ def native_provider_source():
     text = (ROOT / 'addons/core/functions/fnc_treatmentNative.sqf').read_text()
     # Execute the complete provider branch from selection through queued work/end animations;
     # item consumption, patient positioning and progressBar remain outside this presentation test.
-    presentation_begin = text.index('private _animationsEnabled =')
-    presentation = text[presentation_begin:text.index(';', presentation_begin) + 1]
+    # The branch reads two flags the function sets at its top: animations on/off, casualty on a wheeled carrier.
+    presentation = ''
+    for flag in ('private _animationsEnabled =', 'private _onCarrier ='):
+        flag_begin = text.index(flag)
+        presentation += text[flag_begin:text.index(';', flag_begin) + 1]
     text = presentation + text[text.index('    // Get treatment animation for the medic'):text.index('    // Play a random treatment sound globally')]
     text = re.sub(r'TRACE_\d\([^;]+;', '', text)
     text = re.sub(r'WARNING_\d\([^;]+;', '', text)
@@ -139,6 +142,7 @@ def selection_setup():
     return '''
         private _providerStance="PRONE";private _medicParent=objNull;private _providerAnimation="";
         private _configValues=parsingNamespace;private _kneels=0;private _suppressConfig=false;
+        private _onWheeledCarrier=false;ACME_fnc_patientOnCarrier={_onWheeledCarrier};
         ace_common_fnc_goKneeling={_kneels=_kneels+1;};
         CBA_fnc_replace={params ["_str","_from","_to"];private _i=_str find _from;
             if (_i<0) exitWith {_str};(_str select [0,_i])+_to+(_str select [_i+count _from])};
@@ -183,6 +187,16 @@ def test_native_suppressed_controller_does_not_gain_generic_prone_animation():
         _configValues setVariable ["animationMedicProne","ACME_ChestInspectWork"];
     ''' + 'call {' + native_provider_source() + '};' + '''
         [_moves isEqualTo [],"native animation overrode ACME-owned prone controller"] call _check;
+    ''')
+
+
+@pytest.mark.parametrize('stance,key', [('PRONE', 'animationMedicProne'), ('CROUCH', 'animationMedic')])
+def test_native_treatment_beside_a_wheeled_carrier_requests_no_ground_animation(stance, key):
+    # The casualty lies at standing height there; carrierReach owns the provider's pose instead.
+    execute(selection_setup() + f'_providerStance="{stance}";_configValues setVariable ["{key}","AinvPpneMstpSlayW[wpn]Dnon_medicOther"];' + '''
+        private _isSelf=false;_onWheeledCarrier=true;
+    ''' + 'call {' + native_provider_source() + '};' + '''
+        [_moves isEqualTo [],"provider went to the ground beside a wheeled carrier"] call _check;
     ''')
 
 

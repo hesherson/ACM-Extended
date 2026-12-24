@@ -156,16 +156,31 @@ def test_spoiled_class_preserves_original_volume(volume):
     ''')
 
 
-def test_accuvac_updates_only_the_wand_in_all_three_visual_lods():
+def test_accuvac_updates_only_the_wand_in_all_three_visual_lods(monkeypatch):
+    """The wand (B317) and, since df9a5fa8, the suction hose leading to it are all that differ from the B316 model."""
     path=ROOT/'addons/acme_accuvac/accuvac_rescue.p3d'
     original=subprocess.check_output(['git','show','cdd2cea1:addons/acme_accuvac/accuvac_rescue.p3d'],cwd=ROOT)
     current=path.read_bytes()
-    import importlib.util
     from math import dist
-    spec = importlib.util.spec_from_file_location("wand_model", ROOT / "tools/straighten_accuvac_tip.py")
-    model = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(model)
-    assert current == model.straighten(bytearray(original))
+    monkeypatch.syspath_prepend(str(ROOT / "tools"))
+    import smooth_accuvac_hose as hose
+    import straighten_accuvac_tip as model
+    straightened = bytes(model.straighten(bytearray(original)))
+    # Without the hose's own vertices and normals the file is the straightened original, byte for byte.
+    current_rest, straightened_rest = bytearray(current), bytearray(straightened)
+    for lod, (points, normals, normals_by_point, _) in enumerate(model.lods(straightened)):
+        if lod >= len(hose.RINGS):
+            break
+        first, last, _ = hose.RINGS[lod]
+        hose_normals = set().union(*(normals_by_point[i] for i in range(first, last)))
+        assert hose_normals.isdisjoint(set().union(*(found for i, found in normals_by_point.items() if not first <= i < last)))
+        for offset in [points + 16 * i for i in range(first, last)] + [normals + 12 * i for i in hose_normals]:
+            current_rest[offset:offset + 12] = straightened_rest[offset:offset + 12] = bytes(12)
+    assert current_rest == straightened_rest
+    # The hose itself is exactly what the re-sweep script makes of it.
+    swept = bytearray(straightened)
+    hose.sweep(swept)
+    assert current == swept
     direction = (-0.922, 0, -0.387)
     for i, (points, _, _, _) in enumerate(model.lods(current)):
         if i not in model.WAND_RINGS:
@@ -180,6 +195,10 @@ def test_accuvac_updates_only_the_wand_in_all_three_visual_lods():
             tip = center(index)
             run = dist(base,tip)
             assert dist(tip,tuple(a + b * run for a,b in zip(base,direction))) < 0.0006
+        # The hose still ends in the wand's ferrule.
+        _, hose_last, hose_sides = hose.RINGS[i]
+        end = [struct.unpack_from("<3f",current,points + vertex * 16) for vertex in range(hose_last - hose_sides, hose_last)]
+        assert dist(base,tuple(sum(axis) / len(axis) for axis in zip(*end))) < 0.002
     assert struct.unpack_from('<I',current,8)[0] == 10
 
 

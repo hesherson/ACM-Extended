@@ -303,6 +303,37 @@ def hashmap_defaults(code):
     return code
 
 
+MACRO_HEADERS = ('include/z/ace/addons/medical_engine/script_macros_medical.hpp', 'addons/main/script_macros.hpp')
+
+
+def expand_macros(text, names):
+    """Expand the named #define macros of the shipped headers, so that no fixture keeps its own copy of a threshold.
+
+    Only one-line macros. The second header redefines some of the first one's, as it does in the mod.
+    """
+    defines = {}
+    for header in MACRO_HEADERS:
+        for name, params, body in re.findall(r'^#define[ \t]+(\w+)(?:\(([^)\n]*)\))?[ \t]+([^\n]+?)[ \t]*$',
+                                             re.sub(r'//[^\n]*', '', (ROOT / header).read_text()), re.M):
+            defines[name] = ([p.strip() for p in params.split(',')] if params else [], body)
+    for _ in names:  # a macro can name another one
+        for name in names:
+            params, body = defines[name]
+            call = r'\b' + name + (r'\(' + r',\s*'.join([r'([^(),]+)'] * len(params)) + r'\)' if params else r'\b')
+            text = re.sub(call, lambda m: re.sub(r'\w+', lambda w: m[params.index(w[0]) + 1].strip()
+                                                if w[0] in params else w[0], body), text)
+    assert not re.search(r'\b(?:' + '|'.join(names) + r')\b', text), 'macro left in the fixture'
+    return text
+
+
+def arrest_map():
+    """The real MAP the low-pressure arrest checks compare (blood-loss arrest settings, v1.4.1.2)."""
+    source = (ROOT / 'addons/circulation/functions/fnc_arrestMAP.sqf').read_text()
+    return adapt(expand_macros(source, ('ACM_CUSTOM_BLOOD_LOSS_ARREST', 'ACM_BLOOD_LOSS_CHANCE', 'ACM_BLOOD_LOSS_THRESHOLD',
+                                        'GET_BLOOD_VOLUME', 'VAR_BLOOD_VOL', 'DEFAULT_BLOOD_VOLUME',
+                                        'BLOOD_VOLUME_CLASS_3_HEMORRHAGE', 'GET_MAP')), 'circulation')
+
+
 def execute(code):
     vm = os.environ.get('SQFVM') or shutil.which('sqfvm')
     if not vm:
@@ -327,9 +358,16 @@ def execute(code):
             if f"ACME_fnc_{scheduler}" in code and not re.search(rf"ACME_fnc_{scheduler}\s*=", code):
                 resource_dependencies += f"\nACME_fnc_{scheduler}={passthrough};"
         for helper in ("rememberTransfusionReceipt", "oxygenTankFamily", "oxygenTankTypes", "debugEnabled", "bvmVentilating", "clinicalEpoch",
-                       "providerStoreItem", "preparedDismantleParts"):
-            if f"ACME_fnc_{helper}" in code:
-                resource_dependencies += f"\nACME_fnc_{helper}={{" + adapt(read(helper)) + "};"
+                       "providerStoreItem", "preparedDismantleParts", "breathingQuality", "respirationRate", "manualPlateCarrierOnFeet"):
+            # breathingQuality counts with respirationRate, which asks whether he is bagged: a test that uses the words
+            # gets the real rate rules with them.
+            wanted = helper in ("respirationRate", "bvmVentilating") and "ACME_fnc_breathingQuality" in code
+            if f"ACME_fnc_{helper}" in code or wanted:
+                # The VM has no finite command; the fixtures only use ordinary numbers.
+                helper_source = re.sub(r'\bfinite (_\w+)', r'(\1 isEqualType 0)', adapt(read(helper)))
+                resource_dependencies += f"\nACME_fnc_{helper}={{" + helper_source + "};"
+        if "ACM_circulation_fnc_arrestMAP" in code and not re.search(r"ACM_circulation_fnc_arrestMAP\s*=", code):
+            resource_dependencies += "\nACM_circulation_fnc_arrestMAP={" + arrest_map() + "};"
         # ivPreparedContents reads bag pictures from config for the prepared-set list; the VM has no config
         # and the pictures are presentation only, so a set shows no pictures unless a test supplies its own.
         if "ACME_fnc_ivPreparedContents" in code and not re.search(r"ACME_fnc_ivPreparedContents\s*=", code):
@@ -361,6 +399,30 @@ def core(name):
 def test_engine_adapter_does_not_replace_command_suffixes():
     source = '_m distance _p; stance _p; _patient distance2D _medic; mydiag_tickTime; diag_tickTime;'
     assert adapt(source) == '_m distance _p; "PRONE"; _distance; mydiag_tickTime; _nowTime;'
+
+
+def test_shared_arrest_map_is_the_real_one():
+    execute('''
+        private _map = {[_patient,_this] call ACM_circulation_fnc_arrestMAP};
+        ACME_fnc_bpCompute = {if (_this select 4) then {[80,120]} else {[0,0]}};
+        _patient setVariable ["ace_medical_bloodVolume",3];
+        [(14 call _map) == 14,"default settings changed the stock MAP"] call _check;
+        ACM_circulation_bloodLossArrestChance = 0;
+        [(14 call _map) == 55 && {(60 call _map) == 60},"custom settings still count the blood loss"] call _check;
+        _patient setVariable ["ace_medical_bloodVolume",4.2];
+        [(14 call _map) == 14,"another cause of a low pressure hidden"] call _check;
+    ''')
+
+
+def test_shared_breathing_quality_and_carrier_checks_are_the_real_ones():
+    execute('''
+        ACM_airway_fnc_getAirwayState = {1}; ACM_breathing_fnc_getBreathingState = {1};
+        _patient setVariable ["ACM_airway_AirwayReflex_State",true];
+        _patient setVariable ["ACM_breathing_RespirationRate",30];
+        [([_patient] call ACME_fnc_breathingQuality) isEqualTo ["STR_ACM_Breathing_CheckBreathing_Rapid","STR_ACM_Breathing_CheckBreathing_Rapid_Short"],"wrong quality"] call _check;
+        // The stand-in casualty lies prone, so he does not pick his plate carrier up.
+        [([_patient] call ACME_fnc_manualPlateCarrierOnFeet) isEqualTo false,"prone casualty is on his feet"] call _check;
+    ''')
 
 
 def test_three_chest_viewers_join_and_leave_independently():

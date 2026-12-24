@@ -681,7 +681,7 @@ class CfgVehicles {
             };
             // B435: a SKED lifted by its two long sides, one person on each (fn_srvTakeSide.sqf)
             class acme_sked_takeHandle {
-                displayName = "Take nearest free handle";
+                displayName = "Grab nearest free handle";
                 icon = "\acm_extended\ui\actions\handle_ca.paa";
                 distance = ACME_LITTER_REACH;
                 position = "[_target,[_target, 'grip'] call acme_sked_fnc_menuPos,'grip'] call acme_sked_fnc_menuClear";

@@ -1,4 +1,7 @@
-"""Execute respiratory action routing, ordering and flat/dropdown rendering."""
+"""Execute respiratory action routing, ordering and flat/dropdown rendering.
+
+Check Breathing is merged into Measure Respirations: its class stays for scripts, its row is hidden.
+"""
 import itertools
 import re
 
@@ -20,22 +23,22 @@ def test_explicit_respiratory_route_overrides_legacy_category_without_capturing_
 
 @pytest.mark.parametrize('names', list(itertools.permutations(['ACME_MeasureRespirations','CheckBreathing','UseBVM'])))
 def test_order_uses_class_identity_and_preserves_native_callbacks(names):
-    code=menu_setup()
+    code=menu_setup()+'["ForeignFirst","airway"] call _add;'
     for index,name in enumerate(names):
         code+=f'''["{name}","airway"] call _add;
-            (_configList select {index}) set [3,"translated {index}"];
-            ((missionNamespace getVariable "ace_medical_gui_actions") select {index}) set [0,"translated {index}"];
+            (_configList select {index+1}) set [3,"translated {index}"];
+            ((missionNamespace getVariable "ace_medical_gui_actions") select {index+1}) set [0,"translated {index}"];
         '''
     code+='''
         ["ForeignAirway","airway"] call _add;
         call _collect;
         private _rows=ace_medical_gui_actions;
         private _ids=_rows apply {_x select 8};
-        private _checkIndex=_ids find "CheckBreathing";
-        [(_ids find "ACME_MeasureRespirations")==(_checkIndex+1),"measurement not immediately below Check Breathing"] call _check;
-        [count _rows==4 && {(_ids select 3)=="ForeignAirway"},"unrelated row lost/reordered"] call _check;
+        [!("CheckBreathing" in _ids),"merged Check Breathing still has its own row"] call _check;
+        [_ids isEqualTo ["ForeignFirst","ACME_MeasureRespirations","UseBVM","ForeignAirway"],
+            "measurement not first of the Breathing rows, or unrelated row lost/reordered"] call _check;
         [_conditions==0 && {count _callbacks==0},"collection invoked clinical callbacks"] call _check;
-        private _measurement=_rows select (_checkIndex+1);
+        private _measurement=_rows select 1;
         [(_measurement select 9)=="ventilation" && {(_measurement select 4) isEqualTo ["item"]},"row metadata lost"] call _check;
         ["original arguments"] call (_measurement select 3);
         [_callbacks isEqualTo [["original arguments"]],"native callback replaced"] call _check;
@@ -66,6 +69,7 @@ def test_actual_breathing_group_contains_measurement_on_head_and_body(bodypart,v
         _bodyPart={bodypart}; ace_medical_gui_selectedBodyPart=_bodyPart;
         _selectedCategory="airway"; _nestEnabled={str(view!='flat').lower()};
         missionNamespace setVariable ["ace_medical_gui_actions",[]]; _configList=[];
+        ["UseBVM","airway"] call _add;
         ["ACME_MeasureRespirations","airway"] call _add;
         ["CheckBreathing","airway"] call _add;
         call _collect;
@@ -77,10 +81,8 @@ def test_actual_breathing_group_contains_measurement_on_head_and_body(bodypart,v
         code+='''[count _rows==1 && {((_rows select 0) param [7,""])=="ventilation"},"closed Breathing section missing or leaked action"] call _check;'''
     else:
         code+='''["ACME_MeasureRespirations" in _ids,"measurement hidden from breathing view"] call _check;'''
-        if bodypart==0:
-            code+='''[(_ids find "ACME_MeasureRespirations")==((_ids find "CheckBreathing")+1),"dropdown/flat order changed"] call _check;'''
-        else:
-            code+='''[!("CheckBreathing" in _ids),"existing head-only assessment scope changed"] call _check;'''
+        code+='''[!("CheckBreathing" in _ids),"merged Check Breathing still has its own row"] call _check;'''
+        code+='''[(_ids find "UseBVM")==((_ids find "ACME_MeasureRespirations")+1),"dropdown/flat order changed"] call _check;'''
     execute(code)
 
 

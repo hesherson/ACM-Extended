@@ -135,9 +135,12 @@ def test_recovery_is_airway_not_positioning(name):
     execute(menu_setup()+f'''private _c=["{name}","airway",[],"Translated"];
         [([_c] call ACME_fnc_menuActionInfo) isEqualTo ["airway","adjuncts",false],"recovery not Airway"] call _check;''')
 
+# The ground under the carrier is looked up with a line 0.6 m above to 2 m below the casualty (B441).
+# terrain: the line meets the terrain itself; floor: it meets a tilted floor 3 m above the terrain; none: it meets nothing.
+@pytest.mark.parametrize('ground',['terrain','floor','none'])
 @pytest.mark.parametrize('angle',[0,45,90,135,180,270])
 @pytest.mark.parametrize('missing_shoulders',[False,True])
-def test_carrier_park_uses_patient_left_at_any_heading(angle,missing_shoulders):
+def test_carrier_park_uses_patient_left_at_any_heading(angle,missing_shoulders,ground):
     a=math.radians(angle); axis=[math.sin(a),math.cos(a),0]; left=[-axis[1],axis[0],0]
     head=[10+axis[0],20+axis[1],.3]; pelvis=[10,20,.3]
     ls=[head[i]+left[i]*.2 for i in range(3)]; rs=[head[i]-left[i]*.2 for i in range(3)]
@@ -146,11 +149,25 @@ def test_carrier_park_uses_patient_left_at_any_heading(angle,missing_shoulders):
     for key,val in [('pelvis',pelvis),('head',head),('leftshoulder',ls),('rightshoulder',rs)]:
         raw=raw.replace(f'_patient modelToWorldVisual (_patient selectionPosition "{key}")',str(val))
     raw=raw.replace('getDir _patient',str(angle)).replace('surfaceNormal [_pos select 0, _pos select 1]','[0,0,1]')
-    expected=[head[0]+axis[0]*.45+left[0]*.75,head[1]+axis[1]*.45+left[1]*.75,.02]
-    execute('private _park={'+adapt(raw)+'};'+f'''
+    # Engine reads: the terrain lies at 100 m ASL here, and the casualty on the terrain or on the floor.
+    for old,new in [('getPosASL _patient','_patientASL'),('private _hit = lineIntersectsSurfaces [','_line = ['),
+                    ('"GEOM", "FIRE"\n];','"GEOM", "FIRE"\n]; private _hit = _hits;'),
+                    ('ASLToATL _hitASL','(_hitASL vectorDiff [0,0,100])')]:
+        assert raw.count(old)==1, old
+        raw=raw.replace(old,new)
+    height=3 if ground=='floor' else 0
+    expected=[head[0]+axis[0]*.45+left[0]*.75,head[1]+axis[1]*.45+left[1]*.75,height+.02]
+    hits={'terrain':[[[0,0,100],[0,1,0]]],'floor':[[[0,0,103],[0,0.6,0.8]]],'none':[]}[ground]
+    normal=[0,0.6,0.8] if ground=='floor' else [0,0,1]
+    execute(f'private _line=[]; private _hits={hits}; private _patientASL=[10,20,{100+height}];'+'private _park={'+adapt(raw)+'};'+f'''
+        _patient setVariable ["ACME_chestAccess_vestProp",missionNamespace];
         private _result=[_patient] call _park;
-        [((_result select 0) distance {expected})<0.0001,"carrier not 0.75m anatomically left"] call _check;
-        [(_result select 2) isEqualTo [0,0,1],"ground orientation lost"] call _check;
+        [((_result select 0) distance {expected})<0.0001,"carrier not 0.75m anatomically left on his floor"] call _check;
+        [(_result select 2) isEqualTo {normal},"ground orientation lost"] call _check;
+        _line params ["_from","_to","_ignorePatient","_ignoreCarrier"];
+        [(_from distance [{expected[0]},{expected[1]},{100+height+.6}])<0.001 && {{(_to distance [{expected[0]},{expected[1]},{100+height-2}])<0.001}},
+            "floor not looked up under the parked carrier"] call _check;
+        [_ignorePatient isEqualTo _patient && {{_ignoreCarrier isEqualTo missionNamespace}},"casualty or his own carrier taken for the floor"] call _check;
     ''')
 
 

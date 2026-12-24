@@ -296,7 +296,11 @@ def test_the_tube_handler_hides_lays_and_limits_as_the_port_does():
     swap = handler[handler.index("if (_desired != _renderMesh) then {"):handler.index("// The engine may publish rope segments")]
     assert "_links set [_forEachIndex,[_desired,_state select 36,_a] call ACME_tubeLinkMake];" in swap and "_shown = false;" in swap and "_state set [22,false];" in swap
     # no link is scaled without the limit; (B438) placed first (attached to the line's parent), then turned, then scaled
-    assert cord.count("setObjectScale") == 1
+    # (v1.4.1.2: a line riding a litter's frame is drawn by its own branch, bounded by its span and link count:
+    # test_a_line_riding_a_litter_frame_keeps_its_links_within_the_limit)
+    assert cord.count("setObjectScale") == 2
+    assert cord.count("_x setObjectScale ((_stretch max 0.01) min 2);") == 1
+    assert riding_branch(handler).count("setObjectScale") == 1
     draw = handler[handler.index("private _nominal = [.15,.05] select _pinnedTube;"):]
     assert draw.index("if (isNull attachedTo _x) then {_x setPosWorld _p;} else {_x attachTo [_parent,_p vectorDiff _origin];};") \
         < draw.index("_x setVectorDirAndUp [") < draw.index("_x setObjectScale ((_stretch max 0.01) min 2);")
@@ -309,6 +313,60 @@ def test_the_tube_handler_hides_lays_and_limits_as_the_port_does():
     assert 'private _count = (ceil (_length / 0.15) max 3) min ([40,80] select (!_oxygen && {_tubeMesh == ""} && {_linkMesh == ""}));' in made
     assert "_count = round (_length / 0.15) max 1 min 40;" in made
     assert "if (_r > 0.0001) then {" in handler
+
+
+def riding_branch(handler):
+    """The branch that draws a line whose two ends ride one litter frame."""
+    begin = handler.index("    if (_fixed) exitWith {\n")
+    return handler[begin:handler.index("\n    };\n", begin)]
+
+
+def riding_scales(delta, count, side, heading):
+    """That branch: the scale of each link from the casualty's end to the bag, in the frame's axes."""
+    span, n = mag(delta), 3 * count
+    bow = mul([math.sin(heading), math.cos(heading), 0], min(.085, span * .24) * side)
+    bow[2] = -.04
+    points = [add(mul(delta, i / n), mul(bow, math.sin(math.pi * i / n))) for i in range(n + 1)]
+    return [dist(points[i + 1], points[i]) / .05 for i in range(n)]
+
+
+def test_a_line_riding_a_litter_frame_keeps_its_links_within_the_limit():
+    handler = fn("pinnedCord").split("[{\n    params [\"_state\",\"_id\"];", 1)[1]
+    ride = riding_branch(handler)
+    # the numbers of the port
+    for line in ("private _bow = [sin _heading,cos _heading,0] vectorMultiply ((.085 min (_span*.24)) * _side);",
+                 "_bow set [2,-.04];", "private _n = count _links;", "private _t = (_forEachIndex+1)/_n;",
+                 "private _q = (_start vectorAdd (_delta vectorMultiply _t)) vectorAdd (_bow vectorMultiply sin(180*_t));"):
+        assert line in ride, line
+    # placed, turned, scaled, and only then shown
+    order = ("_x attachTo [_root,_p];", "_x setVectorDirAndUp [_face,_axis];",
+             "_x setObjectScale (((_q vectorDistance _p)/.05) min 2);", "_x hideObject false;", "_p = _q;")
+    assert [ride.index(line) for line in order] == sorted(ride.index(line) for line in order)
+    # only a litter line rides, only within this span, and with links for the length it has now
+    length = "_length = _length min (_span + .12);"
+    relay = ("if (abs (_length-_oldLength) > .10 || {abs (_length-.15*_count) > .21 && {_count > 3 || {_length > .66}}}) then {\n"
+             "            _placed = 0;")
+    seated = "if (_fixed && {_span > 1.65 || {_span < .04}}) exitWith {};"
+    resize = ("while {count _links > 3*_want} do {deleteVehicle (_links deleteAt (count _links - 1))};",
+              "while {count _links < 3*_want} do {")
+    assert "private _root = if (_litterLine) then {attachedTo _to} else {objNull};" in handler
+    assert "private _fixed = !isNull _root && {" in handler
+    steps = [handler.index(s) for s in (length, relay, seated, "if (_placed == 0) then {", *resize)] + [handler.index(ride)]
+    assert steps == sorted(steps)
+    assert "ACME_hang_lineLength    = 3;" in fn("initHangBagRuntime")   # longer than any seated span and its slack
+    # every span and link count that can meet: laid for this length, or kept because the length moved too little
+    limit, worst = guard_numbers()["limit"], 0
+    for millimetres in range(40, 1651, 10):
+        span = millimetres / 1000
+        paid = min(3, span + .12)
+        counts = {point_count(max(paid, span))}
+        counts |= {c for c in range(3, 41) if not (abs(paid - .15 * c) > .21 and (c > 3 or paid > .66))}
+        for count in counts:
+            for tilt in range(-90, 91, 15):
+                for heading in range(0, 360, 30):
+                    delta = [span * math.cos(math.radians(tilt)), 0, span * math.sin(math.radians(tilt))]
+                    worst = max(worst, *(max(riding_scales(delta, count, side, math.radians(heading))) for side in (-1, 1)))
+    assert 1 < worst <= limit, worst
 
 
 def test_the_other_lines_that_use_the_handler_keep_within_its_limits():

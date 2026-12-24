@@ -40,6 +40,7 @@ MUTATIONS = [
     ("phase140_hemtt_runtime_warnings_gate", F+"fn_ventPanelTick.sqf", '_provider isNotEqualTo (call ACME_fnc_controlledProvider)', 'false'),
     ("phase140_hemtt_runtime_warnings_gate", F+"fn_ventPanelTick.sqf", 'private _tgtM = uiNamespace getVariable ["ACME_vent_target", _provider];', 'private _tgtM = uiNamespace getVariable ["ACME_vent_target", ACE_player];'),
     ("phase140_hemtt_runtime_warnings_gate", F+"fn_ventPanelTick.sqf", '[_provider, "ventilator", true] call ACME_fnc_procedureAllowed', '[ACE_player, "ventilator", true] call ACME_fnc_procedureAllowed'),
+    ("phase112_ace_override_target_contract", "addons/core/overrides/fnc_cachedCall.sqf", '["_events", []]', '"_events"'),
 ]
 
 

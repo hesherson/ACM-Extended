@@ -34,6 +34,21 @@ def carrier_source():
     return adapt(text)
 
 
+def on_feet_source():
+    # The real B441 decision, reading the same per-unit stand-ins as the watch above.
+    text = (F / 'fn_manualPlateCarrierOnFeet.sqf').read_text()
+    for old, new in {
+        'alive _patient': '(_patient getVariable ["testAlive",true])',
+        '!isNull objectParent _patient': '!((_patient getVariable ["testVehicle",objNull]) isEqualTo objNull)',
+        '!isNull attachedTo _patient': '!((_patient getVariable ["testAttached",objNull]) isEqualTo objNull)',
+        '!isNull (_patient getVariable ["acme_sked_litter", objNull])': '!((_patient getVariable ["acme_sked_litter",objNull]) isEqualTo objNull)',
+        '(stance _patient)': '(_patient getVariable ["testStance","PRONE"])',
+    }.items():
+        assert text.count(old) == 1, old
+        text = text.replace(old, new)
+    return adapt(text)
+
+
 def carrier_setup():
     return r'''
         private _eventsByName=[]; private _classEvents=[]; private _pfhs=[];
@@ -48,7 +63,12 @@ def carrier_setup():
         _patient setVariable ["ACE_isUnconscious",true];
         _patient setVariable ["ACME_manualPlateCarrierState","off"];
         _patient setVariable ["ACME_manualPlateCarrierOriginASL",[0,0,0]];
-    ''' + carrier_source() + r'''
+        private _custody=["V_PlateCarrier1_rgr",[]];
+        _patient setVariable ["ACME_chestAccess_vestLoadout",_custody];
+        private _parks=[];ACME_fnc_chestAccessVestPark={_parks pushBack (_this select 0);};
+        private _dragged=false;private _carried=false;
+        ace_common_fnc_isBeingDragged={_dragged};ace_common_fnc_isBeingCarried={_carried};
+    ''' + 'ACME_fnc_manualPlateCarrierOnFeet={' + on_feet_source() + '};' + carrier_source() + r'''
         private _watch={[] call (_pfhs select 0 select 0);};
         private _trackPatient={["ACME_manualPlateCarrierTrack",[_patient]] call CBA_fnc_localEvent;};
         private _classEvent={params ["_name","_args"];{if ((_x select 1)==_name) then {_args call (_x select 2);};} forEach _classEvents;};
@@ -63,17 +83,17 @@ def test_hot_carrier_watch_uses_only_active_registry_and_world_audit_is_thirty_s
         for "_i" from 1 to 100 do {CBA_missionTime=10+_i*.2;call _watch;};
         [_scans==1,"hot watchdog still scans the world"] call _check;
         [count _returns==0,"unchanged unconscious casualty had carrier restored"] call _check;
+        [count _parks==101 && {(_parks arrayIntersect _parks) isEqualTo [_patient]},"carrier left its casualty"] call _check;
         CBA_missionTime=40;call _watch;
         [_scans==2,"slow missing-event audit was lost"] call _check;
     ''')
 
 
+# B441: only a casualty back on his own feet ("getup"), or custody that is already gone ("sync"), ends the lease.
 @pytest.mark.parametrize('change,reason', [
-    ('_patient setVariable ["ACE_isUnconscious",false];', 'awake'),
-    ('_patient setVariable ["testVehicle",_medic];', 'transport'),
-    ('_patient setVariable ["testAttached",_medic];', 'transport'),
-    ('_patient setVariable ["testMoved",.36];', 'moved'),
-    ('_patient setVariable ["testVest","carrier"];', 'external-restore'),
+    ('_patient setVariable ["ACE_isUnconscious",false];_patient setVariable ["testStance","STAND"];', 'getup'),
+    ('_patient setVariable ["ACE_isUnconscious",false];_patient setVariable ["testStance","CROUCH"];', 'getup'),
+    ('_patient setVariable ["testVest","carrier"];_patient setVariable ["ACME_chestAccess_vestLoadout",[]];', 'sync'),
 ])
 def test_active_manual_carrier_still_auto_returns_on_next_fast_pass(change, reason):
     execute(carrier_setup() + 'call _trackPatient;' + change + r'''
@@ -81,6 +101,50 @@ def test_active_manual_carrier_still_auto_returns_on_next_fast_pass(change, reas
     ''' + f'[_returns isEqualTo [[_patient,"{reason}"]],"auto-return condition changed"] call _check;' + r'''
         [ACME_manualPlateCarrierPatients isEqualTo [],"restored patient remained enrolled"] call _check;
         [_scans==0,"fast active return required world discovery"] call _check;
+        [_parks isEqualTo [],"returned carrier was parked again"] call _check;
+    ''')
+
+
+AWAKE_STANDING = '_patient setVariable ["ACE_isUnconscious",false];_patient setVariable ["testStance","STAND"];'
+
+
+# B441: waking, moving and transport used to give the carrier back; now it stays off and goes with the casualty.
+@pytest.mark.parametrize('change', [
+    '_patient setVariable ["ACE_isUnconscious",false];',
+    '_patient setVariable ["testMoved",.36];',
+    '_patient setVariable ["testVehicle",_medic];',
+    '_patient setVariable ["testAttached",_medic];',
+    AWAKE_STANDING + '_patient setVariable ["testVehicle",_medic];',
+    AWAKE_STANDING + '_patient setVariable ["testAttached",_medic];',
+    AWAKE_STANDING + '_patient setVariable ["acme_sked_litter",_medic];',
+    AWAKE_STANDING + '_dragged=true;',
+    AWAKE_STANDING + '_carried=true;',
+    AWAKE_STANDING + '_patient setVariable ["ACM_core_Lying_State",true];',
+    AWAKE_STANDING + '_patient setVariable ["ACME_headElevated",true];',
+], ids=['awake-lying', 'moved', 'vehicle', 'attached', 'awake-vehicle', 'awake-attached', 'awake-litter',
+        'awake-dragged', 'awake-carried', 'awake-lying-state', 'awake-semi-fowler'])
+def test_active_manual_carrier_stays_off_and_goes_with_a_moved_or_awake_casualty(change):
+    execute(carrier_setup() + 'call _trackPatient;' + change + r'''
+        ACME_manualPlateCarrierRecoveryAt=100;call _watch;
+        [_returns isEqualTo [],"carrier went back on without Replace Plate Carrier"] call _check;
+        [ACME_manualPlateCarrierPatients isEqualTo [_patient],"active lease left the hot registry"] call _check;
+        [(_patient getVariable "ACME_manualPlateCarrierState")=="off","carrier state changed"] call _check;
+        [_parks isEqualTo [_patient],"carrier did not follow its casualty"] call _check;
+        [_scans==0,"following the casualty required world discovery"] call _check;
+        // A live custody watchdog already places the carrier; the hot pass must not do it twice.
+        _parks=[];_patient setVariable ["ACME_chestAccess_vestPFH",3];call _watch;
+        [_parks isEqualTo [] && {_returns isEqualTo []},"carrier placed twice"] call _check;
+    ''')
+
+
+@pytest.mark.parametrize('owner', [
+    '_patient setVariable ["ACME_chestAccess_vestBusy","token"];',
+    '_patient setVariable ["ACME_headElev_manualCarrierBorrowed",true];',
+])
+def test_custody_in_transit_or_borrowed_by_semi_fowler_is_not_stale(owner):
+    execute(carrier_setup() + 'call _trackPatient;_patient setVariable ["ACME_chestAccess_vestLoadout",[]];' + owner + r'''
+        ACME_manualPlateCarrierRecoveryAt=100;call _watch;
+        [_returns isEqualTo [] && {ACME_manualPlateCarrierPatients isEqualTo [_patient]},"owned custody cleared as stale"] call _check;
     ''')
 
 
@@ -133,6 +197,7 @@ def test_fast_pass_prunes_stale_entries_without_skipping_other_active_lease(chan
     execute(carrier_setup()+r'''
         _medic setVariable ["ACE_isUnconscious",true];
         _medic setVariable ["ACME_manualPlateCarrierState","off"];
+        _medic setVariable ["ACME_chestAccess_vestLoadout",_custody];
         ACME_manualPlateCarrierPatients=[objNull,_patient,_medic];
         ACME_manualPlateCarrierRecoveryAt=100;
     '''+change+r'''
@@ -142,10 +207,15 @@ def test_fast_pass_prunes_stale_entries_without_skipping_other_active_lease(chan
     ''')
 
 
-@pytest.mark.parametrize('event', ['ace_dragging_setupDrag','ace_dragging_setupCarry'])
-def test_transport_event_preserves_immediate_return_before_fast_pass(event):
-    execute(carrier_setup() + f'["{event}",[_medic,_patient]] call CBA_fnc_localEvent;' + r'''
-        [_returns isEqualTo [[_patient,"transport"]],"transport waited for registry discovery"] call _check;
+# B441: drag/carry setup no longer returns the carrier. The next fast pass takes it along instead.
+@pytest.mark.parametrize('event,held', [('ace_dragging_setupDrag','_dragged'),('ace_dragging_setupCarry','_carried')])
+def test_transport_event_keeps_the_carrier_off_and_the_fast_pass_takes_it_along(event, held):
+    execute(carrier_setup() + 'call _trackPatient;ACME_manualPlateCarrierRecoveryAt=100;' + f'["{event}",[_medic,_patient]] call CBA_fnc_localEvent;' + r'''
+        [(_eventsByName findIf {((_x select 0) find "ace_dragging")==0})<0,"a drag or carry hook is registered again"] call _check;
+        [_returns isEqualTo [] && {(_patient getVariable "ACME_manualPlateCarrierState")=="off"},"transport put the carrier back on"] call _check;
+    ''' + held + r'''=true;_patient setVariable ["testAttached",_medic];call _watch;
+        [_returns isEqualTo [],"transport put the carrier back on in the fast pass"] call _check;
+        [_parks isEqualTo [_patient] && {ACME_manualPlateCarrierPatients isEqualTo [_patient]},"carrier left behind"] call _check;
         [_scans==0,"transport event scanned world"] call _check;
     ''')
 

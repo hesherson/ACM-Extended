@@ -122,18 +122,26 @@ def test_sked_pose_assignment():
     sked = ROOT / "addons/acme_sked_ace"
     config = (ROOT / "addons/acme_sked/config.cpp").read_text()
     talon = (sked / "Talon.hpp").read_text()
-    def configured(text):
-        return re.search(r'acmeLitterPose = "([^"]+)"', text)[1]
+    def configured(text, key="acmeLitterPose"):
+        return re.search(key + r' = "([^"]+)"', text)[1]
+    # each litter has its own pose, and one for a casualty in an HPMK shell
     assert configured(config) == "ACME_Litter_Side_SKED"
-    assert configured(talon) == "ACME_Litter_Side"
-    assert r'class ACME_Litter_Side_SKED: ACME_Litter_Side { file = "\acme_sked_ace\anim\acme_litter_sked.rtm";' in (sked / "config.cpp").read_text()
+    assert configured(config, "acmeLitterCoveredPose") == "ACME_Litter_Side_SKED_Covered"
+    assert configured(talon) == "ACME_Litter_Talon"
+    assert configured(talon, "acmeLitterCoveredPose") == "ACME_Litter_Side"
+    moves = (sked / "config.cpp").read_text()
+    for state, name in (("ACME_Litter_Side_SKED", "sked"), ("ACME_Litter_Side_SKED_Covered", "sked_covered"),
+                        ("ACME_Litter_Talon", "talon")):
+        assert (rf'class {state}: ACME_Litter_Side {{ file = "\acme_sked_ace\anim\acme_litter_{name}.rtm";') in moves
+        assert (sked / f"anim/acme_litter_{name}.rtm").is_file()
     code = (sked / "functions/fn_patientPose.sqf").read_text()
     code = code.replace('vest _patient', '_vest').replace('getText (configOf _litter >> (["acmeLitterPose","acmeLitterCoveredPose"] select _wrapped))', '([_configured,_covered] select _wrapped)')
     code = code.replace('isClass (_states >> _pose)', '(_pose in _available)')
+    code = code.replace('isClass (_states >> "ACME_Litter_Side")', '("ACME_Litter_Side" in _available)')
     execute('private _resolve = {' + adapt(code) + '};' + f'''
         private _configured = "{configured(config)}";
-        private _covered = "ACME_Litter_Side_SKED_Covered";
-        private _available = [_covered, _configured, "{configured(talon)}", "Custom", "ACM_LyingState", "unconsciousfaceup"];
+        private _covered = "{configured(config, "acmeLitterCoveredPose")}";
+        private _available = [_covered, _configured, "{configured(talon)}", "ACME_Litter_Side", "Custom", "ACM_LyingState", "unconsciousfaceup"];
         private _vest = "";
         private _litter = uiNamespace;
         [([_patient, _litter] call _resolve) == _configured, "bare placement"] call _check;
@@ -142,18 +150,25 @@ def test_sked_pose_assignment():
         {{
             _vest = _x;
             [([_patient] call _resolve) == _covered, "HPMK vest"] call _check;
-        }} forEach ["ACME_HPMK_Worn", "ACME_HPMK_Worn_Sked", "ACME_HPMK_Worn_Open", "ACME_HPMK_Worn_Open_Sked"];
+        }} forEach ["ACME_HPMK_Worn", "ACME_HPMK_Worn_Sked", "ACME_HPMK_Worn_Open", "ACME_HPMK_Worn_Open_Sked", "ACME_HPMK_Worn_T1", "ACME_HPMK_Worn_Sked_T4"];
         _vest = "";
+        // B443: wrapped, he is held in the one pose the shell is made for, whatever the litter or the setting says
         {{
             _patient setVariable ["ACME_hpmk_state", _x];
-            [([_patient] call _resolve) == _covered, "HPMK state"] call _check;
+            [([_patient] call _resolve) == "ACME_Litter_Side", "HPMK state"] call _check;
+            acme_sked_patientAnim = "Custom";
+            [([_patient] call _resolve) == "ACME_Litter_Side", "HPMK state under a mission override"] call _check;
+            acme_sked_patientAnim = "";
         }} forEach ["wrapped", "exposed"];
         _patient setVariable ["ACME_hpmk_state", ""];
         acme_sked_patientAnim = "Custom";
         [([_patient] call _resolve) == "Custom", "mission override"] call _check;
         acme_sked_patientAnim = "";
-        _configured = "{configured(talon)}"; _covered = "";
+        _configured = "{configured(talon)}"; _covered = "{configured(talon, "acmeLitterCoveredPose")}";
         [([_patient] call _resolve) == _configured, "Talon"] call _check;
+        _vest = "ACME_HPMK_Worn";
+        [([_patient] call _resolve) == _covered, "HPMK vest on a Talon"] call _check;
+        _vest = "";
         _patient setVariable ["acme_sked_litter", objNull];
         [([_patient] call _resolve) == "ACME_Litter_Side", "unassigned fallback"] call _check;
     ''')
