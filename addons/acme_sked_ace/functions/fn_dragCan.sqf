@@ -9,8 +9,9 @@ params ["_unit", "_target", ["_front",false]];
 isNull (_unit getVariable ["acme_cartInHand",objNull]) && {typeOf _target != "ACME_WheeledLitterCarrier"}
 && {typeOf _target != "ACME_WheelCase" || {!(_target getVariable ["acme_caseOpen",false])}}
 && {isNull (_unit getVariable ["acme_frontObject",objNull])}
+// (B448: a tow web stowed at the waist no longer blocks the tow handle; only staged hoist slings do, the line above.
+// "i also can't grab the tow handle on the sked anymore", mavis 2026-12-15. fn_dragSrvBegin.sqf takes a stale one off.)
 && {!(_target getVariable ["acme_hoistRigged",false])}
-&& {_front || {!(_target getVariable ["acme_waistStowed",false])}}
 && alive _unit && {!isNull _target} && {simulationEnabled _target} && {_target isNotEqualTo _unit}
 && {isNull objectParent _unit} && {!(_unit getVariable ["ACE_isUnconscious", false])}
 && {isNull (_unit getVariable ["acme_drag_target", objNull])}
@@ -33,6 +34,9 @@ isNull (_unit getVariable ["acme_cartInHand",objNull]) && {typeOf _target != "AC
         && {isNil "ACM_circulation_fnc_cprSessionValid" || {!([_target getVariable ["ACM_circulation_CPR_Medic",objNull],_target] call ACM_circulation_fnc_cprSessionValid)}}
     } else {
         alive _target
+        // (B443c: and not while the casualty still hangs on anything but this litter: just strapped in, he hangs a moment on the
+        // open litter he was laid out on, and a lift then left him behind, 2026-12-13)
+        && {private _pt = _target getVariable ["acme_sked_patient", objNull]; isNull _pt || {!(_pt getVariable ["acme_sked_loading", false]) && {isNull attachedTo _pt || {(attachedTo _pt) isEqualTo _target}}}}
         && {_front || {getNumber (configOf _target >> "acmeDragStrap") <= 0 || {
             // (the same reach as every other litter action, from the strap's end where its menu point is: config.cpp)
             private _reach = 3;

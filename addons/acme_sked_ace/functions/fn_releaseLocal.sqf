@@ -31,7 +31,7 @@ if (alive _patient) then {
 // (a casualty who is still wrapped in the HPMK-I stays undressed: his gear comes back when the shell comes off,
 // ACME_fnc_hpmkDress)
 if !((_patient getVariable ["ACME_hpmk_state", ""]) in ["wrapped", "exposed"]
-    && {(vest _patient) in ["ACME_HPMK_Worn", "ACME_HPMK_Worn_Sked", "ACME_HPMK_Worn_Open", "ACME_HPMK_Worn_Open_Sked"]}) then {
+    && {((vest _patient) find "ACME_HPMK_Worn") == 0}) then {
     [_patient, _gear] call acme_sked_fnc_gearShow;
 };
 [_patient, false] call acme_sked_fnc_hpmkSwap;

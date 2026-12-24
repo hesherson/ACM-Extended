@@ -5,9 +5,16 @@
 params ["_unit", "_released"];
 private _current = _unit getVariable ["acme_sked_bearing", objNull];
 if (!local _unit || {!isNull _current && {_current isNotEqualTo _released}}) exitWith {};
+// (B443c: his right-click hint, fn_bearerLocal.sqf)
+if (!isNil {_unit getVariable "acme_sked_bearerHint"}) then {
+    _unit setVariable ["acme_sked_bearerHint", nil];
+    if (_unit isEqualTo (call ace_common_fnc_player)) then {[] call ace_interaction_fnc_hideMouseHint;};
+};
 private _parent = _unit getVariable ["acme_sked_bearerParent", objNull];
-if (!isNull _parent && {(attachedTo _unit) isEqualTo _parent}) then {detach _unit;};
-_unit setVariable ["acme_sked_bearerParent", nil];
+if (!isNull _parent && {(attachedTo _unit) isEqualTo _parent || {(attachedTo _unit) isEqualTo _released}}) then {detach _unit;};
+_unit setVariable ["acme_sked_bearerParent", nil]; _unit setVariable ["acme_sked_bearerSpot", nil];
+// (B443c: he rode stepping at his side: he stands again where he was let go)
+if (!isNil {_unit getVariable "acme_sked_bearerStep"}) then {_unit setVariable ["acme_sked_bearerStep", nil]; _unit playMoveNow "AmovPercMstpSnonWnonDnon";};
 private _watch = _unit getVariable ["acme_sked_bearerWatch", -1];
 if (_watch >= 0) then {[_watch] call CBA_fnc_removePerFrameHandler;};
 _unit setVariable ["acme_sked_bearerWatch", nil];

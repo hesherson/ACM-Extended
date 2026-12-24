@@ -18,8 +18,11 @@ private _length = (getNumber (configOf _body >> "acmeDragStrap")) max (_root dis
     };
     private _carrier = attachedTo _body;
     private _medic = _body getVariable ["acme_drag_by",objNull];
+    // (B449: a resting carrier, fn_dragLocal.sqf B434, is still his drag: the handle stays in his fist while he stands.
+    // Counted as let go, it fell to the ground each time he stood still, from the moment he stood up with it on,
+    // "i really need the tow handle to work", mavis 2026-12-15.)
     if (isNull _carrier || {!(_carrier getVariable ["acme_drag_carrier",false])}
-        || {(_carrier getVariable ["acme_drag_unit", objNull]) != _medic} || {_carrier getVariable ["acme_drag_resting", false]} || {([] call acme_sked_fnc_dragStrapClass) == ""}) then {_medic = objNull;};
+        || {(_carrier getVariable ["acme_drag_unit", objNull]) != _medic} || {([] call acme_sked_fnc_dragStrapClass) == ""}) then {_medic = objNull;};
     private _held = !isNull _medic;
     private _drop = _body getVariable ["acme_sked_towDrop",[]];
     _state params [["_wasHeld",false],["_last",[]],["_axis",[1,0,0]],["_start",[]],["_since",0],

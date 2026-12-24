@@ -1,27 +1,37 @@
-/*
- * SKED action children: one per vehicle within 10 m with a free seat for the casualty.
- * Arguments (ACE insertChildren): 0: SKED, 1: player. Returns: array of actions.
- */
-params ["_target", "_player"];
-private _patient = _target getVariable ["acme_sked_patient", objNull];
-if (isNull _patient) exitWith {[]};
-// the litter itself, casualty and all, onto the cabin floor (fn_vehicleLitter.sqf); then the seats
-(([_target] call acme_sked_fnc_vehicleLitterNear) apply {
-    private _action = ["litter_" + str _x, format ["%1 (%2 m) - litter on the cabin floor", getText ((configOf _x) >> "displayName"), (_player distance _x) toFixed 1], "\acm_extended\ui\actions\vehicle_load_ca.paa", {
-        params ["_target", "_player", "_vehicle"];
-        [_player, _target, _vehicle, true] call acme_sked_fnc_vehicleLitter;
-    }, {true}, {}, _x] call ace_interact_menu_fnc_createAction;
-    [_action, [], _target]
-}) + (([_patient, 10] call ace_common_fnc_nearestVehiclesFreeSeat) apply {
-    private _name = format ["%1 (%2 m)", getText ((configOf _x) >> "displayName"), (_player distance _x) toFixed 1];
-    if (_x isKindOf "vtx_H60_base") then {
-        private _preferred = [0, _x] call acme_sked_fnc_preferredLitter;
-        private _open = getText (configOf _target >> "acmeLitterOpen");
-        _name = _name + ([" - Talon II preferred", " - preferred litter"] select (_open == _preferred));
+// The point selector and the nearby vehicle list share one Transfer menu.
+params ["_target","_player"];
+private _icon = "\acm_extended\ui\actions\vehicle_load_ca.paa";
+private _aim = ["aim","Aim at destination","\acm_extended\ui\actions\transfer_ca.paa",{
+    params ["_target","_player"];
+    [_player,_target] call acme_sked_fnc_transferSelect;
+},{true}] call ace_interact_menu_fnc_createAction;
+private _out = [[_aim,[],_target]];
+if ([_target] call acme_sked_fnc_carrierParked) exitWith {
+    private _help = ["parked","Vehicle loading (release clamps first)",_icon,{
+        ["Release clamps and lift Talon. Set it down beside the vehicle.",4] call ace_common_fnc_displayTextStructured;
+    },{true}] call ace_interact_menu_fnc_createAction;
+    _out pushBack [_help,[],_target];
+    _out
+};
+private _patient = _target getVariable ["acme_sked_patient",objNull];
+{
+    _x params ["_vehicle","_kinds"];
+    private _name = format ["%1 (%2 m)",getText (configOf _vehicle >> "displayName"),(_player distance _vehicle) toFixed 1];
+    private _both = count _kinds > 1;
+    private _id = format ["vehicle_%1",_forEachIndex];
+    private _options = _kinds apply {
+        private _text = [_target,_x] call acme_sked_fnc_transferLabel;
+        if (!_both) then {_text = _name + " - " + _text};
+        private _action = [_id + _x,_text,_icon,{
+            params ["_target","_player","_args"];
+            _args params ["_vehicle","_kind","_patient"];
+            [_player,_target,_vehicle,_kind,_patient] call acme_sked_fnc_loadVehicle;
+        },{true},{},[_vehicle,_x,_patient]] call ace_interact_menu_fnc_createAction;
+        [_action,[],_target]
     };
-    private _action = [str _x, _name, "\acm_extended\ui\actions\vehicle_load_ca.paa", {
-        params ["_target", "_player", "_vehicle"];
-        [_player, _target, _vehicle] call acme_sked_fnc_loadVehicle;
-    }, {true}, {}, _x] call ace_interact_menu_fnc_createAction;
-    [_action, [], _target]
-})
+    if (_both) then {
+        private _group = [_id,_name,_icon,{},{true}] call ace_interact_menu_fnc_createAction;
+        _out pushBack [_group,_options,_target];
+    } else {_out append _options};
+} forEach ([_target,_player] call acme_sked_fnc_vehicleChoices);
+_out

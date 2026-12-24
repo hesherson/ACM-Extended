@@ -16,6 +16,8 @@ if (_kept isEqualTo []) then {_kept = _copy;};
 if (_kept isEqualTo []) exitWith {};
 _kept params ["_saved", ["_extended", []], ["_name", ""], ["_look", []]];
 private _hpmk = ["ACME_HPMK_Worn", "ACME_HPMK_Worn_Sked", "ACME_HPMK_Worn_Open", "ACME_HPMK_Worn_Open_Sked"];
+// (and the closed shell with the TCCC card's tape in a triage color: ACME_fnc_hpmkDress)
+{_hpmk append [_x + "_T1", _x + "_T2", _x + "_T3", _x + "_T4"];} forEach ["ACME_HPMK_Worn", "ACME_HPMK_Worn_Sked"];
 private _now = getUnitLoadout _patient;
 private _beside = [];
 private _done = false;
@@ -77,6 +79,14 @@ if (alive _patient) then {
         _after = getUnitLoadout _patient;
         _done = ((_after select 3) param [0, ""]) == ((_back select 3) param [0, ""])
             && {((_after select 5) param [0, ""]) == ((_back select 5) param [0, ""])};
+    };
+    // The kit checks above can pass even if the game accepted everything except the vest.
+    // Never replay the whole kit or recover a shell, a manually removed vest, or an already dropped loadout.
+    private _slot = _back select 4;
+    if (_done && {_slot isNotEqualTo []} && {!((_slot select 0) in _hpmk)} && {(_after select 4) isEqualTo []}) then {
+        if (isNil "ACME_fnc_manualPlateCarrierRecover" || {!([_patient, _slot] call ACME_fnc_manualPlateCarrierRecover)}) then {
+            _beside pushBack [[], [], [], [], _slot, [], "", "", [], ["", "", "", "", "", ""]];
+        };
     };
 };
 if (!_done) then {_beside pushBack _saved;};

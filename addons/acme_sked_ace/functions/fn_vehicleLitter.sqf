@@ -4,6 +4,7 @@
  * Arguments: 0: player, 1: litter, 2: vehicle, 3: load <BOOL> (false: unload).
  */
 params ["_player", "_litter", "_vehicle", "_load"];
+if (_load) exitWith {[_player,_litter,_vehicle,"rack"] call acme_sked_fnc_loadVehicle};
 // a rescuer who drags this litter lets go of it first
 if ((_litter getVariable ["acme_drag_by", objNull]) isEqualTo _player) then {[_player, true] call acme_sked_fnc_dragStop;};
 [[4, 6] select _load, [_player, _litter, _vehicle, _load], {

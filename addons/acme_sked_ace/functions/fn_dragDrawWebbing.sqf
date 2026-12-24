@@ -31,9 +31,14 @@ private _draw = {
     private _width = _forward vectorCrossProduct _normal;
     private _model = ["\acme_sked_ace\anim\webbing\drag_span.p3d","\acme_sked_ace\anim\webbing\drag_tail.p3d"] select _kind;
     if (_sked && {_kind == 1}) then {_model = "\acme_sked_ace\anim\webbing\sked_tow_tail.p3d"};
-    private _part = [_kind,_model,_origin] call _take;
+    // Centre the SKED tail bind bounds on the run so a camera near either
+    // socket keeps the span even when the socket axis points into the ground.
+    private _isTow = _sked && {_kind == 1};
+    private _pivot = if (_isTow) then {((_points select _last) vectorDiff _origin) vectorMultiply 0.5} else {[0,0,0]};
+    private _base = _origin vectorAdd _pivot;
+    private _part = [_kind,_model,_base] call _take;
     _part setVectorDirAndUp [_forward,_normal];
-    _part setPosWorld _origin;
+    _part setPosWorld _base;
     private _names = localNamespace getVariable "acme_drag_spanChannels";
     if (isNil "_names") then {
         _names = [];
@@ -71,12 +76,22 @@ private _draw = {
                 if (vectorMagnitude _flat > 0.5) then {_edge = vectorNormalized ((_flat vectorMultiply _mix) vectorAdd (_edge vectorMultiply (1-_mix)));};
             };
         };
+        if (_sked && {_i < 3}) then {
+            // Give the fold a transverse width even with a nearly vertical tangent.
+            private _lipAxis = _right vectorDiff (_tangent vectorMultiply (_right vectorDotProduct _tangent));
+            if (vectorMagnitude _lipAxis > 0.2) then {
+                _edge = (vectorNormalized _lipAxis) vectorMultiply ([-1,1] select (_edge vectorDotProduct _lipAxis >= 0));
+            };
+        };
         if (_previousWidth isNotEqualTo [] && {_previousWidth vectorDotProduct _edge < 0}) then {_edge = _edge vectorMultiply -1;};
         if (_kind == 1 && {_i >= 12}) then {_edge = _widthAxis;};
         _previousWidth = _edge;
         {
             private _side = _x*.016;
             private _widthScale = if (!_sked && {_kind == 1} && {_i > 12}) then {[.98,.87,.66,.56] select (_i-13)} else {1};
+            if (_sked && {_kind == 1} && {_i < 2}) then {
+                _widthScale = [0.43,0.71] select _i;
+            };
             private _point = _centre vectorAdd (_edge vectorMultiply (_side*_widthScale));
             if (_sked && {_i > 0} && {_i < 16}) then {
                 // Keep both selvages above the local support plane, including
@@ -89,7 +104,9 @@ private _draw = {
                 _point set [2,(_point select 2) max (_surfaceZ+0.003-(_origin select 2))];
             };
             private _channels = (_names select _i) select _forEachIndex;
-            private _offset = [(_point vectorDotProduct _width)-_side,(_point vectorDotProduct _forward)-_fraction,_point vectorDotProduct _normal];
+            if (_isTow) then {_point = _point vectorDiff _pivot;};
+            private _bind = if (_isTow) then {(_fraction-0.5)*1.9} else {_fraction};
+            private _offset = [(_point vectorDotProduct _width)-_side,(_point vectorDotProduct _forward)-_bind,_point vectorDotProduct _normal];
             private _index = 2*_i + _forEachIndex;
             if (_index >= count _lastOffsets || {(_lastOffsets select _index) distance _offset > 0.00025}) then {
                 {_part animate [_channels select _forEachIndex,2+_x,true];} forEach _offset;
@@ -122,8 +139,10 @@ _grip setPosWorld _hand;
 if (_sked) then {
     _body setVariable ["acme_sked_towHandle",_grip];
     private _knots = [3,"\acme_sked_ace\anim\sked_tow_stoppers.p3d",_middle] call _take;
-    _knots setVectorDirAndUp [vectorDirVisual _body,_up];
-    _knots setPosWorld _middle;
+    // The stopper tails sit underneath the apron. Only the standing
+    // legs of webbing emerge through the two outer brass eyelets.
+    _knots setVectorDirAndUp [vectorDirVisual _body,_up vectorMultiply -1];
+    _knots setPosWorld (_middle vectorDiff (_up vectorMultiply 0.007));
 };
 {[_x,0,vectorDirVisual _body] call _draw;} forEach _wraps;
 private _reach = [0.95,getNumber (configOf _body >> "acmeDragStrapReach") max 0.5] select _sked;
@@ -154,23 +173,24 @@ private _radius = 0.014 + 0.024*_relaxed;
     private _floor = ((_x select 2) min (_bendEnd select 2)) - 0.045;
     for "_k" from 0 to 12 do {
         private _t = _k/12;
+        // Spend two of the existing stations on the short fold over the lip.
+        if (_sked && {_k > 0}) then {
+            _t = if (_k == 1) then {0.009} else {0.036 + 0.964*((_k-2)/10)};
+        };
         private _bell = sin (180*_t);
         private _slack = _relaxed*(1-_t*_t);
         private _pt = _x vectorAdd (_delta vectorMultiply _t);
-        if (_sked) then {
-            // Two plies converge beyond the nose and split again at the grip.
-            private _endCentre = _hand vectorAdd (_pull vectorMultiply (2*_radius));
-            private _rootSpread = (1-linearConversion [0,.18,_t,0,1,true])^2;
-            private _handSpread = linearConversion [.62,1,_t,0,1,true];
-            private _centre = _middle vectorAdd ((_endCentre vectorDiff _middle) vectorMultiply _t);
-            _pt = (_centre vectorAdd ((_x vectorDiff _middle) vectorMultiply _rootSpread)) vectorAdd ((_bendEnd vectorDiff _endCentre) vectorMultiply _handSpread);
-            _pt = _pt vectorAdd (_right vectorMultiply (_bell*_slack*.050));
-            _pt = _pt vectorAdd (_right vectorMultiply (_sign*.017*(1-_rootSpread)*(1-_handSpread)));
-        } else {
+        // Each SKED leg runs directly from its own eye to its own grip end.
+        if (!_sked) then {
             _pt = _pt vectorAdd (_right vectorMultiply (_sign*_bell*_slack*(0.105 + 0.060*sin (540*_t))));
         };
         _pt set [2, ((_pt select 2) - _bell*_slack*(0.26 + 0.055*sin (540*_t))) max ([_floor,-1e6] select _sked)];
         if (_sked && {_k > 0}) then {
+            if (_k < 3) then {
+                private _rise = [0,0.018,0.023] select _k;
+                private _clearance = _rise - ((_pt vectorDiff _x) vectorDotProduct _up);
+                _pt = _pt vectorAdd (_up vectorMultiply (_clearance max 0));
+            };
             private _surface = [_pt,_leg*17+_k] call _floorAt;
             _pt set [2,(_pt select 2) max ((_surface select 0)+0.003)];
         };

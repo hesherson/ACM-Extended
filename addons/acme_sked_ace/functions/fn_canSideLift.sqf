@@ -9,6 +9,9 @@ private _bearers = _litter getVariable ["acme_sked_bearers", [objNull, objNull, 
 && {!(_litter isKindOf "ACME_Talon_Occupied")}
 && {count getArray (configOf _litter >> "acmeLitterHandles") == 4}
 && {!isNull (_litter getVariable ["acme_sked_patient", objNull])}
+// (B443c: and not while the casualty still hangs on anything but this litter: just strapped in, he hangs a moment on the
+// open litter he was laid out on, and a lift then left him behind, 2026-12-13)
+&& {private _pt = _litter getVariable ["acme_sked_patient", objNull]; !(_pt getVariable ["acme_sked_loading", false]) && {isNull attachedTo _pt || {(attachedTo _pt) isEqualTo _litter}}}
 && {isNull (_player getVariable ["acme_frontObject", objNull])}
 && {!(_litter getVariable ["acme_hoistRigged", false])}
 && {isNull attachedTo _litter}

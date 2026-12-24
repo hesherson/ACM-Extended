@@ -40,10 +40,9 @@ if (_state isNotEqualTo []) then {
     // (B426: how he held a wheeled carrier or a litter, and whether he faced it)
     _unit setVariable ["acme_pivotHold", nil];
     _unit setVariable ["acme_litterAhead", nil];
-    private _gesture = toLowerANSI gestureState _unit;
-    if (_gesture in ["acme_collargrip","acme_dragriflegrip"] || {_gesture find "acme_towpickup" == 0}) then {
-        ["acme_drag_grip", [_unit,false]] call CBA_fnc_globalEvent;
-    };
+    // Observers can still be gripping during a local interruption. Each
+    // recipient checks its own gesture before opening the hand.
+    ["acme_drag_grip", [_unit,false]] call CBA_fnc_globalEvent;
     [_pfh] call CBA_fnc_removePerFrameHandler;
     if (_pickup param [4,false] && {alive _unit} && {isNull objectParent _unit} && {stance _unit in ["STAND","CROUCH"]}
         && {!(_unit getVariable ["ACE_isUnconscious",false])}) then {_unit playActionNow "PlayerStand";};

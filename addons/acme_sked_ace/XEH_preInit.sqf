@@ -51,7 +51,7 @@
 ] call CBA_fnc_addSetting;
 [
     "acme_drag_strapRope", "CHECKBOX",
-    ["Drag: lift SKED tow handle", "Pick up the tow handle with the left hand. When disabled, the webbing trails on the ground."],
+    ["Drag: lift SKED tow handle", "Hold the tow handle in the left hand. When disabled, the webbing trails on the ground."],
     ["ACME: Evacuation & Transport", "Litters & dragging"], true, 1
 ] call CBA_fnc_addSetting;
 [

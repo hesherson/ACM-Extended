@@ -4,14 +4,22 @@
  * casualty stays strapped in it; he hangs on the vehicle too (fn_reattach.sqf attaches him to what his litter
  * hangs on).
  * Out: it is set on the ground beside the vehicle, on the side of the rescuer who takes it out.
- * Arguments: 0: rescuer (may be null when the vehicle is lost), 1: litter, 2: vehicle, 3: in <BOOL>.
+ * Arguments: 0: rescuer (may be null when the vehicle is lost), 1: litter, 2: vehicle, 3: in <BOOL>, 4: any litter
+ * (B445: a SKED off the rescue hoist, fn_hoistCabin.sqf; fn_vehicleLitterSpot.sqf) <BOOL> (default: false).
  */
-params ["_actor", "_litter", "_vehicle", "_in"];
+params ["_actor", "_litter", "_vehicle", "_in", ["_any", false]];
 if (!isServer || {isNull _litter}) exitWith {};
 private _patient = _litter getVariable ["acme_sked_patient", objNull];
+private _seatEquipment = {
+    {if (!isNull _x) then {[_x,_litter,[0,0,0]] call acme_sked_fnc_attachInLitterFrame}}
+        forEach (_litter getVariable ["acme_strap_arcs",[]]);
+    if (!isNull (_litter getVariable ["acme_talon_pole",objNull])) then {
+        [_litter,"transport"] call acme_sked_fnc_talonPole;
+    };
+};
 if (_in) exitWith {
     if (!isNull (_litter getVariable ["acme_sked_inVehicle", objNull]) || {!isNull attachedTo _litter}) exitWith {};
-    private _spot = [_vehicle, _litter] call acme_sked_fnc_vehicleLitterSpot;
+    private _spot = [_vehicle, _litter, _any] call acme_sked_fnc_vehicleLitterSpot;
     if (_spot isEqualTo []) exitWith {};
     [_litter, "vehicle"] call acme_sked_fnc_moveStart;
     _spot params ["_index", "_offset", "_heading"];
@@ -26,6 +34,7 @@ if (_in) exitWith {
     _litter attachTo [_vehicle, _offset];
     // (how an attached thing is turned is set where it is local)
     ["acme_sked_turnAttached", [_litter, [sin _heading, cos _heading, 0], [0, 0, 1]], _litter] call CBA_fnc_targetEvent;
+    call _seatEquipment;
     ["in vehicle", _litter, _actor, [typeOf _vehicle, _index, _offset]] call acme_sked_fnc_traceTransport;
     if (!isNull _patient) then {
         [{[_this select 0, "reattach", _this] call acme_sked_fnc_sendLocal}, [_patient, _litter], 0.4] call CBA_fnc_waitAndExecute;
@@ -52,6 +61,7 @@ _litter setPosATL [_at select 0, _at select 1, 0];
 ["ace_common_setDir", [_litter, _dir], _litter] call CBA_fnc_targetEvent;
 ["ace_common_fixPosition", _litter, _litter] call CBA_fnc_targetEvent;
 _litter animateSource ["handles", 0, 3];
+call _seatEquipment;
 ["out of vehicle", _litter, _actor, [typeOf _vehicle, getPosATL _litter]] call acme_sked_fnc_traceTransport;
 if (!isNull _patient) then {
     [{[_this select 0, "reattach", _this] call acme_sked_fnc_sendLocal}, [_patient, _litter], 0.4] call CBA_fnc_waitAndExecute;

@@ -15,7 +15,7 @@ if (_mode == "side") then {
         };
     };
     if (hasInterface && {_unit isEqualTo player} && {isNull ((_litter getVariable ["acme_sked_bearers", []]) param [1 - _side, objNull])}) then {
-        ["Holding the side. A second person takes the other side to lift it."] call ace_common_fnc_displayTextStructured;
+        ["Waiting for partner on the opposite side. Right-click to let go."] call ace_common_fnc_displayTextStructured;
     };
 };
 if (_mode == "lead" && {currentWeapon _unit != ""}) then {_unit action ["SwitchWeapon", _unit, _unit, 299]};
@@ -30,11 +30,93 @@ private _watch = [{
     if (!local _unit || {!alive _unit} || {isNull _litter} || {!((_unit getVariable ["acme_sked_bearing", objNull]) isEqualTo _litter)}) exitWith {
         [_id] call CBA_fnc_removePerFrameHandler;
         _unit setVariable ["acme_sked_bearerWatch", nil];
+        if (!isNil {_unit getVariable "acme_sked_bearerHint"}) then {
+            _unit setVariable ["acme_sked_bearerHint", nil];
+            if (_unit isEqualTo (call ace_common_fnc_player)) then {[] call ace_interaction_fnc_hideMouseHint;};
+        };
+    };
+    // B443c: his right click sets it down while it is lifted, else lets go (XEH_postInit.sqf acme_sked_cancelClick, as
+    // every other carry); the mouse hint says which, as on every other carry
+    if (hasInterface && {_unit isEqualTo (call ace_common_fnc_player)}) then {
+        private _hint = ["Let go", "Set down"] select (_litter getVariable ["acme_sked_lifted", false]);
+        if (_hint != (_unit getVariable ["acme_sked_bearerHint", ""])) then {
+            _unit setVariable ["acme_sked_bearerHint", _hint];
+            ["", _hint] call ace_interaction_fnc_showMouseHint;
+        };
     };
     if (_unit getVariable ["acme_sked_leading",false]) then {[_unit,"acme_sked"] call acme_sked_fnc_dragPace;};
+    // B443c: the second one at a side lift rides at his side of it, on the one who leads (as the SKED does), and steps
+    // as he is carried: forward, back or sideways in his own axes, or stands. They go as one ("doesn't allow us to drag
+    // him in unison", 2026-12-13); he looks round with Alt and lets go as before. Off: acme_sked_bearerLock false.
+    if (missionNamespace getVariable ["acme_sked_bearerLock", true] && {_litter getVariable ["acme_sked_side", false]}
+        && {!(_unit getVariable ["acme_sked_leading", false])}) then {
+        private _lead = _litter getVariable ["acme_sked_lead", objNull];
+        private _up = !isNull _lead && {_litter getVariable ["acme_sked_lifted", false]} && {(attachedTo _litter) isEqualTo _lead};
+        // (v1.4.1.2 smoke A6b: fixed on the leader with attachTo, he saw the SKED and himself turn in 4-5 degree steps on
+        // every turn, his own machine drawing the leader's turn as it came over the network (half the frames still, p95
+        // 50-100 mm; the third player saw it smooth). He is placed instead, every frame and on his own machine, at his
+        // place in the SKED's axes as this machine draws the SKED, and turned with it: he goes and turns as smoothly as
+        // the SKED is drawn here. Nothing is sent but his own movement. Off: acme_sked_bearerFrame false, the attachTo.)
+        private _frame = missionNamespace getVariable ["acme_sked_bearerFrame", true];
+        if (_up && {isNull attachedTo _unit} && {isNull (_unit getVariable ["acme_sked_bearerParent", objNull])}) then {
+            if (currentWeapon _unit != "") then {_unit action ["SwitchWeapon", _unit, _unit, 299]};
+            _unit setVariable ["acme_sked_bearerParent", _lead];
+            _unit setVariable ["acme_sked_bearerStep", ""];
+            if (_frame) then {
+                private _off = _litter worldToModelVisual (ASLToAGL getPosASLVisual _unit);
+                private _rel = (getDirVisual _unit) - (getDirVisual _litter);
+                addMissionEventHandler ["EachFrame", {
+                    _thisArgs params ["_unit", "_lead", "_litter", "_off", "_rel"];
+                    if (isNull _unit || {isNull _litter} || {!alive _unit} || {!local _unit}
+                        || {!((_unit getVariable ["acme_sked_bearerParent", objNull]) isEqualTo _lead)}) exitWith {
+                        removeMissionEventHandler ["EachFrame", _thisEventHandler];
+                    };
+                    // (moved, not set: with its velocity, so the other machines draw his steps as they draw a walking
+                    // man, not as a man put somewhere each frame; set with setPosASL he jumped up to a metre there)
+                    // (his velocity is the spot's own, from where it was last frame: set from the gap he still had, the
+                    // step after overshot it and he swayed about it, 2026-12-14)
+                    private _from = getPosASL _unit;
+                    private _to = AGLToASL (_litter modelToWorldVisual _off);
+                    private _last = _unit getVariable ["acme_sked_bearerSpot", _to];
+                    _unit setVariable ["acme_sked_bearerSpot", _to];
+                    private _v = (_to vectorDiff _last) vectorMultiply (1 / (diag_deltaTime max 0.001));
+                    if (vectorMagnitude _v > 6) then {_v = [0, 0, 0];};
+                    private _d = (getDirVisual _litter) + _rel;
+                    _unit setVelocityTransformation [_from, _to, velocity _unit, _v, vectorDir _unit, [sin _d, cos _d, 0], vectorUp _unit, [0, 0, 1], 1];
+                }, [_unit, _lead, _litter, _off, _rel]];
+            } else {
+                private _on = [_lead, _litter] select ((missionNamespace getVariable ["acme_sked_bearerOn", "litter"]) == "litter");
+                private _off = _on worldToModelVisual (ASLToAGL getPosASLVisual _unit);
+                private _rel = (getDirVisual _unit) - (getDirVisual _on);
+                _unit attachTo [_on, _off];
+                _unit setDir _rel;
+            };
+        };
+        private _parent = _unit getVariable ["acme_sked_bearerParent", objNull];
+        if (!_up && {!isNull _parent}) then {
+            if ((attachedTo _unit) in [_parent, _litter]) then {detach _unit;};
+            _unit setVariable ["acme_sked_bearerParent", nil]; _unit setVariable ["acme_sked_bearerSpot", nil];
+            _unit setVariable ["acme_sked_bearerStep", nil];
+            _unit playMoveNow "AmovPercMstpSnonWnonDnon";
+        };
+        if (_up && {(_unit getVariable ["acme_sked_bearerParent", objNull]) isEqualTo _lead}) then {
+            private _v = _unit vectorWorldToModelVisual (velocity _lead);
+            private _step = if (vectorMagnitude _v < 0.6) then {"AmovPercMstpSnonWnonDnon"} else {
+                if (abs (_v select 1) >= abs (_v select 0)) then {["AmovPercMwlkSnonWnonDb", "AmovPercMwlkSnonWnonDf"] select ((_v select 1) > 0)}
+                else {["AmovPercMwlkSnonWnonDl", "AmovPercMwlkSnonWnonDr"] select ((_v select 0) > 0)}
+            };
+            if (_step != (_unit getVariable ["acme_sked_bearerStep", ""])) then {
+                _unit setVariable ["acme_sked_bearerStep", _step];
+                _unit playMoveNow _step;
+            };
+        };
+    };
     // he walked away from it, or took something else up with ACE: he lets go
     // (or climbs, or gets into a vehicle: B435)
-    if (_unit distance _litter > 3.5 || {_unit getVariable ["ace_dragging_isDragging", false]} || {_unit getVariable ["ace_dragging_isCarrying", false]}
+    // (B443c: the second one at a side lift only when he is far off, 8 m: at 3.5 m a few steps out of time with the
+    // one who leads set the SKED down and the casualty was left behind, 2026-12-13)
+    if (_unit distance _litter > ([3.5, 8] select (!(_unit getVariable ["acme_sked_leading", false]) && {_litter getVariable ["acme_sked_side", false]}))
+        || {_unit getVariable ["ace_dragging_isDragging", false]} || {_unit getVariable ["ace_dragging_isCarrying", false]}
         || {!isNull objectParent _unit} || {[_unit] call acme_sked_fnc_dragClimbing}) then {
         [_unit, "letGo"] call acme_sked_fnc_request;
     };

@@ -9,8 +9,9 @@ if (_action == "hookSlings") exitWith {
         || {([_litter] call acme_sked_fnc_hoistNear) != _hook}
         || {(_litter getVariable ["acme_hoistVisual",""]) != "staged"}) exitWith {};
     private _pin = _litter modelToWorld (getArray (configFile >> "ACME_HoistPaths" >> "restPin"));
-    if (_actor distance2D _pin > .95 || {_actor distance _hook > 1.5}) exitWith {
-        ["ace_common_displayText",["Move beside the staged carabiner and lowered hook.",2],_actor] call CBA_fnc_targetEvent;
+    // (B445: from up to 2.5 m of the carabiner and 3.5 m of the hook, was 0.95 m and 1.5 m)
+    if (_actor distance2D _pin > 2.5 || {_actor distance _hook > 3.5}) exitWith {
+        ["ace_common_displayText",["Move closer to the SKED's carabiner and the lowered hook.",2],_actor] call CBA_fnc_targetEvent;
     };
     _job = [_actor,_hook,_now];
     _litter setVariable ["acme_slingWork",_job,true];
@@ -28,10 +29,10 @@ if (_action == "hookSlings") exitWith {
             };
             [_id] call CBA_fnc_removePerFrameHandler;
         };
-        if (isNull _hook || {([_litter] call acme_sked_fnc_hoistNear) != _hook} || {!alive _actor} || {_actor distance _litter > 2.2} || {!isNull objectParent _actor}
-            || {_actor getVariable ["ACE_isUnconscious",false]} || {_now-_start > 8}
+        if (isNull _hook || {([_litter] call acme_sked_fnc_hoistNear) != _hook} || {!alive _actor} || {_actor distance _litter > 4} || {!isNull objectParent _actor}
+            || {_actor getVariable ["ACE_isUnconscious",false]} || {_now-_start > 10}
             || {!(_litter getVariable ["acme_hoistRigged",false])} || {!isNull attachedTo _litter}) then {
-            if (isPlayer _actor && {_now-_start > 8}) then {
+            if (isPlayer _actor && {_now-_start > 10}) then {
                 ["ace_common_displayText",["Bring the hook within reach of the staged carabiner.",2],_actor] call CBA_fnc_targetEvent;
             };
             [_actor,"slingAbort",_litter,_hook] call acme_sked_fnc_hoistHandle;
@@ -53,7 +54,7 @@ if (_action == "slingGrip") exitWith {
 };
 if (_action == "slingLatch" && {(_litter getVariable ["acme_hoistVisual",""]) == "held"}
     && {!isNull _hook} && {([_litter] call acme_sked_fnc_hoistNear) == _hook}
-    && {_actor distance _hook < 1.4} && {isNull attachedTo _litter}) then {
+    && {_actor distance _hook < 3.5} && {isNull attachedTo _litter}) then {
     [_litter,_hook] call acme_sked_fnc_hoistLink;
 } else {
     if (_litter getVariable ["acme_hoistRigged",false]) then {[_litter,"staged"] call acme_sked_fnc_hoistVisual};

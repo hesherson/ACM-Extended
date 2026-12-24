@@ -36,6 +36,7 @@ if (_vacateLitter) then {
 if (_vacateLitter && {isNull _vacated}) exitWith {if (!_cot) then {deleteVehicle _litter;}; objNull};
 if (!isNull _from) then {_from setVariable ["acme_sked_patient",objNull,true];};
 if (_vacateLitter) then {
+    [_from,"swap",objNull,_vacated] call acme_sked_fnc_talonPole;
     _vacated setVectorDirAndUp [vectorDir _from,vectorUp _from];
     _vacated setPosASL getPosASL _from;
     _vacated hideObjectGlobal true;
@@ -72,6 +73,7 @@ if (_staged) then {
     deleteVehicle (_open getVariable ["acme_sked_hpmkSheet", objNull]);
     _open setVariable ["acme_sked_hpmkStaged", false, true];
 };
+if (!_cot) then {[_open,"swap",objNull,_litter] call acme_sked_fnc_talonPole;};
 if (_laid) then {
     _open hideObjectGlobal true;
     [{deleteVehicle _this;}, _open, 3] call CBA_fnc_waitAndExecute;

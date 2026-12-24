@@ -14,5 +14,6 @@ if ([_litter] call acme_sked_fnc_carrierParked) then {
     private _cart = [_litter] call acme_sked_fnc_holder;
     [_cart,_open] call acme_sked_fnc_carrierMount;
 };
+[_litter,"swap",objNull,_open] call acme_sked_fnc_talonPole;
 [_litter, false, _getUp] call acme_sked_fnc_srvRelease;
 deleteVehicle _litter;

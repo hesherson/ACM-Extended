@@ -1,18 +1,18 @@
-/*
- * Put the strapped casualty into a vehicle, in their SKED. The detach and the load both happen where the
- * casualty is local (acme_sked_loadLocal), so the pose guard does not put them back on the SKED half way;
- * the GetInMan handler then stows the SKED with them.
- * Arguments: 0: player, 1: SKED, 2: vehicle.
- */
-params ["_player", "_litter", "_vehicle"];
-// a rescuer who drags this litter lets go of it first
-if ((_litter getVariable ["acme_drag_by", objNull]) isEqualTo _player) then {[_player, true] call acme_sked_fnc_dragStop;};
-[6, [_player, _litter, _vehicle], {
-    (_this select 0) params ["_player", "_litter", "_vehicle"];
-    private _patient = _litter getVariable ["acme_sked_patient", objNull];
-    if (isNull _patient) exitWith {};
-    [_player, "loadVehicle", _litter, _vehicle] call acme_sked_fnc_request;
-}, {}, "Loading SKED...", {
-    (_this select 0) params ["_player", "_litter", "_vehicle"];
-    alive _vehicle && {_player distance _vehicle < 12} && {[_player, _litter] call acme_sked_fnc_canUnstrapLitter}
+// Bind the outcome and patient before progress begins. Never substitute a seat
+// for a lost cabin slot or move the next casualty on this litter.
+params ["_player","_litter","_vehicle",["_kind","seat"],["_patient",objNull]];
+if (count _this < 5) then {_patient = _litter getVariable ["acme_sked_patient",objNull]};
+if (isNull _patient || {isNull _vehicle}) exitWith {};
+if ((_litter getVariable ["acme_drag_by",objNull]) == _player) then {[_player,true] call acme_sked_fnc_dragStop};
+[6,[_player,_litter,_vehicle,_kind,_patient],{
+    (_this#0) params ["_player","_litter","_vehicle","_kind","_patient"];
+    if ((([_litter,_player] call acme_sked_fnc_vehicleChoices) findIf {_x#0 == _vehicle && {_kind in (_x#1)}}) < 0) exitWith {
+        ["That place is no longer available. Choose a destination again.",3] call ace_common_fnc_displayTextStructured;
+    };
+    [_player,["loadVehicle","vehicleLitterIn"] select (_kind == "rack"),_litter,_vehicle,_patient] call acme_sked_fnc_request;
+},{},[_litter,_kind] call acme_sked_fnc_transferLabel,{
+    (_this#0) params ["_player","_litter","_vehicle","_kind","_patient"];
+    alive _vehicle && {_player distance _vehicle < 12} && {abs speed _vehicle < 4}
+        && {!isNull _patient && {(_litter getVariable ["acme_sked_patient",objNull]) == _patient}}
+        && {[_player,_litter] call acme_sked_fnc_canUnstrapLitter}
 }] call ace_common_fnc_progressBar;

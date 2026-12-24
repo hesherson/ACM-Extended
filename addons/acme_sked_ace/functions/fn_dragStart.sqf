@@ -3,32 +3,41 @@
  */
 params ["_unit", "_target"];
 if !([_unit, _target] call acme_sked_fnc_dragCan) exitWith {};
-// B436: the menu offers the drag from 3 m, as every other litter action (fn_dragCan.sqf), but the hand takes up a
-// tow strap only within 1.2 m of its handle, and the drag ends at once beyond 1.5 m (fn_dragLocal.sqf: measured on
-// a dedicated server, 2.1 m from a released SKED handle, it began and ended in the same moment). He first steps in
-// to the handle, facing it, in a third of a second, then takes it up.
 private _strapped = getNumber (configOf _target >> "acmeDragStrap") > 0 && {([] call acme_sked_fnc_dragStrapClass) != ""}
     && {!(_target isKindOf "CAManBase")};
 private _rest = if (_strapped) then {_target modelToWorld ([_target] call acme_sked_fnc_towRest)} else {[0,0,0]};
-if (!_strapped || {!local _unit} || {_unit distance2D _rest <= 1.2}) exitWith {
+if (_unit getVariable ["acme_sked_approaching",false]) exitWith {};
+private _range = _unit distance2D _rest;
+if (!_strapped || {!local _unit} || {_range >= .22 && {_range <= .67}}) exitWith {
     [_unit, "dragBegin", _target] call acme_sked_fnc_request;
 };
+// One short approach to the reach bank, instead of stopping outside it
+// and then trying to walk the last half metre in a second animation.
+_unit setVariable ["acme_sked_approaching",true];
 private _from = getPosATL _unit;
-private _away = (_from vectorDiff _rest) select [0, 2];
-private _goal = _rest vectorAdd ((vectorNormalized (_away + [0])) vectorMultiply 0.9);
-_goal set [2, _from select 2];
-private _dir = (_goal getDir _rest);
+private _facing = getDir _unit;
+private _heading = if (_range < .10) then {_facing - 18} else {_from getDir _rest};
+private _goal = _rest getPos [.48,_heading + 180];
+private _turn = ((_heading + 18 - _facing + 540) mod 360) - 180;
+private _duration = (.16 + .17 * (_from distance2D _goal)) max (.002 * abs _turn);
 [{
     params ["_args", "_handle"];
-    _args params ["_unit", "_target", "_from", "_goal", "_dir", "_start"];
-    private _k = ((diag_tickTime - _start) / 0.33) min 1;
-    if (isNull _unit || {!alive _unit} || {!isNull objectParent _unit} || {isNull _target}
-        || {_unit getVariable ["ACE_isUnconscious", false]}) exitWith {[_handle] call CBA_fnc_removePerFrameHandler;};
-    private _at = _from vectorAdd ((_goal vectorDiff _from) vectorMultiply (_k * _k * (3 - 2 * _k)));
-    _unit setPosATL [_at select 0, _at select 1, (getPosATL _unit) select 2];
-    _unit setDir ((getDir _unit) + ((((_dir - getDir _unit) mod 360) + 540) mod 360 - 180) * _k);
+    _args params ["_unit","_target","_from","_goal","_facing","_turn","_start","_duration","_last"];
+    private _k = ((time - _start) / _duration) min 1;
+    if (!local _unit || {!alive _unit} || {!isNull objectParent _unit} || {isNull _target}
+        || {_unit getVariable ["ACE_isUnconscious",false]} || {!isNull (_unit getVariable ["acme_drag_target",objNull])}
+        || {_unit distance2D _last > .45} || {!isNull (_target getVariable ["acme_drag_by",objNull])}) exitWith {
+        [_handle] call CBA_fnc_removePerFrameHandler;
+        _unit setVariable ["acme_sked_approaching",nil];
+    };
+    private _ease = _k * _k * (3 - 2 * _k);
+    private _at = _from vectorAdd ((_goal vectorDiff _from) vectorMultiply _ease);
+    _args set [8,_at];
+    _unit setPosATL [_at#0,_at#1,(getPosATL _unit)#2];
+    _unit setDir (_facing + _turn * _ease);
     if (_k >= 1) then {
         [_handle] call CBA_fnc_removePerFrameHandler;
-        if ([_unit, _target] call acme_sked_fnc_dragCan) then {[_unit, "dragBegin", _target] call acme_sked_fnc_request;};
+        _unit setVariable ["acme_sked_approaching",nil];
+        if ([_unit,_target] call acme_sked_fnc_dragCan) then {[_unit,"dragBegin",_target] call acme_sked_fnc_request;};
     };
-}, 0, [_unit, _target, _from, _goal, _dir, diag_tickTime]] call CBA_fnc_addPerFrameHandler;
+},0,[_unit,_target,_from,_goal,_facing,_turn,time,_duration,_from]] call CBA_fnc_addPerFrameHandler;

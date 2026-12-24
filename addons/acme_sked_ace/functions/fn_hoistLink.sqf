@@ -57,6 +57,11 @@ private _handler = [{
         _args set [9,owner _hook];
     };
     private _pin = _hook modelToWorldWorld (getArray (configFile >> "ACME_HoistPaths" >> "hookPoint"));
+    // B445: taken up close to the hoist boom, it goes inside the aircraft before it can strike the fuselage, which
+    // flung the aircraft (fn_hoistCabin.sqf). The boom is where Hatchet's own hoist takes a rescued man in
+    // (vtx_uh60_hoist_fnc_canRecoverPerson); 2.3 m under it the SKED still hangs about a metre clear of the belly.
+    if (_held && {(_pin distance (_heli modelToWorldWorld (missionNamespace getVariable ["acme_sked_hoistBoom",[1.405,2.03,0.45]])))
+        < (missionNamespace getVariable ["acme_sked_hoistCabinReach",2.3])} && {[_litter,_hook,_heli] call acme_sked_fnc_hoistCabin}) exitWith {};
     private _dir = [sin _yaw,cos _yaw,0];
     private _base = (_pin vectorDiff (_dir vectorMultiply (_apex#1))) vectorDiff [0,0,_apex#2];
     // A hook pulled obliquely tensions the far sling first. Slide the board

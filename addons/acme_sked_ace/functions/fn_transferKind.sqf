@@ -1,5 +1,5 @@
 // Shared by click preview and server commit. Distances are measured in 3D.
-params ["_actor","_source","_dest"];
+params ["_actor","_source","_dest",["_want",""]];
 if (isNull _source || {isNull _dest} || {_source == _dest} || {_actor distance _source > 8}
     || {_source distance _dest > 8} || {!alive _actor} || {!isNull objectParent _actor}
     || {_actor getVariable ["ACE_isUnconscious",false]}
@@ -26,6 +26,6 @@ if (_dest isKindOf "ACME_SKED_Open") exitWith {
 if (!isNull attachedTo _source) exitWith {""};
 if (!(_dest isKindOf "AllVehicles") || {_dest isKindOf "CAManBase"} || {!alive _dest}
     || {_actor distance _dest > 8} || {abs speed _dest >= 4}) exitWith {""};
-if (!([_source] call acme_sked_fnc_isFieldCot) && {_dest in ([_source] call acme_sked_fnc_vehicleLitterNear)}) exitWith {"rack"};
-if (alive _patient && {_dest in ([_patient,8] call ace_common_fnc_nearestVehiclesFreeSeat)}) exitWith {"seat"};
+if (_want != "seat" && {!([_source] call acme_sked_fnc_isFieldCot)} && {_dest in ([_source] call acme_sked_fnc_vehicleLitterNear)}) exitWith {"rack"};
+if (_want != "rack" && {alive _patient} && {_dest in ([_patient,8] call ace_common_fnc_nearestVehiclesFreeSeat)}) exitWith {"seat"};
 ""

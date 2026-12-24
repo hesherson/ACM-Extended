@@ -216,6 +216,15 @@ _carrier setPosWorld getPosWorld _unit;
 // (turned from its first moment: made without a turn, the server took it as turned to nothing ("Setting invalid
 // pitch" in its log, 2026-12-11), and a wheeled carrier fixed on it then was drawn on this machine kilometres off)
 _carrier setVectorDirAndUp [[sin getDir _unit, cos getDir _unit, 0], [0, 0, 1]];
+// B443c: a wheeled carrier's is born where the carrier stands and turned as it is. Born at his feet, it was drawn on the
+// other machines sliding from him to the carrier for a moment after the carrier was fixed on it (that reaches them two
+// network hops later), and the carrier with it ("still a little desync when dragging the NAR litter carrier", 2026-12-13).
+if (_body isKindOf "NonStrategic") then {
+    private _d = vectorDir _body;
+    if (vectorMagnitude _d < 0.5 || {abs (_d select 2) > 0.99}) then {_d = [sin getDir _unit, cos getDir _unit, 0]};
+    _carrier setPosWorld getPosWorld _body;
+    _carrier setVectorDirAndUp [_d, vectorUp _body];
+};
 _carrier setVariable ["acme_drag_made", diag_tickTime];
 _carrier setVariable ["acme_drag_carrier", true, true];
 // (whose it is: a carrier that rests on the ground, B434, belongs to a drag still going on, XEH_postInit.sqf)
@@ -302,17 +311,19 @@ private _pfh = [{
     // Leave the tube on its support while the hand descends. Normal cancellation
     // above remains live even before the sled attaches to the drag carrier.
     private _pickupTime = if (_strapped) then {[_unit,_body,_carrier,_pickup] call acme_sked_fnc_towPickup} else {2};
-    if (_pickupTime < .42) exitWith {};
-    if (_strapped && {!(_state select 3)} && {
+    // The reach bottoms out around .45 s. Take an early contact when
+    // possible, then let the flexible web blend into a slightly missed
+    // grip. The live sleeve range above still cancels walking away.
+    if (_pickupTime < .37) exitWith {};
+    if (_strapped && {!(_state select 3)} && {_pickupTime < .47} && {
         private _hand = ([_unit] call acme_sked_fnc_dragHand) select 0;
         private _sleeve = _body modelToWorldVisualWorld ([_body] call acme_sked_fnc_towRest);
         private _tube = _body getVariable ["acme_sked_towHandle",objNull];
         private _axis = if (isNull _tube) then {[0,0,0]} else {vectorDirVisual _tube};
         private _along = (((_hand vectorDiff _sleeve) vectorDotProduct _axis) max -.055) min .055;
-        _hand distance (_sleeve vectorAdd (_axis vectorMultiply _along)) > .08
-    }) exitWith {
-        if (_pickupTime > .65) then {[_unit,true] call acme_sked_fnc_dragStop;};
-    };
+        private _gap = _hand distance (_sleeve vectorAdd (_axis vectorMultiply _along));
+        _gap > .07
+    }) exitWith {};
     // A second rescuer at the foot end? Then it is carried: it lies between the two, and each is held to the
     // other's pace (fn_carryBand.sqf). It never rides then: where it lies depends on both of them.
     private _mate = if (_lift > 0) then {_body getVariable ["acme_carry_rear", objNull]} else {objNull};
@@ -320,7 +331,8 @@ private _pfh = [{
     if (isNull _mate) then {
         [_unit] call acme_sked_fnc_carryBandEnd;
     } else {
-        [_unit, _mate, _body, true] call acme_sked_fnc_carryBand;
+        // (B443c: a foot end locked to him walks in his steps, fn_carryRearLocal.sqf: no band between them)
+        if ((attachedTo _mate) isEqualTo _unit) then {[_unit] call acme_sked_fnc_carryBandEnd;} else {[_unit, _mate, _body, true] call acme_sked_fnc_carryBand;};
         _state set [0, false];
         _state set [1, -1];
     };

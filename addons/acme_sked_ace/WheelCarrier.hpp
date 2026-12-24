@@ -32,9 +32,9 @@
         acmeGripLean = 0.164;
         // B425, how he holds it ("the character stands too close to the carrier resulting in them basically being
         // inside of it", 2026-12-08). Each pair is {empty, Talon docked} (fn_carrierHold.sqf). Empty he holds the
-        // carrier's grips; with a Talon in the clamps he holds the TALON's head handles, which reach 0.35 m past the
-        // grips (until B424 he held the grips and the Talon's handle ends were 10 cm inside him walking straight:
-        // tools/carrier_pull_sim.py).
+        // carrier's grips; with a Talon in the clamps he holds the TALON's head handles, which project
+        // beyond the grips with the litter centred on its four exposed joints.
+        // See tools/carrier_pull_sim.py.
         // B426, one movement ("i could spin 360 but ... it will still always pivot off the wheels and not physically
         // turn the litter just because i spun around", 2026-12-09): it is steered about its wheels from a point this far
         // behind his feet, the point B424's pull pinned walking straight (his hand on the grips 0.364 m back, less
@@ -48,7 +48,7 @@
         acmeHoldStandOff[] = {0.40, 0.42};
         // how much nearer the wheels than the pinned point the held point rides, m: the grips (acmeGripLean); the
         // Talon's head handles, 0.89 m up on the rails, worked out at the docked lift (carrier_pull_sim.lean_of)
-        acmeHoldLean[] = {0.164, -0.267};
+        acmeHoldLean[] = {0.164, -0.317};
         // how far its handle end is raised, m: docked, only enough to take the rear legs 8 cm off the ground, so the
         // Talon's handles stay near his hand (at 0.26 they rode 1.21 m up)
         acmeHoldLift[] = {0.26, 0.10};
@@ -119,7 +119,7 @@
                 // litter carrier, there should be the option to mount it, both for the litter carrier or the litter
                 // itself", 2026-12-08)
                 class cartMount {
-                    displayName = "Mount litter";
+                    displayName = "Mount Talon on carrier";
                     icon = "\acm_extended\ui\actions\litter_ca.paa";
                     exceptions[] = {"isNotDragging","isNotCarrying","acme_sked_notBearing"};
                     condition = "[_player,'cartMount',_target] call acme_sked_fnc_carrierCan";

@@ -66,13 +66,20 @@ if (hasInterface) then {
         params ["_holder"];
         if (_holder getVariable ["acme_sked_pickupActions",false]) exitWith {};
         _holder setVariable ["acme_sked_pickupActions",true];
+        // v1.4.1.2: "Take <item>" (into the inventory) is in the holder's ACE menu with "Lay out SKED" / "Deploy Talon II",
+        // not a scroll-wheel action of its own, and says "Take", not "Pick up" ("people know they are actually TAKING the
+        // object not picking it up to relocate it", mavis 2026-12-14).
         {
             private _name = getText (configFile >> "CfgWeapons" >> _x >> "displayName");
-            _holder addAction [format ["Pick up %1",_name], {
-                params ["_holder","_actor","","_item"];
-                if !(_actor canAdd _item) exitWith {["No room in your inventory."] call ace_common_fnc_displayTextStructured;};
-                [_actor,_item,_holder] call acme_sked_fnc_request;
-            },_x,2,true,true,"",format ["'%1' in itemCargo _target",_x],2.5];
+            private _take = ["acme_sked_take_" + _x, format ["Take %1", _name], "\acm_extended\ui\actions\pickup_ca.paa", {
+                params ["_target", "_player", "_item"];
+                if !(_player canAdd _item) exitWith {["No room in your inventory."] call ace_common_fnc_displayTextStructured;};
+                [_player, _item, _target] call acme_sked_fnc_request;
+            }, {
+                params ["_target", "_player", "_item"];
+                isNull objectParent _player && {_player distance _target <= 3} && {_item in itemCargo _target}
+            }, {}, _x, [0,0,0], 3] call ace_interact_menu_fnc_createAction;
+            [_holder, 0, ["ACE_MainActions"], _take] call ace_interact_menu_fnc_addActionToObject;
         } forEach ["ACME_SKED_Item","ACME_TestZone_Talon","ACME_HPMK"];
         {
             _x params ["_request","_label","_item"];
@@ -450,10 +457,8 @@ if (hasInterface) then {
         // (B422: not on a Talon II: its middle has ACE's own Carry instead, with ACE's finer height control, Talon.hpp)
         {[_player,_target] call acme_sked_fnc_frontCan && {!(typeOf _target in ["ACME_Talon_Open","ACME_Talon_Occupied"])}}] call ace_interact_menu_fnc_createAction;
     ["ThingX",0,["ACE_MainActions"],_front,true] call ace_interact_menu_fnc_addActionToClass;
-    private _place = ["acme_frontPlace","Set down here","",
-        {[_player,"frontPlace",_player getVariable ["acme_frontObject",objNull]] call acme_sked_fnc_request},
-        {!isNull (_player getVariable ["acme_frontObject",objNull])}] call ace_interact_menu_fnc_createAction;
-    ["CAManBase",1,["ACE_SelfActions"],_place,true] call ace_interact_menu_fnc_addActionToClass;
+    // (B445: Lift in Front is set down with a right click, as every other carry: acme_sked_cancelClick below; its "Set
+    // down here" self action is gone)
     ["ThingX", 0, ["ACE_MainActions"], call acme_sked_fnc_dragAction, true,
         ["ACME_SKED_Base", "ACME_AccuvacRescue", "ACME_MedicalChestCargo", "ACME_MedicalChestLid", "ACME_MedicalChest8Drawers",
             "ACME_IVBagObject", "ACME_RopeHelper"]] call ace_interact_menu_fnc_addActionToClass;
@@ -701,17 +706,50 @@ if (hasInterface) then {
         [[-0.1,0.1] select (_delta > 0)] call acme_sked_fnc_adjustCarryHeight
     }] call CBA_fnc_addDisplayHandler;
 
-    ["MouseButtonDown", {
+    // (B443c: the handler's code is acme_sked_cancelClick, so that a hidden test can click it: [display, 1])
+    acme_sked_cancelClick = {
         params ["_display","_button"];
         if (_button != 1 || {dialog} || {visibleMap}) exitWith {false};
         private _unit = call ace_common_fnc_player;
         private _lead = !isNil {_unit getVariable "acme_drag_state"};
         private _rear = (_unit getVariable ["acme_carry_pfh",-1]) >= 0;
-        if (!_lead && {!_rear}) exitWith {false};
+        // B443c: a team lift too, for either of the two: set down while it is lifted, else let go of the handle (as
+        // every other carry is ended: "the set down button should congruent with everything else when canceling and be
+        // right click instead of a self interaction", 2026-12-13). The hint says which (fn_bearerLocal.sqf).
+        private _held = _unit getVariable ["acme_sked_bearing",objNull];
+        if (!_lead && {!_rear} && {isNull (_unit getVariable ["acme_frontObject",objNull])} && {!isNull _held}) exitWith {
+            _display setVariable ["ACME_cancelMouseUp",true];
+            if (time - (_unit getVariable ["acme_sked_cancelSent",-10]) > 1) then {
+                _unit setVariable ["acme_sked_cancelSent",time];
+                if (_held getVariable ["acme_sked_lifted",false]) then {[_unit,_held] call acme_sked_fnc_setDown;} else {[_unit] call acme_sked_fnc_letGo;};
+            };
+            true
+        };
+        // B445: Lift in Front is set down with the right mouse button too, like letting go of a drag ("it needs to be
+        // easier to set down when carrying them ... congruent with everything else when canceling and be right click",
+        // mavis 2026-12-13). Until now only the scroll menu or a self interaction set it down.
+        private _front = _unit getVariable ["acme_frontObject",objNull];
+        if (!_lead && {!_rear} && {isNull _front}) exitWith {false};
         _display setVariable ["ACME_cancelMouseUp",true];
-        if (_lead) then {[_unit,true] call acme_sked_fnc_dragStop;} else {[_unit,true] call acme_sked_fnc_carryRearStop;};
+        if (_lead) exitWith {[_unit,true] call acme_sked_fnc_dragStop; true};
+        // (v1.4.1.2 smoke: the foot end's right click sets the litter down for both, as the head end's does. It let
+        // go of the foot end alone before, and the head end dragged on. The server stops the head end's drag, which
+        // ends the foot end too: fn_request.sqf "carryRearDown".)
+        if (_rear) exitWith {
+            if (time - (_unit getVariable ["acme_carryDownSent",-10]) > 1) then {
+                _unit setVariable ["acme_carryDownSent",time];
+                [_unit,"carryRearDown"] call acme_sked_fnc_request;
+            };
+            true
+        };
+        // (a second click within a second, before the server answers, sends nothing more)
+        if (time - (_unit getVariable ["acme_frontPlaceSent",-10]) > 1) then {
+            _unit setVariable ["acme_frontPlaceSent",time];
+            [_unit,"frontPlace",_front] call acme_sked_fnc_request;
+        };
         true
-    }] call CBA_fnc_addDisplayHandler;
+    };
+    ["MouseButtonDown", {_this call acme_sked_cancelClick}] call CBA_fnc_addDisplayHandler;
 };
 
 if (hasInterface) then {
@@ -820,10 +858,18 @@ if (isClass (configFile >> "CfgVehicles" >> "vtx_hook_helper")) then {
 }] call CBA_fnc_addEventHandler;
 // The Talon II carry bag (fn_talonBag.sqf): the model that suits the backpack (or none) is worn, and it is never in the hands.
 if (hasInterface) then {
-    ["loadout", {["fit", _this select 0] call acme_sked_fnc_talonBag}, true] call CBA_fnc_addPlayerEventHandler;
+    // and each machine draws the worn bag itself, on the wearer's spine (fn_talonWorn.sqf); its own player at once
+    ["init"] call acme_sked_fnc_talonWorn;
+    ["loadout", {
+        ["fit", _this select 0] call acme_sked_fnc_talonBag;
+        ["unit", _this select 0] call acme_sked_fnc_talonWorn;
+    }, true] call CBA_fnc_addPlayerEventHandler;
+    {
+        [_x, {["unit", _this select 0] call acme_sked_fnc_talonWorn}] call CBA_fnc_addPlayerEventHandler;
+    } forEach ["vehicle", "cameraView", "unit"];
     ["weapon", {
         params ["_unit", "_weapon"];
-        if (_weapon in ["ACME_TalonCarryBag", "ACME_TalonCarryBag_Pack"]) then {
+        if (_weapon in ["ACME_TalonCarryBag", "ACME_TalonCarryBag_Pack", "ACME_SKEDCarryBag"]) then {
             private _other = [primaryWeapon _unit, handgunWeapon _unit] select {_x != ""};
             if (_other isEqualTo []) then {_unit action ["SwitchWeapon", _unit, _unit, 299]} else {_unit selectWeapon (_other select 0)};
         };
@@ -867,3 +913,50 @@ if (hasInterface) then {
         };
     }, _x] call CBA_fnc_addEventHandlerArgs;
 } forEach ["ace_dragging_setupDrag", "ace_dragging_setupCarry"];
+
+// Arma can keep a standing player idle on the gesture layer after a zero-blend
+// switch, even one made outside ACME. A resting idle is normal. Require the same
+// idle to contradict ordinary locomotion or stance across several samples.
+if (hasInterface && {isNil "acme_sked_idlePFH"}) then {
+    private _staleIdle = {
+        params ["_layer","_move"];
+        if (_layer find "aidlpercmstp" != 0 || {_layer find "_player" < 0} || {_move find "amov" != 0}) exitWith {false};
+        private _stance = _move select [4,4];
+        private _gait = _move select [8,4];
+        _stance in ["perc","pknl","ppne"] && {
+            _gait in ["mwlk","mtac","mrun","meva","mspr","mslo"] || {_gait == "mstp" && {_stance != "perc"}}
+        }
+    };
+    private _eligible = {
+        params ["_unit"];
+        !isNull _unit && {local _unit} && {alive _unit} && {_unit == (call ace_common_fnc_player)}
+            && {isNull objectParent _unit} && {isNull attachedTo _unit}
+            && {lifeState _unit != "INCAPACITATED"} && {!(_unit getVariable ["ACE_isUnconscious",false])}
+    };
+    acme_sked_idlePFH = [{
+        params ["_args"];
+        _args params ["_staleIdle","_eligible","_last","_idle","_since"];
+        private _unit = call ace_common_fnc_player;
+        private _layer = toLowerANSI gestureState _unit;
+        if (!([_layer,toLowerANSI animationState _unit] call _staleIdle) || {!([_unit] call _eligible)}) exitWith {
+            _args set [2,objNull];
+        };
+        if (_unit != _last || {_layer != _idle}) exitWith {
+            _args set [2,_unit];
+            _args set [3,_layer];
+            _args set [4,CBA_missionTime];
+        };
+        if (CBA_missionTime - _since < .25) exitWith {};
+        _args set [2,objNull];
+        diag_log format ["[ACME] Clearing stuck gesture %1 over %2",_layer,animationState _unit];
+        _unit switchGesture ["GestureEmpty",0,1,false];
+        // A second, finite gesture lets the graph return to <none>. Yield to
+        // any action that took ownership while the empty mask was blending.
+        [{
+            params ["_unit","_eligible"];
+            if ([_unit] call _eligible && {toLowerANSI gestureState _unit == "gestureempty"}) then {
+                _unit switchGesture ["ACME_DragGripRelease",0,1,false];
+            };
+        },[_unit,_eligible],.06] call CBA_fnc_waitAndExecute;
+    },.1,[_staleIdle,_eligible,objNull,"",0]] call CBA_fnc_addPerFrameHandler;
+};

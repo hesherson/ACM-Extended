@@ -31,7 +31,7 @@ if (_kept isEqualTo []) then {
     ["acme_sked_gearKeep", [_patient, _kept]] call CBA_fnc_serverEvent;
     private _bare = [[], [], [], [], [], [], "", "", [], ["", "", "", "", "", ""]];
     private _vest = _saved select 4;
-    if (_vest isNotEqualTo [] && {(_vest select 0) in ["ACME_HPMK_Worn", "ACME_HPMK_Worn_Sked", "ACME_HPMK_Worn_Open", "ACME_HPMK_Worn_Open_Sked"]}) then {_bare set [4, _vest];};
+    if (_vest isNotEqualTo [] && {((_vest select 0) find "ACME_HPMK_Worn") == 0}) then {_bare set [4, _vest];};
     _patient setUnitLoadout [_bare, false];
     ["gear hidden", _litter, _patient, [(_saved select 3) param [0, ""], (_saved select 4) param [0, ""], (_saved select 5) param [0, ""]]] call acme_sked_fnc_traceTransport;
 };

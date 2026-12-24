@@ -1,7 +1,11 @@
 /*
  * The Talon II carry bag, worn in the launcher slot: a folded Talon II goes in, comes out, and is laid out from it.
- * The bag sits in the launcher slot (tools/build_talon_carry_bag.py): ACME_TalonCarryBag on the left half of the
- * back when there is no backpack, ACME_TalonCarryBag_Pack right beside the backpack's left side when there is one.
+ * The bag sits in the launcher slot (tools/build_talon_carry_bag.py; each machine draws it, fn_talonWorn.sqf):
+ * ACME_TalonCarryBag on the left half of the back when there is no backpack, ACME_TalonCarryBag_Pack right beside
+ * the backpack's left side when there is one that covers the left half of the back (Kitbag and the like). r8b
+ * (2026-12-15 QA): a backpack that leaves the left half free (the Spiritus Delta Bag sits on the right half) gets the
+ * no-backpack bag, on the back: the _Pack bag beside it stood off the shoulder with its strap through the air. The
+ * backpack's left edge is read once per class from its model (local simple object, bounding box) and kept.
  * Arguments: 0: mode, 1: unit, 2: (ground) the folded Talon II.
  * Modes: "has", "canPack", "pack", "canUnpack", "unpack", "canGround", "ground", "give" (runs where the unit is local),
  * "fit" (wears the model that suits the unit's backpack, or lack of one).
@@ -9,16 +13,46 @@
 params ["_mode", "_unit", ["_target", objNull]];
 #define BAGS ["ACME_TalonCarryBag", "ACME_TalonCarryBag_Pack"]
 #define ITEM "ACME_TestZone_Talon"
+// a backpack whose model reaches no further left of the spine (model x, + to his right) than this leaves the left half
+// of the back free for the bag
+#define LEFT_FREE -0.04
+// r8c: backpacks that sit on the right half of the back although their model's outline (shoulder straps over both
+// shoulders) reaches as far left as a Kitbag's: the Spiritus Delta Bag (SPDB_, its left edge reads -0.215 like the
+// Kitbag's -0.215). Any other mod can mark a slim pack with acme_slimPack = 1 in its CfgVehicles class.
+#define SLIM_PREFIXES ["SPDB_"]
 private _free = {
     params ["_unit"];
     alive _unit && {local _unit} && {isNull objectParent _unit} && {!(_unit getVariable ["ACE_isUnconscious", false])}
 };
+private _coversLeft = {
+    params ["_pack"];
+    if (_pack == "") exitWith {false};
+    if (SLIM_PREFIXES findIf {(toUpper _pack) find _x == 0} >= 0) exitWith {false};
+    if (getNumber (configFile >> "CfgVehicles" >> _pack >> "acme_slimPack") == 1) exitWith {false};
+    if (isNil "acme_sked_packLeft") then {acme_sked_packLeft = createHashMap};
+    private _left = acme_sked_packLeft getOrDefault [_pack, 1e9];
+    if (_left == 1e9) then {
+        _left = -1;     // unknown model: as before, the bag beside the pack
+        private _model = getText (configFile >> "CfgVehicles" >> _pack >> "model");
+        if (_model != "") then {
+            if !(".p3d" in toLower _model) then {_model = _model + ".p3d"};
+            private _o = createSimpleObject [_model, [0, 0, -1000], true];
+            if (!isNull _o) then {
+                _left = ((boundingBoxReal _o) select 0) select 0;
+                deleteVehicle _o;
+            };
+        };
+        acme_sked_packLeft set [_pack, _left];
+    };
+    _left < LEFT_FREE
+};
 switch (_mode) do {
+    case "coversLeft": {[backpack _unit] call _coversLeft};
     case "has": {secondaryWeapon _unit in BAGS};
     case "fit": {
         private _have = secondaryWeapon _unit;
         if !(local _unit && {_have in BAGS}) exitWith {};
-        private _want = BAGS select ([0, 1] select (backpack _unit != ""));
+        private _want = BAGS select ([0, 1] select ([backpack _unit] call _coversLeft));
         if (_have == _want) exitWith {};
         private _current = currentWeapon _unit;
         _unit removeWeapon _have;

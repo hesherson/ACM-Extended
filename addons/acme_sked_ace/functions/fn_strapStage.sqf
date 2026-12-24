@@ -18,6 +18,8 @@ for "_i" from 1 to _straps do {
         if (isNull _litter || {isNull _patient} || {(_litter getVariable ["acme_strap_stage", 0]) != _token}
             || {(_patient getVariable ["acme_sked_placing", objNull]) isNotEqualTo _litter}
             || {(attachedTo _patient) isNotEqualTo _litter}) exitWith {};
-        [_litter, (vest _patient) in ["ACME_HPMK_Worn", "ACME_HPMK_Worn_Sked", "ACME_HPMK_Worn_Open", "ACME_HPMK_Worn_Open_Sked"], _count] call acme_sked_fnc_strapArcs;
+        // Match the final fit while the timer runs, including an already exposed chest.
+        private _set = [_patient,configOf _litter] call acme_sked_fnc_strapProfile;
+        [_litter, _set, _count] call acme_sked_fnc_strapArcs;
     }, [_patient, _litter, _i, _token], _seconds * _i / (_straps + 0.5)] call CBA_fnc_waitAndExecute;
 };
