@@ -13,6 +13,13 @@ private _mouse = _display displayAddEventHandler ["MouseButtonDown",{
     private _selection = _display getVariable ["acme_transferSelection",[]];
     if (_selection isEqualTo [] || {dialog} || {visibleMap}) exitWith {false};
     if (_button == 0 && {_selection param [8,false]}) exitWith {true};
+    // Waiting for the casualty to arrive: right click stops the wait. A refusal by the server says nothing, and the
+    // medic stood there with his trigger blocked for 15 s.
+    if (_button == 1 && {_selection param [4,false]}) exitWith {
+        _selection set [4,false];
+        _display setVariable ["ACME_cancelMouseUp",true];
+        true
+    };
     if (_selection select 2) exitWith {true};
     _selection params ["_actor","_source"];
     if (_button == 1) then {_display setVariable ["ACME_cancelMouseUp",true];};

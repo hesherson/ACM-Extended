@@ -121,10 +121,10 @@ class CfgGlasses {
         picture = "\acme_gloves\data\ui\exam_gloves_blue_ca.paa";
         identityTypes[] = {};
         mass = 1;
-        // camo is the glove; camo1..3 are small hidden triangles inside the forearm that keep the color's other
+        // camo is the glove; camo1..6 are small hidden triangles inside the forearm that keep the color's other
         // blood stages loaded, so a change of stage shows at once (tools/build_exam_gloves.py, PRELOAD)
         hiddenSelections[] = {"camo", "camo1", "camo2", "camo3", "camo4", "camo5", "camo6"};
-        hiddenSelectionsTextures[] = {"\acme_gloves\data\exam_glove_blue_0_co.paa", "\acme_gloves\data\exam_glove_blue_1_co.paa", "\acme_gloves\data\exam_glove_blue_2_co.paa", "\acme_gloves\data\exam_glove_blue_3_co.paa"};
+        hiddenSelectionsTextures[] = {"\acme_gloves\data\exam_glove_blue_0_co.paa", "\acme_gloves\data\exam_glove_blue_1_co.paa", "\acme_gloves\data\exam_glove_blue_2_co.paa", "\acme_gloves\data\exam_glove_blue_3_co.paa", "\acme_gloves\data\exam_glove_blue_4_co.paa", "\acme_gloves\data\exam_glove_blue_5_co.paa", "\acme_gloves\data\exam_glove_blue_6_co.paa"};
         // not eyewear: no lens, no protection, no overlay
         ACE_Protection = 0;
         ACE_Resistance = 0;

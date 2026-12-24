@@ -30,6 +30,18 @@ if !(
 
 if !([_unit, _target, []] call ACEFUNC(common,canInteractWith)) exitWith {false};
 
+// A litter in a vehicle comes out with "Unload litter". One that is lifted, held, dragged or on the hoist belongs to
+// those who have it: carried off, it left them holding nothing and its casualty behind.
+if (_target isKindOf "ACME_SKED_Open" && {
+    !isNull (_target getVariable ["acme_sked_inVehicle", objNull])
+    || {_target getVariable ["acme_sked_lifted", false]}
+    || {((_target getVariable ["acme_sked_bearers", []]) findIf {!isNull _x}) >= 0}
+    || {!isNull (_target getVariable ["acme_drag_by", objNull])}
+    || {!isNull (_target getVariable ["acme_hoistHook", objNull])}
+    || {(_target getVariable ["acme_slingWork", []]) isNotEqualTo []}
+    || {_target getVariable ["acme_hoistRigged", false]}
+}) exitWith {false};
+
 // Not while somebody compresses his chest or bags him (review 2026-11-27): the provider is held at the casualty and
 // went along in his pose, kneeling in the air on a carry, with the compressions still counting.
 if (_isPerson && {

@@ -13,17 +13,18 @@ private _linger = missionNamespace getVariable ["ACME_examGloves_linger", 60];
         // something else was put in the facewear slot (a gas mask, the arsenal): the gloves are gone already
         if (getNumber (configFile >> "CfgGlasses" >> goggles _unit >> "ACME_examGloves") != 1) exitWith {[_unit, false, true] call ACME_fnc_examGlovesOff;};
         private _patient = _state select 6;
+        // each hold begun (direct pressure, CPR, bagging, a continuous maneuver) wears the pair (ACME_fnc_examGlovesWear).
+        // Kept up to date between holds too, or the second hold would look like the first one going on.
+        private _session = _unit getVariable ["ACM_core_ContinuousAction_Session", []];
+        private _holds = [_unit getVariable ["ACME_DP_Active", false], _unit getVariable ["ACM_circulation_isPerformingCPR", false],
+            _unit getVariable ["ACM_breathing_isUsingBVM", false],
+            _session isNotEqualTo [] && {missionNamespace getVariable ["ACM_core_ContinuousAction_Active", false]}];
+        private _was = _unit getVariable ["ACME_examGloves_holds", [false, false, false, false]];
+        private _begun = 0;
+        {if (_x && {!(_was param [_forEachIndex, false])}) then {_begun = _begun + 1;};} forEach _holds;
+        _unit setVariable ["ACME_examGloves_holds", _holds];
         if ([_unit, _patient] call ACME_fnc_examGlovesEngaged) then {
             _state set [7, CBA_missionTime];
-            // each hold begun (direct pressure, CPR, bagging, a continuous maneuver) wears the pair (ACME_fnc_examGlovesWear)
-            private _session = _unit getVariable ["ACM_core_ContinuousAction_Session", []];
-            private _holds = [_unit getVariable ["ACME_DP_Active", false], _unit getVariable ["ACM_circulation_isPerformingCPR", false],
-                _unit getVariable ["ACM_breathing_isUsingBVM", false],
-                _session isNotEqualTo [] && {missionNamespace getVariable ["ACM_core_ContinuousAction_Active", false]}];
-            private _was = _unit getVariable ["ACME_examGloves_holds", [false, false, false, false]];
-            private _begun = 0;
-            {if (_x && {!(_was param [_forEachIndex, false])}) then {_begun = _begun + 1;};} forEach _holds;
-            _unit setVariable ["ACME_examGloves_holds", _holds];
             if (_begun > 0) then {[_unit, _begun] call ACME_fnc_examGlovesWear;};
             if (_unit getVariable ["ACME_DP_Active", false]) then {
                 [_unit, _unit getVariable ["ACME_DP_Patient", _patient], 0.008] call ACME_fnc_examGlovesBlood;

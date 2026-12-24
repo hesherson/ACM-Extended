@@ -278,10 +278,11 @@
 #define HAS_PULSE(unit) ([unit] call EFUNC(circulation,hasPulse))
 #define HAS_PULSE_P(unit) ([unit, true] call EFUNC(circulation,hasPulse))
 
-// Leave the stock vitals, pressure and pulse rules intact at the two defaults.
-#define ACM_BLOOD_LOSS_CHANCE (missionNamespace getVariable [QEGVAR(circulation,bloodLossArrestChance),1])
-#define ACM_BLOOD_LOSS_THRESHOLD (missionNamespace getVariable [QEGVAR(circulation,bloodLossArrestThreshold),0.4])
-#define ACM_CUSTOM_BLOOD_LOSS_ARREST (ACM_BLOOD_LOSS_CHANCE != 1 || {ACM_BLOOD_LOSS_THRESHOLD != 0.4})
+// Leave the stock vitals, pressure and pulse rules intact at the two defaults. Whole percent, as the sliders show it:
+// CBA stores the raw position of a slider dragged back to 40%, for example 0.397.
+#define ACM_BLOOD_LOSS_CHANCE ((round (100 * (missionNamespace getVariable [QEGVAR(circulation,bloodLossArrestChance),1]))) / 100)
+#define ACM_BLOOD_LOSS_THRESHOLD ((round (100 * (missionNamespace getVariable [QEGVAR(circulation,bloodLossArrestThreshold),0.4]))) / 100)
+#define ACM_CUSTOM_BLOOD_LOSS_ARREST (round (ACM_BLOOD_LOSS_CHANCE * 100) != 100 || {round (ACM_BLOOD_LOSS_THRESHOLD * 100) != 40})
 
 #define ACM_ASYSTOLE_BLOODVOLUME 3.1
 #define ACM_REVERSIBLE_CA_BLOODVOLUME 4.2

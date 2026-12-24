@@ -46,7 +46,7 @@ def test_owner_roll_and_pressure(tmp_path):
     # Use the real branches, substituting the CBA macros and engine network writes.
     case = "private _check = {" + risk + "}; private _pressure = {" + pressure + "}; private _reset = {" + reset + "};"
     for key, value in {
-        "ACM_CUSTOM_BLOOD_LOSS_ARREST": "(_chanceSetting != 1 || {_thresholdSetting != 0.4})",
+        "ACM_CUSTOM_BLOOD_LOSS_ARREST": "(round (_chanceSetting * 100) != 100 || {round (_thresholdSetting * 100) != 40})",
         "ACM_BLOOD_LOSS_CHANCE": "_chanceSetting",
         "ACM_BLOOD_LOSS_THRESHOLD": "_thresholdSetting",
         "BLOOD_VOLUME_CLASS_4_HEMORRHAGE": "3.6", "BLOOD_VOLUME_CLASS_3_HEMORRHAGE": "4.2",

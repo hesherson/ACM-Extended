@@ -71,9 +71,17 @@ def test_monitors_stand_on_the_blanket_of_a_wrapped_casualty():
 def test_a_monitor_on_the_litter_moves_up_when_he_is_wrapped_and_down_when_unwrapped():
     tick = flat(read(ROOT / "addons/acme_equipment/functions/fn_equipmentTick.sqf"))
     assert 'private _wrap = !isNull _litter && {(_patient getVariable ["ACME_hpmk_state",""]) in ["wrapped","exposed"]};' in tick
-    assert '|| {_wrap isNotEqualTo (_o getVariable ["ACME_eq_litterWrap",false])}' in tick
+    assert '|| {!isNull _litter && {_wrap isNotEqualTo (_o getVariable ["ACME_eq_litterWrap",false])}}' in tick
     # (the server's own note of it: nothing sent over the network)
     assert '_o setVariable ["ACME_eq_litterWrap",_wrap];' in tick
+
+
+def test_a_device_whose_litter_is_gone_never_uses_the_null_litter():
+    # wrapped, strapped, then unstrapped or loaded: both litters are null, and the monitor went to the map's corner
+    tick = flat(read(ROOT / "addons/acme_equipment/functions/fn_equipmentTick.sqf"))
+    assert 'private _stranded = isNull _litter && {_o getVariable ["ACME_eq_onLitter",false]};' in tick
+    assert 'if (isNull _old) then {getPosWorld _o} else {_old modelToWorldWorld' in tick
+    assert 'vectorDir ([_old,_o] select (isNull _old))' in tick
 
 
 # ---- 2: the stutter -------------------------------------------------------------------------------------------------

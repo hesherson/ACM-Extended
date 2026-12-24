@@ -27,16 +27,22 @@ _o setVariable ["acme_tempus_feeding", [_u, _generation]];
     };
     // (v1.4.1.2 smoke G6: and not while he rides in a vehicle on his litter: the litter is put away while he rides,
     // so a monitor on it was left more than 6 m off, every lead came off and it stayed unlinked after the unload. Kept
-    // linked, it is put on his new litter when he is unloaded, fn_equipmentTick.sqf. In the vehicle at all: he is in
-    // it a moment before his litter is put away, and one tick then was enough to unlink it.)
+    // linked, it is put on his new litter when he is unloaded, fn_equipmentTick.sqf. In the vehicle with a litter too:
+    // he is in it a moment before his litter is put away, and one tick then was enough to unlink it. Without a litter
+    // it is unlinked at 6 m as ever, and so is one that a medic picked up.)
     // (and for 5 s after: he is unloaded a moment before his new litter is made and the monitor put back on it)
-    if (!isNull objectParent _u || {_u getVariable ["acme_sked_stowed", false]}) then {_o setVariable ["acme_tempus_rideT", CBA_missionTime];};
+    if (!(_o isKindOf "CAManBase") && {(_u getVariable ["acme_sked_stowed", false])
+        || {!isNull objectParent _u && {!isNull (_u getVariable ["acme_sked_litter", objNull])}}}) then {_o setVariable ["acme_tempus_rideT", CBA_missionTime];};
     if (_u distance _o > 6 && {CBA_missionTime - (_o getVariable ["acme_tempus_rideT", -10]) > 5}) exitWith {
         call _stop;
         _o setVariable ["acme_tempus_pat", objNull, true];
         _o setVariable ["acme_tempus_v", [], true];
     };
-    if !((_o getVariable ["acme_tempus_pw", [false]]) select 0) exitWith {};
+    if !((_o getVariable ["acme_tempus_pw", [false]]) select 0) exitWith {
+        // (switched off in the middle of a cuff cycle: that cycle gives no reading later)
+        private _cut = _o getVariable ["acme_tempus_nibpPlan", []];
+        if (_cut isNotEqualTo []) then {_cut set [2, true];};
+    };
     private _v = [_u] call ACME_fnc_tempusVitals;
     if (_v isNotEqualTo (_o getVariable ["acme_tempus_v", []])) then { _o setVariable ["acme_tempus_v", _v, true] };
     // Keep the last completed NIBP cycle for the medical menu row and the screen. A cycle is started from the
@@ -46,6 +52,8 @@ _o setVariable ["acme_tempus_feeding", [_u, _generation]];
     // runs joins it, like the screen. The plan is local to this feed and never sent over the network.
     private _stamp = (_o getVariable ["acme_tempus_nibp", -1]) max (_o getVariable ["ACME_eq_nibpRequest", -1]);
     private _plan = _o getVariable ["acme_tempus_nibpPlan", [-1, -1, true]];
+    // A cycle that was stopped is over: a start after it is a new one, not the rest of it.
+    if (!(_plan select 2) && {(_o getVariable ["acme_tempus_nibpStop", -1]) >= (_plan select 0)}) then {_plan set [2, true];};
     if (_stamp > (_plan select 0) && {CBA_missionTime - _stamp < 10}) then {
         if (!(_plan select 2) && {CBA_missionTime < (_plan select 1)}) then {
             _plan set [0, _stamp];
@@ -58,9 +66,7 @@ _o setVariable ["acme_tempus_feeding", [_u, _generation]];
     };
     if (!(_plan select 2) && {CBA_missionTime >= (_plan select 1)}) then {
         _plan set [2, true];
-        // Stopped on the screen after it started: no result.
-        if ((_o getVariable ["acme_tempus_nibpStop", -1]) < (_plan select 0)
-            && {(_o getVariable ["acme_tempus_sensors", [true, false, false, false, false]]) param [2, false]}) then {
+        if ((_o getVariable ["acme_tempus_sensors", [true, false, false, false, false]]) param [2, false]) then {
             // Oscillometry needs a pulse. Without one the cycle fails, the screen shows "NIBP failed".
             private _bp = if ((_v select 3) >= 40 && {(_v select 0) > 0}) then { [_v select 3, _v select 4] } else { [-1, -1] };
             _o setVariable ["acme_tempus_bp", _bp + [CBA_missionTime, _u], true];

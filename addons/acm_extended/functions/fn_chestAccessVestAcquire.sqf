@@ -212,7 +212,9 @@ private _suspendPending = _context == "chestseal"
     && {_patient getVariable ["ACME_headElevated", false]}
     && {_patient getVariable ["ACME_headElev_Suspended", false]}
     && {(_patient getVariable ["ACME_headElev_suspendPending", ""]) != ""};
-if (_vestClass == "" || {(count _vestEntry) != 2}) exitWith {
+// The HPMK shell is worn in the vest slot and is no carrier: opened, it leaves the chest free. Taken for one, it was
+// parked by his head, CPR waited 12 s for a lift that never came, and the next chest action waited for its return.
+if (_vestClass == "" || {(count _vestEntry) != 2} || {(_vestClass find "ACME_HPMK_Worn") == 0}) exitWith {
     if ((_preDelay max 0) <= 0 && {!_suspendPending}) then {
         if (_context != "chestseal") then {_patient setVariable ["ACME_CS_facing", "front", true];};
         _patient setVariable [_readyVar, serverTime, true];
@@ -392,6 +394,8 @@ private _commitRemoval = {
 // Otherwise gear correctness wins and the action proceeds after the Semi-Fowler lowering delay, if any.
 private _canAnimate = (missionNamespace getVariable ["ACME_interventionAnimations", true])
     && {!_preserveHeadElevation}
+    // (in the HPMK nothing animates him: ACME_fnc_patientAnimRequest refuses it for good, not for a moment)
+    && {!((_patient getVariable ["ACME_hpmk_state", ""]) in ["wrapped", "exposed"])}
     && {!(_treatmentClass == "manualplatecarrier" && {_onLitter})}
     && {alive _patient}
     && {isNull objectParent _patient}
@@ -483,6 +487,7 @@ private _beginPatient = {
         [_p,_medic,_ctx,true,"",_guard select 3,_guard select [0,4]] call ACME_fnc_chestAccessVestAcquire;
     };
     if (!alive _p
+        || {(_p getVariable ["ACME_hpmk_state", ""]) in ["wrapped", "exposed"]}
         || {!([_p] call ACME_fnc_chestSealCanPhysicalRoll)}) exitWith {
         [_p,_ctx,_savedVar,_propVar,_pfhVar] call _commit;
         _p setVariable [_busyVar, "", false];

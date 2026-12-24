@@ -7,14 +7,16 @@
    Phases: "pick" (the medic picked a row in the bag list; only a cooled unit their own cooler holds counts),
    "open", "draw" (a unit comes out of a carried cooler, from fn_coolerDraw) and "close" (the menu closed). */
 params [["_medic",objNull],["_phase",""],["_base",""]];
-if (!hasInterface || {isNull _medic} || {_medic != ACE_player}) exitWith {false};
+if (!hasInterface) exitWith {false};
 private _cue = missionNamespace getVariable ["ACME_coolerPropCue",[]];
 if (_phase == "close") exitWith {
     if (_cue isEqualTo []) exitWith {false};
     missionNamespace setVariable ["ACME_coolerPropCue",[]];
-    ["ACME_coolerProp",[_medic,"close",_cue select 0]] call CBA_fnc_globalEvent;
+    // (for the medic who opened it: a Zeus may be someone else by the time the menu closes)
+    ["ACME_coolerProp",[_cue param [6,_medic],"close",_cue select 0]] call CBA_fnc_globalEvent;
     true
 };
+if (isNull _medic || {_medic != ACE_player}) exitWith {false};
 private _bag = "";
 if (_phase == "pick") then {
     private _list = (findDisplay 86000) displayCtrl 86005;
@@ -55,7 +57,7 @@ if ((_up select 2) < 0.8) then {_up = [0,0,1];};
 private _face = _side + 180;
 private _serial = (missionNamespace getVariable ["ACME_coolerPropSerial",0]) + 1;
 missionNamespace setVariable ["ACME_coolerPropSerial",_serial];
-_cue = [_serial,_size,_ground,[sin _face,cos _face,0],_up,[-100,_now] select (_phase == "draw")];
+_cue = [_serial,_size,_ground,[sin _face,cos _face,0],_up,[-100,_now] select (_phase == "draw"),_medic];
 missionNamespace setVariable ["ACME_coolerPropCue",_cue];
 ["ACME_coolerProp",[_medic,_phase,_serial,_size,_ground,_cue select 3,_up]] call CBA_fnc_globalEvent;
 true

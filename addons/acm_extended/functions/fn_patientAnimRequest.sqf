@@ -28,7 +28,8 @@ if (_token == "") then {
 //   fowler's". Only the posture's own lift and lowering, CPR, BVM, the chest seal roll, taking the carrier off for
 //   chest access and the recovery position (which replaces the posture) may move him; any other request (treatment
 //   rolls, auscultation holds, the supine fallback) is refused, and he stays sitting up.
-// A refused request returns "", which every caller already handles as "another lease holds him".
+// A refused request returns "", as when another lease holds him. A caller that waits for the lease to end has to look at
+// ACME_hpmk_state itself: this refusal lasts as long as he is wrapped (fn_chestAccessVestAcquire.sqf, ...Restore.sqf).
 if (_animation != "" || {_source == "recovery-position"}) then {
     if ((_patient getVariable ["ACME_hpmk_state", ""]) in ["wrapped", "exposed"]) exitWith {_token = "";};
     if ((_patient getVariable ["ACME_headElevated", false]) && {!(_patient getVariable ["ACME_headElev_Suspended", false])}

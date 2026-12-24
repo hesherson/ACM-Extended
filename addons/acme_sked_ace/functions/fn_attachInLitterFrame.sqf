@@ -4,7 +4,7 @@ params ["_part","_litter","_offset",["_dir",[0,1,0]],["_up",[0,0,1]]];
 // additional attachTo level can be a render frame apart in a moving aircraft.
 private _station = _litter getVariable ["acme_sked_vehicleFrame",[]];
 private _vehicle = _litter getVariable ["acme_sked_inVehicle",objNull];
-if (!isNull _vehicle && {_station isNotEqualTo []}) exitWith {
+if (!isNull _vehicle && {_station isNotEqualTo []} && {(attachedTo _litter) isEqualTo _vehicle}) exitWith {
     _station params ["_origin","_heading"];
     private _rotate = {
         params ["_right","_forward","_height"];

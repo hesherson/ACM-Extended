@@ -80,7 +80,7 @@ def test_no_lift_or_drag_while_he_hangs_on_another_litter():
 
 def lock_block(s, start):
     i = s.index(start)
-    return s[i:i + 2600]
+    return s[i:i + 4600]
 
 
 def test_locked_bearers_make_nothing_and_publish_nothing():
@@ -90,22 +90,29 @@ def test_locked_bearers_make_nothing_and_publish_nothing():
         for bad in ("createVehicle", "createUnit", "createSimpleObject", "publicVariable", "remoteExec"):
             assert bad not in b, (f, bad)
         assert not re.search(r"setVariable \[[^\]]*,\s*true\]", b), f
-        assert "attachTo [" in b and "playMoveNow" in b
+        # (the side bearer is moved every frame, the foot end rides on the drag's carrier)
+        assert ("setVelocityTransformation [" if f == "fn_bearerLocal.sqf" else "attachTo [") in b and "playMoveNow" in b, f
 
 
 def test_locked_bearers_let_go_free():
     s = code(SKED / "fn_bearerRelease.sqf")
-    assert "detach _unit" in s and 'playMoveNow "AmovPercMstpSnonWnonDnon"' in s
+    stands = ('if (alive _unit && {isNull objectParent _unit} && {!(_unit getVariable ["ACE_isUnconscious", false])}) '
+              'then {_unit playMoveNow "AmovPercMstpSnonWnonDnon";};')
+    # one who was knocked out or got into a vehicle plays nothing
+    assert "detach _unit" in s and stands in s
     s = code(SKED / "fn_carryRearStop.sqf")
-    det = s.index('{(attachedTo _unit) isEqualTo (_unit getVariable ["acme_carry_rideOn", objNull])}) then {detach _unit;};')
-    assert det < s.index('"forceWalk", "acme_carry", false')
+    det = s.index('if ((attachedTo _unit) getVariable ["acme_drag_carrier", false]) then {detach _unit;};')
+    assert det < s.index('"forceWalk", "acme_carry", false') and stands in s
 
 
 def test_locked_foot_bearer_skips_the_rubber_band():
     s = code(SKED / "fn_carryRearLocal.sqf")
     # (rides on the drag's carrier, which turns with the litter: x11e, on the first one he swung round with him)
     assert "_unit attachTo [_logic, _off];" in s and "-0.5 * _h" in s
-    assert s.index("if (_rode) exitWith {};") < s.index("call acme_sked_fnc_carryBand")
+    assert s.index("if (_rode) exitWith {};") < s.index("call acme_sked_fnc_carryBand;")
+    # a band from before he rode is taken off him as he starts to
+    ride = s.index("_unit attachTo [_logic, _off];")
+    assert ride < s.index("[_unit] call acme_sked_fnc_carryBandEnd;", ride) < s.index("_rode = true;")
 
 
 # ---- wheeled carrier ----
@@ -164,7 +171,8 @@ def test_bearer_right_click_sets_down_or_lets_go():
     assert '_display setVariable ["ACME_cancelMouseUp",true];' in team
     assert "call acme_sked_fnc_setDown;} else {[_unit] call acme_sked_fnc_letGo;}" in team
     # one path: drag, foot end and Lift in Front still there
-    assert "acme_sked_fnc_dragStop" in rmb and "acme_sked_fnc_carryRearStop" in rmb and '"frontPlace"' in rmb
+    # (the foot end's right click sets the litter down for both: fn_request.sqf "carryRearDown")
+    assert "acme_sked_fnc_dragStop" in rmb and '"carryRearDown"' in rmb and '"frontPlace"' in rmb
     s = code(SKED / "fn_bearerLocal.sqf")
     assert '["", _hint] call ace_interaction_fnc_showMouseHint;' in s
     assert "displayAddEventHandler" not in s
@@ -176,6 +184,6 @@ def test_no_self_menu_set_down_for_team_lift():
     assert "class acme_sked_setDown" not in c and "class acme_sked_letGo" not in c and "class acme_carry_letGo" not in c
 
 
-def test_foot_end_has_the_let_go_hint():
-    assert '["", "Let go"] call ace_interaction_fnc_showMouseHint;' in code(SKED / "fn_carryRearLocal.sqf")
+def test_foot_end_has_the_set_down_hint():
+    assert '["", "Set down"] call ace_interaction_fnc_showMouseHint;' in code(SKED / "fn_carryRearLocal.sqf")
     assert "hideMouseHint" in code(SKED / "fn_carryRearStop.sqf")

@@ -52,7 +52,9 @@ private _want = _desired apply {_x select 0};
     _x params ["_key","_device","_from","_target","_to","_span","_kind","_patient"];
     private _length = _span + 0.45 + _span*0.16;
     private _record = _cache getOrDefault [_key,[]];
-    _record params [["_fromHelper",objNull],["_toHelper",objNull],["_rope",objNull],["_oldLength",0],["_parts",[]],["_pending",false]];
+    _record params [["_fromHelper",objNull],["_toHelper",objNull],["_rope",objNull],["_oldLength",0],["_parts",[]],["_pending",false],["_made",0]];
+    // A lead has the links for the length it was made with: much longer, and it is made anew.
+    if (_made > 0 && {_length > 1.6 * _made}) then {_record call _destroy; _cache deleteAt _key; continue;};
     if (!isNull _fromHelper && {!isNull _toHelper} && {!isNull _rope}) then {
         if (_oldLength < _span + 0.2 || {abs (_oldLength-_length) > 0.25}) then {
             // B446: pinnedCord reads the line's length every pass (no engine rope to unwind).
@@ -113,7 +115,7 @@ private _want = _desired apply {_x select 0};
                 "acm_extended\models\acme_cable_link.p3d"] call ACME_fnc_pinnedCord;
         };
     };
-    _record = [_fromHelper,_toHelper,_rope,_length,_parts,false];
+    _record = [_fromHelper,_toHelper,_rope,_length,_parts,false,_length];
     if (isNull _rope) then {
         _record call _destroy;
         _cache deleteAt _key;

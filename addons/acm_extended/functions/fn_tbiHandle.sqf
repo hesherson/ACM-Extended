@@ -306,7 +306,9 @@ if (_tbiDue isEqualTo []) exitWith {};
     private _minorTBI = _structural < _progressThreshold;
     _state set ["minorTBI", _minorTBI];
     if (_minorTBI) then {
-        _icp = _icp min (((missionNamespace getVariable ["ACME_tbi_cushingICP", 25]) - (missionNamespace getVariable ["ACME_tbi_minorICPMargin", 5])) max (missionNamespace getVariable ["ACME_tbi_baseICP", 10]));
+        private _firstTrigger = (missionNamespace getVariable ["ACME_tbi_cushingICP", 25]) min (missionNamespace getVariable ["ACME_tbi_herniationICP", 30])
+            min (missionNamespace getVariable ["ACME_tbi_vitalsCushICP", 25]);
+        _icp = _icp min ((_firstTrigger - (missionNamespace getVariable ["ACME_tbi_minorICPMargin", 5])) max (missionNamespace getVariable ["ACME_tbi_baseICP", 10]));
     };
     _state set ["icpRiseCap", _riseCap];
     _state set ["icpFallCap", _fallCap];

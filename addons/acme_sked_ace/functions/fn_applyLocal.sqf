@@ -97,7 +97,8 @@ switch (_action) do {
     case "dragLocal": {_args call acme_sked_fnc_dragLocal;};
     case "carryRearLocal": {_args call acme_sked_fnc_carryRearLocal;};
     case "carryRearStop": {_args call acme_sked_fnc_carryRearStop;};
-    case "dragStop": {_args call acme_sked_fnc_dragStop;};
+    // (a frame later: fn_request.sqf sends nothing from inside a remote call, so the server never heard that it was over)
+    case "dragStop": {[{_this call acme_sked_fnc_dragStop}, _args] call CBA_fnc_execNextFrame;};
     case "placeAbort": {_args call acme_sked_fnc_placeAbort;};
     case "reattach": {_args call acme_sked_fnc_reattach;};
     case "freeRelease": {_args call acme_sked_fnc_freeRelease;};

@@ -69,6 +69,8 @@ REVIEWED_B418_UPDATES = {
     'addons/breathing/functions/fnc_useStethoscope.sqf': '754d2752caa5d796c83fc0a17624193ca31291ac20e688107781c0c80e8e75f6',
 }
 REVIEWED_CURRENT_COVERAGE = {
+    # v1.4.1.2: nobody bags while a surgical airway is made (ACME_fnc_airwayConflict marks it for its whole length)
+    'addons/airway/functions/fnc_establishSurgicalAirway.sqf': ['addons/acm_extended/tools/test_b450_evaluation_fixes.py'],
     'addons/acm_extended/functions/fn_initHangBagRuntime.sqf': ['addons/acm_extended/tools/test_b206_hang_bag_network_owner.py', 'tools/test_fork_phase129_hang_bag_visual_animation.py'],
     'addons/gui/overrides/fnc_updateInjuryList.sqf': ['tools/test_fork_phase161_medical_ui_performance.py'],
     'addons/acm_extended/functions/fn_beginStethoscopeAction.sqf': ['tools/test_fork_phase149_sidearm_steth_entry.py'],

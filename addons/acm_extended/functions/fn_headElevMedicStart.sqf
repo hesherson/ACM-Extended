@@ -21,7 +21,7 @@ if !(!isNil "ACME_fnc_patientOnCarrier" && {([_patient] call ACME_fnc_patientOnC
     private _placementMsg = if (missionNamespace getVariable ["ACME_hc_descriptors", false]) then {
         format ["%1 was placed in Semi-Fowler's position", [_patient, false, true] call ace_common_fnc_getName]
     } else {
-        "Head Elevated 30Â°"
+        "Head Elevated 30°"
     };
     [_placementMsg, 3, _medic] call ace_common_fnc_displayTextStructured;
     if (!isNil "ace_medical_treatment_fnc_addToLog") then {

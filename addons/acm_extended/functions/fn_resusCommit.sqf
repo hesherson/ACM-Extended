@@ -97,7 +97,7 @@ if (_op == "claim") exitWith {
     // machine only asks when it is not bagging or compressing, so that session ended there and its release never came
     // here. It is retired instead of refusing him ("sometimes i cannot initiate the BVM", 2026-12-13). An earlier ask
     // still in flight (a double click: not yet activated) is still refused.
-    if (count _row == 11 && {(_row select 0) isEqualTo _medic} && {(_row select 1) != _token} && {_row select 7}) then {
+    if (_reason == "" && {count _row == 11} && {(_row select 0) isEqualTo _medic} && {(_row select 1) != _token} && {_row select 7}) then {
         [_row] call _retire; _row = [];
     };
     if (count _row == 11) then {

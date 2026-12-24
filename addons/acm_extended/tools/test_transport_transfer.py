@@ -11,7 +11,7 @@ def kind_setup():
         "isNull _source": "(_source isEqualTo objNull)", "isNull _dest": "(_dest isEqualTo objNull)",
         "_source == _dest": "_source isEqualTo _dest", "_actor == _patient": "_actor isEqualTo _patient",
         " != _source": " isNotEqualTo _source", "_actor distance _source": "_walk",
-        "_source distance _dest": "_span", "_actor distance _dest": "_reach",
+        "_source distance _dest": "_span", "_actor distance _dest": "_medicReach",
         "alive _actor": "true", "alive _dest": "true", "alive _patient": "_living",
         "objectParent _actor": "objNull", "objectParent _patient": "objNull",
         "attachedTo _source": "objNull", "isObjectHidden _dest": "_hidden", "abs speed _dest": "_speed",
@@ -21,7 +21,7 @@ def kind_setup():
         src = src.replace(original, fixture)
     return '''
         private _source=missionNamespace; private _dest=uiNamespace;
-        private _walk=5; private _reach=2; private _span=6; private _speed=0;
+        private _walk=5; private _medicReach=2; private _span=6; private _speed=0;
         private _hidden=false; private _living=true; private _litter=true; private _vehicle=false;
         private _free=true; private _ready=true; private _rack=[]; private _seats=[];
         _source setVariable ["acme_sked_patient",_patient];
@@ -33,8 +33,8 @@ def kind_setup():
 
 
 @pytest.mark.parametrize("scenario,expected", [
-    ("", "litter"), ("_walk=8; _span=8; _reach=3.5;", "litter"),
-    ("_walk=8.01;", ""), ("_span=8.01;", ""), ("_reach=3.51;", ""),
+    ("", "litter"), ("_walk=8; _span=8; _medicReach=3.5;", "litter"),
+    ("_walk=8.01;", ""), ("_span=8.01;", ""), ("_medicReach=3.51;", ""),
     ("_ready=false;", ""), ("_free=false;", ""), ("_hidden=true;", ""),
     ('_dest setVariable ["acme_sked_placer",[_medic,119]];', ""),
     ('_patient setVariable ["acme_sked_litter",objNull];', ""),
@@ -43,6 +43,10 @@ def kind_setup():
     ("_litter=false; _vehicle=true; _seats=[_dest]; _speed=6;", ""),
     ("_litter=false; _vehicle=true; _living=false; _seats=[_dest];", ""),
     ("_litter=false; _vehicle=true;", ""), ("_dest=_source;", ""),
+    # a vehicle is reached from 10 m, measured to its middle (a large aircraft's ramp is farther than 8 m from it)
+    ("_litter=false; _vehicle=true; _seats=[_dest]; _span=10; _medicReach=10;", "seat"),
+    ("_litter=false; _vehicle=true; _seats=[_dest]; _span=10.01;", ""),
+    ("_litter=false; _vehicle=true; _seats=[_dest]; _medicReach=10.01;", ""),
 ])
 def test_transfer_destination(scenario, expected):
     execute(kind_setup() + scenario +

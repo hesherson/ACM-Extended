@@ -34,6 +34,17 @@ private _id = [{
         || {!(_device getVariable ["acme_tempusls_pads",true])} || {!((_device getVariable ["acme_tempusls_pw", [false]]) select 0)} || {_device distance _u > 6}) exitWith {
         _u setVariable ["acme_tempusls_paceSet", []];
         [_u, "acme_tempusls_capture", false] call ACME_fnc_setVarNet;
+        // Still linked (out of reach on a ride): the device stops too, or its screen went on saying it paces him.
+        if (!isNull _device && {(_device getVariable ["acme_tempusls_pat", objNull]) isEqualTo _u}) then {
+            _device setVariable ["acme_tempusls_pace", [false, _rate, _ma, _demand], true];
+            private _st = _device getVariable ["acme_tempusls_st", ""];
+            {
+                _x params ["_from", "_to"];
+                private _at = _st find _from;
+                if (_at >= 0) then {_st = (_st select [0, _at]) + _to + (_st select [_at + count _from]);};
+            } forEach [['"pacing":true', '"pacing":false'], ['"message":"PACING"', '"message":"STOPPED"']];
+            if (_st != (_device getVariable ["acme_tempusls_st", ""])) then {_device setVariable ["acme_tempusls_st", _st, true];};
+        };
     };
     if (_u getVariable ["acme_tempusls_capture", false] && {!(_u getVariable ["ACE_isUnconscious", false])}
         && {diag_tickTime > (_u getVariable ["acme_tempusls_painAt", 0])}) then {

@@ -295,7 +295,8 @@ if !(_classname in ["ACME_ConnectETVent", "ACME_ConnectNIVVent"]) exitWith {
     private _restoreInFlight = (_chestBusy find "restore:access:") == 0;
     private _needsPhysicalPrep = _restoreInFlight
         || {_needsFrontNormalize}
-        || {((vest _patient) != "" && {(count _chestSaved) != 2})}
+        // (the HPMK shell is worn as a vest, and is no carrier)
+        || {((vest _patient) != "" && {(count _chestSaved) != 2} && {((vest _patient) find "ACME_HPMK_Worn") != 0})}
         // B393: listening to, inspecting and checking the chest and AED pads are done with him sitting up
         || {!_bvmChestClass
             && {!(_nativeContinuousClass in ["usestethoscope","checkbreathing","acme_inspectchest","aed_applypads"])}

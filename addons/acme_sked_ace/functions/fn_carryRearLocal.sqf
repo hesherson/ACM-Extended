@@ -8,7 +8,10 @@
  */
 params ["_unit", "_litter"];
 if (!local _unit || {isNull _litter}) exitWith {};
-if ((_unit getVariable ["acme_carry_litter", objNull]) isNotEqualTo _litter) exitWith {[_unit, "carryRearEnd"] call acme_sked_fnc_request;};
+if ((_unit getVariable ["acme_carry_litter", objNull]) isNotEqualTo _litter) exitWith {
+    // (a frame later: fn_request.sqf sends nothing from inside a remote call)
+    [{_this call acme_sked_fnc_request}, [_unit, "carryRearEnd"]] call CBA_fnc_execNextFrame;
+};
 if (!isNil {_unit getVariable "acme_carry_pfh"}) then {[_unit, false] call acme_sked_fnc_carryRearStop;};
 [_unit, "forceWalk", "acme_carry", true] call ace_common_fnc_statusEffect_set;
 [_unit, "blockSprint", "acme_carry", true] call ace_common_fnc_statusEffect_set;
@@ -36,6 +39,8 @@ private _pfh = [{
             _unit attachTo [_logic, _off];
             _unit setDir _rel;
             _unit setVariable ["acme_carry_step", ["", getPosASLVisual _logic, diag_tickTime]];
+            // (he is carried along now: no band holds him to the other's pace)
+            [_unit] call acme_sked_fnc_carryBandEnd;
             _rode = true;
         };
         if (_rode && {_tilt > 0.17}) then {
@@ -77,5 +82,5 @@ private _pfh = [{
     if (_stretch > 1.6 || {_stretch < -2.0}) then {[_unit, true] call acme_sked_fnc_carryRearStop;};
 }, 0, [_unit, _litter]] call CBA_fnc_addPerFrameHandler;
 _unit setVariable ["acme_carry_pfh", _pfh];
-// (B443c: his right click lets go, XEH_postInit.sqf; the hint as on every other drag, fn_dragLocal.sqf)
-if (_unit isEqualTo (call ace_common_fnc_player)) then {["", "Let go"] call ace_interaction_fnc_showMouseHint;};
+// (his right click sets the litter down for both, XEH_postInit.sqf and fn_request.sqf "carryRearDown")
+if (_unit isEqualTo (call ace_common_fnc_player)) then {["", "Set down"] call ace_interaction_fnc_showMouseHint;};

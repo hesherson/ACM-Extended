@@ -198,6 +198,7 @@ if (_busy != "") exitWith {(_busy find "restore:") == 0};
 // Animate only a stable, legitimately controllable casualty. Front/supine was guaranteed above.
 private _canAnimate = (missionNamespace getVariable ["ACME_interventionAnimations", true])
     && {!_force}
+    && {!((_patient getVariable ["ACME_hpmk_state", ""]) in ["wrapped", "exposed"])}
     && {alive _patient}
     && {isNull objectParent _patient}
     && {!([_patient] call ACME_fnc_animBlocked)}
@@ -238,6 +239,7 @@ private _beginRestore = {
     // Re-evaluate after a competing lease/provider delay. The outer restore path
     // handles dead, seated and mobile casualties without requesting a lift.
     if (!alive _p || {!isNull objectParent _p}
+        || {(_p getVariable ["ACME_hpmk_state", ""]) in ["wrapped", "exposed"]}
         || {!([_p] call ACME_fnc_chestSealCanPhysicalRoll)}) exitWith {
         _p setVariable [_busyVar,"",false];
         [_p,false,_medic,_ctx,true] call ACME_fnc_chestAccessVestRestore;

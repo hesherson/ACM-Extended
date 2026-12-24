@@ -14,7 +14,8 @@
 params ["_unit", "_target"];
 if (!local _unit || {isNull _target}) exitWith {};
 if ((_unit getVariable ["acme_drag_target", objNull]) isNotEqualTo _target || {!alive _unit}) exitWith {
-    [_unit, "dragEnd"] call acme_sked_fnc_request;
+    // (a frame later: fn_request.sqf sends nothing from inside a remote call)
+    [{_this call acme_sked_fnc_request}, [_unit, "dragEnd"]] call CBA_fnc_execNextFrame;
 };
 if (!isNil {_unit getVariable "acme_drag_state"}) then {[_unit, false] call acme_sked_fnc_dragStop;};
 
@@ -36,7 +37,7 @@ if (_target isKindOf "CAManBase" && {!alive _target}) then {
         ["ace_common_switchMove", [_body, _lying]] call CBA_fnc_globalEvent;
     };
 };
-if (isNull _body) exitWith {[_unit, "dragEnd"] call acme_sked_fnc_request;};
+if (isNull _body) exitWith {[{_this call acme_sked_fnc_request}, [_unit, "dragEnd"]] call CBA_fnc_execNextFrame;};
 
 // The end that is pulled and the end that trails, in the target's own axes, on the ground.
 private _tow = [0, 0, 0];
@@ -332,7 +333,7 @@ private _pfh = [{
         [_unit] call acme_sked_fnc_carryBandEnd;
     } else {
         // (B443c: a foot end locked to him walks in his steps, fn_carryRearLocal.sqf: no band between them)
-        if ((attachedTo _mate) isEqualTo _unit) then {[_unit] call acme_sked_fnc_carryBandEnd;} else {[_unit, _mate, _body, true] call acme_sked_fnc_carryBand;};
+        if (!isNull _carrier && {(attachedTo _mate) isEqualTo _carrier}) then {[_unit] call acme_sked_fnc_carryBandEnd;} else {[_unit, _mate, _body, true] call acme_sked_fnc_carryBand;};
         _state set [0, false];
         _state set [1, -1];
     };

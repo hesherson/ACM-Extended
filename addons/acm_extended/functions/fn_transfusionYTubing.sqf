@@ -244,6 +244,13 @@ if (_liveAction != "") then {
     _bloodData = format ["%1|%2%3", _blood, _liveAction, ["", "|COOLER"] select _liveCooler];
 };
 
+// No row of it in the list and none loose, but a cooler holds one (a set built in one step): it comes out of the cooler.
+if (_liveAction == "" && {_bloodUsedId == ""} && {_coolerResume isEqualTo []}
+    && {([ACE_player,_target,_blood] call ACME_fnc_treatmentSupplyCount) < 1}
+    && {(([ACE_player] call ACME_fnc_coolerRows) findIf {(((_x select 1) select 2) findIf {(_x select 0) == _blood}) >= 0}) >= 0}) then {
+    _bloodData = format ["%1|%2|COOLER",_blood,_bloodAction];
+};
+
 // The canonical carrier/box claim owns this debit. Compatibility mirrors are
 // read-only projections and can never fund a Y build.
 private _bloodFromCooler = _coolerResume isNotEqualTo [] || {((_bloodData splitString "|") param [2, ""]) == "COOLER"};

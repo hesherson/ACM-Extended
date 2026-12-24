@@ -99,15 +99,12 @@ switch (_mode) do {
                 && {[_by] call ace_common_fnc_isAwake} && {(_by distance _patient) <= 5}) exitWith {
                 format ["%1 working on the airway (%2). You cannot bag until that is finished.", [_by] call _name, _label]
             };
-            if (_patient getVariable ["ACM_airway_SurgicalAirway_InProgress", false]) exitWith {
-                "A surgical airway is in progress. You cannot bag until it is finished."
-            };
-            if (_patient getVariable ["ACM_airway_HeadTilt_State", false]) exitWith {
-                private _session = _patient getVariable ["ACM_airway_HeadTilt_State_Session", []];
-                private _by = _session param [0, objNull];
-                if (_by isEqualType objNull && {!isNull _by}) then {
-                    format ["%1 holding a head tilt chin lift. Release it before bagging.", [_by] call _name]
-                } else {"A head tilt chin lift is being held. Release it before bagging."};
+            // The holder decides, not the flag: the recovery position sets the same flag with nobody holding, and
+            // bagging takes him out of that position by itself.
+            private _by = (_patient getVariable ["ACM_airway_HeadTilt_State_Session", []]) param [0, objNull, [objNull]];
+            if (_patient getVariable ["ACM_airway_HeadTilt_State", false] && {!isNull _by} && {alive _by}
+                && {[_by] call ace_common_fnc_isAwake} && {(_by distance _patient) <= 5}) exitWith {
+                format ["%1 holding a head tilt chin lift. Release it before bagging.", [_by] call _name]
             };
             ""
         };

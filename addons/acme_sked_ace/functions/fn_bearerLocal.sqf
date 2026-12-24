@@ -67,8 +67,12 @@ private _watch = [{
                 private _rel = (getDirVisual _unit) - (getDirVisual _litter);
                 addMissionEventHandler ["EachFrame", {
                     _thisArgs params ["_unit", "_lead", "_litter", "_off", "_rel"];
-                    if (isNull _unit || {isNull _litter} || {!alive _unit} || {!local _unit}
+                    // (the leader's unit deleted, as when he leaves the game: both sides of the last test are null then)
+                    if (isNull _unit || {isNull _litter} || {isNull _lead} || {!alive _unit} || {!local _unit}
+                        || {!isNull objectParent _unit} || {_unit getVariable ["ACE_isUnconscious", false]}
+                        || {(_unit getVariable ["acme_sked_bearing", objNull]) isNotEqualTo _litter}
                         || {!((_unit getVariable ["acme_sked_bearerParent", objNull]) isEqualTo _lead)}) exitWith {
+                        _unit setVariable ["acme_sked_bearerSpot", nil];
                         removeMissionEventHandler ["EachFrame", _thisEventHandler];
                     };
                     // (moved, not set: with its velocity, so the other machines draw his steps as they draw a walking
@@ -92,14 +96,15 @@ private _watch = [{
                 _unit setDir _rel;
             };
         };
-        private _parent = _unit getVariable ["acme_sked_bearerParent", objNull];
-        if (!_up && {!isNull _parent}) then {
-            if ((attachedTo _unit) in [_parent, _litter]) then {detach _unit;};
+        if (!_up && {!isNil {_unit getVariable "acme_sked_bearerParent"}}) then {
+            private _parent = _unit getVariable ["acme_sked_bearerParent", objNull];
+            if (!isNull attachedTo _unit && {(attachedTo _unit) in [_parent, _litter]}) then {detach _unit;};
             _unit setVariable ["acme_sked_bearerParent", nil]; _unit setVariable ["acme_sked_bearerSpot", nil];
             _unit setVariable ["acme_sked_bearerStep", nil];
-            _unit playMoveNow "AmovPercMstpSnonWnonDnon";
+            if (alive _unit && {isNull objectParent _unit} && {!(_unit getVariable ["ACE_isUnconscious", false])}) then {_unit playMoveNow "AmovPercMstpSnonWnonDnon";};
         };
-        if (_up && {(_unit getVariable ["acme_sked_bearerParent", objNull]) isEqualTo _lead}) then {
+        if (_up && {(_unit getVariable ["acme_sked_bearerParent", objNull]) isEqualTo _lead}
+            && {isNull objectParent _unit} && {!(_unit getVariable ["ACE_isUnconscious", false])}) then {
             private _v = _unit vectorWorldToModelVisual (velocity _lead);
             private _step = if (vectorMagnitude _v < 0.6) then {"AmovPercMstpSnonWnonDnon"} else {
                 if (abs (_v select 1) >= abs (_v select 0)) then {["AmovPercMwlkSnonWnonDb", "AmovPercMwlkSnonWnonDf"] select ((_v select 1) > 0)}

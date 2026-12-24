@@ -18,6 +18,10 @@ if (!(missionNamespace getVariable ["acme_sked_strip", true])) exitWith {};
 private _kept = _patient getVariable ["acme_sked_gear", []];
 if (_kept isEqualTo []) then {
     if (!alive _patient) exitWith {};
+    // Treatment gloves come off first, or they are saved as his own eyewear and nothing ever takes them off again.
+    if (!isNil "ACME_fnc_examGlovesOff" && {(_patient getVariable ["ACME_examGloves_state", []]) isNotEqualTo []}) then {
+        [_patient, false, true] call ACME_fnc_examGlovesOff;
+    };
     private _saved = getUnitLoadout _patient;
     private _extended = if (isNil "CBA_fnc_getLoadout") then {[]} else {[_patient] call CBA_fnc_getLoadout};
     // (CBA's extra loadout data is a hash map: kept as plain pairs, which every machine can be sent)

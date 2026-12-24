@@ -51,12 +51,15 @@ _flushBtn ctrlShow _showFlush;
 _flushBack ctrlShow _showFlush;
 if (_showFlush) then {
     _flushBtn ctrlEnable (!_carouselBusy && {_layoutReady} && {!(uiNamespace getVariable ["ACME_SK_InjectionBusy",false])});
-    _flushBtn ctrlSetText (if (_flush == "") then {"Flush 10 mL"} else {"Cancel Flush"});
-    _flushBtn ctrlSetTooltip (if (_flush == "") then {
-        "Select a 10 mL saline flush, then click the IV or IO used for the push."
-    } else {
-        "Click an IV or IO to flush that line. Click here to return to syringes."
-    });
+    if ((_flushBtn getVariable ["ACME_SK_FlushShown","?"]) != _flush) then {
+        _flushBtn setVariable ["ACME_SK_FlushShown",_flush];
+        _flushBtn ctrlSetText (if (_flush == "") then {"Flush 10 mL"} else {"Cancel Flush"});
+        _flushBtn ctrlSetTooltip (if (_flush == "") then {
+            "Select a 10 mL saline flush, then click the IV or IO used for the push."
+        } else {
+            "Click an IV or IO to flush that line. Click here to return to syringes."
+        });
+    };
     _flushBack ctrlSetBackgroundColor (if (_flush == "") then {_gray} else {["selected",0.95] call ACME_fnc_a11yColor});
 };
 [] call ACME_fnc_skEpinephrineDose;

@@ -1044,7 +1044,7 @@ if (!isNull _ctrlY && {_dismantleY}) then {
     private _dMeds = ACE_player getVariable ["ACME_infusion_PreparedBags", []];
     private _dMedIdx = if (_dIdx < 0) then {-1} else {_dMeds findIf {(_x param [0, ""]) isEqualTo _dId}};
     private _dOk = _dIdx >= 0 && {([_dSets select _dIdx, if (_dMedIdx >= 0) then {_dMeds select _dMedIdx} else {[]}] call ACME_fnc_preparedDismantleParts) isNotEqualTo []}
-        && {(ACE_player getVariable ["ACME_preparedDismantlePending",""]) == ""};
+        && {(ACE_player getVariable ["ACME_preparedDismantlePending",""]) == "" || {diag_tickTime >= (ACE_player getVariable ["ACME_preparedDismantleUntil",1e10])}};
     // v1.4.1.2: an armed "Confirm?" belongs to one set. Another set, or one that can no longer come apart, drops it.
     private _dArm = _display getVariable ["ACME_txDismantleArm",""];
     if (_dArm != "" && {!_dOk || {_dArm != _dId}}) then {_dArm = ""; _display setVariable ["ACME_txDismantleArm",""];};

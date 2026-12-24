@@ -68,7 +68,8 @@ def test_every_way_of_moving_a_casualty_or_his_litter_starts_with_the_event():
     assert '[_litter,"unmount"] call acme_sked_fnc_moveStart;' in command
     assert '[_target,"pull"] call acme_sked_fnc_moveStart;' in command
     request = code(read(SKED / "functions/fn_request.sqf"))
-    assert request.count("call acme_sked_fnc_moveStart;") == 2
+    # (the carrier's Load Patient; the other way into a vehicle went with the old vehicle list)
+    assert request.count("call acme_sked_fnc_moveStart;") == 1
     # ACE's own drag and carry of the body
     post = code(read(SKED / "XEH_postInit.sqf"))
     assert '} forEach ["ace_dragging_setupDrag", "ace_dragging_setupCarry"];' in post

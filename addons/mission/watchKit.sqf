@@ -1,6 +1,7 @@
 // The issued pack contains hundreds of doses. Track actual remaining
 // stock and partial bottle charges, never refill from defaultLoadout.
 // Skip manual moves, changes of kit and any interval spanning an inventory UI.
+// A change that Zeus makes to the pack on another machine is put back too: set ACME_testZoneManualMove on the unit first.
 params ["_unit"];
 private _opened = _unit addEventHandler ["InventoryOpened",{
     (_this#0) setVariable ["ACME_testZoneManualMove",true];

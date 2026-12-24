@@ -10,9 +10,9 @@
  *
  * So the server takes it off the hook while it still hangs clear under the aircraft (fn_hoistLink.sqf calls this
  * once the hook is within acme_sked_hoistCabinReach of the hoist boom), and puts it, in this order:
- *  1. on the cabin floor, in the first free place with room for it (fn_vehicleLitterSpot.sqf), as "Load into
- *     vehicle" does with a Talon II; "Unload litter" takes it out again once the aircraft is down;
- *  2. with no room on the floor: the casualty into a free seat, the SKED stowed with him, as "Load into vehicle" does
+ *  1. on the cabin floor, in the first free place with room for it (fn_vehicleLitterSpot.sqf), as
+ *     "Transfer" does with a Talon II; "Unload litter" takes it out again once the aircraft is down;
+ *  2. with no room on the floor: the casualty into a free seat, the SKED stowed with him, as "Transfer" does
  *     with a SKED;
  *  3. with neither: fixed at the door where it hangs, on the aircraft, so it cannot strike it; "Unload litter" sets it
  *     down beside the aircraft once it has landed.
@@ -25,7 +25,7 @@ private _patient = _litter getVariable ["acme_sked_patient", objNull];
 private _tell = {
     params ["_text"];
     private _who = (crew _heli) select {isPlayer _x};
-    if (_who isNotEqualTo []) then {["ace_common_displayText", [_text, 3], _who] call CBA_fnc_targetEvent;};
+    if (_who isNotEqualTo []) then {["ace_common_displayTextStructured", [_text, 3], _who] call CBA_fnc_targetEvent;};
 };
 // 1. the cabin floor (the free place is looked for before it leaves the hook: off the hook, it is fixed in the same
 // frame, so it never falls)

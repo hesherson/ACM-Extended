@@ -40,19 +40,23 @@ if (_action == "dragEnd") exitWith {
     };
 };
 if (_action == "carryRearEnd") exitWith {[_actor] call acme_sked_fnc_carrySrvEnd;};
-// The foot end's right click: the head end's drag is stopped where it is local, which sets the litter down and ends
-// the foot end too (fn_dragSrvEnd.sqf). With no head end left, the foot end is let go as before.
+// The foot end's right click: the head end's drag is stopped where it is local, which sets the litter down. The foot
+// end is let go at once, so he is off the litter's carrier before it comes down.
 if (_action == "carryRearDown") exitWith {
     private _litter = _actor getVariable ["acme_carry_litter", objNull];
     private _lead = _litter getVariable ["acme_drag_by", objNull];
     if (!isNull _litter && {(_litter getVariable ["acme_carry_rear", objNull]) isEqualTo _actor} && {!isNull _lead}) then {
         [_lead, "dragStop", [_lead, true]] call acme_sked_fnc_sendLocal;
-    } else {
-        [_actor] call acme_sked_fnc_carrySrvEnd;
     };
+    [_actor] call acme_sked_fnc_carrySrvEnd;
 };
 if (_action == "stow") exitWith {[_actor] call acme_sked_fnc_srvStow;};
 if (_action == "restore") exitWith {[_actor] call acme_sked_fnc_srvRestore;};
+// The strapping timer ended without a strapped casualty. Heard from a medic who is down or in a vehicle too: that is
+// what ends it most often, and the casualty was left lying on an unstrapped litter.
+if (_action == "strapAbort") exitWith {
+    if (!isNull _target && {!isNull _extra} && {_extra isKindOf "ACME_SKED_Open"}) then {[_actor, _target, _extra] call acme_sked_fnc_srvStrapAbort;};
+};
 if (!alive _actor || {_actor getVariable ["ACE_isUnconscious", false]} || {!isNull objectParent _actor}) exitWith {};
 
 if (_action == "poleHeight") exitWith {
@@ -213,21 +217,11 @@ if (_action in ["layOut", "pickUp", "rollUp"]) exitWith {
         if (!isNull _open) then {deleteVehicle _target;};
     };
 };
-if (_action in ["strapBegin", "strapAbort"]) exitWith {
+if (_action == "strapBegin") exitWith {
     // The casualty is put on the litter when the timer starts (fn_placeLocal.sqf). The litter is held for this
     // medic for as long as a timer can last, so a medic who vanishes does not block it for good.
     if (isNull _target || {!(_target isKindOf "CAManBase")} || {isNull _extra} || {!(_extra isKindOf "ACME_SKED_Open")}) exitWith {};
     (_extra getVariable ["acme_sked_placer", []]) params [["_holder", objNull], ["_since", -100]];
-    if (_action == "strapAbort") exitWith {
-        if (_holder isEqualTo _actor && {(_target getVariable ["acme_sked_placing", objNull]) isEqualTo _extra}) then {
-            _extra setVariable ["acme_sked_placer", nil, true];
-            _target setVariable ["acme_sked_placing", nil, true];
-            [_target, "placeAbort", [_target, _extra]] call acme_sked_fnc_sendLocal;
-            // straps that were closed over the casualty meanwhile are open again
-            _extra setVariable ["acme_strap_stage", (_extra getVariable ["acme_strap_stage", 0]) + 1];
-            [_extra, false, 0] call acme_sked_fnc_strapArcs;
-        };
-    };
     // The casualty ends up on the litter, so the medic has to be within reach of the litter itself: a medic who
     // is farther off gets the old behaviour (the casualty is put on the litter when the timer ends).
     if (_actor distance _target > 3.5 || {_target distance _extra > 3.5} || {_actor distance _extra > 3}
@@ -239,6 +233,8 @@ if (_action in ["strapBegin", "strapAbort"]) exitWith {
     _target setVariable ["acme_sked_placing", _extra, true];
     [_target, "placeLocal", [_target, _extra]] call acme_sked_fnc_sendLocal;
     [_target, _extra] call acme_sked_fnc_strapStage;
+    // A medic who vanishes meanwhile (left the game) sends nothing: undone here once no timer can still be running.
+    [{_this call acme_sked_fnc_srvStrapAbort}, [_actor, _target, _extra, _extra getVariable "acme_sked_placer"], 20] call CBA_fnc_waitAndExecute;
 };
 if (_action == "strap") exitWith {
     if (!isNull _target && {_target isKindOf "CAManBase"} && {!isNull _extra}
@@ -282,22 +278,6 @@ switch (_action) do {
     };
     case "reposition": {
         [_patient, "reattach", [_patient, _target]] call acme_sked_fnc_sendLocal;
-    };
-    case "vehicleLitterIn";
-    case "loadVehicle": {
-        private _kind = ["seat","rack"] select (_action == "vehicleLitterIn");
-        if (isNull _selectedPatient || {_patient != _selectedPatient}
-            || {serverTime < (_target getVariable ["acme_transferPendingUntil",-1])}
-            || {(([_target,_actor] call acme_sked_fnc_vehicleChoices) findIf {_x#0 == _extra && {_kind in (_x#1)}}) < 0}) exitWith {
-            ["ace_common_displayTextStructured",["Patient or destination changed. Choose again.",3],_actor] call CBA_fnc_targetEvent;
-        };
-        if (_kind == "rack") then {
-            [_actor,_target,_extra,true] call acme_sked_fnc_srvVehicleLitter;
-        } else {
-            _target setVariable ["acme_transferPendingUntil",serverTime + 3,true];
-            [_patient,"vehicle"] call acme_sked_fnc_moveStart;
-            [_patient,"loadLocal",[_patient,_extra,_actor,_target]] call acme_sked_fnc_sendLocal;
-        };
     };
     case "vehicleLitterOut": {
         private _vehicle = _target getVariable ["acme_sked_inVehicle", objNull];

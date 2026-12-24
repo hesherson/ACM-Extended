@@ -44,7 +44,12 @@ private _keep = [];
     // (someone else has set his partner since: not ours any more)
     if !(((collisionDisabledWith _w) param [0, objNull]) isEqualTo _p) then {continue};
     if (!_on || {!([_p] call _fnc_downed)}) then {
-        _w enableCollisionWith _p;
+        // (a provider still held at him for CPR or bagging: when he is let go, or the two push each other apart)
+        if ((_w getVariable ["ACME_poseFree", []]) isNotEqualTo [] || {(_w getVariable ["ACME_poseFreePair", []]) isNotEqualTo []}) then {
+            _keep pushBack _x;
+        } else {
+            _w enableCollisionWith _p;
+        };
         continue;
     };
     if (!(local _w isEqualTo _lw) || {!(local _p isEqualTo _lp)}) then {

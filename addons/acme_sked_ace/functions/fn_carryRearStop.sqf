@@ -11,10 +11,10 @@ if (_pfh >= 0) then {
 if (_pfh >= 0 || {toLowerANSI gestureState _unit in ["acme_collargrip","acme_dragriflegrip"]}) then {["acme_drag_grip",[_unit,false]] call CBA_fnc_globalEvent;};
 // (B443c: he rode at the foot end, on the drag's carrier: he stands again where he let go)
 if (!isNil {_unit getVariable "acme_carry_step"}) then {
-    if ((attachedTo _unit) getVariable ["acme_drag_carrier", false] || {(attachedTo _unit) isEqualTo (_unit getVariable ["acme_carry_rideOn", objNull])}) then {detach _unit;};
-    _unit setVariable ["acme_carry_rideOn", nil];
+    if ((attachedTo _unit) getVariable ["acme_drag_carrier", false]) then {detach _unit;};
     _unit setVariable ["acme_carry_step", nil];
-    _unit playMoveNow "AmovPercMstpSnonWnonDnon";
+    // (not one who was knocked out, or got into a vehicle: he plays nothing then)
+    if (alive _unit && {isNull objectParent _unit} && {!(_unit getVariable ["ACE_isUnconscious", false])}) then {_unit playMoveNow "AmovPercMstpSnonWnonDnon";};
 };
 if (_pfh >= 0 && {_unit isEqualTo (call ace_common_fnc_player)}) then {[] call ace_interaction_fnc_hideMouseHint;};
 [_unit, "forceWalk", "acme_carry", false] call ace_common_fnc_statusEffect_set;

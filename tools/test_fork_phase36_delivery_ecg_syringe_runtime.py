@@ -50,6 +50,6 @@ _assert_syringe_lifecycle((ROOT/"addons/acm_extended/functions/fn_registerSyring
 
 for token in ["ACME_medicationAck","ACME_ecgJostleLeaseSec","ACME_narcStore"]:
     assert token not in POST,token
-assert POST.strip().endswith('call ACME_fnc_registerSyringeLifecycleRuntime;')
+assert POST.count('call ACME_fnc_registerSyringeLifecycleRuntime;')==1
 assert len(POST.splitlines()) < 825, len(POST.splitlines())
 print("fork phase 36 delivery/ECG/syringe runtime ownership checks: PASS")

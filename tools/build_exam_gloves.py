@@ -2647,7 +2647,7 @@ def write_config():
 
 
 # ---------------------------------------------------------------- a look at it, without the game
-def look(folder, colors=None, stages=(0, 1, 2, 3), res=1.0):
+def look(folder, colors=None, stages=range(STAGES), res=1.0):
     """Previews of the left glove from the back, the palm and the thumb's side, shaded, one row per picture."""
     folder.mkdir(parents=True, exist_ok=True)
     lv = level(res, ("left",), "", {})

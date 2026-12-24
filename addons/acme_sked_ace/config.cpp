@@ -129,6 +129,7 @@ class CfgFunctions {
             class placeAbort {};
             class strapBegin {};
             class strapAbort {};
+            class srvStrapAbort {};
             class preferredLitter {};
             class traceTransport {};
             class applyLocal {};
@@ -140,7 +141,6 @@ class CfgFunctions {
             class canHandleEmpty {};
             class canLayOutItem {};
             class canLift {};
-            class canLoadVehicle {};
             class canStrapIn {};
             class canStrapNearest {};
             class canTakeHandle {};
@@ -158,8 +158,6 @@ class CfgFunctions {
             class letGo {};
             class lift {};
             class loadLocal {};
-            class loadVehicle {};
-            class loadVehicleActions {};
             class transferKind {};
             class transferSelect {};
             class isFieldCot {};
@@ -168,7 +166,6 @@ class CfgFunctions {
             class hpmkActions {};
             class transferHint {};
             class transferLabel {};
-            class vehicleChoices {};
             class pickUp {};
             class place {};
             class poseGuard {};
@@ -218,6 +215,7 @@ class CfgFunctions {
             class vehicleLitterNear {};
             class vehicleLitterSpot {};
             class srvVehicleLitter {};
+            class srvVehicleLost {};
             class validCasualty {};
         };
     };
@@ -780,7 +778,7 @@ class CfgVehicles {
                     displayName = "Unload litter";
                     icon = "\acm_extended\ui\actions\vehicle_unload_ca.paa";
                     condition = "!isNull (_target getVariable ['acme_sked_inVehicle', objNull])";
-                    statement = "[_player, _target, _target getVariable ['acme_sked_inVehicle', objNull], false] call acme_sked_fnc_vehicleLitter";
+                    statement = "[_player, _target, _target getVariable ['acme_sked_inVehicle', objNull]] call acme_sked_fnc_vehicleLitter";
                 };
                 class acme_sked_unstrapObj {
                     displayName = "Unstrap casualty";

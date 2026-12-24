@@ -19,7 +19,8 @@ private _medIndex = _meds findIf {(_x param [0,""]) isEqualTo _setId};
 if (([_sets select _index, if (_medIndex >= 0) then {_meds select _medIndex} else {[]}] call ACME_fnc_preparedDismantleParts) isEqualTo []) exitWith {
     [_medic,"Only a set that has never been on a patient, with no medication added, can be dismantled."] call ACME_fnc_clinicalNotice;
 };
-if ((_medic getVariable ["ACME_preparedDismantlePending",""]) != "") exitWith {};
+// (a request that got no answer is forgotten after 15 s)
+if ((_medic getVariable ["ACME_preparedDismantlePending",""]) != "" && {diag_tickTime < (_medic getVariable ["ACME_preparedDismantleUntil",1e10])}) exitWith {};
 // v1.4.1.2: the first press only asks "Confirm?" (red); a second press on the same set dismantles it. Any other button,
 // tab or set, or leaving Prepared IV sets, drops the question (fn_layoutTransfusionMenu, fn_updateTransfusionControls).
 if ((_display getVariable ["ACME_txDismantleArm",""]) != _setId) exitWith {
@@ -34,6 +35,7 @@ private _request = format ["preparedDismantle:%1:%2:%3",clientOwner,_serial,floo
 private _receipt = [_medic,"prepared",_setId,_request] call ACME_fnc_inventoryLedgerReserve;
 if (_receipt isEqualTo []) exitWith {[_medic,"That set is awaiting inventory confirmation or is no longer carried."] call ACME_fnc_clinicalNotice;};
 _medic setVariable ["ACME_preparedDismantlePending",_request];
+_medic setVariable ["ACME_preparedDismantleUntil",diag_tickTime + 15];
 [_medic,_request,{
     params ["_accepted","_args"];
     _args params ["_medic","_request","_setId","_receipt"];
@@ -46,7 +48,16 @@ _medic setVariable ["ACME_preparedDismantlePending",_request];
         [_medic,_request,false] call ACME_fnc_inventoryLedgerSettle;
         [_medic,"The set could not be dismantled. It stays in Prepared IV Sets."] call ACME_fnc_clinicalNotice;
     };
+    // Blood keeps the age it had on the line. Only a unit put into his own gear can carry it, so there has to be room.
+    private _bloodAt = _parts findIf {([_x] call ACME_fnc_coolerBagVolume) > 0 && {(_x find "ACME_SpoiledBlood") != 0}};
+    private _clock = if (_bloodAt < 0) then {[]} else {[_payload param [1,[]],"prepared","get"] call ACME_fnc_bloodUseRow};
+    private _age = if (_clock isEqualTo []) then {0} else {[_clock,"age"] call ACME_fnc_bloodUseClock};
+    if (_age > 0 && {!(_medic canAdd [_parts select _bloodAt,1,true])}) exitWith {
+        [_medic,_request,false] call ACME_fnc_inventoryLedgerSettle;
+        [_medic,"Make room for the blood bag first. The set stays in Prepared IV Sets."] call ACME_fnc_clinicalNotice;
+    };
     [_medic,_request,true] call ACME_fnc_inventoryLedgerSettle;
+    if (_age > 0 && {[_medic,[_parts select _bloodAt,_age],false] call ACME_fnc_coolerGiveBag}) then {_parts deleteAt _bloodAt;};
     private _sets = +(_medic getVariable ["ACME_preparedIVSets",[]]);
     _medic setVariable ["ACME_preparedIVSets",_sets select {(_x param [0,""]) != _setId},true];
     private _ground = 0;

@@ -45,6 +45,8 @@ switch (_mode) do {
         private _unit = _obj;
         if (isNull _unit) exitWith {};
         private _copy = _unit getVariable ["acme_sked_talonWornCopy", objNull];
+        // (a respawned player keeps the variables of the body he left: that body's copy stays with the body)
+        if (!isNull _copy && {(_copy getVariable ["acme_sked_talonWornBy", _unit]) isNotEqualTo _unit}) then {_copy = objNull;};
         private _k = BAGS find secondaryWeapon _unit;
         private _cam = AGLToASL positionCameraToWorld [0, 0, 0];
         if (_k < 0 || {(getPosASL _unit) distance _cam > RANGE + 50}) exitWith {
@@ -69,6 +71,7 @@ switch (_mode) do {
             _copy = createSimpleObject [_model, getPosASL _unit, true];
             _copy setVariable ["acme_sked_talonWornModel", _model];
             _copy setVariable ["acme_sked_talonWornBone", simulationEnabled _unit];
+            _copy setVariable ["acme_sked_talonWornBy", _unit];
             if (simulationEnabled _unit) then {
                 _copy attachTo [_unit, OFFSET, BONE, true];
                 _copy setVectorDirAndUp [DIR, UP];
@@ -161,7 +164,7 @@ switch (_mode) do {
                 [_copy] call _drop;
             } else {
                 [["unit", "holder"] select !(_thing isKindOf "CAManBase"), _thing] call acme_sked_fnc_talonWorn;
-                if ((_thing getVariable ["acme_sked_talonWornCopy", objNull]) isEqualTo _copy) then {acme_sked_talonWorn pushBack _x};
+                if ((_thing getVariable ["acme_sked_talonWornCopy", objNull]) isEqualTo _copy) then {acme_sked_talonWorn pushBack _x} else {[_copy] call _drop};
             };
         } forEach _list;
         // once a second: new wearers and holders near the camera

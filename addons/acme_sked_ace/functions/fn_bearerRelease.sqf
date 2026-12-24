@@ -11,10 +11,14 @@ if (!isNil {_unit getVariable "acme_sked_bearerHint"}) then {
     if (_unit isEqualTo (call ace_common_fnc_player)) then {[] call ace_interaction_fnc_hideMouseHint;};
 };
 private _parent = _unit getVariable ["acme_sked_bearerParent", objNull];
-if (!isNull _parent && {(attachedTo _unit) isEqualTo _parent || {(attachedTo _unit) isEqualTo _released}}) then {detach _unit;};
+if (!isNull attachedTo _unit && {(attachedTo _unit) in [_parent, _released]}) then {detach _unit;};
 _unit setVariable ["acme_sked_bearerParent", nil]; _unit setVariable ["acme_sked_bearerSpot", nil];
 // (B443c: he rode stepping at his side: he stands again where he was let go)
-if (!isNil {_unit getVariable "acme_sked_bearerStep"}) then {_unit setVariable ["acme_sked_bearerStep", nil]; _unit playMoveNow "AmovPercMstpSnonWnonDnon";};
+if (!isNil {_unit getVariable "acme_sked_bearerStep"}) then {
+    _unit setVariable ["acme_sked_bearerStep", nil];
+    // (not one who was knocked out, or got into a vehicle: he plays nothing then)
+    if (alive _unit && {isNull objectParent _unit} && {!(_unit getVariable ["ACE_isUnconscious", false])}) then {_unit playMoveNow "AmovPercMstpSnonWnonDnon";};
+};
 private _watch = _unit getVariable ["acme_sked_bearerWatch", -1];
 if (_watch >= 0) then {[_watch] call CBA_fnc_removePerFrameHandler;};
 _unit setVariable ["acme_sked_bearerWatch", nil];

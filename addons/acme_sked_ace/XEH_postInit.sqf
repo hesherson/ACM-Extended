@@ -329,7 +329,12 @@ if (isServer) then {
                 acme_sked_vehicleLitters = acme_sked_vehicleLitters - [_x];
             } else {
                 private _vehicle = _x getVariable ["acme_sked_inVehicle", objNull];
-                if (isNull _vehicle || {!alive _vehicle}) then {[objNull, _x, _vehicle, false] call acme_sked_fnc_srvVehicleLitter;};
+                if (isNull _vehicle || {!alive _vehicle}) then {
+                    [objNull, _x, _vehicle, false] call acme_sked_fnc_srvVehicleLitter;
+                } else {
+                    // Taken off the vehicle by something else (a script, another mod): it is no longer in it.
+                    if ((attachedTo _x) isNotEqualTo _vehicle) then {[_x, _vehicle] call acme_sked_fnc_srvVehicleLost;};
+                };
             };
         } forEach +acme_sked_vehicleLitters;
     }, 2] call CBA_fnc_addPerFrameHandler;
@@ -340,7 +345,7 @@ if (hasInterface) then {
         if (isClass (configFile >> "CfgVehicles" >> _x)) then {
             private _out = ["acme_sked_litterOut", "Unload litter", "\acm_extended\ui\actions\vehicle_unload_ca.paa", {
                 private _litter = ((_target getVariable ["acme_sked_litters", []]) select {!isNull _x}) param [0, objNull];
-                if (!isNull _litter) then {[_player, _litter, _target, false] call acme_sked_fnc_vehicleLitter;};
+                if (!isNull _litter) then {[_player, _litter, _target] call acme_sked_fnc_vehicleLitter;};
             }, {((_target getVariable ["acme_sked_litters", []]) findIf {!isNull _x}) >= 0 && {isNull objectParent _player}}] call ace_interact_menu_fnc_createAction;
             [_x, 0, ["ACE_MainActions"], _out, true] call ace_interact_menu_fnc_addActionToClass;
         };

@@ -9,7 +9,8 @@
  * Only kinds of vehicle in acme_sked_vehicleLitterKinds are looked at, and only litters that are carried by
  * their handles go in (the Talon II; its size when stowed is acmeLitterStow[] in its class).
  * Arguments: 0: vehicle, 1: litter, 2: any litter <BOOL> (default: false; B445: a SKED taken up on the rescue hoist,
- * fn_hoistCabin.sqf, which has no acmeLitterStow: its size is its own bounding box).
+ * fn_hoistCabin.sqf, which has no acmeLitterStow: its size is its own bounding box. Its 2.4 m board is longer than the
+ * 2 m bay of the H-60, so there it is taken in by a seat or held at the door).
  * Returns: [index of the place, [across, along, up] of the litter's middle on the floor, heading against the
  * vehicle's nose (degrees)] or [].
  */

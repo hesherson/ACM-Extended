@@ -58,8 +58,13 @@ if (alive _patient) then {
     private _items = if (_vest isEqualTo []) then {[]} else {+(_vest select 1)};
     if (_want != "") then {
         if !(_has in _shells) then {
-            // the shell goes on: remember what it takes the place of
-            _patient setVariable ["ACME_hpmk_stowed", [_has, _lo select 6, (_lo select 9) param [5, ""]], true];
+            // the shell goes on: remember what it takes the place of (an empty slot forgets nothing: put on a second
+            // time, it lost the vest, helmet and night vision that were remembered the first time)
+            _patient setVariable ["ACME_hpmk_stowed", [
+                [_has, _vestWas] select (_has == ""),
+                [_lo select 6, _helmetWas] select ((_lo select 6) == ""),
+                [(_lo select 9) param [5, ""], _nvgWas] select (((_lo select 9) param [5, ""]) == "")
+            ], true];
             _lo set [6, ""];
             (_lo select 9) set [5, ""];
         };
@@ -147,7 +152,11 @@ if (alive _patient) then {
                 _patient addVest _want;
             } else {
                 // not undressed (the setting): the shell takes the place of his vest, helmet and night vision
-                _patient setVariable ["ACME_hpmk_stowed", [_has, headgear _patient, hmd _patient], true];
+                _patient setVariable ["ACME_hpmk_stowed", [
+                    [_has, _vestWas] select (_has == ""),
+                    [headgear _patient, _helmetWas] select ((headgear _patient) == ""),
+                    [hmd _patient, _nvgWas] select ((hmd _patient) == "")
+                ], true];
                 removeHeadgear _patient;
                 if ((hmd _patient) != "") then {_patient unlinkItem (hmd _patient);};
                 removeVest _patient;

@@ -29,6 +29,8 @@ if (_patient getVariable [QGVAR(SurgicalAirway_InProgress), false]) exitWith {
     // Acquire only after the continuous controller accepts this episode. A rejected
     // startup has no cancellation callback and must not reserve the patient.
     _patient setVariable [QGVAR(SurgicalAirway_InProgress), true, true];
+    // (nobody bags meanwhile; its own label: the action's own mark ends with the action, which only opens this)
+    if (!isNil "ACME_fnc_airwayConflict") then {["mark", _medic, _patient, "surgical airway", 1800] call ACME_fnc_airwayConflict;};
 
     GVAR(SurgicalAirway_Target) = _patient;
 
@@ -112,6 +114,7 @@ if (_patient getVariable [QGVAR(SurgicalAirway_InProgress), false]) exitWith {
     GVAR(SurgicalAirway_IncisionStartPos) = nil;
 
     _patient setVariable [QGVAR(SurgicalAirway_InProgress), false, true];
+    if (!isNil "ACME_fnc_airwayConflict") then {["mark", _medic, _patient, "surgical airway", -1] call ACME_fnc_airwayConflict;};
 
     private _incisionCount = _patient getVariable [QGVAR(SurgicalAirway_IncisionCount), 0];
 

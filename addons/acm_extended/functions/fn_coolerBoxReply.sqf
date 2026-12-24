@@ -36,7 +36,7 @@ if (_mode == "draw") exitWith {
         // retry that can never deliver left the menu on "Withdrawing blood..." for good.
         ["ACME_coolerBoxBroker",["drawReturn",_owner,_sid,_box,_request]] call CBA_fnc_serverEvent;
         call _complete;
-        if (hasInterface && {_owner isEqualTo ACE_player}) then {["No room to carry the blood unit. It stays in the cooler.",3] call ace_common_fnc_displayTextStructured;};
+        if (hasInterface && {_owner isEqualTo ACE_player}) then {["No room to carry the blood unit. It stays in the cooler, or beside it if the cooler is full.",3] call ace_common_fnc_displayTextStructured;};
         [false] call _callback;
     };
     ["ACME_coolerBoxBroker",["drawAck",_owner,_sid,_box,_request]] call CBA_fnc_serverEvent;
