@@ -64,4 +64,3 @@ def test_ground_litter_only_removed_after_item_added(case):
         private _okStore=[_medic,_patient,"ACME_TestZone_Talon"] call _store;
         [_okStore == (_case=="fits") && {_deleted == _okStore} && {count _cargo == ([0,1] select _okStore)}, "lost or duplicated litter"] call _check;
     ''')
-

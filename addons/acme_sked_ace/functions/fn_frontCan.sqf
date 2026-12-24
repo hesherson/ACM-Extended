@@ -8,4 +8,3 @@ private _portable = _target getVariable ["ace_dragging_canCarry",getNumber (conf
 (_litter || {_case} || {_portable && {getMass _target <= 75}})
 && {!_case || {(_target getVariable ["acme_caseStage",0]) == 0 && {serverTime >= (_target getVariable ["acme_caseBusyUntil",-1])}}}
 && {[_actor,_target,true] call acme_sked_fnc_dragCan}
-

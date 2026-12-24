@@ -892,4 +892,3 @@ def build():
                              nrm=[],faces=[],tags=tags+[[1,'#Property#',prop]]))
         write(ROOT/(name+'.p3d'),version,lods)
 if __name__=='__main__':build()
-

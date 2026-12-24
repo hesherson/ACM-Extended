@@ -419,6 +419,3 @@ if __name__=='__main__':
     src=Path(sys.argv[1])
     for name in SKED:sked(name,src)
     for name in TALON:talon(name,src)
-
-
-

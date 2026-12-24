@@ -200,4 +200,3 @@ def main():
                 print(p.name,'axis points',axes(L))
         write(p,version,lods)
 if __name__=='__main__':main()
-

@@ -291,4 +291,3 @@ def main():
     material('web',.235,38,'1.32,0.42',mc=(.25,1,0,0))
     material('seam',.17,29,'1.3,0.32',mc=(.25,1,0,0))
 if __name__=='__main__':main()
-

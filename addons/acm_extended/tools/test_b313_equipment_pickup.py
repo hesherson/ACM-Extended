@@ -148,4 +148,3 @@ def test_helpers_are_registered_without_exposing_new_mutation_rpcs():
 def test_scheduled_entry_runs_decisions_in_one_unscheduled_section(name):
     s=(E/f'fn_{name}.sqf').read_text()
     assert re.search(r'if \(canSuspend\) exitWith \{isNil \{[^\n]+ call ACME_fnc_'+name+r';\};\};',s)
-

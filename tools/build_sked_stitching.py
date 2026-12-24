@@ -97,4 +97,3 @@ if __name__=="__main__":
     textures()
     for path in sorted(ROOT.glob("sked*.p3d")):
         replace_tabs(path)
-

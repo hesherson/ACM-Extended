@@ -97,4 +97,3 @@ def test_owner_roll_and_pressure(tmp_path):
                              "--input-sqf", str(path)], capture_output=True, text=True, timeout=15)
     output = result.stdout + result.stderr
     assert result.returncode == 0 and "LOSS_PASS" in output and "[ERR]" not in output, output
-

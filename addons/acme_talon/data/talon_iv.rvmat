@@ -41,4 +41,3 @@ class Stage7 {
     useWorldEnvMap = "true";
     uvSource = "none";
 };
-

@@ -68,4 +68,3 @@ def test_maps_resolve():
         s=(ADDON/'data'/('talon_'+mat+'.rvmat')).read_text()
         for key in re.findall(r'texture = "acme_talon\\([^"]+)"',s):
             assert (ADDON/key.replace('\\','/')).is_file()
-

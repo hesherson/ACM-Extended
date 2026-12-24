@@ -18,7 +18,7 @@ def components(L, weld=0.0):
         for i,p in enumerate(np.round(P/weld).astype(int)):
             k=tuple(p)
             if k in key:
-                a,b=f(i),f(key[k]); 
+                a,b=f(i),f(key[k]);
                 if a!=b: par[a]=b
             else: key[k]=i
     return [f(i) for i in range(n)]

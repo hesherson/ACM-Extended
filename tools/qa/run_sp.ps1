@@ -91,6 +91,3 @@ try {
  Log "finished=$done; my arma running: $([bool]($apid -and (Get-Process -Id $apid -ErrorAction SilentlyContinue)))"
 }
 Log "out: $out; png: $((Get-ChildItem -Path $out -Recurse -Filter '*.png').Count); dumps: $((Get-ChildItem -Path $out -Recurse -Filter '*.mdmp').Count)"
-
-
-

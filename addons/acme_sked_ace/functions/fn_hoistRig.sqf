@@ -31,4 +31,3 @@ if (_rig) then {
     [_litter,false] call acme_sked_fnc_skedWaist;
 };
 _litter setVariable ["acme_hoistRigged",_rig,true];
-

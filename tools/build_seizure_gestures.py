@@ -71,4 +71,3 @@ if __name__ == "__main__":
     args = parser.parse_args()
     for n in (0, 4, 5, 6):
         adapt(args.source/f"spasm{n}.rtm", args.out/f"acme_seizure_{n}.rtm")
-

@@ -165,4 +165,3 @@ if (_patients isEqualTo []) exitWith {};
     [_u,"ACME_shock_severity",_sev,([0.002,0] select (_sev == 0)),0] call ACME_fnc_setVarNetApprox;
     [_u,"ACME_shock_warm",(_type == "distributive" || {_type == "neurogenic"})] call ACME_fnc_setVarNet;
 } forEach _patients;
-

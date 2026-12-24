@@ -111,4 +111,3 @@ def test_worker_in_arrest(name, hemo, clots):
         [_clots=={clots},"arrest clot attempts: "+str _clots] call _check;
         """
     b286.execute(code)
-

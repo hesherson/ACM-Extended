@@ -23,4 +23,3 @@ These CBA values set a 35% chance at 40% blood loss. The sliders display percent
 force ACM_circulation_bloodLossArrestChance = 0.35;
 force ACM_circulation_bloodLossArrestThreshold = 0.4;
 ```
-

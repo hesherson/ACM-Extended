@@ -78,4 +78,3 @@ if (!_docking) then {
         if (!isNull _patient) then {[_patient,"reattach",[_patient,_object]] call acme_sked_fnc_sendLocal};
     };
 };
-

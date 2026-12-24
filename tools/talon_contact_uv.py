@@ -150,4 +150,3 @@ def main():
             print(path.name,level,apply(L,tab,folded),flush=True)
         write(path,version,lods)
 if __name__=='__main__':main()
-

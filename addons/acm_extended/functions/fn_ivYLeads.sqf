@@ -128,4 +128,3 @@ private _pose = {
 private _state = [_primary,_legs,_coil,_returnLinks,_orient,_fitCurve,[],[0,0,0],objNull];
 [_state,-1] call _pose;
 [_pose,0,_state] call CBA_fnc_addPerFrameHandler;
-

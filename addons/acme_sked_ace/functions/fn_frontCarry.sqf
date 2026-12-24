@@ -59,4 +59,3 @@ if (!isNull _patient) then {
         [_actor,_object,false,true,_before] call acme_sked_fnc_frontRelease;
     };
 },.25,[_actor,_object,isPlayer _actor,[]]] call CBA_fnc_addPerFrameHandler;
-

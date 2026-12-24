@@ -228,4 +228,3 @@ if __name__=='__main__':
     # Bake fresh contact shadows with sked_pack_bake.py after changing geometry.
     with np.load(sys.argv[1]) as layers:
         build(**layers)
-

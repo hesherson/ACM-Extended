@@ -115,4 +115,3 @@ private _tick = {
 private _state = [_bag,_model,_patient,_part,_line,_port,_stagedBranch,_size,_mount,objNull,[],"",[],[],objNull,""];
 [_state,-1] call _tick;
 [_tick,.2,_state] call CBA_fnc_addPerFrameHandler;
-

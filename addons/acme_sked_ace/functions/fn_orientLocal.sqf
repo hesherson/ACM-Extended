@@ -47,4 +47,3 @@ private _litters = if (missionNamespace getVariable ["acme_sked_orientKeep", tru
         };
     };
 } forEach _litters;
-
