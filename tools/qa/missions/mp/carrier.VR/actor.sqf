@@ -107,8 +107,9 @@ sleep 2;
 ["C1 handles wheeling", _gripW isEqualTo ["acme_talon_cartPark"], format ["handle node offers %1 while wheeling", _gripW]] call MPS_case;
 [_c1, [-5, -6, 3]] call MPS_camNear;
 acme_cart_debug = true; publicVariable "acme_cart_debug";
+private _from = getPosATL _c1;
 ["C2", [["walk", 15], ["turn", 90, 40], ["walk", 12], ["turn", -90, 40], ["walk", 10], ["turn", 45, 40], ["walk", 10], ["hold", 1]], [_c1, _o1, _pat]] call MPS_walk;
-["C2 wheel 50 m", _pull && {([_o1] call acme_sked_fnc_holder) isEqualTo _c1}, format ["pulling %1, Talon on %2, moved %3 m", _pull, typeOf ([_o1] call acme_sked_fnc_holder), ((getPosATL _c1) distance2D ((getPosATL _pat) vectorAdd [0,0,0])) toFixed 1]] call MPS_case;
+["C2 wheel 50 m", _pull && {([_o1] call acme_sked_fnc_holder) isEqualTo _c1} && {(_c1 distance2D _from) > 15}, format ["pulling %1, Talon on %2, moved %3 m", _pull, typeOf ([_o1] call acme_sked_fnc_holder), (_c1 distance2D _from) toFixed 1]] call MPS_case;
 
 // ======== C3: park (let go), stand, take up again, park ========
 ["C3park", [_c1, _o1, _pat]] call MPS_set;

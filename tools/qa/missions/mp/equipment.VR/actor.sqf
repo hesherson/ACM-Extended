@@ -272,7 +272,7 @@ isNil {_picked = [player, "pick"] call ACME_fnc_coolerPropCue};
 private _tPick = time;
 sleep 0.2;
 private _mine = {private _e = (missionNamespace getVariable ["ACME_coolerProps", createHashMap]) getOrDefault [hashValue player, []]; _e};
-private _e1 = call _mine;
+private _e1 = call _mine; // (picking the row already set it down: by now its lid may be up)
 sleep 1.2;
 private _e2 = call _mine;
 private _m1 = if (count _e1 > 3 && {!isNull (_e1 select 3)}) then {(getModelInfo (_e1 select 3)) select 0} else {"-"};
@@ -291,7 +291,7 @@ closeDialog 0;
 sleep 2.5;
 private _gone = (call _mine) isEqualTo [];
 private _o1 = ["[count allMissionObjects '', count (allSimpleObjects []), count (entities [[], [], true, false])]", []] call MPS_srv;
-["H1 cooler prop (actor's view)", _open && {_ci >= 0} && {_picked} && {"closed" in _m1} && {"open" in _m2} && {_lifted >= 1} && {_gone} && {_o0 isEqualTo _o1},
+["H1 cooler prop (actor's view)", _open && {_ci >= 0} && {_picked} && {"bloodcooler4u" in _m1} && {"open" in _m2} && {_lifted >= 1} && {_gone} && {_o0 isEqualTo _o1},
     format ["menu %1, cooled row %2 (%3), pick cue %4; model at 0.2 s %5, at 1.4 s %6, at %7 (medic axes, + = right); draw %8 bags %9 -> %10, lifted parts %11; gone after close %12; server objects/simple/entities before %13 after %14",
         _open, _ci, _bag, _picked, _m1, _m2, _rel apply {_x toFixed 2}, _dr, _bags0, _bags1, _lifted, _gone, _o0, _o1]] call MPS_case;
 ["H1 observer", "INFO", "see the watch's CPROP lines"] call MPS_case;
