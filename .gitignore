@@ -20,3 +20,5 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 node_modules/
+# Local HEMTT dependency cache (tools/prepare_ace_iv.py)
+/z/ace/addons/medical_treatment/data/ivbag*

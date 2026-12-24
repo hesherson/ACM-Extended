@@ -278,6 +278,11 @@
 #define HAS_PULSE(unit) ([unit] call EFUNC(circulation,hasPulse))
 #define HAS_PULSE_P(unit) ([unit, true] call EFUNC(circulation,hasPulse))
 
+// Leave the stock vitals, pressure and pulse rules intact at the two defaults.
+#define ACM_BLOOD_LOSS_CHANCE (missionNamespace getVariable [QEGVAR(circulation,bloodLossArrestChance),1])
+#define ACM_BLOOD_LOSS_THRESHOLD (missionNamespace getVariable [QEGVAR(circulation,bloodLossArrestThreshold),0.4])
+#define ACM_CUSTOM_BLOOD_LOSS_ARREST (ACM_BLOOD_LOSS_CHANCE != 1 || {ACM_BLOOD_LOSS_THRESHOLD != 0.4})
+
 #define ACM_ASYSTOLE_BLOODVOLUME 3.1
 #define ACM_REVERSIBLE_CA_BLOODVOLUME 4.2
 #define ACM_CA_BLOODVOLUME 4

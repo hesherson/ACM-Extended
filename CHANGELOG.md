@@ -2,13 +2,98 @@
 
 See the [current development and Workshop versions](README.md#current-version). The entries below document this branch’s patch history.
 
-## Next update
+## Next update (v1.4.1.2)
 
 ### New
 
+* Added Dismantle Set to Prepared IV Sets, with a Confirm step, returning all parts of an unused set
+* Assessment actions in the medical menu now have their own icons
+
 ### Changes
 
+* Nitrile gloves now look much more like real nitrile up close
+* Picking the flush saline now builds the Y tubing set right away
+* Escape now cancels a bag being built instead of closing the menu
+* The Testing Zone starting kit now includes two full blood coolers
+* A filled FBTK now becomes a real fresh whole blood bag, labeled with its blood type, that can be handed to anyone
+* A medic setting up blood now sets their carried cooler down, opens it and draws from it in view of others
+* A FAST1 IO now takes at most 3 seconds to insert
+* Monitors and suction on a litter now sit on top of an HPMK wrapped casualty
+* The HPMK now carries a real TCCC card (DD Form 1380) on its front
+* The tape on the HPMK's TCCC card now shows the triage color set in the medical menu
+* A Talon docked on the wheeled litter carrier now only offers wheeling at its handles
+* "Release clamps and lift Talon" is now in the middle of a docked Talon
+* Lift in Front and SKED or Talon team lifts are now set down or let go with right click, from either end
+* The SKED tow handle interaction now floats above the handle and is in the SKED menu
+* The rescue hoist hook now clips to a SKED from up to 3 m away
+* Bagging can no longer happen at the same time as any other airway procedure
+* A casualty wrapped in an HPMK no longer plays any animations
+* A casualty in semi-Fowler's now stays sitting up except for chest seals, CPR and BVM
+* Direct pressure now ends when the casualty is moved or the medic drags or carries
+* Removed the red "Bilateral chest tubes. Surgical casualty" line from the medical menu
+* The 550 cord now reaches twice as far, up to 11.7 m between anchors
+* Head injury vitals now respond faster to good treatment
+* Minor head injuries now cause a concussion that heals; only serious ones progress (new setting)
+* Two rescuers carrying a litter now walk in step, with both ends lifted together
+* All ACME self actions are now in one menu, renamed from "Medical Equipment" to "ACME Functions" and sorted into Medications, Blood and IV, Monitors and Devices, Litters and Transport, CBRN, and General, with every entry in Title Case
+* Paracetamol is now called by its US name, Acetaminophen, everywhere in game
+* Litter, SKED, Talon and equipment menus now say "Take" for items going into your inventory, never "Pick up"
+* Grabbing a handle or tow strap now says "Grab"; moving a Talon by its ends says "Drag / Carry"
+* A bagged or rolled SKED now has a "SKED" menu, like a laid out one
+* Taking a SKED, Talon or HPMK off the ground is now in its ACE menu
+* A SKED's tow strap, handles and side lift are now always usable unless the hoist slings are out
+* People now walk through downed casualties instead of pushing them around
+* A snapped IV line now pulls out the field IV set first, keeping the access IV
+* The Tempus Pro blood pressure cuff now inflates fast and deflates slowly in steps, like a real cuff
+* The Tempus Pro now shows "NIBP failed" when it cannot find a pulse
+* Talon II litter rebuilt to the real NAR dimensions: fabric wraps the poles and meets in a stitched seam underneath, CAD-accurate skids, V spreaders and hinge knuckles
+* Talon II: hinge pins read as steel rivets, strap buckles match the real side-release buckles, the folded litter's two straps wrap all the way around it, the folded fabric no longer pokes up jagged between the hinges, the wheeled carrier's front clamps sit clear of the casualty's hands, and the carry bag sits on the back when worn with a slim backpack like the Delta Bag
+* The BVM is now smoother, with no hand jump when swapping with CPR and no bobbing when bagging from the head
+* Intubate (Orotracheal) is renamed Intubate (Endotracheal)
+* Check Breathing is merged into Measure Respirations, which notes breathing quality after a few breaths and logs it
+
 ### Fixes
+
+* Fixed IV and IO pushes that need a saline flush (adenosine, amiodarone, calcium, standard epinephrine) never taking effect: the Narc Box Body Map has a Flush 10 mL button again, and a line with a dose waiting for its flush is marked
+* Fixed the Talon carry bag hanging off the left side of the back: it now hangs straighter on your back with no backpack, and its two belt halves no longer dangle down to the thigh
+* Fixed a script error popping up every time the self-interaction menu opened
+* Fixed Split Medication Package listing the same pack several times; packs with the same amount now show once with a count
+* Fixed drawing blood from a carried blood cooler failing for heavily loaded medics
+* Fixed a set-down blood cooler getting stuck on "Withdrawing blood..."
+* Fixed a blood cooler sometimes dropping to the ground after drawing blood with a full pack
+* Fixed adding cooled blood to an empty Y line doing nothing
+* Fixed Y tubing refusing new bags with a "wait" message on long running servers
+* Fixed drawn syringes dropping to the ground and missing from the Body Map when gear was full
+* Fixed a casualty on a litter stuttering and jerking forward every few seconds
+* Fixed Collect Medical Litter picking up equipment a casualty is still using
+* Fixed the Talon carry bag strap clipping the shoulder with 10th SFG and similar stances
+* Fixed a hoisted SKED flinging the helicopter
+* Fixed a SKED laid out from the inventory showing two tow straps and handles
+* Fixed Carry during direct pressure leaving the casualty attached at the carrier's feet
+* Fixed chest ecchymosis disappearing from the medical menu once the bleeding stopped
+* Fixed frame drops when several 550 cords are set up
+* Fixed SpO2 and blood pressure bouncing unpredictably on head injury casualties
+* Fixed a dragged IV pole clipping into the floor, spinning out of control and killing people
+* Fixed BVM sometimes failing to start
+* Fixed the BVM animation restarting over and over
+* Fixed a casualty in semi-Fowler's resetting over and over while being packaged or strapped
+* Fixed a team-carried litter sometimes leaving the casualty behind
+* Fixed the wheeled litter carrier jumping when a drag starts in multiplayer
+* Fixed the drag scrape sound playing over the wheeled litter carrier's rolling sound
+* Fixed a carried casualty flying into the air when Tempus leads were attached
+* Fixed a casualty on a litter flipping around over and over, with or without an HPMK
+* Fixed suction and Tempus monitor actions not working on a casualty packaged in a Talon or SKED
+* Fixed Tempus Pro and Tempus LS monitors unlinking from a casualty after a vehicle ride
+* Fixed a script error repeating every second after a ventilator battery swap
+* Fixed a script error when starting a Hardcore medication push
+* Fixed the Tempus Pro forgetting its last blood pressure reading when its screen is reopened
+* Fixed a blood pressure request from the medical menu stopping a running Tempus Pro cuff cycle
+* Fixed the HPMK hood showing blue stripes under a prepped casualty
+* Fixed the SKED tow handle not being grabbable after a casualty was strapped in.
+* Fixed the SKED tow handle dropping out of the medic's hand onto the ground whenever he stood still while dragging
+* Talon II: no more thin dark spikes under the middle of the litter when a casualty is strapped in
+* Talon II: the casualty no longer sinks through the deck; the fabric now sags under the body.
+* Talon II: when folded the hinge knuckles now meet on their pins (silver pins added), the straps cinch the folded litter instead of clipping through it, and the wheeled carrier clamps fit the new poles and grip clear of the hinges.
 
 ## v1.4.1.1 (B442)
 
