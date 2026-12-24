@@ -8,6 +8,14 @@ private _sameGrant = !isMultiplayer || {count _capturedGrant == 6 && {_capturedG
 if (!_sameGrant || {(missionNamespace getVariable [QGVAR(BVM_LocalSession), []]) isNotEqualTo [_medic, _patient, _epoch]}) exitWith {false};
 GVAR(BVM_LocalSession) = [];
 GVAR(BVM_LocalGrant) = [];
+// B443c: what says on his unit that he is bagging goes with his session here, whether or not the casualty's machine
+// took the release (bvmRelease clears it only when the tokens match: left set, "isNotUsingBVM" kept every ACE action
+// from him, the BVM's too)
+if (!isNull _medic && {local _medic} && {(_medic getVariable [QGVAR(BVM_patient), objNull]) isEqualTo _patient}) then {
+    _medic setVariable [QGVAR(isUsingBVM), false, true];
+    _medic setVariable [QGVAR(BVM_patient), objNull, true];
+    _medic setVariable [QGVAR(BVM_epoch), -1, true];
+};
 GVAR(BVMTarget) = objNull;
 GVAR(BVMActive) = false;
 GVAR(CPRActive) = false;

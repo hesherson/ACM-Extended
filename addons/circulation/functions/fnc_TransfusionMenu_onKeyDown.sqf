@@ -2,9 +2,13 @@
 params ["", "_args"];
 _args params ["_display", "_keyPressed", "_shiftState", "_ctrlState", "_altState"];
 if (_keyPressed == 1) exitWith {
-    private _patient = missionNamespace getVariable ["ACM_circulation_TransfusionMenu_Target", objNull];
-    closeDialog 0;
-    [_patient, "medication"] call ACME_fnc_reopenMedicalMenu;
+    // B443: Escape first cancels a bag that is being built and keeps the menu open. The next Escape leaves it.
+    private _canceled = !isNil "ACME_fnc_transfusionBuildCancel" && {call ACME_fnc_transfusionBuildCancel};
+    if (!_canceled) then {
+        private _patient = missionNamespace getVariable ["ACM_circulation_TransfusionMenu_Target", objNull];
+        closeDialog 0;
+        [_patient, "medication"] call ACME_fnc_reopenMedicalMenu;
+    };
     true
 };
 switch (_keyPressed) do {

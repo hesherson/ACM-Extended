@@ -22,6 +22,9 @@ class CfgFunctions {
             class progressBar {
                 file = QPATHTOF(overrides\fnc_progressBar.sqf);
             };
+            class cachedCall { // v1.4.1.2: default the clear-events argument (ACE "_events undefined" error)
+                file = QPATHTOF(overrides\fnc_cachedCall.sqf); //ace/addons/common/functions/fnc_cachedCall.sqf
+            };
         };
     };
     class overwrite_medical {

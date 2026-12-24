@@ -222,6 +222,18 @@
             <Korean>주사기 사용에 필요한 훈련 수준을 설정합니다.</Korean>
             <Ukrainian>Рівень підготовки для використання шприців</Ukrainian>
         </Key>
+        <Key ID="STR_ACM_Circulation_SETTING_BloodLossArrestChance">
+            <English>Blood Loss Cardiac Arrest Chance</English>
+        </Key>
+        <Key ID="STR_ACM_Circulation_SETTING_BloodLossArrestChance_Desc">
+            <English>Chance at the selected blood loss threshold. One roll per episode. Risk rises with further loss up to 50% blood loss. Restoring volume to 4.2 L resets the roll. At 0%, blood loss alone cannot cause arrest. Other causes and fatal bleedout still apply.</English>
+        </Key>
+        <Key ID="STR_ACM_Circulation_SETTING_BloodLossArrestThreshold">
+            <English>Blood Loss Cardiac Arrest Threshold</English>
+        </Key>
+        <Key ID="STR_ACM_Circulation_SETTING_BloodLossArrestThreshold_Desc">
+            <English>Percentage of normal circulating volume lost before checking for arrest. The default is 40% (below 3.6 L). At 50%, enabled ACE bleedout may occur first. Does not change CPR or resuscitation requirements.</English>
+        </Key>
         <Key ID="STR_ACM_Circulation_SETTING_BloodType_Ratio_%1">
             <English>%1 Ratio</English>
             <French>%1 Ratio</French>
@@ -1197,7 +1209,7 @@
                 <Ukrainian>Використання спрею налоксону...</Ukrainian>
             </Key>
             <Key ID="STR_ACM_Circulation_UseParacetamol">
-                <English>Use Paracetamol</English>
+                <English>Use Acetaminophen</English>
                 <French>Utiliser du paracétamol</French>
                 <Spanish>Usar Paracetamol</Spanish>
                 <Polish>Użyj paracetamolu</Polish>
@@ -1208,7 +1220,7 @@
                 <Ukrainian>Використати парацетамол</Ukrainian>
             </Key>
             <Key ID="STR_ACM_Circulation_UseParacetamol_Progress">
-                <English>Using Paracetamol...</English>
+                <English>Using Acetaminophen...</English>
                 <French>Utilisation du paracétamol...</French>
                 <Spanish>Usando paracetamol...</Spanish>
                 <Polish>Używanie paracetamolu...</Polish>
@@ -2635,7 +2647,7 @@
                 <Ukrainian>Для усунення гострого сильного болю через слизову рота</Ukrainian>
             </Key>
             <Key ID="STR_ACM_Circulation_Paracetamol">
-                <English>Paracetamol</English>
+                <English>Acetaminophen</English>
                 <French>Paracétamol</French>
                 <Spanish>Paracetamol</Spanish>
                 <Polish>Paracetamol</Polish>
@@ -2657,7 +2669,7 @@
                 <Ukrainian>Для боротьби з легким/помірним болем</Ukrainian>
             </Key>
             <Key ID="STR_ACM_Circulation_Paracetamol_DoublePack">
-                <English>Paracetamol (Double Pack)</English>
+                <English>Acetaminophen (Double Pack)</English>
                 <French>Paracétamol (emballage double)</French>
                 <Spanish>Paracetamol (Paquete Doble)</Spanish>
                 <Portuguese>Paracetamol (embalagem dupla)</Portuguese>
@@ -2666,7 +2678,7 @@
                 <Ukrainian>Парацетамол (подвійна упаковка)</Ukrainian>
             </Key>
             <Key ID="STR_ACM_Circulation_Paracetamol_SinglePack">
-                <English>Paracetamol (Single Pack)</English>
+                <English>Acetaminophen (Single Pack)</English>
                 <French>Paracétamol (paquet individuel)</French>
                 <Spanish>Paracetamol (Paquete Individual)</Spanish>
                 <Portuguese>Paracetamol (embalagem individual)</Portuguese>

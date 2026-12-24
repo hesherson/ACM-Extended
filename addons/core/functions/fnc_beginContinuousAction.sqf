@@ -38,7 +38,8 @@ params [
     ["_reopenOnEnd", false, [false]]
 ];
 _args params ["_medic", "_patient", "_bodyPart", ["_extraArgs", []]];
-_suppressProviderAnim = _suppressProviderAnim || {!(missionNamespace getVariable ["ACME_interventionAnimations", true])};
+private _onCarrier = !isNil "ACME_fnc_patientOnCarrier" && {([_patient] call ACME_fnc_patientOnCarrier)};
+_suppressProviderAnim = _suppressProviderAnim || {_onCarrier} || {!(missionNamespace getVariable ["ACME_interventionAnimations", true])};
 
 // Preserve native exclusivity. An incoming provider's absent heartbeat says nothing about the current owner.
 // The existing reconciliation pass recovers the recorded controller through its own cancellation callback.
@@ -307,6 +308,9 @@ GVAR(ContinuousAction_PFH) = _pfh;
 // Machine-local only: record the actual actor and the existing worker, including before OnStart can fail.
 GVAR(ContinuousAction_Controller) = [_medic, _patient, _epoch, _worker, _workerArgs, _pfh];
 _args call _onStart;
+if (_onCarrier && {!_standEntry} && {GVAR(ContinuousAction_Active)}) then {
+    [_medic, _patient] call ACME_fnc_carrierReach;
+};
 // A surviving PFH must cancel an interrupted OnStart, even if later per-frame callbacks would succeed.
 _workerArgs set [16, true];
 true

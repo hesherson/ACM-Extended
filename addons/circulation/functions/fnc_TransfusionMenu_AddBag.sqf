@@ -23,25 +23,40 @@ private _display = uiNamespace getVariable [QGVAR(TransfusionMenu_DLG), displayN
 
 private _ctrlInventoryPanel = _display displayCtrl IDC_TRANSFUSIONMENU_RIGHTLISTPANEL;
 
+// ACME Y-refill claims are optional. Ordinary Add Bag calls carry an empty context and remain native behavior.
+private _yRefill = +(uiNamespace getVariable ["ACME_yRefillActive", []]);
+// B446: an Add Bag that stops before its progress bar hands an accepted Y refill claim back. These exits used to
+// leave the claim pending on this client for good; enough of them blocked every later Y refill.
+private _yAbort = {
+    if !(_yRefill isEqualType [] && {count _yRefill >= 9}) exitWith {};
+    _yRefill params ["_yPatient", "_yRequest", "_yMode", "_yPart", "_yIV", "_ySite", "_yEpoch", "_yCooler", "_yWarmer"];
+    uiNamespace setVariable ["ACME_yRefillActive", []];
+    private _pending = uiNamespace getVariable ["ACME_yRefillPending", createHashMap];
+    _pending deleteAt _yRequest;
+    uiNamespace setVariable ["ACME_yRefillPending", _pending];
+    if (!isNull _yPatient) then {
+        [_yPatient,"yRefill",[_yPatient,_medic,"cancel",_yRequest,_yMode,_yPart,_yIV,_ySite,_yEpoch,_yCooler,_yWarmer]] call ACME_fnc_ownerDispatch;
+    };
+};
+
 private _targetIndex = lbCurSel _ctrlInventoryPanel;
 
-if (_targetIndex < 0) exitWith {};
+if (_targetIndex < 0) exitWith {call _yAbort;};
 
 ((_ctrlInventoryPanel lbData _targetIndex) splitString "|") params ["_itemClassname", "_actionClassname"];
 
 private _patient = GVAR(TransfusionMenu_Target);
-// ACME Y-refill claims are optional. Ordinary Add Bag calls carry an empty context and remain native behavior.
-private _yRefill = +(uiNamespace getVariable ["ACME_yRefillActive", []]);
 
 // FBTK is a donor-collection circuit, not an infusion product. The circulation model deliberately
 // refuses to draw donor blood through IO. Reject it before inventory consumption so the kit can never
 // be hung on a line that will sit at 0 mL forever and look broken to the provider.
 private _isFBTK = (_itemClassname in FBTK_ARRAY) || {_actionClassname in FBTK_ARRAY_DATA};
 if (_isFBTK && {!GVAR(TransfusionMenu_SelectIV)}) exitWith {
+    call _yAbort;
     ["FBTK blood collection requires IV access. It cannot collect through IO.", 3, _medic, 13] call ACEFUNC(common,displayTextStructured);
 };
 
-if (_isFBTK) exitWith {[] call ACME_fnc_fbtkHang;};
+if (_isFBTK) exitWith {call _yAbort; [] call ACME_fnc_fbtkHang;};
 
 private _validAccess = [
     _patient,
@@ -50,6 +65,7 @@ private _validAccess = [
     GVAR(TransfusionMenu_Selected_AccessSite)
 ] call ACME_fnc_transfusionAccessValid;
 if (!_validAccess) exitWith {
+    call _yAbort;
     ["Establish and select an IV or IO before hanging fluid.",2.5,_medic,13] call ACEFUNC(common,displayTextStructured);
 };
 
@@ -71,6 +87,7 @@ if ((getNumber (_itemCfg >> "uniqueBag")) > 0) then {
     _freshMetadataReady = _freshEntry isEqualType [] && {count _freshEntry >= 3};
 };
 if (!_freshMetadataReady) exitWith {
+    call _yAbort;
     [QGVAR(requestFreshBloodRegistry), [_medic]] call CBA_fnc_serverEvent;
     ["Donor blood bag data is still synchronizing. Reopen the transfusion menu in a moment.", 2.5] call ACEFUNC(common,displayTextStructured);
 };

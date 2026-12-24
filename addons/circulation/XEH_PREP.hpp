@@ -44,6 +44,8 @@ PREP(getAccessType);
 PREP(getApplyPadsTime);
 PREP(getCapillaryDamageBleedingRate);
 PREP(getCardiacMedicationEffects);
+PREP(bloodLossArrest);
+PREP(arrestMAP);
 PREP(getBloodVolumeChange);
 PREP(getEKGHeartRate);
 PREP(updateEKGHeartRate);

@@ -20,6 +20,7 @@
 
 params ["_medic", "_patient", "_bodyPart", "_classname"];
 private _animationsEnabled = missionNamespace getVariable ["ACME_interventionAnimations", true];
+private _onCarrier = !isNil "ACME_fnc_patientOnCarrier" && {([_patient] call ACME_fnc_patientOnCarrier)};
 if (_classname in ["ACME_FeelSkin", "ACME_ReadCoreTemp"]) exitWith {_this call ACME_fnc_feelSkinStart;};
 
 // Delay by a frame if cursor menu is open to prevent progress bar failing
@@ -162,7 +163,7 @@ if (_medic isNotEqualTo player || {!_isInZeus}) then {
     // breathing-check motions a frame after ACME started them.
     private _suppressNativeAnim = _torsoDressing || {(_medic getVariable ["ACME_suppressNativeTreatmentAnim", false])}
         || {(isNumber (_config >> "ACME_suppressNativeTreatmentAnim")) && {(getNumber (_config >> "ACME_suppressNativeTreatmentAnim")) > 0}};
-    if (_suppressNativeAnim || {!_animationsEnabled}) then {
+    if (_onCarrier || {_suppressNativeAnim} || {!_animationsEnabled}) then {
         _medicAnim = "";
     };
 
@@ -339,6 +340,12 @@ if (_callbackProgress isEqualTo {}) then {
     _callbackProgress = {true};
 };
 
+
+// CPR and BVM have their own continuous standing animations. Short dispatchers hand off to their actual action.
+if (_onCarrier && {_animationsEnabled} && {_treatmentTime >= 1}
+    && {!(toLowerANSI _classname in ["cpr","usebvm","usebvm_oxygen","usebvm_vehicleoxygen","usebvm_portableoxygen"])}) then {
+    [_medic, _patient] call ACME_fnc_carrierReach;
+};
 private _callbackArgs = [_medic, _patient, _bodyPart, _classname, _itemUser, _usedItem, _createLitter];
 // The assessment controller starts before this native progress bar. Bind its callbacks to
 // that exact episode so delayed completion/progress from an earlier same-class action cannot

@@ -26,15 +26,32 @@ private _actions = [];
     _targetItems append ((magazinesAmmoCargo _x) select {(_x select 0) in ["ACME_Paracetamol"]});
 } forEach _containers;
 
+// v1.4.1.2: one row per pack size, not one row per pack. Four full packs used to list "(10/10)" four times;
+// now they show once as "(10/10) x4", and splitting takes one pack of that size. A pack with 1 left can't be
+// split, so it gets no row.
+private _groups = createHashMap;
 {
     _x params ["_classname", "_remainingAmount"];
+    if (_remainingAmount > 1) then {
+        private _key = [_classname, _remainingAmount];
+        _groups set [_key, (_groups getOrDefault [_key, 0]) + 1];
+    };
+} forEach _targetItems;
+private _keys = keys _groups;
+_keys sort false;
+_targetItems = _keys apply {_x + [_groups get _x]};
+
+{
+    _x params ["_classname", "_remainingAmount", "_packCount"];
     (_classname splitString "_") params ["", "_item"];
 
     private _maxSize = 10;
-    private _actionString = format ["ACM_Action_SplitMedicationPack_%1_%2", _item, (_forEachIndex + 1)];
+    private _actionString = format ["ACM_Action_SplitMedicationPack_%1_%2", _item, _remainingAmount];
+    private _label = format ["%1 (%2/%3)", LELSTRING(circulation,Paracetamol), _remainingAmount, _maxSize];
+    if (_packCount > 1) then {_label = format ["%1 x%2", _label, _packCount]};
 
     _actions pushBack [[_actionString,
-    (format ["%1 (%2/%3)", LELSTRING(circulation,Paracetamol), _remainingAmount, _maxSize]),
+    _label,
     QPATHTOEF(circulation,ui\paracetamol_ca.paa),
     {},
     {true},

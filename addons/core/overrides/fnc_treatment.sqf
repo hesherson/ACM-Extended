@@ -4,7 +4,8 @@
  * Native ACM/ACE remains authoritative for treatment timing, inventory, callbacks, cancellation and patient state.
  */
 params ["_medic", "_patient", "_bodyPart", "_classname"];
-private _animationsEnabled = missionNamespace getVariable ["ACME_interventionAnimations", true];
+private _animationsEnabled = (missionNamespace getVariable ["ACME_interventionAnimations", true])
+    && {!(!isNil "ACME_fnc_patientOnCarrier" && {([_patient] call ACME_fnc_patientOnCarrier)})};
 // B263 legacy-action compatibility: some large modpacks re-expose ACM's
 // original action names or call them from a cached menu. Always route those
 // *launcher* clicks through ACME's current clinical/permission checks and
@@ -130,6 +131,21 @@ if (_classname == "OpenTransfusionMenu") exitWith {
 };
 
 if !([_medic, _classname] call ACME_fnc_procedureActionAllowed) exitWith {false};
+
+// v1.4.1.2: bagging and every other airway procedure never run at the same time ("you cannot bag while you tube, and
+// same goes to any other airway maneuver", mavis 2026-12-13). Choosing one while the other is going on starts
+// nothing (no progress bar, no animation) and says why (ACME_fnc_airwayConflict). An airway action that does start
+// marks the airway as worked on for its duration (ace_treatmentStarted), so a medic on another machine cannot start
+// bagging meanwhile.
+private _airwayWhy = "";
+if (!isNull _medic && {local _medic} && {!isNull _patient} && {!isNil "ACME_fnc_airwayConflict"}
+    && {(["isAirway", _classname] call ACME_fnc_airwayConflict) || {["isBVM", _classname] call ACME_fnc_airwayConflict}}) then {
+    _airwayWhy = ["check", _medic, _patient, _classname] call ACME_fnc_airwayConflict;
+};
+if (_airwayWhy != "") exitWith {
+    [_airwayWhy, 2.5, _medic] call ace_common_fnc_displayTextStructured;
+    false
+};
 
 // B409 ("ensure that recovery position and semi fowler's cannot be done if the patient is in an HPMK. make it say a
 // small short and concise dialog of why", 2026-11-28): wrapped, or with the chest opened, he lies in the one pose

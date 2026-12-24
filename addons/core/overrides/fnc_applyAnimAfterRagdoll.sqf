@@ -33,8 +33,10 @@ private _unconsciousAnimation = _animsArray select _index;
 // lying sprawl on one machine only: show the pose he is in everywhere else.
 private _secured = if (isNil "acme_sked_fnc_securedPose") then {""} else {[_unit] call acme_sked_fnc_securedPose};
 if (_secured != "") exitWith {_unit switchMove _secured;};
+// (B443c: not while he hangs on anything or is being laid on a litter: that pose is the litter's)
 if ((_unit getVariable ["ACME_headElevated", false]) && {!(_unit getVariable ["ACME_headElev_Suspended", false])}
-    && {!(_unit getVariable ["ACME_headElev_noAnimation", false])}) exitWith {
+    && {!(_unit getVariable ["ACME_headElev_noAnimation", false])}
+    && {isNull attachedTo _unit} && {isNull (_unit getVariable ["acme_sked_placing", objNull])}) exitWith {
     _unit switchMove "ACME_HeadElevPatientHold";
 };
 if ((_unit getVariable ["ACME_hpmk_state", ""]) in ["wrapped", "exposed"]) exitWith {_unit switchMove "ACME_Litter_Side";};

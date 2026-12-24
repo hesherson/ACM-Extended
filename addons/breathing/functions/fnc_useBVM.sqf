@@ -22,6 +22,13 @@
  */
 
 params ["_medic", "_patient", ["_useOxygen", false], ["_portableOxygen", false], ["_grant", []]];
+// v1.4.1.2: no bagging while anyone works on the airway (intubation, adjuncts, suction, surgical airway, head tilt);
+// says why and starts nothing (ACME_fnc_airwayConflict). Checked where the provider starts, before the server grant.
+private _airwayWhy = "";
+if (_grant isEqualTo [] && {!isNull _medic} && {local _medic} && {!isNull _patient} && {!isNil "ACME_fnc_airwayConflict"}) then {
+    _airwayWhy = ["check", _medic, _patient, "UseBVM"] call ACME_fnc_airwayConflict;
+};
+if (_airwayWhy != "") exitWith {[_airwayWhy, 2.5, _medic] call ACEFUNC(common,displayTextStructured);};
 if (isMultiplayer && {_grant isEqualTo []}) exitWith {["bvm",_medic,_patient,[_useOxygen,_portableOxygen]] call ACME_fnc_resusRequest;};
 
 if (isNull _medic || {isNull _patient} || {!local _medic} || {!alive _medic}
@@ -29,7 +36,9 @@ if (isNull _medic || {isNull _patient} || {!local _medic} || {!alive _medic}
     || {missionNamespace getVariable [QEGVAR(core,ContinuousAction_Active), false]}
     || {_grant isEqualTo [] && {!([_medic, _patient, true] call FUNC(canUseBVM))}}) exitWith {};
 private _reserved = _patient getVariable [QGVAR(BVM_Medic), objNull];
-if (_grant isEqualTo [] && {[_reserved, _patient] call FUNC(bvmSessionValid)}) exitWith {
+// (B443c: his own reservation from a session that has ended here is released below, not refused)
+if (_grant isEqualTo [] && {!(_reserved isEqualTo _medic && {(missionNamespace getVariable [QGVAR(BVM_LocalSession), []]) isEqualTo []})}
+    && {[_reserved, _patient] call FUNC(bvmSessionValid)}) exitWith {
     [LLSTRING(BVM_Already), 1.5, _medic] call ACEFUNC(common,displayTextStructured);
 };
 

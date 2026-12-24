@@ -136,7 +136,7 @@ class CfgMovesMaleSdr: CfgMovesBasic {
             // Not the kneel: a queued kneel would blend in at once and the exit would never be seen (measured in game).
             InterpolateTo[] = {"Unconscious", 0.02};
         };
-        // The same for a casualty on the Talon II, whose bed is 0.148 m up: the provider kneels more upright and the
+        // The same for a casualty on the Talon II, whose bed is 0.124 m up: the provider kneels more upright and the
         // hands are that much higher over the same place (tools/build_cpr_raised.py; fnc_cprSpot chooses these).
         // ("there needs to be a small adjusted version for doing CPR on the TALON II litter", 2026-11-21)
         class ACME_CPR_T_In: ACME_CPR_In {

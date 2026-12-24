@@ -70,7 +70,8 @@ if (!(alive _unit) || !(HAS_PULSE(_unit)) || alive (_unit getVariable [QACEGVAR(
     private _targetHR = 0;
     private _bloodVolume = GET_BLOOD_VOLUME(_unit);
     private _oxygenSaturation = GET_OXYGEN(_unit);
-    if (_bloodVolume > BLOOD_VOLUME_CLASS_4_HEMORRHAGE) then {
+    // Patients spared by the configured risk still have a perfusing rhythm.
+    if (_bloodVolume > BLOOD_VOLUME_CLASS_4_HEMORRHAGE || {ACM_CUSTOM_BLOOD_LOSS_ARREST}) then {
         private _timeSinceROSC = (CBA_missionTime - (_unit getVariable [QEGVAR(circulation,ROSC_Time), -45]));
 
         GET_BLOOD_PRESSURE(_unit) params ["_BPDiastolic", "_BPSystolic"];

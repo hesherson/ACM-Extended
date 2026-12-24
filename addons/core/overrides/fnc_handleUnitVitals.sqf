@@ -62,6 +62,11 @@ if (_hemorrhage != GET_HEMORRHAGE(_unit)) then {
     _unit setVariable [VAR_HEMORRHAGE, _hemorrhage, true];
 };
 
+// Rearm after recovery out of class III, not on small swings at the slider threshold.
+if (_bloodVolume >= BLOOD_VOLUME_CLASS_3_HEMORRHAGE && {!isNil {_unit getVariable QEGVAR(circulation,bloodLossArrestRoll)}}) then {
+    _unit setVariable [QEGVAR(circulation,bloodLossArrestRoll),nil,true];
+};
+
 private _woundBloodLoss = GET_WOUND_BLEEDING(_unit);
 
 private _inPain = GET_PAIN_PERCEIVED(_unit) > 0;
@@ -296,8 +301,8 @@ switch (true) do {
     };
     case (IN_CRDC_ARRST(_unit)): {}; // if in cardiac arrest just break now to avoid throwing unneeded events
     case ([_unit] call EFUNC(circulation,recentAEDShock)): {};
-    case (_hemorrhage == 4): {
-        TRACE_3("Class IV Hemorrhage",_unit,_hemorrhage,_bloodVolume);
+    case (_hemorrhage >= 3 && {[_unit,_bloodVolume] call EFUNC(circulation,bloodLossArrest)}): {
+        TRACE_3("Blood loss arrest",_unit,_hemorrhage,_bloodVolume);
         [QACEGVAR(medical,FatalVitals), _unit] call CBA_fnc_localEvent;
         [_unit] call EFUNC(circulation,updateCirculationState);
     };
@@ -335,7 +340,11 @@ switch (true) do {
         [QGVAR(handleFatalVitals), _unit] call CBA_fnc_localEvent;
     };
     case (GET_MAP(_BPSystolic,_BPDiastolic) < 55): {
-        [QGVAR(handleFatalVitals), _unit] call CBA_fnc_localEvent;
+        if (([_unit,GET_MAP(_BPSystolic,_BPDiastolic)] call EFUNC(circulation,arrestMAP)) < 55) then {
+            [QGVAR(handleFatalVitals), _unit] call CBA_fnc_localEvent;
+        } else {
+            if !(IS_UNCONSCIOUS(_unit)) then {[QACEGVAR(medical,CriticalVitals), _unit] call CBA_fnc_localEvent;};
+        };
     };
     case (GET_MAP(_BPSystolic,_BPDiastolic) > 200): {
         [QGVAR(handleFatalVitals), _unit] call CBA_fnc_localEvent;

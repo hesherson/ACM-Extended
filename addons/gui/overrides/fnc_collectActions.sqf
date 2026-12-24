@@ -140,6 +140,12 @@ ACME_menuExamineGroups = [] call ACME_fnc_menuExamineGroups;
         if (toLower (configName _x) == "checkdogtags") then {
             _row set [5, "\z\ace\addons\dogtags\data\dogtag_icon_ca.paa"];
         };
+        // 2026-12-15 assessment icons: exact class lookup (acm_extended ACME_AssessmentIcons), so actions that
+        // inherit CheckPulse/CheckAirway/CheckResponse never pick up their parent's picture.
+        private _assessIcon = getText (configFile >> "ACME_AssessmentIcons" >> configName _x);
+        if (_assessIcon != "" && {GVAR(showActionItemIcons)}) then {
+            _row set [5, _assessIcon];
+        };
         _mapped pushBack _row;
     };
 } forEach _configs;
@@ -170,6 +176,14 @@ private _rest = _mapped select {
 private _measures = _rest select {toLower (_x param [8, ""]) == "acme_measurerespirations"};
 if !(_measures isEqualTo []) then {
     private _checkIndex = _rest findIf {toLower (_x param [8, ""]) == "checkbreathing"};
+    // 2026-12-15: Check Breathing's row is hidden (merged into Measure Respirations). Measure Respirations takes
+    // its place at the top of the Breathing rows instead.
+    if (_checkIndex < 0) then {
+        _rest = _rest select {toLower (_x param [8, ""]) != "acme_measurerespirations"};
+        private _firstVent = _rest findIf {(_x param [9, ""]) == "ventilation"};
+        if (_firstVent < 0) then {_firstVent = count _rest;};
+        _rest = (_rest select [0, _firstVent]) + _measures + (_rest select [_firstVent, (count _rest) - _firstVent]);
+    };
     if (_checkIndex >= 0) then {
         _rest = _rest select {toLower (_x param [8, ""]) != "acme_measurerespirations"};
         _checkIndex = _rest findIf {toLower (_x param [8, ""]) == "checkbreathing"};

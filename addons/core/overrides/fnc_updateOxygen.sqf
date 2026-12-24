@@ -148,6 +148,13 @@ switch (true) do {
         private _cardiacEffect = 1;
 
         private _MAP = GET_MAP_PATIENT(_patient);
+        // B444: the part of MAP that the TBI Cushing response is adding is the brain defending its own perfusion,
+        // not systemic hypertension, so it does not count toward the hypertensive penalty below. without this,
+        // SpO2 fell and rose with every Cushing pressure swing. owner-local, written by ACME_fnc_tbiApplyVitals.
+        (_patient getVariable ["ACME_tbi_mapLift", [0, -1e9]]) params [["_tbiLift", 0, [0]], ["_tbiLiftAt", -1e9, [0]]];
+        if (_tbiLift > 0 && {(CBA_missionTime - _tbiLiftAt) < 5} && {_MAP > 90}) then {
+            _MAP = (_MAP - _tbiLift) max 90;
+        };
 
         if (_MAP > 90) then {
             _cardiacEffect = _cardiacEffect * ([(linearConversion [95, 120, _MAP, 1, 1.15, true]), (linearConversion [120, 150, _MAP, 1.15, 0.85, true])] select (_MAP > 120));

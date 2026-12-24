@@ -41,6 +41,24 @@ PREP_RECOMPILE_END;
 // Cardiac Arrest
 
 [
+    QGVAR(bloodLossArrestChance),
+    "SLIDER",
+    [LLSTRING(SETTING_BloodLossArrestChance), LLSTRING(SETTING_BloodLossArrestChance_Desc)],
+    ["ACME: Circulation", "Cardiac arrest & CPR"],
+    [0, 1, 1, 2, true],
+    true
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(bloodLossArrestThreshold),
+    "SLIDER",
+    [LLSTRING(SETTING_BloodLossArrestThreshold), LLSTRING(SETTING_BloodLossArrestThreshold_Desc)],
+    ["ACME: Circulation", "Cardiac arrest & CPR"],
+    [0.30, 0.50, 0.40, 2, true],
+    true
+] call CBA_fnc_addSetting;
+
+[
     QGVAR(cardiacArrestChance),
     "SLIDER",
     [LLSTRING(SETTING_CardiacArrestChance), LLSTRING(SETTING_CardiacArrestChance_Desc)],
@@ -159,7 +177,7 @@ PREP_RECOMPILE_END;
     "SLIDER",
     [LLSTRING(SETTING_TreatmentTime_IO_FAST1), LLSTRING(SETTING_TreatmentTime_IO_FAST1_Desc)],
     ["ACME: IV & Blood", "IV & IO access"],
-    [1, 30, 4, 1],
+    [1, 3, 3, 1],  // v1.4.1.2: a FAST1 IO takes 3 s at most (mavis); InsertIO_FAST1 also clamps it.
     true
 ] call CBA_fnc_addSetting;
 

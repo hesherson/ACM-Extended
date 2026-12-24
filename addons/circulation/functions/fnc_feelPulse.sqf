@@ -64,7 +64,7 @@ uiNamespace setVariable ["ACME_PulseCheckMedic",_medic];
 uiNamespace setVariable ["ACME_PulseCheckPatient",_patient];
 uiNamespace setVariable ["ACME_PulseCheckStartedAt",CBA_missionTime];
 uiNamespace setVariable ["ACME_PulseVisualNext",0];
-private _poseEpoch = [_medic,"pulse",-1] call ACME_fnc_treatmentPoseStart;
+private _poseEpoch = [_medic,"pulse",-1,_patient] call ACME_fnc_treatmentPoseStart;
 uiNamespace setVariable ["ACME_PulsePoseEpoch",_poseEpoch];
 
 // Consume Escape instead of letting the engine open the pause menu. The RscFeelPulse layer is a cutRsc, not a
