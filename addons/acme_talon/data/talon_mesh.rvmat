@@ -1,10 +1,10 @@
-// Talon II deck: vinyl coated mesh
+// Talon II mesh | tools/talon_contact_materials.py
 ambient[] = {1, 1, 1, 1};
 diffuse[] = {1, 1, 1, 1};
 forcedDiffuse[] = {0, 0, 0, 0};
 emmisive[] = {0, 0, 0, 1};
-specular[] = {0.25, 0.25, 0.25, 1};
-specularPower = 40;
+specular[] = {0.285, 0.285, 0.285, 1};
+specularPower = 54;
 PixelShaderID = "Super";
 VertexShaderID = "Super";
 class Stage1 {
@@ -31,10 +31,10 @@ class Stage3 {
     texture = "acme_talon\data\talon_mesh_mc.paa";
     uvSource = "tex";
     class uvTransform {
-        aside[] = {0.03125, 0, 0};
-        up[] = {0, 0.04249, 0};
+        aside[] = {0.0653846, 0, 0};
+        up[] = {0, 0.03119266, 0};
         dir[] = {0, 0, 0};
-        pos[] = {0.37, 0.61, 0};
+        pos[] = {0.5, 0.46880734, 0};
     };
 };
 class Stage4 {
@@ -58,7 +58,7 @@ class Stage5 {
     };
 };
 class Stage6 {
-    texture = "#(ai,64,64,1)fresnel(1.3,0.6)";
+    texture = "#(ai,64,64,1)fresnel(1.32,0.48)";
     uvSource = "none";
 };
 class Stage7 {

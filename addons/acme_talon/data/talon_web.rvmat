@@ -1,10 +1,10 @@
-// Talon II webbing, straps, binding tape, label
+// Talon II web | tools/talon_contact_materials.py
 ambient[] = {1, 1, 1, 1};
 diffuse[] = {1, 1, 1, 1};
 forcedDiffuse[] = {0, 0, 0, 0};
 emmisive[] = {0, 0, 0, 1};
-specular[] = {0.2, 0.2, 0.2, 1};
-specularPower = 30;
+specular[] = {0.235, 0.235, 0.235, 1};
+specularPower = 38;
 PixelShaderID = "Super";
 VertexShaderID = "Super";
 class Stage1 {
@@ -28,10 +28,10 @@ class Stage2 {
     };
 };
 class Stage3 {
-    texture = "#(argb,8,8,3)color(0,0,0,0,MC)";
+    texture = "acme_talon\data\talon_web_mc.paa";
     uvSource = "tex";
     class uvTransform {
-        aside[] = {1, 0, 0};
+        aside[] = {0.25, 0, 0};
         up[] = {0, 1, 0};
         dir[] = {0, 0, 0};
         pos[] = {0, 0, 0};
@@ -58,7 +58,7 @@ class Stage5 {
     };
 };
 class Stage6 {
-    texture = "#(ai,64,64,1)fresnel(1.3,0.6)";
+    texture = "#(ai,64,64,1)fresnel(1.32,0.42)";
     uvSource = "none";
 };
 class Stage7 {

@@ -40,7 +40,7 @@ class CfgWeapons {
         displayName = "SKED Rescue Stretcher";
         descriptionShort = "Roll-up rescue stretcher, 28 in x 8 ft, in its pack. Carry the packed SKED in your inventory. Lay it out, strap a casualty in, drag or carry them.";
         model = "\acme_sked\sked_pack.p3d";
-        picture = "\acme_sked\data\ui\icon_sked_ca.paa";
+        picture = "\acme_sked\data\ui\sked_packed_ca.paa";
         class ItemInfo: CBA_MiscItem_ItemInfo {
             mass = 65;
         };
@@ -139,7 +139,9 @@ class CfgVehicles {
                 initPhase = 0;
             };
             class strap_yaw: strap_pitch {};
-            class tow_in_hand {source = "user"; animPeriod = 0.01; initPhase = 0;};
+            // Hidden from creation on every machine: the strap and handle are drawn by acme_sked_ace
+            // (fn_towWebbingLocal.sqf). A client-made SKED handed to the server lost the scripted hide.
+            class tow_in_hand {source = "user"; animPeriod = 0.01; initPhase = 1;};
         };
         ace_dragging_canDrag = 0;
         ace_dragging_dragPosition[] = {0, 1.55, 0};
@@ -172,7 +174,9 @@ class CfgVehicles {
                 initPhase = 0;
             };
             class strap_yaw: strap_pitch {};
-            class tow_in_hand {source = "user"; animPeriod = 0.01; initPhase = 0;};
+            // Hidden from creation on every machine: the strap and handle are drawn by acme_sked_ace
+            // (fn_towWebbingLocal.sqf). A client-made SKED handed to the server lost the scripted hide.
+            class tow_in_hand {source = "user"; animPeriod = 0.01; initPhase = 1;};
             class hoist_sheet {source = "user"; animPeriod = 0.01; initPhase = 0;};
             // the five straps over the casualty, each up and down (model.cfg; fn_strapFit.sqf)
             class fit_feet {
@@ -201,6 +205,12 @@ class CfgVehicles {
         // Bare and insulated fits replace the complete restraint groups, including the
         // shin run and foot-cover hardware incorporated into the fitted foot assembly.
         acmeStrapArcBare[] = {"\acme_sked\sked_strap_pelvis_bare.p3d", "\acme_sked\sked_strap_belly_bare.p3d", "\acme_sked\sked_strap_chest_bare.p3d", "\acme_sked\sked_strap_knee_bare.p3d", "\acme_sked\sked_strap_feet_bare.p3d", "\A3\Weapons_F\empty.p3d", "\A3\Weapons_F\empty.p3d"};
+        acmeStrapArcUniform[] = {"\acme_sked\sked_strap_pelvis_uniform.p3d", "\acme_sked\sked_strap_belly_uniform.p3d", "\acme_sked\sked_strap_chest_uniform.p3d", "\acme_sked\sked_strap_knee_uniform.p3d", "\acme_sked\sked_strap_feet_uniform.p3d", "\A3\Weapons_F\empty.p3d", "\A3\Weapons_F\empty.p3d"};
+        acmeStrapArcLight[] = {"\acme_sked\sked_strap_pelvis_uniform.p3d", "\acme_sked\sked_strap_belly_light.p3d", "\acme_sked\sked_strap_chest_light.p3d", "\acme_sked\sked_strap_knee_uniform.p3d", "\acme_sked\sked_strap_feet_uniform.p3d", "\A3\Weapons_F\empty.p3d", "\A3\Weapons_F\empty.p3d"};
+        acmeStrapArcPlate[] = {"\acme_sked\sked_strap_pelvis_uniform.p3d", "\acme_sked\sked_strap_belly_plate.p3d", "\acme_sked\sked_strap_chest_plate.p3d", "\acme_sked\sked_strap_knee_uniform.p3d", "\acme_sked\sked_strap_feet_uniform.p3d", "\A3\Weapons_F\empty.p3d", "\A3\Weapons_F\empty.p3d"};
+        acmeStrapArcHeavy[] = {"\acme_sked\sked_strap_pelvis_uniform.p3d", "\acme_sked\sked_strap_belly_heavy.p3d", "\acme_sked\sked_strap_chest_heavy.p3d", "\acme_sked\sked_strap_knee_uniform.p3d", "\acme_sked\sked_strap_feet_uniform.p3d", "\A3\Weapons_F\empty.p3d", "\A3\Weapons_F\empty.p3d"};
+        acmeStrapArcPadded[] = {"\acme_sked\sked_strap_pelvis_padded.p3d", "\acme_sked\sked_strap_belly_padded.p3d", "\acme_sked\sked_strap_chest_padded.p3d", "\acme_sked\sked_strap_knee_padded.p3d", "\acme_sked\sked_strap_feet_padded.p3d", "\A3\Weapons_F\empty.p3d", "\A3\Weapons_F\empty.p3d"};
+        acmeStrapArcCasual[] = {"\acme_sked\sked_strap_pelvis_casual.p3d", "\acme_sked\sked_strap_belly_uniform.p3d", "\acme_sked\sked_strap_chest_uniform.p3d", "\acme_sked\sked_strap_knee_casual.p3d", "\acme_sked\sked_strap_feet_casual.p3d", "\A3\Weapons_F\empty.p3d", "\A3\Weapons_F\empty.p3d"};
         acmeStrapArcHpmk[] = {"\acme_sked\sked_strap_pelvis_hpmk.p3d", "\acme_sked\sked_strap_belly_hpmk.p3d", "\acme_sked\sked_strap_chest_hpmk.p3d", "\acme_sked\sked_strap_knee_hpmk.p3d", "\acme_sked\sked_strap_feet_hpmk.p3d", "\A3\Weapons_F\empty.p3d", "\A3\Weapons_F\empty.p3d"};
         // With the HPMK opened over his chest: the straps over belly and chest are undone (no model: nothing can be
         // folded back from under a closed strap). The one over the pelvis stays closed, and the folded cover lies
@@ -215,6 +225,8 @@ class CfgVehicles {
         ace_dragging_canDrag = 0;
         ace_dragging_dragPosition[] = {0, 1.55, 0};
         ace_dragging_dragDirection = 180;
-        ace_dragging_canCarry = 0;
+        ace_dragging_canCarry = 1;
+        ace_dragging_carryPosition[] = {0, 0.6, 0.9};
+        ace_dragging_carryDirection = 90;
     };
 };
