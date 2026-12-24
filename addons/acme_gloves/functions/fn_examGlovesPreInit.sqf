@@ -71,7 +71,7 @@
 [
     "ACME_examGloves_tearActions",
     "SLIDER",
-    ["Treatments until gloves tear", "How many treatments one pair can do on the same casualty before it starts to tear (small nicks); twice as many and the tears split wider, three times and it is torn open. A check counts half, and so does a treatment cut short; each hold begun (direct pressure, CPR, bagging) counts one. A fresh pair for a new casualty starts whole. 0: they never tear."],
+    ["Treatments until gloves tear", "How many treatments one pair can do on the same casualty before it starts to tear (small nicks); twice as many and the tears split wider, three times and it is torn open. Further wear strips the fingers in three more steps. A check counts half, and so does a treatment cut short; each hold begun (direct pressure, CPR, bagging) counts one. A fresh pair for a new casualty starts whole. 0: they never tear."],
     ["ACME: Equipment", "Nitrile gloves"],
     [0, 30, 6, 0],
     1,

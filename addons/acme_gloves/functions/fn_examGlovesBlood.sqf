@@ -12,8 +12,7 @@ private _wounds = if (isNull _patient) then {0} else {count (_patient getVariabl
 private _scale = if (_bleeding <= 0 && {_wounds == 0}) then {0.35} else {0.6 + ((_bleeding * 12) min 2)};
 private _blood = ((_state select 4) + _amount * _scale * _rate) min 1;
 _state set [4, _blood];
-// below 0.12 clean, then spotted, then soiled, and from 0.75 soaked
-private _stage = if (_blood < 0.12) then {0} else {if (_blood < 0.40) then {1} else {if (_blood < 0.75) then {2} else {3}}};
+private _stage = {_blood >= _x} count [0.055,0.14,0.26,0.41,0.60,0.80];
 if (_stage > (_state select 5)) then {
     _state set [5, _stage];
     private _class = [_state select 3, _stage, _state param [9, 0]] call ACME_fnc_examGlovesClass;
