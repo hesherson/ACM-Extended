@@ -11,7 +11,7 @@ real dimensions and spec sheets". Modelled on the user's ten reference photograp
 
 Writes addons/acme_talon/carrier/wheel_carrier.p3d and wheel_case.p3d (and, unless --no-pictures, their pictures:
 tools/wheeled_carrier_textures.py). Units are metres; file axes x right, y up, z forward. The carrier stands on the
-ground (y 0) with its wheels at the +z end and its handles at -z; the litter's poles lie at x +/-0.24725, their
+ground (y 0) with its wheels at the +z end and its handles at -z; the litter's poles lie at x +/-0.2565, their
 middle at y 0.894 ("rail_seat"), as before.
 
 What the game drives (addons/acme_talon/carrier/model.cfg, acme_sked_fnc_carrierCommand) is kept by name:
@@ -54,7 +54,13 @@ AXLE_END = 0.042                       # the axle's nut and end stand this far o
 WHEEL_X = WIDTH / 2 - AXLE_END         # the wheels' middle: the axles' ends are the carrier's width
 POST = 0.025                           # the square posts: 50 mm
 POST_FOOT = 0.165                      # the front posts end a hand under the axle
-CHEEK = 0.0255                         # the clamps' cheeks stand this far each side of a pole
+# The 38 mm black bindings beside the Talon's exposed folding hinges
+# run from 417 to 455 mm either side of centre. Catch only their crown.
+CLAMP_X = 0.2565
+SEAT_Z = (AXLE_Z + REAR_Z) / 2
+FRONT_SHOE, REAR_SHOE = SEAT_Z + .436, SEAT_Z - .436
+PIN_OUT, PIN_DOWN = .029, .043
+HOOK_HALF, HOOK_R = .014, .0036
 POST_TOP = 0.842
 LEG_R = 0.016                          # the round tube of the legs and rails: 32 mm
 # v13 (round 5) brake: a four-bar toggle in the plane just out of the front post's outer face. (u, v): u forward of
@@ -63,7 +69,7 @@ LEG_R = 0.016                          # the round tube of the legs and rails: 3
 # cameras (shots5/tools/camfit5.py). Drawn LOCKED, as the photographs show it: the hex brake bar on the knobs, the grip
 # back and 40 degrees up, Q 4 degrees past the line P-B.
 CROSSBAR_Y = 0.577                     # the front cross tube
-BRACE_BOLT = (-0.005, 0.553)           # the cross tube's end bolt through the post (frame hardware, fixed)
+BRACE_BOLT = (-0.008, 0.553)           # the cross tube's end bolt through the post (frame hardware, fixed)
 BRK_P = (0.02600, 0.58600)            # crank pivot: the upper small bolt, on the fixed bracket (model.cfg brake_axis_*)
 BRK_Q = (0.02838, 0.56816)            # crank / link plates pin: the lower small bolt, 18 mm below P (brake_link_axis_*, rides on the crank)
 BRK_B = (0.04000, 0.51778)            # link plates / support bar pin = the hex brake bar's axis
@@ -77,7 +83,25 @@ BRK_WG = 0.060                         # the grip's axis this far out of the pos
 BRK_HEXROT = -2.76849                 # the hex's first corner direction (rad) less 30 deg, locked: a flat faces the axle
 BRK_CRANK = [(-0.01262, 0.58266), (-0.01239, 0.58090), (-0.01171, 0.57926), (-0.01063, 0.57785), (-0.00922, 0.57677), (0.02413, 0.56080), (0.02618, 0.55995), (0.02838, 0.55966), (0.03058, 0.55995), (0.03263, 0.56080), (0.03439, 0.56215), (0.03574, 0.56391), (0.03659, 0.56596), (0.03688, 0.56816), (0.03550, 0.58600), (0.03518, 0.58846), (0.03423, 0.59075), (0.03272, 0.59272), (0.03075, 0.59423), (0.02846, 0.59518), (0.02600, 0.59550), (0.02354, 0.59518), (-0.00758, 0.58922), (-0.00922, 0.58854), (-0.01063, 0.58746), (-0.01171, 0.58606), (-0.01239, 0.58442)]
 BRK_PLATE = [(0.02088, 0.56816), (0.02114, 0.56622), (0.03179, 0.51558), (0.03264, 0.51353), (0.03399, 0.51177), (0.03575, 0.51042), (0.03780, 0.50957), (0.04000, 0.50928), (0.04220, 0.50957), (0.04425, 0.51042), (0.04601, 0.51177), (0.04736, 0.51353), (0.04821, 0.51558), (0.04850, 0.51778), (0.04821, 0.51998), (0.03562, 0.57010), (0.03488, 0.57191), (0.03368, 0.57346), (0.03213, 0.57465), (0.03032, 0.57540), (0.02838, 0.57566), (0.02644, 0.57540), (0.02463, 0.57465), (0.02308, 0.57346), (0.02188, 0.57191), (0.02114, 0.57010)]
-BRK_BRACKET = [(0.00600, 0.60850), (0.00700, 0.59617), (0.00717, 0.59487), (0.00767, 0.59367), (0.02600, 0.55600), (0.03400, 0.55200), (0.05100, 0.55400), (0.05700, 0.56000), (0.05700, 0.60400), (0.05000, 0.60950)]
+# Index the whole four-bar around the axle. Its lock radius, the tyre
+# clearance throughout release and the eight animation increments are invariant.
+BRAKE_INDEX = .039
+def index_brake(point):
+    u, v = point
+    c, s = math.cos(BRAKE_INDEX), math.sin(BRAKE_INDEX)
+    return (u*c - (v-WHEEL_R)*s, WHEEL_R + u*s + (v-WHEEL_R)*c)
+
+
+BRK_P, BRK_Q, BRK_B, BRK_F, BRK_S0, BRK_K, BRK_STOP = map(
+    index_brake, (BRK_P, BRK_Q, BRK_B, BRK_F, BRK_S0, BRK_K, BRK_STOP))
+BRK_CRANK = list(map(index_brake, BRK_CRANK))
+BRK_PLATE = list(map(index_brake, BRK_PLATE))
+BRK_GRIP += BRAKE_INDEX
+BRK_HEXROT += BRAKE_INDEX
+POST_DEPTH = .033  # half-depth at the wheel end, leaves land either side of both pivot holes
+BRK_BRACKET = [(-.020,.578), (.003,.561), (.026,.561), (.031,.565),
+               (.031,.603), (.027,.607), (-.016,.607), (-.020,.603)]
+
 # model.cfg: piecewise (8 equal steps of the crank over the "released" source, 0 locked .. 1 released, 69 degrees in
 # all) so the pins stay joined (within 0.07 mm, B); each step adds its (crank, link plates on the crank, support bar)
 # Arma angles over its share of the source
@@ -96,11 +120,15 @@ def TYRE_TOP_AT(dz):
     """The tread's height dz forward of the axle (its top, on the wheel's middle plane)."""
     return WHEEL_R + math.sqrt(WHEEL_R ** 2 - dz ** 2)
 HANDLE_Y = 0.610                       # (handle_actions is set from it: kept)
-# v8 (2026-12-08, the NAR booklet, step 4): each handle is an L. Its short square arm slides in a square sleeve
-# across the rear leg, locked by a spring plunger at the sleeve's inner end; the long round grip turns back from
-# the arm's end, level, away from the wheels. The grips' middles stay where the menus and the drag have them
-# (WheelCarrier.hpp: [+/-0.283, -0.717, 0.634] in game axes).
-GRIP_X, GRIP_Y = 0.283, 0.634
+# The deployed Ls slide outboard of the rear legs. The combined ACE action stays between them.
+GRIP_X, GRIP_Y = .344, .634
+GRIP_TOE = .062                        # outward sweep along the round hand tubes
+STOW_X = .286
+BRACE_OFFSET = .023                    # half spacing, left and right of the central thrust washer
+REAR_TIE_Y = .150
+FRONT_TIE_Y = CROSSBAR_Y
+PIVOT_Z = .022
+PIVOT_Y = .790 + (POST_FOOT + .040 - .790) * (PIVOT_Z - REAR_Z) / (AXLE_Z - REAR_Z)
 GRIP_R = 0.0135
 REAR_POST_FOOT = 0.665                 # v8: the square clamp post starts above the handle's sleeve (it was 0.600)
 CROSS_Y = 0.700                        # the sprung cross tube between the rear posts
@@ -382,68 +410,80 @@ def wheel(m, c, detail, axis=X):
 
 
 # ==== the clamps =================================================================================================
-def clamp(m, x, z, sign, detail, jaw=None, top=POST_TOP):
-    """The black cradle on a post's top and its wire bail. `jaw`: the bail's selection (None: drawn shut, fixed)."""
+def clamp(m, x, z, sign, detail, jaw=None, top=POST_TOP, post=None):
+    """Fixed padded shoe, manual release lever and one rubber-sleeved J hook.
+    Drawn closed. Only the bent wire turns about the outboard cross pin.
+    The hook stops on the binding, with the entire inboard side left open.
+    """
     seat = top + SEAT_Y - POST_TOP
-    # the cradle: a base on the post, a cheek each side of the pole, the seat between them
-    block(m, [x, top + 0.014, z], 0.030, 0.014, 0.034, "black")
-    for e in (-1, 1):
-        block(m, [x + e * CHEEK, top + 0.045, z], 0.0045, 0.019, 0.034, "black", cham=0.002)
-    # the seat's rubber pad, hollowed to the pole
-    for k in range(5):
-        t = math.pi * (k + 0.5) / 5
-        cx, cy = x - math.cos(t) * 0.0185, seat - math.sin(t) * 0.0185
-        block(m, [cx, cy - 0.0018, z], 0.0062, 0.0020, 0.031, "grip", cham=0.0, ax=(unit(np.array((math.sin(t), -math.cos(t), 0))), unit(np.array((math.cos(t), math.sin(t), 0))), Z))
-    # the bail's hinge pin through the outer cheek, plated
-    tube(m, [[x + sign * CHEEK, top + 0.050, z - 0.036], [x + sign * CHEEK, top + 0.050, z + 0.036]], 0.0032, 8, "steel")
+    if post is None:
+        post = z
+    def pt(out, up, along=0):
+        return [x + sign*out, seat + up, z + along]
+    # Green cap, shallow rubber bed and turned-up outer stop. Keep the
+    # underside of the 22.38 mm radius binding tangent to the pad.
+    block(m, [x, top+.007, (post+z)/2], .024, .007, abs(post-z)/2+.020, "paint", cham=.002)
+    block(m, pt(0,-.034), .024, .005, .022, "paint", cham=.0015)
+    block(m, pt(0,-.0257), .022, .0033, .021, "grip", cham=.0014)
+    bar(m, pt(.021,-.034), pt(.026,-.015), .021, .003, "paint", side=Z, cham=.001)
+    # The thumb lever hangs down below the hinge, separate from the hook.
+    bar(m, pt(.026,-.036), pt(.029,-.074), .010, .003, "black", side=Z, cham=.001)
+    bar(m, pt(.029,-.073), pt(.040,-.102), .010, .003, "black", side=Z, cham=.001)
+    block(m, pt(.040,-.101), .004, .003, .011, "grip", cham=.001)
+    tube(m, [pt(PIN_OUT,-PIN_DOWN,i) for i in (-.020,.020)], .0033, 8, "steel")
+    tube(m, [pt(PIN_OUT,-PIN_DOWN,i) for i in (-.011,.011)], .007, 10, "black")
+    if detail:
+        for side in (-1, 1):
+            bolt(m, pt(PIN_OUT,-PIN_DOWN,side*.018), Z*side, .004, .0028)
     start = len(m.pts)
-    # the bail: a wire from the hinge at the outer cheek over the pole and down to its catch on the inner cheek,
-    # with the finger loop it is pulled open by standing out from the outer side
-    for dz in (-0.026, 0.026):
-        tube(m, [[x + sign * CHEEK, top + 0.050, z + dz], [x + sign * 0.022, seat + 0.0205, z + dz], [x + sign * 0.010, seat + 0.0245, z + dz],
-                 [x - sign * 0.010, seat + 0.0245, z + dz], [x - sign * 0.022, seat + 0.0205, z + dz], [x - sign * 0.0310, top + 0.044, z + dz]],
-             0.0035, 8 if detail else 6, "black", caps=(True, True))
-    tube(m, [[x - sign * 0.0310, top + 0.044, z - 0.026], [x - sign * 0.0310, top + 0.044, z + 0.026]], 0.0035, 8 if detail else 6, "black")
-    loop = [[x + sign * CHEEK, top + 0.050, z - 0.018], [x + sign * 0.046, top + 0.040, z - 0.020], [x + sign * 0.064, top + 0.022, z - 0.016],
-            [x + sign * 0.068, top + 0.012, z], [x + sign * 0.064, top + 0.022, z + 0.016], [x + sign * 0.046, top + 0.040, z + 0.020],
-            [x + sign * CHEEK, top + 0.050, z + 0.018]]
-    tube(m, loop, 0.0038, 8 if detail else 6, "black")
+    # Short bare links extend from the pivot to the dipped section.
+    h = HOOK_HALF
+    for dz in (-h,h):
+        tube(m, [pt(PIN_OUT,-PIN_DOWN,dz),pt(.028,-.020,dz)], .002, 8, "steel")
+    # A continuous rounded nose. No catch, return leg or wire under the cloth.
+    arm = [(.028,-.021,h),(.0265,-.005,h),(.026,.003,h),(.0245,.010,h),
+           (.021,.016,h),(.016,.021,h),(.010,.0245,h),(.003,.0265,h),
+           (-.002,.0266,h-.001),(-.005,.0264,h-.004),(-.006,.0261,h-.008)]
+    path = arm + [(u,v,-d) for u,v,d in reversed(arm)]
+    tube(m, [pt(*p) for p in path], HOOK_R, 10 if detail else 6, "grip")
     if jaw:
         select(m, jaw, start)
-    # the catch on the inner cheek
-    block(m, [x - sign * 0.0325, top + 0.036, z], 0.0030, 0.006, 0.012, "steel", cham=0.001)
-    if detail:
-        for dz in (-0.018, 0.018):
-            bolt(m, [x + sign * 0.0302, top + 0.014, z + dz], X * sign, 0.0048, 0.0032)
 
 
 # ==== the frame ==================================================================================================
+SPRING_ANCHOR = .034
 SPRING_R, SPRING_WIRE = 0.0205, 0.0028          # coil radius (to the wire's middle) and wire radius: 46 mm over it
 
 
 def spring(m, x0, x1, y, z, detail):
-    """A zinc-plated close-wound coil spring on the rear cross tube, from x0 (deep in its pocket) to x1, where its
-    last turn ends in a straight tang up to the anchor bolt on top of the tube (NAR booklet steps 3 and 5)."""
-    pitch = 2 * SPRING_WIRE + 0.0003
-    turns = max(int(abs(x1 - x0) / pitch), 4)
-    per = 10 if detail else 5
-    n = turns * per
-    d = math.copysign(1.0, x1 - x0)
-    pts = [[x0 + d * pitch * i / per, y + SPRING_R * math.cos(2 * math.pi * i / per), z + SPRING_R * math.sin(2 * math.pi * i / per)] for i in range(n + 1)]
-    end = np.array(pts[-1])
-    pts += [list(end + np.array([d * 0.004, 0.0, 0.0])), [end[0] + d * 0.007, y + 0.0060, z]]
-    tube(m, pts, SPRING_WIRE, 6 if detail else 4, "steel", along=0.08)
+    """Closed coil captured by the outside cup and a top eye around the inner stud."""
+    s = math.copysign(1., x0)
+    pitch = 2*SPRING_WIRE + .0003
+    turns = round(abs(x1-x0)/pitch)
+    count = turns * (12 if detail else 6)
+    # Quarter-turn lead out of the coil onto a horizontal keeper.
+    pts = []
+    for i in range(count+1):
+        t = i/count
+        a = (t-1)*2*math.pi*turns
+        pts.append([x0+(x1-x0)*t, y+SPRING_R*math.cos(a), z+s*SPRING_R*math.sin(a)])
+    anchor=s*SPRING_ANCHOR
+    for angle in np.linspace(.30, 1.78*math.pi, 17 if detail else 10):
+        pts.append([anchor+s*.007*math.cos(angle), y+SPRING_R, z+s*.007*math.sin(angle)])
+    tube(m, pts, SPRING_WIRE, 6 if detail else 4, "steel", along=.08)
 
 
 def strap(m, x, y, z, detail):
     """The olive webbing looped round the upper cross tube and hanging from it."""
-    hw = 0.0125
-    n = 10
+    hw = 0.0135
+    n = 16
     pts = []
     for i in range(n + 1):                                   # round the tube
         t = -0.4 + (math.pi + 0.8) * i / n
         pts.append((y + 0.0175 * math.sin(t), z - 0.0175 * math.cos(t)))
-    pts += [(y - 0.060, z + 0.020), (y - 0.115, z + 0.022), (y - 0.140, z + 0.010), (y - 0.115, z - 0.006), (y - 0.060, z - 0.014), pts[0]]
+    pts += [(y-.054,z+.023),(y-.109,z+.026)]
+    pts += [(y-.113-.023*math.sin(t),z+.003+.023*math.cos(t)) for t in np.linspace(0,math.pi,11)]
+    pts += [(y-.066,z-.018), (y-.030,z-.016),pts[0]]
     run = 0.0
     for (ya, za), (yb, zb) in zip(pts, pts[1:]):
         d = math.hypot(yb - ya, zb - za)
@@ -456,10 +496,85 @@ def strap(m, x, y, z, detail):
             m.quad(ids, TEX, nrm * s, False, [uv("web", 0.0, va), uv("web", 0.25, va), uv("web", 0.25, vb), uv("web", 0.0, vb)], MAT)
 
 
+def collar(m, center, axis, bore, radius, width, detail):
+    """Sleeve over a shaft with two short chamfers and a recessed opening."""
+    a = width / 2
+    bevel = min(.001, (radius-bore)*.55)
+    turned(m, [(bore-.0002,-a),(radius-bevel,-a),(radius,-a+bevel),
+               (radius,a-bevel),(radius-bevel,a),(bore-.0002,a)], center, axis,
+           16 if detail else 8, "paint", smooth=False)
+
+
+def detent(m, p, axis, detail):
+    if not detail:
+        return
+    # Recessed dark lip around a domed, spring-loaded button.
+    turned(m, [(.003,-.0006),(.0049,-.0006),(.0049,.0003),(.003,.0005)],
+           p,axis,12,"black",smooth=False)
+    turned(m, [(.0035,-.0005),(.0035,.001),(.0032,.0018),(.0024,.0025),
+               (.0013,.0029),(0,.003)],p,axis,12,"zinc")
+
+
+def weld(m, center, axis, radius, detail):
+    if detail:
+        turned(m,[(radius-.0003,-.001),(radius+.0028,-.001),(radius+.0025,.001),
+                  (radius+.0015,.0023),(radius-.0003,.0035)],center,axis,16,"paint")
+
+
+def spine(m, detail, rear_z, folded):
+    """Offset square stays meet on adjacent knuckles of the transverse pivot.
+    Each stay stays in its own plane from end sleeve to hinge, also when folded.
+    """
+    sides = 14 if detail else 8
+    mid = np.array([0.,PIVOT_Y,PIVOT_Z])
+    if folded:
+        mid = np.array([0.,.448,(AXLE_Z+rear_z)*.5])
+    tube(m,[mid-X*(RAIL-.002),mid+X*(RAIL-.002)],.0115,sides)
+    collar(m,mid,X,.0115,.0175,.003,detail)
+    for sign in (-1,1):
+        center = mid + sign*X*BRACE_OFFSET
+        end = np.array([center[0],FRONT_TIE_Y if sign>0 else REAR_TIE_Y,
+                        AXLE_Z if sign>0 else rear_z])
+        if folded and sign>0:
+            # The wheel tie is raised when the stays nest vertically.
+            end[1] = .796
+        for point, r in ((center,.0115),(end,.013)):
+            collar(m,point,X,r,.019,.040,detail)
+            for edge in (-1,1):
+                collar(m,point+X*edge*.018,X,.017,.020,.003,detail)
+        axis=unit(end-center)
+        up=unit(np.cross(X,axis))
+        if up[1]<0:
+            up=-up
+        length=np.linalg.norm(end-center)
+        # The sockets overlap the spindle barrels. A narrower section slides
+        # inside the square jacket, stopping just beyond its push button.
+        start = center+axis*.012
+        finish = end-axis*.012
+        seam = center+axis*(length*.41)
+        bar(m,start,seam+axis*.025,.012,.012,side=X,cham=.0016)
+        bar(m,seam,finish,.015,.015,side=X,cham=.0018)
+        bar(m,seam,seam+axis*.004,.0157,.0157,side=X,cham=.001)
+        detent(m,seam+axis*.019+X*sign*.015,X*sign,detail)
+        if sign>0:
+            # A single rounded bail welded to the upper surface of the front sleeve.
+            feet = (seam+axis*.041,finish-axis*.046)
+            r=.014
+            pts=[feet[0]+up*.013]
+            for foot, direction in zip(feet,(1,-1)):
+                for t in np.linspace(0,math.pi/2,6 if detail else 3)[::direction]:
+                    pts.append(foot+axis*direction*r*(1-math.cos(t))+up*(.045+r*math.sin(t)))
+                weld(m,foot+up*.015,up,.0045,detail)
+            tube(m,pts+[feet[1]+up*.013],.0045,10 if detail else 6)
+        # Flared bush where the centre spindle meets each long round side rail.
+        collar(m,mid+sign*X*(RAIL-.023),X,.0115,.014,.022,detail)
+        if detail and not folded:
+            tube(m,[mid+sign*X*(RAIL-.030),mid+sign*X*(RAIL+.017)],.004,8,"steel")
+
+
 def side_frame(m, sign, detail, rear_z, folded):
     """One side: the front post by its wheel, the rear post on its leg, the rail and the brace between, the handle."""
     x = sign * RAIL
-    xb = sign * (RAIL - 0.034)                      # the brace runs inboard of the rail
     sides = 14 if detail else 8
     thin = 8 if detail else 6
     if folded:
@@ -473,17 +588,15 @@ def side_frame(m, sign, detail, rear_z, folded):
         turned(m, [(0.0, 0.0), (0.0185, 0.0), (0.0190, 0.003), (0.0190, 0.016), (0.0, 0.016)], [x, 0.0, rear_z], Y, 10, "grip", up=Z)
         bar(m, [x, REAR_POST_FOOT, rear_z], [x, POST_TOP, rear_z], POST, POST, "paint", side=X, cham=0.005)
         tube(m, [[x - sign * 0.034, 0.004, zm], [x - sign * 0.034, FOLD_TOP, zm]], 0.0150, sides, "paint")
-        bar(m, [xb - sign * 0.034, 0.200, zm], [xb - sign * 0.034, 0.740, zm], 0.0160, 0.0160, "paint", side=X, cham=0.003)
-        bar(m, [xb - sign * 0.034, 0.700, zm], [xb - sign * 0.034, 0.800, zm], 0.0130, 0.0130, "paint", side=X, cham=0.003)
         handle(m, sign, rear_z, detail, stowed=True)
         if detail:
             for yy in (0.330, 0.505, 0.577):
                 bolt(m, [x + sign * POST, yy, AXLE_Z], X * sign, nut=True)
             bolt(m, [x + sign * POST, 0.790, rear_z], X * sign)
         return
-    # ---- the front post: 50 mm square tube from a hand under the axle to the clamp, a plug in its foot
-    bar(m, [x, POST_FOOT, AXLE_Z], [x, POST_TOP, AXLE_Z], POST, POST, "paint", side=X, cham=0.005)
-    block(m, [x, POST_FOOT - 0.003, AXLE_Z], POST - 0.002, 0.003, POST - 0.002, "black", cham=0.002)
+    # ---- the front post: deep rectangular tube from a hand under the axle to the clamp, a plug in its foot
+    bar(m, [x, POST_FOOT, AXLE_Z], [x, POST_TOP, AXLE_Z], POST, POST_DEPTH, "paint", side=X, cham=0.005)
+    block(m, [x, POST_FOOT - 0.003, AXLE_Z], POST - 0.002, 0.003, POST_DEPTH - 0.002, "black", cham=0.002)
     # the stub axle: its boss on the post, the axle out to the wheel, the spacer
     block(m, [x + sign * (POST + 0.003), WHEEL_R, AXLE_Z], 0.003, 0.028, 0.022, "paint", cham=0.0015)
     tube(m, [[x + sign * POST, WHEEL_R, AXLE_Z], [sign * (WHEEL_X - 0.026), WHEEL_R, AXLE_Z]], 0.0085, 10 if detail else 6, "steel", caps=(False, False))
@@ -496,34 +609,21 @@ def side_frame(m, sign, detail, rear_z, folded):
     # ---- the rail: round tube from the rear post's head down to the front post's foot, pinned there
     a0, a1 = np.array([x, 0.790, rear_z]), np.array([x, POST_FOOT + 0.040, AXLE_Z])
     tube(m, [a0, a1], 0.0150, sides, "paint")
-    turned(m, [(0.0, 0.0), (0.0050, 0.0), (0.0050, 0.010), (0.0090, 0.010), (0.0090, 0.018), (0.0, 0.018)], [x + sign * POST, POST_FOOT + 0.040, AXLE_Z], X * sign, 8,
-           "black", smooth=False)
-    # ---- the brace: square tube from the front post's cross tube down to the rear leg, sliding in its sleeve
-    b0, b1 = np.array([xb, 0.140, rear_z]), np.array([xb, 0.560, AXLE_Z - 0.020])
-    bar(m, b0, b0 + (b1 - b0) * 0.50, 0.0160, 0.0160, "paint", side=X, cham=0.003)
-    bar(m, b0 + (b1 - b0) * 0.44, b1, 0.0130, 0.0130, "paint", side=X, cham=0.003)
-    tube(m, [[xb - sign * 0.020, 0.140, rear_z], [x + sign * 0.020, 0.140, rear_z]], 0.0050, thin, "steel")
-    # where the two cross, the pin they scissor on
-    da, db = (a1 - a0) / (a1[2] - a0[2]), (b1 - b0) / (b1[2] - b0[2])
-    d = (a0[1] - b0[1]) / (db[1] - da[1])
-    cross = np.array([x, a0[1] + da[1] * d, rear_z + d])
-    tube(m, [[xb - sign * 0.020, cross[1], cross[2]], [x + sign * 0.019, cross[1], cross[2]]], 0.0050, thin, "steel")
-    bd = unit(b1 - b0)
-    up = np.cross(X, bd)
-    up = unit(up * (1 if up[1] > 0 else -1))
     if detail:
-        bolt(m, [x + sign * 0.0150, cross[1], cross[2]], X * sign, 0.0075, 0.005)
-        bolt(m, [x + sign * LEG_R, 0.140, rear_z], X * sign)
-        bolt(m, [x + sign * POST, 0.790, rear_z], X * sign)
-        bolt(m, [x + sign * POST, 0.330, AXLE_Z], X * sign, nut=True)
-        # the cross tube's end bolt, through the post into the tube's end (frame hardware: the brake's crank passes
-        # over its head; mavis 2026-12-08: "the biggest bolt in the picture connects to the cross support beam")
-        bolt(m, [x + sign * POST, BRACE_BOLT[1], AXLE_Z + BRACE_BOLT[0]], X * sign, 0.0075, 0.0048)
-        # the screw that holds the brace in its sleeve
-        bolt(m, b0 + (b1 - b0) * 0.47 + up * 0.0160, up, 0.0045, 0.003, washer=False)
-    # ---- the grab loop welded on the brace under the front post
-    g0, g1 = b0 + (b1 - b0) * 0.66, b0 + (b1 - b0) * 0.86
-    tube(m, [g0 + up * 0.010, g0 + up * 0.052, g0 + up * 0.062 + bd * 0.012, g1 + up * 0.062 - bd * 0.012, g1 + up * 0.052, g1 + up * 0.010], 0.0045, thin, "paint")
+        for y, z, thickness in ((PIVOT_Y, PIVOT_Z, .0145), (REAR_TIE_Y, rear_z, LEG_R),
+                                 (.790, rear_z, POST), (.205, AXLE_Z, POST)):
+            bolt(m, [x + sign * thickness, y, z], X*sign, .0066, .0048, nut=True)
+        # Axle boss and through-fasteners visible on the inside of the wheel upright.
+        for y in (.529, .617):
+            bolt(m, [x - sign * POST, y, AXLE_Z], -X*sign, .0062, .004, nut=True)
+        bolt(m, [x + sign * POST, BRACE_BOLT[1], AXLE_Z + BRACE_BOLT[0]], X*sign, .0072, .0045, nut=True)
+        tube(m, [[x-sign*POST, BRACE_BOLT[1], AXLE_Z+BRACE_BOLT[0]],
+                 [x+sign*POST, BRACE_BOLT[1], AXLE_Z+BRACE_BOLT[0]]], .004, thin, "steel")
+        bolt(m, [x-sign*POST, BRACE_BOLT[1], AXLE_Z+BRACE_BOLT[0]], -X*sign, .006, .004)
+        # Welded saddle plate closes the heel of the long diagonal.
+        block(m, [x, POST_FOOT+.018, AXLE_Z-POST_DEPTH], POST-.001,.018,.002, "paint", cham=.001)
+    # Socket at the top of the round rear leg, under the square post.
+    collar(m, [x,REAR_POST_FOOT-.007,rear_z], Y, .016, .019, .015, detail)
     # ---- the handle (v8): the L pulled out of its sleeve and swung up level, the grip back from the arm's end
     handle(m, sign, rear_z, detail, stowed=False)
 
@@ -537,58 +637,47 @@ def handle(m, sign, rear_z, detail, stowed):
     sides = 14 if detail else 8
     x = sign * RAIL
     y, z = GRIP_Y, rear_z
-    # the sleeve, 25 mm square, welded across the leg
-    bar(m, [x - sign * 0.018, y, z], [x + sign * 0.032, y, z], 0.0125, 0.0125, "paint", side=Y, cham=0.0025)
+    # Receiver passes through the leg and projects on both sides. At its
+    # inner end the return spring seats against a folded keeper ear.
+    outer = .031 if stowed else .048
+    bar(m, [x-sign*.040,y,z], [x+sign*outer,y,z], .013,.013, side=Y, cham=.002)
+    block(m, [x-sign*.038,y+.005,z], .003,.019,.014,"paint",cham=.001)
+    if not stowed:
+        bar(m, [x+sign*(outer-.006),y,z], [x+sign*outer,y,z], .0145,.0145, side=Y, cham=.001)
+        detent(m, [x+sign*.032,y+.013,z],Y,detail)
     # the plunger: its body screwed into the sleeve's inner end, the spring under the knob, the knurled knob
     a = -X * sign
-    p0 = np.array([x - sign * 0.018, y, z])
-    turned(m, [(0.0, 0.0), (0.0062, 0.0), (0.0062, 0.010), (0.0050, 0.011), (0.0, 0.011)], p0, a, 6, "steel", up=Y, smooth=False)
+    p0 = np.array([x-sign*.041, y, z])
+    bolt(m, p0,a,.006,.0035)
+    tube(m,[p0+a*.004,p0+a*.047],.003,8,"steel")
     if detail:
-        n = 5 * 8
-        helix = [p0 + a * (0.011 + 0.010 * i / n) + (Y * math.cos(2 * math.pi * 5 * i / n) + Z * math.sin(2 * math.pi * 5 * i / n)) * 0.0040
-                 for i in range(n + 1)]
-        tube(m, helix, 0.0008, 4, "steel", along=0.05)
-    tube(m, [p0 + a * 0.010, p0 + a * 0.024], 0.0022, 6, "steel")
-    turned(m, [(0.0, 0.021), (0.0070, 0.021), (0.0075, 0.023), (0.0075, 0.031), (0.0060, 0.0335), (0.0, 0.0335)], p0, a, 12 if detail else 8,
-           "steel", up=Y)
-    # the arm out of the sleeve's outer end, and the grip from the arm's end
-    xa = sign * (GRIP_X + 0.0105)
-    bar(m, [x + sign * 0.030, y, z], [xa, y, z], 0.0100, 0.0100, "paint", side=Y, cham=0.002, caps=(False, True))
-    g0 = np.array([sign * GRIP_X, y, z - 0.004])
-    g1 = np.array([sign * GRIP_X, y - 0.262, z - 0.004]) if stowed else np.array([sign * GRIP_X, y, HANDLE_Z])
-    gd = unit(g1 - g0)
-    tube(m, [g0, g1], GRIP_R, sides, "paint", caps=(True, False))
+        turns = 9
+        helix = [p0 + a*(.006+.033*i/(turns*10)) +
+                 (Y*math.cos(i*math.pi/5)+Z*math.sin(i*math.pi/5))*.0061 for i in range(turns*10+1)]
+        tube(m,helix,.00125,5,"steel",along=.05)
+    else:
+        tube(m,[p0+a*.005,p0+a*.040],.006,8,"steel")
+    turned(m,[(0,.038),(.008,.038),(.008,.041),(.006,.042),(.006,.046),(.004,.048),(0,.048)],
+           p0,a,12 if detail else 8,"zinc",up=Y)
+    gx = STOW_X if stowed else GRIP_X
+    bar(m,[x+sign*.022,y,z],[sign*(gx+.010),y,z],.0105,.0105,side=Y,cham=.0015)
+    g0 = np.array([sign*gx,y,z])
+    g1 = np.array([sign*gx,y-.262,z]) if stowed else np.array([sign*(gx+GRIP_TOE),y,HANDLE_Z])
+    gd = unit(g1-g0)
+    tube(m,[g0,g1],GRIP_R,sides,"paint",caps=(True,False))
+    collar(m,g0+gd*.012,gd,GRIP_R,.015,.006,detail)
+    if detail and not stowed:
+        bolt(m,[sign*(gx-.024),y+.0105,z],Y,.004,.0028)
     # the black plastic plug in the grip's end
     turned(m, [(0.0, 0.0), (GRIP_R + 0.0004, 0.0), (GRIP_R + 0.0004, 0.004), (GRIP_R - 0.002, 0.0065), (0.0, 0.0068)], g1, gd, 12 if detail else 8,
            "black", up=X)
 
 
 def brake(m, sign, detail):
-    """The manual brake on a front post, v13 (2026-12-08, round 5). mavis: "imagine a hand grabbing that brake and
-    pulling it upwards and backwards so the linkage pushes that bar nearest to the wheel onto the wheel itself ...
-    the grab handle pulls up, which pushes the 2 flat bars that extend and connect to the actual brake bar down. the
-    support bar that goes behind the wheel is there to restrict locomotion ... the biggest bolt in the picture
-    connects to the cross support beam ... the other 2 smaller bolts are connecting the joints of the brake mechanism.
-    that brake bar has a bolt that connects it to the linkage from the other side". A four-bar toggle, every pivot
-    parallel to the axle, in the plane just out of the post's outer face (the tyre runs outboard of it):
-      ground   the post: the fixed bracket on its front outer corner (a leaf in the face's plane with the crank's
-               pivot P, welded on, its front edge folded out as a rim, a small tilted hood tab at the top front
-               corner, the lock-stop pin)
-               and the support bar's foot pivot F, low on the face behind the tyre's shoulder
-      crank    the flat strap round P and Q (the two small bolts, 18 mm apart, one above the other when locked), the
-               round standoff out of its rear end and the plain grip across the standoff's end, all one piece
-      coupler  the two flat link plates, a pair side by side, straight straps from Q down to B (a spacer midway);
-               the hexagonal brake bar (24 mm across flats) is bolted on B from the inboard side and
-               stands out across the tread
-      rocker   the support bar, a flat bar from B down and back to F behind the tyre's shoulder: it guides B on its
-               arc and takes the tread's drag, so the bar cannot be carried round with the wheel
-    Pulling the grip up and back turns the crank clockwise (seen from outside, forward to the right) about P; Q swings
-    down to the bottom, the plates push B and the bar down onto the knobs. Locked, Q stands 4 degrees past the line
-    P-B and the crank's top edge rests on the stop pin: the tyre's push on the bar only presses the crank harder on
-    the stop, so it cannot back-drive the grip. Pushing the grip down 69 degrees lifts the bar 10 mm clear of the
-    knobs. Layers out of the face (mm): bracket leaf and support bar 0-3, link plates 3.5-6 and 7.5-10, crank
-    10.5-14, standoff 14-52, grip 52-68, hex bar 10.5-68; the cross tube's bolt under the crank (BRACE_BOLT, up to 6.4)
-    is frame hardware and takes no part."""
+    """Toggle brake. The fixed plate, P pivot and lower rocker pin bear on
+    the post. Q travels with the lever. A pair of links carries the tread shoe.
+    Use the same indexed coordinates for every pin and its memory axis.
+    """
     x = sign * RAIL
     face = x + sign * POST                                   # the post's outer face
     out = X * sign
@@ -602,19 +691,19 @@ def brake(m, sign, detail):
     at = lambda u, v, w: P(u, v, w)                          # noqa: E731
     Pp, Qp, Bp, Fp, S0, Kp, ST = (np.array(p) for p in (BRK_P, BRK_Q, BRK_B, BRK_F, BRK_S0, BRK_K, BRK_STOP))
     fine = 16 if detail else 8
-    # ---- ground: the bracket (face leaf welded to the post, front rim, hood), the stop pin, the spacer and head of P, the foot pivot F
-    slab(m, list(map(tuple, BRK_BRACKET)), at, 0.0, 0.003, out)
-    # the bracket's front edge folded out from the post, its whole height (the photos' raised black rim in front of
-    # the plates); it stands clear of the crank's and plates' sweep (Q swings forward to u 0.044 released)
-    bar(m, P(0.0555, 0.5575, 0.005), P(0.0555, 0.6045, 0.005), 0.0050, 0.0015, "black", side=X, cham=0.0006)
-    # the hood: a small tab at the bracket's top front corner, bent out from the post and tilted up (the photos'
-    # pointed black cap above the plates, in front of the crank's strap)
-    hood_a, hood_b = P(0.0500, 0.6080, 0.0), P(0.0500, 0.6130, 0.0130)
-    bar(m, hood_a, hood_b, 0.0065, 0.0015, "black", side=Z, cham=0.0006)
+    # Pressed mounting plate flush on the post. The folded lip stays in
+    # the 3 mm fixed layer so it clears the travelling inner link.
+    slab(m, BRK_BRACKET, at, -.0005, .003, out)
+    bar(m, P(.029,.586,.002), P(.029,.603,.002), .0012,.0018, "black", side=X, cham=.0006)
+    bar(m, P(.029,.603,.002), P(.029,.607,.011), .002,.0018, "black", side=Z, cham=.0006)
+    for pin, depth in ((Pp, .014), (Fp, .003)):
+        tube(m, [P(*pin, -.052), P(*pin, depth)], .0035, 10, "steel")
+        if detail:
+            bolt(m, P(*pin,-2*POST), -out, .0054,.004, nut=True)
     turned(m, [(0.0, 0.0), (0.0030, 0.0), (0.0030, 0.011), (0.0024, 0.0116), (0.0, 0.0116)], P(*ST, 0.003), out, 10, "black", up=Y, smooth=False)
     turned(m, [(0.0, 0.0), (0.0058, 0.0), (0.0058, 0.0075), (0.0, 0.0075)], P(*Pp, 0.003), out, fine, "black", up=Y, smooth=False)
     if detail:
-        bolt(m, P(*Pp, 0.014), out, 0.0045, 0.0032)                           # upper small bolt: the crank's pivot
+        bolt(m, P(*Pp, 0.014), out, 0.0045, 0.0032, nut=True)                           # upper small bolt: the crank's pivot
         cap_screw(m, P(*Fp, 0.003), out, 0.0042, 0.0022)                       # the support bar's foot pivot
     # ---- the crank: strap, standoff, grip, and the lower small bolt's head (Q rides with it)
     start = len(m.pts)
@@ -632,6 +721,8 @@ def brake(m, sign, detail):
     start = len(m.pts)
     for w0, w1 in ((0.0035, 0.0060), (0.0075, 0.0100)):
         slab(m, list(map(tuple, BRK_PLATE)), at, w0, w1, out)
+    tube(m, [P(*Qp,.0035), P(*Qp,.014)], .0030, 8, "steel")
+    tube(m, [P(*Bp,.000), P(*Bp,.012)], .0036, 8, "steel")
     for c in (Qp, Bp, Kp):
         turned(m, [(0.0, 0.0), (0.0048, 0.0), (0.0048, 0.0015), (0.0, 0.0015)], P(*c, 0.0060), out, 10, "black", up=Y, smooth=False)
     turned(m, [(0.0, 0.0), (0.0040, 0.0), (0.0040, 0.0035), (0.0, 0.0035)], P(*Bp, 0.0), out, 10, "black", up=Y, smooth=False)
@@ -655,12 +746,20 @@ def brake(m, sign, detail):
 def cross_members(m, detail, rear_z, folded):
     sides = 14 if detail else 8
     thin = 10 if detail else 6
-    fy = (FOLD_POST - (POST_TOP - 0.577)) if folded else 0.577
+    fy = .796 if folded else FRONT_TIE_Y
     # the tube between the front posts, sleeved at each end; the webbing hangs from it
     tube(m, [[-RAIL + POST, fy, AXLE_Z], [RAIL - POST, fy, AXLE_Z]], 0.0130, sides, "paint", caps=(False, False))
-    for s in (-1, 1):
-        tube(m, [[s * (RAIL - POST), fy, AXLE_Z], [s * (RAIL - POST - 0.085), fy, AXLE_Z]], 0.0160, sides, "paint", caps=(False, True))
-    strap(m, 0.105, fy, AXLE_Z, detail)
+    for s in (-1,1):
+        face=np.array([s*(RAIL-POST),fy,AXLE_Z])
+        weld(m,face,-X*s,.013,detail)
+        if detail:
+            tube(m,[face,face+X*s*.052],.004,8,"steel")
+    # Telescoping joint with a raised rim and two plunger buttons. Keep
+    # the webbing clear of the rotating sleeve and the handle.
+    collar(m,[-.102,fy,AXLE_Z],X,.013,.016,.085,detail)
+    for x in (-.14,-.065):
+        detent(m,[x,fy+.016,AXLE_Z],Y,detail)
+    strap(m,-.164,fy,AXLE_Z,detail)
     # v8 (mavis: "pay attention to the springs and the protruding handles interface on the opposite end of the
     # carrier from the wheels. the springs sit in a pocket and provide spring tension"; NAR booklet steps 3 and 5):
     # the cross member between the rear (clamp) posts telescopes, a 28 mm tube from the left post sliding over a
@@ -670,7 +769,7 @@ def cross_members(m, detail, rear_z, folded):
     y = CROSS_Y
     xi = RAIL - POST                                       # the posts' inner faces
     pocket = 0.050                                         # how deep a pocket is
-    gap = 0.034                                            # half the bare tube between the anchor bolts
+    gap = SPRING_ANCHOR                                            # half the bare tube between the anchor bolts
     join = 0.012                                           # where the outer tube ends, just right of the middle
     tube(m, [[-xi, y, rear_z], [join, y, rear_z]], 0.0140, sides, "paint", caps=(False, True))
     tube(m, [[xi, y, rear_z], [-gap + 0.004, y, rear_z]], 0.0110, sides, "paint", caps=(False, True))
@@ -678,24 +777,44 @@ def cross_members(m, detail, rear_z, folded):
         # the pocket: a cup open towards the middle, its rim turned in a little
         turned(m, [(0.0, 0.0), (0.0270, 0.0), (0.0270, pocket - 0.003), (0.0258, pocket), (0.0242, pocket), (0.0240, pocket - 0.004), (0.0240, 0.004),
                    (0.0, 0.004)], [s * xi, y, rear_z], -X * s, 18 if detail else 10, "paint", up=Y)
-        # the spring, from deep in the pocket to its anchor; the anchor bolt through the tube's top, nut under it
-        spring(m, s * (xi - 0.006), s * (gap + 0.011), y, rear_z, detail)
-        rt = 0.0140 if s < 0 else 0.0110
+        # The socket rim catches the first turns. The other end is wrapped around
+        # a through stud and trapped between the raised tab and a flanged nut.
+        collar(m,[s*(xi-pocket+.004),y,rear_z],X,.024,.028,.006,detail)
+        spring(m,s*(xi-.006),s*(gap+.007),y,rear_z,detail)
+        rt = .014 if s<0 else .011
+        seat = np.array([s*gap,y,rear_z])
+        tab = seat + Y*(SPRING_R-SPRING_WIRE)
+        block(m, seat + Y*((rt-.003+SPRING_R-SPRING_WIRE)/2),.010,
+              (SPRING_R-SPRING_WIRE-rt+.003)/2,.009,"paint",cham=.001)
+        tube(m,[seat-Y*rt,tab+Y*.007],.0037,8,"zinc")
+        bolt(m,tab+Y*(2*SPRING_WIRE-.00025),Y,.0063,.004,nut=True)
         if detail:
-            bolt(m, [s * gap, y + rt, rear_z], Y, 0.0055, 0.0040)
-            bolt(m, [s * gap, y - rt, rear_z], -Y, 0.0055, 0.0034, washer=False, nut=True)
+            bolt(m,seat-Y*rt,-Y,.0055,.0034,washer=False)
+            # Small folded ear at the underside of the spring pocket.
+            block(m,[s*(xi-.027),y-.032,rear_z],.003,.018,.012,"paint",cham=.001)
+            block(m,[s*(xi-.030),y-.048,rear_z],.006,.003,.012,"paint",cham=.001)
+            bolt(m,[s*(xi-.024),y-.039,rear_z],s*X,.004,.0025)
     if detail:                                             # the end ring of the outer tube where the inner one slides
         turned(m, [(0.0112, 0.0), (0.0150, 0.0), (0.0150, 0.004), (0.0112, 0.004)], [join, y, rear_z], -X, 14, "paint", up=Y)
-    # the rear legs' cross brace: two thin tubes pinned where they meet
-    tube(m, [[-RAIL, 0.150, rear_z], [RAIL, 0.540, rear_z]], 0.0090, thin, "paint")
-    tube(m, [[RAIL, 0.150, rear_z - 0.019], [-RAIL, 0.540, rear_z - 0.019]], 0.0090, thin, "paint")
-    tube(m, [[0.0, 0.345, rear_z - 0.030], [0.0, 0.345, rear_z + 0.012]], 0.0045, 8, "steel")
-    if folded:
-        return
-    # the two braces under the bed, from each rear leg to the far front sleeve
-    for s in (-1, 1):
-        tube(m, [[s * (RAIL - 0.070), 0.150, rear_z + 0.004], [-s * (RAIL - 0.100), 0.560, AXLE_Z - 0.022]], 0.0100, thin, "paint")
-        tube(m, [[s * RAIL, 0.150, rear_z + 0.004], [s * (RAIL - 0.074), 0.150, rear_z + 0.004]], 0.0100, thin, "paint")
+    # Lower crosspiece nested into both round legs, with short axle tails.
+    tube(m,[[-RAIL,REAR_TIE_Y,rear_z],[RAIL,REAR_TIE_Y,rear_z]],.013,sides)
+    for s in (-1,1):
+        collar(m,[s*(RAIL-.022),REAR_TIE_Y,rear_z],X,.013,.016,.023,detail)
+        if not folded:
+            knee=np.array([s*.176,REAR_TIE_Y,rear_z])
+            tube(m,[knee,knee-Z*.105],.0115,sides)
+            collar(m,knee-Z*.098,Z,.0115,.0125,.009,detail)
+    spine(m,detail,rear_z,folded)
+    if not folded:
+        # Axle tie, welds and the two low black stop plates with exposed studs.
+        tube(m,[[-xi,WHEEL_R,AXLE_Z],[xi,WHEEL_R,AXLE_Z]],.012,sides)
+        for s in (-1,1):
+            weld(m,[s*xi,WHEEL_R,AXLE_Z],-s*X,.012,detail)
+            p=np.array([s*.161,WHEEL_R+.0115,AXLE_Z])
+            block(m,p,.031,.002,.008,"black",cham=.001)
+            if detail:
+                bolt(m,p+Y*.002,Y,.005,.0035,nut=True)
+                cap_screw(m,p+Y*.002+s*X*.019,Y,.0032,.003)
 
 
 def frame(m, detail):
@@ -703,8 +822,8 @@ def frame(m, detail):
     for sign in (-1, 1):
         side_frame(m, sign, detail, REAR_Z, False)
         k = "l" if sign < 0 else "r"
-        clamp(m, sign * RAIL, AXLE_Z, sign, detail, "jaw_" + k + "f")
-        clamp(m, sign * RAIL, REAR_Z, sign, detail, "jaw_" + k + "b")
+        clamp(m, sign * CLAMP_X, FRONT_SHOE, sign, detail, "jaw_" + k + "f", post=AXLE_Z)
+        clamp(m, sign * CLAMP_X, REAR_SHOE, sign, detail, "jaw_" + k + "b", post=REAR_Z)
         brake(m, sign, detail)
         start = len(m.pts)
         wheel(m, [sign * WHEEL_X, WHEEL_R, AXLE_Z], detail, X * sign)
@@ -718,8 +837,8 @@ def frame(m, detail):
     start = len(m.pts)
     for sign in (-1, 1):
         side_frame(m, sign, detail, FOLD_Z, True)
-        clamp(m, sign * RAIL, AXLE_Z, sign, detail, top=FOLD_POST)
-        clamp(m, sign * RAIL, FOLD_Z, sign, detail)
+        clamp(m, sign * CLAMP_X, AXLE_Z, sign, detail, top=FOLD_POST)
+        clamp(m, sign * CLAMP_X, FOLD_Z, sign, detail)
     cross_members(m, detail, FOLD_Z, True)
     select(m, "folded_frame", start)
 
@@ -1236,7 +1355,7 @@ def build(name, draw):
         blocks = [([s * RAIL, 0.44, z], [0.025, 0.43, 0.029]) for s in (-1, 1) for z in (REAR_Z, AXLE_Z)]
         blocks += [([s * WHEEL_X, WHEEL_R, AXLE_Z], [0.024, WHEEL_R - 0.001, 0.18]) for s in (-1, 1)]
         blocks += [([0, 0.55, AXLE_Z], [0.24, 0.02, 0.02])]
-        mem = {"chest_actions": [0, 0.56, 0], "frame_point": [0, 0.56, 0], "rail_seat": [0, SEAT_Y, 0], "handle_actions": [0, HANDLE_Y + 0.02, HANDLE_Z + 0.08]}
+        mem = {"chest_actions": [0, 0.56, 0], "frame_point": [0, 0.56, 0], "rail_seat": [0, SEAT_Y, SEAT_Z], "handle_actions": [0, HANDLE_Y + 0.02, HANDLE_Z + 0.08]}
         bones = {}
         for s, k in ((-1, "l"), (1, "r")):
             mem["axle_" + k + "0"] = [s * 0.30, WHEEL_R, AXLE_Z]
@@ -1248,9 +1367,9 @@ def build(name, draw):
                 mem[nm + k + "1"] = [s * RAIL + 0.01, v, AXLE_Z + u]
                 if nm == "brake_link_axis_":
                     bones[nm + k + "0"] = bones[nm + k + "1"] = "brake_" + k
-            for z, j in ((AXLE_Z, "f"), (REAR_Z, "b")):
+            for z, j in ((FRONT_SHOE, "f"), (REAR_SHOE, "b")):
                 for dz, h in ((-0.03, "0"), (0.03, "1")):
-                    mem["pivot_" + k + j + h] = [s * (RAIL + CHEEK), POST_TOP + 0.050, z + dz]
+                    mem["pivot_" + k + j + h] = [s * (CLAMP_X + PIN_OUT), SEAT_Y - PIN_DOWN, z + dz]
         mass = 19.05
     else:
         bones = {}
@@ -1274,6 +1393,8 @@ def build(name, draw):
                 points["weights"][key[:-1]] = points["weights"][key] | points["weights"][end]
     levels.append(points)
     write(OUT / (name + ".p3d"), levels)
+    from talon_carrier_finish import finish
+    finish(OUT / (name + ".p3d"))
     print("wrote %s.p3d: %d / %d faces, shadow volume %d faces" % (name, len(levels[0]["faces"]), len(levels[1]["faces"]), len(levels[2]["faces"])))
 
 

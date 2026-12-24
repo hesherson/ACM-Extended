@@ -6,7 +6,8 @@ addons/acm_extended/animations/acme_bvm_{head,side,side_l}[_aw]_s_{in,loop,out}.
 go to the floor CPR animation", 2026-12-12.)
 
 No CPR or BVM animation of the game or of the loaded mods stands (searched every addon's animation names: only the
-kneeling vanilla revive CPR and ACME's own sets). So these are made from ACME's Talon II sets (_t: a bed 0.148 m up),
+kneeling vanilla revive CPR and ACME's own sets). So these are made from ACME's Talon II sets (_t: a bed 0.148 m up when
+these were built; the _t sets are for 0.124 since the r3 Talon, these are not rebuilt yet),
 whose hands are raised once more by RISE, the height of a Talon's own ground over the carrier's (the clamps' seat
 0.894 m, tools/build_wheeled_carrier.py SEAT_Y, less the Talon's 0.1226 m under its poles, fn_cartSeat.sqf).
 

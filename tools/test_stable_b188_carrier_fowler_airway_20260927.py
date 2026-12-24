@@ -116,7 +116,7 @@ def test_lower_head_releases_borrowed_support_back_to_manual_park_not_chest():
     assert '[_patient] call ACME_fnc_chestAccessVestPark;' in helper
 
 
-def test_wake_getup_transport_auto_return_cancels_borrowed_semi_fowler_before_revesting():
+def test_getup_auto_return_cancels_borrowed_semi_fowler_before_revesting():
     auto = read("addons/acm_extended/functions/fn_manualPlateCarrierAutoReturn.sqf")
     getup = read("addons/core/functions/fnc_getUp.sqf")
     runtime = read("addons/acm_extended/functions/fn_registerManualPlateCarrierRuntime.sqf")
@@ -128,9 +128,9 @@ def test_wake_getup_transport_auto_return_cancels_borrowed_semi_fowler_before_re
     assert stop < lease < lease_removed < restore
 
     assert '[_patient, "getup"] call ACME_fnc_manualPlateCarrierAutoReturn;' in getup
-    assert '"ace_dragging_setupDrag"' in runtime
-    assert '"ace_dragging_setupCarry"' in runtime
-    assert '_awake || {_transported} || {_moved} || {_externalVest}' in runtime
+    assert '[_p, "getup"] call ACME_fnc_manualPlateCarrierAutoReturn;' in runtime
+    assert '[_patient, "release"] call ACME_fnc_manualPlateCarrierHeadElevSupport;' in auto
+    assert 'ACME_headElev_manualCarrierBorrowed' in auto
 
 
 def test_airway_removal_still_disconnects_ventilator():

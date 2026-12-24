@@ -442,7 +442,7 @@ def unfold_stock(rings):
     return np.array(stock)
 
 
-def threaded_halves(ribbon, xyz):
+def threaded_halves(ribbon, xyz, take_up):
     """A continuous closed strip from each fixing, round its bar, back onto itself."""
     centre = ribbon.rings.mean(1)
     distance = lengths(centre)
@@ -526,7 +526,11 @@ def threaded_halves(ribbon, xyz):
         feed_rings = np.array(rings[:-12])[::-1]
         feed_centres = feed_rings.mean(1)
         away = lengths(feed_centres)
-        tail_length = lengths(stock)[-1] if bar is tail_bar else .035
+        adjust = bar is tail_bar
+        # For diagonal pairs prefer the longer side, away from the shell.
+        if tail_bar is None:
+            adjust = right == (distance[-1]-distance[mid] > distance[mid])
+        tail_length = min(take_up,away[-1]-.008) if adjust else .035
         for d in np.linspace(0., tail_length, int(np.ceil(tail_length/.006))+1)[1:]:
             j = np.searchsorted(away, d).clip(1, len(away)-1)
             t = (d-away[j-1]) / (away[j]-away[j-1])
@@ -537,11 +541,26 @@ def threaded_halves(ribbon, xyz):
             blend = np.clip(d / .027, 0., 1.)
             blend = blend*blend*(3.-2.*blend)
             gap = (1-blend)*2*radius + blend*(thickness + .00045)
-            rings.append(support[[3, 2, 1, 0]] + normal*gap)
+            back = support[[3, 2, 1, 0]] + normal*gap
+            if adjust:
+                # The heat-cut end lifts and slews off the feed. The stitched
+                # overlap on the fixed half stays flush.
+                a = d/tail_length
+                side = (1. if right else -1.)
+                tip = np.clip((a-.69)/.31,0,1)
+                lift = .004*np.sin(a*np.pi*1.7)**2*a + .004*tip**2
+                back += normal*lift + width*side*.011*a**2
+                back += np.outer([-1,1,1,-1],normal)*.003*tip
+            rings.append(back)
+        if adjust:
+            ribbon.adjustable=right
         yield np.array(rings), right
 
 
 def emit_web(rings, ribbon, right, point_flags, vertices, normals, faces):
+    import sked_web_finish as seal
+    if right==ribbon.adjustable:
+        rings=seal.sealed(rings)
     # Use the actual unwrapped templates for both broad faces and the two
     # selvedges. The native plate has black and tan in separate U islands.
     base = len(vertices)
@@ -569,6 +588,9 @@ def emit_web(rings, ribbon, right, point_flags, vertices, normals, faces):
         normals.append(unit(straps.geometric(rings[k, order])))
         u = .25 if first[0][2] < .5 else .75
         faces.append(([(base+4*k+i, n, u, .5) for i in order], *native[0][1:]))
+
+    if right==ribbon.adjustable:
+        seal.finish(faces,first[0][2]>.5)
 
 
 def sew_thigh_tab(rings, point_flags, vertices, normals, faces):
@@ -678,7 +700,10 @@ def build(selection, source, patient):
             height = surface(x, z)
             if selection == "strap_pelvis" and height is not None:
                 # Preserve finger clearance where the thigh loop passes the hand.
-                height += .002 * np.clip((abs(x) - .17) / .035, 0., 1.)
+                height += .0055 * np.clip((abs(x) - .17) / .035, 0., 1.)
+            if selection=="strap_feet" and ribbon.first==6 and height is not None:
+                # The visible toes project past the scan at the instep.
+                height += .008*np.exp(-((z+.891)/.049)**2)
             if chest_band and height is not None:
                 height = surface(x, z + chest_lead(height))
             return height
@@ -686,7 +711,11 @@ def build(selection, source, patient):
         if selection == "strap_chest" and ribbon.first == 28:
             ribbon.fit_shoulder(surface)
         first_face = len(faces)
-        halves = list(threaded_halves(ribbon, xyz))
+        # Length available past the adjustment bar on each closed run.
+        take_up = {"strap_pelvis":.105,"strap_knee":.175,"strap_belly":.192,
+                   "strap_chest":.177 if chest_band else .116,
+                   "strap_feet":.104 if ribbon.first==6 else .146}[selection]
+        halves = list(threaded_halves(ribbon, xyz, take_up))
         if chest_band:
             # Route both leaves and the rigid clip in the same frame before
             # measuring the UV length round the buckle.

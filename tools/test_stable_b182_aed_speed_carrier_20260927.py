@@ -173,16 +173,21 @@ def test_manual_carrier_row_is_pinned_above_all_menu_categories():
     assert "_menuActions = _manualCarrier + _bvmEmma + _stopPressure + _pressure + _menuActions + _dogTags;" in menu
 
 
-def test_manual_carrier_auto_returns_on_wake_getup_transport_and_movement():
+def test_manual_carrier_waits_for_getup_or_replacement_through_transport():
     runtime = read("addons/acm_extended/functions/fn_registerManualPlateCarrierRuntime.sqf")
     auto = read("addons/acm_extended/functions/fn_manualPlateCarrierAutoReturn.sqf")
     getup = read("addons/core/functions/fnc_getUp.sqf")
 
     assert "ACME_manualPlateCarrierWatchPFH" in runtime
-    assert "_awake || {_transported} || {_moved} || {_externalVest}" in runtime
-    assert "distance2D _origin > 0.35" in runtime
-    assert '"ace_dragging_setupDrag"' in runtime
-    assert '"ace_dragging_setupCarry"' in runtime
+    on_feet = read("addons/acm_extended/functions/fn_manualPlateCarrierOnFeet.sqf")
+    assert "if ([_p] call ACME_fnc_manualPlateCarrierOnFeet)" in runtime
+    assert '[_p, "getup"] call ACME_fnc_manualPlateCarrierAutoReturn;' in runtime
+    assert '[_p] call ACME_fnc_chestAccessVestPark;' in runtime
+    assert '"ace_dragging_setupDrag"' not in runtime
+    assert '"ace_dragging_setupCarry"' not in runtime
+    for guard in ("attachedTo _patient", "acme_sked_litter", "isBeingDragged", "isBeingCarried"):
+        assert guard in on_feet
+    assert '(stance _patient) in ["STAND", "CROUCH"]' in on_feet
     assert '[_patient, "getup"] call ACME_fnc_manualPlateCarrierAutoReturn;' in getup
 
     assert '[_patient, true, _provider, "access", true] call ACME_fnc_chestAccessVestRestore;' in auto

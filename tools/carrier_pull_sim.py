@@ -33,13 +33,15 @@ GRIP = (W.GRIP_X, -0.717, W.GRIP_Y)           # a grip's middle (WheelCarrier.hp
 # 0.019 m the model's centre adds is kept as a constant offset.
 LEAN_BIAS = 0.164 - 0.1447
 
-# ---- the Talon II docked in the clamps (fn_carrierMount.sqf: on rail_seat, 0.1226 down, head toward the grips) ----
-SEAT_Z = W.SEAT_Y - 0.1226                    # the Talon's own origin in the carrier's axes
-TALON_HANDLE = (0.247, 1.068, 0.123)          # handle_hl/hr (talon_open.p3d memory), Talon axes: +y the head
+# ---- the Talon II docked in the clamps (fn_cartSeat.sqf: on rail_seat, 0.119 down, head toward the grips) ----
+# With both shoe pairs on the open joints the seat is midway between the posts.
+SEAT_Z = W.SEAT_Y - 0.119                     # the Talon's own origin in the carrier's axes (up)
+SEAT_ALONG = W.SEAT_Z                         # ... and along the carrier (toward the wheels)
+TALON_HANDLE = (0.2565, 1.068, 0.119)         # handle_hl/hr (talon_open.p3d memory), Talon axes: +y the head
 TALON_TIP = 1.143                             # the handles' ends (the model's bounds)
 TALON_HALF_W = 0.289
 TALON_BED = 0.98                              # the bed ends here; the poles run on as the handles
-DOCKED_HOLD = (0.0, -TALON_HANDLE[1], SEAT_Z + TALON_HANDLE[2])    # between the head handles, in carrier axes
+DOCKED_HOLD = (0.0, SEAT_ALONG - TALON_HANDLE[1], SEAT_Z + TALON_HANDLE[2])    # between the head handles, in carrier axes
 
 
 def pitch_of(lift):
@@ -140,13 +142,13 @@ def talon_parts(casualty=True):
     pts = []
     z = SEAT_Z + TALON_HANDLE[2]
     for s in (-1, 1):
-        pts += segment((s * TALON_HANDLE[0], -TALON_BED, z), (s * 0.26, -TALON_TIP, z), 6)
-        pts += segment((s * TALON_HALF_W, -TALON_BED, SEAT_Z + 0.08), (s * TALON_HALF_W, 0.0, SEAT_Z + 0.08), 10)
-    pts += segment((-TALON_HALF_W, -TALON_BED, SEAT_Z + 0.08), (TALON_HALF_W, -TALON_BED, SEAT_Z + 0.08), 8)
+        pts += segment((s * TALON_HANDLE[0], SEAT_ALONG - TALON_BED, z), (s * 0.26, SEAT_ALONG - TALON_TIP, z), 6)
+        pts += segment((s * TALON_HALF_W, SEAT_ALONG - TALON_BED, SEAT_Z + 0.08), (s * TALON_HALF_W, SEAT_ALONG, SEAT_Z + 0.08), 10)
+    pts += segment((-TALON_HALF_W, SEAT_ALONG - TALON_BED, SEAT_Z + 0.08), (TALON_HALF_W, SEAT_ALONG - TALON_BED, SEAT_Z + 0.08), 8)
     if casualty:
         # his head (on the Talon's head end) and shoulders, 0.12 m over the bed's top
         for x in (-0.22, 0.0, 0.22):
-            pts += segment((x, -0.90, SEAT_Z + 0.27), (x, -0.50, SEAT_Z + 0.30), 5)
+            pts += segment((x, SEAT_ALONG - 0.90, SEAT_Z + 0.27), (x, SEAT_ALONG - 0.50, SEAT_Z + 0.30), 5)
     return pts
 
 
@@ -321,7 +323,7 @@ class Pivot:
 
 
 def carrier_pivot(docked=False, **kw):
-    cfg = dict(steer=0.2, steer_lean=0.0, hold_lean=(-0.267 if docked else 0.164), stand_off=(0.42 if docked else 0.40),
+    cfg = dict(steer=0.2, steer_lean=0.0, hold_lean=(-0.317 if docked else 0.164), stand_off=(0.42 if docked else 0.40),
                lift=(0.10 if docked else 0.26))
     cfg.update(kw)
     return lambda feet, face: Pivot(feet, face, LENGTH, **cfg)

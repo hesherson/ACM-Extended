@@ -4,7 +4,8 @@
 The trunk stays exactly as it is in the lying pose, so the place of the casualty on a litter
 (fn_align.sqf) is the same in every pose. The head and feet rest on the bed:
 
-  side    legs together, relaxed arms along the body: Talon II and HPMK
+  side    legs together, relaxed arms along the body: HPMK
+  talon   palms against the thighs, backs of the hands facing outwards: bare Talon II
   sked    same support and elbow placement, hands between the thighs and shell walls: bare SKED
 
 For each pose one file is written to addons/acme_sked_ace/anim: acme_litter_<pose>.rtm, the pose, held.
@@ -237,7 +238,7 @@ def rest_on_deck(pose):
         swing(pose, bone, joint(pose, bone), rotation)
 
 
-def pose_side(source, *, flat=True):
+def pose_side(source, *, flat=True, talon=False):
     pose = {b: m.copy() for b, m in source.items()}
     legs(pose)
     if flat:
@@ -250,11 +251,24 @@ def pose_side(source, *, flat=True):
         # Talon's straps cut through the arms (2026-11-19).
         # They are limp, and no two limp arms lie alike: the forearm fallen onto its little-finger side, the
         # wrist sagging, the fingers curled.
-        out, along, height, half_turn, sag, curl, inward = ARMS[side]
+        out, along, height, half_turn, sag, curl, inward = (TALON_ARMS if talon else ARMS)[side]
         wrist = origin + left * (sign * out) - head * along + up * height
         elbow, wrist = limb(pose, side + "arm", side + "forearm", side + "hand", wrist, left * sign * 0.25 - up * 1.0)
         aim = -head * math.cos(math.radians(inward)) - left * (sign * math.sin(math.radians(inward)))
         relax_hand(pose, side, up, half_turn, sag, curl, aim)
+        if talon:
+            # Remove the upward pitch inherited from the lying wrist.
+            hand = side + "hand"
+            swing(pose, hand, joint(pose, hand), turn(-head, -head - .25 * up))
+            wrist = joint(pose, hand)
+            axis = joint(pose, hand + "middle3") - wrist
+            target = axis + left * (sign * .193 - (wrist + axis - origin) @ left)
+            swing(pose, hand, wrist, turn(axis, target))
+            # Close the spread of the bind-pose fingers, preserving flexion.
+            for finger, amount in (("index", .23), ("middle", .07), ("ring", -.08), ("pinky", -.22)):
+                base = hand + finger + "1"
+                ray = joint(pose, hand + finger + "3") - joint(pose, base)
+                swing(pose, base, joint(pose, base), turn(ray, ray - amount * np.linalg.norm(ray) * up))
     return pose
 
 
@@ -262,6 +276,9 @@ def pose_side(source, *, flat=True):
 # far the forearm has fallen onto its little-finger side (degrees; 90: the palm faces the thigh), how far the
 # wrist sags toward the palm (degrees), how much the fingers curl (1 = a hand at rest), and how far the hand
 # points in toward the thigh (degrees)
+# Rolled onto the ulnar edge with a relaxed, almost flat palm by the thigh.
+TALON_ARMS = {"left": (.196, .063, .092, 85, 2, .32, 3),
+              "right": (.197, .086, .090, 87, 2, .35, 4)}
 ARMS = {"left": (0.198, 0.063, 0.080, 30, 5, 1.0, 3),
         "right": (0.200, 0.086, 0.078, 24, 7, 1.12, 5)}
 # a hand at rest on something: the bend in each joint of a finger, from the knuckle outward (degrees; the knuckle
@@ -493,7 +510,7 @@ def main():
     source = {b: mats[0, i] for i, b in enumerate(lower)}
     args.output.mkdir(parents=True, exist_ok=True)
     # pose_cross is not built: in the game its hands stood up off the chest (see hand_to).
-    for name, make in (("side", pose_side), ("sked", pose_sked), ("sked_covered", pose_side)):
+    for name, make in (("talon", lambda p: pose_side(p, talon=True)), ("side", pose_side), ("sked", pose_sked), ("sked_covered", pose_side)):
         pose = make(source)
         check(name, pose, source)
         if name.startswith("sked"):
@@ -513,3 +530,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

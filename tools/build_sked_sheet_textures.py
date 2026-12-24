@@ -6,13 +6,7 @@ the head. you should also clean up the SKED texture so there are minimal scratch
 The sheet is laid out once over the picture: its top face in the left half, its bottom face in the right half; the
 head end is at the picture's foot (measured off sked_open.p3d: column = (0.2500 + 0.6390 x) * 2048 for the top face,
 row = (0.5028 + 0.4024 y) * 4096, x across and y toward the head in metres from the sheet's middle; a metre is 1309
-texels across and 1648 along, so anything drawn is made that much taller). The old pictures held nothing but wear:
-dense scratches, gouges and blotches on the bottom face, a few on the top. They are painted anew:
-  colour   one even olive (the old pictures' own), a single step of grain so that the picture format does not band;
-           on the bottom face a couple of dozen faint hairlines from being dragged, on the top face none
-  marking  the maker's badge and the line over it, printed dark on the top face under the casualty's head, its top
-           toward the head end, as on the user's sheet
-  surface  flat but for those hairlines; an even satin gloss, a little duller on the print
+texels across and 1648 along, so anything drawn is made that much taller). Keep the printed badge and fine satin grain. Wear follows eyelets and underside contact lanes.
 
     python tools/build_sked_sheet_textures.py [--png <folder>] [--png-only]
 """
@@ -31,9 +25,9 @@ from o2_tank_textures import blur, lines_mask, normal_map          # noqa: E402
 
 OUT = Path(__file__).resolve().parents[1] / "addons/acme_sked/data"
 W, H = 2048, 4096
-OLIVE = np.array((90.5, 97.1, 60.5))                  # the old pictures' colour (their median), kept
+OLIVE = np.array((73.0, 80.5, 48.0))                  # the old pictures' colour (their median), kept
 INK = np.array((27.0, 30.0, 40.0))                    # the print: nearly black, a little blue
-SPEC, GLOSS = 152.0, 180.0                            # the old top face's specular and gloss
+SPEC, GLOSS = 136.0, 169.0                            # the old top face's specular and gloss
 # the top face: texels from metres
 COL = lambda x: (0.2500 + 0.6390 * x) * W             # noqa: E731
 ROW = lambda y: (0.5028 + 0.4024 * y) * H             # noqa: E731
@@ -94,21 +88,56 @@ def stamp(ink, art, at_y, width_m):
 def maps(seed=418):
     rng = np.random.default_rng(seed)
     shp = (H, W)
-    # the bottom face is what is dragged over the ground: a couple of dozen hairlines along the sheet, no more
-    hair = lines_mask(rng, shp, 26, (420, 0.5), lambda g: math.pi / 2 + g.normal(0, 0.10), box=(W // 2 + 40, 60, W - 40, H - 60))
-    hair = blur(hair, 0.7)
+    # Narrow, pressure-polished tracks on the two underside contact lanes.
+    # Draw long broken scuffs and shorter cross-cuts with independent gloss.
+    raw = Image.new('F', (W,H))
+    pen = ImageDraw.Draw(raw)
+    for _ in range(87):
+        u = int(rng.normal(.75+rng.choice([-1,1])*.096,.051)*W)
+        v = int(rng.uniform(100,H-100))
+        run = int(rng.uniform(27,520))
+        slope = rng.normal(0,.061)
+        for j in range(0,run,8):
+            if rng.random()<.12:continue
+            at = u+slope*j+1.4*math.sin(j*.015)
+            pen.line((at,v+j,at+8*slope,v+j+8),fill=float(rng.uniform(.24,.95)*math.sin(math.pi*j/run)**.5),width=1+int(rng.random()<.22))
+    hair = blur(np.asarray(raw),.46)
+    # Transfer the actual ferrule centres to the flat layout. Seat the rim
+    # with a short shadow and a thinner, irregular polished contact ring.
+    from build_sked_strap_hpmk import components,talon
+    pts,_,faces,_ = talon.read_lod0(OUT.parent/'sked_open.p3d')
+    seat, rub = np.zeros(shp,'f'), np.zeros(shp,'f')
+    for comp in components([f for f in faces if f[-1].endswith(b'eyes.rvmat')]):
+        if len(comp)!=144:continue
+        q = np.array([pts[i][:3] for i in {v[0] for f in comp for v in f[0]}])
+        ux,_,z = q.mean(0)
+        r = np.ptp(q[:,0])*.5
+        for half in (0,W//2):
+            cx,cy = round(COL(ux))+half,round(ROW(z))
+            a,b = max(0,cy-69),min(H,cy+69)
+            c,d = cx-62,cx+62
+            y,x = np.mgrid[a:b,c:d]
+            dist = np.hypot((x-cx)/PX_X,(y-cy)/PX_Y)-r
+            seat[a:b,c:d] = np.maximum(seat[a:b,c:d],np.exp(-(np.maximum(dist,0)/.0038)**2))
+            rub[a:b,c:d] = np.maximum(rub[a:b,c:d],np.exp(-((dist-.0048)/.0029)**2)*(.58+.42*np.sin(3*np.arctan2(x-cx,y-cy)+cy)))
+    grain=rng.standard_normal(shp,dtype=np.float32)
+    stria = blur(grain,.84)
     ink = np.zeros(shp, np.float32)
     stamp(ink, badge(), BADGE_AT, BADGE_WIDTH)
     stamp(ink, print_line(), LINE_AT, LINE_WIDTH)
     # (printed on a satin plastic: the ink is not quite solid, and a touch soft at its edges)
     ink = np.clip(blur(ink, 0.45) * (0.90 + 0.05 * rng.standard_normal(shp).astype(np.float32)), 0, 1)
     colour = np.broadcast_to(OLIVE.astype(np.float32), shp + (3,)).copy()
-    colour += (np.array((122.0, 128.0, 98.0)) - colour) * (0.22 * hair)[..., None]
-    colour += (INK - colour) * (0.92 * ink)[..., None]
-    colour += rng.uniform(-1.2, 1.2, shp)[..., None]
-    height = -0.30 * hair
-    smdi = np.stack([np.full(shp, 255.0, np.float32), SPEC - 30 * hair - 40 * ink, GLOSS - 40 * hair - 60 * ink], -1)
-    return {"co": np.clip(colour, 0, 255), "nohq": normal_map(height), "smdi": np.clip(smdi, 0, 255)}
+    colour += (np.clip(.46*grain+.58*stria,-1.19,1.19)+9.8*hair)[...,None]
+    colour += (INK-colour)*(.92*ink)[...,None]
+    # Satin plastic has a smooth top skin. Keep rubbed zones in the
+    # roughness response and dirt-free contact shadows in the AS map.
+    height = np.clip(.0012*grain+.002*stria,-.0035,.0035)-.23*hair
+    shade = 1-.37*seat+.023*rub
+    ambient = np.stack([np.ones_like(seat),shade.clip(0,1),np.ones_like(seat)],-1)
+    smdi = np.stack([np.full(shp,255.,'f'), SPEC+grain*4+stria*12-41*hair-43*ink+33*rub-57*seat,
+                     GLOSS+6*stria-48*hair-56*ink+24*rub-27*seat],-1)
+    return {"as": 255*ambient, "co": np.clip(colour, 0, 255), "nohq": normal_map(height), "smdi": np.clip(smdi, 0, 255)}
 
 
 OLD_LABEL = (0.0, 0.25, 0.5, 0.5)                     # the old label's art in sked_co: u0, v0, u1, v1, v from the top

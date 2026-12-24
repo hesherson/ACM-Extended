@@ -120,11 +120,48 @@ def test_belt_ends_hang_plumb_not_with_the_bag(name):
 
 
 @pytest.mark.parametrize("name", BAGS)
-def test_models_are_the_round7_build(name, monkeypatch):
-    """the files in ADDON are this builder's: same visual and shadow levels as a dry build"""
-    monkeypatch.setattr(B, "write", lambda *a, **k: None)
-    vis = B.build(name)
+def test_shipped_models_match_current_worn_assembly(name, monkeypatch):
+    """Use the shipped harness paths without depending on the local body scan."""
+    monkeypatch.syspath_prepend(str(TOOLS / "talon_bag"))
+    import assemble
+    import layout
+    monkeypatch.setattr(layout, "worn_file", lambda variant: TOOLS / "assets/talon_poses" / (variant + ".npz"))
+    parts = assemble.build(layout.worn(name), quiet=True)
     _, lods = read(ADDON / (name + ".p3d"))
-    L = next(L for L in lods if abs(L["res"] - 1.0) < 1e-6)
-    assert len(L["faces"]) == len(vis["faces"])
-    assert len(L["pts"]) == len(vis["points"])
+    visual = next(level for level in lods if abs(level["res"] - 1.0) < 1e-6)
+    assert len(visual["pts"]) == sum(len({v for f in part.faces for v in f}) for part in parts)
+    assert [len(f[0]) for f in visual["faces"]] == [len(f) for part in parts for f in part.faces]
+
+
+def test_talon_cloth_pulls_and_seams(monkeypatch):
+    monkeypatch.syspath_prepend(str(TOOLS / "talon_bag"))
+    import cloth_finish as cloth
+
+    # Side seams, the lower rim and the portion beneath the packed litter
+    # stay put. The front and sides have opposing gathers under the tape.
+    seam = np.array([[100., 0., 110.], [-100., 0., 83.], [0., 200., -28.]])
+    np.testing.assert_allclose(cloth.pocket(seam), 0., atol=.001)
+    front = np.array([(x, 205., z) for x in range(-75, 76, 3) for z in range(-10, 161, 3)])
+    side = np.array([(104., y, z) for y in range(45, 161, 3) for z in range(5, 170, 4)])
+    for points, axis in ((front, 1), (side, 0)):
+        shift = cloth.pocket(points)
+        assert shift[:, axis].min() < -2 and shift[:, axis].max() > 2
+        assert np.linalg.norm(shift, axis=1).max() < 9
+    edge = np.array([(x, 201., 437.) for x in range(-60,61)])
+    assert 4 < np.ptp(cloth.mesh_wrap(edge)[:, 2]) < 13
+
+
+def test_talon_cloth_preserves_hardware(monkeypatch):
+    monkeypatch.syspath_prepend(str(TOOLS / "talon_bag"))
+    import cloth_finish as cloth
+
+    positions = np.array([[.0,.204,.097],[.043,.186,.410],[.009,.179,.420]])
+    normals = np.tile([0.,1.,0.], (3,1))
+    data = dict(verts=positions.copy(), corner_normal=normals.copy(),
+                corner_vert=np.arange(3), face_piece=np.arange(3), face_count=np.ones(3,int),
+                piece_names=np.array(["pocket_body","litter_pack","litter_caps"]))
+    cloth.fit(data)
+    np.testing.assert_array_equal(data["verts"][-1], positions[-1])
+    np.testing.assert_array_equal(data["corner_normal"][-1], normals[-1])
+    np.testing.assert_allclose(np.linalg.norm(data["corner_normal"],axis=1),1.)
+    assert np.all(np.linalg.norm(data["corner_normal"][:2]-normals[:2],axis=1)>.001)

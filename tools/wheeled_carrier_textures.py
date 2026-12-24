@@ -224,6 +224,8 @@ def carrier_maps(seed=4170):
     text_c(d, (w // 2, h * 7 // 8 - 22), "WHEELED LITTER CARRIER  -  TRANSPORT CASE", font(34), (214, 214, 206))
     text_c(d, (w // 2, h * 7 // 8 + 22), "NSN 6530-01-681-0719    GROSS WT 98 LB / 44 KG    TWO PERSON LIFT", font(22, bold=False), (214, 214, 206))
     put("label", np.array(im, np.float32) * HALF)
+    from talon_carrier_finish import wear
+    wear(co, hgt, spec, gloss, region, blocks, rings)
 
     smdi = np.stack([np.ones_like(spec), np.clip(spec, 0, 1), np.clip(gloss, 0, 1)], -1) * 255
     return {"co": np.clip(np.round(co), 0, 255), "nohq": normal_map(hgt), "smdi": smdi}

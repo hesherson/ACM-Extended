@@ -45,7 +45,8 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import build_talon_strap_arcs as talon  # noqa: E402  (read_lod0, write)
-from build_litter_poses import sked_rise_at
+
+from build_litter_poses import sked_rise_at  # bare SKED only
 import litter_body  # noqa: E402
 
 ROOT = HERE.parent / "addons/acme_sked"
@@ -58,8 +59,8 @@ PROFILES = ASSETS / "sked_hpmk_strap_profiles.json"
 PELVIS, FLOOR = 0.056, 0.003
 THERE = litter_body.TALON_PELVIS - PELVIS
 CELL = 0.005          # the grid the bag's height is taken on
-CLEAR = 0.004         # how far the webbing's underside stays off the cloth (along its normal)
-STEP = 0.012          # the length of a segment of webbing (the SKED's model has 1.2 cm)
+CLEAR = 0.003         # how far the webbing's underside stays off the cloth (along its normal)
+STEP = 0.010          # the length of a segment of webbing (the SKED's model has 1.2 cm)
 SAMPLE = 0.0025       # how finely the bag is followed along a strap
 # the models: (file, the SKED's selection it is made from, which bag it lies on). acmeStrapArcHpmk[] and
 # acmeStrapArcHpmkOpen[] of the SKED's class (the opened bag: the same models for pelvis, knee and feet; the
@@ -82,18 +83,21 @@ SMOOTH = 0.0075       # over how much along (each way) the bag is followed smoot
 # cover (tools/build_sked_strap_hide.py names them; the SKED hides them over a casualty in the HPMK).
 EXTRA = {"strap_feet": (("strap_u", lambda p: p[2] <= -0.615), ("strap_footcover", lambda p: True))}
 SHIFT = {"strap_feet": 0.05}   # the strap over the feet: over the ankles, not the insteps (45 to 60 degrees there)
-SETTLE = 0.0065       # webbing lying on the bag further off it than this (along its normal) is let down
-CURL = 0.0015         # how far a line across the band may be off the straight line across it
+SETTLE = 0.0045       # webbing lying on the bag further off it than this (along its normal) is let down
+CURL = 0.0021         # how far a line across the band may be off the straight line across it
 MAX_TILT = math.radians(35)   # webbing tilted across further than this would stand on its edge
 ROWS = 5             # lines across a band, each laid at its own height
 UNDER = 0.03         # webbing lower than this lies on the SKED's floor, under the casualty and the bag
 
 
 def chest_sweep(x):
-    # Lead the chest band headward as it leaves each fixed side eye.
-    # The head sling then has its own straight run past the outside of the arm.
-    t = np.clip((.272 - np.abs(x)) / .041, 0., 1.)
-    return .050 * t * t * (3. - 2. * t)
+    # Constant lead across the thorax, easing toward the two side eyes.
+    # Monotone on each half, so there is no extra loop around the upper arm.
+    return .050 - .016 * np.minimum(np.abs(x) / .298, 1.) ** 9
+
+
+class PosedCover(np.ndarray):
+    """Closed shell including raised tape and card."""
 
 
 def read_obj(path):
@@ -105,12 +109,28 @@ def read_obj(path):
         if t[0] == "v":
             x, along, up = (float(a) for a in t[1:4])
             station = along - THERE
-            v.append((x, up + FLOOR + sked_rise_at(station), station))
+            # Wrapped and exposed patients use ACME_Litter_Side (fn_patientPose),
+            # the same pose used for the shell preview, without the bare SKED lift.
+            v.append((x, up + FLOOR, station))
         elif t[0] == "f":
             f = [int(a) - 1 for a in t[1:]]
             for k in range(1, len(f) - 1):
                 tris.append((f[0], f[k], f[k + 1]))
-    return np.array(v), np.array(tris)
+    if path == BAGS["closed"]:
+        # The card and tape are fitted after the preview export. Sample their
+        # posed vertices as well, excluding the non-bone "tape" selection.
+        import hpmk_tccc_card as card
+        L=card.F.read(card.HPMK/"hpmk_worn_sked.p3d")[0]
+        L["tags"]=[(k,b) for k,b in L["tags"] if k in card.M or k.startswith("#")]
+        V=card.posed(L)[0]
+        body=card.H.Body()
+        q=(V*[-1,-1,1])@body.axes.T+body.origin-[0,THERE,card.H.DECK-FLOOR]
+        for vs,_,tex,_ in L["faces"]:
+            if tex!=card.TEX and card.kind(vs,tex)!="tape":continue
+            a=len(v)
+            v.extend(q[i,[0,2,1]] for i,*_ in vs)
+            tris.extend((a,a+k,a+k+1) for k in range(1,len(vs)-1))
+    return np.array(v).view(PosedCover if path==BAGS["closed"] else np.ndarray), np.array(tris)
 
 
 class Grid:
@@ -144,6 +164,24 @@ class Grid:
             sub = top[i0:i1 + 1, j0:j1 + 1]
             np.maximum(sub, np.where(inside, y, -9.0), out=sub)
         g.top = np.where(top < -8, np.nan, top)
+        # At the raised paper and tape edges the web bridges the step under
+        # tension. Fit a short tangent ramp, local to the card perimeter.
+        if isinstance(V, PosedCover):
+            xs=x0+CELL*np.arange(g.nx)
+            zs=z0+CELL*np.arange(g.nz)
+            use=np.ix_((xs>-.057)&(xs<.14),(zs>.22)&(zs<.45))
+            patch=g.top[use]
+            if patch.size and np.nanmax(patch)>.22:
+                for _ in range(4):
+                    rise=patch.copy()
+                    for axis in [0,1]:
+                        for sign in [-1,1]:
+                            q=np.roll(patch,sign,axis=axis)
+                            q[(0 if sign==1 else -1) if axis==0 else slice(None),
+                              (0 if sign==1 else -1) if axis==1 else slice(None)]=np.nan
+                            rise=np.fmax(rise,q-.0024)
+                    patch=np.where(np.isnan(patch),patch,rise)
+                g.top[use]=patch
         return g
 
     def at(self, x, z):
@@ -492,6 +530,19 @@ def lay(band, base, bag, report, free=None, clear=CLEAR):
         fa, fy = (ua[0], uy[0]) if way < 0 else (ua[-1], uy[-1])
         over = [bag.at(*band.world(q, 0.0, 0)[0::2]) for q in np.linspace(fa - way * REACH, fa, 5)]
         under_bag = any(h is not None and fy < h + 0.03 for h in over)
+        # Side eyelets sit below the rolled lip. Route over it, then down
+        # the outside to the eye, even where the bag meets the wall.
+        if band.group in ("strap_belly","strap_knee") or band.chest_band:
+            under_bag=False
+            fa,fy=(way*.254,.141) if band.group=="strap_knee" else (way*.298,.116)
+        elif band.group=="strap_feet" and abs(band.d[0])>.95:
+            under_bag=False
+            fa,fy=way*.256, .109 if band.own else .127
+        elif band.group=="strap_feet" and way*band.d[1]>0:
+            # Pin the outer ends of the two toe diagonals above the lip.
+            # Their upper tangent spans the hollow in front of the ankle.
+            under_bag=False
+            fy=.127
         if under_bag:
             # (the bag's edge: going outward, where there is no bag under the strap for 2 cm; a crease the grid
             # falls through is not its edge)
@@ -502,6 +553,10 @@ def lay(band, base, bag, report, free=None, clear=CLEAR):
         pa, py = np.array(path_a), np.array(path_y)
         side = (pa - band.anchor) * way > 0
         between = side & ((fa - pa) * way > 0.002)
+        if band.group=="strap_feet" and abs(band.d[0])<.6 and way*band.d[1]>0:
+            # Contact on the instep, then one unbroken span passing over
+            # the transverse ankle band. A low point here would add slack.
+            between = (py > .235) & ((fa - pa) * way > .080)
         m = np.where(between, (py - fy) / np.maximum(abs(fa - pa), 1e-6), -9e9)
         t = int(np.argmax(m))
         on[(way + 1) // 2] = pa[t]
@@ -627,6 +682,31 @@ def lay(band, base, bag, report, free=None, clear=CLEAR):
             if up.max() <= 0:
                 break
             under = under + up[:, :, None] * N[None, :, :]
+    # Stop the pressure-fit section of the harness above each wall. The
+    # sewn runs to the inner tabs take over here (eye_returns).
+    if (band.group=="strap_chest" and not band.chest_band) or band.group=="strap_pelvis":
+        centre=under[ROWS//2]
+        cutoff=.061 if band.group=="strap_pelvis" else np.where(centre[:,2]>.5,.103,.1045)
+        keep=np.flatnonzero(centre[:,1] > cutoff)
+        span=slice(keep[0],keep[-1]+1)
+        under,ss,phi,lying=under[:,span],np.asarray(ss)[span],phi[span],lying[span]
+    if band.group=="strap_chest" and not band.chest_band and under[ROWS//2,0,2]>.5:
+        # On the left shoulder the steep cover can project neighbouring
+        # samples backwards past each other. Re-space the last short bend
+        # along one continuous curve before measuring UV distances.
+        t=np.linspace(0.,1.,8)[None,:,None]
+        control=under[:,2:3].copy()
+        control[:,:,1]+=.001
+        under[:,:8]=(1-t)**2*under[:,:1]+2*t*(1-t)*control+t**2*under[:,7:8]
+    # Leave the last straight segment for the rolled edge. The swept
+    # return continues the fitted tangent through the corner, down to the eye.
+    if band.group in ("strap_belly","strap_knee","strap_feet") or band.chest_band:
+        line=under[ROWS//2]
+        arc=np.r_[0.,np.cumsum(np.linalg.norm(np.diff(line,axis=0),axis=1))]
+        start=np.searchsorted(arc,.014) if line[0,2]>-.90 else 0
+        stop=np.searchsorted(arc,arc[-1]-.014) if line[-1,2]>-.90 else len(line)
+        span=slice(start,stop)
+        under,ss,phi,lying=under[:,span],np.asarray(ss)[span],phi[span],lying[span]
     pa_ = under[ROWS // 2, :, 0] * band.d[0] + under[ROWS // 2, :, 2] * band.d[1]
     # each line's length along (from the middle of the strap), its own: its weave is laid on by it
     lengths = []
@@ -712,9 +792,16 @@ def place_piece(piece, pts, nrm, band, old, new, points, normals, faces, laid, r
     where, turn = {}, {}
     if rigid:
         sc = old.s_at(0.5 * (a.min() + a.max()))
+        # Keep the outer foot-cover stitch on the broad face before the
+        # strap turns down the side, including on the steeper left edge.
+        shift = .019 if len(ids)==4 and band.d[0]<.6 and P[:,0].mean()<0 and P[:,2].mean()>-.8 else 0.
+        if band.group=="strap_feet" and band.d[0]<.6:
+            # Both foot-cover buckles sit on the straight span, clear of
+            # the crossing and with their free ends laid down the diagonal.
+            shift = (.030 if band.d[1]<0 else -.052)
         ends = (old.s_at(a.min()), old.s_at(a.max()))
         C0, R0 = frame(band, old, sc, None, ends, old=True)
-        C1, R1 = frame(band, new, sc, band.frames, ends)
+        C1, R1 = frame(band, new, sc+shift, band.frames, np.asarray(ends)+shift)
         R = R1 @ R0.T
         for k, i in enumerate(ids):
             where[i] = C1 + R @ (P[k] - C0)
@@ -739,6 +826,27 @@ def place_piece(piece, pts, nrm, band, old, new, points, normals, faces, laid, r
         lift = np.array([0.0, 1.0, 0.0])
     # A buckle is seated on its strap: the webbing runs through it, its frame's underside as low as the middle
     # of the webbing (the bag curves under it more than the modelled arch did: one end stood off)
+    if rigid and len(ids)==4:
+        # Flat bar tacks belong on the top of the belt. Place the decal in
+        # the frame of a real quad so it never levitates above a bend.
+        mid=np.mean(list(where.values()),axis=0)
+        def score(q):
+            c=q.mean(0)
+            return np.linalg.norm(c-mid) + (.045 if bag.at(c[0],c[2]) is None else 0)
+        q=min(band.quads,key=score)
+        along=q[1]-q[0]
+        across=q[3]-q[0]
+        u=along/np.linalg.norm(along)
+        w=across-u*(across@u)
+        w/=np.linalg.norm(w)
+        n=np.cross(w,u)
+        if n[1]<0:n=-n
+        B=np.column_stack((u,n,w))
+        R=B@R0.T
+        for k,i in enumerate(ids):
+            where[i]=q.mean(0)+n*.00045+R@(P[k]-P.mean(0))
+            turn[i]=R
+        return emit(piece, pts, nrm, where, turn, points, normals, faces, laid)
     if rigid:
         d = [p[1] - t for p in where.values() for t in [top_over(band.quads, p)] if t is not None]
         if d:
@@ -767,6 +875,316 @@ def emit(piece, pts, nrm, where, turn, points, normals, faces, laid):
         faces.append((out, flags, tex, mat))
         laid.add_face([points[new_ix[v[0]]][:3] for v in vs])
     return new_ix
+
+
+EYE_ROWS = 13
+
+
+def eye_returns(group, lines, points, normals, faces, bag):
+    # Bore centres, outward axes and radii from the wrapped model.
+    hardware = {}
+    for key,level in (("strap_chest",425),("strap_belly",140),("strap_knee",-407),
+                      ("ankle",-782),("shin",-600),("boot",-715)):
+        for sign in (-1,1):
+            hardware[key,sign]=min(bag.eyes, key=lambda eye:
+                abs(eye[0][2]-.001*level) + (eye[0][0]*sign<0))
+
+    # Millimetres in wrapped shell space, measured from the outer eyelets.
+    targets={"strap_belly": [(296,76,140),(294,48,140),(290,37,140),(283,31,140),(274,30,140)],
+             "strap_chest": [(296,76,425),(294,48,425),(290,37,425),(283,31,425),(274,30,425)],
+             "strap_knee": [(253,102,-407),(252,77,-407),(248,64,-407),(243,58,-407),(233,56,-407)],
+             "ankle": [(253,93,-752),(251,65,-772),(243,45,-781),(226,28,-782),(207,24,-782)],
+             "shin": [(255,108,-631),(252,86,-612),(249,68,-601),(243,59,-600),(233,56,-600)]}
+    anchors=[]
+    for b,band in enumerate(lines):
+        route=group
+        if group=="strap_chest" and b!=2:route="shoulder"
+        if group=="strap_pelvis":route="hip tab"
+        if group=="strap_feet":route=["ankle","shin","boot","boot"][b]
+        if route not in targets and route not in ("shoulder","boot","hip tab"):continue
+        a,z=band["points"]
+        main=np.arange(a,z).reshape(2,ROWS,-1)
+        template=next(f for f in faces if f[0][0][0] in range(a,z))
+        for sign in [-1,1]:
+            rim=main[:,:,0 if sign<0 else -1]
+            end=np.array(points)[rim,:3]
+            root=end.mean((0,1))
+            eye=route
+            if route=="hip tab":
+                path_mm=[(274,61,-30),(276,58,-30)]
+            elif route=="shoulder":
+                if root[2]>.5:
+                    path_mm=[(254,93,620),(237,68,606),(225,39,593),(215,9,584)]
+                    eye="upper tab"
+                else:
+                    path_mm=[(265,92,226),(268,80,234),(270,67,242),(272,53,245)]
+                    eye="lower tab"
+            elif route=="boot":
+                if root[2]<-.90:continue
+                path_mm=[(252,104,-702),(253,90,-707),(247,68,-712),(238,54,-715),(225,44,-715)]
+            else:
+                path_mm=targets[route]
+            path=np.vstack([root,np.array(path_mm)*[sign*.001,.001,.001]])
+            rounded = route in targets or route=="boot"
+            if rounded:
+                # Join the last free span to the vertical leg at matching
+                # tangents. Hold the bend outside the shell on both sides.
+                prev=np.asarray(points)[main[:,:,1 if sign<0 else -2],:3].mean((0,1))
+                incoming=(root-prev)/np.linalg.norm(root-prev)
+                leave=(path[2]-path[1])/np.linalg.norm(path[2]-path[1])
+                wall={"strap_belly":.298,"strap_chest":.298,"strap_knee":.255,
+                      "ankle":.256,"shin":.257,"boot":.254}[route]
+                reach=np.clip((wall-abs(root[0]))/max(.24,incoming[0]*sign),.011,.041)
+                control=root+incoming*reach
+                corner=path[1].copy()
+                corner[0]=sign*wall
+                corner[1]=max(corner[1],control[1]-.016)
+                if route=="strap_chest":corner[2]=.443
+                if route=="boot":corner[1]=.093
+                handle=corner-leave*.011
+                t=np.linspace(0.,1.,16)[:,None]
+                arc=(1-t)**3*root+3*(1-t)**2*t*control+3*(1-t)*t**2*handle+t**3*corner
+                path=np.vstack((arc,path[1:])) if np.linalg.norm(corner-path[1])>.003 else np.vstack((arc,path[2:]))
+                # Roll into the measured eye on its normal. The last span
+                # crosses the entire flange and exits inside the shell.
+                centre,axis,bore=hardware[route,sign]
+                up=np.array([-axis[1]*sign,abs(axis[0]),0.])
+                up/=np.linalg.norm(up)
+                lead=centre+axis*.012+up*.023
+                through=centre+axis*.006
+                bend=centre+axis*.012+up*.002
+                # Follow the outer wall and round the turn into the hole.
+                turn=(1-t)**2*lead+2*t*(1-t)*bend+t**2*through
+                join=corner+(lead-corner)*.45
+                join[0]=max(abs(join[0]),abs(lead[0])+.001)*sign
+                bridge=(1-t)**2*corner+2*t*(1-t)*join+t**2*lead
+                path=np.vstack((arc,bridge[1:],turn[1:],centre-axis*.009))
+            dist=np.r_[0,np.cumsum(np.linalg.norm(np.diff(path,axis=0),axis=1))]
+            times=np.linspace(0,dist[-1],max(3,int(dist[-1]/(.0023 if rounded else .006))+2))
+            times=times[np.r_[np.diff(times)>.001,True]]
+            count=EYE_ROWS if rounded else ROWS
+            rows=[] if rounded else [rim]
+            start=len(points)
+            for d in (times if rounded else times[1:]):
+                q=np.array([np.interp(d,dist,path[:,i]) for i in range(3)])
+                delta=lambda k:np.array([np.interp(d+k,dist,path[:,i]) for i in range(3)])
+                span=.0035 if rounded else .012
+                along=delta(span)-delta(-span)
+                n=np.array([-sign*along[1],sign*along[0],0])
+                n/=np.linalg.norm(n)
+                w=np.cross(n,along)*(-sign)
+                w/=np.linalg.norm(w)
+                if rounded:
+                    # Keep the selvedges parallel over the rolled rim. Rotating
+                    # a wide cross-section to every change in the direction
+                    # of a narrow bend folds its inside edge back on itself.
+                    width=end[0,-1]-end[0,0]
+                    t=min(1.,d/.048)
+                    w=(1-t)*width/np.linalg.norm(width)+t*np.array([0.,0.,1.])
+                    w/=np.linalg.norm(w)
+                    n=np.cross(w,along)
+                    n/=np.linalg.norm(n)
+                width=end[0,-1]-end[0,0]
+                if w@width<0:w=-w
+                if rounded:
+                    n*=sign
+                elif n@(end[1,2]-end[0,2])<0:
+                    n=-n
+                u=np.linspace(-1,1,count)
+                half=np.linalg.norm(width)/2
+                thick=band["thick"]/2
+                if rounded:
+                    # Curl the two selvedges up into a C. Keep the developed
+                    # length of all twelve panels across the width, even at
+                    # full compression. Only the projection gets narrower.
+                    radius=bore-.00115
+                    phi=(count-1)*np.arcsin(half/((count-1)*radius))
+                    remain=dist[-1]-d
+                    weight=np.clip((.067-remain)/.048,0.,1.)
+                    weight=weight**2*(3.-2.*weight)
+                    angle=max(1e-6,phi*weight)
+                    # Pinch along two creases before the web fully rolls
+                    # over. Integrate the direction of each strip to keep
+                    # the original length across the entire section.
+                    mid=(u[1:]+u[:-1])*.5
+                    pleat=np.sin(weight*np.pi)**2
+                    turn=angle*mid-pleat*1.02*np.sin(mid*2*np.pi)
+                    step=half*2/(count-1)
+                    lateral=np.r_[0,np.cumsum(np.cos(turn))]*step
+                    lateral-=lateral[count//2]
+                    depth=np.r_[0,-np.cumsum(np.sin(turn))]*step
+                    depth-=depth.mean()
+                    depth+=weight**5*(radius-depth[count//2])
+                    side=np.outer(lateral,w)+np.outer(depth,n)
+                    tilt=np.r_[-angle,(turn[1:]+turn[:-1])*.5,angle]
+                    facing=np.outer(np.cos(tilt),n)+np.outer(np.sin(tilt),w)
+                    shape=q+side+np.array([-1,1])[:,None,None]*thick*facing
+                else:
+                    shape=np.array([[q+w*(v*half)+n*layer*thick for v in u] for layer in [-1,1]])
+                f=min(1,d/(.032 if eye.endswith("tab") else .011))
+                original=np.stack([np.array([np.interp(u,np.linspace(-1,1,ROWS),vals)
+                                  for vals in row.T]).T for row in end])
+                shape=f*shape+(1-f)*(original-root+q)
+                if route=="shoulder":
+                    # Follow the actual blanket, tapering inside the upper
+                    # lip where the shell presses the insulation inward.
+                    upper=eye=="upper tab"
+                    fraction=d/dist[-1]
+                    cols=end.mean(0)
+                    target=np.tile(path[-1],(count,1))
+                    target[:,2]+=half*u*np.sign(width[2])
+                    line=(1-fraction)*cols+fraction*target
+                    for k,pt in enumerate(line):
+                        y,z=pt[1:]
+                        outside=bag.sides[sign].at(y,z)
+                        if outside is None:continue
+                        slack=min(1.,fraction*7.,(1.-fraction)*6.)
+                        limit=.281 if not upper else .255-.25*(z-.62)
+                        lip=.080-.15*(z-.62)
+                        if upper:
+                            limit+=min(.045,max(0.,y-lip-.001)*1.32)
+                            if y<lip:
+                                # Continue from inside the rim to the tab,
+                                # keeping clear of the sloping plastic wall.
+                                f=(y-.009)/(lip-.009)
+                                pt[0]=sign*(.215+f*(limit-.215))
+                                continue
+                        pt[0]+=sign*slack*(min(outside+.004,limit)-abs(pt[0]))
+                    if upper:
+                        # Leave the shoulder tangent to its last station.
+                        # Turning inward before the thickness axis rotates
+                        # inverts the first panel on the outside of the bend.
+                        t=min(1.,fraction/.18)
+                        blend=t*t*(3.-2.*t)
+                        line[:,[0,2]]=(1.-blend)*cols[:,[0,2]]+blend*line[:,[0,2]]
+                    # Preserve material thickness all the way down to the
+                    # sewn end. Blend the normal out of the fitted seam.
+                    direction=np.array([sign,0.,0.])
+                    if direction@(end[1,2]-end[0,2])<0:direction=-direction
+                    skin=(end[1]-end[0])*.5
+                    mix=min(1.,fraction*(22. if upper else 7.))
+                    offset=(1.-mix)*skin+mix*direction*thick
+                    shape=np.stack((line-offset,line+offset))
+                rows.append(np.arange(len(points),len(points)+2*count).reshape(2,count))
+                points.extend([(*p,0) for p in shape.reshape(-1,3)])
+            ids=np.array(rows)
+            P=np.array(points)[:,:3]
+            broad=[]
+            def quad(keys,inside):
+                vv=[(ids[i,l,r],len(normals),np.interp(r,[0,count-1],band["u"]),times[i]/.30) for i,l,r in keys]
+                ps=P[[v[0] for v in vv]]
+                n=geometric(ps)
+                if keys[0][1]==keys[2][1]:
+                    inside=np.mean([P[ids[i,1-l,r]] for i,l,r in keys],axis=0)
+                if n@(ps.mean(0)-inside)>0:
+                    vv.reverse()
+                    n=-n
+                normals.append(n/max(np.linalg.norm(n),1e-10))
+                if (rounded or route=="shoulder") and keys[0][1]==keys[2][1]:
+                    broad.append(len(faces))
+                faces.append((vv,*template[1:]))
+            for i in range(len(rows)-1):
+                inside=P[ids[i:i+2]].mean((0,1,2))
+                for l in [0,1]:
+                    for r in range(count-1):
+                        quad([(i,l,r),(i+1,l,r),(i+1,l,r+1),(i,l,r+1)],inside)
+                for r in [0,count-1]:
+                    quad([(i,0,r),(i,1,r),(i+1,1,r),(i+1,0,r)],inside)
+            # Share normals across the curved surface, keeping a distinct
+            # normal at the narrow thickness faces of each woven edge.
+            sums={}
+            for index in broad:
+                for v,ni,_,_ in faces[index][0]:
+                    sums[v]=sums.get(v,0)+normals[ni]
+            smooth={}
+            for v,total in sums.items():
+                smooth[v]=len(normals)
+                normals.append(total/max(np.linalg.norm(total),1e-10))
+            for index in broad:
+                vs,*attrs=faces[index]
+                faces[index]=([(v,smooth[v],u,t) for v,_,u,t in vs],*attrs)
+            anchors.append([start,len(points),b,sign,eye])
+    return anchors
+
+
+def cinch_ends(selection, lines, placed, points, normals, faces):
+    """Follow each adjusted web back out from its hardware, with a loose tip."""
+    def unit(v):
+        return v/max(np.linalg.norm(v),1e-9)
+    choices = {"strap_pelvis":[(0,1,.100),(0,2,.112)], "strap_belly":[(0,1,.163)],
+               "strap_chest":[(0,0,.105),(1,1,.089),(2,1,.149)],
+               "strap_knee":[(0,1,.148)],
+               "strap_feet":[(0,1,.123),(1,1,.139),(2,0,.088),(3,1,.086)]}
+    P = np.array(points)[:,:3]
+    result = []
+    for b,side,length in choices[selection]:
+        band=lines[b]
+        a,z=band["points"]
+        lo,hi=P[a:z].reshape(2,ROWS,-1,3)
+        centre = hi[ROWS//2]
+        arc = np.r_[0,np.cumsum(np.linalg.norm(np.diff(centre,axis=0),axis=1))]
+        clips = [piece for piece in placed if piece["band"]==b and len(piece["map"])>100]
+        clips.sort(key=lambda piece:P[[i for _,i in piece["map"]],0].mean())
+        ids = {i for _,i in clips[side]["map"]}
+        wrap, = [part for part in components([f for f in faces if f[0][0][0] in ids and b"web" in f[2]]) if len(part)==18]
+        rim = np.array(sorted({v[0] for f in wrap for v in f[0]})).reshape(-1,4)
+        sign = 1 if side%2 else -1
+        edge = max((rim[0],rim[-1]),key=lambda row:sign*P[row,0].mean())
+        start=P[edge].mean(0)
+        distances=np.linalg.norm(centre-start,axis=1)
+        k=distances.argmin()
+        tangent=unit(centre[min(k+1,len(arc)-1)]-centre[max(k-1,0)])
+        at=arc[k]+(start-centre[k])@tangent
+        width=unit(hi[-1,k]-hi[0,k])
+        up=unit(hi[2,k]-lo[2,k])
+        # Sort by width and thickness to match the four corners of the feed.
+        w=(P[edge]-start)@width
+        h=(P[edge]-start)@up
+        left,right=np.argsort(w).reshape(2,2)
+        order=[*left[np.argsort(h[left])],*right[np.argsort(-h[right])]]
+        anchor=P[edge[order]]
+        rings=[anchor]
+        for d in np.linspace(0,length,1+int(np.ceil(length/.005)))[1:]:
+            s=at+d*sign
+            j=np.searchsorted(arc,s).clip(1,len(arc)-1)
+            f=np.clip((s-arc[j-1])/(arc[j]-arc[j-1]),0,1)
+            top=hi[:,j-1]*(1-f)+hi[:,j]*f
+            base=lo[:,j-1]*(1-f)+lo[:,j]*f
+            W=unit(top[-1]-top[0])
+            N=unit(top[2]-base[2])
+            t=d/length
+            roll=np.clip((t-.65)/.35,0,1)
+            drift=(.017 if length>.115 else .012)*sign*t*t
+            rise=.0017+.006*np.exp(-(d/.014)**2)+.005*np.sin(t*5.6)**2*t+.0035*roll**2
+            q=top[[0,0,-1,-1]]+W*drift+N*rise
+            q+=np.outer([-.0009,.0009,.0009,-.0009],N)
+            q+=np.outer([-1,-1,1,1],N)*.003*roll
+            blend=min(1,d/.016)
+            rings.append(q+(1-blend)*(anchor-start-(q-q.mean(0))))
+        import sked_web_finish as seal
+        rings=seal.sealed(np.asarray(rings))
+        first=len(points)
+        points.extend([(*p,0) for p in rings.reshape(-1,3)])
+        u0=.5 if band['u'][0]>.5 else 0.
+        uv=[u0+.032,u0+.032,u0+.468,u0+.468]
+        dist=np.r_[0,np.cumsum(np.linalg.norm(np.diff(rings.mean(1),axis=0),axis=1))]
+        def panel(index,outward):
+            corners=[(first+4*i+j,len(normals),uv[j],dist[i]/.30) for i,j in index]
+            n=unit(geometric([rings[i,j] for i,j in index]))
+            if n@outward>0:
+                n=-n
+                corners.reverse()
+            normals.append(n)
+            faces.append((corners,*wrap[0][1:]))
+        for i in range(len(rings)-1):
+            for j in range(4):
+                l=(j+1)%4
+                panel([(i,j),(i,l),(i+1,l),(i+1,j)],rings[i,[j,l]].mean(0)-rings[i].mean(0))
+        for i,j in [(0,1),(len(rings)-1,len(rings)-2)]:
+            panel([(i,r) for r in range(4)],rings[i].mean(0)-rings[j].mean(0))
+        seal.finish(faces,u0>.25)
+        result.append(dict(points=[first,len(points)],anchor=list(map(int,edge)),band=b))
+    return result
 
 
 def build(selection, pts, nrm, recs, sels, bag, report, keep_lines, placed):
@@ -840,13 +1258,12 @@ def build(selection, pts, nrm, recs, sels, bag, report, keep_lines, placed):
         a, b = bd.plan(P[:, 0].mean(), P[:, 2].mean())
         return bd.b_lo - margin <= b <= bd.b_hi + margin and bd.a_lo <= a <= bd.a_hi, abs(b)
 
-    soft_of, taken = {}, set()
+    taken = set()
     for n, c in enumerate(rest):
         if b"web" not in c[0][2].lower():
             continue
         for bd in bands:
             if middle_on(c, bd, 0.003)[0] and along_of(c, bd) >= 0.04:
-                soft_of.setdefault(id(bd), []).append(c)
                 taken.add(n)
                 break
     hard_of, kept = {}, []
@@ -888,6 +1305,7 @@ def build(selection, pts, nrm, recs, sels, bag, report, keep_lines, placed):
         report.append("  band: along (%+.2f, %+.2f) in plan, %.1f cm wide, %.1f mm thick, %.2f m as modelled" % (
             bd.d[0], bd.d[1], bd.width * 100, bd.thick * 1000, bd.a_hi - bd.a_lo))
         # (a strap the bag is too steep under where the SKED has it is laid a little way along: SHIFT)
+        bd.group=selection
         bd.chest_band = selection == "strap_chest" and abs(bd.d[0]) > .98
         bd.shift = SHIFT.get(selection, 0.0) if bd.own else 0.0
         if bd.shift:
@@ -901,30 +1319,12 @@ def build(selection, pts, nrm, recs, sels, bag, report, keep_lines, placed):
                           dens=round(bd.dens, 4)))
         old = bd.old_curve()
         mine = len(lines) - 1
-        for c in soft_of.get(id(bd), []):
-            # The free end past the buckle, lying on the strap: made again as a band of its own on top of it, at
-            # the same length along the strap from its middle as in the model, as long as it is there.
-            tail = Band(c, pts, nrm)
-            ends = [middle.point(old.s_at(q))[0] for q in (tail.a_lo, tail.a_hi)]
-            tail.d, tail.e, tail.bend = bd.d, bd.e, bd.bend
-            P = np.array([pts[v[0]][:3] for f in c for v in f[0]])
-            ta, tb = bd.plan(P[:, 0], P[:, 2])
-            off = 0.5 * (tb.min() + tb.max())
-            tail.bend = bd.bend + np.array([0.0, 0.0, off])
-            tail.shift = bd.shift
-            tail.chest_band = bd.chest_band
-            tail.anchor = 0.5 * (ends[0] + ends[1])
-            report.append("  its free end, %.1f cm, on it" % ((tail.a_hi - tail.a_lo) * 100))
-            t_rows, t_len, t_under, t_mid = lay(tail, base, bag, report, free=(min(ends), max(ends)), clear=TAIL_CLEAR)
-            first = len(points)
-            build_band(tail, t_rows, t_len, t_under, t_mid, points, normals, out_faces, laid)
-            lines.append(dict(points=[first, len(points)], rows=[[[round(float(c), 5) for c in p] for p in row] for row in t_under],
-                              length=[[round(float(s), 5) for s in row] for row in t_len], thick=round(tail.thick, 5),
-                              on_bag=tail.lying, u=[round(tail.u_lo, 4), round(tail.u_hi, 4)], dens=round(tail.dens, 4),
-                              tail_of=len(lines) - 1))
+        # Replace the flat stock overlap by a return from the actual axle.
         for group in hard_of.get(id(bd), []):
             m = place_piece([f for c in group for f in c], pts, nrm, bd, old, middle, points, normals, out_faces, laid, True, bag)
             placed.append(dict(kind="rigid", band=mine, map=sorted(m.items())))
+    anchors = eye_returns(selection, lines, points, normals, out_faces, bag)
+    returns = cinch_ends(selection, lines, placed, points, normals, out_faces)
     foreign = kept + ([under_him] if under_him else [])
     for c in foreign:
         ids_c = sorted({v[0] for f in c for v in f[0]})
@@ -933,7 +1333,7 @@ def build(selection, pts, nrm, recs, sels, bag, report, keep_lines, placed):
     if foreign:
         report.append("  %d pieces not on a strap laid here (buckles of other straps) left where the SKED has them" % len(foreign))
     keep_lines.extend(lines)
-    return points, normals, out_faces
+    return points, normals, out_faces, returns, anchors
 
 
 def groups(pieces, pts, gap=0.006):
@@ -971,6 +1371,17 @@ def main(write=True):
     pts, nrm, recs, sels = talon.read_lod0(SOURCE, pattern=True)
     V, T = read_obj(BAGS["closed"])
     bag = Grid.of_mesh(V, T, -0.35, 0.35, -1.10, 1.00)
+    bag.eyes=[]
+    for group in components([f for f in recs if b"eyes." in f[-1]]):
+        if len(group)!=144:continue
+        cloud=np.asarray(pts)[sorted({v[0] for f in group for v in f[0]}),:3]
+        c=cloud.mean(0)
+        axis=np.linalg.svd(cloud-c,full_matrices=False)[2][-1]
+        if axis[0]*c[0]<0:axis=-axis
+        bore=np.linalg.norm(cloud-c-np.outer((cloud-c)@axis,axis),axis=1).min()
+        bag.eyes.append((c,axis,bore))
+    bag.sides={side:Grid.of_mesh(V[:,[1,0,2]]*[1,side,1], T, -.04,.50,-1.1,1.)
+               for side in (-1,1)}
     Vo, To = read_obj(BAGS["open"])
     bag_open = Grid.of_mesh(Vo, To, -0.35, 0.35, -1.10, 1.00)
     baked = dict(about="The HPMK bag's outer surface under each SKED strap, in the SKED model's axes (x across, y up, z "
@@ -981,11 +1392,11 @@ def main(write=True):
     for name, selection in MODELS:
         report = ["%s (from %s of %s):" % (name, selection, SOURCE.name)]
         lines, placed = [], []
-        points, normals, faces = build(selection, pts, nrm, recs, sels, bag, report, lines, placed)
+        points, normals, faces, returns, anchors = build(selection, pts, nrm, recs, sels, bag, report, lines, placed)
         P = np.array([p[:3] for p in points])
         x0, x1 = P[:, 0].min() - 0.03, P[:, 0].max() + 0.03
         z0, z1 = P[:, 2].min() - 0.03, P[:, 2].max() + 0.03
-        entry = dict(model=name, selection=selection, x0=round(x0 - (x0 % CELL), 3), z0=round(z0 - (z0 % CELL), 3), bands=lines,
+        entry = dict(model=name, selection=selection, x0=round(x0 - (x0 % CELL), 3), z0=round(z0 - (z0 % CELL), 3), bands=lines, returns=returns, anchors=anchors,
                      pieces=[dict(kind=q["kind"], band=q["band"], source=[int(a) for a, b in q["map"]], points=[int(b) for a, b in q["map"]]) for q in placed])
         for which, grid in (("closed", bag), ("open", bag_open)):
             i0 = int(round((entry["x0"] - grid.x0) / CELL))

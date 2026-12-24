@@ -95,13 +95,13 @@ def test_idle_pickup_release_retake_and_late_join(tmp_path):
     # Run the production per-frame handler with a fixed litter transform,
     # a synthetic network attachment and a draw sink that records the grip.
     source = (ADDON / "functions/fn_towWebbingLocal.sqf").read_text()
+    assert '(_carrier getVariable ["acme_drag_unit", objNull]) != _medic' in source
     boundaries = {
         'hasInterface': 'true',
         'isNull _body': '_deleted',
         'isObjectHidden _body': 'false',
         'positionCameraToWorld [0,0,0] distance _body': '0',
         'attachedTo _body': '_holder',
-        'attachedTo _carrier': '_bearer',
         'getArray (configOf _body >> "acmeTowRoot")': '[0,0,0]',
         'getArray (configOf _body >> "acmeTowRest")': '[0,1.45,0]',
         'linearConversion [0,0.18,(_at select 2)-_floor-_radius,1,0,true]': '(1-(((_at select 2)-_floor-_radius)/0.18 max 0 min 1))',
@@ -127,7 +127,6 @@ def test_idle_pickup_release_retake_and_late_join(tmp_path):
         private _carrier = "Thing" createVehicle [0,0,0];
         private _medic = "Thing" createVehicle [0,0,0];
         private _holder = objNull;
-        private _bearer = objNull;
         private _clock = 1;
         private _deleted = false;
         private _removed = false;
@@ -158,7 +157,8 @@ def test_idle_pickup_release_retake_and_late_join(tmp_path):
         1 call _frame;
         if ((abs ((_seen select 2)-.011))>.001 || {_parts!=1}) then {_ok=false};
         private _idle = +_seen;
-        _holder = _carrier; _bearer = _medic;
+        _holder = _carrier;
+        _carrier setVariable ["acme_drag_unit",_medic];
         _carrier setVariable ["acme_drag_carrier",true];
         _body setVariable ["acme_drag_by",_medic];
         2 call _frame;
@@ -215,4 +215,50 @@ def test_loose_sling_keeps_its_anchors_and_clears_a_planted_boot(tmp_path):
             if (_x distance2D [1,_along,0] < .108) then {_ok = false};
         } forEach _curve;
         if (_ok) then {diag_log "TOW_PASS"};
+    """)
+
+
+def test_hoist_never_sends_zero_blend(tmp_path):
+    """Exercise the actual reach and release curves, including their endpoints."""
+    source = (ADDON / "functions/fn_hoistReach.sqf").read_text()
+    entry = source[source.index("private _entry ="):source.index("if (!local _actor) exitWith")]
+    fade = source[source.index("private _u = linearConversion [0,.55"):source.index("// Face the staged")]
+    fade = fade[:fade.rindex("};")]
+
+    # Record every call in a frame, so a zero-weight reach immediately before
+    # a valid release is caught too. SQF-VM has no engine gesture layer.
+    def capture(code):
+        return code.replace("_actor switchGesture", "_calls pushBack")
+
+    run_sqf(tmp_path, r"""
+        private _gesture = "ACME_HoistReachStand";
+        private _litter = player;
+        private _key = 1;
+        private _last = 10;
+        private _baseKey = 0;
+        private _lastKey = 10;
+        private _lastPhase = 3;
+        private _releaseAt = 0;
+        private _id = 1;
+        private _removed = 0;
+        CBA_fnc_removePerFrameHandler = {_removed = _removed + 1};
+        private _calls = [];
+        private _enter = {""" + capture(entry) + r"""};
+        private _fade = {""" + capture(fade) + r"""};
+        private _ok = true;
+        {
+            private _reachTime = _x;
+            _calls = [];
+            call _enter;
+            if (count _calls != 1 || {(_calls#0#2) <= 0}) then {_ok = false};
+        } forEach [0,.01,.15,.29];
+        {
+            private _now = _x;
+            _calls = [];
+            call _fade;
+            if (count _calls != 1 || {(_calls#0#2) <= 0}) then {_ok = false};
+        } forEach [0,.27,.54999,.55];
+        if (_ok && {_removed == 1} && {_calls isEqualTo [["ACME_DragGripRelease",0,0.12,false]]}) then {
+            diag_log "TOW_PASS";
+        };
     """)

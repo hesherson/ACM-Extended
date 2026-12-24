@@ -20,7 +20,12 @@ def test_bare_web_is_continuous_around_each_axle(group, bars):
     assert np.isfinite(points).all()
     np.testing.assert_allclose(np.linalg.norm(normals, axis=1), 1., atol=2e-6)
     parts = straps.components(faces)
-    web = [part for part in parts if b"web" in part[0][2]]
+    strips = [part for part in parts if b"web" in part[0][2]]
+    knots = [p for p in strips if component_points(points,p)[:,2].max()<-.98]
+    assert len(knots)==(2 if group=="feet" else 0)
+    for knot in knots:
+        assert (np.ptp(component_points(points,knot),axis=0)>[.025,.04,.02]).all()
+    web = [part for part in strips if part not in knots]
     axles = [component_points(points, part) for part in parts if len(part) == 20]
     assert len(web) == len(axles) == bars
     threaded = set()

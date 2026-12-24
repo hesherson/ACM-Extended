@@ -24,7 +24,7 @@ on the other, the ring and little fingers tucked (solved at no, half and full sq
 face, the mask, the bag or its reservoir.
 For each place: _in (from the kneel, or for side from the CPR pose), _loop (6 s: the bag hand pinches the bag's upper
 part a third narrower over the first second, once a breath, lets it fill again, the mask hand keeps the seal), _out (back to the kneel / the CPR pose). Files
-with _t are for a casualty on the Talon II (bed 0.148 m up); _l are the side ones mirrored for a casualty whose head
+with _t are for a casualty on the Talon II (bed 0.124 m up); _l are the side ones mirrored for a casualty whose head
 is to the provider's right (the hand nearer the head then holds the mask).
 
 The bag and mask are drawn by ACME_fnc_bvmVisualTick from the same numbers (MASK_PORT, MASK_AXIS, ELBOW_H, ELBOW_Z and the bag ways below must match
@@ -60,13 +60,13 @@ REFILL = 0.9            # then let go: the bag fills again
 FACE_TILT = math.radians(17)   # his face looks up, tipped toward the top of his head by this much (ACM_LyingState)
 MASK_H = 0.235                 # the mask's seat on the face over the ground (after CPR, measured in game B398)
 # measured in game (B398 test 2): the mask's seat is 0.177 m up while the casualty lies in ACE's unconscious pose,
-# 0.235 m once he lies in ACM's flat pose (after CPR); 0.148 m more on the Talon II. A set of files for each:
-HEIGHTS = (("", 0.235), ("_lo", 0.177), ("_t", 0.235 + 0.148))
+# 0.235 m once he lies in ACM's flat pose (after CPR); RAISED more on the Talon II. A set of files for each:
+RAISED = 0.124                 # Talon II bed (acmeLitterBedHeight; r3: 0.148 before the real-size rebuild)
+HEIGHTS = (("", 0.235), ("_lo", 0.177), ("_t", 0.235 + RAISED))
 HEAD_SIT_BACK = 0.44           # head place: the hips this far back from the CPR kneel, onto the heels
 HEAD_D = 0.62                  # head place: the mask this far in front of the provider
 SIDE_ALONG = 0.426             # side place: the mask this far toward the head from the CPR hand point (measured)
 CPR_HANDS = np.array([-0.02, -0.7175])  # where the CPR hands are (the sternum), across: as measured for the mask
-RAISED = 0.148                 # Talon II bed
 
 # ---- the Pocket BVM (tools/build_pocket_bvm.py): in the mask's axes (x across, y toward the top of the head,
 # z out of the face), the connector's top and its axis (straight up as he lies face up); the bag's right-angled elbow
@@ -596,7 +596,7 @@ def head_pose(base, q, raised, breath, airway=False):
     L.limb(p, "rightupleg", "rightleg", "rightfoot", foot_r, knee_r - J(p, "rightupleg"))
     L.limb(p, "leftupleg", "leftleg", "leftfoot", foot_l, knee_l - J(p, "leftupleg"))
     # leaning forward more the lower the face, so the mask hand reaches the jaw's angle with the elbow bent
-    lean = float(np.interp(raised, [0.177, 0.235, 0.383], [4.0, -4.0, -18.0]))
+    lean = float(np.interp(raised, [0.177, 0.235, 0.235 + RAISED], [4.0, -4.0, -18.0]))
     turn_trunk(p, twist=0.0, lean=math.radians(lean + 1.5 * breath), bend=0.0)
     gs = grips(("head", raised), p, face, "left", 1, "right",
                face.way([0.7, 0.5, 0.2]), face.way([-0.8, 0.3, -0.5]))
@@ -885,6 +885,11 @@ def main():
     names, cpr = load(CPR / "acme_cpr_loop.rtm", 0)
     _, cpr_t = load(CPR / "acme_cpr_loop_t.rtm", 0)
     _, kneel = load(CPR / "acme_cpr_in.rtm", 0)          # the game's kneel, where acme_cpr_in starts
+    # the left side's compressions are their own loop, not this one reflected (4.9 cm apart at the hands): the _l
+    # reach starts from that loop's first frame, reflected to this side, so that CPR_L and the _l sets meet with no
+    # jump (r3 smoothing, 2026-12-14)
+    _, cpr_l = load(CPR / "acme_cpr_loop_l.rtm", 0)
+    _, cpr_l_t = load(CPR / "acme_cpr_loop_l_t.rtm", 0)
     pbase = prone_base()
     report = {}
     for tag, raised in HEIGHTS:
@@ -911,8 +916,11 @@ def main():
                           hand_lead=1.7) for i in range(n_in + 1)]
             write("acme_bvm_side%s_in.rtm" % t, names, sin_)
             write("acme_bvm_side%s_out.rtm" % t, names, sin_[::-1])
-            write("acme_bvm_side%s_l_in.rtm" % t, names, [mirror(x) for x in sin_])
-            write("acme_bvm_side%s_l_out.rtm" % t, names, [mirror(x) for x in sin_[::-1]])
+            base_l = mirror(cpr_l_t if tag == "_t" else cpr_l)
+            sin_l = [reach(base_l, spre, side[0], i / n_in, lift=0.07, lift_bones=legs, arc=0.12, skew=0.6,
+                           hand_lead=1.7) for i in range(n_in + 1)]
+            write("acme_bvm_side%s_l_in.rtm" % t, names, [mirror(x) for x in sin_l])
+            write("acme_bvm_side%s_l_out.rtm" % t, names, [mirror(x) for x in sin_l[::-1]])
             if tag != "_t":
                 prone = frames_loop(lambda q, b: prone_pose(pbase, q, raised, b, airway=aw))
                 write("acme_bvm_prone%s_loop.rtm" % t, names, prone)
