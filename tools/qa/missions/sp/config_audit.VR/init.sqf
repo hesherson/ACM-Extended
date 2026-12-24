@@ -51,7 +51,8 @@ acmepass_log = {diag_log text ("ACMEPASS|" + _this)};
                 (format ["ITEM_MODEL_MISSING|%1|%2|%3", _root, _cn, _model]) call acmepass_log;
             };
             if (_root != "CfgVehicles") then {
-                private _mass = if (isNumber (_cfg >> "ItemInfo" >> "mass")) then {getNumber (_cfg >> "ItemInfo" >> "mass")} else {getNumber (_cfg >> "mass")};
+                private _mass = 0;
+                {if (isNumber _x) exitWith {_mass = getNumber _x;};} forEach [_cfg >> "ItemInfo" >> "mass", _cfg >> "WeaponSlotsInfo" >> "mass", _cfg >> "mass"];
                 if (_mass <= 0) then {(format ["ITEM_NO_MASS|%1|%2|%3", _root, _cn, _mass]) call acmepass_log;};
                 if (getText (_cfg >> "descriptionShort") == "") then {(format ["ITEM_NO_DESC|%1|%2", _root, _cn]) call acmepass_log;};
             };

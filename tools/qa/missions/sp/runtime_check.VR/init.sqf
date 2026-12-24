@@ -12,9 +12,9 @@ acmepass_log = {diag_log text ("ACMEPASS|" + _this)};
     sleep 4;
     // A. capillary refill through ACE's treatment entry
     player setVariable ["ACME_capillaryPose", [], false];
-    private _ok = [player, _pat, "LeftArm", "CheckBloodPressure"] call ace_medical_treatment_fnc_canTreat;
+    private _ok = [player, _pat, "leftarm", "CheckBloodPressure"] call ace_medical_treatment_fnc_canTreat;
     ("CAP_CANTREAT|" + str _ok) call acmepass_log;
-    private _started = [player, _pat, "LeftArm", "CheckBloodPressure"] call ace_medical_treatment_fnc_treatment;
+    private _started = [player, _pat, "leftarm", "CheckBloodPressure"] call ace_medical_treatment_fnc_treatment;
     ("CAP_STARTED|" + str _started) call acmepass_log;
     sleep 1;
     ("CAP_POSE_DURING|" + str (player getVariable ["ACME_capillaryPose", "nil"]) + "|anim=" + animationState player) call acmepass_log;

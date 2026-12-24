@@ -53,8 +53,6 @@ if (isNil QGVAR(recoveryRollEH)) then {
 
 ["ace_unconscious", LINKFUNC(onUnconscious)] call CBA_fnc_addEventHandler;
 
-["ACM_GuedelTube", "ACME_OPA"] call ACEFUNC(common,registerItemReplacement); // TODO remove after 1.5
-
 // The provider left the game in the middle of a surgical airway (ACME_fnc_registerAirwayConflictRuntime, server).
 [QGVAR(surgicalAirwayAbandoned), {
     params ["_patient"];
