@@ -1,0 +1,246 @@
+// ======== v1.4.1.2 smoke, block D: equipment on a packaged casualty (mavis's report), NIBP, direct pressure + carry.
+// MP: dedicated server + this actor + an observer (watch). SP (local host): the same script, the actor is the server. ========
+call compile preprocessFileLineNumbers "log.sqf";
+call compile preprocessFileLineNumbers "lib.sqf";
+waitUntil {time > 1 && {!isNull player} && {!isNil "acme_sked_fnc_request"} && {!isNil "ACME_fnc_equipmentMonitorAction"}};
+"join actor" call MPS_log;
+disableUserInput true;
+player allowDamage false;
+player setPosATL [3996, 3996, 0];
+call compile preprocessFileLineNumbers "look.sqf";
+MPX_actor = player; publicVariable "MPX_actor";
+waitUntil {sleep 0.5; !isNil "MPX_pat3"};
+private _t = time;
+if (isMultiplayer) then {waitUntil {sleep 0.5; !isNil "MPX_watchIn" || {time - _t > 180}}};
+(format ["players in: watch %1 mp %2 server %3", !isNil "MPX_watchIn", isMultiplayer, isServer]) call MPS_log;
+sleep 5;
+"start" call MPS_log;
+private _pat = MPX_pat; private _pat2 = MPX_pat2;
+private _side = [1.6, -1.2, 1.3];
+player addBackpack "B_Carryall_khk";
+{player addItemToBackpack _x} forEach ["ACME_ACCUVAC", "ACME_TempusPro_Item", "ACME_TempusLS_Item", "ACE_fieldDressing"];
+MPS_waitDev = {
+    params ["_p", "_k"];
+    [compile format ["private _d = MPX_pat getVariable ['ACME_eq_%1', objNull]; !isNull _d && {!(_d getVariable ['ACME_eq_busy', false])}", _k], 25] call MPS_wait
+};
+MPS_sensorOn = {
+    params ["_kind", "_index"];
+    private _dev = MPX_pat getVariable ["ACME_eq_" + _kind, objNull];
+    if (isNull _dev) exitWith {false};
+    if (_kind == "ls") exitWith {_dev getVariable [["acme_tempusls_ecg", "acme_tempusls_pads"] select (_index == 5), _index == 5]};
+    (_dev getVariable ["acme_tempus_sensors", [true, false, false, false, false]]) select _index
+};
+MPS_proAttach = [["ACME_TempusProECGAttach", "body", "pro", 0], ["ACME_TempusProSpO2Attach", "rightarm", "pro", 1],
+    ["ACME_TempusProNIBPAttach", "rightarm", "pro", 2], ["ACME_TempusProCapnoAttach", "head", "pro", 3],
+    ["ACME_TempusProTemperatureAttach", "body", "pro", 4]];
+MPS_lsAttach = [["ACME_TempusLSECGAttach", "body", "ls", 0], ["ACME_TempusLSPadsAttach", "body", "ls", 5]];
+// the menu as it stands: every action this medic is offered on the casualty, minus the monitors' own
+MPS_generic = {(MPX_pat call MPS_treatable) select {!("Tempus" in _x)}};
+MPS_treat = {
+    params ["_cls", "_part", "_kind", "_index"];
+    private _started = [player, MPX_pat, _part, _cls] call ace_medical_treatment_fnc_treatment;
+    sleep 0.5;
+    [{isNull (uiNamespace getVariable ["ace_common_dlgProgress", displayNull])}, 15] call MPS_wait;
+    private _on = [compile format ["['%1', %2] call MPS_sensorOn", _kind, _index], 12] call MPS_wait;
+    sleep 1;
+    [_started, _on]
+};
+MPS_after = {
+    params ["_list", "_tag", "_gen0"];
+    private _left = _list select {!([_x select 2, _x select 3] call MPS_sensorOn)};
+    private _bad = _left select {!([player, MPX_pat, _x select 1, _x select 0] call ace_medical_treatment_fnc_canTreatCached)};
+    private _view = ["ACME_TempusProView", "ACME_TempusLSView"] select ((_list select 0 select 2) == "ls");
+    private _gen = call MPS_generic;
+    private _lost = _gen0 - _gen;
+    [_bad isEqualTo [] && {[player, MPX_pat, "body", _view] call ace_medical_treatment_fnc_canTreatCached} && {_lost isEqualTo []} && {count _gen > 10},
+        format ["monitor actions left %1 missing %2, view %3, other medical actions %4 (lost %5)", count _left - count _bad, _bad apply {_x select 0},
+            [player, MPX_pat, "body", _view] call ace_medical_treatment_fnc_canTreatCached, count _gen, _lost]]
+};
+
+// ---- floor: ACCUVAC, Tempus Pro and LS set up beside casualty 1, vomit in his airway ----
+[_pat] call MPS_side; sleep 0.5;
+(format ["casualty down %1 s", (serverTime - (_pat getVariable ["MPS_downAt", 0])) toFixed 0]) call MPS_log;
+["params ['_p']; [_p, [['vomit', 2], ['vomitCount', 3]], true] call ACM_airway_fnc_setAirwayState; true", [_pat]] call MPS_srv;
+["D3floor", [_pat]] call MPS_set;
+[player, _pat, "accu", "setup"] remoteExecCall ["ACME_fnc_equipmentRequest", 2];
+[_pat, "accu"] call MPS_waitDev; sleep 2;
+[player, _pat, "pro", "setup", true] call ACME_fnc_equipmentMonitorAction;
+[_pat, "pro"] call MPS_waitDev; sleep 2;
+[player, _pat, "ls", "setup", true] call ACME_fnc_equipmentMonitorAction;
+[_pat, "ls"] call MPS_waitDev; sleep 2;
+private _gen0 = call MPS_generic;
+(format ["floor: generic actions %1: %2", count _gen0, _gen0]) call MPS_log;
+["D3 floor setup", !isNull (_pat getVariable ["ACME_eq_accu", objNull]) && {!isNull (_pat getVariable ["ACME_eq_pro", objNull])} && {!isNull (_pat getVariable ["ACME_eq_ls", objNull])} && {[player, _pat] call ACME_fnc_equipmentAvailable},
+    format ["accu %1 pro %2 ls %3, ACCUVAC available %4, other actions %5", typeOf (_pat getVariable ["ACME_eq_accu", objNull]), typeOf (_pat getVariable ["ACME_eq_pro", objNull]), typeOf (_pat getVariable ["ACME_eq_ls", objNull]), [player, _pat] call ACME_fnc_equipmentAvailable, count _gen0]] call MPS_case;
+
+// ---- packaged in a Talon II ----
+private _tl = ["ACME_Talon_Open", (getPosATL _pat) vectorAdd [0, 2.2, -((getPosATL _pat) select 2)], 0] call MPS_mk;
+sleep 2;
+[_tl, [-3.5, -3.5, 2]] call MPS_camNear;
+["D2pack", [_pat, _tl]] call MPS_set;
+[player, "strap", _pat, _tl] call acme_sked_fnc_request;
+[{typeOf (MPX_pat getVariable ["acme_sked_litter", objNull]) == "ACME_Talon_Occupied"}, 20] call MPS_wait;
+private _mounted = {
+    private _ok = true;
+    {private _d = MPX_pat getVariable ["ACME_eq_" + _x, objNull];
+     if (isNull _d || {isNull attachedTo _d} || {(attachedTo _d) isNotEqualTo (_d getVariable ["ACME_eq_litterMount", objNull])}) then {_ok = false};} forEach ["accu", "pro", "ls"];
+    _ok
+};
+private _m = [_mounted, 25] call MPS_wait;
+private _lit = _pat getVariable ["acme_sked_litter", objNull];
+[_lit modelToWorld [-0.95, 0, 0], getDir _lit + 90] call MPS_place;
+sleep 3;
+private _gen1 = call MPS_generic;
+(format ["talon: generic actions %1, lost vs floor %2, new %3", count _gen1, _gen0 - _gen1, _gen1 - _gen0]) call MPS_log;
+["D2 packaged", _m && {count _gen1 > 10} && {[player, _pat] call ACME_fnc_equipmentAvailable}, format ["units on the litter %1, ACCUVAC available %2, other actions %3 (vs %4 on the floor; lost %5)", _m, [player, _pat] call ACME_fnc_equipmentAvailable, count _gen1, count _gen0, _gen0 - _gen1]] call MPS_case;
+
+// ---- D2: every Tempus Pro and LS sensor in turn; after each, everything else still offered ----
+{
+    private _r = _x call MPS_treat;
+    ([MPS_proAttach, "pro", _gen1] call MPS_after) params ["_ok", "_txt"];
+    [format ["D2 after %1", _x select 0], (_r select 0) && (_r select 1) && _ok, format ["started %1 on %2; %3", _r select 0, _r select 1, _txt]] call MPS_case;
+} forEach MPS_proAttach;
+{
+    private _r = _x call MPS_treat;
+    ([MPS_lsAttach, "ls", _gen1] call MPS_after) params ["_ok", "_txt"];
+    [format ["D2 after %1", _x select 0], (_r select 0) && (_r select 1) && _ok, format ["started %1 on %2; %3", _r select 0, _r select 1, _txt]] call MPS_case;
+} forEach (MPS_lsAttach select {!([_x select 2, _x select 3] call MPS_sensorOn)});
+
+// ---- D3: suction on the packaged casualty ----
+["D3suction", [_pat, _lit]] call MPS_set;
+private _fluid0 = [_pat] call ACME_fnc_laryngoFluidState;
+[player, _pat, 1] call ACME_fnc_suctionOpen;
+sleep 2;
+private _dlg = uiNamespace getVariable ["ACME_laryngo_dlg", displayNull];
+private _held = uiNamespace getVariable ["ACME_laryngo_held", ""];
+(uiNamespace getVariable ["ACME_laryngo_rect", [0,0,1,1]]) params ["_rx", "_ry", "_rw", "_rh"];
+(uiNamespace getVariable ["ACME_Laryngo_ShakeBase_off", [0,0]]) params ["_dx", "_dy"];
+(uiNamespace getVariable ["ACME_laryngo_mouthZone", [0.502, 0.172, 0.16]]) params ["_mu", "_mv"];
+MPS_mouth = [_rx + _mu * _rw + _dx, _ry + _mv * _rh + _dy];
+isNil {uiNamespace setVariable ["ACME_laryngo_cur", MPS_mouth]; [] call ACME_fnc_laryngoSuctionPin;};
+sleep 0.5;
+private _pin = uiNamespace getVariable ["ACME_laryngo_sucPinned", false];
+private _cleared = [{((MPX_pat getVariable ["ACM_airway_AirwayObstructionVomit_State", 0]) == 0) && {(([MPX_pat] call ACME_fnc_laryngoFluidState) select 1) == ""}}, 30] call MPS_wait;
+[] call ACME_fnc_laryngoSuctionPin;
+sleep 0.5;
+_dlg = uiNamespace getVariable ["ACME_laryngo_dlg", displayNull];
+if (!isNull _dlg) then {_dlg closeDisplay 2;};
+sleep 2;
+private _gen2 = call MPS_generic;
+["D3 suction", _held == "suction" && {_pin} && {_cleared},
+    format ["vomit before %1, catheter in hand '%2', parked %3, cleared %4", _fluid0, _held, _pin, _cleared]] call MPS_case;
+["D3 menus after suction", (_gen1 - _gen2) isEqualTo [] && {[player, _pat] call ACME_fnc_equipmentAvailable} && {[player, _pat, "body", "ACME_TempusProView"] call ace_medical_treatment_fnc_canTreatCached},
+    format ["other actions %1 (lost %2), ACCUVAC available %3, Pro view %4", count _gen2, _gen1 - _gen2, [player, _pat] call ACME_fnc_equipmentAvailable, [player, _pat, "body", "ACME_TempusProView"] call ace_medical_treatment_fnc_canTreatCached]] call MPS_case;
+
+// ---- D5: NIBP from the medical menu, then from the screen's START ----
+private _pro = _pat getVariable ["ACME_eq_pro", objNull];
+MPS_bpDev = _pro; publicVariable "MPS_bpDev";
+[_pro, true] call ACME_fnc_tempusPower;
+// the screen admits readings after its 10.8 s start-up; the menu row waits as long
+sleep 12;
+_pro setVariable ["acme_tempus_pw", [true, (_pro getVariable ["acme_tempus_pw", [true, 0]]) select 1, true], true];
+sleep 2;
+MPS_row = {
+    private _e = []; [MPX_pat, 1, _e] call ACME_fnc_tempusMenuEntry;
+    private _r = _e findIf {"BP" in (_x select 0)};
+    if (_r < 0) then {""} else {(_e select _r) select 0}
+};
+(format ["D5 row before %1 bp %2", call MPS_row, _pro getVariable ["acme_tempus_bp", []]]) call MPS_log;
+["D5menu", [_pat, _lit]] call MPS_set;
+private _bp0 = _pro getVariable ["acme_tempus_bp", []];
+private _t0 = CBA_missionTime;
+[player, _pat, "pro", "nibp", true, _pro] call ACME_fnc_equipmentMonitorAction;
+private _got = [{(MPS_bpDev getVariable ["acme_tempus_bp", []]) isNotEqualTo _bp0}, 35] call MPS_wait;
+private _dt = CBA_missionTime - _t0;
+private _bp = _pro getVariable ["acme_tempus_bp", []];
+private _plan = _pro getVariable ["acme_tempus_nibpPlan", []];
+sleep 0.5;
+private _row = call MPS_row;
+private _vit = _pro getVariable ["acme_tempus_v", []];
+(format ["D5 menu BP: result %1 after %2 s, plan %3, vitals sys/dia %4/%5, row '%6'", _bp, _dt toFixed 2, _plan, _vit param [3, -1], _vit param [4, -1], _row]) call MPS_log;
+["D5 menu BP", _got && {_dt > 17} && {_dt < 22.5} && {count _bp == 4} && {(_bp select 0) > 40} && {(format ["%1/%2", _bp select 0, _bp select 1]) in _row},
+    format ["result %1/%2 after %3 s (cycle 1+top/80+0.6+steps*0.8+1.2, feed every 1.5 s), row '%4'", _bp param [0, "?"], _bp param [1, "?"], _dt toFixed 1, _row]] call MPS_case;
+// the screen (local browser): START, the cuff as the page draws it (sampled from its own nibpCuff), and the result
+MPS_probe = [];
+[_pro] call ACME_fnc_tempusUse;
+private _open = [{!isNull (uiNamespace getVariable ["ACME_Tempus_dlg", displayNull])}, 8] call MPS_wait;
+private _b = (uiNamespace getVariable ["ACME_Tempus_dlg", displayNull]) displayCtrl 100;
+private _ready = [{(((uiNamespace getVariable ["ACME_Tempus_dlg", displayNull]) displayCtrl 100) getVariable ["acme_tempus_ready", false])}, 20] call MPS_wait;
+(format ["D5 screen open %1 ready %2", _open, _ready]) call MPS_log;
+if (_ready) then {
+    _b ctrlAddEventHandler ["JSDialog", {params ["", "", "_m"]; if ((_m select [0, 6]) == "PROBE|") then {MPS_probe pushBack [CBA_missionTime, _m]; ("PRB|" + _m) call MPS_log}; true}];
+    sleep 6;
+    _b ctrlWebBrowserAction ["ExecJS", "(function(){var f=tp.nibpCuff,last=-1;tp.nibpCuff=function(G,t,v){var r=f(G,t,v);if(t-last>=0.39){last=t;alert('PROBE|cuff|'+t.toFixed(2)+'|'+JSON.stringify(r)+'|'+G.top+'|'+G.total.toFixed(2));}return r;};setInterval(function(){var s=document.body.innerText;alert('PROBE|txt|'+(s.indexOf('NIBP failed')>=0)+'|'+((s.match(/\d{2,3} *\/ *\d{2,3}/g)||[]).join(',')));},1000);})();"];
+    sleep 2;
+    ["D5screen", [_pat, _lit]] call MPS_set;
+    _bp0 = _pro getVariable ["acme_tempus_bp", []];
+    _t0 = CBA_missionTime;
+    _b ctrlWebBrowserAction ["ExecJS", "tp.nibp(0)"];
+    _got = [{(MPS_bpDev getVariable ["acme_tempus_bp", []]) isNotEqualTo _bp0}, 35] call MPS_wait;
+    _dt = CBA_missionTime - _t0;
+    sleep 3;
+    private _cuff = MPS_probe select {"|cuff|" in (_x select 1)};
+    (format ["D5 screen: %1 cuff samples, first %2, last %3, server result %4 after %5 s", count _cuff, _cuff param [0, []], _cuff param [count _cuff - 1, []], _pro getVariable ["acme_tempus_bp", []], _dt toFixed 2]) call MPS_log;
+    ["D5 screen START", "INFO", format ["cuff samples %1 (PRB lines), result in menu after %2 s, row '%3'", count _cuff, _dt toFixed 1, call MPS_row]] call MPS_case;
+    (uiNamespace getVariable ["ACME_Tempus_dlg", displayNull]) closeDisplay 2;
+} else {["D5 screen START", "INFO", "screen browser did not report ready here: cuff checked offline (nibp_js.txt)"] call MPS_case;};
+sleep 2;
+
+// ---- D1: Tempus Pro + LS leads on, the Talon lifted in front and carried: no fling ----
+_lit = _pat getVariable ["acme_sked_litter", _lit];
+private _hs = (getArray (configOf _lit >> "acmeLitterHandles")) apply {_lit modelToWorldWorld (_lit selectionPosition [_x, "Memory"])};
+private _a = ((_hs select 0) vectorAdd (_hs select 1)) vectorMultiply 0.5;
+private _bb = ((_hs select 2) vectorAdd (_hs select 3)) vectorMultiply 0.5;
+private _out = _a vectorDiff _bb; _out set [2, 0]; _out = vectorNormalized _out;
+[_a vectorAdd (_out vectorMultiply 0.6), ((_out select 0) atan2 (_out select 1)) + 180] call MPS_place;
+sleep 1;
+["D1lift", [_pat, _lit]] call MPS_set;
+[player, "frontLift", _lit] call acme_sked_fnc_request;
+private _fl = [{!isNull (player getVariable ["acme_frontObject", objNull])}, 10] call MPS_wait;
+sleep 2;
+private _zmax = 0;
+MPS_zOn = true;
+[] spawn {MPS_zmax = 0; while {MPS_zOn} do {MPS_zmax = MPS_zmax max ((getPosATL MPX_pat) select 2); sleep 0.02}};
+["D1", [["walk", 6], ["turn", 90, 45], ["walk", 3], ["hold", 1]], [_pat, _lit]] call MPS_walk;
+["D1down", [_pat, _lit]] call MPS_set;
+[player, "frontPlace", _lit] call acme_sked_fnc_request;
+sleep 4;
+MPS_zOn = false;
+_lit = _pat getVariable ["acme_sked_litter", _lit];
+["D1 carry with leads", _fl && {MPS_zmax < 1.9} && {(attachedTo _pat) isEqualTo _lit} && {call _mounted},
+    format ["lifted %1, casualty highest ATL %2 m, on %3, units still mounted %4, ropes on units %5", _fl, MPS_zmax toFixed 2, typeOf attachedTo _pat, call _mounted,
+        (["accu", "pro", "ls"] apply {count ropes (_pat getVariable ["ACME_eq_" + _x, objNull])})]] call MPS_case;
+
+// ---- D4: direct pressure on casualty 2, then an ACE carry ----
+[_pat2] call MPS_side; sleep 0.5;
+["D4", [_pat2]] call MPS_set;
+private _dp = [player, _pat2, "leftleg", "ACME_DirectPressure"] call ace_medical_treatment_fnc_treatment;
+private _on = [{player getVariable ["ACME_DP_Active", false]}, 10] call MPS_wait;
+sleep 3;
+(format ["D4 DP started %1 active %2 anim %3", _dp, _on, call MPS_anim]) call MPS_log;
+["D4carry", [_pat2]] call MPS_set;
+[player, _pat2] call ace_dragging_fnc_startCarry;
+private _car = [{player getVariable ["ace_dragging_isCarrying", false]}, 15] call MPS_wait;
+sleep 6;
+private _pa = toLowerANSI animationState _pat2;
+["D4 DP then carry", _on && _car && {!(player getVariable ["ACME_DP_Active", false])} && {(attachedTo _pat2) isEqualTo player} && {"carried" in _pa},
+    format ["DP on %1, carrying %2, DP still active %3, casualty on %4 anim %5, medic anim %6", _on, _car, player getVariable ["ACME_DP_Active", false], attachedTo _pat2, _pa, call MPS_anim]] call MPS_case;
+if (player getVariable ["ace_dragging_isCarrying", false]) then {[player, _pat2] call ace_dragging_fnc_dropObject_carry; sleep 4;};
+
+// ---- D5b: no pulse: NIBP fails, the row reads --/-- ----
+_pro = _pat getVariable ["ACME_eq_pro", objNull];
+["params ['_p']; [_p, true] call ace_medical_status_fnc_setCardiacArrestState; true", [_pat]] call MPS_srv;
+sleep 6;
+["D5nopulse", [_pat]] call MPS_set;
+_bp0 = _pro getVariable ["acme_tempus_bp", []];
+[player, _pat, "pro", "nibp", true, _pro] call ACME_fnc_equipmentMonitorAction;
+_got = [{(MPS_bpDev getVariable ["acme_tempus_bp", []]) isNotEqualTo _bp0}, 35] call MPS_wait;
+sleep 1;
+_bp = _pro getVariable ["acme_tempus_bp", []];
+_row = call MPS_row;
+_vit = _pro getVariable ["acme_tempus_v", []];
+["D5 no pulse", _got && {(_bp param [0, 0]) < 0} && {"--/--" in _row}, format ["cardiac arrest %1, HR %2, result %3, row '%4'", _pat getVariable ["ace_medical_inCardiacArrest", false], _vit param [0, -1], _bp, _row]] call MPS_case;
+
+["DONE", []] call MPS_set;
+sleep 3;
+"DONE" call MPS_log;

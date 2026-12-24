@@ -1,0 +1,5 @@
+briefing = 0;
+debriefing = 0;
+enableDebugConsoleSP = 1;
+allowFunctionsRecompile = 1;
+class Header { gameType = "Coop"; minPlayers = 1; maxPlayers = 1; };

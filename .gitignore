@@ -1,24 +1,27 @@
+# Builds and signing
+/.hemttout/
 *.pbo
-.hemttout
+*.bisign
+*.bikey
+*.biprivatekey
+.hemttprivatekey
 hemtt
 hemtt.exe
-*.biprivatekey
-
-*.bat
 *.exe
-# Development checkpoint logs
-FORK_CHECKPOINT_PHASE*.md
-FORK_DEV.md
-.hemttprivatekey
+*.bat
 /*.zip
-/.hemttout/
-/*.zip
-/.hemttout/
-/releases/ACM-1.4.5.0.zip
-/releases/*.zip
+/releases/
+
+# Python and Node
 __pycache__/
 *.py[cod]
 .pytest_cache/
 node_modules/
-# Local HEMTT dependency cache (tools/prepare_ace_iv.py)
+
+# ACE's own IV bag pictures, copied in for the build by tools/prepare_ace_iv.py
 /z/ace/addons/medical_treatment/data/ivbag*
+
+# Local only
+/.agents/
+/.claude/
+/skills-lock.json
