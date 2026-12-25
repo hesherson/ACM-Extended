@@ -181,7 +181,7 @@ LFT_S_lane = {
             _m setPosATL (_base vectorAdd [-1.3, 0, 0]);
             sleep 1.2;
             private _name = format ["%1 (%2) %3", _c, getText (configFile >> "CfgVehicles" >> _c >> "displayName"), ["SKED", "Talon"] select (_lane mod 2)];
-            private _seat = _v in ([_p, 10] call ace_common_fnc_nearestVehiclesFreeSeat);
+            private _seat = _v in ([_p, 10 max ((_p distance _v) + 1)] call ace_common_fnc_nearestVehiclesFreeSeat); // (reach: as fn_transferKind.sqf)
             private _kind = [_m, _o, _v, "seat"] call acme_sked_fnc_transferKind;
             private _why = format ["distance %1 m, half width %2, speed %3", (_o distance _v) toFixed 1, _half toFixed 1, (speed _v) toFixed 1];
             if (!_seat) then {

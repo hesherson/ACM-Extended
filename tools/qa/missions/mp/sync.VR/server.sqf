@@ -143,10 +143,12 @@ SYN_start = createHashMapFromArray [
     ["acm_infection_infection_nextstagetime", -1], ["acm_infection_sepsis_onset", -1], ["acm_burns_airwayburnonset", -1],
     ["acm_burns_infectionriskmult", 1], ["acm_burns_lastburnat", -1], ["acm_burns_burnsurface", [0,0,0,0,0,0]],
     ["acm_burns_burnprotected", [false,false,false,false,false,false]], ["acm_ophthalmology_eyeinjuries", [1,1]],
-    ["acm_ophthalmology_eyeshieldindex", -1], ["acm_ophthalmology_eyeshieldappliedat", -1]
+    ["acm_ophthalmology_eyeshieldindex", -1], ["acm_ophthalmology_eyeshieldappliedat", -1],
+    // (a new body takes over from the old one what was sent last, so "nothing" is not sent again)
+    ["acme_hrtarget_circ", -1], ["acme_ca_coagbasemult", 1]
 ];
 // Sent only once it has moved by more than a hair: nobody can see these differences.
-SYN_coarse = ["acme_coag_extramult", "acme_ca_coagmult", "acme_aspiration_rrdrive", "acme_aspiration_spo2penalty"];
+SYN_coarse = ["acme_coag_extramult", "acme_ca_coagmult", "acme_ca_coagbasemult", "acme_aspiration_rrdrive", "acme_aspiration_spo2penalty"];
 SYN_equal = {
     // [name, reference value, other value]
     params ["_n", "_a", "_b"];
@@ -168,6 +170,8 @@ SYN_equal = {
 SYN_short = {
     // the first different part of two values, for the log
     params ["_a", "_b", ["_path", ""]];
+    // (a place is compared with more room than its numbers: no single one of them has to be "different")
+    if (_path == "" && {_a isEqualType []} && {_b isEqualType []} && {count _a == 4} && {count _b == 4} && {(_a + _b) findIf {!(_x isEqualType 0)} < 0}) exitWith {["", str _a, str _b]};
     if (_a isEqualType [] && {_b isEqualType []} && {count _a == count _b} && {count _a > 0}) exitWith {
         private _r = [_path, "?", "?"];
         {

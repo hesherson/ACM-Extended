@@ -340,6 +340,13 @@ MIS_leave = {
     private _stop = "";
     {
         private _h = _x; private _id = format ["%1.%2.leaves", _letter, _h];
+        // (he left at the end of the block before: Steam may let him in only after several tries)
+        if (!isNil "MIS_leftIn" && {_stop == ""}) then {
+            private _t0 = time;
+            if ([{(missionNamespace getVariable ["MIS_helperIn", []]) isNotEqualTo MIS_leftIn}, 1500] call MIS_wait) then {MIS_leftIn = nil} else {_stop = "the helper did not come back within 25 minutes"};
+            _until = _until + (time - _t0);
+            if (time - _t0 > 1) then {sleep 6; ["INFO", _id, format ["waited %1 s for the helper", (time - _t0) toFixed 0]] call MIS_say};
+        };
         if (time > _until) then {_stop = "the block's time was over"};
         if (_stop != "") then {["SKIP", _id, _stop] call MIS_say} else {
             private _way = switch (_h) do {case "rear": {"talL"}; case "patient": {"towE"}; default {_h}};
@@ -375,6 +382,7 @@ MIS_leave = {
                     };
                     default {
                         private _r = ["helper", "MIS_holdHere", [_h, _spot, _c get "thing", _c get "cas", _c get "cart"], 45] call MIS_on;
+                        if !(_r isEqualType [] && {_r select 0}) then {["INFO", _id, format ["his answer to taking hold: %1", _r]] call MIS_say};
                         _r isEqualType [] && {_r select 0}
                     };
                 };
@@ -383,6 +391,7 @@ MIS_leave = {
             if (_w != "") then {["SKIP", _id, _w] call MIS_say} else {
                 sleep 1.5;
                 private _was = missionNamespace getVariable ["MIS_helperIn", []];
+                MIS_leftIn = _was;
                 // the runner kills the helper's game when it reads this line in the actor's log (run_mp.ps1 -Rejoin)
                 diag_log text "MPS|JIPGO";
                 private _t = time;
@@ -403,8 +412,11 @@ MIS_leave = {
                         [_id + ".empty", _look isEqualType [] && {(_look findIf {typeOf _x == "ACME_SKED_Open"}) >= 0}, format ["his SKED is an empty one again: %1", if (_look isEqualType []) then {_look apply {typeOf _x}} else {_look}]] call MIS_check;
                     };
                     if (_forEachIndex < count _cells - 1) then {
+                        // (waiting for him is not the block's time, and in his first seconds he cannot take hold of anything yet)
+                        private _t1 = time;
                         private _back = [{!((missionNamespace getVariable ["MIS_helperIn", []]) isEqualTo (_this select 0))}, 2400, [_was]] call MIS_wait;
-                        if (!_back) then {_stop = "the helper did not come back within 40 minutes"};
+                        if (!_back) then {_stop = "the helper did not come back within 40 minutes"} else {sleep 6; MIS_leftIn = nil};
+                        _until = _until + (time - _t1);
                     };
                 };
             };

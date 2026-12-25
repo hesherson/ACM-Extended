@@ -373,9 +373,9 @@ LFT_M_care = {
     if (_move) then {
         if (isNull _veh) then {
             if (!isNull objectParent player) then {moveOut player; sleep 0.8};
-            // the side with fewer people on it
-            private _busy = [1, -1] apply {[_p, 1.15, _x] call LFT_by; {_x != player && {_x != _p}} count (nearestObjects [player, ["CAManBase"], 0.9])};
-            [_p, 1.15, [1, -1] select ((_busy select 0) > (_busy select 1))] call LFT_by;
+            // the side with fewer people on it (1.5 m off: set down at 1.15 m he pushed a casualty on the ground 0.2 m aside)
+            private _busy = [1, -1] apply {[_p, 1.5, _x] call LFT_by; {_x != player && {_x != _p}} count (nearestObjects [player, ["CAManBase"], 0.9])};
+            [_p, 1.5, [1, -1] select ((_busy select 0) > (_busy select 1))] call LFT_by;
         } else {
             if (objectParent player != _veh) then {if (!isNull objectParent player) then {moveOut player; sleep 0.8}; player moveInAny _veh; sleep 1.2};
         };

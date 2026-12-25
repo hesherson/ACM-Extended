@@ -97,7 +97,9 @@ for _s in ('left', 'right'):
 for _n in 'Propofol Rocuronium Opioid Midazolam'.split():
     HAND[f'ACME_hcMed_rapid{_n}'] = ('AGED', 1)
 HAND_PREFIX = [('acm_circulation_aed_', 'LOCAL', 'screen'), ('acme_junc_packstamp_', 'LOCAL', 'clock'),
-               ('acme_clock_', 'LOCAL', 'clock'), ('acme_slice_', 'LOCAL', 'clock'), ('acme_net_', 'LOCAL', 'cache'), ('acme_reconcile', 'LOCAL', 'clock'), ('acm_cbrn_', 'AGED', VITAL)]
+               ('acme_clock_', 'LOCAL', 'clock'), ('acme_slice_', 'LOCAL', 'clock'), ('acme_net_', 'LOCAL', 'cache'), ('acme_reconcile', 'LOCAL', 'clock'), ('acm_cbrn_', 'AGED', VITAL),
+               # ACE's own: how hot a rifle is on the machine of the one who holds it
+               ('ace_overheating_', 'LOCAL', 'owner'), ('ace_oldvalue_', 'LOCAL', 'owner')]
 # of the defibrillator only what each client draws or beeps for itself; the rest is classed by its writers
 AED_DRAWN = re.compile(r'(?i)display|last|refresh|ekgrhythm|porhythm|corhythm|updatestep|monitor_')
 # names only ACE itself writes with a public flag (ACE 3.21.4)
@@ -117,7 +119,7 @@ ace_advanced_fatigue_ae1reserve ace_advanced_fatigue_ae2reserve ace_advanced_fat
 ace_advanced_fatigue_animhandler ace_advanced_fatigue_respiratoryrate ace_movement_totalload ace_goggles_condition
 ace_interact_menu_selfactions ace_missileguidance_gps_actionsadded ace_nametags_flagscache
 ace_nametags_drawparameters ace_medical_status_killed ace_common_oldvisibility
-ace_medical_handledamageehid'''.split()
+ace_medical_handledamageehid ace_action_defaultaction'''.split()
 
 REASON = [
     ('handle', r'pfh|handle|worker|_eh\b|eh$|keyids|draw3d|_id$'),

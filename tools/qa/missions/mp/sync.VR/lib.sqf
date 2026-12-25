@@ -147,10 +147,93 @@ SYN_fPush = {
     private _p = [_l] call SYN_cas_;
     private _syringe = format ["ACME_Syringe_10_%1", _med];
     if !([_syringe] call SYN_isItem) exitWith {"no such syringe: " + _syringe};
+    // as the drawing window does it (fnc_Syringe_Draw_Button.sqf): the drug box leaves this syringe alone until it is pushed.
+    // Without that it took it in within a second, and a push in that moment found no syringe, or pushed another one
+    // (25 Dec 2026: 100 mg in him instead of 200, the second syringe still with its medic).
+    private _receipt = [_syringe, _ml * 100, format ["synPush:%1:%2", clientOwner, diag_tickTime]];
+    private _pend = player getVariable ["ACME_nativeSyringePending", []];
+    _pend pushBack (_receipt + [diag_tickTime + 30]);
+    player setVariable ["ACME_nativeSyringePending", _pend];
     (unitBackpack player) addMagazineAmmoCargo [_syringe, 1, _ml * 100];
     sleep 0.2;
-    [player, _p, _part, _med, 10, true, true] call ACM_circulation_fnc_Syringe_Inject;
+    [player, _p, _part, _med, 10, true, true, _receipt] call ACM_circulation_fnc_Syringe_Inject;
+    player setVariable ["ACME_nativeSyringePending", (player getVariable ["ACME_nativeSyringePending", []]) select {(_x param [2, ""]) != (_receipt select 2)}];
     // (the push goes on by itself; the mod opens the medical menu again, which would be in the way)
+    sleep 0.4;
+    if (dialog) then {closeDialog 0};
+    true
+};
+// how many ml of a drug this player holds: loose syringes, and syringes registered in his drug box
+SYN_heldMl = {
+    params ["_med"];
+    private _names = [1, 3, 5, 10] apply {format ["ACME_Syringe_%1_%2", _x, _med]};
+    private _ml = 0;
+    {
+        if (!isNull _x) then {
+            {if ((_x select 0) in _names) then {_ml = _ml + (_x select 1) / 100}} forEach (magazinesAmmoCargo _x);
+        };
+    } forEach [uniformContainer player, vestContainer player, backpackContainer player];
+    {if ((_x param [0, ""]) == _med && {(_x param [13, "", [""]]) == "inventoryB279"}) then {_ml = _ml + (_x param [2, 0])}} forEach (player getVariable ["ACME_narcStore", []]);
+    _ml
+};
+// The push of the medical menu while the drug box takes the syringe in. The menu offers it for a loose syringe, and about once a
+// second the drug box takes every loose one in; for a moment that one is neither loose nor registered. He also holds an older
+// syringe of the same drug and size with another volume, which must stay. (25 Dec 2026: nothing was given, or the older one.)
+// Returns the mg that went in at each push, and the ml he holds more than at the start.
+SYN_fPushOffered = {
+    params ["_l", "_part", "_med", "_old", "_ml", "_mgMl"];
+    [_l] call SYN_fNear;
+    private _p = [_l] call SYN_cas_;
+    private _syringe = format ["ACME_Syringe_10_%1", _med];
+    private _mg = {((_this select 0) getVariable ["ACME_medicationAdmitted", createHashMap]) getOrDefault [(_this select 1) + "_IV", 0]};
+    private _gone = {
+        ([uniformContainer player, vestContainer player, backpackContainer player] findIf {
+            !isNull _x && {((magazinesAmmoCargo _x) findIf {(_x select 0) == (_this select 0)}) >= 0}
+        }) < 0
+    };
+    private _start = [_med] call SYN_heldMl;
+    (unitBackpack player) addMagazineAmmoCargo [_syringe, 1, _old * 100];
+    if !([_gone, 12, [_syringe]] call SYN_wait) exitWith {["the older syringe was not taken in within 12 s", 0]};
+    sleep 2;
+    private _doses = [];
+    {
+        private _was = [_p, _med] call _mg;
+        (unitBackpack player) addMagazineAmmoCargo [_syringe, 1, _ml * 100];
+        // -1: in the very moment in which the drug box has taken it in and the server does not know it yet.
+        // Otherwise so many seconds after it came into the bag. (All in one piece, as the menu calls it.)
+        if (_x > 0) then {sleep _x};
+        private _now = _x < 0;
+        isNil {
+            if (_now) then {[player] call ACME_fnc_skStoreEnsureIds};
+            [player, _p, _part, _med, 10, true, true] call ACM_circulation_fnc_Syringe_Inject;
+        };
+        sleep 0.4;
+        if (dialog) then {closeDialog 0};
+        [{([_this select 0, _this select 1] call (_this select 2)) >= (_this select 3)}, 15, [_p, _med, _mg, _was + _ml * _mgMl - 1]] call SYN_wait;
+        sleep 0.6;
+        _doses pushBack (round (([_p, _med] call _mg) - _was));
+    } forEach [-1, 0, -1, 0.3, -1, 0.6, -1, 2];
+    [_doses, ([_med] call SYN_heldMl) - _start]
+};
+// the same push with a syringe that is registered in the drug box first: the server's journal gives it, all at the end
+SYN_fPushHeld = {
+    params ["_l", "_part", "_med", "_ml"];
+    [_l] call SYN_fNear;
+    private _p = [_l] call SYN_cas_;
+    private _syringe = format ["ACME_Syringe_10_%1", _med];
+    if !([_syringe] call SYN_isItem) exitWith {"no such syringe: " + _syringe};
+    (unitBackpack player) addMagazineAmmoCargo [_syringe, 1, _ml * 100];
+    private _in = [{
+        params ["_med", "_syringe"];
+        isNil {[player] call ACME_fnc_skStoreEnsureIds};
+        private _loose = false;
+        {if (!isNull _x && {((magazinesAmmoCargo _x) findIf {(_x select 0) == _syringe}) >= 0}) then {_loose = true}} forEach [uniformContainer player, vestContainer player, backpackContainer player];
+        // (the mark is there before the server has answered: until then it cannot be pushed)
+        !_loose && {((player getVariable ["ACME_narcStore", []]) findIf {(_x param [0, ""]) == _med && {(_x param [13, "", [""]]) == "inventoryB279"} && {(_x param [6, ""]) == ""}
+            && {[player, "syringe", _x param [11, ""]] call ACME_fnc_inventoryLedgerPossessed}}) >= 0}
+    }, 12, [_med, _syringe]] call SYN_wait;
+    if (!_in) exitWith {format ["the syringe was not registered in 12 s: %1", player getVariable ["ACME_narcStore", []]]};
+    [player, _p, _part, _med, 10, true, true] call ACM_circulation_fnc_Syringe_Inject;
     sleep 0.4;
     if (dialog) then {closeDialog 0};
     true

@@ -161,3 +161,23 @@ SYN_sampleMs = 0;
         sleep ((1 - (diag_tickTime - _t0)) max 0.05);
     };
 };
+// ---- the pulse of a casualty under compressions, every frame: it must not fall to 0 while somebody presses ----
+// (once a second is too seldom: after an owner change it was 0 for less than a second)
+SYN_pulseWas = createHashMap; SYN_pulseFalls = [];
+SYN_fPulseFalls = {SYN_pulseFalls};
+SYN_sPulseFalls = {SYN_pulseFalls};
+[{
+    {
+        _x params ["_label", "_p"];
+        if ((_label find "_cpr") > 0 && {!isNull _p}) then {
+            private _hr = _p getVariable ["ace_medical_heartRate", 0];
+            private _by = _p getVariable ["ace_medical_CPR_provider", objNull];
+            (SYN_pulseWas getOrDefault [_label, [0, objNull]]) params ["_was", "_byWas"];
+            if (_hr == 0 && {_was > 0} && {alive _by} && {_by isEqualTo _byWas}) then {
+                SYN_pulseFalls pushBack [_label, _was toFixed 0, local _p];
+                (format ["PULSE|%1|%2|fell from %3 to 0 under compressions|his owner here %4", SYN_me, _label, _was toFixed 1, local _p]) call SYN_info;
+            };
+            SYN_pulseWas set [_label, [_hr, _by]];
+        };
+    } forEach SYN_cas;
+}] call CBA_fnc_addPerFrameHandler;

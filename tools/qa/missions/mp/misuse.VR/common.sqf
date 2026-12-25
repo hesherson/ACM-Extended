@@ -194,6 +194,8 @@ MIS_onProbeBack = {
 ["MIS_probeBack", {_this call MIS_onProbeBack}] call CBA_fnc_addEventHandler;
 
 // ---- one machine asks another to run a function by its name; the answer comes back by an event ----
+// a wound for a casualty, on the machine he belongs to (these take no damage: the last argument passes over that)
+["MIS_wound", {params ["_p", "_dmg", "_part"]; [_p, _dmg, _part, "stab", objNull, [], true] call ace_medical_fnc_addDamageToUnit}] call CBA_fnc_addEventHandler;
 ["MIS_reply", {params ["_reply", "_res"]; missionNamespace setVariable [_reply, [_res]]}] call CBA_fnc_addEventHandler;
 ["MIS_ask", {
     params ["_fn", "_args", "_reply", "_owner"];

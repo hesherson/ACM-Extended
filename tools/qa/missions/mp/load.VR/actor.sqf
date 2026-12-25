@@ -94,6 +94,51 @@ LOD_loadCheck = {
     [format ["load %1 %2", _win, _when], _bad isEqualTo [], format ["%1 casualties, %2: %3", _n, ["wounded only", "full treatment"] select (_mode == "full"), if (_bad isEqualTo []) then {"as planned"} else {_bad joinString "; "}]] call LOD_check;
 };
 
+// Why the tow straps of SKEDs lying still are drawn again (fn_towWebbingLocal.sqf: only when the SKED or what the handle lies on
+// has moved, and every half minute on bare ground): both watched for six seconds.
+LOD_towWhy = {
+    params ["_win"];
+    private _rows = [];
+    {
+        private _l = _x getVariable ["acme_sked_litter", objNull];
+        if (typeOf _l == "ACME_SKED_Wrapped") then {_rows pushBack [_l, [], 0, 0, 0, [], 0, 0, 0, []]};
+    } forEach (LOD_pats select {!isNull _x});
+    private _t = diag_tickTime; private _next = 0; private _fr = diag_frameNo;
+    while {diag_tickTime - _t < 6} do {
+        waitUntil {diag_frameNo > _fr}; _fr = diag_frameNo;
+        isNil {
+            private _probe = diag_tickTime >= _next;
+            if (_probe) then {_next = diag_tickTime + 0.2};
+            {
+                private _l = _x select 0; private _was = _x select 1;
+                private _pose = [getPosWorldVisual _l, vectorDirVisual _l, vectorUpVisual _l];
+                if (_was isNotEqualTo []) then {
+                    _x set [2, (_x select 2) + 1];
+                    if (_was isNotEqualTo _pose) then {_x set [3, (_x select 3) + 1]; _x set [4, (_x select 4) max (1000 * ((_was select 0) vectorDistance (_pose select 0)))]};
+                };
+                _x set [1, _pose];
+                if (_probe) then {
+                    private _at = _l modelToWorldVisualWorld ((_l getVariable ["acme_sked_towDrop", []]) param [0, getArray (configOf _l >> "acmeTowRest")]);
+                    private _s = [_at, (_at select 2) + 0.4, _l, objNull] call acme_sked_fnc_dragSupport;
+                    if ((_x select 5) isNotEqualTo []) then {
+                        _x set [6, (_x select 6) + 1];
+                        private _dz = abs ((_s select 0) - ((_x select 5) select 0));
+                        if (_dz > 0.002) then {_x set [7, (_x select 7) + 1]; _x set [8, (_x select 8) max (1000 * _dz)]};
+                    };
+                    _x set [5, _s];
+                    private _on = _s select 2;
+                    (_x select 9) pushBackUnique (if (isNull _on) then {"ground"} else {if (typeOf _on == "") then {(getModelInfo _on) select 0} else {typeOf _on}});
+                };
+            } forEach _rows;
+        };
+    };
+    {
+        _x params ["_l", "", "_n", "_moved", "_mm", "", "_np", "_nz", "_dz", "_on"];
+        [_win, "tow strap " + str (_forEachIndex + 1), format ["the SKED moved in %1 of %2 frames (at most %3 mm); what the handle lies on changed in %4 of %5 looks (at most %6 mm): %7; stowed %8, slings %9",
+            _moved, _n, [_mm, 3] call LOD_num, _nz, _np, [_dz, 1] call LOD_num, _on joinString ", ", _l getVariable ["acme_waistStowed", false], _l getVariable ["acme_hoistRigged", false]]] call LOD_info;
+    } forEach _rows;
+};
+
 LOD_serial = 0;
 {
     private _block = _x;
@@ -140,6 +185,7 @@ LOD_serial = 0;
         if (_n > 0) then {sleep ([LOD_tSettle, 4] select (_mode == "full"))};
         [_win, _n, _mode, "before"] call LOD_loadCheck;
         [_win, _n, LOD_tClean, LOD_tTimed] call LOD_hold;
+        if (_block == "B" && {_n >= 15}) then {[_win] call LOD_towWhy};
         if (_n > 0) then {
             private _after = ["call LOD_state", []] call LOD_srv;
             if (isNil "_after") then {[format ["load %1 after", _win], "skip", "no answer from the server"] call LOD_check} else {[_win, "casualties after", _after call LOD_stateText] call LOD_info};

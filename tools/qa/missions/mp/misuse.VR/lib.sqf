@@ -215,8 +215,14 @@ MIS_playerOk = {
         player selectWeapon _w;
         if !([{currentWeapon player == _this select 0}, 3, [_w]] call MIS_wait) then {_bad pushBack ("cannot take his rifle in hand, has " + currentWeapon player)};
     };
-    private _far = [2.2] call MIS_walk;
-    if (_far < 0.4) then {_bad pushBack format ["cannot walk (%1 m in 2.2 s)", _far toFixed 2]};
+    private _was = animationState player; private _far = [2.2] call MIS_walk;
+    // (a move that still runs, as his rifle comes up after a raised bag, can take the whole of that time: he is asked once more,
+    // and only one who does not walk then either is held fast)
+    if (_far < 0.4) then {
+        private _first = _far; private _then = animationState player; _far = [2.2] call MIS_walk;
+        ["INFO", "slow to walk", format ["%1 m in 2.2 s, then %2 m; %3, %4, %5; gesture %6", _first toFixed 2, _far toFixed 2, _was, _then, animationState player, gestureState player]] call MIS_say;
+    };
+    if (_far < 0.4) then {_bad pushBack format ["cannot walk (%1 m in 2.2 s, asked twice)", _far toFixed 2]};
     [_bad isEqualTo [], [_bad joinString ", ", format ["walked %1 m, weapon %2", _far toFixed 1, currentWeapon player]] select (_bad isEqualTo [])]
 };
 // The things' places: on the ground (or on its carrier), upright, near the spot, the same on every machine.

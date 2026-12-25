@@ -57,7 +57,7 @@ SYN_blockG = {
     private _seen = ["(_this select 0) getVariable ['ACM_circulation_AED_PressureCuffBusy', false]", [_p]];
     private _still = [[_p, "PressureCuffBusy"] call SYN_gVar, _seen call SYN_onHelper, _seen call SYN_onServer];
     ["g_led", "leftarm", "AED_ConnectPressureCuff"] call SYN_fTreat; sleep 1;
-    ["G.cuff.off in a reading, then another reading", _busy && {_still isEqualTo [false, false, false]} && {[player, _p] call ACM_circulation_fnc_AED_CanMeasureBP},
+    ["G.cuff.off in a reading, then another reading", _busy && {_still isEqualTo [false, false, false]} && {[player, _p, ""] call ACM_circulation_fnc_AED_CanMeasureBP},
         format ["first reading %1, busy %2; busy after: %3", _bp, _busy, _still]] call SYN_case;
     ["g_led", "body", "AED_MeasureBP"] call SYN_fTreat;
     private _read = [{(([_this select 0, "NIBP_Display", [0, 0]] call SYN_gVar) select 0) > 0}, 16, [_p]] call SYN_wait;

@@ -147,6 +147,9 @@ SYN_blockA = {
     sleep 3;      // (the machines report what they hold about once a second)
     ([ "a_drug", "acme_medicationadmitted", {_this isEqualType [] && {(_this findIf {(_x select 0) == str "Ketamine_IV" && {abs ((_x select 1) - 200) < 1}}) >= 0}}] call SYN_all) params ["_ok", "_txt"];
     ["A.drug.push", _ok, format ["two pushes of 100 mg at once must add up to 200 mg everywhere|%1", _txt]] call SYN_case;
+    (["a_drug", "rightarm", "TXA", 2, 1, 100] call SYN_fPushOffered) params ["_doses", "_held"];
+    ["A.drug.offered", _doses isEqualTo [100, 100, 100, 100, 100, 100, 100, 100] && {abs (_held - 2) < 0.01},
+        format ["eight pushes of 100 mg while the drug box takes the syringe in, and an older one of 200 mg stays|mg given: %1|ml kept: %2 of 2", _doses, _held]] call SYN_case;
 
     ["A.bag"] call SYN_ph;
     ["SYN_fNear", ["a_bag"], "SYN_fNear", ["a_bag"]] call SYN_both;
@@ -335,6 +338,8 @@ SYN_blockB = {
     else {["B.litter", "he could not be strapped on the Talon: the owner changes are tested on him without a litter"] call SYN_skipped};
     private _id = ["SYN_fCPR", ["b_cpr"]] call SYN_other;
     (format ["SETUP|b_cpr|helper presses %1", [_id, 20] call SYN_answer]) call SYN_info;
+    // (the pulse the compressions make starts some seconds later: not a jump of the first change of owner)
+    if !([{(((["b_cpr"] call SYN_cas_) getVariable ["ace_medical_heartRate", 0]) > 0)}, 15] call SYN_wait) then {"SETUP|b_cpr|no pulse from the compressions after 15 s" call SYN_info};
     // (the seizure is started by the mod's own debug menu action: there is no quick way to one by treatment)
     [player, ["b_seiz"] call SYN_cas_] call ACME_fnc_debugInduceSeizure;
     private _mv = ["b_bag", "b_vent", "b_cpr", "b_seiz", "b_prog", "b_litter"];
@@ -354,6 +359,10 @@ SYN_blockB = {
     private _so = ["SYN_sSetOwner", [["b_seiz"], "helper"]] call SYN_srv;
     sleep 6;
     (format ["SETOWNER|setOwner on a soldier returned %1|owner now %2", _so, ["SYN_sOwners", [["b_seiz"]]] call SYN_srv]) call SYN_info;
+    // the pulse under compressions, looked at every frame on three machines: over all these owner changes it never fell to 0
+    _id = ["SYN_fPulseFalls"] call SYN_other;
+    private _falls = [["actor", SYN_pulseFalls], ["helper", [_id, 10] call SYN_answer], ["server", ["SYN_sPulseFalls"] call SYN_srv]];
+    ["B.pulse.compressed", (_falls findIf {(_x select 1) isNotEqualTo []}) < 0, format ["times it fell to 0 while somebody pressed (casualty, from, owned here): %1", _falls]] call SYN_case;
     _id = ["SYN_fStop"] call SYN_other; [_id, 10] call SYN_answer;
     sleep 2;
 
@@ -508,8 +517,16 @@ SYN_blockD = {
     private _side = ["d_side", "Body", "RecoveryPosition"] call SYN_fTreat;
     private _cs = [["SYN_fExpose", ["d_side"]] call SYN_other, 10] call SYN_answer;
     (format ["SETUP|on his side %1|CS in him, on the helper's machine %2", _side, _cs]) call SYN_info;
-    ["d_bag", "rightarm", "Ketamine", 6] call SYN_fPush;
-    sleep 3;
+    // two pushes are running when the helper's game stops: a loose syringe (given at once by the casualty's machine), and
+    // one registered in the drug box (the server's journal gives it at the end, 8 s)
+    private _held0 = ["TXA", "Ketamine"] apply {[_x] call SYN_heldMl};
+    private _reg = ["d_bag", "rightarm", "TXA", 8] call SYN_fPushHeld;
+    private _loose = ["d_bag", "rightarm", "Ketamine", 6] call SYN_fPush;
+    sleep 2;
+    (format ["PUSH|registered %1|loose %2|the casualty's receipts %3|waiting for an answer %4|server's journal %5", _reg, _loose,
+        values ((["d_bag"] call SYN_cas_) getVariable ["ACME_medicationReceiptsB14", createHashMap]), count (player getVariable ["ACME_medicationEscrow", createHashMap]),
+        values (player getVariable ["ACME_syringeDeliverySessions", createHashMap])]) call SYN_info;
+    sleep 1;
     (format ["SETUP|owners %1|helper presses %2", _own, _cpr]) call SYN_info;
     ["SYN_sJumps"] call SYN_srv;
     private _v0 = ["d_bag"] call SYN_vol;
@@ -556,8 +573,27 @@ SYN_blockD = {
         ["D.vent", _okV, format ["the ventilator still breathes for him|%1", _txtV]] call SYN_case;
         private _v1 = ["d_bag"] call SYN_vol;
         ["D.bag", _v1 >= 0 && {_v1 < _v0} && {_v1 > _v0 - 250}, format ["the bag runs on: %1 ml, now %2 ml", _v0 toFixed 0, _v1 toFixed 0]] call SYN_case;
-        private _mg = ((["d_bag"] call SYN_cas_) getVariable ["ACME_medicationAdmitted", createHashMap]) getOrDefault ["Ketamine_IV", 0];
-        ["D.push", _mg >= 299 && {_mg <= 400}, format ["the push of 300 mg that was running went in once: %1 mg with the bag's 100 mg at most", _mg toFixed 1]] call SYN_case;
+        // every push is in him once, or the full syringe is back with its medic: never both, never neither
+        {
+            _x params ["_med", "_ml", "_mgMl", "_other", "_was", "_did"];
+            private _look = {
+                params ["_med", "_was"];
+                [((["d_bag"] call SYN_cas_) getVariable ["ACME_medicationAdmitted", createHashMap]) getOrDefault [_med + "_IV", 0], ([_med] call SYN_heldMl) - _was]
+            };
+            private _judge = {
+                params ["_med", "_was", "_ml", "_mgMl", "_other", "_look"];
+                ([_med, _was] call _look) params ["_mg", "_back"];
+                (_mg >= _ml * _mgMl - 1 && {_mg <= _ml * _mgMl + _other} && {abs _back < 0.01}) || {_mg <= _other && {abs (_back - _ml) < 0.01}}
+            };
+            private _id = "D.push." + _med;
+            if (_did isNotEqualTo true) then {[_id, format ["it was not begun: %1", _did]] call SYN_skipped} else {
+                private _ok = [_judge, 15, [_med, _was, _ml, _mgMl, _other, _look]] call SYN_wait;
+                ([_med, _was] call _look) params ["_mg", "_back"];
+                [_id, _ok, format ["the push of %1 mg that was running is in him once, or the syringe is back with the medic: %2 mg in him (%3 mg of it from a bag at most), %4 of %5 ml back|receipts %6|waiting %7|journal %8",
+                    _ml * _mgMl, _mg toFixed 1, _other, _back toFixed 2, _ml, values ((["d_bag"] call SYN_cas_) getVariable ["ACME_medicationReceiptsB14", createHashMap]),
+                    count (player getVariable ["ACME_medicationEscrow", createHashMap]), values (player getVariable ["ACME_syringeDeliverySessions", createHashMap])]] call SYN_case;
+            };
+        } forEach [["TXA", 8, 100, 0, _held0 select 0, _reg], ["Ketamine", 6, 50, 100, _held0 select 1, _loose]];
         private _io = [["d_mid"] call SYN_cas_, "leftleg", 0] call ACM_circulation_fnc_hasIO;
         (format ["MID|the drill he had begun: a needle in the leg %1 (none is right if his game stopped before the end)", _io]) call SYN_info;
         ["SYN_sVerdict", ["D.gone", _ls, ["actor", "watch"]], 20] call SYN_srv;

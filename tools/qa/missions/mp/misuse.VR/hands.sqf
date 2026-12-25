@@ -47,7 +47,7 @@ MIS_dressings = {params ["_p"]; private _n = 0; {{_n = _n + (_x param [1, 0])} f
 MISB = createHashMap;
 MISB set ["dressing", ["dpx", {
     params ["_c", "_id"]; private _p = _c get "cas";
-    [_p, 1] call MIS_atSide; sleep 0.4;
+    [_p, 1] call MIS_atSide; [_p, "leftleg"] call MIS_freshWound; sleep 0.4;
     private _w = [_p, "leftleg", "FieldDressing"] call MIS_treat;
     if (_w != "") exitWith {_w};
     [_id, "a dressing"] call MIS_stanceCheck; ""
@@ -138,7 +138,9 @@ MISB set ["seated", ["dpx", {
     if !([{player getVariable ["ACME_DP_Active", false]}, 8] call MIS_wait) exitWith {format ["no pressure from the seat (%1)", _w]};
     sleep 1.5;
     [_id + ".holds", player getVariable ["ACME_DP_Active", false], "pressure is held from the seat beside him"] call MIS_check;
+    [_p, "leftleg"] call MIS_freshWound;
     _w = [_p, "leftleg", "FieldDressing"] call MIS_treat;
+    if (_w != "") exitWith {[_c, "dpx"] call MIS_leave1; call MIS_menuOff; call MIS_getOut; "from the seat: " + _w};
     private _back = [{!(call MIS_yield) && {!(player getVariable ["ACME_DP_TreatmentBusy", false])}}, 6] call MIS_wait;
     [_id + ".resumes", _back && {player getVariable ["ACME_DP_Active", false]}, format ["after a dressing (%1) the pressure goes on: %2", _w, _back]] call MIS_check;
     [_c, "dpx"] call MIS_leave1; call MIS_menuOff;
@@ -151,6 +153,7 @@ MISB set ["armbag", ["bag", {
     private _w = [_c, "bag"] call MIS_take; if (_w != "") exitWith {_w};
     sleep 2;
     private _arm = (player getVariable ["ACME_hang_Pose", ""]) == "gesture";
+    [_p, "head", 0.2] call MIS_freshWound;
     _w = [_p, "head", "FieldDressing"] call MIS_treat;
     if (_w != "") exitWith {[_c, "bag"] call MIS_leave1; "dressing on the head: " + _w};
     call MIS_menuOff;
@@ -193,6 +196,7 @@ MISB set ["upright", ["dpx", {
     _w = [_p, "head", "ACME_ElevateHead"] call MIS_treat; if (_w != "") exitWith {"the second time: " + _w};
     if !([MIS_upright, 10, [_p]] call MIS_wait) exitWith {[_id + ".again", false, "the second hold did not begin: " + ([_p] call MIS_uprightText)] call MIS_check; ""};
     sleep 2;
+    [_p, "leftleg"] call MIS_freshWound;
     private _on = ["helper", "MIS_treatThere", [_p, "leftleg", "FieldDressing"], 25] call MIS_on;
     private _over = [{params ["_p"]; !(_p getVariable ["ACME_headElevated", false]) || {_p getVariable ["ACME_headElev_Suspended", false]}}, 6, [_p]] call MIS_wait;
     private _still = [_p] call MIS_upright;
@@ -207,6 +211,7 @@ MISB set ["upright", ["dpx", {
 private _moved = {
     params ["_c", "_id", "_m"]; private _p = _c get "cas";
     [_p, 1] call MIS_atSide; sleep 0.4;
+    [_p, "leftleg"] call MIS_freshWound;
     private _n0 = [_p] call MIS_dressings;
     private _has = {private _i = [player] call MIS_inv; private _k = 0; {if ("dressing" in _x) then {_k = _k + _y}} forEach _i; _k};
     private _i0 = call _has;

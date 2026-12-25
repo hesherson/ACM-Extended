@@ -6,10 +6,11 @@
 # A mission that asks for it (JIPGO in the actor's log) gets its helper thrown out and back in, as -Rejoin of run_mp.ps1 does.
 # Every mission begins with a roll call: it waits until all players are heard, and one who is missing is started again. That happens at
 # about two of five changes, so keep the list short: most missions take several blocks at once (misbcde = blocks B to E of misuse.VR).
-# Missions that need other mods still go through run_mp.ps1.
+# Missions that need other mods get a chain of their own with -ExtraMods, for example the two with the Hatchet H-60:
+#   -ExtraMods 'Hatchet H-60 pack - Stable Version','Hatchet Interaction Framework - Stable Version','Enhanced Movement'
 # Output: <runs>\chain<Name><time>\<part>\{server,actor,helper,watch}\*.rpt, the logs cut at the missions' borders, so that the analysers
 # of run_mp.ps1 read each part like a run of its own; result.txt has one line for each part.
-param([Parameter(Mandatory)][string]$Build,[Parameter(Mandatory)][string]$List,[ValidatePattern('^[a-z0-9]*$')][string]$Name='',[switch]$NoWatch,[int]$ServerFps=120,[int]$Tries=40)
+param([Parameter(Mandatory)][string]$Build,[Parameter(Mandatory)][string]$List,[ValidatePattern('^[a-z0-9]*$')][string]$Name='',[switch]$NoWatch,[int]$ServerFps=120,[int]$Tries=40,[string[]]$ExtraMods=@())
 $ErrorActionPreference='Stop'
 $root=$PSScriptRoot
 $runs=if ($env:ACME_QA_RUNS) {$env:ACME_QA_RUNS} else {'M:\ACME-qa-runs'}
@@ -155,7 +156,8 @@ class Missions {class T {template="$($parts[0].name)";difficulty="Regular";};};
 "@ | Set-Content -LiteralPath $cfg -Encoding ascii
   $vcfg=Join-Path $out 'video.cfg'
   @('steamLanguage="";','language="English";','vsync=0;') | Set-Content $vcfg
-  $mods=(('CBA_A3','ace' | % {Join-Path $arma ("!Workshop\@"+$_)}) + $Build) -join ';'
+  $mods=(('CBA_A3','ace' | % {Join-Path $arma ("!Workshop\@"+$_)}) + @($ExtraMods | % {Join-Path $arma ("!Workshop\@"+$_)}) + $Build) -join ';'
+  foreach ($m in $mods.Split(';')) { if (-not (Test-Path -LiteralPath $m)) { throw "mod folder missing: $m" } }
   $client=@('-connect=127.0.0.1','-port=2342','-password=acmesm','-noSound','-noSplash','-noPause','-skipIntro','-window','-x=960','-y=540','-limitFPS=60',('"-cfg='+$vcfg+'"'))
   $desk=[Ws47]::Create('x'); $made=$true
   if (-not $desk -or $desk -like 'WinSta0*') { throw "no separate window station ($desk)" }

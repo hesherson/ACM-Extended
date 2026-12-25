@@ -372,12 +372,13 @@ LOD_after = {
         };
         private _before = [(LOD_marks get _ref) select 2, _patsNow] call _rateOf;
         {
-            _x params ["_what", "_units", "_part"];
+            // (a healed one still sends his pulse, pressure and saturation as they come back to normal: a change every few seconds)
+            _x params ["_what", "_units", "_part", "_floor"];
             private _now = [_perObject, _units] call _rateOf;
             [format ["%1: %2 casualties stop sending variables", _win, _what],
-                if ((_now select 1) == 0) then {"skip"} else {(_now select 0) <= ((_before select 0) * _part) max 0.3},
+                if ((_now select 1) == 0) then {"skip"} else {(_now select 0) <= (((_before select 0) * _part) max _floor)},
                 format ["%1 changes/s for each of %2, before it was %3 for each casualty; most (count): %4", [_now select 0, 2] call LOD_num, _now select 1, [_before select 0, 2] call LOD_num, _now select 2]] call LOD_check;
-        } forEach [["dead", _deadNow, 0.1], ["healed", _healedNow, 0.25]];
+        } forEach [["dead", _deadNow, 0.1, 0.3], ["healed", _healedNow, 0.25, 0.5]];
     };
 };
 

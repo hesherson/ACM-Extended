@@ -325,12 +325,12 @@ SYN_vLocal = [
     "acme_sked_towhandle", "acme_stethflippfh", "acme_stethtickpfh", "acme_thora_drainpfh", "acme_vent_batteryswapworker"
 ]],
 ["owner", [
-    "ace_advanced_fatigue_ae1reserve", "ace_advanced_fatigue_ae2reserve", "ace_advanced_fatigue_aimfatigue", "ace_advanced_fatigue_anreserve",
-    "ace_advanced_fatigue_respiratoryrate", "ace_common_effect_forcewalk", "ace_common_effect_setcaptive", "ace_common_oldvisibility",
-    "ace_common_playerowner", "ace_dragging_releaseactionid", "ace_goggles_condition", "ace_medical_ai_currenttreatment", "ace_medical_ai_healqueue",
-    "ace_medical_damage_storedburndamage", "ace_medical_engine_aimfracture", "ace_medical_engine_effectimportance", "ace_medical_engine_hitpoints",
-    "ace_medical_engine_waitforanim", "ace_medical_oxygendemand", "ace_medical_statemachine_cardiacarresttimeleft", "ace_medical_statemachinestate",
-    "ace_medical_status_killed", "ace_medical_treatment_endinanim", "ace_medical_treatment_selectedweaponontreatment",
+    "ace_action_defaultaction", "ace_advanced_fatigue_ae1reserve", "ace_advanced_fatigue_ae2reserve", "ace_advanced_fatigue_aimfatigue",
+    "ace_advanced_fatigue_anreserve", "ace_advanced_fatigue_respiratoryrate", "ace_common_effect_forcewalk", "ace_common_effect_setcaptive",
+    "ace_common_oldvisibility", "ace_common_playerowner", "ace_dragging_releaseactionid", "ace_goggles_condition", "ace_medical_ai_currenttreatment",
+    "ace_medical_ai_healqueue", "ace_medical_damage_storedburndamage", "ace_medical_engine_aimfracture", "ace_medical_engine_effectimportance",
+    "ace_medical_engine_hitpoints", "ace_medical_engine_waitforanim", "ace_medical_oxygendemand", "ace_medical_statemachine_cardiacarresttimeleft",
+    "ace_medical_statemachinestate", "ace_medical_status_killed", "ace_medical_treatment_endinanim", "ace_medical_treatment_selectedweaponontreatment",
     "ace_missileguidance_gps_actionsadded", "ace_movement_totalload", "ace_respawn_activeweaponandmuzzle", "ace_respawn_unitgear",
     "acm_airway_airwayobstructionvomit_count", "acm_cbrn_affectai", "acm_cbrn_chemicalpayload", "acm_cbrn_detector_exposure_severity",
     "acm_cbrn_filter_state", "acm_cbrn_zoneid", "acm_circulation_aed_alarm_cardiacarrest_state", "acm_circulation_aed_offset",
@@ -524,8 +524,9 @@ SYN_vStart = [
     ["acme_junc_packstamp_","LOCAL","clock"], ["acme_thora_incision_","PUBLIC",0], ["acme_iv_bandonpart_","PUBLIC",0],
     ["acme_ivcompromised_","PUBLIC",0], ["acme_junc_packedat_","PUBLIC",0], ["acme_iv_bandstate_","PUBLIC",0], ["acme_junc_packing_","PUBLIC",0],
     ["acme_junc_xstatat_","PUBLIC",0], ["acme_thora_closed_","PUBLIC",0], ["acme_thora_sealed_","PUBLIC",0], ["acme_oxquickview_","LOCAL","owner"],
-    ["acme_ypinrelease_","LOCAL","owner"], ["acme_thora_open_","PUBLIC",0], ["acme_thora_site_","PUBLIC",0], ["acme_thora_tube_","PUBLIC",0],
-    ["acme_clamprate_","LOCAL","owner"], ["acme_polegrant_","PUBLIC",0], ["acme_reconcile","LOCAL","clock"], ["acme_clock_","LOCAL","clock"],
-    ["acme_hang2_","LOCAL","owner"], ["acme_serum_","AGED",10], ["acme_slice_","LOCAL","clock"], ["acme_hang_","LOCAL","owner"],
-    ["acme_junc_","PUBLIC",0], ["acm_cbrn_","AGED",20], ["acme_net_","LOCAL","cache"], ["acme_eq_","PUBLIC",0]
+    ["acme_ypinrelease_","LOCAL","owner"], ["ace_overheating_","LOCAL","owner"], ["acme_thora_open_","PUBLIC",0], ["acme_thora_site_","PUBLIC",0],
+    ["acme_thora_tube_","PUBLIC",0], ["acme_clamprate_","LOCAL","owner"], ["acme_polegrant_","PUBLIC",0], ["acme_reconcile","LOCAL","clock"],
+    ["ace_oldvalue_","LOCAL","owner"], ["acme_clock_","LOCAL","clock"], ["acme_hang2_","LOCAL","owner"], ["acme_serum_","AGED",10],
+    ["acme_slice_","LOCAL","clock"], ["acme_hang_","LOCAL","owner"], ["acme_junc_","PUBLIC",0], ["acm_cbrn_","AGED",20], ["acme_net_","LOCAL","cache"],
+    ["acme_eq_","PUBLIC",0]
 ];

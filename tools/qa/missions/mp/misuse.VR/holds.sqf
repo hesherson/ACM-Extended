@@ -4,6 +4,15 @@
 // Every code gets the cell's hash map: "thing" "cas" "cart" "unit" (the player object that began).
 MISH = createHashMap;
 MIS_rmb = {[findDisplay 46, 1] call acme_sked_cancelClick};       // the mod's own right-click handler
+// a casualty who has waited has no open wound left (small ones stop by themselves), and then no dressing is offered: a new one
+MIS_freshWound = {
+    params ["_p", "_part", ["_dmg", 0.35]];
+    // (ACE takes it only on the machine he belongs to: common.sqf)
+    ["MIS_wound", [_p, _dmg, _part], _p] call CBA_fnc_targetEvent;
+    private _ok = [{params ["_p", "_part"]; ((_p getVariable ["ace_medical_openWounds", createHashMap]) getOrDefault [_part, []]) findIf {(_x select 1) > 0} >= 0}, 5, [_p, _part]] call MIS_wait;
+    if (!_ok) then {["INFO", "fresh wound", format ["none came on the %1 of %2: %3", _part, _p, _p getVariable ["ace_medical_openWounds", createHashMap]]] call MIS_say};
+    _ok
+};
 MIS_treat = {
     // an ACE treatment as the medical menu starts it: [casualty, part, class, seconds] -> "" or why not
     params ["_p", "_part", "_cls", ["_max", 12]];
