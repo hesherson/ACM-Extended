@@ -17,6 +17,9 @@ private _kept = _patient getVariable ["acme_sked_gear", []];
 if (_kept isEqualTo []) then {_kept = _copy;};
 if (_kept isEqualTo []) exitWith {};
 _kept params ["_saved", ["_extended", []], ["_name", ""], ["_look", []]];
+// the oxygen he breathed meanwhile comes off his tanks
+private _breathed = (_patient getVariable ["acme_sked_gearOxygen", []]) isNotEqualTo [];
+if (_breathed) then {_saved = [_patient, "settle", _saved] call ACME_fnc_oxygenStored;};
 private _hpmk = ["ACME_HPMK_Worn", "ACME_HPMK_Worn_Sked", "ACME_HPMK_Worn_Open", "ACME_HPMK_Worn_Open_Sked"];
 // (and the closed shell with the TCCC card's tape in a triage color: ACME_fnc_hpmkDress)
 {_hpmk append [_x + "_T1", _x + "_T2", _x + "_T3", _x + "_T4"];} forEach ["ACME_HPMK_Worn", "ACME_HPMK_Worn_Sked"];
@@ -109,6 +112,7 @@ if (alive _patient && {_look isEqualType []} && {_look isNotEqualTo []}) then {[
 {[_patient, _x] call acme_sked_fnc_gearDrop;} forEach _beside;
 ["gear given back", objNull, _patient, [_done, count _beside]] call acme_sked_fnc_traceTransport;
 _patient setVariable ["acme_sked_gear", nil, true];
+if (_breathed) then {_patient setVariable ["acme_sked_gearOxygen", nil, true];};
 ["acme_sked_gearGone", [_patient]] call CBA_fnc_serverEvent;
 // A carrier that came off him for the chest or to sit him up, and was to go back on while he was undressed, does so now,
 // unless somebody is still at his chest (then with the end of that care), or it was taken off to stay off.

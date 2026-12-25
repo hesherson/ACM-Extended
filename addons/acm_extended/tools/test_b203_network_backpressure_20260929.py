@@ -39,9 +39,10 @@ def test_recovered_patient_leaves_4hz_circulation_registry():
     assert 'ACME_circ_activePatients = ACME_circ_activePatients - [_patient];' in s
 
 
-def test_circulation_snapshot_default_is_two_seconds():
+def test_circulation_snapshot_default_is_ten_seconds():
+    # (2 s until B451: nobody but the owner counts with it, and an important change is sent at once)
     s = read("addons/acm_extended/functions/fn_initNetworkSyncConfig.sqf")
-    assert "ACME_circ_stateNetInterval = 2.0;" in s
+    assert "ACME_circ_stateNetInterval = 10.0;" in s
 
 
 def test_b203_keeps_public_stable_version_1241():

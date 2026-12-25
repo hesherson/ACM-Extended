@@ -170,7 +170,8 @@ private _bodyPartInternalBleeding = [0,0,0,0,0,0];
 };*/
 
 if (_bodyPartInternalBleeding isEqualTo [0,0,0,0,0,0]) then {
-    _unit setVariable [VAR_INTERNAL_BLEEDING, 0, true];
+    // (this runs every second while a bandage is put on, and mostly nothing has changed)
+    [_unit, VAR_INTERNAL_BLEEDING, 0] call ACME_fnc_setVarNet;
 } else {
     _bodyPartInternalBleeding params ["_headB", "_bodyB", "_leftArmB", "_rightArmB", "_leftLegB", "_rightLegB"];
 
@@ -179,7 +180,7 @@ if (_bodyPartInternalBleeding isEqualTo [0,0,0,0,0,0]) then {
 
     _limbBleedingRate = _limbBleedingRate * (1 - _bodyBleedingRate);
 
-    _unit setVariable [VAR_INTERNAL_BLEEDING, (_bodyBleedingRate + _limbBleedingRate), true];
+    [_unit, VAR_INTERNAL_BLEEDING, _bodyBleedingRate + _limbBleedingRate] call ACME_fnc_setVarNet;
 
     // B400: internal clotting follows the same "Enable Clotting" settings as external clotting (upstream started it
     // regardless). The old guard read ACM_core_IBCoagulation_Active, which nothing sets; the loop's own local PFH id
@@ -193,7 +194,7 @@ if (_bodyPartInternalBleeding isEqualTo [0,0,0,0,0,0]) then {
 
 if (_bodyPartBleeding isEqualTo [0,0,0,0,0,0]) then {
     TRACE_1("updateWoundBloodLoss-none",_unit);
-    _unit setVariable [VAR_WOUND_BLEEDING, 0, true];
+    [_unit, VAR_WOUND_BLEEDING, 0] call ACME_fnc_setVarNet;
 } else {
     _bodyPartBleeding params ["_headB", "_bodyB", "_leftArmB", "_rightArmB", "_leftLegB", "_rightLegB"];
 
@@ -214,7 +215,7 @@ if (_bodyPartBleeding isEqualTo [0,0,0,0,0,0]) then {
     _limbBleedingRate = _limbBleedingRate * (1 - _bodyBleedingRate);
 
     TRACE_3("updateWoundBloodLoss-bleeding",_unit,_bodyBleedingRate,_limbBleedingRate);
-    _unit setVariable [VAR_WOUND_BLEEDING, _bodyBleedingRate + _limbBleedingRate, true];
+    [_unit, VAR_WOUND_BLEEDING, _bodyBleedingRate + _limbBleedingRate] call ACME_fnc_setVarNet;
 
     if (EGVAR(circulation,coagulationClotting) && (EGVAR(circulation,coagulationClottingAffectAI) || (!(EGVAR(circulation,coagulationClottingAffectAI)) && isPlayer _unit))) then {
         // B400: guard on the owner's local PFH id (the old ACM_core_Coagulation_Active guard was never set).

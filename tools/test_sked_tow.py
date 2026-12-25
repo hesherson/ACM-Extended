@@ -116,6 +116,7 @@ def test_idle_pickup_release_retake_and_late_join(tmp_path):
         'velocity _medic': '[0,0,0]',
         'deleteVehicle _x': '_erased = _erased + 1',
         'serverTime': '_clock',
+        'diag_frameNo': '_frameNo',
     }
     for engine, fixture in boundaries.items():
         assert engine in source
@@ -128,6 +129,7 @@ def test_idle_pickup_release_retake_and_late_join(tmp_path):
         private _medic = "Thing" createVehicle [0,0,0];
         private _holder = objNull;
         private _clock = 1;
+        private _frameNo = 0;
         private _deleted = false;
         private _removed = false;
         private _erased = 0;
@@ -153,7 +155,7 @@ def test_idle_pickup_release_retake_and_late_join(tmp_path):
     code += "acme_sked_fnc_towTrajectory = {" + trajectory + "};"
     code += "private _init = {" + source + "};"
     run_sqf(tmp_path, code + r"""
-        private _frame = {_clock = _this; [_args,1] call _tick};
+        private _frame = {_clock = _this; _frameNo = _frameNo + 1; [_args,1] call _tick};
         private _ok = true;
         [_body] call _init;
         1 call _frame;

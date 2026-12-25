@@ -378,8 +378,8 @@ uiNamespace setVariable ["ACME_laryngo_tubeTipPos", []];
 uiNamespace setVariable ["ACME_laryngo_tubeAng", 0];
 uiNamespace setVariable ["ACME_laryngo_tubeAngVel", 0];
 
-// the per-attempt apnea clock. it latches on when the blade first enters the mouth, runs until the tube passes
-// or the attempt fails, and abandons as no view if it runs out. the tooth baseline is what the trauma check
+// the per-attempt clock. it latches on when the blade first enters the mouth and gives the time to tube
+// (fn_laryngoCuffDone). it never ends an attempt. the tooth baseline is what the trauma check
 // measures this attempt's damage against.
 uiNamespace setVariable ["ACME_laryngo_attemptStarted", false];
 uiNamespace setVariable ["ACME_laryngo_attemptClock", 0];
@@ -569,8 +569,8 @@ if (count _suctionResume == 6 && {
 [] call ACME_fnc_laryngoRefreshSlots;
 (_display displayCtrl 87810) ctrlSetText "Grab the laryngoscope from the tray.";
 // no helper text. the minigames give the medic the instruments and the casualty and nothing else, in the same
-// way ACM and ACE do. every prompt behind this still runs harmlessly, so ACME_ui_helpText true puts them all
-// back without touching a call site.
+// way ACM and ACE do. every prompt behind this still runs harmlessly, so the player's option "Show step hints in
+// procedure windows" (ACME_ui_helpText) puts them all back.
 if (!(missionNamespace getVariable ["ACME_ui_helpText", false])) then { (_display displayCtrl 87810) ctrlShow false; };
 
 // reopened on a tube that is already seated and secured. everything is locked, and suction still works, which is

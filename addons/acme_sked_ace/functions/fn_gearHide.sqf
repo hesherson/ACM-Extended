@@ -36,6 +36,8 @@ if (_kept isEqualTo []) then {
     _kept = [_saved, _extended, name _patient, [_patient] call acme_sked_fnc_gearLook];
     _patient setVariable ["acme_sked_gear", _kept, true];
     ["acme_sked_gearKeep", [_patient, _kept]] call CBA_fnc_serverEvent;
+    // (what was used of the oxygen in it is written down from here on: ACME_fnc_oxygenStored)
+    if (!isNil {_patient getVariable "acme_sked_gearOxygen"}) then {_patient setVariable ["acme_sked_gearOxygen", nil, true];};
     private _bare = [[], [], [], [], [], [], "", "", [], ["", "", "", "", "", _shield]];
     private _vest = _saved select 4;
     if (_vest isNotEqualTo [] && {((_vest select 0) find "ACME_HPMK_Worn") == 0}) then {_bare set [4, _vest];};

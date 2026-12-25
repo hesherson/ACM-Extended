@@ -232,6 +232,9 @@ class ACME_MainMenuHelperDumpDebug: RscDisplayEmpty {
     onLoad = "[] call ACME_fnc_debugDumpToClipboard; (_this select 0) closeDisplay 0;";
 };
 
+// the pages of the field manual.
+#include "CfgHints.hpp"
+
 // the hang bag uses a dedicated copy of the crew-aid loop with forced freelook.
 // ACE uses the same cfgmoves flags for its seated states. the body stays fixed and the head and camera stay
 // free.
@@ -276,6 +279,7 @@ class CfgMovesBasic {
 class CfgMovesMaleSdr: CfgMovesBasic {
     class States {
         #include "BvmMoves.hpp"
+        #include "BvmWalkMoves.hpp"
         // B47 provider-treatment theatre. Each wrapper inherits the exact requested BI motion but disables
         // weapon use and adds short interpolation links to the normal empty-handed crouch. The runtime pose
         // controller owns timing, so ACM never needs to raise/holster a weapon to reach these states.
@@ -1486,7 +1490,7 @@ class CfgWeapons {
         scope = 2;
         displayName = "Ventway Sparrow Robust";
         picture = "\acm_extended\ui\vent\ventway_sparrow_robust_ca.paa";
-        descriptionShort = "Portable transport ventilator. Carry it and use the self-interaction to open the control panel.";
+        descriptionShort = "Portable transport ventilator. Self-interact > ACME Functions > Monitors and Devices: Open Ventilator. Connect it to a casualty in the medical menu, at the head.";
         ACE_isMedicalItem = 1;
         // 2.86 lb, or 1.3 kg. arma mass is pounds times 10, the same scale the rest of the kit in this config uses.
         class ItemInfo: CBA_MiscItem_ItemInfo { mass = 29; };
@@ -2113,7 +2117,7 @@ class ACME_Vial_Fentanyl: ACME_Vial_Epinephrine {
         scope = 2;
         author = "mavis";
         displayName = "Non-Rebreather Mask";
-        descriptionShort = "High-flow oxygen mask (15 L/min, FiO2 ~0.9). Reusable. Apply on the patient's head.";
+        descriptionShort = "High-flow oxygen mask (15 L/min, FiO2 ~0.9). It is not used up: one mask serves any number of casualties. Needs an oxygen tank. Apply on the patient's head.";
         picture = "\acm_extended\ui\items\nrbmask_ca.paa";
         ACE_isMedicalItem = 1;
         class ItemInfo: CBA_MiscItem_ItemInfo {
@@ -2255,7 +2259,7 @@ class ACME_Vial_Fentanyl: ACME_Vial_Epinephrine {
         scope = 2;
         author = "mavis";
         displayName = "Golden Hour CSWB-1U";
-        descriptionShort = "Single-unit blood cold-chain carrier (1x 500 ml). Keeps one unit of blood cold and transfusable; longest coolant life of the three.";
+        descriptionShort = "Single-unit blood cold-chain carrier (1x 500 ml). Keeps one unit of blood cold and transfusable.";
         picture = "\acm_extended\ui\items\goldenhour_cswb1u_ca.paa";
         ACE_isMedicalItem = 1;
         ACME_coolerCapacityMl = 500;
@@ -2414,6 +2418,9 @@ class CfgGesturesMale {
             "RightHandRing2", 1, "RightHandRing3", 1, "RightHandPinky1", 1, "RightHandPinky2", 1, "RightHandPinky3", 1
         };
         ACME_BvmPatientHead[] = {"Neck", 1, "Neck1", 1, "Head", 1};
+        // B451: the fingers alone of the hand on the bag, for a breath given while walking beside a litter
+        ACME_BvmWalkFingersR[] = {"RightHandRing", 1, "RightHandIndex1", 1, "RightHandIndex2", 1, "RightHandIndex3", 1, "RightHandMiddle1", 1, "RightHandMiddle2", 1, "RightHandMiddle3", 1, "RightHandRing1", 1, "RightHandRing2", 1, "RightHandRing3", 1, "RightHandPinky1", 1, "RightHandPinky2", 1, "RightHandPinky3", 1, "RightHandThumb1", 1, "RightHandThumb2", 1, "RightHandThumb3", 1};
+        ACME_BvmWalkFingersL[] = {"LeftHandRing", 1, "LeftHandIndex1", 1, "LeftHandIndex2", 1, "LeftHandIndex3", 1, "LeftHandMiddle1", 1, "LeftHandMiddle2", 1, "LeftHandMiddle3", 1, "LeftHandRing1", 1, "LeftHandRing2", 1, "LeftHandRing3", 1, "LeftHandPinky1", 1, "LeftHandPinky2", 1, "LeftHandPinky3", 1, "LeftHandThumb1", 1, "LeftHandThumb2", 1, "LeftHandThumb3", 1};
         ACME_HangBagArm[] = {
             "RightShoulder", 1, "RightArm", 1, "RightArmRoll", 1, "RightForeArm", 1, "RightForeArmRoll", 1, "RightHand", 1,
             "RightHandRing", 1, "RightHandPinky1", 1, "RightHandPinky2", 1, "RightHandPinky3", 1,
@@ -2463,6 +2470,22 @@ class CfgGesturesMale {
         class ACME_BvmLitterSeal: ACME_BvmPatientSeal {
             file = "\acme_sked_ace\anim\acme_litter_side.rtm";
         };
+        // B451: the bagger who walks beside a moving litter presses the bag (fn_bvmVisualTick.sqf plays it on every machine
+        // at the breath's own time); the walk below his hands goes on.
+        class ACME_BvmWalkSqueezeR: GestureFreezeStand {
+            mask = "ACME_BvmWalkFingersR";
+            looped = 0;
+            speed = -1.2;
+            leftHandIKCurve[] = {0};
+            rightHandIKCurve[] = {0};
+            disableWeapons = 1;
+            enableOptics = 0;
+            canPullTrigger = 0;
+            connectTo[] = {"GestureEmpty", 0.1};
+            interpolateTo[] = {"GestureEmpty", 0.1};
+        };
+        class ACME_BvmWalkSqueezeL: ACME_BvmWalkSqueezeR { mask = "ACME_BvmWalkFingersL"; };
+        #include "BvmWalkGestures.hpp"
         class GestureSpasm0;
         class GestureSpasm4;
         class GestureSpasm5;
@@ -2746,6 +2769,7 @@ class CfgFunctions {
             class bvmPose {};
             class bvmVisualTick {};
             class bvmReservoirDeficit {};
+            class bvmWalk {};
             class bvmWatch {};
             class bvmTubeDraw {};
             class registerBvmVisualRuntime {};
@@ -2999,6 +3023,7 @@ class CfgFunctions {
             class oxygenTankTypes {};
             class oxygenTankFamily {};
             class oxygenTankCarried {};
+            class oxygenStored {};
             class registerPoseFreeRuntime {};
             class downedNoPush {};
             class registerDownedNoPushRuntime {};
@@ -4306,7 +4331,7 @@ class CfgFunctions {
             class skInventoryCommit {};
             class skInventoryReconcile {};
             class skInventoryImportNative {};
-            class skInventoryReserve {};
+            class skInventoryReserve {}; class skInventoryReserveSoon {};
             class skInventorySettle {};
             class skInventoryDiscard {};
             class skInventoryInjectClaim {};

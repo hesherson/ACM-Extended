@@ -23,6 +23,33 @@ ACM Extended is an Arma 3 medical mod built on Blue’s Advanced Combat Medicine
 
 For the latest published changes, see the [main Workshop changelog](https://steamcommunity.com/sharedfiles/filedetails/changelog/3749759934) or the [dev Workshop changelog](https://steamcommunity.com/sharedfiles/filedetails/changelog/3800798331).
 
+## For players
+
+* The game has a manual: main menu or Esc, **Field Manual**, **ACM Extended**. It has the keys and the steps of the main procedures.
+* What you carry is in your ACE self-interaction menu under **ACME Functions**. What you do to a casualty is in the ACE medical menu.
+* The keys can be changed in **Options → Controls → Configure Addons**, under *ACM Extended*, *ACME Transport* and *ACME: Eye Injuries*.
+* A line that says what to do next in a procedure window is off by default: **Addon Options → ACME: Interface → Show step hints in procedure windows**.
+
+## For server admins
+
+* Load CBA_A3, ACE3 and ACM:E. Do not load the original ACM as well: ACM:E contains it, under the same addon names.
+* The server, its headless clients and every player need the same version of ACM:E. Update them together.
+* All options are in **Addon Options → Server**, under the headings that begin with *ACME*. Each one says what it does.
+* Blood ages in real time by default: a cooler stays cold for a day or two and warm blood spoils after hours. For short missions turn off *Real-time blood storage* (*ACME: Systems → Persistence*), and blood spoils after 30 minutes out of the cold.
+* The `[HARDCORE]` options are off by default. Each one can be turned on by itself in *ACME: Systems → Hardcore*.
+* How blood loss leads to cardiac arrest, and how to change it: [docs/blood-loss-arrest.md](docs/blood-loss-arrest.md).
+* Players normally get a blood type from their Steam ID. To set them yourself, turn on *Use Custom List* (*ACME: IV & Blood → Blood types*) and put this in the mission's `description.ext`:
+
+  ```cpp
+  class Extended_PreInit_EventHandlers {
+      class MyMission_BloodTypes {
+          init = "[[""76561190000000001"",1],[""76561190000000002"",2]] call ACM_mission_fnc_createCustomBloodTypeList;";
+      };
+  };
+  ```
+
+  Each entry is a Steam ID and a number: 0 O+, 1 O-, 2 A+, 3 A-, 4 B+, 5 B-, 6 AB+, 7 AB-. A player who is not in the list gets O+.
+
 ## Working on the mod
 
 | Folder | What is in it |

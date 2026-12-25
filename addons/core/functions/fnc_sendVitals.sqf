@@ -33,7 +33,21 @@ if !(IS_UNCONSCIOUS(_patient) || {IN_CRDC_ARRST(_patient)}
     QEGVAR(circulation,TransfusedBlood_Volume), QEGVAR(circulation,HemolyticReaction_Volume),
     QEGVAR(circulation,HemolyticReaction_Severity), QEGVAR(circulation,IV_Bags_FreshBloodEffect),
     QEGVAR(breathing,RespirationRate), QEGVAR(breathing,Hemothorax_Fluid),
-    "ACME_circulatingVolume", "ACME_resp_neuralRR", "ACME_resp_deliveredRR", "ACME_hypo_temp",
-    "ACME_circ_salineGivenMl"
+    "ACME_circulatingVolume", "ACME_resp_neuralRR", "ACME_hypo_temp",
+    "ACME_circ_salineGivenMl", "ACME_medicationDriveQueue", "ACME_vent_fightHRAdjust", "ACME_vent_fightResistAdjust"
 ];
+// The list of drugs only while samples of a drip wait to be sent (fnc_sendMedications): everything else is in it already,
+// and a push that reaches the new owner in this moment is not written over.
+if (_patient getVariable [QGVAR(MedicationsWait), false]) then {
+    _patient setVariable [QGVAR(MedicationsWait), false];
+    {
+        private _value = _patient getVariable _x;
+        if (!isNil "_value") then {_patient setVariable [_x, _value, true];};
+    } forEach [VAR_MEDICATIONS, "ACME_medicationAdmitted", "ACME_medicationGenerations"];
+};
+// (what a drip has brought into his blood: only the drugs he has had)
+{
+    private _level = _patient getVariable [_x, 0];
+    if (_level > 0) then {_patient setVariable [_x, _level, true];};
+} forEach ((keys (missionNamespace getVariable ["ACME_infusion_pk", createHashMap])) apply {format ["ACME_serum_%1", _x]});
 true

@@ -47,8 +47,8 @@ if (_syncValues) then {
 private _bloodVolume = ([_unit, _deltaT, _syncValues] call EFUNC(circulation,getBloodVolumeChange));
 _bloodVolume = 0 max _bloodVolume min DEFAULT_BLOOD_VOLUME;
 
-// @todo: replace this and the rest of the setVariable with EFUNC(common,setApproximateVariablePublic)
-_unit setVariable [VAR_BLOOD_VOL, _bloodVolume, _syncValues];
+// (this and the other vital signs are kept here only; what changed goes out below, FUNC(syncVitals))
+_unit setVariable [VAR_BLOOD_VOL, _bloodVolume];
 
 // Set variables for synchronizing information across the net
 private _hemorrhage = switch (true) do {
@@ -110,11 +110,13 @@ if (_adjustments isNotEqualTo []) then {
     private _RRAdjustmentMap = +GVAR(MedicationTypes_MaxRRAdjust);
     private _painSuppressAdjustmentMap = +GVAR(MedicationTypes_MaxPainAdjust);
     private _deleted = false;
+    private _deletedDose = false;
     {
         _x params ["", "_timeAdded", "", "", "_hrAdjust", "_painAdjust", "_flowAdjust", "", "", "_rrAdjust", "_coSensitivityAdjust", "_breathingEffectivenessAdjust", "", "_medicationType"];
         private _timeInSystem = ([true] call ACME_fnc_clinicalClock) - _timeAdded;
         if !([_x,_timeInSystem,"active"] call ACME_fnc_medicationKineticEffect) then {
             _deleted = true;
+            if ((_x param [16, ""]) != "ACME_infusionPulse") then {_deletedDose = true;};
             _adjustments deleteAt _forEachIndex;
         } else {
             private _effectRatio = ([_x,_timeInSystem] call ACME_fnc_medicationKineticEffect) * ([_unit, _x] call ACME_fnc_medicationAvailability);
@@ -186,9 +188,16 @@ if (_adjustments isNotEqualTo []) then {
         _painSuppressAdjustment = _painSuppressAdjustment + _medPainAdjust;
     } forEach ((toArray _painSuppressAdjustmentMap) select 1);
 
-    if (_deleted) then {
+    if (_deletedDose) then {
         _unit setVariable [VAR_MEDICATIONS, _adjustments, true];
         _syncValues = true;
+    } else {
+        // Only samples of a drip have run out: every few seconds one, for as long as the drip had run. The list goes out
+        // with what waits, and the vital signs at their own time.
+        if (_deleted) then {
+            _unit setVariable [VAR_MEDICATIONS, _adjustments];
+            [_unit, "", true] call FUNC(sendMedications);
+        };
     };
 };
 
@@ -215,7 +224,7 @@ if (_reactionSeverity > 0) then {
 };
 
 // Update SPO2 intake and usage since last update
-private _oxygenSaturation = [_unit, _respirationRateAdjustment, _coSensitivityAdjustment, _breathingEffectivenessAdjustment, _deltaT, _syncValues] call ACEFUNC(medical_vitals,updateOxygen);
+private _oxygenSaturation = [_unit, _respirationRateAdjustment, _coSensitivityAdjustment, _breathingEffectivenessAdjustment, _deltaT, false] call ACEFUNC(medical_vitals,updateOxygen);
 
 if (_oxygenSaturation < ACM_OXYGEN_HYPOXIA) then { // Severe hypoxia causes heart to give out
     _hrTargetAdjustment = _hrTargetAdjustment - 10 * abs (ACM_OXYGEN_HYPOXIA - _oxygenSaturation);
@@ -237,8 +246,8 @@ if (EGVAR(CBRN,enable)) then {
     _hrTargetAdjustment = _hrTargetAdjustment - (linearConversion [15, 100, (_unit getVariable [QGVAR_BUILDUP(Chemical_Sarin), 0]), 0, 35, true]) - (linearConversion [15, 100, (_unit getVariable [QGVAR_BUILDUP(Chemical_Lewisite), 0]), 0, 35, true]);
 };
 
-private _heartRate = [_unit, _hrTargetAdjustment, _deltaT, _syncValues] call ACEFUNC(medical_vitals,updateHeartRate);
-[_unit, _painSuppressAdjustment, _deltaT, _syncValues] call ACEFUNC(medical_vitals,updatePainSuppress);
+private _heartRate = [_unit, _hrTargetAdjustment, _deltaT, false] call ACEFUNC(medical_vitals,updateHeartRate);
+[_unit, _painSuppressAdjustment, _deltaT, false] call ACEFUNC(medical_vitals,updatePainSuppress);
 
 private _vasoconstriction = GET_VASOCONSTRICTION(_unit);
 private _targetVasoconstriction = 0;
@@ -278,10 +287,12 @@ if (_targetVasoconstriction > _vasoconstriction) then {
 
 _peripheralResistanceAdjustment = _peripheralResistanceAdjustment + _vasoconstriction;
 
-[_unit, _peripheralResistanceAdjustment, _deltaT, _syncValues] call ACEFUNC(medical_vitals,updatePeripheralResistance);
+[_unit, _peripheralResistanceAdjustment, _deltaT, false] call ACEFUNC(medical_vitals,updatePeripheralResistance);
 
 private _bloodPressure = [_unit] call ACEFUNC(medical_status,getBloodPressure);
-_unit setVariable [VAR_BLOOD_PRESS, _bloodPressure, _syncValues];
+_unit setVariable [VAR_BLOOD_PRESS, _bloodPressure];
+
+if (_syncValues) then {[_unit] call FUNC(syncVitals);};
 
 _bloodPressure params ["_BPDiastolic", "_BPSystolic"];
 

@@ -5,7 +5,6 @@ if (isNull _owner || {!local _owner} || {!(_kind in ["prepared","syringe","coole
 private _tracked = missionNamespace getVariable ["ACME_inventoryTracked",[]]; _tracked pushBackUnique _owner; missionNamespace setVariable ["ACME_inventoryTracked",_tracked];
 private _cache = _owner getVariable ["ACME_inventoryPayloadCache",createHashMap];
 private _pending = _owner getVariable ["ACME_inventoryPending",createHashMap];
-private _index = missionNamespace getVariable ["ACME_inventoryLedgerIndex",createHashMap];
 private _native = [_owner,_kind] call ACME_fnc_inventoryLedgerNative;
 private _escrow = _owner getVariable ["ACME_inventoryEscrow",createHashMap];
 {
@@ -13,7 +12,7 @@ private _escrow = _owner getVariable ["ACME_inventoryEscrow",createHashMap];
     private _sid = _payload param [0,""];
     if (_sid == "") then {continue;};
     private _key = _kind + ":" + _sid;
-    private _token = _index getOrDefault [_key,0];
+    private _token = missionNamespace getVariable ["ACME_inventoryId_" + _key,0]; // 0: not registered, or not here yet
     if (_token == 0 || {_key in _pending}) then {
         private _previous = _pending getOrDefault [_key,[]];
         private _sameBlocked = count _previous >= 7 && {(_previous select 6) == "blocked"}

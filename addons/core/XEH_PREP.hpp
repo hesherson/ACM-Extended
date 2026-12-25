@@ -45,6 +45,8 @@ PREP(setContinuousActionActive);
 PREP(setContinuousActionState);
 PREP(setAceMedicalState);
 PREP(sendVitals);
+PREP(syncVitals);
+PREP(sendMedications);
 PREP(setDraggingCapability);
 PREP(setCursorInteractionMode);
 

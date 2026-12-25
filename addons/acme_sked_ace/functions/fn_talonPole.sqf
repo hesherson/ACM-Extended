@@ -4,7 +4,8 @@ params ["_litter","_op",["_actor",objNull],["_other",objNull],["_adjust",[]]];
 if (!isServer || {isNull _litter} || {!(typeOf _litter in ["ACME_Talon_Open","ACME_Talon_Occupied"])}) exitWith {};
 private _head = _litter getVariable ["acme_talon_pole",objNull];
 private _post = _litter getVariable ["acme_talon_post",objNull];
-if (!(_op in ["swap","transport"]) && {isNull _actor || {[_actor,_litter] call acme_sked_fnc_reach > 3}
+// ("restore" [step]: by the server itself, on the litter that is made again after a ride in a seat, fn_srvRestore.sqf)
+if (!(_op in ["swap","transport","restore"]) && {isNull _actor || {[_actor,_litter] call acme_sked_fnc_reach > 3}
     || {_litter getVariable ["acme_talon_busy",false]} || {isObjectHidden _litter}
     || {_other isNotEqualTo _head}}) exitWith {};
 if (_op == "poleDetach") exitWith {
@@ -22,7 +23,7 @@ if (_op == "swap") then {
         _litter = _other;
     } else {_head = objNull};
 };
-if (_op == "poleAttach" && {isNull _head}) then {
+if (_op in ["poleAttach","restore"] && {isNull _head}) then {
     _post = createVehicle ["ACME_Talon_IVPost",getPosATL _litter,[],0,"CAN_COLLIDE"];
     _head = createVehicle ["ACME_Talon_IVPole",getPosATL _litter,[],0,"CAN_COLLIDE"];
     if (isNull _post || {isNull _head}) then {deleteVehicle _post; deleteVehicle _head};
@@ -35,10 +36,10 @@ if (_op == "poleAttach" && {isNull _head}) then {
 };
 if (isNull _head || {isNull _post}) exitWith {};
 private _socket = [.26695,0,.14465];
-if (_op in ["poleAttach","swap","transport"]) then {
+if (_op in ["poleAttach","swap","transport","restore"]) then {
     [_post,_litter,_socket] call acme_sked_fnc_attachInLitterFrame;
 };
-if (_op in ["poleAttach","swap"]) then {
+if (_op in ["poleAttach","swap","restore"]) then {
     _litter setVariable ["acme_talon_post",_post,true];
     _litter setVariable ["acme_talon_pole",_head,true];
     if !(_litter getVariable ["acme_talon_poleCleanup",false]) then {
@@ -55,6 +56,7 @@ if (_op in ["poleAttach","swap"]) then {
 private _step = _head getVariable ["acme_talon_step",27];
 private _preset = ["poleLow","poleMid","poleHigh"] find _op;
 if (_preset >= 0) then {_step = [0,13,27] select _preset};
+if (_op == "restore") then {_step = (_adjust param [0,27]) max 0 min 27};
 private _preview = _op == "poleHeight";
 if (_preview) then {
     _adjust params [["_mode","",[""]],["_wanted",-1,[0]],["_start",-1,[0]]];

@@ -93,12 +93,12 @@ private _settings = [
     ["ACME_sys_hang",      "CHECKBOX", ["Hang Bag", "Raise an IV/blood bag for gravity-assisted flow. OFF: the bag cannot be raised, and a bag being held is lowered. Takes effect immediately."], ["ACME: Systems", "Systems"], true, 1, {}],
     ["ACME_sys_tbi",       "CHECKBOX", ["TBI model", "ICP / herniation / osmotherapy. OFF: no TBI or ICP is tracked or applied. Takes effect immediately."], ["ACME: Systems", "Systems"], true, 1, {}],
     // the per-system hardcore: harsher pathology with less margin.
-    ["ACME_hc_junc",     "CHECKBOX", ["[HARDCORE] Junctional Wounds", "Faster, heavier bleed; pressure controls less. Takes effect immediately."], ["ACME: Systems", "Hardcore"], false, 1, { call ACME_fnc_applyHardcore; }],
-    ["ACME_hc_dp",       "CHECKBOX", ["[HARDCORE] Direct Pressure", "Longer hold to clot; less control while held. Takes effect immediately."], ["ACME: Systems", "Hardcore"], false, 1, { call ACME_fnc_applyHardcore; }],
-    ["ACME_hc_chestSeal","CHECKBOX", ["[HARDCORE] Chest Seal Mini-game", "More holes, smaller find radius, exits more likely. Takes effect immediately; seals already placed keep their current hole count."], ["ACME: Systems", "Hardcore"], false, 1, { call ACME_fnc_applyHardcore; }],
-    ["ACME_hc_hpmk",     "CHECKBOX", ["[HARDCORE] Rewarming", "Slower rewarming; hypothermia bites harder. Takes effect immediately."], ["ACME: Systems", "Hardcore"], false, 1, { call ACME_fnc_applyHardcore; }],
-    ["ACME_hc_tbi",      "CHECKBOX", ["[HARDCORE] TBI", "Shorter compensation, faster herniation, tighter osmo ceiling. Takes effect immediately; a casualty already carrying a TBI keeps the severity they were given."], ["ACME: Systems", "Hardcore"], false, 1, { call ACME_fnc_applyHardcore; }],
-    ["ACME_hc_circ",     "CHECKBOX", ["[HARDCORE] Shock", "Lower shock floor, shorter push-dose, more distal surges. Takes effect immediately."], ["ACME: Systems", "Hardcore"], false, 1, { call ACME_fnc_applyHardcore; }],
+    ["ACME_hc_junc",     "CHECKBOX", ["[HARDCORE] Junctional Wounds", "Groin and armpit wounds are more likely and bleed about half again as fast. Hand pressure and packed gauze hold back less of the bleeding; a finished wrap still stops it. Takes effect immediately."], ["ACME: Systems", "Hardcore"], false, 1, { call ACME_fnc_applyHardcore; }],
+    ["ACME_hc_dp",       "CHECKBOX", ["[HARDCORE] Direct Pressure", "While you hold pressure, everything else you do takes 2 times as long instead of 1.6 times, and the pressure slows a bleeding arm or leg a little less. Takes effect immediately."], ["ACME: Systems", "Hardcore"], false, 1, { call ACME_fnc_applyHardcore; }],
+    ["ACME_hc_chestSeal","CHECKBOX", ["[HARDCORE] Chest Seal Mini-game", "An exit wound in the back is more likely, and a seal over a bleeding wound clogs almost three times as fast. Takes effect immediately; wounds a casualty already has stay as they are."], ["ACME: Systems", "Hardcore"], false, 1, { call ACME_fnc_applyHardcore; }],
+    ["ACME_hc_hpmk",     "CHECKBOX", ["[HARDCORE] Rewarming", "Hides the medical log line that says an HPMK has brought the casualty back to normal temperature, so you have to measure it. Rewarming is as fast as without this option. Takes effect immediately."], ["ACME: Systems", "Hardcore"], false, 1, { call ACME_fnc_applyHardcore; }],
+    ["ACME_hc_tbi",      "CHECKBOX", ["[HARDCORE] TBI", "An injured brain under pressure holds out for 8 minutes instead of 10 before the casualty gets worse. The sodium limit does not change; it has its own option in ACME: Neuro. Takes effect immediately; a casualty who already has a TBI keeps the severity they were given."], ["ACME: Systems", "Hardcore"], false, 1, { call ACME_fnc_applyHardcore; }],
+    ["ACME_hc_circ",     "CHECKBOX", ["[HARDCORE] Shock", "Has no effect on casualties in this version. It only keeps a hidden count of the pressors given to a casualty who is low on blood."], ["ACME: Systems", "Hardcore"], false, 1, { call ACME_fnc_applyHardcore; }],
     ["ACME_hc_medications", "CHECKBOX", ["[HARDCORE] Medications", "Enable rate-sensitive IV/IO syringe pushes, resumable one-handed pushes, and rapid-administration consequences. Closing or reopening medical menus does not interrupt an active push."], ["ACME: Systems", "Hardcore"], false, 1, { call ACME_fnc_applyHardcore; }],
 
     // These existing modes had no individual setting before the master switch was removed.
@@ -106,13 +106,13 @@ private _settings = [
         ["[HARDCORE] Cardiac Rhythms", "During cardiac arrest, require Extended's reversible-cause conditions for ROSC. Native circulation checks still apply. Takes effect immediately."],
         ["ACME: Systems", "Hardcore"], false, 1, { call ACME_fnc_applyHardcore; }],
     ["ACME_hc_nrb", "CHECKBOX",
-        ["[HARDCORE] NRB Oxygen", "Allow mask placement without an oxygen-source warning. A mask without supplied oxygen provides no oxygen support. Sets the existing hardcore oxygen demand to 25 L/min. Takes effect immediately."],
+        ["[HARDCORE] NRB Oxygen", "The mask can be put on without an oxygen tank, and nothing warns you: without a tank it does not help the casualty. With a tank it uses 25 L/min instead of 15. Takes effect immediately."],
         ["ACME: Systems", "Hardcore"], false, 1, { call ACME_fnc_applyHardcore; }],
     ["ACME_hc_blastLung", "CHECKBOX",
-        ["[HARDCORE] Blast Lung / ARDS", "Use the existing lower severity threshold and shorter exposure time for progression to ARDS. Requires the blast-lung system to be enabled. Takes effect immediately."],
+        ["[HARDCORE] Blast Lung / ARDS", "Blast lung turns into ARDS at a lower severity (70% instead of 85%) and after 40 seconds instead of 60. Requires the blast-lung system to be enabled. Takes effect immediately."],
         ["ACME: Systems", "Hardcore"], false, 1, { call ACME_fnc_applyHardcore; }],
     ["ACME_hc_vent", "CHECKBOX",
-        ["[HARDCORE] Ventilation", "Enable the existing ventilator-induced lung-injury model for excessive tidal volumes. Disabling this stops additional injury from this mode; it does not heal injury already present. Takes effect immediately."],
+        ["[HARDCORE] Ventilation", "Breaths set larger than 8 ml per kg injure the lungs: they get stiffer and hold less oxygen, more so the longer it goes on. Turning this off stops further injury but does not heal the injury already there. Takes effect immediately."],
         ["ACME: Systems", "Hardcore"], false, 1, { call ACME_fnc_applyHardcore; }],
 
     ["ACME_hc_burns", "CHECKBOX",
@@ -502,12 +502,12 @@ private _settings = [
         ["[HARDCORE] Hypothermia", "Passive self-rewarming is much weaker and active rewarming becomes mandatory below 32C instead of 30C. An HPMK stops being optional. Applies immediately."],
         ["ACME: Systems", "Hardcore"], false, 1, { call ACME_fnc_applyHardcore; }],
     ["ACME_hc_flight", "CHECKBOX",
-        ["[HARDCORE] Flight Physiology", "Trapped gas expands faster on the climb and G-loading bites a hypovolemic casualty harder. Applies immediately."],
+        ["[HARDCORE] Flight Physiology", "Climbs and banked turns lower the blood pressure of a casualty who is low on blood about 40% more. Trapped gas in the chest behaves as without this option. Applies immediately."],
         ["ACME: Systems", "Hardcore"], false, 1, { call ACME_fnc_applyHardcore; }],
 
     [
         "ACME_hang_useRope", "CHECKBOX",
-        ["IV line: draw the line", "ON (default): the IV line is drawn between the bag and the patient (how it moves is set by ACME: Systems > Performance > Tubing physics). OFF: no IV line is drawn at all."],
+        ["IV line: draw the line", "ON (default): the IV line is drawn between the bag and the patient (how it moves is set by ACME: Systems > Performance > Tubing physics). OFF: no IV line is drawn at all. Only on your screen, for every bag: held up or on a pole, yours or another medic's. Takes effect with the next bag."],
         ["ACME: IV & Blood", "Infusion"],
         true, 2, {}
     ],
@@ -534,13 +534,13 @@ private _settings = [
 } forEach _settings;
 
 // Procedure access controls gate new starts while preserving existing aftercare.
-["ACME_allowThoracostomy", "CHECKBOX", ["Allow New Thoracostomies", "Allow new incisions and finger sweeps. Existing wounds remain accessible for sealing, drainage and closure. Required training uses ACM Breathing: Thoracostomy."], ["ACME: Airway & Breathing", "Chest procedures"], true, 1, {}] call CBA_fnc_addSetting;
+["ACME_allowThoracostomy", "CHECKBOX", ["Allow New Thoracostomies", "Allow new incisions and finger sweeps. Existing wounds remain accessible for sealing, drainage and closure. Who may do it is set by Thoracostomy: Required Training."], ["ACME: Airway & Breathing", "Chest procedures"], true, 1, {}] call CBA_fnc_addSetting;
 
 ["ACME_allowChestTubes", "CHECKBOX", ["Allow Chest Tubes", "Allow new chest tubes. Existing tubes retain drainage, suturing and removal."], ["ACME: Airway & Breathing", "Chest procedures"], true, 1, {}] call CBA_fnc_addSetting;
 
 ["ACME_thora_allowSurgicalKit", "CHECKBOX", ["Allow Surgical Kit use for Thoracostomy", "Accept a reusable ACE Surgical Kit for the thoracostomy minigame. A disposable Thoracostomy Kit is used first if available, and is consumed once per completed side."], ["ACME: Airway & Breathing", "Chest procedures"], false, 1, {}] call CBA_fnc_addSetting;
 
-["ACME_allowNCD", "CHECKBOX", ["Allow Needle Decompression", "Allow new NAR SPEAR placements, including in the chest-seal minigame. Existing decompressions and their consequences persist. Required training uses ACM Breathing: Needle Decompression."], ["ACME: Airway & Breathing", "Chest procedures"], true, 1, {}] call CBA_fnc_addSetting;
+["ACME_allowNCD", "CHECKBOX", ["Allow Needle Decompression", "Allow new NAR SPEAR placements, including in the chest-seal minigame. Existing decompressions and their consequences persist. Who may do it is set by Needle Decompression: Required Training."], ["ACME: Airway & Breathing", "Chest procedures"], true, 1, {}] call CBA_fnc_addSetting;
 
 ["ACME_allowIntubation", "CHECKBOX", ["Allow Endotracheal Intubation", "Allow new tube passage. Existing tubes remain accessible for cuff management, suction and extubation."], ["ACME: Airway & Breathing", "Intubation & RSI"], true, 1, {}] call CBA_fnc_addSetting;
 

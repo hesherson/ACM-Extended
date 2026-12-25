@@ -5,10 +5,16 @@ if (missionNamespace getVariable ["ACME_coolerPersistenceInstalled",false]) exit
 missionNamespace setVariable ["ACME_coolerPersistenceInstalled",true];
 ["CBA_loadoutGet",{
     params ["_unit","_native","_extendedInfo"];
-    private _snapshot = [_unit] call ACME_fnc_persistenceSnapshot;
+    private _snapshot = [_unit,true] call ACME_fnc_persistenceSnapshot;
     private _ok = _snapshot isNotEqualTo [] && {(_snapshot select 0) isEqualTo _native};
-    _extendedInfo set ["ACME_checkpoint_v1",[1,_ok]];
-    _extendedInfo set ["ACME_checkpointLease_v1",if (_ok) then {(_snapshot select 1) get "ACME_checkpointLease_v1"} else {""}];
+    // With a fresh whole blood bag in it the kit is whole for this mission only. For everybody else it stays "not a
+    // complete save"; the parts are in it, and the mission it belongs to. (Without them one such bag cost a medic his
+    // opened vials and prepared drugs at his next respawn.)
+    private _session = if (_ok) then {(_snapshot select 1) getOrDefault ["ACME_freshBloodSession_v1",""]} else {""};
+    private _complete = _ok && {_session == ""};
+    _extendedInfo set ["ACME_checkpoint_v1",[1,_complete]];
+    _extendedInfo set ["ACME_checkpointLease_v1",if (_complete) then {(_snapshot select 1) get "ACME_checkpointLease_v1"} else {""}];
+    if (_session != "") then {_extendedInfo set ["ACME_freshBloodSession_v1",_session];};
     {
         _extendedInfo set [_x,if (_ok) then {(_snapshot select 1) get _x} else {[]}];
     } forEach ["ACME_coolers_v1","ACME_inventory_v1","ACME_equipment_v1","ACME_blood_v1"];

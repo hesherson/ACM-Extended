@@ -26,10 +26,8 @@ ACME_ETT_MinSeatFrame = 5;  // seat at least one frame deeper than the old frame
                                     // and 3 percent of a bright white body image is plenty to work by. it should be black.
 // ACME_darkness_cabinRelief (setting): a buttoned-up cabin gets a hint of instrument glow. it is not a reading light.
                                     // was 0.88, which combined with maxalpha to leave the cabin far too usable.
-                                    // dark adaptation. a light should not be free.
-// ACME_darkness_adaptRelief (setting): how much fully dark-adapted eyes lift the shade. it is not enough to work by.
-                                    // enough to make out a limb. it is the only thing that is ever less than black at night, and the torch is what
-                                    // takes it away.
+// The night vision model (dark adaptation, pupil and recovery times) is gone, see fn_darknessShade; its three
+// options went with it. The table below is what is left of it and nothing reads it.
                                     // how much each color of light costs your night vision. it reads against the torch's own
                                     // ace_flashlight_colour, so it works for any flashlight ACE knows about, modded ones included.
                                     // red barely registers, because rod sensitivity falls off a cliff above about 620 nm. that is why red lens caps
@@ -46,11 +44,6 @@ ACME_darkness_bleachByColor = [
     ["green",  1.00],
     ["white",  1.00]
 ];
-
-// ACME_darkness_constrictTau (setting): seconds for your pupils to shut when the light comes on. this is fast.
-// ACME_darkness_dilateTau (setting): seconds for your rods to recover when it goes off. this is slow, and that asymmetry
-                                    // is the entire point. a torch switched off does not give you your night vision back. it makes you blinder
-                                    // than you were before you switched it on.
 
 ACME_cyanosis_spo2Floor = 90;  // above this saturation ACM's cyanosis row is suppressed. cyanosis needs roughly
                                     // 5 g/dl of deoxygenated hemoglobin to be visible, which is the mid eighties in someone with a normal

@@ -124,6 +124,22 @@ if (_driving && {_autoP >= (missionNamespace getVariable ["ACME_vent_alarmAutoPe
     _alarms pushBack "GAS TRAPPING";
 };
 
+// oxygen supply.
+// a tank was attached, more than room air is set, and the tank is empty, out of reach or gone. the machine goes on
+// with room air. never attached or taken off on purpose is not an alarm.
+if ((_patient getVariable ["ACME_vent_fio2", 21]) > 21 && {(_patient getVariable ["ACME_vent_o2Status", "NONE"]) in ["EMPTY", "UNAVAILABLE"]}) then {
+    // (silenced since it came up: a silence from before that was for another alarm)
+    private _silencedTo = _patient getVariable ["ACME_vent_alarmSilencedUntil", 0];
+    if ((_patient getVariable ["ACME_vent_o2Session", ""]) == "" && {_silencedTo > serverTime}
+        && {_silencedTo != (_patient getVariable ["ACME_vent_o2SilencedBefore", 0])}
+        && {"O2 SUPPLY" in (_patient getVariable ["ACME_vent_alarmsPrev", []])}) then {
+        // the tank left with its carrier (fn_ventOxygenTick), so there is nothing to disconnect: silencing it ends it.
+        [_patient, "ACME_vent_o2Status", "NONE"] call ACME_fnc_setVarNet;
+    } else {
+        _alarms pushBack "O2 SUPPLY";
+    };
+};
+
 // apnea.
 // nobody is breathing this patient. it is either a spontaneous mode, CPAP, with a casualty who has no drive, or a
 // mandatory mode that is not actually delivering. this is the alarm that should get someone killed if ignored,
@@ -170,11 +186,13 @@ if (_mode == "CPAP PS HF" && {_rrNow < 4} && {!_handBreathing}) then {
 // medium means ventilation is inadequate or going wrong. it is dangerous and not instantly fatal.
 // LOW is informational. it says its piece once and stops.
 private _high = missionNamespace getVariable ["ACME_vent_alarmHigh", ["CIRCUIT DISCONNECT", "APNEA", "HIGH AIRWAY PRESSURE", "GAS TRAPPING", "NO SPONT. EFFORT"]];
-private _med  = missionNamespace getVariable ["ACME_vent_alarmMed", ["LOW MINUTE VOLUME", "HIGH MINUTE VOLUME", "LOW EXHALED VOLUME", "HIGH RESP RATE", "LOW RESP RATE"]];
+private _med  = missionNamespace getVariable ["ACME_vent_alarmMed", ["LOW MINUTE VOLUME", "HIGH MINUTE VOLUME", "LOW EXHALED VOLUME", "HIGH RESP RATE", "LOW RESP RATE", "O2 SUPPLY"]];
+// B451: O2 SUPPLY is new and only shown. It gets no beep of its own, and it wakes no alarm that has been silenced.
+private _heard = _alarms - ["O2 SUPPLY"];
 private _prio = switch (true) do {
-    case (_alarms findIf {_x in _high} >= 0): { 3 };  // HIGH.
-    case (_alarms findIf {_x in _med}  >= 0): { 2 };  // medium.
-    case !(_alarms isEqualTo []):             { 1 };  // LOW.
+    case (_heard findIf {_x in _high} >= 0): { 3 };  // HIGH.
+    case (_heard findIf {_x in _med}  >= 0): { 2 };  // medium.
+    case !(_heard isEqualTo []):             { 1 };  // LOW.
     default { 0 };
 };
 [_patient, "ACME_vent_alarmPrio", _prio] call ACME_fnc_setVarNet;
@@ -183,8 +201,9 @@ private _prio = switch (true) do {
 // deafen you to the next one, which may be the one that kills them.
 private _prev = _patient getVariable ["ACME_vent_alarmsPrev", []];
 private _fresh = _alarms select {!(_x in _prev)};
+if ("O2 SUPPLY" in _fresh) then {_patient setVariable ["ACME_vent_o2SilencedBefore", _patient getVariable ["ACME_vent_alarmSilencedUntil", 0], false];};
 if !(_fresh isEqualTo []) then {
-    [_patient, "ACME_vent_alarmSilencedUntil", 0] call ACME_fnc_setVarNet;
+    if (_fresh isNotEqualTo ["O2 SUPPLY"]) then {[_patient, "ACME_vent_alarmSilencedUntil", 0] call ACME_fnc_setVarNet;};
     // tell the clients about the freshly raised alarms, so the operating medic can write them into their device
     // logbook. the log lives on the operator, and only they should record the alarms of their own machine. each
     // client filters to the patient their device is actually on.

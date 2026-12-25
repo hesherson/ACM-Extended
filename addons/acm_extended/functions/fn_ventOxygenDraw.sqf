@@ -38,7 +38,8 @@ private _ok=_available;
 if (_kind=="probe") then {
     // A last paid charge remains usable even after the full cylinder becomes its own empty item.
     if (!_ok && {_sourceNear} && {(_patient getVariable ["ACME_vent_o2Credit",0])>0}
-        && {(_types findIf {([_source,_x select 1] call ACME_fnc_itemCount)>0})>=0}) then {_ok=true;};
+        && {(_types findIf {([_source,_x select 1] call ACME_fnc_itemCount)>0})>=0
+            || {(_source getVariable ["acme_sked_gearOxygen",[]]) isNotEqualTo [] && {[_source,"emptied"] call ACME_fnc_oxygenStored}}}) then {_ok=true;};
 } else {
     _ok=false;
     if (_available) then {

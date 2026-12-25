@@ -13,8 +13,8 @@ _acmeNVArgs call {
 // the et tube is click and drag. line the tip up on the cords, press, and drag it in. the push depth drives the
 // six-stage crossfade, in fn_laryngotubeframes, so the tube reads as being fed through the cords. at full depth
 // it seats on the cords, or goes down the esophagus off them, and the aim is locked at the click.
-// there are three failure routes, all through fn_laryngoabort: the apnea clock, which is no view, a snatch that
-// trips the jerk gate, which is trauma, and an esophageal pass. the grade, from fn_airwaygrade and read once
+// an attempt is ended for the medic (fn_laryngoabort) only by trauma, a snatch that trips the jerk gate. time never
+// ends one: the clock runs, and stopping is the medic's call. the grade, from fn_airwaygrade and read once
 // at init, sets the lift needed, how much of the cords the view shows, and how small and high the target is.
 disableSerialization;
 private _dlg = uiNamespace getVariable ["ACME_laryngo_dlg", displayNull];
@@ -928,24 +928,33 @@ private _instr = switch (_state) do {
     case "lifting":   { "Hold CTRL and pull with W. S eases it back down." };
     case "held": {
         if (uiNamespace getVariable ["ACME_laryngo_fulcOK", false]) then {
-            "Cords in view. Take the tube, click to place, wheel to feed."
+            "Cords in view. Take the tube, hold left mouse on the cords and wheel it in."
         } else {
             "Tongue is up. Lever back with the DOWN ARROW until the cords open."
         };
     };
     case "seated":    { "Tube is home. Let go of CTRL to bring the blade out." };
     case "collar":    { "Cuff is up. Take the collar and click it over the tube." };
-    case "cuff":      { "Blade is out. Take the syringe and inflate the cuff at the pilot balloon." };
+    case "cuff": {
+        // Also the way back in: a tube whose collar came off with the cuff still up (fn_laryngoInit).
+        private _cuffPatient = uiNamespace getVariable ["ACME_laryngo_patient", objNull];
+        if (!isNull _cuffPatient && {_cuffPatient getVariable ["ACME_ETT_CuffInflated", false]}) then {
+            "The tube is loose, its cuff is up. Take the syringe and hold right mouse to let the cuff down first."
+        } else {
+            "Blade is out. Take the syringe and hold left mouse on the pilot balloon to inflate the cuff."
+        };
+    };
     case "complete":  { "Airway secured. Press Done when you are finished." };
     case "suctionOnly": {
         if ((uiNamespace getVariable ["ACME_suction_type", -1]) == 0) then {
             "Click to squeeze the suction bag. Place its tip in the mouth."
         } else {"Hold left mouse to suction. Middle-click in the mouth parks ACCUVAC for SALAD."}
     };
-    case "migrated":  { "The tube has backed out. Wheel it forward until it is seated." };
+    case "migrated":  { "The tube is loose. Hold left mouse and wheel it forward until it is seated, or wheel it back out." };
     default { "" };
 };
-if (_state != "cuff") then { (_dlg displayCtrl 87810) ctrlSetText _instr; };
+// While the syringe is being emptied the line counts the percent (fn_laryngoCuff).
+if (_state != "cuff" || {!(uiNamespace getVariable ["ACME_laryngo_cuffGrab", false])}) then { (_dlg displayCtrl 87810) ctrlSetText _instr; };
 
 // darkness. the airway view is shaded like every other minigame. to see, the medic turns on a real flashlight
 // through the ACE picker, same as the chest seal and iv screens. there is no special blade lamp.

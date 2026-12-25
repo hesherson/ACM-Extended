@@ -9,7 +9,16 @@ params ["_args", "_pfhId"];
 _args params ["_d"];
 
 if (isNull _d) exitWith { [_pfhId] call CBA_fnc_removePerFrameHandler; };
-if (!local _d) exitWith {};  // managed only where the manikin is local, which is the server.
+if (!local _d) exitWith {
+    // Managed only where the manikin is local, which is the server. Something gave it to another machine (a script that
+    // shares AI out to headless clients, Zeus): the panel's sliders did nothing from then on. It is taken back.
+    private _group = group _d;
+    if (!isServer || {isNull _group} || {isPlayer leader _group}
+        || {!isNull (_d getVariable ["bis_fnc_moduleRemoteControl_owner", objNull])}) exitWith {};
+    if (CBA_missionTime < (_d getVariable ["ACME_MC_fetchAt", 0])) exitWith {};
+    _d setVariable ["ACME_MC_fetchAt", CBA_missionTime + 5];
+    _group setGroupOwner 2;
+};
 
 // re-assert the immortality each pass. it is cheap and survives anything that clears it. the state machine of the
 // manikin runs server-side, where it is local, so these only need to be correct locally and there is no broadcast

@@ -24,7 +24,8 @@ if !(hasInterface) exitWith {};
 
 private _width = _radiusX max _radiusY;
 
-private _mistObject = "#particlesource" createVehicle getPosATL _object;
+// (each player's machine draws its own and removes it below: made for everyone, there was one for each player on every machine)
+private _mistObject = "#particlesource" createVehicleLocal getPosATL _object;
 
 private _colorArray = switch (_hazardType) do {
     case "chemical_chlorine": {[[0.6,0.63,0,0],[0.6,0.63,0,0.5],[0.6,0.63,0,0]]};

@@ -17,8 +17,10 @@ if (isNil "ACME_poseCollisionEH") then {
 // 1 and more -> at once.
 if (isNil "ACME_poseMoveEH") then {
     ACME_poseMoveEH = ["ACME_poseMove", {
-        params [["_unit", objNull, [objNull]], ["_state", "", [""]], ["_blend", -1, [0]]];
+        // (_ifOther: only where he is shown in another one, for whoever joined meanwhile)
+        params [["_unit", objNull, [objNull]], ["_state", "", [""]], ["_blend", -1, [0]], ["_ifOther", false, [false]]];
         if (isNull _unit || {_state == ""}) exitWith {};
+        if (_ifOther && {(toLowerANSI animationState _unit) == toLowerANSI _state}) exitWith {};
         if (_blend < 0) then {_blend = missionNamespace getVariable ["ACME_pose_blend", 0.05];};
         _unit switchMove [_state, 0, _blend, false];
     }] call CBA_fnc_addEventHandler;

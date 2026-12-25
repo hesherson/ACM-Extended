@@ -5,6 +5,7 @@ ACME_tempusls_rObj = objNull;
 ACME_tempusls_pool = [];
 ACME_tempusls_scanAt = 0;
 ACME_tempusls_near = [];
+ACME_tempusls_worn = [];
 ACME_tempusls_ticks = createHashMap;
 private _icon = "\acme_tempusls\data\tempusls_icon_ca.paa";
 private _free = { isNull (uiNamespace getVariable ["ACME_TempusLS_dlg", displayNull]) };

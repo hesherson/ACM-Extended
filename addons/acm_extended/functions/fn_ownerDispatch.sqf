@@ -273,6 +273,7 @@ switch (_operation) do {
     case "rhythmSet": {_args call ACME_fnc_rhythmSet;};
     case "rhythmToggle": {_args call ACME_fnc_rhythmToggle;};
     case "shock": {_args call ACME_fnc_shockLocal;};
+    case "toggleShock": {_args call ACME_fnc_toggleShock;};
     case "ventAirwayLoss": {_args call ACME_fnc_ventAirwayLoss;};
     case "manualPlateCarrier": {_args call ACME_fnc_manualPlateCarrierCommit;};
     case "manualPlateCarrierAbortRemoval": {_args call ACME_fnc_manualPlateCarrierAbortRemoval;};

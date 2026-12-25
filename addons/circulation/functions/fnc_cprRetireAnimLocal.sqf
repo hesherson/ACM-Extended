@@ -21,6 +21,15 @@ if (isNull _held && {local _unit} && {!isNull attachedTo _unit}) then {
         };
     };
 };
+// (B451: one who bagged walking beside a litter is attached to nothing; his walk, held by nobody now, would go on)
+if (isNull _held && {local _unit} && {isNull attachedTo _unit} && {alive _unit} && {isNull objectParent _unit}
+    && {(_unit getVariable ["ACME_bvmWalkMark", ""]) == ""} && {[_unit] call ACEFUNC(common,isAwake)}) then {
+    private _pose = toLowerANSI animationState _unit;
+    // (on his way to his place beside the face he plays the plain walk)
+    if ((_pose select [0, 13]) == "acme_bvm_walk" || {_pose == "acme_walkin"}) then {
+        [QACEGVAR(common,switchMove), [_unit, "AmovPercMstpSnonWnonDnon"]] call CBA_fnc_globalEvent;
+    };
+};
 if (!isNull _held) then {
     if (local _unit && {(attachedTo _unit) in [_held, _unit getVariable [QGVAR(CPR_Anchor), _held]]}) then {detach _unit;};
     _unit setVariable [QGVAR(CPR_Attached), objNull, false];

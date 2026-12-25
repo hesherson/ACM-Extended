@@ -67,6 +67,22 @@ TEMPUS_NIBP_EDITS = (
 )
 
 
+# B451 made the Tempus LS keys and timers do what they show. Its reviewed edits have a file of their own.
+def tempusls_page_edits():
+    path = ROOT / "addons" / "acm_extended" / "tools" / "tempusls_page_edits_b451.py"
+    names = {}
+    exec(compile(path.read_text(encoding="utf-8"), str(path), "exec"), names)
+    return names["LS_EDITS"]
+
+
+# B451 did the same for the Tempus Pro: these change regions as well, so the file applies them itself.
+def tempus_pro_page(page):
+    path = ROOT / "addons" / "acm_extended" / "tools" / "tempus_page_edits_b451.py"
+    names = {"__file__": str(path)}
+    exec(compile(path.read_text(encoding="utf-8"), str(path), "exec"), names)
+    return names["apply"](page)
+
+
 def source(path):
     return (ROOT / "addons" / path).read_text(encoding="utf-8")
 
@@ -137,6 +153,11 @@ def test_device_theme_only_overrides_visual_properties(path):
         for old, new in TEMPUS_NIBP_EDITS:
             assert expected.count(old) == 1, old
             expected = expected.replace(old, new)
+        expected = tempus_pro_page(expected)
+    if path == "acme_tempusls/ui/tempusls.html":
+        for old, new in tempusls_page_edits():
+            assert expected.count(old) == 1, old
+            expected = expected.replace(old, new)
     assert pattern.sub("", source(path), count=1) == expected
     rules = re.sub(r"@font-face\{[^}]*\}", "", theme[1])
     declarations = re.findall(r"(?:^|[;{])\s*([-\w]+)\s*:", rules)
@@ -148,7 +169,7 @@ def test_device_theme_only_overrides_visual_properties(path):
 
 def test_every_tempus_screen_message_has_a_game_handler():
     sent = set(re.findall(r'\bOt\("(\w+)"', source("acme_tempus/ui/tempus.html")))
-    assert sent == {"hello", "size", "mon", "nibp", "nibpstop", "state"}
+    assert sent == {"hello", "size", "mon", "nibp", "nibpstop", "state", "hist", "send"}
     handler = source("acme_tempus/functions/fn_tempusUiMessage.sqf")
     assert sorted(re.findall(r'(?m)^\tcase "(\w+)": \{', handler)) == sorted(sent)
 

@@ -5,7 +5,7 @@
  *
  * Arguments:
  * 0: Patient <OBJECT>
- * 1: Force Sync <BOOL>
+ * 1: Now, not once a second <BOOL>
  *
  * Return Value:
  * None
@@ -24,13 +24,6 @@ private _deltaT = (CBA_missionTime - _lastUpdate) min 10;
 if (_deltaT < 1 && {!_forceSync}) exitWith {};
 
 _patient setVariable [QGVAR(ExposureEffects_LastUpdate), CBA_missionTime];
-
-private _lastSync = _patient getVariable [QGVAR(ExposureEffects_LastSync), -1];
-private _syncValues = (CBA_missionTime - _lastSync) >= (10 + floor(random 10)) || _forceSync;
-
-if (_syncValues) then {
-    _patient setVariable [QGVAR(ExposureEffects_LastSync), CBA_missionTime];
-};
 
 private _isContaminated = false;
 private _isExposed = false;
@@ -76,9 +69,14 @@ if (_CSBuildup >= 100 || _chlorineBuildup > 15 || _sarinBuildup > 30 || _lewisit
     _breathingAbility = _breathingAbility / 2;
 };
 
-_patient setVariable [QGVAR(Exposed_State), _isExposed, _syncValues];
-_patient setVariable [QGVAR(Exposed_External_State), _isExposedExternal, _syncValues];
-_patient setVariable [QGVAR(Contaminated_State), _isContaminated, _syncValues];
-
-_patient setVariable [QGVAR(BreathingAbility_State), _breathingAbility, _syncValues];
-_patient setVariable [QGVAR(BreathingAbility_Increase_State), _breathingAbilityIncrease, _syncValues];
+// Everybody hears of each when it changes, and only then. (All five went out every 10 to 20 s, changed or not.)
+{
+    _x params ["_name", "_value", "_default"];
+    if !((_patient getVariable [_name, _default]) isEqualTo _value) then {_patient setVariable [_name, _value, true];};
+} forEach [
+    [QGVAR(Exposed_State), _isExposed, false],
+    [QGVAR(Exposed_External_State), _isExposedExternal, false],
+    [QGVAR(Contaminated_State), _isContaminated, false],
+    [QGVAR(BreathingAbility_State), _breathingAbility, 1],
+    [QGVAR(BreathingAbility_Increase_State), _breathingAbilityIncrease, 1]
+];

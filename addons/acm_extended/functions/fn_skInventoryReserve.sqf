@@ -2,9 +2,9 @@
  * B451: every caller is a medic who presses a button (push, inject, discard). While the last change of that syringe (a new
  * label, a part already pushed) is still on its way to the server and back, it cannot be reserved. The push then ran its
  * animation and gave nothing, without a word. Now he is told. */
-params ["_owner","_row"];
+params ["_owner","_row",["_quiet",false]]; // quiet: he is asked again in a moment (fn_skInventoryReserveSoon.sqf)
 private _notReady = {
-    if (hasInterface && {_owner isEqualTo ACE_player}) then {
+    if (!_quiet && {hasInterface} && {_owner isEqualTo ACE_player}) then {
         ["That syringe is not ready yet. Try again in a moment.",2.5,_owner,13] call ace_common_fnc_displayTextStructured;
     };
     ""

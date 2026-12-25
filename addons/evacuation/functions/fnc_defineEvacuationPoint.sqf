@@ -38,8 +38,10 @@ LLSTRING(EvacuatePatient),
     if (alive _casualty) then {
         [_unit, _casualty] call ACEFUNC(dragging,dropObject_carry);
 
+        // (read before he is deleted: from a deleted unit it is always 0, and every ticket went to BLUFOR)
+        private _casualtySide = _casualty getVariable [QGVAR(CasualtySide), 0];
         deleteVehicle _casualty;
-        [true, (_casualty getVariable [QGVAR(CasualtySide), 0])] call FUNC(setCasualtyTicket);
+        [true, _casualtySide] call FUNC(setCasualtyTicket);
         [LLSTRING(EvacuatePatient_Success), 2, _unit] call ACEFUNC(common,displayTextStructured);
     };
 },

@@ -32,11 +32,17 @@ private _length = (getNumber (configOf _body >> "acmeDragStrap")) max (_root dis
     // Stationary hardware still samples moving platforms at five Hz. That is one probe, under the handle: the strap itself
     // (34 more probes, 68 bones, 3 ms) is drawn again only when what it lies on moved, and every four to six seconds. Twelve
     // SKEDs lying still cost each client a fifth of its frame time (B451, load test).
+    // With the bare terrain under the handle there is less to wait for: one probe a second, the strap again every half minute.
+    // On an object (a deck, a truck bed, a crate) it stays as it was. In one frame only one strap is drawn for its age.
     if (!_held && {!_wasHeld} && {_flight isEqualTo []} && {_pose isEqualTo _stamp} && {time < _next || {
-        if (_lies isEqualTo [] || {time >= (_lies select 3)}) exitWith {false};
+        if (_lies isEqualTo []) exitWith {false};
+        if (time >= (_lies select 3) && {(missionNamespace getVariable ["acme_sked_towAgedFrame",-1]) != diag_frameNo}) exitWith {
+            missionNamespace setVariable ["acme_sked_towAgedFrame",diag_frameNo];
+            false
+        };
         private _z = ([_lies select 0, _lies select 1, _body, objNull] call acme_sked_fnc_dragSupport) select 0;
         if (abs (_z - (_lies select 2)) > 0.002) exitWith {false};
-        _state set [8, time + 0.2];
+        _state set [8, time + ([0.2,1] select (_lies select 4))];
         true
     }}) exitWith {};
     private _right = (vectorDirVisual _body) vectorCrossProduct (vectorUpVisual _body);
@@ -135,7 +141,9 @@ private _length = (getNumber (configOf _body >> "acmeDragStrap")) max (_root dis
     _lies = [];
     if (!_held && {_flight isEqualTo []}) then {
         private _ceiling = _deckZ + 0.28 + 0.35*(_at distance2D _rootASL);
-        _lies = [+_at, _ceiling, ([_at, _ceiling, _body, objNull] call acme_sked_fnc_dragSupport) select 0, time + 4 + random 2];
+        private _under = [_at, _ceiling, _body, objNull] call acme_sked_fnc_dragSupport;
+        private _ground = isNull (_under param [2, _body]);
+        _lies = [+_at, _ceiling, _under select 0, time + ([4,30] select _ground) + random 2, _ground];
     };
     _tension = [_body,_at,_axis,_roots,[],_right,_pools,!_held,_tension,true,_floorUp,_contact,_floorAt,_groundCache] call acme_sked_fnc_dragDrawWebbing;
     _args set [4,[_held,_at,_axis,_start,_since,_sign,_tension,_pose,time+0.2,_flight,_landed,_startAxis,_lies]];

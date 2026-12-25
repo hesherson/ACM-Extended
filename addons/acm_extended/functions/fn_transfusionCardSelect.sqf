@@ -60,7 +60,11 @@ private _pane = switch (_idc) do {case 86129:{"infusion"};case 86004:{"transfusi
 _display setVariable ["ACME_txActivePane",_pane];
 _list lbSetCurSel _row;
 if (_idc == 86127) then {_display setVariable ["ACME_txPreparedIdentity",_identity];};
-if (_idc == 86145) then {_display setVariable ["ACME_txSetIdentity",_identity];};
+if (_idc == 86145) then {
+    _display setVariable ["ACME_txSetIdentity",_identity];
+    // The medic's own choice wins over a set that was just made and is not in the list yet.
+    _display setVariable ["ACME_txSelectSetId",""];
+};
 if (_idc in [86004,86129]) then {_display setVariable [format ["ACME_txSelectedIdentity_%1",_idc],_identity];};
 call ACME_fnc_updateTransfusionControls;
 true

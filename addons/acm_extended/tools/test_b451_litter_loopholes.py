@@ -167,8 +167,11 @@ def test_every_way_in_and_out_asks_whether_it_stands():
     assert "class vehicleStands {};" in code(SKED / "config.cpp")
     menu = code(SKED / "config.cpp").split("class acme_sked_unloadVehicle {", 1)[1].split("};", 1)[0]
     assert "acme_sked_fnc_vehicleStands" in menu
-    menu = code(SKED / "XEH_postInit.sqf").split('"Unload Litter"', 1)[1].split("createAction", 1)[0]
+    # (the vehicle's own entry, and since the kinds of vehicle are a setting its lines per casualty and the one for all)
+    menu = code(SKED / "functions/fn_vehicleLitterKinds.sqf").split('"Unload Litter"', 1)[1].split("createAction", 1)[0]
     assert "acme_sked_fnc_vehicleStands" in menu
+    assert code(SKED / "functions/fn_vehicleLitterActions.sqf").count("[_target] call acme_sked_fnc_vehicleStands") == 2
+    assert "!([_target] call acme_sked_fnc_vehicleStands)" in code(SKED / "functions/fn_request.sqf").split('"vehicleLitterOutAll"', 1)[1].split("_later", 1)[0].split("exitWith {};", 1)[0]
 
 
 @pytest.mark.parametrize("ground,others,where", [

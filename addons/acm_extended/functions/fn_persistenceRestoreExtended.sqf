@@ -10,7 +10,12 @@ if (!_tick) then {
     _metadata = _metadata call ACME_fnc_itemDataCanonical;
 };
 private _marked = "ACME_checkpoint_v1" in _metadata;
-private _ok = !_marked || {(_metadata get "ACME_checkpoint_v1") isEqualTo [1,true]};
+// A kit with fresh whole blood in it names the mission it was made in, and is taken back in that one only: the number
+// of a donor means nothing in another mission (fn_persistenceSnapshot.sqf).
+private _thisMission = missionNamespace getVariable ["ACME_clinicalPersistenceSession",""];
+private _ok = !_marked || {(_metadata get "ACME_checkpoint_v1") isEqualTo [1,true]}
+    || {(_metadata get "ACME_checkpoint_v1") isEqualTo [1,false] && {_thisMission != ""}
+        && {(_metadata getOrDefault ["ACME_freshBloodSession_v1",""]) isEqualTo _thisMission}};
 if (_marked) then {
     {if !(_x in _metadata) exitWith {_ok = false;};} forEach ["ACME_coolers_v1","ACME_inventory_v1","ACME_equipment_v1","ACME_blood_v1"];
 };
@@ -51,7 +56,7 @@ if (_pending isNotEqualTo [] && {(_pending select 0) != _key}) exitWith {false};
 if (_pending isNotEqualTo [] && {(_pending select 5) >= 0}) exitWith {true};
 private _copy = {if (_this isEqualType []) exitWith {_this apply {_x call _copy}}; _this};
 private _frozen = createHashMap;
-{if (_x in _metadata) then {_frozen set [_x,(_metadata get _x) call _copy];};} forEach ["ACME_checkpoint_v1","ACME_coolers_v1","ACME_inventory_v1","ACME_equipment_v1","ACME_blood_v1"];
+{if (_x in _metadata) then {_frozen set [_x,(_metadata get _x) call _copy];};} forEach ["ACME_checkpoint_v1","ACME_freshBloodSession_v1","ACME_coolers_v1","ACME_inventory_v1","ACME_equipment_v1","ACME_blood_v1"];
 _pending = [_key,_frozen,_kit,_locality,diag_tickTime + _timeout,-1];
 _unit setVariable ["ACME_persistenceRestorePending",_pending,false];
 _unit setVariable ["ACME_persistenceLastRestoreOK",false,false];

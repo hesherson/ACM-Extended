@@ -36,6 +36,23 @@ if (isServer) then {
             missionNamespace setVariable ["ACME_syringeDeliveryLeft", _left];
         };
     }];
+    // The mission is over: the numbers it reserved and did not use go back. Every mission kept 256 of the 65,534 for
+    // itself, and after about 256 starts the server had none left for a syringe, an IV set or a cooler. The reservation
+    // ends here too, so an item made after this reserves again. (Only while the profile still says what this mission wrote.)
+    {
+        addMissionEventHandler [_x, {
+            private _reached = missionNamespace getVariable ["ACME_inventoryTokenSequence", 0];
+            private _through = missionNamespace getVariable ["ACME_inventoryTokenReservedThrough", 0];
+            if (_reached < _through && {(profileNamespace getVariable ["ACME_inventoryTokenHighWater_v1", 0]) isEqualTo _through}) then {
+                missionNamespace setVariable ["ACME_inventoryTokenReservedThrough", _reached];
+                profileNamespace setVariable ["ACME_inventoryTokenHighWater_v1", _reached];
+                saveProfileNamespace;
+            };
+        }];
+    } forEach ["MPEnded", "Ended"];
+    // A saved game brings back the reservation of the moment it was saved. What was left of it went back when that mission
+    // ended, and other missions may have used those numbers since: it goes on from the number in the profile.
+    addMissionEventHandler ["Loaded", {missionNamespace setVariable ["ACME_inventoryTokenReservedThrough", nil];}];
 };
 ["ACME_syringeDelivery",{if (isServer) then {isNil {_this call ACME_fnc_syringeDeliveryBroker;};};}] call CBA_fnc_addEventHandler;
 ["ACME_syringeDeliveryReply",{isNil {_this call ACME_fnc_syringeDeliveryReply;};}] call CBA_fnc_addEventHandler;

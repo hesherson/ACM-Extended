@@ -34,7 +34,7 @@ _medic setVariable [(_key + "RemoteVisual"), [_epoch, "hide", [], -1]];
 if (_operation != "show" || {!alive _medic} || {_medic getVariable ["ACE_isUnconscious", false]}
     || {!isNull objectParent _medic} || {_ownerChanged}) exitWith {};
 _data params ["_patient", "_bagModel", "_bagTexture", "_handOffset", "_handSel", "_bagEuler",
-    "_bone", "_lineEnd", "_bagOut", "_ropeClass", "_lineLength", "_segments", "_useRope", ["_part",""], ["_line",[]], ["_left",false]];
+    "_bone", "_lineEnd", "_bagOut", "_ropeClass", "_lineLength", "_segments", "", ["_part",""], ["_line",[]], ["_left",false]];
 if (isNull _patient || {_bagModel == ""}) exitWith {};
 private _bag = createSimpleObject [_bagModel, [0,0,0], true];
 if (isNull _bag) exitWith {};
@@ -48,7 +48,9 @@ if (!isNull _bagHelper) then {
     if (!isNull _anchor) then {_bagHelper disableCollisionWith _anchor;};
 };
 private _rope = objNull;
-if (_useRope && {!isNull _anchor} && {!isNull _bagHelper}) then {
+// "IV line: draw the line" is this player's own option, as on poles (fn_ivStandVisual.sqf). The packet no longer
+// decides it for everybody; its slot stays so the layout is the same.
+if ((missionNamespace getVariable ["ACME_hang_useRope", true]) && {!isNull _anchor} && {!isNull _bagHelper}) then {
     _rope = [_anchor,_bagHelper,_bag,_bagOut,_lineLength,_segments,_ropeClass] call ACME_fnc_ivSetLine;
 };
 private _objects = [_bag, _anchor, _bagHelper, _rope];

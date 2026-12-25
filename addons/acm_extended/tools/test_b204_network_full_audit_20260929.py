@@ -123,7 +123,8 @@ def test_large_hot_state_maps_are_owner_local_and_bounded_on_wire():
 
 def test_network_snapshot_cadences_are_bounded():
     cfg = function("initNetworkSyncConfig")
-    assert "ACME_circ_stateNetInterval = 2.0;" in cfg
+    assert "ACME_circ_stateNetInterval = 10.0;" in cfg
+    assert "ACME_medicationDriveNetInterval = 10.0;" in cfg
     assert "ACME_tbi_stateNetInterval = 1.0;" in cfg
     infusion = function("infusionMedicationStateCommit")
     assert '["ACME_infusion_stateNetInterval", 1.0]' in infusion
@@ -429,7 +430,8 @@ def test_medication_drive_queue_is_local_between_bounded_snapshots():
     tick = function("medicationDriveTick")
     assert '[_patient, "ACME_medicationDriveQueue", _queue] call ACME_fnc_setVarNet;' in add
     assert '_patient setVariable ["ACME_medicationDriveQueue", _keep, false];' in tick
-    assert '(_driveNow - _driveLast) >= 1' in tick
+    assert 'missionNamespace getVariable ["ACME_medicationDriveNetInterval", 10]' in tick
+    assert '(_driveNow - _driveLast) >= _driveEvery' in tick
     assert '_patient setVariable ["ACME_medicationDriveQueue",_keep,true];' not in tick
 
 

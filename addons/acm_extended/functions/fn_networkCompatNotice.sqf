@@ -1,11 +1,15 @@
-/* One RPT entry per status signature; at most one visible terminal warning per endpoint/connection. */
-params ["_key", "_status", ["_issues", []], ["_label", "this machine"], ["_visible", false]];
+/* One RPT entry per status signature; at most one visible terminal warning per endpoint/connection.
+   B451: _notes are logged with it and never shown to the player (addons on one side only). */
+params ["_key", "_status", ["_issues", []], ["_label", "this machine"], ["_visible", false], ["_notes", []]];
 private _notices = missionNamespace getVariable ["ACME_networkCompatNotices", createHashMap];
-private _signature = str [_status, _issues];
-if ((_notices getOrDefault [_key, ""]) == _signature) exitWith {};
+private _signature = str [_status, _issues, _notes];
+private _before = _notices getOrDefault [_key, ""];
+if (_before == _signature) exitWith {};
 _notices set [_key, _signature];
 missionNamespace setVariable ["ACME_networkCompatNotices", _notices];
-if ((_status in ['incompatible','unavailable'] || {call ACME_fnc_debugEnabled})) then {diag_log format ["[ACME NETWORK COMPAT] %1: %2 | %3", _label, _status, _issues joinString " | "];};
+// B451: also "ok", once, for one that was logged as unavailable: a slow player answers after the 45 s and was fine.
+private _answered = (_before find '["unavailable"') == 0;
+if ((_status in ['incompatible','unavailable'] || {_answered} || {_notes isNotEqualTo []} || {call ACME_fnc_debugEnabled})) then {diag_log format ["[ACME NETWORK COMPAT] %1: %2 | %3", _label, _status, (_issues + _notes) joinString " | "];};
 private _warned = missionNamespace getVariable ["ACME_networkCompatWarned", []];
 if (_visible && {hasInterface} && {_status in ["incompatible", "unavailable"]} && {!(_key in _warned)}) then {
     _warned pushBack _key;

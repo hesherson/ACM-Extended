@@ -143,7 +143,6 @@ class QuietOutput(unittest.TestCase):
             'acm_extended/functions/fn_reactMedicalOpen.sqf': ['Native fallback'],
             'acm_extended/functions/fn_reactMedicalTick.sqf': ['cards visible'],
             'acm_extended/functions/fn_reconcileProviderContinuousPose.sqf': ['Recovering unowned provider pose'],
-            'acm_extended/functions/fn_initForkStartupRuntime.sqf': ['[ACME BUILD]'],
             'acm_extended/functions/fn_compatCheck.sqf': ['[ACME COMPAT] OK'],
             'acm_extended/functions/fn_expansionRegisterRuntime.sqf': ['Batch 3 registered'],
             'acm_extended/functions/fn_megacodeModuleInit.sqf': ['Spawned %1'],

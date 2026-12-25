@@ -84,12 +84,19 @@
     ["Squeeze the HPMK-I shell", "A casualty in the HPMK-I gets the squeezed shell while strapped into a SKED."],
     ["ACME: Evacuation & Transport", "Litters & dragging"], true, 1
 ] call CBA_fnc_addSetting;
+// (which vehicles, by class: fn_vehicleLitterKinds.sqf. A casualty in any other vehicle rides in a seat.)
+[
+    "acme_sked_vehicleLitterClasses", "EDITBOX",
+    ["Vehicles that take litters on the floor", "Class names, separated by commas. A Talon with its casualty goes on the cabin floor of these vehicles; in all others he rides in a seat and the litter is put away. A vehicle needs a cargo bay in its config. The height of the floor was checked in the H-60 only: look at a litter in any other vehicle before you use it. Empty: none."],
+    ["ACME: Evacuation & Transport", "Litters & dragging"], "vtx_H60_base", 1,
+    {params ["_value"]; [_value] call acme_sked_fnc_vehicleLitterKinds;}
+] call CBA_fnc_addSetting;
 // Calibration: move the casualty in the SKED (SKED axes: X right, Y toward the head, Z up), metres.
 {
     [
         format ["acme_sked_offset%1", _x], "SLIDER",
         [format ["Casualty offset %1 (m)", _x], "Fine adjustment of where the casualty lies in the SKED."],
-        ["ACME", "SKED"], [-0.3, 0.3, 0, 3], 1
+        ["ACME: Evacuation & Transport", "Litters & dragging"], [-0.3, 0.3, 0, 3], 1
     ] call CBA_fnc_addSetting;
 } forEach ["X", "Y", "Z"];
 [

@@ -18,5 +18,6 @@ switch (_name) do {
     case "LOW MINUTE VOLUME":    { "lV" };  // low minute volume
     case "HIGH MINUTE VOLUME":   { "hV" };  // high minute volume
     case "NO SPONT. EFFORT":     { "SP" };  // no spont effort
+    case "O2 SUPPLY":            { "O2" };  // oxygen supply
     default { "!" };  // anything unmapped still shows something is wrong
 };

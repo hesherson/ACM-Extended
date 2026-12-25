@@ -8,9 +8,10 @@
  * where another litter lies already, and not over an edge: then farther out, then on the other side, else not at all.
  * Arguments: 0: rescuer (may be null when the vehicle is lost), 1: litter, 2: vehicle, 3: in <BOOL>, 4: any litter
  * (B445: a SKED off the rescue hoist, fn_hoistCabin.sqf; fn_vehicleLitterSpot.sqf) <BOOL> (default: false).
+ * Returns: whether it was done <BOOL> (B451: a medic who asked for it hears of a refusal, fn_request.sqf).
  */
 params ["_actor", "_litter", "_vehicle", "_in", ["_any", false]];
-if (!isServer || {isNull _litter}) exitWith {};
+if (!isServer || {isNull _litter}) exitWith {false};
 private _patient = _litter getVariable ["acme_sked_patient", objNull];
 private _seatEquipment = {
     {if (!isNull _x) then {[_x,_litter,[0,0,0]] call acme_sked_fnc_attachInLitterFrame}}
@@ -20,9 +21,9 @@ private _seatEquipment = {
     };
 };
 if (_in) exitWith {
-    if (!isNull (_litter getVariable ["acme_sked_inVehicle", objNull]) || {!isNull attachedTo _litter}) exitWith {};
+    if (!isNull (_litter getVariable ["acme_sked_inVehicle", objNull]) || {!isNull attachedTo _litter}) exitWith {false};
     private _spot = [_vehicle, _litter, _any] call acme_sked_fnc_vehicleLitterSpot;
-    if (_spot isEqualTo []) exitWith {};
+    if (_spot isEqualTo []) exitWith {false};
     [_litter, "vehicle"] call acme_sked_fnc_moveStart;
     _spot params ["_index", "_offset", "_heading"];
     private _held = +(_vehicle getVariable ["acme_sked_litters", []]);
@@ -41,6 +42,7 @@ if (_in) exitWith {
     if (!isNull _patient) then {
         [{[_this select 0, "reattach", _this] call acme_sked_fnc_sendLocal}, [_patient, _litter], 0.4] call CBA_fnc_waitAndExecute;
     };
+    true
 };
 _vehicle = _litter getVariable ["acme_sked_inVehicle", objNull];
 // where it is set down: beside the vehicle, on the rescuer's side (to the left when nobody takes it out)
@@ -82,6 +84,7 @@ if (!isNull _vehicle) then {
 };
 if (_full) exitWith {
     ["ace_common_displayTextStructured", ["No room to put the litter down here.", 3], _actor] call CBA_fnc_targetEvent;
+    false
 };
 if (!isNull _vehicle) then {
     private _held = +(_vehicle getVariable ["acme_sked_litters", []]);
@@ -112,3 +115,4 @@ call _seatEquipment;
 if (!isNull _patient) then {
     [{[_this select 0, "reattach", _this] call acme_sked_fnc_sendLocal}, [_patient, _litter], 0.4] call CBA_fnc_waitAndExecute;
 };
+true

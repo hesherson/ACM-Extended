@@ -232,7 +232,8 @@ private _abort={
         _token=_replacementToken;
         _replacement set [3,_box]; _replacement set [5,"deployed"]; _replacement set [6,0]; _replacement set [7,createHashMap];
         _record=_replacement;
-        _index set ["cooler:"+_sid,_token]; missionNamespace setVariable ["ACME_inventoryLedgerIndex",_index,true];
+        _index set ["cooler:"+_sid,_token]; missionNamespace setVariable ["ACME_inventoryLedgerIndex",_index];
+        missionNamespace setVariable ["ACME_inventoryId_cooler:"+_sid,_token,true];
         missionNamespace setVariable [format ["ACME_inventoryToken_%1",_token],_record,true];
         _box setVariable ["ACME_boxCoolerToken",_token,true];
         call _finishAbort;
@@ -280,7 +281,8 @@ if (_mode == "pack") exitWith {
         _token=[(_owner getVariable ["ACME_inventoryImportAvoid",[]])] call ACME_fnc_inventoryLedgerNextToken;
         if (_token>0) then {
             _sid=format ["cooler:box:%1:%2",netId _box,_token];
-            _index set ["cooler:"+_sid,_token]; missionNamespace setVariable ["ACME_inventoryLedgerIndex",_index,true];
+            _index set ["cooler:"+_sid,_token]; missionNamespace setVariable ["ACME_inventoryLedgerIndex",_index];
+            missionNamespace setVariable ["ACME_inventoryId_cooler:"+_sid,_token,true];
             _record=["cooler",_sid,[_sid,_state],_box,"","deployed",0,createHashMap,["cooler",[_sid,_state]] call ACME_fnc_inventoryLedgerClass];
             _box setVariable ["ACME_boxCoolerSID",_sid,true]; _box setVariable ["ACME_boxCoolerId",_sid,true]; _box setVariable ["ACME_boxCoolerToken",_token,true];
         };

@@ -67,7 +67,7 @@ addMissionEventHandler ["EntityRespawned", {
             "ACME_hpmk_stowed", "ACME_hpmk_returnPending", "acme_sked_litter", "acme_sked_diedSecured",
             "acme_sked_freeAnchor", "acme_sked_freeHold", "acme_sked_freeOn", "acme_sked_loading", "acme_sked_deferredFall",
             "acme_sked_guard", "acme_sked_placing", "acme_sked_stowed", "acme_sked_stowedOpen",
-            "acme_sked_gear", "acme_sked_gearReturning",
+            "acme_sked_gear", "acme_sked_gearOxygen", "acme_sked_gearReturning",
             // his plate carrier beside the old body: copied, nobody could take one off the new one, and a kit kept over his
             // death (ACE's Save Gear) was not put back
             "ACME_carrierCargo", "ACME_carrierRecordOf",

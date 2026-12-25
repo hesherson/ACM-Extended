@@ -31,6 +31,7 @@ def queue_setup():
     )
     return source + r'''
         private _patientLocal=true; private _patientOwner=7;
+        missionNamespace setVariable ["ACME_medicationDriveNetInterval",1]; // ten seconds in the game; the times below stay short
         private _published=[];
         _patient setVariable ["ACME_clinicalEpoch",1];
         ACME_fnc_setVarNet={

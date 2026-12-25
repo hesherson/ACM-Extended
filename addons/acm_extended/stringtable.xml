@@ -45,6 +45,112 @@
                 <Spanish>Tanque de oxígeno portátil agotado.</Spanish>
             </Key>
         </Container>
+        <Container name="FieldManual">
+            <Key ID="STR_ACME_Manual_Blood_Text">
+                <Original>Blood has to match the casualty and has to stay cold.%1%2Blood in a cooler or a blood fridge keeps. Out of it, the blood warms up and in the end becomes Spoiled Blood.&lt;br/&gt;%2Your cooler: self-interaction, ACME Functions, Blood and IV: %3Open Blood Cooler%4 or %3Set Down Blood Cooler%4. A cooler does not stay cold for ever.&lt;br/&gt;%2A blood fridge: look at it and choose %3Take Blood Unit%4.&lt;br/&gt;%2Blood runs through Y tubing with a bag of saline: select the blood in Transfuse Fluids, %3Spike Y tubing%4, then click the saline. The finished set is marked in the list of prepared sets: %3Hang Set%4. Flush the line between two units.&lt;br/&gt;%2A blood bag that has been on a casualty keeps his name and can go back only to him.</Original>
+                <English>Blood has to match the casualty and has to stay cold.%1%2Blood in a cooler or a blood fridge keeps. Out of it, the blood warms up and in the end becomes Spoiled Blood.&lt;br/&gt;%2Your cooler: self-interaction, ACME Functions, Blood and IV: %3Open Blood Cooler%4 or %3Set Down Blood Cooler%4. A cooler does not stay cold for ever.&lt;br/&gt;%2A blood fridge: look at it and choose %3Take Blood Unit%4.&lt;br/&gt;%2Blood runs through Y tubing with a bag of saline: select the blood in Transfuse Fluids, %3Spike Y tubing%4, then click the saline. The finished set is marked in the list of prepared sets: %3Hang Set%4. Flush the line between two units.&lt;br/&gt;%2A blood bag that has been on a casualty keeps his name and can go back only to him.</English>
+            </Key>
+            <Key ID="STR_ACME_Manual_Blood_Tip">
+                <Original>The blood type is on the dog tag.</Original>
+                <English>The blood type is on the dog tag.</English>
+            </Key>
+            <Key ID="STR_ACME_Manual_Blood_Title">
+                <Original>Blood and coolers</Original>
+                <English>Blood and coolers</English>
+            </Key>
+            <Key ID="STR_ACME_Manual_Chest_Text">
+                <Original>Medical menu, torso. The same window is used for seals and the needle.%1%2%3Apply Chest Seal%4: with empty hands, hold left mouse and sweep the skin to find holes. Take a seal from the tray and click it over the hole. %3Flip%4 turns the casualty to look at his back.&lt;br/&gt;%2To burp a seal, point at it and turn the %3mouse wheel%4. The other direction closes it again.&lt;br/&gt;%2%3Perform NCD (NAR SPEAR)%4 is the needle decompression: with empty hands, hold right mouse to feel for the rib space with one finger. Then take the needle from the tray and click it there.&lt;br/&gt;%2%3Perform Thoracostomy%4: hold left mouse to feel for the fifth rib space and let go to mark it. Then use the tools of the tray in order: chlorhexidine, scalpel, %3right click%4 to spread the cut, clamp, finger. Close it with a chest seal or a chest tube.</Original>
+                <English>Medical menu, torso. The same window is used for seals and the needle.%1%2%3Apply Chest Seal%4: with empty hands, hold left mouse and sweep the skin to find holes. Take a seal from the tray and click it over the hole. %3Flip%4 turns the casualty to look at his back.&lt;br/&gt;%2To burp a seal, point at it and turn the %3mouse wheel%4. The other direction closes it again.&lt;br/&gt;%2%3Perform NCD (NAR SPEAR)%4 is the needle decompression: with empty hands, hold right mouse to feel for the rib space with one finger. Then take the needle from the tray and click it there.&lt;br/&gt;%2%3Perform Thoracostomy%4: hold left mouse to feel for the fifth rib space and let go to mark it. Then use the tools of the tray in order: chlorhexidine, scalpel, %3right click%4 to spread the cut, clamp, finger. Close it with a chest seal or a chest tube.</English>
+            </Key>
+            <Key ID="STR_ACME_Manual_Chest_Title">
+                <Original>Chest procedures</Original>
+                <English>Chest procedures</English>
+            </Key>
+            <Key ID="STR_ACME_Manual_HangBag_Text">
+                <Original>Medical menu, on the body part with the line: Transfuse Fluids. Select the running bag.%1%2%3Hang Bag%4: you hold the bag up and it runs faster. A second bag of the same casualty goes up in your other hand. %3Right click%4 or %3Esc%4 lowers it.&lt;br/&gt;%2IV pole or 550 cord: look at it and choose %3Hang IV Bag%4 while you hold a bag up. %3Stage IV Bag%4 puts a spiked bag there, ready to connect.&lt;br/&gt;%2A pole clips onto a Talon with %3Attach IV Pole%4.&lt;br/&gt;%2%3Pressure Infuse%4 also makes a bag run fast, without anybody holding it. It has to be pumped again as the bag empties.</Original>
+                <English>Medical menu, on the body part with the line: Transfuse Fluids. Select the running bag.%1%2%3Hang Bag%4: you hold the bag up and it runs faster. A second bag of the same casualty goes up in your other hand. %3Right click%4 or %3Esc%4 lowers it.&lt;br/&gt;%2IV pole or 550 cord: look at it and choose %3Hang IV Bag%4 while you hold a bag up. %3Stage IV Bag%4 puts a spiked bag there, ready to connect.&lt;br/&gt;%2A pole clips onto a Talon with %3Attach IV Pole%4.&lt;br/&gt;%2%3Pressure Infuse%4 also makes a bag run fast, without anybody holding it. It has to be pumped again as the bag empties.</English>
+            </Key>
+            <Key ID="STR_ACME_Manual_HangBag_Title">
+                <Original>Hanging a bag</Original>
+                <English>Hanging a bag</English>
+            </Key>
+            <Key ID="STR_ACME_Manual_IVAccess_Text">
+                <Original>Medical menu, arm or leg: Establish IV. At the head: Establish EJ IV.%1%2Take the band and click it onto the limb above the site. Then take the alcohol pad, hold left mouse and wipe the site at least three times.&lt;br/&gt;%2Take a catheter, hold left mouse on the vein and push it in.&lt;br/&gt;%2%3Mouse wheel%4 threads the catheter off the needle. %3Right click%4 then takes the needle away.&lt;br/&gt;%2Connect the extension or a saline lock, check it with the 10 mL saline flush, then cover it with the Tegaderm. No blood return means the line is not in the vein.&lt;br/&gt;%2Connect IV tubing in the same window, or hang a bag that is already spiked.</Original>
+                <English>Medical menu, arm or leg: Establish IV. At the head: Establish EJ IV.%1%2Take the band and click it onto the limb above the site. Then take the alcohol pad, hold left mouse and wipe the site at least three times.&lt;br/&gt;%2Take a catheter, hold left mouse on the vein and push it in.&lt;br/&gt;%2%3Mouse wheel%4 threads the catheter off the needle. %3Right click%4 then takes the needle away.&lt;br/&gt;%2Connect the extension or a saline lock, check it with the 10 mL saline flush, then cover it with the Tegaderm. No blood return means the line is not in the vein.&lt;br/&gt;%2Connect IV tubing in the same window, or hang a bag that is already spiked.</English>
+            </Key>
+            <Key ID="STR_ACME_Manual_IVAccess_Tip">
+                <Original>A smaller number means a wider catheter and a faster flow: 14g is faster than 20g.</Original>
+                <English>A smaller number means a wider catheter and a faster flow: 14g is faster than 20g.</English>
+            </Key>
+            <Key ID="STR_ACME_Manual_IVAccess_Title">
+                <Original>IV access and tubing</Original>
+                <English>IV access and tubing</English>
+            </Key>
+            <Key ID="STR_ACME_Manual_Intubation_Text">
+                <Original>Medical menu, head: Intubate (Endotracheal). Suction first if the airway is not clear.%1%2Take the laryngoscope and bring the blade to the mouth.&lt;br/&gt;%2Hold %3Ctrl%4 to grip it. %3W%4 lifts, %3S%4 eases it back down.&lt;br/&gt;%2%3Down arrow%4 levers back until the cords open, %3Up arrow%4 takes it back. Too far and the view closes.&lt;br/&gt;%2Take the tube, hold left mouse on the cords and feed it in with the %3mouse wheel%4.&lt;br/&gt;%2Let go of %3Ctrl%4: the blade comes out.&lt;br/&gt;%2Take the syringe and hold left mouse on the pilot balloon to inflate the cuff. Right mouse lets the air out.&lt;br/&gt;%2Click the collar over the tube, then press Done.</Original>
+                <English>Medical menu, head: Intubate (Endotracheal). Suction first if the airway is not clear.%1%2Take the laryngoscope and bring the blade to the mouth.&lt;br/&gt;%2Hold %3Ctrl%4 to grip it. %3W%4 lifts, %3S%4 eases it back down.&lt;br/&gt;%2%3Down arrow%4 levers back until the cords open, %3Up arrow%4 takes it back. Too far and the view closes.&lt;br/&gt;%2Take the tube, hold left mouse on the cords and feed it in with the %3mouse wheel%4.&lt;br/&gt;%2Let go of %3Ctrl%4: the blade comes out.&lt;br/&gt;%2Take the syringe and hold left mouse on the pilot balloon to inflate the cuff. Right mouse lets the air out.&lt;br/&gt;%2Click the collar over the tube, then press Done.</English>
+            </Key>
+            <Key ID="STR_ACME_Manual_Intubation_Tip">
+                <Original>Open Airway View shows a tube that is already in.</Original>
+                <English>Open Airway View shows a tube that is already in.</English>
+            </Key>
+            <Key ID="STR_ACME_Manual_Intubation_Title">
+                <Original>Intubation</Original>
+                <English>Intubation</English>
+            </Key>
+            <Key ID="STR_ACME_Manual_Keys_Text">
+                <Original>These are the default keys. Change those of ACM Extended in Options, Controls, Configure Addons, under ACM Extended, ACME Transport and the eye injuries.%1%2%3Page Up%4 / %3Page Down%4: raise or lower your end of a Talon or a light load.&lt;br/&gt;%2%3Right click%4: lower a raised IV bag, set down a litter, or let go of its handle.&lt;br/&gt;%2%3Mouse wheel%4, %3middle click%4, %3F%4: move, select and flip the device on the ventilator screen.&lt;br/&gt;%2%3Shift + Ctrl + F%4: blink, to work dust out of your eyes.&lt;br/&gt;%2%3Esc%4: close a procedure window.&lt;br/&gt;%2In a procedure window, the self-interaction key (Ctrl + left Windows) shows your lights, and the night vision key works too.</Original>
+                <English>These are the default keys. Change those of ACM Extended in Options, Controls, Configure Addons, under ACM Extended, ACME Transport and the eye injuries.%1%2%3Page Up%4 / %3Page Down%4: raise or lower your end of a Talon or a light load.&lt;br/&gt;%2%3Right click%4: lower a raised IV bag, set down a litter, or let go of its handle.&lt;br/&gt;%2%3Mouse wheel%4, %3middle click%4, %3F%4: move, select and flip the device on the ventilator screen.&lt;br/&gt;%2%3Shift + Ctrl + F%4: blink, to work dust out of your eyes.&lt;br/&gt;%2%3Esc%4: close a procedure window.&lt;br/&gt;%2In a procedure window, the self-interaction key (Ctrl + left Windows) shows your lights, and the night vision key works too.</English>
+            </Key>
+            <Key ID="STR_ACME_Manual_Keys_Tip">
+                <Original>A line that says what to do next can be switched on: Addon Options, ACME: Interface, Show step hints in procedure windows.</Original>
+                <English>A line that says what to do next can be switched on: Addon Options, ACME: Interface, Show step hints in procedure windows.</English>
+            </Key>
+            <Key ID="STR_ACME_Manual_Keys_Title">
+                <Original>Keys</Original>
+                <English>Keys</English>
+            </Key>
+            <Key ID="STR_ACME_Manual_Litters_Text">
+                <Original>Self-interaction, ACME Functions, Litters and Transport.%1%2%3Lay Out SKED%4 or %3Place Folded Talon II%4 puts a packed litter down. Look at it for the rest: %3Deploy Talon II%4, %3Load Casualty%4, %3Unstrap Casualty%4, %3Hoist Slings%4, %3Roll Up SKED%4.&lt;br/&gt;%2Drag a SKED alone with %3Grab Tow Handle%4.&lt;br/&gt;%2Carry a SKED in a team: one takes the left side, the other the right side, and it goes up by itself. Or each %3Grab Nearest Free Handle%4, then self-interaction, ACME Functions, Litters and Transport, Litter Team: %3Lift Litter%4.&lt;br/&gt;%2Carry a Talon in a team: one takes %3Drag from Head%4, the other looks at the free end and takes %3Join Carry at Free End%4.&lt;br/&gt;%2%3Page Up%4 / %3Page Down%4 raise or lower your end of a Talon. %3Right click%4 sets the litter down or lets go.&lt;br/&gt;%2Without a litter: look at the casualty and choose %3Drag Behind You%4.</Original>
+                <English>Self-interaction, ACME Functions, Litters and Transport.%1%2%3Lay Out SKED%4 or %3Place Folded Talon II%4 puts a packed litter down. Look at it for the rest: %3Deploy Talon II%4, %3Load Casualty%4, %3Unstrap Casualty%4, %3Hoist Slings%4, %3Roll Up SKED%4.&lt;br/&gt;%2Drag a SKED alone with %3Grab Tow Handle%4.&lt;br/&gt;%2Carry a SKED in a team: one takes the left side, the other the right side, and it goes up by itself. Or each %3Grab Nearest Free Handle%4, then self-interaction, ACME Functions, Litters and Transport, Litter Team: %3Lift Litter%4.&lt;br/&gt;%2Carry a Talon in a team: one takes %3Drag from Head%4, the other looks at the free end and takes %3Join Carry at Free End%4.&lt;br/&gt;%2%3Page Up%4 / %3Page Down%4 raise or lower your end of a Talon. %3Right click%4 sets the litter down or lets go.&lt;br/&gt;%2Without a litter: look at the casualty and choose %3Drag Behind You%4.</English>
+            </Key>
+            <Key ID="STR_ACME_Manual_Litters_Title">
+                <Original>SKED and Talon</Original>
+                <English>SKED and Talon</English>
+            </Key>
+            <Key ID="STR_ACME_Manual_Monitors_Text">
+                <Original>Self-interaction, ACME Functions, Monitors and Devices.%1%2%3Tempus Pro%4 and %3Tempus LS%4: choose Place to set one down beside the casualty, then look at it: Turn On, Use Screen.&lt;br/&gt;%2%3AED%4: connect it to the casualty in the medical menu. %3View Monitor%4 shows its screen.&lt;br/&gt;%2The readings of a connected monitor also show in the medical menu of that casualty. Two dashes mean that the sensor is not on the casualty or has no reading yet.&lt;br/&gt;%2The EMMA clips onto your own BVM, an i-gel or a breathing tube and shows the exhaled carbon dioxide.</Original>
+                <English>Self-interaction, ACME Functions, Monitors and Devices.%1%2%3Tempus Pro%4 and %3Tempus LS%4: choose Place to set one down beside the casualty, then look at it: Turn On, Use Screen.&lt;br/&gt;%2%3AED%4: connect it to the casualty in the medical menu. %3View Monitor%4 shows its screen.&lt;br/&gt;%2The readings of a connected monitor also show in the medical menu of that casualty. Two dashes mean that the sensor is not on the casualty or has no reading yet.&lt;br/&gt;%2The EMMA clips onto your own BVM, an i-gel or a breathing tube and shows the exhaled carbon dioxide.</English>
+            </Key>
+            <Key ID="STR_ACME_Manual_Monitors_Title">
+                <Original>Monitors</Original>
+                <English>Monitors</English>
+            </Key>
+            <Key ID="STR_ACME_Manual_Ventilator_Text">
+                <Original>Carry the ventilator. Self-interaction, ACME Functions, Monitors and Devices: Open Ventilator.%1%2Connect it in the medical menu, at the head: %3Connect Airway &amp;gt; Ventilator%4 needs an i-gel, a cuffed tube or a surgical airway. %3Connect CPAP Mask%4 is for an awake casualty who breathes on his own.&lt;br/&gt;%2%3Mouse wheel%4 moves between the settings and changes a value.&lt;br/&gt;%2%3Middle click%4 selects and confirms. A left click on a value goes straight to it.&lt;br/&gt;%2%3F%4 turns the device over.&lt;br/&gt;%2Set the weight of the casualty. Breaths of 6 to 8 ml per kg are easy on the lungs.&lt;br/&gt;%2When the battery is empty, use Replace Ventilator Battery in the medical menu.</Original>
+                <English>Carry the ventilator. Self-interaction, ACME Functions, Monitors and Devices: Open Ventilator.%1%2Connect it in the medical menu, at the head: %3Connect Airway &amp;gt; Ventilator%4 needs an i-gel, a cuffed tube or a surgical airway. %3Connect CPAP Mask%4 is for an awake casualty who breathes on his own.&lt;br/&gt;%2%3Mouse wheel%4 moves between the settings and changes a value.&lt;br/&gt;%2%3Middle click%4 selects and confirms. A left click on a value goes straight to it.&lt;br/&gt;%2%3F%4 turns the device over.&lt;br/&gt;%2Set the weight of the casualty. Breaths of 6 to 8 ml per kg are easy on the lungs.&lt;br/&gt;%2When the battery is empty, use Replace Ventilator Battery in the medical menu.</English>
+            </Key>
+            <Key ID="STR_ACME_Manual_Ventilator_Tip">
+                <Original>If the middle click does nothing, set Ventilator: Select again in Options, Controls, Configure Addons.</Original>
+                <English>If the middle click does nothing, set Ventilator: Select again in Options, Controls, Configure Addons.</English>
+            </Key>
+            <Key ID="STR_ACME_Manual_Ventilator_Title">
+                <Original>Ventilator</Original>
+                <English>Ventilator</English>
+            </Key>
+            <Key ID="STR_ACME_Manual_WhereThings_Text">
+                <Original>Most equipment is used from two places.%1%2%3Medical menu%4 (H): everything you do to a casualty. Pick the body part first: airway, ventilator and pupils are at the head, chest work at the torso, IVs and fluids at an arm, a leg or the head.&lt;br/&gt;%2%3ACME Functions%4 (in your self-interaction menu, Ctrl + left Windows): what you carry. It has the groups Medications (Narc Box, drawn syringes), Blood and IV (coolers, 550 cord), Monitors and Devices (ventilator, monitors), Litters and Transport, CBRN and General.&lt;br/&gt;%2A group shows only when you carry something it can use.&lt;br/&gt;%2Litters, IV poles, blood fridges and devices on the ground have their own menu: look at them and hold the interaction key (left Windows).</Original>
+                <English>Most equipment is used from two places.%1%2%3Medical menu%4 (H): everything you do to a casualty. Pick the body part first: airway, ventilator and pupils are at the head, chest work at the torso, IVs and fluids at an arm, a leg or the head.&lt;br/&gt;%2%3ACME Functions%4 (in your self-interaction menu, Ctrl + left Windows): what you carry. It has the groups Medications (Narc Box, drawn syringes), Blood and IV (coolers, 550 cord), Monitors and Devices (ventilator, monitors), Litters and Transport, CBRN and General.&lt;br/&gt;%2A group shows only when you carry something it can use.&lt;br/&gt;%2Litters, IV poles, blood fridges and devices on the ground have their own menu: look at them and hold the interaction key (left Windows).</English>
+            </Key>
+            <Key ID="STR_ACME_Manual_WhereThings_Tip">
+                <Original>Server options are in Options, Addon Options, under the headings that begin with ACME.</Original>
+                <English>Server options are in Options, Addon Options, under the headings that begin with ACME.</English>
+            </Key>
+            <Key ID="STR_ACME_Manual_WhereThings_Title">
+                <Original>Where things are</Original>
+                <English>Where things are</English>
+            </Key>
+        </Container>
         <Container name="Medications">
             <Key ID="STR_ACM_Circulation_Medication_CalciumGluconate">
                 <Original>Calcium Gluconate</Original>

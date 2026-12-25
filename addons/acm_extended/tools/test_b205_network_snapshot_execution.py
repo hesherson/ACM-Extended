@@ -98,7 +98,7 @@ def test_clearing_neutral_map_publishes_immediately_even_if_worker_stops(subsyst
     ''')
 
 
-@pytest.mark.parametrize('subsystem,interval', [('circ', 2), ('tbi', 1)])
+@pytest.mark.parametrize('subsystem,interval', [('circ', 10), ('tbi', 1)])
 def test_snapshot_keeps_exact_map_locally_and_bounds_continuous_updates(subsystem, interval):
     execute(setup() + f'''
         private _state=createHashMapFromArray [["lastTick",10]];

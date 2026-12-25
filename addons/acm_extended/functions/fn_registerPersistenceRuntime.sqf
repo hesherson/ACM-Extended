@@ -11,7 +11,9 @@ if (hasInterface) then {
     ["CBA_loadoutSet", {
         params ["_unit", "", ["_extended", createHashMap]];
         if (_unit isEqualTo player && {_extended isEqualType createHashMap}
-            && {(_extended getOrDefault ["ACME_checkpoint_v1", []]) isEqualTo [1, true]}) then {
+            && {(_extended getOrDefault ["ACME_checkpoint_v1", []]) isEqualTo [1, true]
+                // (a kit of this mission with fresh whole blood in it: fn_coolerPersistenceInit.sqf)
+                || {(_extended getOrDefault ["ACME_freshBloodSession_v1", ""]) isEqualTo (missionNamespace getVariable ["ACME_clinicalPersistenceSession", "none"])}}) then {
             ACME_persistOtherKit = _unit;
         };
     }] call CBA_fnc_addEventHandler;

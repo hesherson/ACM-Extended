@@ -309,7 +309,7 @@ def test_pro_sensor_removal_masks_readings_and_menu_nibp_request_runs_once():
       _o setVariable ["acme_tempus_v",[80,80,0,120,80,98,12,35,37]];
       _o setVariable ["acme_tempus_sensors",[false,false,false,false,false]];
       _o setVariable ["ACME_eq_nibpRequest",10];
-      ACME_fnc_tempusWaveforms={};ACME_fnc_tempusPush={'''+adapt(text)+'''};
+      ACME_fnc_tempusWaveforms={};ACME_fnc_tempusClock={};BIS_fnc_netId={"2:14"};ACME_fnc_tempusPush={'''+adapt(text)+'''};
       [_c,_o,true] call ACME_fnc_tempusPush;[_c,_o,false] call ACME_fnc_tempusPush;
       private _v=_c getVariable ["acme_tempus_sV",[]];
       [_v isEqualTo [-1,-1,0,-1,-1,-1,-1,-1,-1],"detached sensor still reported readings"] call _check;

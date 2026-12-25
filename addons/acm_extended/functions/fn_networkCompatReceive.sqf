@@ -45,7 +45,8 @@ switch (_op) do {
         };
         if ((_row select 1) != "" && {(_row select 1) != _nonce}) exitWith {};
         private _serverManifest = missionNamespace getVariable ["ACME_networkCompatLocalManifest", []];
-        private _issues = [_serverManifest, _manifest] call ACME_fnc_networkCompatCompare;
+        private _notes = [];
+        private _issues = [_serverManifest, _manifest, _notes] call ACME_fnc_networkCompatCompare;
         if !((_manifest param [4, "unknown", [""]]) in ["client", "HC"]) then {_issues pushBack "Peer role must be client or HC";};
         private _status = ["incompatible", "ok"] select (_issues isEqualTo []);
         _row set [1, _nonce];
@@ -55,7 +56,7 @@ switch (_op) do {
         _row set [5, _manifest];
         _peers set [_key, _row];
         ACME_networkCompatPeers = _peers;
-        ["peer:" + _challenge, _status, _issues, format ["machine %1 %2", _owner, _row select 2]] call ACME_fnc_networkCompatNotice;
+        ["peer:" + _challenge, _status, _issues, format ["machine %1 %2", _owner, _row select 2], false, _notes] call ACME_fnc_networkCompatNotice;
         ["ACME_networkCompatReply", [_nonce, _challenge, _serverManifest], _owner] call CBA_fnc_ownerEvent;
     };
     case "reply": {
@@ -64,13 +65,14 @@ switch (_op) do {
         if (_nonce == "" || {_nonce != (missionNamespace getVariable ["ACME_networkCompatNonce", ""])}
             || {_challenge == ""} || {_challenge != (missionNamespace getVariable ["ACME_networkCompatChallenge", ""])}) exitWith {};
         private _localManifest = missionNamespace getVariable ["ACME_networkCompatLocalManifest", []];
-        private _issues = [_serverManifest, _localManifest] call ACME_fnc_networkCompatCompare;
+        private _notes = [];
+        private _issues = [_serverManifest, _localManifest, _notes] call ACME_fnc_networkCompatCompare;
         if ((_serverManifest param [4, "unknown", [""]]) != "server") then {_issues pushBack "Reply did not identify a server manifest";};
         ACME_networkCompatServerManifest = _serverManifest;
         ACME_networkCompatServerBuild = _serverManifest param [2, "unverified", [""]];
         ACME_networkCompatStatus = ["incompatible", "ok"] select (_issues isEqualTo []);
         ACME_networkCompatIssues = _issues;
-        [_nonce, ACME_networkCompatStatus, _issues, "server verification", true] call ACME_fnc_networkCompatNotice;
+        [_nonce, ACME_networkCompatStatus, _issues, "server verification", true, _notes] call ACME_fnc_networkCompatNotice;
         // B442: another public version or build on the server: a gigantic watermark and a notice the player must accept
         // (fn_versionWarning.sqf; local to this player, nothing is sent)
         if (ACME_networkCompatStatus == "incompatible" && {(_serverManifest param [4, "", [""]]) == "server"}) then {

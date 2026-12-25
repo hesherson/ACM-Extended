@@ -15,7 +15,8 @@
 
 // B407: this worker runs every frame and ticks only the patients ACME_fnc_sliceDue says are due (see there).
 // The registry is rebuilt by the scheduler at most every 0.25 s, not here every frame.
-private _patients = ["circ", 0.25, missionNamespace getVariable ["ACME_perf_coldPeriodCirc", 1], {
+// Players and ventilated casualties four times a second, an AI casualty a player is near twice (B451).
+private _patients = ["circ", [0.25, missionNamespace getVariable ["ACME_perf_hotPeriodCircAI", 0.5]], missionNamespace getVariable ["ACME_perf_coldPeriodCirc", 1], {
     ACME_circ_activePatients = ACME_circ_activePatients select {!isNull _x && {local _x} && {alive _x}};
     private _all = ACME_circ_activePatients + ACME_tbi_activePatients + (missionNamespace getVariable ["ACME_clinical_activePatients", []]);
     {
@@ -511,7 +512,9 @@ private _completed = [];
             private _pkSteady = _pkDrive * _pkRateScale / (_pkClear max 0.001);
             _lvl = (_pkSteady + (_lvl - _pkSteady) * (0.5 ^ (_pkDt / (_pkHalf*_pkScale)))) max 0;
             if (_lvl < 0.00005 && {_pkDrive <= 0}) then { _lvl = 0; };
-            [_patient, _lvlKey, _lvl, 0.005, 2] call ACME_fnc_setVarNetApprox;
+            // Every ten seconds whatever the step: TXA and ceftriaxone rise by hundreds of units, and any small step went out
+            // several times a second. Nobody else counts with it. (Washed out: sent exactly, he is not looked at again.)
+            [_patient, _lvlKey, _lvl, [1e9, 0] select (_lvl <= 0), 10] call ACME_fnc_setVarNetApprox;
         };
     } forEach _hoistPkRows;
 

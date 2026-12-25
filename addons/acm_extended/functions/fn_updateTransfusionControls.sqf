@@ -1308,6 +1308,17 @@ if (!isNull _ctrlSetsList) then {
             } forEach _shown;
             private _restore = _shown findIf {(_x param [0,""]) == _oldSetId};
             if (_oldSetId == "") then {_restore = 0;};
+            // A set that was just spiked or built is marked once and its card brought into view. One this list does
+            // not show yet waits for the next rebuild; a click by the medic drops it (fn_transfusionCardSelect).
+            private _newSetId = _display getVariable ["ACME_txSelectSetId",""];
+            private _newRow = if (_newSetId == "") then {-1} else {_shown findIf {(_x param [0,""]) == _newSetId}};
+            if (_newRow >= 0) then {
+                _restore = _newRow;
+                _display setVariable ["ACME_txSelectSetId",""];
+                // 5 cards: the size of this pane in fn_updateTransfusionCards.
+                _display setVariable ["ACME_txCardOffset_86145",
+                    ([count _shown,5,_display getVariable ["ACME_txCardOffset_86145",0],_newRow,true] call ACME_fnc_transfusionCardWindow) select 0];
+            };
             _ctrlSetsList lbSetCurSel _restore;
         };
         uiNamespace setVariable ["ACME_preparedRowSig", _wantSig];

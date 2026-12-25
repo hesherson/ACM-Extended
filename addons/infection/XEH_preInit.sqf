@@ -47,7 +47,7 @@ PREP_RECOMPILE_END;
 [
     QGVAR(hardcoreSepsisEvacMinutes),
     "SLIDER",
-    ["[HARDCORE] Sepsis evacuation threshold", "Minutes continuously in septic shock before persistent organ dysfunction is latched. Has no effect unless Persistent Sepsis is enabled."],
+    ["[HARDCORE] Sepsis evacuation threshold", "Minutes continuously in septic shock before persistent organ dysfunction is latched. Only used while [HARDCORE] Infection / Sepsis is on (ACME: Systems)."],
     ["ACME: Trauma", "Infection"],
     [5, 30, 10, 0],
     true

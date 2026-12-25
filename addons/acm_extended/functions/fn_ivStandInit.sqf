@@ -61,7 +61,10 @@ if (isServer) then {
     ACME_ivStand_hung = [];
     ACME_ivStand_takes = createHashMap;
     ACME_ivStand_refunds = createHashMap;
-    ["ACME_ivStandRequest", {["request", _this] call ACME_fnc_ivStandServer}] call CBA_fnc_addEventHandler;
+    ["ACME_ivStandRequest", {["request", _this select [0,7]] call ACME_fnc_ivStandServer}] call CBA_fnc_addEventHandler;
+    ["acme_patient_moving", {
+        if (ACME_ivStand_hung isNotEqualTo []) then {["moving", _this] call ACME_fnc_ivStandServer;};
+    }] call CBA_fnc_addEventHandler;
     ["ACME_ivStandStaging", {
         if ((_this param [0,""]) != "removeMast") then {_this call ACME_fnc_ivStandServer};
     }] call CBA_fnc_addEventHandler;

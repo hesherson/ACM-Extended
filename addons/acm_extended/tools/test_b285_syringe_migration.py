@@ -187,8 +187,11 @@ def setup():
         params ["_to","_token"];
         private _space=if (_to=="old") then {_oldSpace} else {_newSpace};
         private _key=format ["ACME_inventoryToken_%1",_token];
-        _space setVariable [_key,[_serverSpace getVariable [_key,[]]] call _copy];
-        _space setVariable ["ACME_inventoryLedgerIndex",[_serverSpace getVariable ["ACME_inventoryLedgerIndex",createHashMap]] call _copy];
+        private _record=[_serverSpace getVariable [_key,[]]] call _copy;
+        // What the server sends for one item: its number, then its record. (The list of all items stays on the server.)
+        private _id=format ["ACME_inventoryId_%1:%2",_record select 0,_record select 1];
+        _space setVariable [_id,_serverSpace getVariable _id];
+        _space setVariable [_key,_record];
     };
     CBA_fnc_serverEvent={_serverEvents pushBack [_this select 0,[_this select 1] call _copy,_machineOwner];};
     CBA_fnc_targetEvent={_targetEvents pushBack [_this select 0,[_this select 1] call _copy,_this select 2];};

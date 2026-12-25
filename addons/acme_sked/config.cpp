@@ -38,7 +38,7 @@ class CfgWeapons {
         ACE_isMedicalItem = 0;
         author = "mavis";
         displayName = "SKED Rescue Stretcher";
-        descriptionShort = "Roll-up rescue stretcher, 28 in x 8 ft, in its pack. Carry the packed SKED in your inventory. Lay it out, strap a casualty in, drag or carry them.";
+        descriptionShort = "Roll-up rescue stretcher, 28 in x 8 ft, in its pack. Carry the packed SKED in your inventory. Self-interact > ACME Functions > Litters and Transport: Lay Out SKED. Then strap a casualty in, drag or carry them.";
         model = "\acme_sked\sked_pack.p3d";
         picture = "\acme_sked\data\ui\sked_packed_ca.paa";
         class ItemInfo: CBA_MiscItem_ItemInfo {

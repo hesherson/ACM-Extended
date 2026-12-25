@@ -9,6 +9,15 @@ if (count _current == 2 && {(_current select 0) isEqualTo _u}) exitWith {};
 private _generation = (_o getVariable ["acme_tempus_feedGeneration", 0]) + 1;
 _o setVariable ["acme_tempus_feedGeneration", _generation];
 _o setVariable ["acme_tempus_feeding", [_u, _generation]];
+// Another casualty: the trend and the shocks of the last one are not his. (The card: tp.casualty in tempus.html)
+// Nor is a cuff cycle that was still running: it would give him a pressure that nobody started.
+if (((_o getVariable ["acme_tempus_trend", []]) param [0, objNull]) isNotEqualTo _u) then {
+    _o setVariable ["acme_tempus_trend", [_u, []], true];
+    _o setVariable ["acme_tempus_nibpPlan", [(_o getVariable ["acme_tempus_nibp", -1]) max (_o getVariable ["ACME_eq_nibpRequest", -1]), -1, true]];
+    {
+        if (!isNil {_o getVariable _x}) then {_o setVariable [_x, nil, true];};
+    } forEach ["acme_tempus_hb", "acme_tempus_lsShocks"];
+};
 [{
     params ["_args", "_id"];
     _args params ["_o", "_u", "_generation"];
@@ -45,6 +54,15 @@ _o setVariable ["acme_tempus_feeding", [_u, _generation]];
     };
     private _v = [_u] call ACME_fnc_tempusVitals;
     if (_v isNotEqualTo (_o getVariable ["acme_tempus_v", []])) then { _o setVariable ["acme_tempus_v", _v, true] };
+    if (count _v == 9) then {
+        [_o, _u, _v] call ACME_fnc_tempusTrend;
+        [_o] call ACME_fnc_tempusNibpAuto;
+        // SpHb comes from the SpO2 sensor and needs a pulse in the finger, like the SpO2.
+        private _hb = if ((_v select 5) > 0 && {(_o getVariable ["acme_tempus_sensors", [true, false, false, false, false]]) param [1, false]}) then {
+            [_u] call ACME_fnc_tempusHemoglobin
+        } else {-1};
+        if (_hb != (_o getVariable ["acme_tempus_hb", -1])) then {_o setVariable ["acme_tempus_hb", _hb, true];};
+    };
     // Keep the last completed NIBP cycle for the medical menu row and the screen. A cycle is started from the
     // screen (acme_tempus_nibp) or the medical menu (ACME_eq_nibpRequest). Its length follows the screen's
     // oscillometric cycle (tp.nibpPlan in tempus.html, keep both in step): fast inflation to 160 mmHg or

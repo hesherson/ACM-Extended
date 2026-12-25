@@ -31,6 +31,15 @@ private _self = ["ACME_tempus_self", "Tempus Pro", "\acm_extended\ui\actions\scr
 		_unit setVariable ["acme_tempus_pat", objNull, true];
 		_unit setVariable ["acme_tempus_v", [], true];
 	};
+	// The monitor is gone, and what was stored on it with it. The next one starts empty. (Not while one is being set down: a
+	// spot that does not work gives it back, and fn_equipmentAck.sqf moves the state when it does. And not while his kit is
+	// kept aside on a litter or in the HPMK-I: he gets it back with the monitor in it.)
+	if ((_unit getVariable ["ACME_equipmentWorldPending", ""]) isNotEqualTo ""
+		|| {(_unit getVariable ["acme_sked_gear", []]) isNotEqualTo []}) exitWith {};
+	{
+		if (!isNil {_unit getVariable _x}) then {_unit setVariable [_x, nil, true];};
+	} forEach ["acme_tempus_st", "acme_tempus_hist", "acme_tempus_trend", "acme_tempus_hb", "acme_tempus_lsShocks",
+		"acme_tempus_bp", "acme_tempus_nibp", "acme_tempus_nibpStop", "ACME_eq_nibpRequest", "acme_tempus_sensors"];
 }] call CBA_fnc_addPlayerEventHandler;
 if (!isNil "ACME_tempus_pfh") then { [ACME_tempus_pfh] call CBA_fnc_removePerFrameHandler };
 ACME_tempus_pfh = [{ call ACME_fnc_tempusMirror }, 0] call CBA_fnc_addPerFrameHandler;

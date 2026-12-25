@@ -106,7 +106,7 @@
 [
     QGVAR(structuralRecoveryMinutes),
     "SLIDER",
-    ["Structural eye recovery time", "Minutes for structural eye trauma to recover in normal mode while protected by an eye shield. Unshielded recovery is slower. Has no field-healing effect when Persistent Ocular Trauma is enabled."],
+    ["Structural eye recovery time", "Minutes for structural eye trauma to recover in normal mode while protected by an eye shield. Unshielded recovery is slower. Not used while [HARDCORE] Ocular Trauma is on (ACME: Systems)."],
     ["ACME: Trauma", "Eye injuries"],
     [5, 30, 12, 0],
     true

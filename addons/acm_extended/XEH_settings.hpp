@@ -623,46 +623,6 @@
     { params ["_v"]; missionNamespace setVariable ["ACME_darkness_boost", _v, false]; }
 ] call CBA_fnc_addSetting;
 
-[
-    "ACME_darkness_adaptRelief", "SLIDER",
-    ["Dark adaptation relief", "How much fully dark-adapted eyes lift the shade. Not enough to work by: enough to make out a limb. This is the ONLY thing that is ever less than black at night, and using a torch takes it away. Set to 0 to disable dark adaptation entirely."],
-    ["ACME: Evacuation & Transport", "Minigame darkness"],
-    [0, 0.35, 0.11, 2],
-    1,
-    { params ["_v"]; missionNamespace setVariable ["ACME_darkness_adaptRelief", _v, false]; }
-] call CBA_fnc_addSetting;
-
-[
-    "ACME_darkness_constrictTau", "SLIDER",
-    ["Pupil constriction (s)", "Seconds for your pupils to shut when the light comes on. Fast."],
-    ["ACME: Evacuation & Transport", "Minigame darkness"],
-    [0.2, 8, 1.6, 1],
-    1,
-    { params ["_v"]; missionNamespace setVariable ["ACME_darkness_constrictTau", _v, false]; }
-] call CBA_fnc_addSetting;
-
-[
-    "ACME_darkness_dilateTau", "SLIDER",
-    ["Dark recovery (s)", "Seconds for your night vision to come back after the light goes off. SLOW. The asymmetry is the point: switching the torch off does not hand you your night vision back."],
-    ["ACME: Evacuation & Transport", "Minigame darkness"],
-    [1, 60, 16, 0],
-    1,
-    { params ["_v"]; missionNamespace setVariable ["ACME_darkness_dilateTau", _v, false]; }
-] call CBA_fnc_addSetting;
-
-// intubation, the laryngoscopy attempt.
-// this is the seconds a single laryngoscopy attempt can run before it is abandoned as no view. the apnea clock
-// latches on when the blade first enters the mouth and runs until the tube passes or the attempt fails.
-// standard teaching is a thirty second cap per look, and higher is more forgiving.
-[
-    "ACME_laryngo_attemptLimit", "SLIDER",
-    ["Intubation: attempt time limit (s)", "Seconds a single laryngoscopy attempt may run before it is abandoned as no view. The clock runs from blade insertion until the tube passes."],
-    ["ACME: Airway & Breathing", "Intubation & RSI"],
-    [10, 90, 30, 0],
-    1,
-    { params ["_v"]; missionNamespace setVariable ["ACME_laryngo_attemptLimit", _v, false]; }
-] call CBA_fnc_addSetting;
-
 // ACME consumes the Server source only. Restart fixes the policy for the mission's saved clocks.
 ["ACME_clinicalTimeBasis","LIST",
  ["Drug and blood clock","Server setting. In-game time follows the server's time multiplier. Real-life time uses elapsed seconds. Restart the mission after editing."],
@@ -674,17 +634,24 @@
  ["Real-time blood storage","Server setting. Uses reference cold-chain and use windows in real elapsed seconds. Disable for the older short-mission cold chain. Restart the mission after editing."],
  ["ACME: Systems", "Persistence"],true,1,{},true] call CBA_fnc_addSetting;
 {
-    _x params ["_name","_title","_max","_default"];
-    [_name,"SLIDER",[_title,"Server setting. Restart the mission after editing."],
+    _x params ["_name","_title","_max","_default","_text"];
+    [_name,"SLIDER",[_title,_text + " Server setting. Restart the mission after editing."],
         ["ACME: Systems", "Persistence"],[1,_max,_default,0],1,{},true] call CBA_fnc_addSetting;
 } forEach [
-    ["ACME_persistentCooler1Hours","1U cooler cooling hours",120,24],
-    ["ACME_persistentCooler2Hours","2U cooler cooling hours",120,24],
-    ["ACME_persistentCooler4Hours","4U cooler cooling hours",120,48],
-    ["ACME_bloodStoredWarmHours","Stored whole blood out of controlled storage (hours)",24,4],
-    ["ACME_bloodFreshHours","Fresh whole blood from collection (hours)",48,24],
-    ["ACME_bloodSpikedHours","Spiked whole blood use window (hours)",24,4],
-    ["ACME_bloodFridgeDays","Refrigerated CPD whole blood stock (days)",42,21]
+    ["ACME_persistentCooler1Hours","1U cooler cooling hours",120,24,
+        "How long a 1U cooler stays cold. After that the blood in it starts to warm up. Only with Real-time blood storage on; without it: 2 hours."],
+    ["ACME_persistentCooler2Hours","2U cooler cooling hours",120,24,
+        "How long a 2U cooler stays cold. After that the blood in it starts to warm up. Only with Real-time blood storage on; without it: 1.5 hours."],
+    ["ACME_persistentCooler4Hours","4U cooler cooling hours",120,48,
+        "How long a 4U cooler stays cold. After that the blood in it starts to warm up. Only with Real-time blood storage on; without it: 3 hours."],
+    ["ACME_bloodStoredWarmHours","Stored whole blood out of controlled storage (hours)",24,4,
+        "How long stored blood can be out of a cold cooler or a fridge before it spoils. Only with Real-time blood storage on; without it: 30 minutes."],
+    ["ACME_bloodFreshHours","Fresh whole blood from collection (hours)",48,24,
+        "How long fresh blood keeps after it is drawn from the donor, cooled or not. Only with Real-time blood storage on; without it: 30 minutes out of a cold cooler."],
+    ["ACME_bloodSpikedHours","Spiked whole blood use window (hours)",24,4,
+        "How long a blood bag can be used after it has been spiked. Only with Real-time blood storage on; without it spiked blood does not expire."],
+    ["ACME_bloodFridgeDays","Refrigerated CPD whole blood stock (days)",42,21,
+        "How long the stock of a blood fridge keeps before it is discarded. A restock starts the count again. Only with Real-time blood storage on; without it the stock does not expire."]
 ];
 
 // B407 server load. The clinical workers tick a few casualties per frame (ACME_fnc_sliceDue). These three knobs
@@ -692,7 +659,7 @@
 [
     "ACME_perf_aiLod",
     "CHECKBOX",
-    ["Slower updates for far AI casualties", "When ON, an AI casualty with no player nearby is updated about once a second instead of four times a second. The physiology integrates over the real elapsed time, so outcomes do not change. Players, casualties near a player and ventilated patients always keep the full rate."],
+    ["Slower updates for far AI casualties", "When ON, an AI casualty with no player nearby is updated about once a second, and one near a player twice a second, instead of four times a second. The physiology integrates over the real elapsed time, so outcomes do not change. Players and ventilated patients always keep the full rate."],
     ["ACME: Systems", "Performance"],
     true,
     1,
@@ -701,7 +668,7 @@
 [
     "ACME_perf_hotRadius",
     "SLIDER",
-    ["Full-rate radius around players (m)", "AI casualties within this distance of any player are updated at the full rate."],
+    ["Full-rate radius around players (m)", "AI casualties within this distance of any player are updated twice a second or faster. Farther away it is about once a second."],
     ["ACME: Systems", "Performance"],
     [10, 300, 50, 0],
     1,
@@ -716,10 +683,21 @@
     1,
     {}
 ] call CBA_fnc_addSetting;
+// The hint lines were always written and always hidden; until this option nothing could turn them on. Off by
+// default: the windows show the instruments and the casualty and nothing else.
+[
+    "ACME_ui_helpText",
+    "CHECKBOX",
+    ["Show step hints in procedure windows", "A line at the top of the window says what to do next and which key does it: in the intubation and suction window for every step, in the IV window once the needle is in. While you hold up an IV bag, a line shows how to lower it. Only on your screen. Takes effect the next time a window opens or a bag goes up. The ventilator always shows its keys."],
+    ["ACME: Interface", "Medical menu"],
+    false,
+    2,
+    {}
+] call CBA_fnc_addSetting;
 [
     "ACME_pose_lookCam",
     "CHECKBOX",
-    ["Mouse look during CPR and bagging", "While you compress or bag, the mouse turns your view like a head, up, down and to the sides, without Alt. The view key switches between first and third person. Off: the game's own view (up and down by the mouse, sideways only in free look)."],
+    ["Mouse look during CPR", "While you compress, the mouse turns your view like a head, up, down and to the sides, without Alt. The view key switches between first and third person. Off: the game's own view (up and down by the mouse, sideways only in free look)."],
     ["ACME: Interface", "Medical menu"],
     true,
     2,
@@ -728,7 +706,16 @@
 [
     "ACME_pose_freeLook",
     "CHECKBOX",
-    ["Look around during CPR and bagging", "The provider is held at the casualty without being attached, so the head follows the mouse while the hands stay on the chest or the mask. Off: attached as before (the view is locked)."],
+    ["Medics stay free during CPR and bagging", "For everybody on the server. A medic who gives compressions or breaths is held in place without being attached to the casualty, so he can still look around. Off: he is attached and the game locks his view."],
+    ["ACME: Systems", "General"],
+    true,
+    1,
+    {}
+] call CBA_fnc_addSetting;
+[
+    "ACME_bvm_walkBeside",
+    "CHECKBOX",
+    ["Bag beside a moving litter", "Whoever gives breaths to a casualty on a litter that is wheeled, carried by its handles or lifted walks along beside the head and goes on bagging. Off: the bagging stops when the litter is moved, as before."],
     ["ACME: Systems", "General"],
     true,
     1,

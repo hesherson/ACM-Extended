@@ -109,7 +109,7 @@ def test_the_old_leash_leaves_another_medics_lifepak_alone():
     text = source("circulation/functions/fnc_handleAED.sqf")
     leash = text[text.index("// The leash of these readings only"):]
     condition = between(leash, "[{", "}, {")
-    action = leash.split("}, {", 1)[1].split("}, [_patient, _medic, _inVehicle, _PFH], 3600]", 1)[0]
+    action = leash.split("}, {", 1)[1].split("}, [_patient, _medic, _inVehicle, _PFH]]", 1)[0]
     seats = [("!([_medic, _patient] call ACME_fnc_sameCabin)", "_otherSeat"), ("([_medic, _patient] call ACME_fnc_patientInteractionDistance) > GVAR(AEDDistanceLimit)", "_far")]
     condition = adapt(swap(condition, seats), "circulation")
     action = re.sub(r'\[(?:_patient, "activity"|QACEGVAR).*?;\n', "", action)

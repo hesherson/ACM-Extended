@@ -16,7 +16,7 @@ def test_team_limits_and_hatchet_preference():
         'getNumber (configOf _litter >> "acmeLitterExtraCrew")', "_extraCrew"
     )
     preferred = read("preferredLitter").replace("objNull, [objNull]", "objNull").replace(
-        '_vehicle isKindOf "vtx_H60_base"', "_hatchet"
+        '_vehicle isKindOf _x', "_hatchet"  # B451: every class of the setting, not the H-60 alone
     )
     execute("private _limits = {" + adapt(limits) + "};"
             "private _preferred = {" + adapt(preferred) + "};" + r"""

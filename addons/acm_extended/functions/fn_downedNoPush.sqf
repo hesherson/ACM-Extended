@@ -73,11 +73,16 @@ private _downed = allUnits select {
     isNull objectParent _x && {isNull attachedTo _x} && {[_x] call _fnc_downed}
 };
 if (_downed isEqualTo []) exitWith {};
+// A pair counts only when one of the two is this machine's own. On a player's machine that is himself and few others: a
+// casualty of another machine who is not near one of them needs no search around him.
+private _mine = if (hasInterface) then {allUnits select {local _x && {isNull objectParent _x}}} else {[]};
+private _few = hasInterface && {count _mine <= 10};
 private _walkers = [];
 private _best = [];
 {
     private _p = _x;
     private _lp = local _p;
+    if (_few && {!_lp} && {(_mine findIf {_x distance2D _p < NOPUSH_RANGE + 1}) < 0}) then {continue};
     {
         if (_x isEqualTo _p || {!(_lp || {local _x})} || {!alive _x} || {!isNull objectParent _x}
             || {[_x] call _fnc_downed}) then {continue};

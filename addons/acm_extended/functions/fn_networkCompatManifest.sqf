@@ -8,7 +8,10 @@ private _components = [];
     "ACM_main", "ACM_core", "ACM_airway", "ACM_breathing", "ACM_circulation", "ACM_cbrn",
     "ACM_damage", "ACM_disability", "ACM_evacuation", "ACM_gui", "ACM_mission", "ACM_zeus",
     "ACM_Extended", "ACM_itemtext", "ACM_burns", "ACM_infection", "ACM_ophthalmology",
-    "DD1380_main", "DD1380_card"
+    "DD1380_main", "DD1380_card",
+    // B451: the equipment addons, which a server may leave out (fn_networkCompatCompare.sqf)
+    "acme_accuvac", "acme_atak", "acme_bloodcooler", "acme_equipment", "acme_gloves", "acme_hpmk",
+    "acme_sked", "acme_sked_ace", "acme_talon", "acme_tempus", "acme_tempusls", "acme_ventway"
 ];
 [1, missionNamespace getVariable ["ACME_infusion_version", "?"],
     missionNamespace getVariable ["ACME_buildBatch", "?"],

@@ -41,7 +41,7 @@ ACME_vent_alarmHighMvAdequacy = 1.35;
 // med, yellow, "WARNING": the ventilation is going wrong. it is dangerous and not instantly fatal.
 // everything else is LOW, gray, "ALERT", and informational.
 ACME_vent_alarmHigh = ["CIRCUIT DISCONNECT", "APNEA", "HIGH AIRWAY PRESSURE", "GAS TRAPPING", "NO SPONT. EFFORT"];
-ACME_vent_alarmMed  = ["LOW MINUTE VOLUME", "HIGH MINUTE VOLUME", "LOW EXHALED VOLUME", "HIGH RESP RATE", "LOW RESP RATE"];
+ACME_vent_alarmMed  = ["LOW MINUTE VOLUME", "HIGH MINUTE VOLUME", "LOW EXHALED VOLUME", "HIGH RESP RATE", "LOW RESP RATE", "O2 SUPPLY"];
 ACME_vent_alarmAutoPeep = 4;  // auto-PEEP (cmH2O) at which GAS TRAPPING alarms
 ACME_vent_manualBreathMinGap = 1.5;  // refractory between manual breaths
 ACME_vent_manualBreathWindow = 12;  // how long hand-breathing keeps counting as the patient's rr

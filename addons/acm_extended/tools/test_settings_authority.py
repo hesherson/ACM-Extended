@@ -3,6 +3,8 @@ from functools import lru_cache
 from pathlib import Path
 import re
 
+from test_b451_options_have_readers import KNOWN
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -263,7 +265,8 @@ def test_every_setting_does_something():
             uses[(f"ACM_{far_addon}_{far_name}" if far else f"ACM_{addon}_{near_name}" if near else plain).lower()] += 1
     settings = _registered()
     assert len(settings) > 300
-    unread = sorted(name for name in settings if uses[name.lower()] < 2)  # 1 is its own registration
+    # (KNOWN: the few whose value goes on through their own script, with the reason)
+    unread = sorted(name for name in settings if uses[name.lower()] < 2 and name not in KNOWN)  # 1 is its own registration
     assert not unread, unread
 
 

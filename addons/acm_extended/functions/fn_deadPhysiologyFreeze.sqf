@@ -21,7 +21,9 @@ _patient setVariable ["ACME_deadPhysiologyFrozenLocal", true, false];
 {
     _x params ["_name", "_value"];
     private _current = _patient getVariable [_name, nil];
-    if (isNil "_current" || {!(_current isEqualTo _value)}) then {
+    // (his own queue can be empty while the others still wait for the last word on it: fn_medicationDriveTick.sqf)
+    if (isNil "_current" || {!(_current isEqualTo _value)}
+        || {_name == "ACME_medicationDriveQueue" && {(_patient getVariable ["ACME_medicationDriveFlushToken", []]) isNotEqualTo []}}) then {
         _patient setVariable [_name, _value, true];
     };
 } forEach [

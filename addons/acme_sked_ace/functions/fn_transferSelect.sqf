@@ -13,8 +13,8 @@ private _mouse = _display displayAddEventHandler ["MouseButtonDown",{
     private _selection = _display getVariable ["acme_transferSelection",[]];
     if (_selection isEqualTo [] || {dialog} || {visibleMap}) exitWith {false};
     if (_button == 0 && {_selection param [8,false]}) exitWith {true};
-    // Waiting for the casualty to arrive: right click stops the wait. A refusal by the server says nothing, and the
-    // medic stood there with his trigger blocked for 15 s.
+    // Waiting for the casualty to arrive: right click stops the wait, and so does a refusal by the server
+    // (acme_sked_transferRefused, XEH_postInit.sqf).
     if (_button == 1 && {_selection param [4,false]}) exitWith {
         _selection set [4,false];
         _display setVariable ["ACME_cancelMouseUp",true];
@@ -39,7 +39,8 @@ private _mouse = _display displayAddEventHandler ["MouseButtonDown",{
             _selection set [2,true];
             _selection set [4,true];
             [{
-                params ["_patient","_source","_dest","_kind"];
+                params ["_patient","_source","_dest","_kind","_selection"];
+                if !(_selection select 4) exitWith {true};
                 if (isNull _patient) exitWith {false};
                 private _lit = _patient getVariable ["acme_sked_litter",objNull];
                 switch (_kind) do {
@@ -49,8 +50,14 @@ private _mouse = _display displayAddEventHandler ["MouseButtonDown",{
                     // (or already on his own anchor beside it: fn_freeHold.sqf)
                     default {!isNull _lit && {_lit != _source} && {attachedTo _patient == _lit || {(_patient getVariable ["acme_sked_freeOn",objNull]) isEqualTo _lit}}};
                 }
-            }, {(_this select 4) set [4,false]; ["Patient transferred.",2] call ace_common_fnc_displayTextStructured;},
-            [_patient,_source,_dest,_kind,_selection],15,{(_this select 4) set [4,false]; ["Patient transfer could not be confirmed.",3] call ace_common_fnc_displayTextStructured;}] call CBA_fnc_waitUntilAndExecute;
+            }, {
+                // (stopped by a right click or a refusal: that has been said)
+                if !((_this select 4) select 4) exitWith {};
+                (_this select 4) set [4,false]; ["Patient transferred.",2] call ace_common_fnc_displayTextStructured;
+            }, [_patient,_source,_dest,_kind,_selection],15,{
+                if !((_this select 4) select 4) exitWith {};
+                (_this select 4) set [4,false]; ["Patient transfer could not be confirmed.",3] call ace_common_fnc_displayTextStructured;
+            }] call CBA_fnc_waitUntilAndExecute;
         } else {[[_actor,_source,_dest] call acme_sked_fnc_transferHint,2] call ace_common_fnc_displayTextStructured;};
     } else {_selection set [2,true];};
     true

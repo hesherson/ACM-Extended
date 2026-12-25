@@ -66,6 +66,39 @@ if (_ecgOn) then {
         && {([_patient] call ACME_fnc_ecgArtifactStrength) < 0.8}) then {
         _markers = (_sample param [2,[]]) select {_x < _count};
     };
+    // A pacer at work shows on every monitor of this casualty: its spike, and a wide beat behind it when the heart follows.
+    private _pacer = if (_ls) then {_device} else {_patient getVariable ["ACME_eq_ls",objNull]};
+    private _pace = if (isNull _pacer) then {[]} else {_pacer getVariable ["acme_tempusls_pace",[]]};
+    _pace params [["_pacing",false],["_perMinute",70],["_current",0],["_demand",false]];
+    _perMinute = _perMinute max 30 min 180;
+    if (_pacing && {_current > 0} && {(_pacer getVariable ["acme_tempusls_pw",[false]]) select 0}
+        && {_pacer getVariable ["acme_tempusls_pads",true]}
+        && {(_pacer getVariable ["acme_tempusls_pat",objNull]) isEqualTo _patient} && {_pacer distance _patient <= 6}) then {
+        if (!_cpr && {_hr > 0} && {_patient getVariable ["acme_tempusls_capture",false]}) then {
+            private _flat = [1,0,0,[_patient,_at,0,_count,[]]] call ACM_circulation_fnc_displayAEDMonitor_generateEKG;
+            _ecg = (_flat select 0) select [0,_count];
+            private _beat = 0;
+            for "_i" from 0 to (_count-1) do {
+                private _time = _at+_i*_step;
+                while {_beat+1 < count _beats && {((_beats select (_beat+1)) select 0)-2.5*_step <= _time}} do {_beat = _beat+1;};
+                private _n = round ((_time-((_beats select _beat) select 0))/_step);
+                if (_n >= -2 && {_n <= 16}) then {
+                    _ecg set [_i,if (_n < -1) then {-70} else {
+                        (_ecg select _i) + (if (_n < 6) then {-52*(sin (22.5*(_n+2)))} else {22*(sin (18*(_n-6)))})}];
+                };
+                _phases set [_i,if (_n < -2 || {_n > 16}) then {99} else {[0,6] select (_n > 5)}];
+            };
+        } else {
+            // On Demand holds off while the heart is faster by itself.
+            if (_demand && {_hr >= _perMinute}) exitWith {};
+            private _every = 60/_perMinute;
+            for "_k" from (ceil (_at/_every)) to (ceil ((_at+_count*_step)/_every)-1) do {
+                private _i = floor ((_k*_every-_at)/_step) max 0 min (_count-1);
+                _ecg set [_i,-70];
+                _phases set [_i,0];
+            };
+        };
+    };
 };
 if (!_ls && {_vitals isNotEqualTo []}) then {
     private _saturation = _vitals param [5,0];

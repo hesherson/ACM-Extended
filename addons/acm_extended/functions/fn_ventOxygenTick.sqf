@@ -7,7 +7,13 @@ private _source=_patient getVariable ["ACME_vent_o2Source",objNull];
 if (isNull _source || {!alive _patient}
     || {(_patient getVariable ["ACME_vent_o2Epoch",-1])!=([_patient] call ACME_fnc_clinicalEpoch)}
     || {(_patient getVariable ["ACME_vent_o2Custody",""])!=(_patient getVariable ["ACME_vent_custodyId",""])}
-    || {!(_patient getVariable ["ACME_vent_onPatient",false])}) exitWith {[_patient] call ACME_fnc_ventOxygenClear;};
+    || {!(_patient getVariable ["ACME_vent_onPatient",false])}) exitWith {
+    [_patient] call ACME_fnc_ventOxygenClear;
+    // Whoever carried the tank is gone (he left the game): the ventilator alarms, as for an empty tank (fn_ventAlarmTick.sqf).
+    if (isNull _source && {alive _patient} && {_patient getVariable ["ACME_vent_onPatient",false]}) then {
+        [_patient,"ACME_vent_o2Status","UNAVAILABLE"] call ACME_fnc_setVarNet;
+    };
+};
 private _pending=+(_patient getVariable ["ACME_vent_o2Pending",[]]);
 if (count _pending==0) then {
     if (!_draw && {serverTime<(_patient getVariable ["ACME_vent_o2NextProbe",-1])}) exitWith {};

@@ -46,6 +46,21 @@ private _watch = [{
             _unit setVariable ["acme_sked_bearerHint", _hint];
             ["", _hint] call ace_interaction_fnc_showMouseHint;
         };
+        // B451: at an end nothing lifts by itself (as it does at the sides), and nobody was told what is missing. Said once
+        // each time it changes; not to those who have just set it down.
+        if !(_litter getVariable ["acme_sked_side", false]) then {
+            private _told = _args param [2, ""];
+            private _state = if (_litter getVariable ["acme_sked_lifted", false]) then {"lifted"} else {
+                if (({!isNull _x && {alive _x}} count (_litter getVariable ["acme_sked_bearers", []])) < (([_litter] call acme_sked_fnc_bearerLimits) select 0)) then {"alone"} else {
+                    if (_told != "lifted" && {[_unit] call acme_sked_fnc_canLift}) then {"ready"} else {_told}
+                }
+            };
+            if (_state != _told) then {
+                _args set [2, _state];
+                if (_state == "alone") then {["Waiting for a partner at another handle. Right-click to let go.", 3] call ace_common_fnc_displayTextStructured;};
+                if (_state == "ready") then {["Ready to lift: self menu, ACME Functions, Litters and Transport, Litter Team, Lift Litter.", 3] call ace_common_fnc_displayTextStructured;};
+            };
+        };
     };
     if (_unit getVariable ["acme_sked_leading",false]) then {[_unit,"acme_sked"] call acme_sked_fnc_dragPace;};
     // B443c: the second one at a side lift rides at his side of it, on the one who leads (as the SKED does), and steps

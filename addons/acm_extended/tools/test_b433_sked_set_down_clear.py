@@ -26,6 +26,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
@@ -664,6 +665,14 @@ B433_rays = {
 
 
 def run_spot(scene, cases):
+    """The cases do not depend on each other: a quarter of them in each of four VMs (one VM took minutes for a corridor)."""
+    parts = [cases[k::4] for k in range(4)]
+    with ThreadPoolExecutor(4) as pool:
+        done = list(pool.map(lambda part: run_part(scene, part), parts))
+    return [done[k % 4][k // 4] for k in range(len(cases))]
+
+
+def run_part(scene, cases):
     vm = os.environ.get("SQFVM") or shutil.which("sqfvm")
     if not vm:
         pytest.skip("SQF-VM required")

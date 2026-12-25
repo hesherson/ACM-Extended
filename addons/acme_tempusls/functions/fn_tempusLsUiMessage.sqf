@@ -22,7 +22,9 @@ switch (_p param [1, ""]) do {
 		_c setVariable ["acme_tempusls_size", [parseNumber (_p param [2, "0"]), parseNumber (_p param [3, "0"])]];
 	};
 	case "st": {
-		if (_dlg) then {
+		// Switched off, it forgets everything (fn_tempusLsPower.sqf). The page still sends its last state then, and the next
+		// one to switch it on found the old mode and the old shocks.
+		if (_dlg && {(_o getVariable ["acme_tempusls_pw", [false]]) select 0}) then {
 			private _i = parseNumber (_p param [2, "0"]);
 			private _n = parseNumber (_p param [3, "1"]);
 			private _buf = if (_i == 0) then { [] } else { _c getVariable ["acme_tempusls_buf", []] };
@@ -32,12 +34,16 @@ switch (_p param [1, ""]) do {
 				private _s = _buf joinString "";
 				_c setVariable ["acme_tempusls_buf", []];
 				_c setVariable ["acme_tempusls_sSt", _s];
-				if (count _s < 20000) then { _o setVariable ["acme_tempusls_st", _s, true] };
+				if (count _s < 20000) then {
+					// Its times count from now. The clock first, so that nobody reads the new state with the old one.
+					_o setVariable ["acme_tempusls_stAt", serverTime, true];
+					_o setVariable ["acme_tempusls_st", _s, true];
+				};
 			};
 		};
 	};
 	case "shock": {
-		if (_dlg) then { [_o, parseNumber (_p param [2, "0"]), (_p param [3, "0"]) isEqualTo "1", _p param [5, "Adult"]] call ACME_fnc_tempusLsDischarge };
+		if (_dlg) then { [_o, parseNumber (_p param [2, "0"]), (_p param [3, "0"]) isEqualTo "1", _p param [5, "Adult"], _c] call ACME_fnc_tempusLsDischarge };
 	};
 	case "ev": {
 		if (_dlg) then {
@@ -45,12 +51,13 @@ switch (_p param [1, ""]) do {
             private _context = _c getVariable ["ACME_chargeContext", []];
             private _result = [_o, _event, _p param [3, ""], _context] call ACME_fnc_tempusLsSound;
             if (_event == "charge") then {_c setVariable ["ACME_chargeContext", _result];};
-            if (_event in ["ready", "disarm"]) then {_c setVariable ["ACME_chargeContext", []];};
+            if (_event in ["ready", "disarm", "drop"]) then {_c setVariable ["ACME_chargeContext", []];};
         };
 	};
 	case "pace": {
 		if (_dlg) then {
 			private _pace = [(_p param [2, "0"]) isEqualTo "1", parseNumber (_p param [3, "70"]), parseNumber (_p param [4, "0"]), (_p param [5, "0"]) isEqualTo "1"];
+			_c setVariable ["acme_tempusls_sPace", _pace];
 			if (_pace isNotEqualTo (_o getVariable ["acme_tempusls_pace", []])) then {
 				_o setVariable ["acme_tempusls_pace", _pace, true];
 				private _pat = _o getVariable ["acme_tempusls_pat", objNull];
@@ -59,7 +66,10 @@ switch (_p param [1, ""]) do {
 		};
 	};
 	case "metro": {
-		if (_dlg) then { _o setVariable ["acme_tempusls_metro", [(_p param [2, "0"]) isEqualTo "1", _p param [3, ""]], true] };
+		if (_dlg) then {
+			private _metro = [(_p param [2, "0"]) isEqualTo "1", _p param [3, ""]];
+			if (_metro isNotEqualTo (_o getVariable ["acme_tempusls_metro", []])) then { _o setVariable ["acme_tempusls_metro", _metro, true] };
+		};
 	};
 	case "pair": {
 		if (_dlg) then { [_o] call ACME_fnc_tempusLsPair };

@@ -205,7 +205,9 @@ private _worker = {
     // ACE has put him into its own, and no menu comes back)
     private _medicCondition = (isNull _medic || {!local _medic} || {_localityChanged} || {!(alive _medic)} || {IS_UNCONSCIOUS(_medic)}
         || {_medic getVariable [QACEGVAR(captives,isHandcuffed), false]} || {_medic getVariable [QACEGVAR(captives,isSurrendering), false]});
-    private _vehicleCondition = !([_medic,_patient] call ACME_fnc_patientInteractionContact);
+    // (B451: beside a litter on its way he has his own watch, ACME_fnc_bvmWalk: put back beside the face after a hang, and
+    // stopped beyond 8 m or when the casualty gets into a vehicle. After such a hang this one saw him left behind first.)
+    private _vehicleCondition = (_medic getVariable ["ACME_bvmWalkMark", ""]) == "" && {!([_medic,_patient] call ACME_fnc_patientInteractionContact)};
     private _enteredVehicle = _notInVehicle && {!isNull objectParent _medic};
     private _distanceCondition = _vehicleCondition;
 

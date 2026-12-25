@@ -46,7 +46,8 @@ if (_isExposed) then {
     if (!_filtered) then {
         private _airwayInflammation = GET_AIRWAY_INFLAMMATION(_patient);
 
-        _patient setVariable [QGVAR(AirwayInflammation), (_airwayInflammation + 1), true];
+        // (as in effectChlorine)
+        [_patient, QGVAR(AirwayInflammation), (_airwayInflammation + 1), 5, 5] call ACME_fnc_setVarNetApprox;
     };
 
     if (!_protectedEyes && GVAR(lewisiteCauseBlindness)) then {
@@ -56,14 +57,15 @@ if (_isExposed) then {
 
 if (_buildup < 50) exitWith {};
 
-if (_isExposed && !_protectedEyes && IS_BLINDED(_patient) && GVAR(lewisiteCauseBlindness)) then {
+if (_isExposed && !_protectedEyes && IS_BLINDED(_patient) && GVAR(lewisiteCauseBlindness) && {!(_patient getVariable [QGVAR(Chemical_Lewisite_Blindness), false])}) then {
     _patient setVariable [QGVAR(Chemical_Lewisite_Blindness), true, true];
 };
 
 private _capillaryDamage = GET_CAPILLARY_DAMAGE(_patient);
 private _targetSeverity = linearConversion [70, 90, _buildup, 0, 100, true];
 
-_patient setVariable [QGVAR(CapillaryDamage), ((_capillaryDamage + 1) min _targetSeverity), true];
+_capillaryDamage = (_capillaryDamage + 1) min _targetSeverity;
+[_patient, QGVAR(CapillaryDamage), _capillaryDamage, ([5, 0] select (_capillaryDamage == 0)), 5] call ACME_fnc_setVarNetApprox;
 
 if (_buildup < 70) exitWith {};
 

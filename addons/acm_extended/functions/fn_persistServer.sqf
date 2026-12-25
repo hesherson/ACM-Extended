@@ -5,6 +5,7 @@
  *  "receive"  [unit, medicalJson, itemMetadataPairs, acmeItems]: a client's capture of its player. An empty json
  *             or metadata, or acmeItems false, keeps what was saved for that part (busy or not yet restored)
  *  "request"  [unit]: a client asks for its player's saved state (answers with ACME_persistApply, [] if none)
+ *  "left"     [unit, uid]: he disconnects: what he no longer has comes off the list of his ACME items
  *  "died"     [unit, uid] / "forget" [uid]: a player who died is not brought back hurt
  *  "save"     write the store; "saveSoon" one save a moment later (several leaving players: one save)
  *  "report"   [curator, what]: send the save summary to a Zeus (ACME_persistReport)
@@ -48,6 +49,7 @@ switch (_mode) do {
         private _data = missionProfileNamespace getVariable [_cfg get "key", []];
         ACME_persistPlayers = createHashMap;
         ACME_persistUnits = createHashMap;
+        ACME_persistItemUnits = createHashMap;   // the unit whose own ACME items his list is about
         ACME_persistWorldRows = [];
         ACME_persistFresh = [];
         ACME_persistDevices = [];
@@ -171,6 +173,8 @@ switch (_mode) do {
         }] call CBA_fnc_addEventHandler;
         [{["save"] call ACME_fnc_persistServer}, _cfg get "interval"] call CBA_fnc_addPerFrameHandler;
         addMissionEventHandler ["HandleDisconnect", {
+            params ["_unit", "", "_uid"];
+            ["left", _unit, _uid] call ACME_fnc_persistServer;
             ["saveSoon"] call ACME_fnc_persistServer;
             false
         }];
@@ -196,7 +200,10 @@ switch (_mode) do {
         _record set [1, name _unit];
         if (_b isEqualType "" && {_b != ""}) then {_record set [2, _b];};
         if (_c isEqualType [] && {_c isNotEqualTo []} && {(_c findIf {!(_x isEqualType [] && {count _x == 2} && {(_x select 0) isEqualType ""})}) < 0}) then {_record set [3, _c];};
-        if (_d isEqualType []) then {_record set [4, (_d select {_x isEqualType ""}) select [0, 512]];};
+        if (_d isEqualType []) then {
+            _record set [4, (_d select {_x isEqualType ""}) select [0, 512]];
+            ACME_persistItemUnits set [_uid, _unit];
+        };
         _record set [5, call _utc];
         ACME_persistPlayers set [_uid, _record];
     };
@@ -211,6 +218,87 @@ switch (_mode) do {
         private _late = ACME_persistLateUids find _uid;
         private _record = if (_late >= 0) then {ACME_persistLateUids deleteAt _late; []} else {+(ACME_persistPlayers getOrDefault [_uid, []])};
         ["ACME_persistApply", [_record], _unit] call CBA_fnc_targetEvent;
+    };
+    case "left": {
+        // What he gave away or put down since his last capture (up to CaptureInterval ago) is not his any more: "Give back
+        // missing ACME items" gave him a second one when he came back. Only ever fewer than he last reported himself.
+        private _unit = _a;
+        if (!(_unit isEqualType objNull) || {isNull _unit} || {!alive _unit} || {!(_b isEqualType "")} || {_b == ""}) exitWith {};
+        // (his items were not back on him yet: the list is still the one of the save)
+        if !((ACME_persistItemUnits getOrDefault [_b, objNull]) isEqualTo _unit) exitWith {};
+        private _record = ACME_persistPlayers getOrDefault [_b, []];
+        if (count _record < 5) exitWith {};
+        // Nothing on him at all (another mod took his kit before this), or his kit or carrier is off him for a treatment:
+        // that says nothing about what he owns.
+        if (uniform _unit == "" && {vest _unit == ""} && {backpack _unit == ""}) exitWith {};
+        private _carrier = _unit getVariable ["ACME_carrierCargo", objNull];
+        if ((_unit getVariable ["acme_sked_gear", []]) isNotEqualTo []
+            || {!isNull _carrier && {(_carrier getVariable ["ACME_carrierPatient", objNull]) isEqualTo _unit}}) exitWith {};
+        private _has = (items _unit) + (assignedItems _unit) + (magazines _unit);
+        // his prepared items, [number, class] (the rounds in a rifle magazine or an oxygen cylinder are no such number)
+        private _prepared = [];
+        {
+            if (!isNull _x) then {
+                {
+                    _x params ["_class", "_number"];
+                    if (getText (configFile >> "CfgMagazines" >> _class >> "ACME_inventoryKind") != "") then {_prepared pushBack [_number, toLowerANSI _class];};
+                } forEach (magazinesAmmoCargo _x);
+            };
+        } forEach [uniformContainer _unit, vestContainer _unit, backpackContainer _unit];
+        // (one is off him for the moment it is used or changed, until the server has answered)
+        private _escrow = _unit getVariable ["ACME_inventoryEscrow", createHashMap];
+        {
+            private _token = (_escrow get _x) param [0, 0];
+            private _item = missionNamespace getVariable [format ["ACME_inventoryToken_%1", _token], []];
+            if ((_item param [5, "spent"]) != "spent") then {
+                _prepared pushBack [_token, toLowerANSI (_item param [8, ""])];
+                _has pushBack (_item param [8, ""]);
+            };
+        } forEach (keys _escrow);
+        private _counts = createHashMap;
+        {private _k = toLowerANSI _x; _counts set [_k, (_counts getOrDefault [_k, 0]) + 1];} forEach _has;
+        // An IV set gets another class when its contents change. By its number it is still the one in his save: it counts
+        // under the class it has there, or he would lose it.
+        private _rows = (((_record select 3) select {(_x param [0, ""]) isEqualTo "ACME_inventory_v1"}) param [0, []]) param [1, [], [[]]];
+        {
+            _x params ["", ["_number", 0], ["_class", ""]];
+            _class = toLowerANSI _class;
+            private _at = _prepared findIf {(_x select 0) isEqualTo _number};
+            private _now = if (_at < 0) then {_class} else {(_prepared select _at) select 1};
+            if (_now != _class) then {
+                _counts set [_now, (_counts getOrDefault [_now, 0]) - 1];
+                _counts set [_class, (_counts getOrDefault [_class, 0]) + 1];
+            };
+        } forEach (_rows param [1, [], [[]]]);
+        private _fewer = [];
+        _record set [4, (_record select 4) select {
+            private _k = toLowerANSI _x;
+            private _n = _counts getOrDefault [_k, 0];
+            _counts set [_k, _n - 1];
+            if (_n <= 0) then {_fewer pushBackUnique _k;};
+            _n > 0
+        }];
+        // Of two syringes of the same kind the one he still has stays in the save, not the one he gave away. Nor one that
+        // was used up or that somebody else has now, when he got another of its kind meanwhile: the server's own record of
+        // that number says so.
+        _record set [3, (_record select 3) apply {
+            _x params ["_key", "_value"];
+            private _at = ["", "ACME_inventory_v1", "ACME_coolers_v1"] find _key;
+            if (_at < 1 || {!(_value isEqualType [])} || {!((_value param [_at, []]) isEqualType [])}) then {_x} else {
+                private _kept = +_value;
+                _kept set [_at, (_value param [_at, []]) select {
+                    _x params ["_sid", ["_number", 0], ["_class", ""], ["_payload", []]];
+                    if (_at == 2) then {_class = "ACME_CoolerCarrier_" + (_class select [17]);} else {_sid = _payload param [0, ""];};
+                    private _item = missionNamespace getVariable [format ["ACME_inventoryToken_%1", _number], []];
+                    private _by = _item param [3, objNull];
+                    private _gone = (_item param [1, ""]) isEqualTo _sid && {(_item param [5, ""]) == "spent"
+                        || {_by isNotEqualTo _unit && {alive _by} && {_by isKindOf "CAManBase"}}};
+                    (_prepared findIf {(_x select 0) isEqualTo _number}) >= 0 || {!_gone && {!((toLowerANSI _class) in _fewer)}}
+                }];
+                [_key, _kept]
+            }
+        }];
+        ACME_persistPlayers set [_b, _record];
     };
     case "died": {
         // from the player's own machine: his unit died (also before his saved state was put back on him)

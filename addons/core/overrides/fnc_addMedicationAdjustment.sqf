@@ -51,4 +51,6 @@ _adjustments pushBack _record;
 if (_infusion && {count _adjustments > 32}) then {
     _adjustments = [_adjustments,([true] call ACME_fnc_clinicalClock)] call ACME_fnc_compactMedicationRecords;
 };
+// (a sample of a drip: FUNC(sendMedications) tells the others, at its start and then every ten seconds)
+if (_infusion) exitWith {_unit setVariable [VAR_MEDICATIONS, _adjustments];};
 _unit setVariable [VAR_MEDICATIONS, _adjustments, true];

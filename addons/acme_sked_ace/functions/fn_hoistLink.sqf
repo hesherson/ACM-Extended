@@ -89,7 +89,18 @@ private _handler = [{
         };
     };
     // Probe just beneath the board, including decks and platforms.
-    private _support = [_base,(_base#2) max (_ground#2),_litter,_heli] call acme_sked_fnc_dragSupport;
+    // B451: every frame near the ground, ten times a second while it hangs more than 5 m clear of it.
+    private _support = _args#11;
+    private _high = _held && {(_base#2)-(_support#0) > 5};
+    if (!_high || {time >= _args#12}) then {
+        private _ceiling = (_base#2) max (_ground#2);
+        // (from where it hung at the last look: a roof edge it came down past in between is still under it)
+        if (_high) then {_ceiling = _ceiling max (_args#13)};
+        _support = [_base,_ceiling,_litter,_heli] call acme_sked_fnc_dragSupport;
+        _args set [11,_support];
+        _args set [12,time+.1];
+        _args set [13,_base#2];
+    };
     private _floor = (_support#0)+.012;
     private _pivot = _litter getVariable ["acme_hoistPivot",objNull];
     private _bearing = attachedTo _hook;
@@ -154,5 +165,5 @@ private _handler = [{
             [_litter,"linked"] call acme_sked_fnc_hoistVisual;
         };
     };
-},0,[_litter,_hook,_heli,_apex,_yaw,_ground,[],_legs,-1,-1,[0,0,0]]] call CBA_fnc_addPerFrameHandler;
+},0,[_litter,_hook,_heli,_apex,_yaw,_ground,[],_legs,-1,-1,[0,0,0],[1e6],0,0]] call CBA_fnc_addPerFrameHandler;
 _litter setVariable ["acme_hoistPFH",_handler];

@@ -49,7 +49,8 @@ private _PFH = [{
         [_idPFH] call CBA_fnc_removePerFrameHandler;
     };
 
-    private _displayArray = _patient getVariable [QGVAR(PulseOximeter_Display), [[0,0],[0,0]]];
+    // (a copy: written into the shown array itself, a new reading could not be told from the one before)
+    private _displayArray = +(_patient getVariable [QGVAR(PulseOximeter_Display), [[0,0],[0,0]]]);
 
     {
         if (((_patient getVariable [QGVAR(PulseOximeter_LastSync), [-1,-1]] select _x) + 3) < CBA_missionTime) then {
@@ -66,11 +67,11 @@ private _PFH = [{
                 };
 
                 _displayArray set [_x, [round(_displayedSPO2), round(_pr)]];
-                _patient setVariable [QGVAR(PulseOximeter_Display), _displayArray, true];
+                [_patient, QGVAR(PulseOximeter_Display), _displayArray] call ACME_fnc_setVarNet;
             } else {
                 if (((_patient getVariable [QGVAR(PulseOximeter_Display), [[0,0],[0,0]]] select _x) select 0) != 0) then {
                    _displayArray set [_x, [0,0]];
-                   _patient setVariable [QGVAR(PulseOximeter_Display), _displayArray, true];
+                   [_patient, QGVAR(PulseOximeter_Display), _displayArray] call ACME_fnc_setVarNet;
                 };
             };
 

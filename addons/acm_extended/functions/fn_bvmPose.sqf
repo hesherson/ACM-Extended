@@ -20,6 +20,7 @@ if (_what isEqualTo "ready") exitWith {
     if (_st isEqualTo []) exitWith {
         !isNull _patient && {(_medic getVariable ["ACME_bvmPoseBypass", objNull]) isEqualTo _patient}
     };
+    if (((_st select 3) select 3) == "walk") exitWith {(_st select 0) isEqualTo _patient && {[_medic, _patient, "ready"] call ACME_fnc_bvmWalk}};
     (_st select 0) isEqualTo _patient && {((_st select 3) select 3) in ["hold", "loop"]}
 };
 // (A deleted casualty - a body bag, a disconnect, a clean-up - still needs the "stop": before, it returned here, the
@@ -122,6 +123,18 @@ switch (_what) do {
     case "start": {
         private _t0 = _a;
         private _oxygen = _b;
+        // B451: beside a litter that is on its way he walks along (ACME_fnc_bvmWalk); already on it: nothing to start
+        if (_state isNotEqualTo [] && {((_state select 3) select 3) == "walk"}) then {
+            if ((_state select 0) isEqualTo _patient) exitWith {};
+            [_medic, _state select 0, "end"] call ACME_fnc_bvmWalk;
+            _state = [];
+        };
+        if (_state isNotEqualTo [] && {((_state select 3) select 3) == "walk"}) exitWith {true};
+        if (_animated && {missionNamespace getVariable ["ACME_bvm_walkBeside", true]}
+            && {!(((_medic getVariable ["ACME_bvmFromCPR", []]) param [0, objNull]) isEqualTo _patient)}
+            && {[_medic, _patient, "held"] call ACME_fnc_bvmWalk}) exitWith {
+            [_medic, _patient, "begin", [_t0, _oxygen]] call ACME_fnc_bvmWalk
+        };
         if (_state isNotEqualTo []) then {
             [_state select 2] call CBA_fnc_removePerFrameHandler;
             // started again while still walking there: let go and kneel (or lie) first, so that whatever this start
@@ -151,7 +164,8 @@ switch (_what) do {
         // (his machine names the litter a moment after it attaches him to the anchor: go by what he hangs on too)
         if (isNull _anchor && {(attachedTo _patient) isKindOf "Logic"}) then {_anchor = _litter;};
         if (isNull _anchor) then {_anchor = _patient;};
-        while {!isNull attachedTo _anchor} do {_anchor = attachedTo _anchor;};
+        // (never the helper that a litter glides down on: it is deleted a few seconds later, fn_glide.sqf)
+        while {!isNull attachedTo _anchor && {!((attachedTo _anchor) isKindOf "ACME_GlideCarrier")}} do {_anchor = attachedTo _anchor;};
         private _base = "";
         // which set: the face's height over where he kneels (ACE's unconscious pose has it 6 cm lower than ACM's)
         private _pilotH = ((_patient modelToWorldVisualWorld (_patient selectionPosition ["pilot", "Memory"])) select 2) - ((getPosASL _medic) select 2);
@@ -597,6 +611,11 @@ switch (_what) do {
         };
         if (_state isEqualTo []) exitWith {};
         private _args = _state select 3;
+        // (B451: walking beside a moving litter his steps go on; who joined meanwhile is told which with each breath)
+        if ((_args select 3) == "walk") exitWith {
+            private _steps = (_medic getVariable ["ACME_bvmWalk", createHashMap]) getOrDefault ["state", ""];
+            if (_steps != "") then {["ACME_poseMove", [_medic, _steps, 0.1, true]] call CBA_fnc_globalEvent;};
+        };
         if ((_args select 3) in ["hold", "loop", "paused"]) then {
             // An i-gel or ET tube put in or taken out since the start: the mask is drawn or gone at once
             // (ACME_fnc_bvmVisualTick), and the hands take the matching grip from this breath on (the "_AW" sets).
@@ -649,6 +668,11 @@ switch (_what) do {
             };
         };
         if (_state isEqualTo []) exitWith {};
+        if (((_state select 3) select 3) == "walk") exitWith {
+            // (he stands beside the litter already: compressions, on a parked carrier, may begin at once)
+            missionNamespace setVariable ["ACME_bvmSwapDelay", 0.3];
+            [_medic, _patient, "end"] call ACME_fnc_bvmWalk;
+        };
         _medic setVariable ["ACME_bvmPose", [], false];
         _state params ["", "_base", "_pfh", "_args"];
         [_pfh] call CBA_fnc_removePerFrameHandler;

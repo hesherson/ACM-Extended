@@ -100,16 +100,19 @@ if (_action == "frontPlace") exitWith {
 };
 if (_action in ["transfer_cot","transfer_litter","transfer_rack","transfer_seat"]) exitWith {
     private _patient = _target getVariable ["acme_sked_patient",objNull];
-    if (isNull _selectedPatient || {_selectedPatient != _patient}) exitWith {};
+    // (somebody else took him off this litter meanwhile)
+    if (isNull _selectedPatient || {_selectedPatient != _patient}) exitWith {
+        ["acme_sked_transferRefused",[_target,_extra,"This casualty is not on that litter any more."],_actor] call CBA_fnc_targetEvent;
+    };
     private _want = _action select [9];
     private _kind = [_actor,_target,_extra,_want] call acme_sked_fnc_transferKind;
-    if (_kind != _want) exitWith {
-        ["ace_common_displayTextStructured",["Destination changed. Choose again.",3],_actor] call CBA_fnc_targetEvent;
-    };
+    // B451: every refusal ends his wait (fn_transferSelect.sqf): silent, it held his trigger for up to 15 s.
+    private _refuse = {["acme_sked_transferRefused",[_target,_extra],_actor] call CBA_fnc_targetEvent;};
+    if (_kind != _want) exitWith _refuse;
     switch (_kind) do {
         case "cot";
-        case "litter": {[_actor,_patient,_extra,false,_target] call acme_sked_fnc_srvLoad;};
-        case "rack": {[_actor,_target,_extra,true] call acme_sked_fnc_srvVehicleLitter;};
+        case "litter": {if (isNull ([_actor,_patient,_extra,false,_target] call acme_sked_fnc_srvLoad)) then _refuse;};
+        case "rack": {if !([_actor,_target,_extra,true] call acme_sked_fnc_srvVehicleLitter) then _refuse;};
         case "seat": {
             _target setVariable ["acme_transferPendingUntil",serverTime + 3,true];
             [_patient,"vehicle"] call acme_sked_fnc_moveStart;
@@ -244,6 +247,27 @@ if (_action == "strap") exitWith {
         && {_target distance _extra <= 3.5} && {_actor isNotEqualTo _target}) then {
         [_actor, _target, _extra] call acme_sked_fnc_srvLoad;
     };
+};
+// B451: every litter out of a vehicle's cabin, one after the other: each then finds the ones before it on the ground and
+// goes beside them. Who finds no room stays in the vehicle, and the medic is told who.
+if (_action == "vehicleLitterOutAll") exitWith {
+    if (isNull _target || {([_actor, _target] call acme_sked_fnc_vehicleGap) >= 6.5} || {!([_target] call acme_sked_fnc_vehicleStands)}) exitWith {};
+    private _litters = (_target getVariable ["acme_sked_litters", []]) select {!isNull _x};
+    private _left = [];
+    {
+        [{
+            params ["_actor", "_litter", "_vehicle", "_left", "_last"];
+            if (!isNull _litter && {(_litter getVariable ["acme_sked_inVehicle", objNull]) isEqualTo _vehicle}
+                && {isNull _actor || {!([_vehicle] call acme_sked_fnc_vehicleStands)} || {!([_actor, _litter, _vehicle, false] call acme_sked_fnc_srvVehicleLitter)}}) then {
+                private _patient = _litter getVariable ["acme_sked_patient", objNull];
+                _left pushBack (if (isNull _patient) then {"an empty litter"} else {[_patient, false, true] call ace_common_fnc_getName});
+            };
+            if (_last && {_left isNotEqualTo []} && {!isNull _actor}) then {
+                ["ace_common_displayTextStructured", [(["", "No room to put everybody down here. "] select ([_vehicle] call acme_sked_fnc_vehicleStands))
+                    + format ["Still in the vehicle: %1.", _left joinString ", "], 4], _actor] call CBA_fnc_targetEvent;
+            };
+        }, [_actor, _x, _target, _left, _forEachIndex == count _litters - 1], _forEachIndex * 0.5] call CBA_fnc_waitAndExecute;
+    } forEach _litters;
 };
 // (a litter in a vehicle is taken out through the vehicle's own menu, and its timer runs up to 6 m from its hull:
 // fn_vehicleLitter.sqf. Asked for from more than 4 m from the litter, nothing happened when the timer was over.)

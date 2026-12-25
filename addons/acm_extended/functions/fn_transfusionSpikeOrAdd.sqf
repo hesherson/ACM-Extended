@@ -266,7 +266,9 @@ private _id = format ["set:%1:%2:%3",clientOwner,netId _medic,_serial];
     {[_x, false] call ACME_fnc_treatmentSupplyRefund;} forEach _receipts;
     ["Bag spiked. Preparing the IV set.", 2, _medic] call ace_common_fnc_displayTextStructured;
     uiNamespace setVariable ["ACME_preparedRowSig", "__force__"];
-
+    // The set just made is the marked one when its list opens. The row marked before was an older set,
+    // and Hang Set hangs whatever is marked.
+    if (!isNull (findDisplay 86000)) then {(findDisplay 86000) setVariable ["ACME_txSelectSetId",_id];};
 
     // A spike creates carried prepared custody, not a hung bag. Refresh the
     // source inventory, then reveal the prepared list without touching Fluids.

@@ -67,6 +67,6 @@ if (missionNamespace getVariable ["ACME_sys_vent", true] && {_unit getVariable [
 };
 if (!_path || {_spasm} || {!alive _unit}) then {_rr = 0;};
 _rr = _rr max 0 min 80;
-_unit setVariable ["ACME_resp_deliveredRR", _rr, _syncValue];
+_unit setVariable ["ACME_resp_deliveredRR", _rr]; // (nobody else reads it)
 _unit setVariable ["ACM_breathing_RespirationRate", _rr, _syncValue];
 _rr

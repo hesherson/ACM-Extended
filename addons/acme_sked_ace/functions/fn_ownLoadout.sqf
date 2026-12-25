@@ -19,6 +19,10 @@ if (isNull _unit) exitWith {_loadout};
 if (count _loadout != 2) then {_loadout = [_unit] call CBA_fnc_getLoadout;};
 private _kept = _unit getVariable ["acme_sked_gear", []];
 if (_kept isNotEqualTo []) then {_loadout = [_kept select 0, (_kept param [1, []]) param [1, []]];};
+// (the oxygen he breathed out of the kept kit is gone: ACME_fnc_oxygenStored)
+if (_kept isNotEqualTo [] && {(_unit getVariable ["acme_sked_gearOxygen", []]) isNotEqualTo []}) then {
+    _loadout set [0, [_unit, "settle", _loadout select 0] call ACME_fnc_oxygenStored];
+};
 private _own = +(_loadout select 0);
 private _extra = _loadout select 1;
 private _linked = _own select 9;

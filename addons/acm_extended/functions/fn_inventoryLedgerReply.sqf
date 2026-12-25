@@ -84,6 +84,13 @@ if (_mode == "register") exitWith {
     if (!_ok) exitWith {
         if ((_row param [6,"pending"]) == "blocked") exitWith {}; // duplicate failure ACK is inert.
         _row set [6,"blocked"]; _pending set [_key,_row]; _owner setVariable ["ACME_inventoryPending",_pending,true];
+        // Once for each item: it stays in his list, and every try to use it only says that it is not ready yet.
+        if (!hasInterface || {_owner isNotEqualTo ACE_player}) exitWith {};
+        private _told = missionNamespace getVariable ["ACME_inventoryBlockedTold",[]];
+        if (_key in _told) exitWith {};
+        _told pushBack _key; missionNamespace setVariable ["ACME_inventoryBlockedTold",_told];
+        private _what = switch (_kind) do {case "syringe": {"syringe"}; case "cooler": {"blood cooler"}; default {"IV set"};};
+        [format ["The server could not register this %1, so it cannot be used. Please tell the server admin.",_what],3,_owner] call ace_common_fnc_displayTextStructured;
     };
     if ((_row select 3) != (_owner getVariable ["ACME_equipmentKitEpoch",0])) exitWith {_pending deleteAt _key; _owner setVariable ["ACME_inventoryPending",_pending,true];};
     if ((_record select 2) isNotEqualTo (_row select 2)) exitWith {}; // pending registration retries retain latest funded payload.

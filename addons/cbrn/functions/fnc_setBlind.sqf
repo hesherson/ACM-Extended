@@ -20,4 +20,7 @@ params ["_patient", "_active"];
 
 [QGVAR(showBlindEffect), [_patient, _active], _patient] call CBA_fnc_targetEvent;
 
+// In the gas this comes every second: the others hear of it when it changes.
+if (local _patient && {(_patient getVariable [QGVAR(Blindness_State), false]) isEqualTo _active}) exitWith {};
+
 _patient setVariable [QGVAR(Blindness_State), _active, true];

@@ -9,11 +9,14 @@
      vest before backpack;
    - with no loose charged tank, a tank packed in an Enhanced First Aid Kits kit counts, M9 first. A packed tank's
      charge is not exposed, so the least-charge rule cannot be applied inside kits.
+   A kit that is put away while he lies on a litter or in the HPMK-I counts as carried (ACME_fnc_oxygenStored):
+   the tanks lie beside him.
    It only reads container contents (magazinesAmmoCargo of uniform, vest and backpack), which every machine sees
    for any unit, so it answers the same for a unit that is not local.
 
    [unit, true] returns the detail the drawing code needs: [short name, full class, empty class,
-   container index (0 uniform, 1 vest, 2 backpack, -1 packed in a kit), charge left (-1 when packed),
+   container index (0 uniform, 1 vest, 2 backpack, 3 a bottle handed to him, 4 in the kit that is put away,
+   -1 packed in a kit), charge left (-1 when packed),
    litres when full, units when full], or [] when none. */
 params [["_unit", objNull, [objNull]], ["_detail", false, [false]]];
 private _none = ["", []] select _detail;
@@ -26,6 +29,10 @@ private _worn = [uniformContainer _unit, vestContainer _unit, backpackContainer 
 private _held = _unit getVariable ["ACME_nrb_handBottle",objNull];
 private _hand = !isNull _held && {_unit getVariable ["ACME_nrb_on",false]};
 if (_hand) then {_worn = [objNull,objNull,objNull,_held];};
+private _cargos = _worn apply {magazinesAmmoCargo _x};
+if (!_hand && {(_unit getVariable ["acme_sked_gear",[]]) isNotEqualTo []}) then {
+    _cargos append [[],[_unit,"list"] call ACME_fnc_oxygenStored];
+};
 {
     private _containerIndex = _forEachIndex;
     // A missing container (no vest, no backpack) reads as empty cargo.
@@ -41,8 +48,8 @@ if (_hand) then {_worn = [objNull,objNull,objNull,_held];};
                 _best = [_charge, _row, _containerIndex, _class];
             };
         };
-    } forEach magazinesAmmoCargo _x;
-} forEach _worn;
+    } forEach _x;
+} forEach _cargos;
 
 if (!_hand && {count _best == 0} && {!isNil "efak_medical_fnc_drawCharge"}) then {
     private _row = _types findIf {([_unit, _x select 0] call ACME_fnc_itemCount) > 0};

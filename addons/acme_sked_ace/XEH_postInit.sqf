@@ -374,16 +374,20 @@ if (isServer) then {
     }, 2] call CBA_fnc_addPerFrameHandler;
 };
 if (hasInterface) then {
-    // On the vehicle itself: take a litter out that lies on its cabin floor.
-    {
-        if (isClass (configFile >> "CfgVehicles" >> _x)) then {
-            private _out = ["acme_sked_litterOut", "Unload Litter", "\acm_extended\ui\actions\vehicle_unload_ca.paa", {
-                private _litter = ((_target getVariable ["acme_sked_litters", []]) select {!isNull _x}) param [0, objNull];
-                if (!isNull _litter) then {[_player, _litter, _target] call acme_sked_fnc_vehicleLitter;};
-            }, {((_target getVariable ["acme_sked_litters", []]) findIf {!isNull _x}) >= 0 && {isNull objectParent _player} && {[_target] call acme_sked_fnc_vehicleStands}}] call ace_interact_menu_fnc_createAction;
-            [_x, 0, ["ACE_MainActions"], _out, true] call ace_interact_menu_fnc_addActionToClass;
-        };
-    } forEach (missionNamespace getVariable ["acme_sked_vehicleLitterKinds", ["vtx_H60_base"]]);
+    // On the vehicle itself: take a litter out that lies on its cabin floor. The server's setting may add classes later.
+    acme_sked_vehicleLitterMenus = [];
+    [] call acme_sked_fnc_vehicleLitterKinds;
+    // B451: a transfer this player asked for could not be made (fn_request.sqf; into a seat: fn_loadLocal.sqf): his wait
+    // ends, and he hears why.
+    // One that comes after he began another transfer does not end that one.
+    ["acme_sked_transferRefused", {
+        params ["_source", "_dest", ["_why", "That place is not free any more."]];
+        private _selection = (findDisplay 46) getVariable ["acme_transferSelection", []];
+        if ((_selection param [1, objNull]) isNotEqualTo _source || {((_selection param [5, []]) param [0, objNull]) isNotEqualTo _dest}
+            || {!(_selection param [4, false])}) exitWith {};
+        _selection set [4, false];
+        [_why, 3] call ace_common_fnc_displayTextStructured;
+    }] call CBA_fnc_addEventHandler;
 };
 // A casualty lies the right way round on his litter on every machine (fn_orientLocal.sqf).
 [{call acme_sked_fnc_orientLocal}, 0.5] call CBA_fnc_addPerFrameHandler;
@@ -992,6 +996,8 @@ if (hasInterface) then {
 // or BVM cancel immediately if the litter is moved by someone", 2026-12-12). Until now CPR ended only once he was
 // 1.5 m away, the provider fixed to the litter and carried along in the pose meanwhile. On the server: an HPMK laid
 // out under him is wrapped (fn_moveWrap.sqf). Nothing per frame: the CPR controller already reads its cancel flag.
+// B451: whoever bags him on a litter that is wheeled, carried or lifted walks along with it and goes on (exo's
+// suggestion, "sync up BVM guy while walking so we can deliver breaths during evac"): ACME_fnc_bvmWalk decides.
 ["acme_patient_moving", {
     params [["_patient", objNull], ["_kind", ""]];
     if (isNull _patient) exitWith {};
@@ -1005,7 +1011,8 @@ if (hasInterface) then {
     };
     private _medic = call ACME_fnc_controlledProvider;
     if (!isNull _medic && {missionNamespace getVariable ["ACM_core_ContinuousAction_Active", false]}
-        && {((_medic getVariable ["ACM_core_ContinuousAction_Session", []]) param [0, objNull]) isEqualTo _patient}) then {
+        && {((_medic getVariable ["ACM_core_ContinuousAction_Session", []]) param [0, objNull]) isEqualTo _patient}
+        && {!([_medic, _patient, "offer", _kind] call ACME_fnc_bvmWalk)}) then {
         [false] call ACM_core_fnc_setContinuousActionActive;
         _ended = true;
     };

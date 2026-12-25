@@ -320,7 +320,7 @@ def test_tangible_epinephrine_consumer_claim_receipt_preserves_identity_and_rema
     from test_b279_inventory_ledger import setup as ledger_setup
     consumers = '\n'.join(function(name) for name in (
         'skInventoryCommit','narcStoreCommit','skInventoryImportNative','skStoreEnsureIds',
-        'skInventoryReconcile','skInventoryReserve','skInventorySettle','skInventoryInjectClaim',
+        'skInventoryReconcile','skInventoryReserve','skInventoryReserveSoon','skInventorySettle','skInventoryInjectClaim',
         'epinephrinePushStored','medicationRequest','medicationEscrowCommit','medicationAck',
         'medicationRefund','medicationLineLocal'))
     # The fixture represents engine objects by namespaces and supplies finite
@@ -328,6 +328,7 @@ def test_tangible_epinephrine_consumer_claim_receipt_preserves_identity_and_rema
     consumers = consumers.replace('["_owner", ACE_player, [objNull]]','["_owner", ACE_player]')
     consumers = re.sub(r'\bfinite (_\w+)', r'(\1 call _finite)', consumers)
     consumers = consumers.replace('finite (_x select 1)','((_x select 1) call _finite)')
+    consumers = consumers.replace('!alive _owner','false') # (alive takes no namespace)
     consumers = consumers.replace('netId _medic','"medic"')
     from test_b285_syringe_migration import adapted as journal_adapter
     journal_names = ('syringeDeliveryCopy','syringeDeliveryDelta','syringeDeliveryDoseValid',

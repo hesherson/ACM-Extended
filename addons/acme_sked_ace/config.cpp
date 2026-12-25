@@ -221,6 +221,8 @@ class CfgFunctions {
             class unstrapTime {};
             class vehicleGap {};
             class vehicleLitter {};
+            class vehicleLitterActions {};
+            class vehicleLitterKinds {};
             class vehicleLitterClear {};
             class vehicleLitterNear {};
             class vehicleReach {};
@@ -316,7 +318,7 @@ class CfgWeapons {
         scopeArsenal = 2;
         author = "mavis";
         displayName = "NAR Talon® II 90C Bag";
-        descriptionShort = "A folded Talon II in its NAR carrier, worn in the launcher slot. Equipment in the self-interaction menu takes it out or lays it out.";
+        descriptionShort = "A folded Talon II in its NAR carrier, worn in the launcher slot. Self-interact > ACME Functions > Litters and Transport: Place Folded Talon II, or Unpack Talon II from Carry Bag.";
         model = "\A3\Weapons_F\empty.p3d";
         // Named *_x_ca like vanilla gear pictures: the game also looked the picture up with its last word swapped
         // for "x" (talon_carry_x_ca.paa, "not found" box, 2026-12-08), which this name survives unchanged.
@@ -338,7 +340,7 @@ class CfgWeapons {
     };
     class ACME_SKEDCarryBag: ACME_TalonCarryBag {
         displayName = "SKED Rescue Stretcher Bag";
-        descriptionShort = "Carry a packed SKED over the left shoulder. Lay it out, set it down or stow it from the transport menu.";
+        descriptionShort = "Carry a packed SKED over the left shoulder. Self-interact > ACME Functions > Litters and Transport: Lay Out SKED, Set Down SKED Bag or Stow SKED in Inventory.";
         picture = "\acme_sked\data\ui\sked_bag_x_ca.paa";
         baseWeapon = "ACME_SKEDCarryBag";
         class WeaponSlotsInfo: WeaponSlotsInfo {mass = 65;};
@@ -349,7 +351,7 @@ class CfgWeapons {
         ACE_isMedicalItem = 0;
         author = "mavis";
         displayName = "Talon II (folded)";
-        descriptionShort = "Use Equipment in the self-interaction menu to place the folded litter.";
+        descriptionShort = "Folded litter for one casualty. Self-interact > ACME Functions > Litters and Transport: Place Folded Talon II.";
         model = "\acme_talon\talon_folded.p3d";
         picture = "\acme_sked\data\ui\icon_sked_ca.paa";
         class ItemInfo: CBA_MiscItem_ItemInfo {mass = 85;};
@@ -637,22 +639,19 @@ class CfgVehicles {
                 distance = ACME_LITTER_REACH;
                 condition = "true";
                 // B445: the tow handle from the SKED's own menu as well (fn_dragStart.sqf steps him in to it)
-                class acme_movement {
-                    displayName = "Movement";
+                class acme_sked_towHandle {
+                    displayName = "Grab Tow Handle";
                     icon = "\acm_extended\ui\actions\drag_ca.paa";
-                    condition = "getNumber (configOf _target >> 'acmeDragStrap') > 0";
-                    class acme_sked_towHandle {
-                        displayName = "Grab Tow Handle";
-                        icon = "\acm_extended\ui\actions\drag_ca.paa";
-                        condition = "getNumber (configOf _target >> 'acmeDragStrap') > 0 && {[_player, _target] call acme_sked_fnc_dragCan}";
-                        statement = "[_player, _target] call acme_sked_fnc_dragStart";
-                    };
+                    condition = "getNumber (configOf _target >> 'acmeDragStrap') > 0 && {[_player, _target] call acme_sked_fnc_dragCan}";
+                    statement = "[_player, _target] call acme_sked_fnc_dragStart";
                 };
+                // (the entry itself loads the casualty nearest the litter, and names him; another one is chosen below it)
                 class acme_sked_strapNearest {
                     displayName = "Load Casualty";
+                    modifierFunction = "private _near = [_target, _player] call acme_sked_fnc_findCasualty; if (!isNull _near) then {(_this select 3) set [1, format ['Load Casualty (%1)', [_near, false, true] call ace_common_fnc_getName]]}";
                     icon = "\acm_extended\ui\actions\load_patient_ca.paa";
                     condition = "[_player, _target] call acme_sked_fnc_canStrapNearest";
-                    statement = "";
+                    statement = "[_player, _target] call acme_sked_fnc_strapNearest";
                     insertChildren = "[_target, _player] call acme_sked_fnc_strapActions";
                 };
                 class acme_sked_rollUp {
@@ -749,16 +748,11 @@ class CfgVehicles {
                 distance = ACME_LITTER_REACH;
                 condition = "true";
                 // B445: the tow handle from the SKED's own menu as well (fn_dragStart.sqf steps him in to it)
-                class acme_movement {
-                    displayName = "Movement";
+                class acme_sked_towHandle {
+                    displayName = "Grab Tow Handle";
                     icon = "\acm_extended\ui\actions\drag_ca.paa";
-                    condition = "getNumber (configOf _target >> 'acmeDragStrap') > 0";
-                    class acme_sked_towHandle {
-                        displayName = "Grab Tow Handle";
-                        icon = "\acm_extended\ui\actions\drag_ca.paa";
-                        condition = "getNumber (configOf _target >> 'acmeDragStrap') > 0 && {[_player, _target] call acme_sked_fnc_dragCan}";
-                        statement = "[_player, _target] call acme_sked_fnc_dragStart";
-                    };
+                    condition = "getNumber (configOf _target >> 'acmeDragStrap') > 0 && {[_player, _target] call acme_sked_fnc_dragCan}";
+                    statement = "[_player, _target] call acme_sked_fnc_dragStart";
                 };
                 class acme_releaseWaistTow {
                     displayName = "Release Tow Handle from Waist";

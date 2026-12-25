@@ -79,6 +79,11 @@ ACME_NA2_ownerInstalled = true;
     } else {
         // (the new owner goes on from these: they are sent only every 10 to 20 s otherwise)
         [_unit] call ACM_core_fnc_sendVitals;
+        // (and from this: the commit sends it at once from a machine that he is no longer local to)
+        private _circState = _unit getVariable ["ACME_circ_State", createHashMap];
+        if (alive _unit && {_circState isEqualType createHashMap} && {count _circState > 0}) then {
+            [_unit, _circState] call ACME_fnc_circStateCommit;
+        };
     };
     [_unit, "retire"] call ACME_fnc_aiProtectionSync;
     private _ownedNow = missionNamespace getVariable ["ACME_clinical_ownedUnits", []];

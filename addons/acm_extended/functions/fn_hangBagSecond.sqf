@@ -90,10 +90,11 @@ if ((missionNamespace getVariable ["ACME_hang_useRope", true]) && {!isNull _anch
 _medic setVariable ["ACME_hang2_Rope", _rope];
 if (!isNull _rope) then {_rope setVariable ["ACME_ivLineBinding", [_medic, "ACME_hang2_Rope"]];};
 
-// the other machines build their own copy (fn_hangBagVisualSync.sqf, slot 1), late joiners too
+// the other machines build their own copy (fn_hangBagVisualSync.sqf, slot 1), late joiners too. true: whether a
+// line is drawn there is that player's own option.
 private _deployed = ([_anchor, _bagHelper, _rope] call ACME_fnc_ivLineSpan) select 1;
 private _visualData = [_patient, _bagModelClass, _bagTexture, _handOffset, _handSel, _bagEuler, _bone, _lineEnd, _bagOut, _ropeClass, _deployed,
-    missionNamespace getVariable ["ACME_hang_lineSagSegs", 24], missionNamespace getVariable ["ACME_hang_useRope", true], _part, _line, _left];
+    missionNamespace getVariable ["ACME_hang_lineSagSegs", 24], true, _part, _line, _left];
 _medic setVariable ["ACME_hang2_VisualData", _visualData];
 private _visualEpoch = (_medic getVariable ["ACME_hang2_VisualEpoch", 0]) + 1;
 _medic setVariable ["ACME_hang2_VisualEpoch", _visualEpoch, true];

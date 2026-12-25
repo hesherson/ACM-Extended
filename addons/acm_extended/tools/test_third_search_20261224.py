@@ -551,7 +551,12 @@ def test_the_old_owner_sends_his_last_numbers():
     assert gained < init.index("} else {", gained) < lost < init.index('[_unit, "retire"] call ACME_fnc_aiProtectionSync;')
     assert "PREP(sendVitals);" in source("core/XEH_PREP.hpp")
     # every volume that adds up over time and is sent only now and then is in the list
-    volumes = re.findall(r"_unit setVariable \[QEGVAR\((\w+),(\w+)\), [^\n]*_syncValues\];", source("circulation/functions/fnc_getBloodVolumeChange.sqf"))
+    change = source("circulation/functions/fnc_getBloodVolumeChange.sqf"); sync = source("core/functions/fnc_syncVitals.sqf")
+    # (since B451 most of them are kept on his machine there, and sent by fnc_syncVitals when they changed)
+    volumes = re.findall(r"_unit setVariable \[QEGVAR\((\w+),(\w+)\), [^\n]*_syncValues\];", change)
+    volumes += re.findall(r"QEGVAR\((\w+),(\w+)\)", sync[sync.index("} forEach ["):])
+    for part, name in re.findall(r"_unit setVariable \[QEGVAR\((circulation),(\w+_(?:Volume|Count))\), \w+\];", change):
+        assert f"QEGVAR({part},{name})" in sync, name
     assert len(volumes) >= 10
     for part, name in volumes:
         assert f"QEGVAR({part},{name})" in text, name
@@ -852,6 +857,7 @@ def test_the_capnograph_sends_every_four_seconds_and_not_every_frame():
     code = adapt(between(source("circulation/functions/fnc_handleAED.sqf"), "    if (_capnographStatus) then {", "\n}, 0, [_patient, _medic]] call CBA_fnc_addPerFrameHandler;"), "circulation")
     code = "if (_capnographStatus) then {" + code.replace("GET_RESPIRATION_RATE(_patient)", "call _rate").replace("if (_capnographStatus) then {", "", 1)
     execute(f"""
+        ACME_fnc_setVarNet = {{params ["_p", "_n", "_v"]; _p setVariable [_n, _v];}};
         private _capnographStatus = true; private _sent = 0; private _rate = {{_sent = _sent + 1; 14}}; ACM_breathing_fnc_getEtCO2 = {{38}};
         for "_f" from 0 to 1000 do {{CBA_missionTime = 100 + _f * 0.02; {code}}};
         [_sent >= 4 && {{_sent <= 6}}, "sent in 20 s: " + str _sent] call _check;

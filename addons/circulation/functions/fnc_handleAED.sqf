@@ -123,7 +123,7 @@ private _PFH = [{
         // visually racing through every intermediate value while the physiologic HR is moving.
         if (_lastSync + 5.25 < CBA_missionTime) then {
             _patient setVariable [QGVAR(AED_Pads_LastSync), CBA_missionTime];
-            _patient setVariable [QGVAR(AED_Pads_Display), round (_ekgHR max 0), true];
+            [_patient, QGVAR(AED_Pads_Display), round (_ekgHR max 0)] call ACME_fnc_setVarNet;
         };
 
         if ([_patient] call FUNC(AED_IsSilent)) then {
@@ -243,14 +243,14 @@ private _PFH = [{
             private _torsadesPulselessPO = ([_patient] call ACME_fnc_rhythmGet) == 102
                 && {_patient getVariable ["ACME_rhythm_torsadesNonPerfusing",false]};
             if (!(HAS_TOURNIQUET_APPLIED_ON(_patient,_pulseOximeterPlacement)) && _BPSystolic >= 80 && HAS_PULSE_P(_patient) && {!_torsadesPulselessPO}) then {
-                _patient setVariable [QGVAR(AED_PulseOximeter_Display), round([_patient] call EFUNC(breathing,getSpO2)), true];
+                [_patient, QGVAR(AED_PulseOximeter_Display), round([_patient] call EFUNC(breathing,getSpO2))] call ACME_fnc_setVarNet;
                 if !(_padsStatus) then {
-                    _patient setVariable [QGVAR(AED_Pads_Display), round(GET_HEART_RATE(_patient)), true];
+                    [_patient, QGVAR(AED_Pads_Display), round(GET_HEART_RATE(_patient))] call ACME_fnc_setVarNet;
                 };
             } else {
-                _patient setVariable [QGVAR(AED_PulseOximeter_Display), 0, true];
+                [_patient, QGVAR(AED_PulseOximeter_Display), 0] call ACME_fnc_setVarNet;
                 if !(_padsStatus) then {
-                    _patient setVariable [QGVAR(AED_Pads_Display), 0, true];
+                    [_patient, QGVAR(AED_Pads_Display), 0] call ACME_fnc_setVarNet;
                 };
             };
         };
@@ -262,8 +262,8 @@ private _PFH = [{
         // (the time was never written down: from the fifth second on both values went to every machine in every frame)
         if (_lastSync + 4 < CBA_missionTime) then {
             _patient setVariable [QGVAR(AED_Capnograph_LastSync), CBA_missionTime];
-            _patient setVariable [QGVAR(AED_RR_Display), round(GET_RESPIRATION_RATE(_patient)), true];
-            _patient setVariable [QGVAR(AED_CO2_Display), round([_patient] call EFUNC(breathing,getEtCO2)), true];
+            [_patient, QGVAR(AED_RR_Display), round(GET_RESPIRATION_RATE(_patient))] call ACME_fnc_setVarNet;
+            [_patient, QGVAR(AED_CO2_Display), round([_patient] call EFUNC(breathing,getEtCO2))] call ACME_fnc_setVarNet;
         };
     };
 }, 0, [_patient, _medic]] call CBA_fnc_addPerFrameHandler;
@@ -272,12 +272,14 @@ _patient setVariable [QGVAR(AED_PFH), _PFH];
 
 // The leash of these readings only: with the sensors off (or the casualty with another machine) it ends. It used to wait
 // on, and took off the LifePak that another medic had connected in the meantime as soon as the first one walked away.
+// It has no time limit: it had one of an hour, and after that the sensors stayed on at any distance.
 [{
     params ["_patient", "_medic", "", "_PFH"];
 
     // (nothing between two seats of one vehicle. Connected in a vehicle, the pads used to stay on at any distance once
     // both had got out)
-    (_patient getVariable [QGVAR(AED_PFH), -1]) != _PFH
+    isNull _patient
+        || {(_patient getVariable [QGVAR(AED_PFH), -1]) != _PFH}
         || {!([_medic, _patient] call ACME_fnc_sameCabin)}
         || {([_medic, _patient] call ACME_fnc_patientInteractionDistance) > GVAR(AEDDistanceLimit)};
 }, {
@@ -291,4 +293,4 @@ _patient setVariable [QGVAR(AED_PFH), _PFH];
     [_medic, _patient, "body", 3, false, true] call FUNC(setAED);
     [_patient, "activity", LLSTRING(AED_%1_Disconnected), [[_medic, false, true] call ACEFUNC(common,getName)]] call ACEFUNC(medical_treatment,addToLog);
     [QACEGVAR(common,displayTextStructured), [LLSTRING(AED_PatientDisconnected), 1.5, _medic], _medic] call CBA_fnc_targetEvent;
-}, [_patient, _medic, _inVehicle, _PFH], 3600] call CBA_fnc_waitUntilAndExecute;
+}, [_patient, _medic, _inVehicle, _PFH]] call CBA_fnc_waitUntilAndExecute;

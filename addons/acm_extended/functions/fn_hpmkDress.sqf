@@ -148,6 +148,7 @@ if (alive _patient) then {
                     // (with how the clothes look: texture options and insignia are not in a loadout)
                     _kept = [getUnitLoadout _patient, [], "", if (isNil "acme_sked_fnc_gearLook") then {[]} else {[_patient] call acme_sked_fnc_gearLook}];
                     _patient setVariable ["acme_sked_gear", _kept, true];
+                    if (!isNil {_patient getVariable "acme_sked_gearOxygen"}) then {_patient setVariable ["acme_sked_gearOxygen", nil, true];};
                     ["acme_sked_gearKeep", [_patient, _kept]] call CBA_fnc_serverEvent;
                 };
                 removeAllWeapons _patient;
@@ -175,7 +176,8 @@ if (alive _patient) then {
     } else {
         removeVest _patient;
         if (_kept isNotEqualTo []) then {
-            (_kept select 0) params ["_w0", "_w1", "_w2", "_uniWas", "_ownVest", "_packWas", ["_helmet", ""], ["_glasses", ""], "_w8", ["_linked", []]];
+            // (the oxygen he breathed out of the kept kit comes off his tanks)
+            ([_patient,"settle",_kept select 0] call ACME_fnc_oxygenStored) params ["_w0", "_w1", "_w2", "_uniWas", "_ownVest", "_packWas", ["_helmet", ""], ["_glasses", ""], "_w8", ["_linked", []]];
             _uniWas params [["_uni", ""], ["_uniItems", []]];
             _ownVest params [["_vestClass", ""], ["_vestItems", []]];
             _packWas params [["_pack", ""], ["_packItems", []]];
@@ -223,6 +225,7 @@ if (alive _patient) then {
                 [_patient, _left] call acme_sked_fnc_gearDrop;
             };
             _patient setVariable ["acme_sked_gear", nil, true];
+            if (!isNil {_patient getVariable "acme_sked_gearOxygen"}) then {_patient setVariable ["acme_sked_gearOxygen", nil, true];};
             ["acme_sked_gearGone", [_patient]] call CBA_fnc_serverEvent;
         } else {
             if (_vestWas != "") then {_patient addVest _vestWas;};

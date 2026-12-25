@@ -41,7 +41,11 @@ _kept = [];
         _e set [1, _part]; _e set [2, _index]; _e set [4, _bag select 3]; _e set [5, _bag select 4];
         [_p, _e] call ACME_fnc_infusionFlow;
         // No new flow commits means no active infusion-rate contribution, but existing medication history remains.
-        if ((CBA_missionTime - (_e param [18, 0])) > 1.5) then {_e set [17, 0];};
+        if ((CBA_missionTime - (_e param [18, 0])) > 1.5) then {
+            // (it was running until now: clamped or paused, the others get its last samples at once)
+            if ((_e param [17, 0]) > 0) then {[_p] call ACM_core_fnc_sendMedications;};
+            _e set [17, 0];
+        };
         [_p, _e, (_bag select 1) <= 0.01] call ACME_fnc_infusionDeliver;
         _updated pushBack _e;
     } forEach _entries;

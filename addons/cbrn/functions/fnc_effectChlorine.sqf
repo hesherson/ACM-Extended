@@ -35,7 +35,8 @@ if (_isExposed || _isExposedExternal) then {
     if !(_filtered) then {
         private _airwayInflammation = GET_AIRWAY_INFLAMMATION(_patient);
 
-        _patient setVariable [QGVAR(AirwayInflammation), (_airwayInflammation + 1), true];
+        // (exact on his own machine; the others get it in steps of 5, and the rest when it stops rising: initHazardUnit)
+        [_patient, QGVAR(AirwayInflammation), (_airwayInflammation + 1), 5, 5] call ACME_fnc_setVarNetApprox;
     };
 
     private _skinIrritationArray = +(_patient getVariable [QGVAR(SkinIrritation), [0,0,0,0,0,0]]);
@@ -50,7 +51,15 @@ if (_isExposed || _isExposedExternal) then {
         };
     } forEach _skinIrritationArray;
 
-    _patient setVariable [QGVAR(SkinIrritation), _skinIrritationArray, true];
+    // (rises by one a second: the others get it every 5 s, and the rest when he is out of the gas: initHazardUnit)
+    if !(_skinIrritationArray isEqualTo (_patient getVariable [QGVAR(SkinIrritation), [0,0,0,0,0,0]])) then {
+        if (CBA_missionTime - (_patient getVariable [QGVAR(SkinIrritation_SentAt), -1000]) >= 5) then {
+            _patient setVariable [QGVAR(SkinIrritation_SentAt), CBA_missionTime];
+            [_patient, QGVAR(SkinIrritation), _skinIrritationArray] call ACME_fnc_setVarNet;
+        } else {
+            _patient setVariable [QGVAR(SkinIrritation), _skinIrritationArray];
+        };
+    };
 };
 
 if (_buildup < 15) exitWith {};
@@ -65,7 +74,7 @@ if (_isExposed) then {
     if (!_filtered) then {
         private _damage = GET_LUNG_TISSUEDAMAGE(_patient);
 
-        _patient setVariable [QGVAR(LungTissueDamage), (_damage + 1), true];
+        [_patient, QGVAR(LungTissueDamage), (_damage + 1), 5, 5] call ACME_fnc_setVarNetApprox;
     };
 
     if (!_protectedEyes && GVAR(chlorineCauseBlindness)) then {
@@ -75,7 +84,7 @@ if (_isExposed) then {
 
 if (_buildup < 50) exitWith {};
 
-if (_isExposed && !_protectedEyes && IS_BLINDED(_patient) && GVAR(chlorineCauseBlindness)) then {
+if (_isExposed && !_protectedEyes && IS_BLINDED(_patient) && GVAR(chlorineCauseBlindness) && {!(_patient getVariable [QGVAR(Chemical_Chlorine_Blindness), false])}) then {
     _patient setVariable [QGVAR(Chemical_Chlorine_Blindness), true, true];
 };
 

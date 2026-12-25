@@ -419,3 +419,57 @@ def test_a_push_that_cannot_start_says_so(carried, reserved, told):
         [(_request != "") isEqualTo {str(told == 0).lower()}, "request " + _request] call _check;
         [_told == {told}, "told " + str _told] call _check;
     """)
+
+
+def waiting_push(ready_at):
+    """The push has played; the syringe can be reserved from this second on. The clock is moved by hand."""
+    soon = fn("skInventoryReserveSoon").replace("!local _owner", "false").replace("!alive _owner", "_dead")
+    return START + soon + fn("skInventoryReserve").replace("!local _owner", "false") + f"""
+        private _dead = false; _nowTime = 100; private _jobs = []; private _given = []; private _told = 0;
+        CBA_fnc_waitAndExecute = {{_jobs pushBack [_this select 0, _this select 1, _nowTime + (_this select 2)];}};
+        ACME_fnc_inventoryLedgerPossessed = {{true}};
+        ACME_fnc_inventoryLedgerReserve = {{if (_nowTime >= 100 + {ready_at}) then {{[1]}} else {{[]}}}};
+        ace_common_fnc_displayTextStructured = {{_told = _told + 1;}};
+        private _row = ["", "", 1, "", 0, [], 0, 0, 0, 0, 0, "syringe1", 0, "inventoryB279"];
+        private _press = {{[_medic, _row, {{params ["_args", "_request"]; _given pushBack [_args select 0, _request != ""];}}, ["dose"]] call ACME_fnc_skInventoryReserveSoon}};
+        private _run = {{
+            for "_i" from 1 to 60 do {{
+                _nowTime = _nowTime + 0.1;
+                private _due = _jobs; _jobs = [];
+                {{if ((_x select 2) <= _nowTime + 0.001) then {{(_x select 1) call (_x select 0);}} else {{_jobs pushBack _x;}};}} forEach _due;
+            }};
+        }};
+    """
+
+
+@pytest.mark.parametrize("ready_at,given,told", [(0, 1, 0), (0.5, 1, 0), (2.5, 1, 0), (30, 0, 1)])
+def test_a_push_that_has_played_waits_for_the_syringe(ready_at, given, told):
+    execute(waiting_push(ready_at) + f"""
+        call _press; call _run;
+        [count _given == {given}, "given " + str _given] call _check;
+        [_told == {told}, "told " + str _told] call _check;
+        [_jobs isEqualTo [], "still waiting"] call _check;
+        [(missionNamespace getVariable ["ACME_syringeReserveWaiting", []]) isEqualTo [], "the syringe stays marked"] call _check;
+    """)
+
+
+def test_a_second_press_while_it_waits_gives_nothing_twice():
+    execute(waiting_push(1) + """
+        call _press; call _press; call _run;
+        [_given isEqualTo [["dose", true]], "given " + str _given] call _check;
+        call _press;
+        [count _given == 2, "a later press must work again"] call _check;
+    """)
+
+
+def test_a_medic_who_dies_while_it_waits_gives_nothing():
+    execute(waiting_push(1).replace("[1]} else", "[]} else") + """
+        call _press; _dead = true; call _run;
+        [_given isEqualTo [] && {_jobs isEqualTo []}, "goes on after his death"] call _check;
+    """)
+
+
+def test_both_pushes_from_the_narc_box_wait():
+    for name in ("skInjectSite", "epinephrinePushStored"):
+        text = read(name)
+        assert "ACME_fnc_skInventoryReserveSoon" in text and "ACME_fnc_skInventoryReserve;" not in text

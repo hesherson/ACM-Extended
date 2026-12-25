@@ -291,6 +291,7 @@ missionNamespace setVariable ["ACME_yBuildingActive", diag_tickTime + 2.5];
     // It cannot clear another request's recipe, timer or presentation.
     if ((missionNamespace getVariable ["ACME_yBuildPending",[]]) isNotEqualTo _request) exitWith {call _releaseBusy;};
     private _success = false;
+    private _builtId = "";
     private _notice = "";
     isNil {
         private _currentTarget = missionNamespace getVariable ["ACM_circulation_TransfusionMenu_Target",objNull];
@@ -397,6 +398,7 @@ _medic setVariable ["ACME_usedBags",_usedAfter,true];
         };
         {[_x,false] call ACME_fnc_treatmentSupplyRefund;} forEach _receipts;
         _success = true;
+        _builtId = _id;
         true
     };
     // Ownership lasts through source settlement and raw intent cleanup. Only
@@ -427,6 +429,8 @@ _medic setVariable ["ACME_usedBags",_usedAfter,true];
     if (_success) then {
         uiNamespace setVariable ["ACME_usedRowSig","__force__"];
         uiNamespace setVariable ["ACME_preparedRowSig","__force__"];
+        // The new Y set is the marked one when its list opens, as after Spike Bag. A refused build names none.
+        (findDisplay 86000) setVariable ["ACME_txSelectSetId",_builtId];
         ["Y set built. Preparing the IV set.",2,_medic] call ace_common_fnc_displayTextStructured;
         // All products stay in carried custody; no patient bag is hung here.
         [false] call ACM_circulation_fnc_TransfusionMenu_SwitchTargetInventory;

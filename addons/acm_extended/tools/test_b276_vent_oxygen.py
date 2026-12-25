@@ -266,7 +266,8 @@ def test_stale_control_session_and_provider_order_cannot_touch_replacement_suppl
 def test_expired_verification_stalls_enrichment_without_inventing_depletion():
     execute(setup() + r'''
       call _attach;call _prepay;private _paid=_patient getVariable "ACME_vent_o2Credit";
-      _serverTime=104;[_patient] call ACME_fnc_ventOxygenTick;
+      // (B451: an answer holds for 7 s, the tank is asked about every 4 s)
+      _serverTime=108;[_patient] call ACME_fnc_ventOxygenTick;
       [[_patient,0.5,95] call ACME_fnc_ventOxygenUse==21,"stale source verification delivered enriched gas"] call _check;
       [(_patient getVariable "ACME_vent_o2Credit")==_paid && {(_patient getVariable "ACME_vent_o2Status")=="READY"},"missing reply discarded paid gas or invented depletion"] call _check;
       call _roundtrip;

@@ -8,7 +8,8 @@ if (!alive _patient) exitWith {
     _rates
 };
 if (_dt <= 0) exitWith {_rates};
-// Idle: empty queue, no pending flush, every rapid-load decay already at 0. Keep the 1 s publish stamp moving as before.
+// Idle: empty queue, no pending flush, every rapid-load decay already at 0. The publish stamp stays where it is, so the
+// first sample of a new drip goes out at once.
 if (
     (_patient getVariable ["ACME_medicationDriveQueue", 0]) isEqualTo []
     && {(_patient getVariable ["ACME_medicationDriveFlushToken", 0]) isEqualTo []}
@@ -28,11 +29,7 @@ if (
             && {((_netCache getOrDefault ["acme_hcmed_rapidopioid", []]) param [0, -1]) isEqualTo 0}
             && {((_netCache getOrDefault ["acme_hcmed_rapidrocuronium", []]) param [0, -1]) isEqualTo 0}
     }
-) exitWith {
-    private _idleLast = _patient getVariable ["ACME_medicationDriveNetAt", -1];
-    if (_idleLast < 0 || {(diag_tickTime - _idleLast) >= 1}) then {_patient setVariable ["ACME_medicationDriveNetAt", diag_tickTime, false];};
-    _rates
-};
+) exitWith {_rates};
 private _queue = _patient getVariable ["ACME_medicationDriveQueue",[]];
 private _keep = [];
 private _bolusCompleted = false;
@@ -51,11 +48,12 @@ private _bolusCompleted = false;
 } forEach _queue;
 
 // Exact remaining mass/time is owner-local every circulation tick. Bolus completion is an intervention transition;
-// completed infusion samples share the one-second cadence, otherwise a .25-second add/consume pair defeats it.
+// completed infusion samples share one cadence, otherwise a .25-second add/consume pair defeats it.
 _patient setVariable ["ACME_medicationDriveQueue", _keep, false];
 private _driveNow = diag_tickTime;
 private _driveLast = _patient getVariable ["ACME_medicationDriveNetAt", -1];
-if (_bolusCompleted || {_driveLast < 0} || {(_driveNow - _driveLast) >= 1}) then {
+private _driveEvery = missionNamespace getVariable ["ACME_medicationDriveNetInterval", 10];
+if (_bolusCompleted || {_driveLast < 0} || {(_driveNow - _driveLast) >= _driveEvery}) then {
     _patient setVariable ["ACME_medicationDriveNetAt", _driveNow, false];
     [_patient, "ACME_medicationDriveQueue", _keep] call ACME_fnc_setVarNet;
     _patient setVariable ["ACME_medicationDriveFlushToken", [], false];
@@ -73,7 +71,7 @@ if (_bolusCompleted || {_driveLast < 0} || {(_driveNow - _driveLast) >= 1}) then
             if ((_token select 0) != owner _patient || {(_token select 1) != ([_patient] call ACME_fnc_clinicalEpoch)}) exitWith {};
             [_patient, "ACME_medicationDriveQueue", _patient getVariable ["ACME_medicationDriveQueue", []]] call ACME_fnc_setVarNet;
             _patient setVariable ["ACME_medicationDriveNetAt", diag_tickTime, false];
-        }, [_patient, _token], (1 - (_driveNow - _driveLast)) max 0] call CBA_fnc_waitAndExecute;
+        }, [_patient, _token], (_driveEvery - (_driveNow - _driveLast)) max 0] call CBA_fnc_waitAndExecute;
     };
 };
 [_patient,"ACME_ketRapidLoad",(_patient getVariable ["ACME_ketRapidLoad",0])*(0.5^(_dt/20)),0.005,1] call ACME_fnc_setVarNetApprox;

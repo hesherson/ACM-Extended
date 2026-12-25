@@ -9,6 +9,8 @@ if (!isNull objectParent _patient) exitWith {};
 private _class = _patient getVariable ["acme_sked_stowedOpen", "ACME_SKED_Open"];
 _patient setVariable ["acme_sked_stowedOpen", nil, true];
 _patient setVariable ["acme_sked_stowed", nil, true];
+private _pole = _patient getVariable ["acme_sked_stowedPole", []];
+_patient setVariable ["acme_sked_stowedPole", nil];
 acme_sked_stowedList = acme_sked_stowedList select {(_x select 0) isNotEqualTo _patient};
 ["unloaded", objNull, _patient, [_class]] call acme_sked_fnc_traceTransport;
 private _giveBack = {
@@ -35,6 +37,26 @@ private _dir = if ((_pelW distance2D _headW) > 0.3) then {_pelW getDir _headW} e
 private _chest = _pelW vectorAdd ((_headW vectorDiff _pelW) vectorMultiply 0.6);
 private _pos = _chest vectorDiff [0.40 * sin _dir, 0.40 * cos _dir, 0];
 private _open = [_class, _pos, _dir] call acme_sked_fnc_place;
-if (isNull ([objNull, _patient, _open, true] call acme_sked_fnc_srvLoad)) then {
-    [_patient] call _giveBack;
-};
+private _litter = [objNull, _patient, _open, true] call acme_sked_fnc_srvLoad;
+if (isNull _litter) exitWith {[_patient] call _giveBack;};
+// B451: the IV pole his Talon had before the ride (fn_srvStow.sqf), as high as it was, and the bags that still run go
+// back on it once he lies on the litter here too. One that is dry, changed or held up by hand is left as it is.
+if (_pole isEqualTo []) exitWith {};
+_pole params ["_step", "_lines"];
+[_litter, "restore", objNull, objNull, [_step]] call acme_sked_fnc_talonPole;
+if (_lines isEqualTo []) exitWith {};
+[{
+    params ["_patient", "_litter"];
+    isNull _patient || {isNull _litter} || {(attachedTo _patient) isEqualTo _litter} || {(_patient getVariable ["acme_sked_freeOn", objNull]) isEqualTo _litter}
+}, {
+    [{
+        params ["_patient", "_litter", "_lines"];
+        private _stand = _litter getVariable ["acme_talon_pole", objNull];
+        if (isNull _patient || {isNull _stand} || {(_patient getVariable ["acme_sked_litter", objNull]) isNotEqualTo _litter}) exitWith {};
+        {
+            _x params ["_part", "_line"];
+            ["request", [_stand, _patient, true, objNull, _part, _line, "", true]] call ACME_fnc_ivStandServer;
+        } forEach _lines;
+    }, _this, 1] call CBA_fnc_waitAndExecute;
+// (he can lie loose for 9 s first, when he passed out just before: acme_sked_fallUntil, fn_attachLocal.sqf)
+}, [_patient, _litter, _lines], 30] call CBA_fnc_waitUntilAndExecute;

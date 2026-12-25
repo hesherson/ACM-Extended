@@ -9,6 +9,8 @@ if (!isServer) exitWith { objNull };  // the manikin, its keeper and its cable l
 private _grp = createGroup [civilian, true];
 private _u = _grp createUnit ["C_man_1", _pos, [], 0, "CAN_COLLIDE"];
 if (isNull _u) exitWith { deleteGroup _grp; objNull };
+// Its keeper works on this machine only. ACE's headless clients leave it alone (whatever else moves it: megacodeWatch).
+{_x setVariable ["acex_headless_blacklist", true, true];} forEach [_grp, _u];
 _u setPosATL _pos;
 _u setDir _dir;
 

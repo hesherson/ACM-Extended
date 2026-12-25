@@ -63,9 +63,10 @@ def test_his_own_stance_keys_ask_for_it():
 def test_reposition_releases_native_freelook_until_the_provider_is_settled():
     watch = (ROOT / "addons/acm_extended/functions/fn_poseFreeWatch.sqf").read_text()
     assert 'private _posed = (_anim select [0, 8]) == "acme_cpr" && {(_medic getVariable ["ACME_bvmPose", []]) isEqualTo []};' in LOOK
-    assert '&& {_free isNotEqualTo []} && {isNull attachedTo _medic}' in watch
+    # (B451: walking beside a litter he is attached to nothing and held by no hold, and looks round all the same)
+    assert '&& {_walking || {_free isNotEqualTo []}} && {isNull attachedTo _medic}' in watch
     assert 'enableFreeLook ACME_bvmPreviousFreelook;' in watch
-    assert watch.index('if (!_marked) exitWith') < watch.index('ACME_bvmPreviousFreelook = enableFreeLook true;')
+    assert watch.index('if (!_marked) exitWith') < watch.rindex('ACME_bvmPreviousFreelook = enableFreeLook true;')
 
 
 def test_he_is_told_once():
