@@ -72,6 +72,21 @@ try {
     @"
 // written by run_chain.ps1
 diag_log text "CHN|start|$($p.part)";
+// All players enter a mission of the chain at once. What one says about himself in its first second is lost for a machine that is
+// still reading the mission (the load test waited 700 s for its observer): everybody says it three times more.
+if (hasInterface) then {
+    [] spawn {
+        private _mine = [format ["_%1in", profileName], format ["_in_%1", profileName], "_actor", "mpx_helperunit"];
+        _mine = _mine select {(_x find profileName) >= 0};
+        {
+            uiSleep _x;
+            {publicVariable _x} forEach ((allVariables missionNamespace) select {
+                private _n = toLowerANSI _x;
+                (_n select [0, 4]) in ["bwk_", "gas_", "lft_", "lod_", "mis_", "mpx_"] && {(_mine findIf {_n find _x >= 0}) >= 0} && {!isNil _x}
+            });
+        } forEach [8, 7, 15];
+    };
+};
 if (isServer) then {
     [] spawn {
         private _t = -1; private _players = {{!(_x isKindOf "HeadlessClient_F")} count allPlayers};
