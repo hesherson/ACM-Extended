@@ -15,7 +15,7 @@ MPX_actor = player; publicVariable "MPX_actor";
 waitUntil {sleep 0.5; !isNil "MPX_ps"};
 // (everyone in first: the observer and the helper are wholly loaded before anything is done)
 private _t = time;
-waitUntil {sleep 0.5; (!isNil "MPX_watchIn" && {!isNil "MPX_helperIn"}) || {time - _t > 150}};
+waitUntil {sleep 0.5; (!isNil "MPX_watchIn" && {!isNil "MPX_helperIn"}) || {time - _t > 700}};
 (format ["players in: watch %1 helper %2", !isNil "MPX_watchIn", !isNil "MPX_helperIn"]) call MPS_log;
 sleep 5;
 "start" call MPS_log;

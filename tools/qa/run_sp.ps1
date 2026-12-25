@@ -37,7 +37,7 @@ if (-not $FullCfg) { @('steamLanguage="";','language="English";','vsync=0;') | S
 $name=$tag+'.'+$world; $dst=Join-Path $arma "Missions\$name"
 if (Test-Path -LiteralPath $dst) {throw 'Mission exists'}
 $mods=(('CBA_A3','ace' | % {Join-Path $arma ("!Workshop\@"+$_)}) + ($ExtraMods | % {if ([IO.Path]::IsPathRooted($_)) {$_} else {Join-Path $arma ("!Workshop\@"+$_)}}) + $Build) -join ';'
-$apid=0; $done=$false; $bad=$null; $made=$false
+$apid=0; $since=Get-Date; $done=$false; $bad=$null; $made=$false
 $watch=Join-Path $out 'watch.log'
 function W($m){ try {[IO.File]::AppendAllText($watch,(Get-Date -Format 'HH:mm:ss.fff')+' '+$m+"`r`n")} catch {} }
 try {
@@ -85,6 +85,7 @@ try {
  if ($bad) { Log "STOPPING ARMA: $bad" }
 } finally {
  if ($apid -and (Get-Process -Id $apid -ErrorAction SilentlyContinue)) { try { Stop-Process -Id $apid -Force; (Get-Process -Id $apid -ErrorAction SilentlyContinue) | % { $_.WaitForExit(10000) | Out-Null } } catch {}; Log "stopped my arma pid $apid" }
+ if ($apid) { Close-CrashReports @($apid) $since }
  Log "watch: samples $n; clip changes $clipChanges; foreground changes $fgChanges; stopped for the cursor: $([bool]$bad) $bad; clip now $([Ws47]::Clip())"
  if ($made) { [Ws47]::Close(); Log 'window station closed' }
  if (Test-Path -LiteralPath $dst) { Remove-Item -LiteralPath $dst -Recurse -Force; Log 'mission folder removed from the game' }

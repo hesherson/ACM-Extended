@@ -62,8 +62,10 @@ if !(isMultiplayer) exitWith {};
         private _unit = (createGroup [GET_SIDE(_casualtySide), true]) createUnit [(typeOf _originalUnit), (getPosATL GET_REINFORCE_POINT(_casualtySide)), [], 0, "FORM"];
 
         // What he owns, not what he has on: strapped on a litter or wrapped in the HPMK-I he is undressed. Without this
-        // the reinforcement arrived naked.
-        private _loadout = [_originalUnit] call acme_sked_fnc_ownLoadout;
+        // the reinforcement arrived naked. (Where the litter addon is left out nobody is undressed: CBA's loadout is enough.)
+        private _loadout = if (isNil "acme_sked_fnc_ownLoadout") then {[_originalUnit] call CBA_fnc_getLoadout} else {
+            [_originalUnit] call acme_sked_fnc_ownLoadout
+        };
         private _goggles = (_loadout select 0) select 7;
 
         [_unit, _loadout] call CBA_fnc_setLoadout;

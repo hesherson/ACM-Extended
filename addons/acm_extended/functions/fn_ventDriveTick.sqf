@@ -45,6 +45,7 @@ if ((missionNamespace getVariable ["ACME_sys_vent", true])
 };
 
 [_patient] call ACME_fnc_ventSyncMask;
+[_patient] call ACME_fnc_ventDialsSettle;
 [_patient] call ACME_fnc_ventOxygenTick;
 
 // Owner-published mode episode rejects delayed manual commands across live toggles.

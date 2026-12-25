@@ -7,7 +7,7 @@ player setPosATL [4000, 3996, 0]; player setDir 0;
 call compile preprocessFileLineNumbers "lib.sqf";
 call compile preprocessFileLineNumbers "steps.sqf";
 MPX_actor = player; publicVariable "MPX_actor";
-[{!isNil "MPX_helperIn" && {!isNil "MPX_watchIn"}}, 170] call SYN_wait;
+[{!isNil "MPX_helperIn" && {!isNil "MPX_watchIn"}}, 700] call SYN_wait;
 (format ["players in: helper %1, observer %2", !isNil "MPX_helperIn", !isNil "MPX_watchIn"]) call SYN_info;
 [] call SYN_fKit;
 sleep 5;

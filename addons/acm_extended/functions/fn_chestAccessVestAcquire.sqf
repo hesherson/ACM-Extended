@@ -78,9 +78,11 @@ if (!isNull objectParent _patient) exitWith {
     private _manualKept = _context == "access"
         && {(_patient getVariable ["ACME_manualPlateCarrierLease", ""]) != ""}
         && {(_patient getVariable ["ACME_manualPlateCarrierState", ""]) in ["off", "restoring"]};
-    if ((count _vehicleSaved) == 2 && {!_manualKept}) then {
-        [_patient, true, _medic, _context, true] call ACME_fnc_chestAccessVestRestore;
-    } else {
+    // Strapped down while it was off, he is undressed and it cannot go back on: the chest is bare then, and care goes on.
+    // (Nobody said so, and the chest seal window and a thoracostomy waited until they gave up, for the whole ride.)
+    private _returned = (count _vehicleSaved) == 2 && {!_manualKept}
+        && {[_patient, true, _medic, _context, true] call ACME_fnc_chestAccessVestRestore};
+    if (!_returned) then {
         _patient setVariable [_busyVar, "", false];
         _patient setVariable [_frontBusyVar, "", false];
         _patient setVariable [_readyVar, serverTime, true];
@@ -380,8 +382,10 @@ private _commitRemoval = {
 
             [_patient] call ACME_fnc_chestAccessVestPark;
 
+            // (not while he is undressed on a litter or in the HPMK-I: acme_sked_fnc_gearShow asks when he is dressed again)
             if ((count _leases) == 0
-                && {(_patient getVariable ["ACME_chestAccess_vestBusy", ""]) == ""}) then {
+                && {(_patient getVariable ["ACME_chestAccess_vestBusy", ""]) == ""}
+                && {(_patient getVariable ["acme_sked_gear", []]) isEqualTo []}) then {
                 [_patient, false, objNull, "access"] call ACME_fnc_chestAccessVestRestore;
             };
         };

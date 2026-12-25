@@ -9,7 +9,7 @@ player allowDamage false;
 player addBackpack "B_Carryall_khk";
 LFT_actor = player; publicVariable "LFT_actor";
 private _t = diag_tickTime;
-waitUntil {sleep 0.5; (!isNil "LFT_ready" && {!isNil "LFT_in_watch"} && {!isNil "LFT_in_helper"}) || {diag_tickTime - _t > 200}};
+waitUntil {sleep 0.5; (!isNil "LFT_ready" && {!isNil "LFT_in_watch"} && {!isNil "LFT_in_helper"}) || {diag_tickTime - _t > 700}};
 LFT_hasWatch = !isNil "LFT_in_watch"; LFT_hasHelper = !isNil "LFT_in_helper";
 LFT_machines = ["server"]; if (LFT_hasHelper) then {LFT_machines pushBack "helper"}; if (LFT_hasWatch) then {LFT_machines pushBack "watch"};
 ["machines", format ["%1; server ready %2", LFT_machines, !isNil "LFT_ready"]] call LFT_info;

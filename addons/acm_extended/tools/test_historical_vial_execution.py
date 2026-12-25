@@ -66,6 +66,7 @@ def function(name):return 'ACME_fnc_'+name+'={'+code(source(name))+'};\n'
 def setup():
     return '''
         private _interface=true; private _serverTime=10;
+        ACME_fnc_patientInteractionDistance={_distance};
         private _holderLocal=true; private _medicLocal=true;
         private _holderAlive=true; private _leaseMedicAlive=true;
         private _holderPerson=true; private _drawDisplay=objNull;

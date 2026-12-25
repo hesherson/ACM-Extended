@@ -1,7 +1,7 @@
 waitUntil {time > 1 && {!isNull player}};
 "join actor" call GAS_log;
 player allowDamage false;
-[{!isNil "GAS_helperIn"}, 90] call GAS_wait; sleep 3;
+[{!isNil "GAS_helperIn"}, 700] call GAS_wait; sleep 3;
 GAS_other = {
     // what the helper's machine knows: [code, arguments]
     params ["_code", ["_args", []]];

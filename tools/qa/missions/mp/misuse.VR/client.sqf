@@ -26,7 +26,7 @@ if (MIS_role != "actor") exitWith {diag_log text "MISR|ready"};
 // ---- the actor ----
 [{!isNil "MIS_blocks"}, 60] call MIS_wait;
 private _t = time;
-waitUntil {sleep 0.5; (!isNil "MIS_helperIn" && {!isNil "MIS_watchIn"}) || {time - _t > 180}};
+waitUntil {sleep 0.5; (!isNil "MIS_helperIn" && {!isNil "MIS_watchIn"}) || {time - _t > 700}};
 ["INFO", "players", format ["helper %1, observer %2, waited %3 s; blocks %4", !isNil "MIS_helperIn", !isNil "MIS_watchIn", (time - _t) toFixed 0, MIS_blocks]] call MIS_say;
 [{!isNil "MIS_plan"}, 30] call MIS_wait;
 // (the casualties need 12 s on the ground, and the pond has to be dug)

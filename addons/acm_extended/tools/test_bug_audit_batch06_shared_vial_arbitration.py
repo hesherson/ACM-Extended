@@ -30,7 +30,7 @@ def test_owner_serializes_one_shared_source_and_dead_patient_remains_valid_inven
     assert 'getVariable ["ACME_vialLease"' in commit
     assert '_leaseLive = !isNull _leaseMedic && {alive _leaseMedic}' in commit
     assert "alive _holder" not in commit
-    assert "_medic distance _holder" in commit
+    assert "[_medic, _holder] call ACME_fnc_patientInteractionDistance" in commit  # as the medic's machine measures it
     assert "objectParent _medic" in commit
     assert '_now + 4' in commit
 

@@ -1,0 +1,2 @@
+briefing=0; debriefing=0; skipLobby=1; joinUnassigned=1; disabledAI=0; respawn=3; respawnDelay=3; respawnOnStart=-1; respawnTemplates[]={}; enableDebugConsole=2;
+class Header {gameType="Coop"; minPlayers=1; maxPlayers=4;};

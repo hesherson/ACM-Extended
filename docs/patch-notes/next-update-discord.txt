@@ -376,5 +376,7 @@
 - Fixed Blast Overpressure (beta) counting one explosion many times over, and hurting people farther away more than people close to it
 - Fixed Blast Overpressure (beta) knocking only AI off their feet: a player close to a blast now goes down too, and can get up again at once
 - Fixed holding up the head of a casualty without a backpack or plate carrier: it ended at once, and the medic stood upright beside them. The medic now kneels with a hand out to them until they let go
+- Fixed the game slowing down more and more while a casualty whose plate carrier was off was bagged or on a ventilator for a long time
+- Fixed the vials of a casualty lying on a helicopter's floor being refused to the medic beside them
 
 -# **[See documentation here](https://hesherson.github.io/ACM-Extended-Wiki/index.html)**

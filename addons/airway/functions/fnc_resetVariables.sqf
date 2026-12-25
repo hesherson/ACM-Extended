@@ -24,7 +24,9 @@ _patient setVariable [QGVAR(AirwayCollapse_State), 0, true];
 _patient setVariable [QGVAR(AirwayObstructionVomit_State), 0, true];
 _patient setVariable [QGVAR(AirwayObstructionVomit_GracePeriod), -1, true];
 _patient setVariable [QGVAR(AirwayObstructionVomit_Count), (round(2 + random 2)), true];
-_patient setVariable ["ACME_vomitDrawn", false, true];
+// (taken away, not set to false: ACME_fnc_respawnClinicalReset reads any such value on a new body as care already begun)
+_patient setVariable ["ACME_vomitDrawn", nil, true];
+_patient setVariable ["ACME_vomitPending", nil, true];
 
 _patient setVariable [QGVAR(AirwayObstructionBlood_State), 0, true];
 

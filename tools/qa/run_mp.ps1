@@ -1,7 +1,7 @@
 # Runs one multiplayer test mission: hidden dedicated server + clients on this PC.
 #   .\run_mp.ps1 -Build <build or release folder> -Part a -Mission missions\mp\sked.VR -LimitMin 12 [-Helper] [-Rejoin] [-NoWatch]
 # Analyse with: python analyse\smoke.py <run folder>. Output goes to %ACME_QA_RUNS%, or M:\ACME-qa-runs.
-param([Parameter(Mandatory)][string]$Build,[Parameter(Mandatory)][ValidatePattern('^[a-z0-9]+$')][string]$Part,[Parameter(Mandatory)][string]$Mission,[double]$LimitMin=9,[switch]$Helper,[string]$WatchAfter='MPS\|join',[switch]$Rejoin,[switch]$NoWatch,[string]$JoinPattern='MPS\|join',[string]$DonePattern='MPS\|DONE',[string[]]$ExtraMods=@(),[int]$ServerFps=120)
+param([Parameter(Mandatory)][string]$Build,[Parameter(Mandatory)][ValidatePattern('^[a-z0-9]+$')][string]$Part,[Parameter(Mandatory)][string]$Mission,[double]$LimitMin=9,[switch]$Helper,[string]$WatchAfter='MPS\|join',[switch]$Rejoin,[switch]$NoWatch,[string]$JoinPattern='MPS\|join',[string]$DonePattern='MPS\|DONE',[string[]]$ExtraMods=@(),[int]$ServerFps=120,[switch]$ServerOnly)
 # MP smoothness rig: dedicated server + "actor" client (runs the scripted drags) + "watch" client (logs what another
 # player sees), all three on ONE separate window station (WindowStation.ps1): no window can take the user's focus, keyboard or
 # cursor. Only the processes started here are ever stopped. Never touches the user's own Arma.
@@ -42,14 +42,14 @@ class Missions {class T {template="$name";difficulty="Regular";};};
 $vcfg=Join-Path $out 'video.cfg'
 @('steamLanguage="";','language="English";','vsync=0;') | Set-Content $vcfg
 $mods=(('CBA_A3','ace' | % {Join-Path $arma ("!Workshop\@"+$_)}) + ($ExtraMods | % {Join-Path $arma ("!Workshop\@"+$_)}) + $Build) -join ';'
-$pids=@{}; $made=$false; $done=$false; $bad=$null; $rejoined=$false
+$pids=@{}; $all=@(); $since=Get-Date; $made=$false; $done=$false; $bad=$null; $rejoined=$false
 function Rpt($role){ Get-ChildItem -LiteralPath (Join-Path $out $role) -Filter '*.rpt' -ErrorAction SilentlyContinue | Select-Object -First 1 }
 function RptCount($role,$pat){ $r=Rpt $role; if (!$r) {return 0}; try { $fs=[IO.File]::Open($r.FullName,'Open','Read','ReadWrite'); $sr=New-Object IO.StreamReader $fs; $t=$sr.ReadToEnd(); $sr.Close(); $fs.Close() } catch { return 0 }; return ([regex]::Matches($t,$pat)).Count }
 function RptHas($role,$pat){ $r=Rpt $role; if (!$r) {return $false}; try { $fs=[IO.File]::Open($r.FullName,'Open','Read','ReadWrite'); $sr=New-Object IO.StreamReader $fs; $t=$sr.ReadToEnd(); $sr.Close(); $fs.Close() } catch { return $false }; return ($t -match $pat) }
 function StartRole($role,$exe,$extra){
   $pf=Join-Path $out $role; New-Item -ItemType Directory $pf -Force | Out-Null
   $opts=(@(('"-profiles='+$pf+'"'),"-name=$role",('"-mod='+$mods+'"'))+$extra) -join ' '
-  $p=[Ws47]::Start($desk,(Join-Path $arma $exe),$opts,$arma,$false); $pids[$role]=$p; Log "$role pid $p"; $p }
+  $p=[Ws47]::Start($desk,(Join-Path $arma $exe),$opts,$arma,$false); $pids[$role]=$p; $script:all+=$p; Log "$role pid $p"; $p }
 # Not every start works: Steam refuses a game ("Invalid Steam ticket" in its log, 12 s after the start), gives it no ticket at all
 # (it then stays in the main menu), or it crashes in the engine at that moment. Mostly after many starts on one day, when Steam's own
 # stats_log.txt speaks of rate limiting. Without that game the run is worthless: it is closed and started again, three times at most,
@@ -67,6 +67,7 @@ function StartClient($role,$extra){
     if ($try -eq 4) { throw "$role could not be started in four tries" }
     if ($try -lt 4) {
       try { Stop-Process -Id $pids[$role] -Force } catch {}
+      Close-CrashReports $script:all $script:since
       Start-Sleep (15,45,90)[$try-1]
       Get-ChildItem -LiteralPath (Join-Path $out $role) -Filter '*.rpt' | Rename-Item -NewName { $_.Name + '.refused' }
       StartRole $role 'arma3_x64.exe' $extra | Out-Null
@@ -83,11 +84,15 @@ try {
   StartRole 'server' 'arma3server_x64.exe' @('-port=2342','-autoInit',('"-config='+$cfg+'"'),('-limitFPS='+$ServerFps)) | Out-Null
   Start-Sleep 25
   $client=@('-connect=127.0.0.1','-port=2342','-password=acmesm','-noSound','-noSplash','-noPause','-skipIntro','-window','-x=960','-y=540','-limitFPS=60',('"-cfg='+$vcfg+'"'))
+  # -ServerOnly: no player at all, the mission runs on the server and logs its DONE line there (no Steam ticket needed)
+  $lead=if ($ServerOnly) {'server'} else {'actor'}
+  if ($ServerOnly) { $NoWatch=$true; $Helper=$false } else {
   StartClient 'actor' $client
   $t=(Get-Date).AddSeconds(150)
   while (-not (RptHas 'actor' $JoinPattern) -and (Get-Date) -lt $t) { Start-Sleep 2 }
   if (-not (RptHas 'actor' $JoinPattern)) { throw 'actor did not join' }
   Log 'actor joined'
+  }
   if ($Helper) { StartClient 'helper' $client }
   if ($WatchAfter -ne 'MPS\|join') {
     $t=(Get-Date).AddMinutes($LimitMin)
@@ -121,7 +126,7 @@ try {
     }
     foreach ($k in @($pids.Keys)) { if (!(Get-Process -Id $pids[$k] -ErrorAction SilentlyContinue)) { $bad="$k exited"; break } }
     if ($bad) { break }
-    if (RptHas 'actor' $DonePattern) { $done=$true; Log 'DONE'; Start-Sleep 4; break }
+    if (RptHas $lead $DonePattern) { $done=$true; Log 'DONE'; Start-Sleep 4; break }
   }
   if ($bad) { Log "STOP: $bad" }
   if (-not $done -and -not $bad) { Log 'time limit' }
@@ -130,6 +135,7 @@ try {
   if ($script:tpid -and (Get-Process -Id $script:tpid -ErrorAction SilentlyContinue)) { try { Stop-Process -Id $script:tpid -Force } catch {}; Log "stopped typeperf" }
   foreach ($k in @($pids.Keys)) { $p=$pids[$k]; if (Get-Process -Id $p -ErrorAction SilentlyContinue) { try { Stop-Process -Id $p -Force } catch {}; Log "stopped $k $p" } }
   Start-Sleep 2
+  Close-CrashReports $all $since
   if ($made) { [Ws47]::Close(); Log 'window station closed' }
   if (Test-Path -LiteralPath $dst) { Remove-Item -LiteralPath $dst -Recurse -Force; Log 'mission removed' }
   Log "finished=$done out=$out"

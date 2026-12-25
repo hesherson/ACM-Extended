@@ -89,6 +89,11 @@ if (!_force) then {
                 _restoreBlocked = true;
                 // A final lease can disappear during provider cleanup, but active CPR/BVM or an owner-authoritative
                 // swap window still owns an open chest. Defer restoration until every owner is genuinely gone.
+                // One wait for each casualty and kit is enough: the watcher in ACME_fnc_chestAccessVestAcquire asks five times
+                // a second, and each of its questions used to leave another wait behind (4,500 of them on a ventilator).
+                private _wait = _patient getVariable ["ACME_chestAccess_restoreWait", [-1, -1]];
+                if ((_wait select 0) == _kitEpoch && {CBA_missionTime < (_wait select 1)}) exitWith {};
+                _patient setVariable ["ACME_chestAccess_restoreWait", [_kitEpoch, CBA_missionTime + 900], false];
                 [{
                     params ["_p"];
                     private _until = _p getVariable ["ACME_chestAccess_maneuverHandoffUntil", -1];
@@ -98,6 +103,11 @@ if (!_force) then {
                         && {!((_until isEqualType 0) && {serverTime < _until})}
                         && {(count (_p getVariable ["ACME_chestAccess_leases", createHashMap])) == 0}
                 }, {
+                    params ["_p", "", "", "", "", "_kitEpoch"];
+                    if (isNull _p) exitWith {};
+                    if (((_p getVariable ["ACME_chestAccess_restoreWait", [-1, -1]]) select 0) == _kitEpoch) then {
+                        _p setVariable ["ACME_chestAccess_restoreWait", [-1, -1], false];
+                    };
                     _this call ACME_fnc_chestAccessVestRestore;
                 }, [_patient,false,_medic,"access",_frontNormalized,_kitEpoch], 900] call CBA_fnc_waitUntilAndExecute;
             };
@@ -155,7 +165,10 @@ if (_needFrontNormalize) exitWith {
     true
 };
 
-_patient setVariable ["ACME_CS_facing","front",true];
+// (only when it changes: the watcher asks again and again while the carrier cannot go back on)
+if ((_patient getVariable ["ACME_CS_facing",""]) != "front") then {
+    _patient setVariable ["ACME_CS_facing","front",true];
+};
 
 private _saved = +(_patient getVariable [_savedVar, []]);
 private _prop = _patient getVariable [_propVar, objNull];

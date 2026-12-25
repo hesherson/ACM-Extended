@@ -20,7 +20,7 @@ if (_all) then {
     private _value = _unit getVariable _x;
     if (!isNil "_value") then {[_unit, _x, _value, _all] call ACME_fnc_setVarNet;};
 } forEach [
-    VAR_BLOOD_VOL, VAR_HEART_RATE, VAR_BLOOD_PRESS, VAR_SPO2, VAR_PERIPH_RES, VAR_PAIN_SUPP,
+    VAR_BLOOD_VOL, VAR_HEART_RATE, VAR_BLOOD_PRESS, VAR_SPO2, VAR_PERIPH_RES, VAR_PAIN_SUPP, VAR_PAIN,
     QEGVAR(circulation,Blood_Volume), QEGVAR(circulation,Plasma_Volume), QEGVAR(circulation,Saline_Volume),
     QEGVAR(circulation,Platelet_Count), QEGVAR(circulation,Calcium_Count), QEGVAR(circulation,Overload_Volume),
     QEGVAR(circulation,TransfusedBlood_Volume), QEGVAR(circulation,HemolyticReaction_Volume),

@@ -46,6 +46,7 @@ HAND = {
     'ace_medical_medications': ('AGED', 10), 'ACME_medicationAdmitted': ('AGED', 10), 'ACME_medicationGenerations': ('AGED', 10),
     # (their end is sent, and all of it by the owner who loses him)
     'ACME_vent_fightHRAdjust': ('LOCAL', 'owner'), 'ACME_vent_fightResistAdjust': ('LOCAL', 'owner'),
+    'ACME_vent_mlPerKg': ('LOCAL', 'owner'),   # only cleared for everybody
     'ACME_yFlushJobs': ('AGED', 2), 'ACME_sug_spent': ('AGED', 2), 'ACME_adenosineEpisodes': ('AGED', 2),
     'ACME_medicationReceiptsB14': ('AGED', 2),
     'ACM_breathing_BVM_lastBreath': ('AGED', 6), 'ACM_breathing_BVM_lastBreathOxygen': ('AGED', 6),   # fnc_setRuntimeState.sqf: every 5 s
@@ -334,7 +335,7 @@ def main():
             line += ' ' + it + ','
         out.append(line)
         return '\n'.join(out).rstrip(',')
-    best = {}
+    best = {'acme_serum_': ('AGED', 10)}   # fn_circHandle.sqf builds these names once, away from where it sends them
     for p, k, v in star:
         if p not in best or best[p][0] == 'LOCAL':
             best[p] = (k, v)

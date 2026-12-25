@@ -7,7 +7,7 @@ player setPosATL [3996, 3996, 0];
 player addBackpack "B_Carryall_khk";
 player addItemToBackpack "ACME_PocketBVM";
 private _t = time;
-waitUntil {sleep 0.5; (!isNil "BWK_pats" && {!isNil "BWK_helperIn"} && {!isNil "BWK_watchIn"}) || {time - _t > 300}};
+waitUntil {sleep 0.5; (!isNil "BWK_pats" && {!isNil "BWK_helperIn"} && {!isNil "BWK_watchIn"}) || {time - _t > 700}};
 sleep 11;
 "start" call BWK_log;
 BWK_pats params ["_pa", "_pb", "_pc"];

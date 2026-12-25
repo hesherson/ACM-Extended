@@ -49,3 +49,12 @@ public static class Ws47 {
 }
 "@
 }
+
+# A test Arma that crashes leaves its CrashReporter.exe behind: on the hidden window station nobody can close its window. Steam counts it as
+# part of the running game, so for Steam that game never ends, and after some of them it hands out no more tickets ("Invalid Steam ticket",
+# 25 December). Closes only the reporters whose parent is a game the calling script started ($Parents, since $Since).
+function Close-CrashReports([int[]]$Parents,[datetime]$Since) {
+  Get-CimInstance Win32_Process -Filter "Name='CrashReporter.exe'" -ErrorAction SilentlyContinue |
+    Where-Object { $Parents -contains [int]$_.ParentProcessId -and $_.CreationDate -ge $Since } |
+    ForEach-Object { try { Stop-Process -Id $_.ProcessId -Force -ErrorAction Stop; Log "closed the crash report $($_.ProcessId) of $($_.ParentProcessId)" } catch {} }
+}

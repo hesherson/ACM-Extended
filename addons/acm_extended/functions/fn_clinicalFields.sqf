@@ -215,6 +215,7 @@
   ["ACME_laryngo_secretions", "", true],
   ["ACME_nativeVomitActive", "", true],
   ["ACME_vomitDrawn", "", true],
+  ["ACME_vomitPending", "", true],
   ["ACME_nativeCollapseActive", "", true],
   ["ACME_nativeBloodObstructionActive", "", true],
   ["ACME_nativeHemolysisActive", "", true],

@@ -205,7 +205,8 @@ def test_vomiting_is_drawn_once_for_each_time_he_is_out():
         call _run; call _run; [_drawn == 1, "drawn " + str _drawn] call _check;
         _patient setVariable ["ACME_vomitDrawn", false]; call _run; [_drawn == 2, "again the next time"] call _check;
     """)
-    assert '["ACME_vomitDrawn", false, true]' in source("airway/functions/fnc_resetVariables.sqf")
+    # (taken away: a value of any kind on a new body counts as care already begun, ACME_fnc_respawnClinicalReset)
+    assert '["ACME_vomitDrawn", nil, true]' in source("airway/functions/fnc_resetVariables.sqf")
     assert '["ACME_vomitDrawn", "", true]' in source("acm_extended/functions/fn_clinicalFields.sqf")
 
 

@@ -208,6 +208,8 @@ PREAMBLE += "\nACME_fnc_chestAccessLeaseRetire={" + adapt(read('chestAccessLease
 PREAMBLE += "\nACME_fnc_ventMaskSelected={" + adapt(read('ventMaskSelected')) + "};"
 PREAMBLE += "\nACME_fnc_ventRecoveryNear={" + adapt(read('ventRecoveryNear')) + "};"
 PREAMBLE += "\nACME_fnc_ventSyncMask={" + adapt(read('ventSyncMask')) + "};"
+PREAMBLE += "\nACME_fnc_ventDeviceFields={" + adapt(read('ventDeviceFields')) + "};"
+PREAMBLE += "\nACME_fnc_ventDialsSettle={" + adapt(read('ventDialsSettle')) + "};"
 
 
 PREAMBLE += "\nACME_fnc_stethoscopePressureRelease={" + adapt(read("stethoscopePressureRelease")) + "};"

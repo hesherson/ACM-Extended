@@ -20,7 +20,11 @@ Never run `hemtt` in the repository itself: it writes to `.hemttout`, which is t
 
 **Multiplayer missions:** `sked`, `talon`, `carrier`, `equipment`, `hoist` (needs `-ExtraMods` for the Hatchet H-60),
 `multi_medic`, `release_clamps`, `late_joiner`, `seat_points`, `tubing` (`-NoWatch -JoinPattern 'TPM\| join'
--DonePattern 'TPM\| DONE'`).
+-DonePattern 'TPM\| DONE'`), `server_alone` (AI on the dedicated server, no player: `-ServerOnly -LimitMin 3 -DonePattern 'ALO\|DONE'`).
+
+`-ServerOnly` starts no client, so it also works while Steam refuses the test players ("Invalid Steam ticket"). Whatever AI can
+prove belongs there. A game that crashed leaves a CrashReporter window behind, and Steam counts it as still playing: the scripts
+close those of their own games.
 
 **Single-player missions:** `settings` (moves every addon option: `-DonePattern 'SET\|DONE'`), `equipment`, `monitors` (presses every key of the Tempus Pro and the Tempus LS and reads their screens: `-DonePattern 'MON\|DONE' -FpsCap 240`), `blast` (on Stratis, a grenade on a hill: `-DonePattern 'BLA\|DONE'`), `tubing`, `config_audit`, `runtime_check` (both end with `ACMEPASS\|DONE`),
 `small_proofs` (infection pain and the light menu, 20 s: `-DonePattern 'SMA\|DONE'`),

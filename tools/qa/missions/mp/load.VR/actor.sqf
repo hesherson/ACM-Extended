@@ -22,7 +22,7 @@ setViewDistance 400; setObjectViewDistance [300, 50]; setTerrainGrid 25;
 call compile preprocessFileLineNumbers "medic.sqf";
 call LOD_ready;
 [0] call LOD_toMiddle;
-[{!isNil "LOD_watchIn" && {!isNil "LOD_helperIn"} && {!isNil "LOD_blocks"}}, 180, []] call LOD_wait;
+[{!isNil "LOD_watchIn" && {!isNil "LOD_helperIn"} && {!isNil "LOD_blocks"}}, 700, []] call LOD_wait;
 LOD_machines = ["server", "actor"];
 if (!isNil "LOD_helperIn") then {LOD_machines pushBack "helper"};
 if (!isNil "LOD_watchIn") then {LOD_machines pushBack "watch"};

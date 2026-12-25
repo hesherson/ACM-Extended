@@ -399,7 +399,7 @@ def test_ace_and_the_reinforcement_hand_over_what_he_owns():
     post = config("acme_sked_ace/XEH_postInit.sqf")
     handler = between(post, '["ace_respawn_saveGear", {', "}] call CBA_fnc_addEventHandler;")
     evacuation = config("evacuation/XEH_postInit.sqf")
-    assert "private _loadout = [_originalUnit] call acme_sked_fnc_ownLoadout;" in evacuation
+    assert "[_originalUnit] call acme_sked_fnc_ownLoadout" in evacuation  # (without the litter addon: test_b451_review_fixes.py)
     assert "private _goggles = (_loadout select 0) select 7;" in evacuation and 'if (_goggles != "") then {_unit addGoggles _goggles;};' in evacuation
     execute(f"""
         acme_sked_fnc_ownLoadout = {{ _owns }};

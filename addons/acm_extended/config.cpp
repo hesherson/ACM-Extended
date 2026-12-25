@@ -4120,6 +4120,7 @@ class CfgFunctions {
             class ventNivEligible {};
             class ventMaskSelected {};
             class ventSyncMask {};
+            class ventDialsSettle {};
             class ventSetMaskCPAP {};
             class ventMaskApplyStart {};
             class ventMaskApplyReply {};
