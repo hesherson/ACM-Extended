@@ -46,6 +46,10 @@ private _seen = [];
                 _container addMagazineAmmoCargo [_class,-1,_ammo];
                 _row set [2, _ammo / 100];
                 _backed = true;
+                // (B451: the push of the medical menu was offered for this loose one and may still be playing: fnc_Syringe_Inject.sqf)
+                private _takenIn = (_owner getVariable ["ACME_syringeTakenIn",[]]) select {diag_tickTime - (_x select 1) < 10};
+                _takenIn pushBack [_sid,diag_tickTime];
+                _owner setVariable ["ACME_syringeTakenIn",_takenIn,false];
             };
         };
         if (_backed) then {_row set [13,"inventoryB279"];};

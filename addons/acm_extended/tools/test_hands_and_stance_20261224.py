@@ -469,7 +469,7 @@ def test_a_medic_who_dies_while_it_waits_gives_nothing():
     """)
 
 
-def test_both_pushes_from_the_narc_box_wait():
-    for name in ("skInjectSite", "epinephrinePushStored"):
-        text = read(name)
+def test_every_push_that_has_played_waits():
+    menu = source("circulation/functions/fnc_Syringe_Inject.sqf")
+    for text in (read("skInjectSite"), read("epinephrinePushStored"), menu):
         assert "ACME_fnc_skInventoryReserveSoon" in text and "ACME_fnc_skInventoryReserve;" not in text

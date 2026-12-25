@@ -293,6 +293,7 @@ See the [current development and Workshop versions](README.md#current-version). 
 * Fixed a medic staying stuck in the direct pressure pose when another medic starts CPR or bagging on that casualty
 * Fixed direct pressure not coming back after a treatment while another medic does CPR on that casualty
 * Fixed not being able to get up after bagging lying down, or after direct pressure on another casualty
+* Fixed the pulse on every monitor dropping to 0 for a second during CPR when the casualty passes to another player's computer
 * Fixed a casualty staying locked prone after a Zone 3 AAJT-S is taken off or a full heal
 * Fixed a medic staying locked in a kneel after getting in and out of a vehicle during a held pose
 * Fixed the direct pressure pose never ending when intervention animations are switched off during it
@@ -374,6 +375,9 @@ See the [current development and Workshop versions](README.md#current-version). 
 * Fixed the Tempus Pro showing an SpO2 of 0 for a finger without a pulse. It now shows no reading, like the real probe
 * Fixed a second casualty in singleplayer taking over the shocks and timers of the first on the Tempus LS
 * Fixed a push from the Narc Box sometimes giving nothing while the syringe's last change was still on its way to the server. It now waits up to 3 seconds for it
+* Fixed the Push action of the medical menu giving nothing, or pushing an older syringe of the same drug, when the Narc Box took the new syringe in at that moment
+* Fixed a push from the Narc Box that was refused, for blood in the line, a line pulled out or a step back, giving nothing without telling the medic
+* Fixed the Push action pushing the medic's own syringe when the one it was offered for lies in the casualty's kit or a vehicle
 * Fixed Blast Overpressure (beta) placing explosions too high on maps above sea level, so they hurt almost nobody
 * Fixed infection and sepsis pain stopping at a few percent instead of building up with the stage
 * Fixed some weapon lights from other mods showing twice in the flashlight menu

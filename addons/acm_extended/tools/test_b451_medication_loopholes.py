@@ -219,6 +219,112 @@ def test_a_syringe_in_another_inventory_is_refused_with_a_message():
     ''')
 
 
+def taken_in_setup(volumes, loose):
+    """The Narc Box holds registered syringes of the same drug and size with these volumes, in the order they were taken in."""
+    rows = ','.join(
+        f'["Morphine",10,{ml},"",0,[],"","","","","","syringe{n}","","inventoryB279"]' for n, ml in enumerate(volumes))
+    other = '["Morphine",10,9,"",0,[],"dilutionB13","","","","","mixed","","inventoryB279"],["Morphine",5,4,"",0,[],"","","","","","small","","inventoryB279"]'
+    return inject_setup() + f'''_magazines = {loose};
+        private _claims = []; private _reserved = [];
+        ACME_fnc_skInventoryInjectClaim = {{}};
+        ACME_fnc_inventoryLedgerClaim = {{_claims pushBack _this;}};
+        ACME_fnc_skInventoryReserveSoon = {{
+            params ["_owner","_row","_code","_args"];
+            _reserved pushBack (_row select 11);
+            [_args,"request1"] call _code;
+        }};
+        _medic setVariable ["ACME_narcStore",[{rows},{other}]];
+        _medic setVariable ["ACME_syringeTakenIn",[["syringe{len(volumes) - 1}",_nowTime - 2],["mixed",_nowTime - 1],["small",_nowTime]]];
+    '''
+
+
+@pytest.mark.parametrize('volumes', [[2, 6], [6, 2], [1, 5, 3], [4]])
+def test_the_syringe_the_action_was_offered_for_is_pushed(volumes):
+    """The Narc Box took the loose syringe in while the push played. It pushed the oldest one of that drug and size instead."""
+    execute(taken_in_setup(volumes, '[]') + f'''
+        [_medic,_patient,"leftarm","Morphine",10,true,true] call _inject;
+        [_reserved isEqualTo ["syringe{len(volumes) - 1}"],"pushed " + str _reserved] call _check;
+        [count _claims == 1 && {{_asked isEqualTo []}},"one push is one delivery"] call _check;
+        private _args = (_claims select 0) select 3;
+        [((_args select 3) select 0) select [0,3] isEqualTo ["Morphine_IV",{10 * volumes[-1]},true],"dose " + str (_args select 3)] call _check;
+        [((_args select 5) select 11) isEqualTo (_reserved select 0) && {{(_args select 8) == "request1"}},"another syringe is taken off"] call _check;
+        [(_args select 9) isEqualTo ["ACME_Syringe_10"] && {{(_args select 4) == -2}},"the empty syringe or the line"] call _check;
+    ''')
+
+
+def test_a_loose_syringe_goes_before_the_registered_ones():
+    execute(taken_in_setup([2, 6], '[["ACME_Syringe_10_Morphine",300]]') + '''
+        [_medic,_patient,"leftarm","Morphine",10,true,true] call _inject;
+        [_reserved isEqualTo [] && {_claims isEqualTo []},"a registered syringe was pushed as well"] call _check;
+        [(((_asked select 0) select 3) select 0) select 1 == 30,"dose " + str _asked] call _check;
+    ''')
+
+
+@pytest.mark.parametrize('taken', ['[]', '[["syringe1",_nowTime - 30]]', '[["another",_nowTime]]'])
+def test_no_other_syringe_is_pushed_for_one_in_a_vehicle_or_the_casualty_kit(taken):
+    """The action is also offered for those. His own syringe of that drug from the Narc Box, with another dose, went in instead."""
+    execute(taken_in_setup([2, 6], '[]') + f'''_medic setVariable ["ACME_syringeTakenIn",{taken}];
+        [_medic,_patient,"leftarm","Morphine",10,true,true] call _inject;
+        [_reserved isEqualTo [] && {{_claims isEqualTo []}} && {{_asked isEqualTo []}} && {{count _hints == 1}},"another syringe was pushed, or he is not told"] call _check;
+    ''')
+
+
+@pytest.mark.parametrize('iv', ['true', 'false'])
+def test_a_syringe_just_taken_in_hurts_like_a_loose_one(iv):
+    execute(taken_in_setup([2, 6], '[]') + f'''
+        [_medic,_patient,"leftarm","Morphine",10,{iv},true] call _inject;
+        private _row = (((_claims select 0) select 3) select 3) select 0;
+        [(_row param [6,[]]) isEqualTo ([["needle",6],[]] select {iv}) && {{!(_row param [5,false])}},"the needle: " + str _row] call _check;
+    ''')
+
+
+STOPS = [('_journal = [];', None), ('_blood = true;', 'blood is in that line'), ('_far = 9;', 'too far'),
+         ('_medic setVariable ["ACE_isUnconscious",true];', 'Nothing was given. The syringe'), ('_epoch = 8;', 'Nothing was given. The syringe'),
+         ('_line = [];', 'line is gone'), ('_accepted = false;', 'Nothing was given. The syringe'),
+         ('_medic setVariable ["ACME_narcStore",[]];', 'Nothing was given. The syringe')]
+
+
+@pytest.mark.parametrize('change,told', STOPS)
+def test_a_push_from_the_narc_box_that_gives_nothing_says_so(change, told):
+    """The push has played. Blood in the line, a line pulled out or a step back returned the syringe without a word."""
+    text = swap(read('skInventoryInjectClaim'), [('hasInterface', 'true'), ('_medic isEqualTo ACE_player', '_own'), ('alive _medic', '_alive')])
+    execute('private _claim = {' + adapt(text) + '};' + '''
+        private _own = true; private _alive = true; private _accepted = true; private _far = 1; private _epoch = 7; private _blood = false;
+        private _line = [0,"line1"]; private _journal = [[0,"line1"],7]; private _sent = []; private _hints = [];
+        ACME_fnc_medicationLineIdentity = {_line}; ACME_fnc_clinicalEpoch = {_epoch}; ACME_fnc_patientInteractionDistance = {_far};
+        ACME_fnc_medicationLineBloodBusy = {_blood}; ACME_fnc_narcStoreCommit = {true};
+        ACME_fnc_syringeDeliveryRequest = {_sent pushBack (_this select 0); true};
+        ACME_fnc_inventoryLedgerSettle = {_sent pushBack "settle";};
+        ace_common_fnc_displayTextStructured = {_hints pushBack (_this select 0);};
+        private _row = ["Morphine",10,6,"",0,[],"","","","","","syringe1","","inventoryB279"];
+        _medic setVariable ["ACME_narcStore",[+_row]];
+    ''' + change + '''
+        [_accepted,[_medic,_patient,"leftarm",[["Morphine_IV",60,true,"Morphine",3]],0,_row,[],_row,"request1",[],_journal]] call _claim;
+    ''' + (f'''
+        [count _hints == 1 && {{((_hints select 0) find "{told}") >= 0}},"told " + str _hints] call _check;
+        [!("batch" in _sent),"a dose went out: " + str _sent] call _check;
+    ''' if told else '''
+        [_hints isEqualTo [] && {_sent isEqualTo ["begin"]},"the normal way: " + str [_hints,_sent]] call _check;
+    '''))
+
+
+def test_the_narc_box_remembers_what_it_has_just_taken_in():
+    text = read('skInventoryCommit')
+    code = text[text.index('private _takenIn = '):text.index('_owner setVariable ["ACME_syringeTakenIn",_takenIn,false];')]
+    execute('''private _owner = _medic; private _sid = "new";
+        _medic setVariable ["ACME_syringeTakenIn",[["old",_nowTime - 11],["recent",_nowTime - 3]]];
+    ''' + adapt(code) + '''
+        [(_takenIn apply {_x select 0}) isEqualTo ["recent","new"],str _takenIn] call _check;
+    ''')
+
+
+def test_a_syringe_captured_by_the_drawing_window_is_never_replaced():
+    execute(taken_in_setup([2, 6], '[]') + '''
+        [_medic,_patient,"leftarm","Morphine",10,true,true,["ACME_Syringe_10_Morphine",300,"nativePush:1"]] call _inject;
+        [_reserved isEqualTo [] && {_claims isEqualTo []} && {_asked isEqualTo []} && {count _hints == 1},"another syringe was pushed"] call _check;
+    ''')
+
+
 # --- Hanging a bag from an inventory ------------------------------------------------------------------------------
 
 BAG = 'ACME_SalineBag_500'

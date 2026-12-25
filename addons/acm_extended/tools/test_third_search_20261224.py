@@ -824,6 +824,30 @@ def test_a_running_arrest_goes_on_with_the_next_owner(rhythm, target, since, rev
     """)
 
 
+@pytest.mark.parametrize("active,compressed,before,after", [
+    ("true", True, 106, 112), ("true", False, 88, 0), ("true", True, 42, 112), ("true", True, 0, 112), ("false", True, 106, 100), ("false", False, 0, 100),
+])
+def test_the_pulse_of_compressions_goes_on_with_the_next_owner(active, compressed, before, after):
+    """The arrest is announced once more on the new machine: every monitor showed 0 there under running compressions.
+
+    It must still be sent: the others may have the pulse from before the compressions, or none at all."""
+    text = source("core/overrides/fnc_setCardiacArrestState.sqf")
+    code = text[text.index("// No heart rate in cardiac arrest"):text.index("// Cardiac arrest is an extension")]
+    for name, value in (("VAR_CRDC_ARRST", '"ace_medical_inCardiacArrest"'), ("VAR_HEART_RATE", '"ace_medical_heartRate"'),
+                        ("GET_HEART_RATE(_unit)", '(_unit getVariable ["ace_medical_heartRate", 80])'), ("random [100, 110, 120]", "112"),
+                        ("alive (_unit getVariable [QACEGVAR(medical,CPR_provider), objNull])", "_compressed")):
+        assert name in code
+        code = code.replace(name, value)
+    assert code.count('"ace_medical_heartRate", _pulse, true]') == 1 and "random [100, 110, 120]" in source("core/overrides/fnc_updateHeartRate.sqf")
+    execute(f"""
+        _patient setVariable ["ace_medical_heartRate", {before}]; private _compressed = {str(compressed).lower()};
+        [_patient, {active}] call {{ params ["_unit", "_active"]; {macros(adapt(code))} }};
+        private _hr = _patient getVariable ["ace_medical_heartRate", -1];
+        [_hr == {after}, str _hr] call _check;
+        [(_patient getVariable ["ace_medical_inCardiacArrest", 0]) isEqualTo {active}, "the arrest itself"] call _check;
+    """)
+
+
 def test_the_start_of_an_arrest_goes_with_it():
     code = between(source("circulation/XEH_postInit.sqf"), "[QACEGVAR(medical,CPRSucceeded), {", "}] call CBA_fnc_addEventHandler;")
     assert code.index("QGVAR(CardiacArrest_Time), nil, true]") < code.index("exitWith {}")
