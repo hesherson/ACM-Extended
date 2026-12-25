@@ -196,7 +196,7 @@ private _was = MPX_helperIn;
 ["C5", [_c1, _o1, _pat]] call MPS_set;
 "JIPGO" call MPS_log;
 _t = time;
-waitUntil {sleep 0.5; !(MPX_helperIn isEqualTo _was) || {time - _t > 180}};
+waitUntil {sleep 0.5; !(MPX_helperIn isEqualTo _was) || {time - _t > 2400}};   // (Steam may refuse him many times)
 (format ["helper back: %1", !(MPX_helperIn isEqualTo _was)]) call MPS_log;
 sleep 15;
 [_o1, _side, [0, 0, 0.2], "C5: docked, wrapped, after a player joined", [_pat]] call MPS_lookAt;

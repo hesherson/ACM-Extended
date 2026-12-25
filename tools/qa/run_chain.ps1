@@ -79,11 +79,15 @@ if (isServer) then {
             waitUntil {sleep 1; (call _players) >= $($roles.Count)}; sleep 5; CHN_over = true;
         } else {
             // (its time runs from the first player's arrival)
-            waitUntil {sleep 1; (call _players) > 0}; _t = diag_tickTime;
-            waitUntil {sleep 1; !isNil "CHN_over" || {diag_tickTime - _t > $([int](60*$p.limit))}};
+            // (and stands still while one of them joins again: Steam may refuse him many times)
+            waitUntil {sleep 1; (call _players) > 0}; _t = diag_tickTime; private _used = 0;
+            waitUntil {sleep 1; if ((call _players) >= $($roles.Count)) then {_used = _used + 1}; !isNil "CHN_over" || {_used > $([int](60*$p.limit))}};
         };
         diag_log text format ["CHN|end|$($p.part)|%1|%2 s", ["time limit", "done"] select (!isNil "CHN_over"), round (diag_tickTime - _t)];
         sleep 5;
+        // nobody is left behind: the next mission would wait for a player who is still outside, and test nothing
+        private _w = diag_tickTime;
+        waitUntil {sleep 1; (call _players) >= $($roles.Count) || {diag_tickTime - _w > 2700}};
         if ("$next" != "") then {"acmepw" serverCommand "#mission $next Regular"} else {diag_log text "CHN|all over"};
     };
 };
@@ -121,7 +125,7 @@ class Missions {class T {template="$($parts[0].name)";difficulty="Regular";};};
   }
   $sv='arma3server_x64'
   $tp=Start-Process typeperf -ArgumentList @(('"\Process('+$sv+')\% Processor Time"'),('"\Process('+$sv+')\IO Other Bytes/sec"'),('"\Process('+$sv+')\IO Write Bytes/sec"'),('"\Process('+$sv+')\IO Read Bytes/sec"'),('"\Process('+$sv+')\Private Bytes"'),'"\UDPv4\Datagrams Sent/sec"','"\UDPv4\Datagrams Received/sec"','-si','1','-f','CSV','-o',('"'+(Join-Path $out 'perf.csv')+'"'),'-y') -WindowStyle Hidden -PassThru
-  $seen=0; $gone=0; $last=Get-Date; $slack=1800
+  $seen=0; $gone=0; $last=Get-Date; $slack=3600
   while ($true) {
     Start-Sleep 2
     foreach ($k in @($pids.Keys)) { if (-not (Up $k)) { $bad="$k exited"; break } }

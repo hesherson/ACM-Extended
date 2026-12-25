@@ -71,7 +71,7 @@ LFT_G_leave = {
     _gone
 };
 LFT_G_return = {
-    private _back = [{!isNil "LFT_in_helper"}, 110] call LFT_wait;
+    private _back = [{!isNil "LFT_in_helper"}, 2400] call LFT_wait;
     if (_back) then {LFT_machines pushBackUnique "helper"; sleep 3};
     _back
 };

@@ -101,7 +101,7 @@ player setVariable ["ACM_CBRN_Detector_State", true, true];
 player setVariable ["ACM_CBRN_Detector_Alarm_State", false, true];
 GAS_helperIn = objNull;
 diag_log text "MPS|JIPGO";
-private _again = [{!isNull GAS_helperIn}, 150] call GAS_wait; sleep 8;
+private _again = [{!isNull GAS_helperIn}, 2400] call GAS_wait; sleep 8;
 ["the helper came back", _again, ""] call GAS_case;
 ["detectors stay as they are when somebody joins", player getVariable ["ACM_CBRN_Detector_State", false] && {!(player getVariable ["ACM_CBRN_Detector_Alarm_State", true])}, format ["on %1, alarm %2", player getVariable ["ACM_CBRN_Detector_State", false], player getVariable ["ACM_CBRN_Detector_Alarm_State", true]]] call GAS_case;
 "" call GAS_say;

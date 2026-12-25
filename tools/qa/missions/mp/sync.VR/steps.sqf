@@ -563,7 +563,7 @@ SYN_blockD = {
         ["SYN_sVerdict", ["D.gone", _ls, ["actor", "watch"]], 20] call SYN_srv;
 
         ["D.late"] call SYN_ph;
-        private _in = [{!isNil "MPX_helperLate" && {!isNil "MPX_helperUnit"} && {!isNull MPX_helperUnit}}, 130] call SYN_wait;
+        private _in = [{!isNil "MPX_helperLate" && {!isNil "MPX_helperUnit"} && {!isNull MPX_helperUnit}}, 2400] call SYN_wait;
         if (!_in) then {["D.late.join", "the helper did not join again within 130 s"] call SYN_skipped} else {
             (format ["LATE|the helper is back after %1 s", ((call SYN_clock) - _t0) toFixed 1]) call SYN_info;
             // his copies are compared from his first sample on; the vital signs may take 20 s

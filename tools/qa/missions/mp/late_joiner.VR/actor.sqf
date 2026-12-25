@@ -113,7 +113,7 @@ private _lying = [[1, "strapped", "acme_litter_talon"], [2, "strapped and wrappe
 private _was = MPX_helperJip;
 "JIPGO" call MPS_log;
 private _t = time;
-waitUntil {sleep 0.5; !(MPX_helperJip isEqualTo _was) || {time - _t > 150}};
+waitUntil {sleep 0.5; !(MPX_helperJip isEqualTo _was) || {time - _t > 2400}};
 (format ["helper back: %1", !(MPX_helperJip isEqualTo _was)]) call MPS_log;
 // (the ones who lie free still fall there for a few seconds: they are compared at ten)
 sleep 3; ["3 s after the join", _lying select {(_x select 0) in [1, 2, 3, 5, 6, 8]}] call MPS_cmp;
