@@ -154,6 +154,9 @@ SYN_equal = {
     if (_a isEqualTo "#nil" && {_b in SYN_empty}) exitWith {SYN_soft set [_n, true]; true};
     if (_b isEqualTo "#nil" && {_a in SYN_empty}) exitWith {SYN_soft set [_n, true]; true};
     if (_n in SYN_start && {"#nil" in [_a, _b]} && {(SYN_start get _n) in [_a, _b]}) exitWith {SYN_soft set [_n, true]; true};
+    // (the other machine still plays the way into the pose he has on his own: a new body that puts its weapon away)
+    if (_n == "#anim" && {_a isEqualType ""} && {_b isEqualType ""} && {_a != ""}
+        && {(_b find ("_" + _a)) >= 0 || {(_a find ("_" + _b)) >= 0 && {_b != ""}}}) exitWith {true};
     if (_n == "#place") exitWith {
         if !(_a isEqualType [] && {_b isEqualType []}) exitWith {false};
         private _dx = (_a select 0) - (_b select 0); private _dy = (_a select 1) - (_b select 1); private _dz = (_a select 2) - (_b select 2);
@@ -222,7 +225,8 @@ SYN_pair = {
     SYN_open set [_k, _open];
     // a dead body comes to rest by itself on every machine: its pose is not sent by the game, its place only roughly
     private _dead = ((_rd getOrDefault ["#alive", [true]]) select 0) isEqualTo false;
-    if (_dead) then {_names = _names - ["#anim", "#place"]};
+    // (the loops of a dead body stand still: what is sent only now and then keeps its last sent value on the others)
+    if (_dead) then {_names = (_names - ["#anim", "#place"]) select {private _k = [_x] call SYN_classOf; !(_k isEqualType 0 && {_k > 0})}};
     {
         private _n = _x;
         private _r = _rd getOrDefault [_n, ["#nil", """#nil""", _refFirst]]; private _c = _cd getOrDefault [_n, ["#nil", """#nil""", _curFirst]];
@@ -453,17 +457,20 @@ SYN_sVerdict = {
                 (_this apply {format ["%1 %2 s%3", _x select 0, (_x select 1) toFixed 1, ["", "+"] select (_x select 2)]}) joinString ", "}};
             (SYN_long getOrDefault [_k, [0, ""]]) params ["_lg", "_lgName"];
             private _names = count (SYN_D getOrDefault [_k, createHashMap]);
+            private _seen = {
+                if (_m in ["actor", "server"]) exitWith {};
+                [format ["%1.seen.%2.%3", _b, _l, _m], _drawn isEqualTo [], format ["attached things, hidden body and animation speed against the actor's game|too long: %1", _drawn call _text]] call SYN_case;
+            };
             switch (true) do {
-                case (_m == _owner && {_samples == 0}): {};      // (the owner is what the others are compared with)
+                // (the owner is what the others are compared with. What he sees himself is still held against the actor's game)
+                case (_m == _owner && {_samples == 0}): {if (_names >= 20) then {[] call _seen}};
                 case (_samples < 5 || {_names < 20}): {
                     [_id, format ["only %1 comparisons with %2 names from this machine", _samples, _names]] call SYN_skipped;
                 };
                 default {
                     [_id, _bad isEqualTo [], format ["%1 names, %2 comparisons, owner now %3|too long: %4|longest within the limit %5 s %6",
                         _names, _samples, _owner, _bad call _text, _lg toFixed 1, _lgName]] call SYN_case;
-                    if !(_m in ["actor", "server"]) then {
-                        [format ["%1.seen.%2.%3", _b, _l, _m], _drawn isEqualTo [], format ["attached things, hidden body and animation speed against the actor's game|too long: %1", _drawn call _text]] call SYN_case;
-                    };
+                    [] call _seen;
                 };
             };
             if (_probe isNotEqualTo []) then {SYN_probeFound pushBackUnique _m};

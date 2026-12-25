@@ -476,6 +476,18 @@ SYN_blockC = {
         ["C.stall.cpr", _doing isEqualTo true && {_okC}, format ["compressions go on through the standstill: helper %1|%2", _doing, _txtC]] call SYN_case;
     } else {["C.stall.cpr", format ["the helper could not start: %1", _cpr]] call SYN_skipped};
     _id = ["SYN_fStop"] call SYN_other; [_id, 10] call SYN_answer;
+    if ("c_new" in _ls) then {
+        // after compressions his medical menu opens again, and with it the crouch at the menu: on the others it runs at 1.5
+        // speed while the menu is open (a pose that hardly moves). With the menu closed he moves at 1 on every machine
+        sleep 3;
+        private _speeds = {(["c_new", "#speed"] call SYN_val) select {(_x select 0) != "server" && {(_x select 2) < 3}}};
+        private _say = {(_this apply {format ["%1 %2", _x select 0, _x select 1]}) joinString ", "};
+        private _open = [] call _speeds;
+        _id = ["SYN_fClose"] call SYN_other; [_id, 10] call SYN_answer;
+        sleep 4;
+        private _shut = [] call _speeds;
+        ["C.cpr.speed", count _shut >= 2 && {(_shut findIf {(_x select 1) isNotEqualTo 1}) < 0}, format ["the helper's animation speed after compressions, menu open: %1; menu closed: %2", _open call _say, _shut call _say]] call SYN_case;
+    };
     ["C", _ls] call SYN_end;
 };
 

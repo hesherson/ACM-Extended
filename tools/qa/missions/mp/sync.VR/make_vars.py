@@ -46,6 +46,12 @@ HAND = {
     'ACME_circ_salineGivenMl': ('AGED', 180),   # sent every 5 mL (a slow drip: over half a minute), and by the owner who loses him
     # kept by the owner for its own loops: when it looks again, what it sent last, its handles
     'ace_medical_blood_nextTime': ('LOCAL', 'clock'), 'ACME_nrb_o2Pending': ('LOCAL', 'owner'),
+    'ACM_circulation_AED_PFH': ('LOCAL', 'handle'),      # each machine's own worker (-1 and nothing both mean: none)
+    'ACM_disability_TourniquetEffects_Necrosis': ('LOCAL', 'owner'),            # told to the others only at a new stage,
+    'ACM_disability_TourniquetEffects_Necrosis_Threshold': ('LOCAL', 'owner'),  # a machine that takes over goes on from there
+    # read by the owner's own loop only, told to the others for a take-over after a step of 0.25 l and of 0.005
+    'ACME_hypo_cumLoss': ('LOCAL', 'owner'), 'ACME_preox_reserve': ('LOCAL', 'owner'),
+    'ACM_CBRN_Filter_State': ('LOCAL', 'owner'), 'ACME_sucRunSince': ('LOCAL', 'clock'),
     'ACM_breathing_Pneumothorax_PFH': ('LOCAL', 'handle'), 'ACME_chestAccess_vestPFH': ('LOCAL', 'handle'),
     'ACME_CS_vestPFH': ('LOCAL', 'handle'), 'ACME_bvmFacilityCache': ('LOCAL', 'cache'),
     'ACM_breathing_ForkStatePublished': ('LOCAL', 'cache'), 'ACM_breathing_ForkStatePublishOwner': ('LOCAL', 'cache'),
@@ -99,7 +105,12 @@ ace_medical_statemachine_cardiacarresttimeleft'''.split()
 ACE_LOCAL = '''ace_medical_vitals_lasttimeupdated ace_medical_vitals_lastmomentvaluessynced ace_medical_lastwakeupcheck
 ace_medical_statemachine_cardiacarresttimelastupdate ace_medical_engine_effectimportance ace_common_effect_forcewalk
 ace_common_effect_blocksprint ace_common_effect_setcaptive ace_common_effect_blockdamage ace_medical_feedback_effectunconscioustimeout
-ace_medical_engine_hitpoints ace_medical_engine_animlocked ace_interact_menu_atcache ace_common_playerowner'''.split()
+ace_medical_engine_hitpoints ace_medical_engine_animlocked ace_interact_menu_atcache ace_common_playerowner
+ace_advanced_fatigue_ae1reserve ace_advanced_fatigue_ae2reserve ace_advanced_fatigue_anreserve
+ace_advanced_fatigue_animhandler ace_advanced_fatigue_respiratoryrate ace_movement_totalload ace_goggles_condition
+ace_interact_menu_selfactions ace_missileguidance_gps_actionsadded ace_nametags_flagscache
+ace_nametags_drawparameters ace_medical_status_killed ace_common_oldvisibility
+ace_medical_handledamageehid'''.split()
 
 REASON = [
     ('handle', r'pfh|handle|worker|_eh\b|eh$|keyids|draw3d|_id$'),
