@@ -76,8 +76,24 @@ _d = uiNamespace getVariable ["ACME_Tempus_dlg", displayNull]; _b = _d displayCt
 sleep 7;
 private _arrest = [_b] call MON_read;
 ["Pro reopened in an arrest", count _arrest > 40, _arrest select [0, 700]] call MON_case;
+// The alarms take turns at the top of the screen, each after its own delay.
+private _named = "";
+for "_i" from 1 to 14 do {
+    private _t = [_b] call MON_read;
+    {if (_x in _t && {!(_x in _named)}) then {_named = _named + _x + "; "}} forEach ["Asystole", " VF ", " VT ", "No breaths", "Heart rate low", "Resp low", "Pulse rate"];
+    sleep 1.5;
+};
+["Pro calls a flat line asystole", "Asystole" in _named, _named] call MON_case;
+_pat setVariable ["ACM_circulation_Cardiac_RhythmState", 2, true];
+private _vf = "";
+for "_i" from 1 to 10 do {
+    if (" VF " in _vf) exitWith {};
+    sleep 1.5; _vf = [_b] call MON_read;
+};
+["Pro names a fibrillation", " VF " in _vf, _vf select [0, 160]] call MON_case;
 closeDialog 2;
 sleep 1;
 [_o, "pro_arrest.png"] call MON_look;
+_pat setVariable ["ACM_circulation_Cardiac_RhythmState", 0, true];
 [_pat, false] call ace_medical_status_fnc_setCardiacArrestState;
 MON_pro = _o;

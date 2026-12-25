@@ -20,9 +20,12 @@ private _home = [_b] call MON_read;
     sleep 0.9;
     private _now = [_b] call MON_read;
     (format ["LS %1: %2", _x, _now]) call MON_log;
-    private _changed = if (_x in ["up", "down"]) then {_now != _was} else {(_now call MON_words) != (_was call MON_words)};
+    // (the energy itself: the clocks on the screen run on their own)
+    private _joules = {params ["_t"]; private _i = _t find " Energy J"; if (_i < 0) then {_t} else {_t select [(_i - 4) max 0, 4]}};
+    private _changed = if (_x in ["up", "down"]) then {([_now] call _joules) != ([_was] call _joules)} else {(_now call MON_words) != (_was call MON_words)};
     [format ["LS key %1 does something", _x], _found && _changed, format ["key found %1, screen changed %2", _found, _changed]] call MON_case;
-} forEach ["up", "down", "soft1", "soft2", "soft3", "soft4", "soft5"];
+// (Sync and Tactical first: the pacer's page has no fourth key)
+} forEach ["up", "down", "soft3", "soft4", "soft1", "soft2", "soft5"];
 // The energy keys once more and SHOCK without a charge: no shock, and the reason is said.
 private _shocks = count (_o getVariable ["acme_tempusls_shocks", []]);
 [_d, "ls", "shock"] call MON_key; sleep 1.5;

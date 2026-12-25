@@ -67,7 +67,7 @@ function StartClient($role,$extra){
     if ($try -eq 4) { throw "$role could not be started in four tries" }
     if ($try -lt 4) {
       try { Stop-Process -Id $pids[$role] -Force } catch {}
-      Start-Sleep (8*$try)
+      Start-Sleep (15,45,90)[$try-1]
       Get-ChildItem -LiteralPath (Join-Path $out $role) -Filter '*.rpt' | Rename-Item -NewName { $_.Name + '.refused' }
       StartRole $role 'arma3_x64.exe' $extra | Out-Null
     }

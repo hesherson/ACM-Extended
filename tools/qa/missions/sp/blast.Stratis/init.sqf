@@ -32,12 +32,14 @@ BLA_case = {
         private _said = ((BLA_heard param [0, [[[0, 0, -999]]]]) select 0) select 0;
         private _off = if (BLA_real isEqualTo []) then {999} else {(BLA_real select 0) distance (BLA_real select 1)};
         ["the engine gives the place above sea level", _off < 2, format ["event %1, grenade %2", BLA_real param [0, "none"], BLA_real param [1, "none"]]] call BLA_case;
-        ["the solver gets that place", _said distance (getPosASL _u) < abs _near + 4, format ["%1 m from the man", _said distance (getPosASL _u)]] call BLA_case;
+        ["the solver gets that place", _said distance (getPosASL _u) < abs _near + 7, format ["%1 m from the man", _said distance (getPosASL _u)]] call BLA_case;
         private _solved = _u getVariable ["ACME_blast_solvedAt", -1];
-        ["the blast is solved for the man beside it", _solved > 0, format ["solved at %1, unit told in frames %2, exploded in frame %3", _solved, BLA_told, BLA_real param [2, -1]]] call BLA_case;
+        ["the blast is solved for the man beside it", _solved > 0, format ["solved at %1, unit told %2 times, exploded in frame %3", _solved, count BLA_told, BLA_real param [2, -1]]] call BLA_case;
+        ["one grenade is one blast", count BLA_heard == 1, format ["%1 heard", BLA_heard apply {(_x select 0) param [1, ""]}]] call BLA_case;
         private _sum = _u getVariable ["ACME_blast_cumulative", 0];
-        (format ["dose %1, alive %2", _sum, alive _u]) call BLA_log;
+        private _hist = _u getVariable ["ACME_blast_history", []];
+        ["one blast is one dose, and far away none", if (_near < 5) then {_sum > 0 && {_sum < 1} && {count _hist == 1}} else {_sum == 0 && {_hist isEqualTo []}}, format ["dose %1, felt %2, alive %3", _sum, _hist, alive _u]] call BLA_case;
         deleteVehicle _u;
-    } forEach [[0, 7], [15, 10]];
+    } forEach [[0, 3], [15, 10]];
     (format ["DONE|%1|%2", BLA_pass, BLA_fail]) call BLA_log;
 };

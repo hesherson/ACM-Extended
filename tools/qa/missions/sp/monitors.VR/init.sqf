@@ -43,6 +43,8 @@ MON_read = {
 };
 // The same words without the numbers, which change by themselves.
 MON_words = {((_this splitString "0123456789-:./") joinString "#")};
+// In a hidden game no script can click a button (ctrlActivate runs no handler). So this looks whether the key can be clicked and
+// has its handler (a new one gets the next number), and then runs the line that handler runs.
 MON_key = {
     disableSerialization;
     params ["_d", "_kind", "_name"];
@@ -50,7 +52,11 @@ MON_key = {
     private _var = ["acme_tempusls_key", "acme_tempus_key"] select (_kind == "pro");
     private _i = _keys findIf {((_x select 0) getVariable [_var, ""]) == _name};
     if (_i < 0) exitWith {false};
-    ctrlActivate ((_keys select _i) select 0);
+    private _k = (_keys select _i) select 0;
+    if (!ctrlEnabled _k || {!ctrlShown _k} || {(_k ctrlAddEventHandler ["ButtonClick", {}]) < 1}) exitWith {false};
+    if (_kind == "pro") then {
+        (_d displayCtrl 100) ctrlWebBrowserAction ["ExecJS", format ["tp.key('%1')", _name]];
+    } else {[_k] call ACME_fnc_tempusLsKey};
     true
 };
 MON_shot = {
