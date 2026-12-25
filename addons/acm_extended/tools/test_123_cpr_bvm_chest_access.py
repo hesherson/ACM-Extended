@@ -128,11 +128,13 @@ def test_direct_pressure_yields_before_pose_for_native_cpr_bvm_and_chest_prep():
     pose = acme("functions/fn_directPressurePose.sqf")
     busy = acme("functions/fn_directPressurePoseBusy.sqf")
     stance = acme("functions/fn_registerProviderStanceReleaseRuntime.sqf")
-    for source in (start, stop):
+    # A start waits for anybody's maneuver on the casualty; what ends or resumes afterwards asks only for the medic's own.
+    assert 'ACM_core_fnc_cprActive' in start and 'ACM_core_fnc_bvmActive' in start
+    own = acme("functions/fn_providerManeuver.sqf")
+    for source in (start, own):
         assert 'ACM_circulation_isPerformingCPR' in source
         assert 'ACM_breathing_isUsingBVM' in source
-        assert 'ACM_core_fnc_cprActive' in source
-        assert 'ACM_core_fnc_bvmActive' in source
+    assert 'ace_medical_CPR_provider' in own and 'ACM_breathing_BVM_provider' in own
     assert 'private _nativeCpr = [_patient] call ACM_core_fnc_cprActive;' in tick
     assert 'private _nativeBvm = [_patient, false] call ACM_core_fnc_bvmActive;' in tick
     assert 'ACME_chestAccessPreflightActive' in tick
@@ -140,10 +142,9 @@ def test_direct_pressure_yields_before_pose_for_native_cpr_bvm_and_chest_prep():
     assert 'if ([_medic, _patient] call ACME_fnc_directPressurePoseBusy) exitWith {' in pose
     assert '[_medic] call ACME_fnc_directPressurePoseRetire;' in pose
     assert pose.index('call ACME_fnc_directPressurePoseBusy') < pose.index('call ACME_fnc_directPressurePoseEnter')
-    assert '[_patient] call ACM_core_fnc_cprActive' in busy
-    assert '[_patient, false] call ACM_core_fnc_bvmActive' in busy
-    assert '[_patient] call ACM_core_fnc_cprActive' in stance
-    assert '[_patient, false] call ACM_core_fnc_bvmActive' in stance
+    for source in (stop, busy, stance):
+        assert 'call ACME_fnc_providerManeuver' in source
+        assert 'ACM_core_fnc_cprActive' not in source and 'ACM_core_fnc_bvmActive' not in source
 
 
 def test_cpr_and_bvm_yield_direct_pressure_instead_of_destroying_episode():

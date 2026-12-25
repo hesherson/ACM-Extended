@@ -47,6 +47,8 @@ private _publish = {
         [_type, _value]
     };
 
+    // (An unchanged value is sent all the same, and must be: the exit below leaves only its block. Every viewer's monitor
+    // overwrites aedPadsLastSync and aedEkgRhythm for itself, so the same -1 or -99 once more is what redraws them.)
     if (_public && {local _unit}) then {
         private _old = _unit getVariable _var;
         private _published = _cache get _k;
@@ -105,6 +107,12 @@ private _applied = 0;
             case "aedAnalyzeRhythmState": { _accepted = [QGVAR(AED_AnalyzeRhythm_State), _value] call _publish; };
             case "cardiacArrestResistChecked": { _accepted = [QGVAR(CardiacArrest_ResistChecked), _value] call _publish; };
             case "cardiacArrestShockResistant": { _accepted = [QGVAR(CardiacArrest_ShockResistant), _value] call _publish; };
+            case "aedMotionDetected": { _accepted = [QGVAR(AED_MotionDetected_Active), _value] call _publish; };
+            case "aedPressureCuffBusy": { _accepted = [QGVAR(AED_PressureCuffBusy), _value] call _publish; };
+            case "aedTrackingCPR": { _accepted = [QGVAR(AED_TrackingCPR), _value] call _publish; };
+            case "aedTrackedCPRTime": { _accepted = [QGVAR(AED_TrackedCPR_Time), _value] call _publish; };
+            case "aedPFH": { _accepted = [QGVAR(AED_PFH), _value] call _publish; };
+            case "aedAlarmState": { _accepted = [QGVAR(AED_Alarm_State), _value] call _publish; };
             case "aedNibpDisplay": { _accepted = [QGVAR(AED_NIBP_Display), _value] call _publish; };
             case "bloodType": { _accepted = [QGVAR(BloodType), _value] call _publish; };
             case "roscTime": { _accepted = [QGVAR(ROSC_Time), _value] call _publish; };

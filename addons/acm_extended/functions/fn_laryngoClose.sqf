@@ -72,6 +72,14 @@ if (!isNull _pat) then {
     } else {
         [_pat, -1, -1, -1, false, true, false] call ACME_fnc_ettAirwayStateCommit;
     };
+    // A tube that went through the cords but never got its cuff up is not in the casualty: the medic has it back. It was
+    // gone when the window closed in between (Esc, the casualty carried off, the medic knocked out).
+    if (!_suctionRebuild && {uiNamespace getVariable ["ACME_laryngo_tubePassed", false]}
+        && {!(uiNamespace getVariable ["ACME_laryngo_cuffDone", false]) || {uiNamespace getVariable ["ACME_laryngo_ejecting", false]}}
+        && {!(_pat getVariable ["ACME_ETT_Inserted", false])}) then {
+        private _tubeMedic = uiNamespace getVariable ["ACME_laryngo_medic", objNull];
+        if (!isNull _tubeMedic) then {["ACME_ettReturnTube", [_tubeMedic], _tubeMedic] call CBA_fnc_targetEvent;};
+    };
 };
 
 uiNamespace setVariable ["ACME_suction_bagMl", 0];

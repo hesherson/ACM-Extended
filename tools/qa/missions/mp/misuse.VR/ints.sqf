@@ -40,10 +40,24 @@ MISI set ["pul", {
     [_in, "moveInCargo without any animation"]
 }];
 MISI set ["unc", {
-    [player, true, 5, true] call ace_medical_fnc_setUnconscious;
+    params ["_c"];
+    // what happens to him, every change of it, for 9 s
+    [_c getOrDefault ["id", "?"]] spawn {
+        params ["_id"]; private _t0 = diag_tickTime; private _last = "";
+        while {diag_tickTime - _t0 < 9} do {
+            private _s = format ["unconscious %1, state %2, window %3 (%4), %5, %6", player getVariable ["ACE_isUnconscious", false],
+                if (isNil "ace_medical_STATE_MACHINE") then {"?"} else {[player, ace_medical_STATE_MACHINE] call CBA_statemachine_fnc_getCurrentState},
+                dialog, allDisplays apply {ctrlIDD _x}, lifeState player, animationState player];
+            if (_s != _last) then {diag_log text format ["MIS|TRACE|%1|+%2 s: %3", _id, (diag_tickTime - _t0) toFixed 2, _s]; _last = _s};
+            sleep 0.02;
+        };
+    };
+    // (all in one frame, as damage and vital signs do it: from a script that may be paused, ACE's own loop that closes
+    // his windows runs over several frames)
+    isNil {[player, true, 5, true] call ace_medical_fnc_setUnconscious};
     private _d = [{player getVariable ["ACE_isUnconscious", false]}, 5] call MIS_wait;
     if (_d) then {sleep 3};
-    [_d, "knocked out"]
+    [_d, if (_d) then {"knocked out"} else {format ["knocked out: ACE's state machine has him in '%1', life state %2", if (isNil "ace_medical_STATE_MACHINE") then {"?"} else {[player, ace_medical_STATE_MACHINE] call CBA_statemachine_fnc_getCurrentState}, lifeState player]}]
 }];
 MISI set ["die", {
     params ["_c"];

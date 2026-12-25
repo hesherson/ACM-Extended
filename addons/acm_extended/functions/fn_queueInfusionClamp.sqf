@@ -19,4 +19,11 @@ private _epoch = [_patient] call ACME_fnc_clinicalEpoch;
     uiNamespace setVariable ["ACME_RollerClamp_Context", [_p, _indices, _indices apply {(_entries select _x) select 0}, _epoch]];
     uiNamespace setVariable ["ACME_RollerClamp_Return", [_m, _p, _part]];
     createDialog "ACME_RollerClamp_Dialog";
+    // The transfusion window is not underneath here, as it is when he opens the clamp himself: Escape goes back to it too.
+    (findDisplay 86200) displayAddEventHandler ["KeyDown", {
+        params ["", "_key"];
+        if (_key != 1) exitWith {false};
+        call ACME_fnc_closeClamp;
+        true
+    }];
 }, [_patient, _doseId, _medic, _part, _token, _epoch], 60, {}] call CBA_fnc_waitUntilAndExecute;

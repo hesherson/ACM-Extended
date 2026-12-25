@@ -281,7 +281,7 @@ switch (_operation) do {
         _args params [["_medic", objNull, [objNull]], ["_armed", false, [false]], ["_epoch", -1, [0]]];
         if (!isNull _medic && {alive _medic} && {[_medic] call ace_common_fnc_isAwake}
             && {_epoch == ([_patient] call ACME_fnc_clinicalEpoch)}
-            && {(_medic distance _patient) <= ace_medical_gui_maxDistance}
+            && {([_medic,_patient] call ACME_fnc_patientInteractionDistance) <= ace_medical_gui_maxDistance}
             && {[_patient, "", 1] call ACM_circulation_fnc_hasAED}) then {
             _patient setVariable ["ACME_sync_armed", _armed, true];
         };
@@ -411,8 +411,10 @@ switch (_operation) do {
         _args params [["_medic", objNull, [objNull]], ["_bodyPart", "", [""]]];
         private _part = toLower _bodyPart;
         if (_part != "") then {
-            _patient setVariable [format ["ACME_Junc_%1", _part], "packed", true];
             _patient setVariable [format ["ACME_Junc_Packing_%1", _part], false, true];
+            // another medic's XStat, or a full heal, came while he was packing: that stays
+            if (toLowerANSI (_patient getVariable [format ["ACME_Junc_%1", _part], ""]) != "open") exitWith {};
+            _patient setVariable [format ["ACME_Junc_%1", _part], "packed", true];
             if (_patient call ace_common_fnc_isAwake) then {
                 [_patient, missionNamespace getVariable ["ACME_junctionalPackPain", 0.2]] call ace_medical_fnc_adjustPainLevel;
             };
@@ -422,6 +424,7 @@ switch (_operation) do {
         _args params [["_medic", objNull, [objNull]], ["_bodyPart", "", [""]]];
         private _part = toLower _bodyPart;
         if (_part != "") then {
+            if (toLowerANSI (_patient getVariable [format ["ACME_Junc_%1", _part], ""]) != "packed") exitWith {};
             _patient setVariable [format ["ACME_Junc_%1", _part], "wrapped", true];
             _patient setVariable [format ["ACME_Junc_PackedAt_%1", _part], -1, true];
             if (!isNil "ACM_damage_fnc_clotWoundsOnBodyPart") then {
@@ -578,7 +581,7 @@ switch (_operation) do {
             ["_custody", "", [""]]
         ];
         if (!isNull _medic && {alive _medic} && {[_medic] call ace_common_fnc_isAwake}
-            && {(_medic distance _patient) <= ace_medical_gui_maxDistance}
+            && {([_medic,_patient] call ACME_fnc_patientInteractionDistance) <= ace_medical_gui_maxDistance}
             && {(_custody == "") || {(_patient getVariable ["ACME_vent_custodyId", ""]) == _custody}}) then {
             _patient setVariable ["ACME_vent_powerOn", _on, true];
             _patient setVariable ["ACME_vent_hasBooted", _hasBooted, true];

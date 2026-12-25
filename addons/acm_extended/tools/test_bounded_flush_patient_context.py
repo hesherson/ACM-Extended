@@ -14,6 +14,7 @@ def source(name):
     text=text.replace('ctrlParent _ctrl','_clickedDisplay')
     # Preserve dynamic locality rather than the general harness's true stand-in.
     text=text.replace('local _medic','_isLocal')
+    text=text.replace('private _medicVehicle = objectParent _medic;','').replace('private _patientVehicle = objectParent _patient;','')   # (the vehicles are the test's own)
     text=text.replace('objectParent _medic','_medicVehicle').replace('objectParent _patient','_patientVehicle')
     text=text.replace('_medicVehicle != _patientVehicle','!(_medicVehicle isEqualTo _patientVehicle)')
     text=text.replace('_medic removeItem "ACM_SalineFlush_10";', '_removedItems pushBack "ACM_SalineFlush_10"; _stock=_stock-1;')
@@ -57,7 +58,7 @@ def setup():
         ace_medical_treatment_fnc_addToLog={_logs pushBack +_this;};
         ACME_fnc_skBuildHotspots={_refreshes=_refreshes+1;};
         ACME_fnc_skBeginInjection={_staged pushBack +_this;};
-    '''+''.join('ACME_fnc_'+n+'={'+source(n)+'};\n' for n in ['itemCount','treatmentSupplyOrder','treatmentSupplyCount','treatmentSupplyTake','salineFlush','skFlushSite','skSiteClick'])
+    '''+''.join('ACME_fnc_'+n+'={'+source(n)+'};\n' for n in ['patientInteractionDistance','itemCount','treatmentSupplyOrder','treatmentSupplyCount','treatmentSupplyTake','salineFlush','skFlushSite','skSiteClick'])
 
 
 @pytest.mark.parametrize('site',[1,-1])

@@ -4,6 +4,8 @@
     disableSerialization;
     waitUntil {sleep 0.1; !isNull player && {time > 3}};
     sleep 3;
+    // A doctor, or every window that needs training is refused, as it should be for a rifleman.
+    player setVariable ["ace_medical_medicClass", 2, true];
     call compile preprocessFileLineNumbers "lib.sqf";
     call compile preprocessFileLineNumbers "rows.sqf";
     call compile preprocessFileLineNumbers "dialogs.sqf";
@@ -28,6 +30,7 @@
         };
     };
     (format ["start, blocks %1, ACE %2, game %3", MNU_blocks, getText (configFile >> "CfgPatches" >> "ace_main" >> "versionStr"), productVersion param [2, 0]]) call MNU_info;
+    ["the treatment check in use is this mod's own", "ACM_core_treatmentRecords" in str ace_medical_treatment_fnc_canTreat, ""] call MNU_check;
     call MNU_selfTest;
     {
         private _letter = _x;

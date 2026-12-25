@@ -12,7 +12,7 @@ if ((_unit getVariable ["acme_carry_litter", objNull]) isNotEqualTo _litter) exi
     // (a frame later: fn_request.sqf sends nothing from inside a remote call)
     [{_this call acme_sked_fnc_request}, [_unit, "carryRearEnd"]] call CBA_fnc_execNextFrame;
 };
-if (!isNil {_unit getVariable "acme_carry_pfh"}) then {[_unit, false] call acme_sked_fnc_carryRearStop;};
+if (isNil {_unit getVariable "acme_carry_pfh"}) then {[_unit] call acme_sked_fnc_handsTaken;} else {[_unit, false] call acme_sked_fnc_carryRearStop;};
 [_unit, "forceWalk", "acme_carry", true] call ace_common_fnc_statusEffect_set;
 [_unit, "blockSprint", "acme_carry", true] call ace_common_fnc_statusEffect_set;
 private _pfh = [{

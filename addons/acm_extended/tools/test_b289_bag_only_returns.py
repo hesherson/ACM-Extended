@@ -55,6 +55,7 @@ def fixture():
         private _packets=[];private _serverMessages=[];private _notices=[];
         private _line=["leftarm","front",.5,.5,"hub","","",16,-1,1,"upper",0,1,0,"hub",[true,true,true,true],[],"paid-line"];
         ACE_player=_medic;
+        ACME_fnc_patientInteractionDistance={_distance};
         _deviceCount=0;_testInterface=false;
         CBA_missionTime=100;
         missionNamespace setVariable ["ACME_syringeDeliveryMachineNonce","machineA"];
@@ -91,7 +92,7 @@ def fixture():
         _medic setVariable ["ACME_usedBags",[]];
     ''' + "".join(function(name) for name in (
         "resourceReturnBroker", "resourceReturnProducts", "resourceReturnProductsValid",
-        "transfusionPullCommit", "rehangUsedBagCommit", "ivLineSlot", "clinicalFreshBlood", "clinicalBagMove", "piggybackLine",
+        "transfusionPullCommit", "rehangUsedBagCommit", "ivLineSlot", "clinicalFreshBlood", "clinicalBagRecover", "clinicalBagMove", "piggybackLine",
     ))
 
 
@@ -281,4 +282,20 @@ def test_bag_only_move_cannot_invent_a_line_at_a_bare_destination():
             "queued bag-only move detached source or invented destination tubing"] call _check;
         [count (_patient getVariable ["ACME_bagMoves",createHashMap])==0,
             "refused bag-only move retained its reservation"] call _check;
+    ''')
+
+
+@pytest.mark.parametrize("mode,token,kept", [("place", "move", 0), ("place", "other", 1), ("reserve", "move", 1)])
+def test_a_move_out_of_reach_leaves_the_bag_free_for_the_next_one(mode, token, kept):
+    """He was driven off while the bar ran: the bag stays where it hangs, and nobody finds it "already being moved"."""
+    on_foot = fixture().replace("isNull objectParent _medic || {objectParent _medic != objectParent _p}", "true")
+    execute(on_foot + f'''
+        private _bag=["Saline",183.25,1,0,true,-1,500,-1,"source-bag",500,[]];
+        private _map=createHashMapFromArray [["leftarm",[_bag]],["rightarm",[]]];
+        _patient setVariable ["ACM_circulation_IV_Bags",_map];
+        _patient setVariable ["ACME_bagMoves",createHashMapFromArray [["source-bag",["leftarm",_bag,_medic,100,1,"move"]]]];
+        _distance=9;
+        [_patient,_medic,"source-bag","{mode}","rightarm",true,0,1,"{token}"] call ACME_fnc_clinicalBagMove;
+        [(_patient getVariable "ACM_circulation_IV_Bags") isEqualTo _map,"the bag moved"] call _check;
+        [count (_patient getVariable ["ACME_bagMoves",createHashMap])=={kept},"reservation"] call _check;
     ''')

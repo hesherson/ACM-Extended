@@ -69,6 +69,25 @@ MISS_make = {
     _o
 };
 MISS_del = {params ["_o"]; if (!isNull _o) then {{moveOut _x} forEach (crew _o); {if (!(_x isKindOf "CAManBase")) then {deleteVehicle _x} else {detach _x}} forEach (attachedObjects _o); deleteVehicle _o}; true};
+MISS_shift = {
+    // a casualty is taken some metres away, as by a drag or a vehicle
+    params ["_p", "_m"];
+    private _q = _p getPos [_m, 90]; _p setPosATL [_q select 0, _q select 1, 0];
+    true
+};
+MISS_bare = {
+    // nothing that props him up when his head is raised
+    params ["_p"];
+    removeVest _p; removeBackpackGlobal _p;
+    true
+};
+MISS_seat = {
+    // an unconscious casualty into a seat, as ACE's own loading leaves him there
+    params ["_p", "_v"];
+    _p moveInCargo _v;
+    private _t = time; waitUntil {sleep 0.1; !isNull objectParent _p || {time - _t > 4}};
+    !isNull objectParent _p
+};
 MISS_load = {
     // casualty onto an open litter: the server's own loading, which the strap action ends in (setup, not the test)
     params ["_by", "_cas", "_open"];
@@ -93,7 +112,7 @@ MISS_cell = {
     private _by = [_role] call MISS_bystander;
     _by setPosATL (_s vectorAdd [7, 7, 0]);
     private _thing = objNull; private _cas = objNull; private _cart = objNull;
-    private _needCas = _h in ["towL", "talL", "frnL", "carL", "man", "acd", "acc", "bag", "cpr", "bvm", "csl", "ivm", "suc", "lar", "tho", "dpr", "nrb", "ven", "two", "sid", "tlk", "mix"];
+    private _needCas = _h in ["towL", "talL", "frnL", "carL", "man", "acd", "acc", "bag", "cpr", "bvm", "csl", "ivm", "suc", "lar", "tho", "dpr", "dpx", "tlt", "nrb", "ven", "two", "sid", "tlk", "mix"];
     if (_needCas) then {
         _cas = [_s, 0] call MISS_cas;
         if (isNull _cas) exitWith {};
@@ -188,7 +207,7 @@ MISS_int = {
             [_d, "casualty died"]
         };
         case "pwa": {
-            [_cas, false] call ace_medical_status_fnc_setUnconsciousState;
+            {if (([_x, ace_medical_STATE_MACHINE] call CBA_statemachine_fnc_getCurrentState) == "Unconscious") then {[_x, ace_medical_STATE_MACHINE, "Unconscious", "Injured", {[_this, false] call ace_medical_status_fnc_setUnconsciousState}, "test"] call CBA_statemachine_fnc_manualTransition} else {[_x, false] call ace_medical_status_fnc_setUnconsciousState}} forEach [_cas];
             private _d = [{!((_this select 0) getVariable ["ACE_isUnconscious", false])}, 5, [_cas]] call MISS_wait; sleep 3;
             [_d, format ["casualty woke, animation %1", animationState _cas]]
         };

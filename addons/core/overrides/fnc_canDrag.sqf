@@ -30,6 +30,10 @@ if !(
 
 if !([_unit, _target, ["isNotSwimming"]] call ACEFUNC(common,canInteractWith)) exitWith {false};
 
+// One thing at a time: not with a load in front of him or an IV bag held up, nor while he compresses or bags. A tow or a
+// litter's handle he lets go of by himself as this begins (acme_sked_fnc_holding).
+if (!isNil "acme_sked_fnc_holding" && {[_unit, "stays"] call acme_sked_fnc_holding}) exitWith {false};
+
 // Not while somebody compresses his chest or bags him (review 2026-11-27): the provider is held at the casualty and
 // went along in his pose, kneeling in the air on a carry, with the compressions still counting.
 if (_isPerson && {

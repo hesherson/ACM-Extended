@@ -547,6 +547,11 @@ class CfgMovesMaleSdr: CfgMovesBasic {
 
         class AinvPknlMstpSnonWrflDr_medic3_old;
         class ACME_ResponseCheckWork: AinvPknlMstpSnonWrflDr_medic3_old {
+            // The parent names another movement here (equivalentTo and its variants): every other machine showed
+            // that one instead, starting with a rifle in the hands (measured 2026-12-24).
+            equivalentTo = "";
+            variantsPlayer[] = {};
+            variantsAI[] = {};
             looped = 0;
             disableWeapons = 1;
             disableWeaponsLong = 1;
@@ -563,6 +568,9 @@ class CfgMovesMaleSdr: CfgMovesBasic {
 
         class AinvPknlMstpSnonWrflDr_medic4_old;
         class ACME_AirwayCheckWork: AinvPknlMstpSnonWrflDr_medic4_old {
+            equivalentTo = "";
+            variantsPlayer[] = {};
+            variantsAI[] = {};
             looped = 0;
             disableWeapons = 1;
             disableWeaponsLong = 1;
@@ -2917,6 +2925,7 @@ class CfgFunctions {
             class ownerDispatch {};
             class controlledProvider {};
             class ownerRegisterNeedsRecovery {};
+            class ownerResumeWorkers {};
             class respawnClinicalReset {};
             class resusRequest {};
             class resusCommit {};
@@ -2930,6 +2939,7 @@ class CfgFunctions {
             class flightDeliveredFiO2 {};
             class patientInteractionContact {};
             class windowContact {};
+            class windowsDown {};
             class aspirationEventKey {};
             class aspirationState {};
             class aspirationRestore {};
@@ -3609,6 +3619,8 @@ class CfgFunctions {
             class directPressureExitSpeedRelease {};
             class directPressurePoseExitSync {};
             class directPressurePoseBusy {};
+            class providerManeuver {};
+            class bothHandsCare {};
             class patientAnimRequest {};
             class patientAnimRelease {};
             class patientAnimHeld {};
@@ -3851,7 +3863,6 @@ class CfgFunctions {
             class isTorsoBandage {};
             class torsoBandageStart {};
             class torsoBandageFinish {};
-            class remoteDeleteVehicle {};
             class forceWalkLocal {};
             class updateHpmkImage {};
             class hpmkUnwrap {};
@@ -3912,6 +3923,8 @@ class CfgFunctions {
             class rhythmSVT {};
             class rhythmDiag {};
             class salineFlush {};
+            class sameCabin {};
+            class patientVehicle {};
             class place18g {};
             class remove18g {};
             class syncPremixedBags {};
@@ -3925,6 +3938,10 @@ class CfgFunctions {
             class autoBPCondition {};
             class toggleAutoBP {};
             class autoBPTick {};
+            class aedAdopt {};
+            class aedWatch {};
+            class tbiReleaseVitals {};
+            class registerSavedClocks {};
             class toggleClamp {};
             class closeClamp {};
             class aedSyncSetup {};
@@ -4014,6 +4031,7 @@ class CfgFunctions {
             class treatmentPoseStop {};
             class treatmentPoseSync {};
             class providerStanceOwned {};  // Batch 07
+            class providerStanceFree {};
             class beginStethoscopeAction {};
             class stethoscopeInit {};
             class stethoscopeSetView {};
@@ -4162,6 +4180,7 @@ class CfgFunctions {
             class motionShake {};
             class motionSmooth {};
             class animBlocked {};
+            class animSpeedRelease {};
             class uiShakeApply {};
             class lightSelect {};
             class lightExtras {};
@@ -5885,7 +5904,7 @@ class ACM_circulation_TransfusionMenu_Dialog {
             x = "safeZoneX + safeZoneW / 2 + (safeZoneW min (safeZoneH * 1.7777778)) * 0.173";
             y = "safeZoneY + safeZoneH * 0.810";
             w = "(safeZoneW min (safeZoneH * 1.7777778)) * 0.202";
-            action = "call ACME_fnc_givePreparedBag";
+            action = "[] call ACME_fnc_givePreparedBag";
             tooltip = "Start the selected prepared medication saline bag";
         };
         // raise the selected hung bag for gravity-assisted high flow. the bag color matches the fluid, blood, plasma
@@ -8807,8 +8826,9 @@ class CfgVehicles {
     };
 
     // drop-on-unit inflict modules. curatorCanAttach is 1, so the module attaches to the casualty it is placed on,
-    // and the function resolves that unit through attachedto. isglobal is 0, so the function runs on the placing
-    // machine and routes the state to the owner of the unit itself.
+    // and the function resolves that unit through attachedto. isglobal is 1: with 0 the game runs it on the server
+    // only, where a zeus on a dedicated server saw no dialog and no message. the function itself goes on only where the
+    // module is local, on the machine of the zeus, and routes the state to the owner of the unit.
     class ACME_ModuleInflictEdema: Module_F {
         scope = 2;
         scopeCurator = 2;
@@ -8816,7 +8836,7 @@ class CfgVehicles {
         category = "ACME_Curator_Category";
         function = "ACME_fnc_zeusInflictEdema";
         functionPriority = 1;
-        isGlobal = 0;
+        isGlobal = 1;
         isTriggerActivated = 0;
         isDisposable = 1;
         curatorCanAttach = 1;
@@ -8832,7 +8852,7 @@ class CfgVehicles {
         category = "ACME_Curator_Category";
         function = "ACME_fnc_zeusClearEdema";
         functionPriority = 1;
-        isGlobal = 0;
+        isGlobal = 1;
         isTriggerActivated = 0;
         isDisposable = 1;
         curatorCanAttach = 1;
@@ -8848,7 +8868,7 @@ class CfgVehicles {
         category = "ACME_Curator_Category";
         function = "ACME_fnc_zeusInflictBlastLung";
         functionPriority = 1;
-        isGlobal = 0;
+        isGlobal = 1;
         isTriggerActivated = 0;
         is3DEN = 0;
         curatorCanAttach = 1;
@@ -8867,7 +8887,7 @@ class CfgVehicles {
         category = "ACME_Curator_Category";
         function = "ACME_fnc_zeusInflictJunctional";
         functionPriority = 1;
-        isGlobal = 0;
+        isGlobal = 1;
         isTriggerActivated = 0;
         is3DEN = 0;
         curatorCanAttach = 1;
@@ -8886,7 +8906,7 @@ class CfgVehicles {
         category = "ACME_Curator_Category";
         function = "ACME_fnc_zeusInduceObtundation";
         functionPriority = 1;
-        isGlobal = 0;
+        isGlobal = 1;
         isTriggerActivated = 0;
         is3DEN = 0;
         curatorCanAttach = 1;
@@ -8912,7 +8932,7 @@ class CfgVehicles {
         category = "ACME_Curator_Category";
         function = "ACME_fnc_zeusInflictTBI";
         functionPriority = 1;
-        isGlobal = 0;
+        isGlobal = 1;
         isTriggerActivated = 0;
         is3DEN = 0;
         curatorCanAttach = 1;
@@ -8937,7 +8957,7 @@ class CfgVehicles {
         category = "ACME_Curator_Category";
         function = "ACME_fnc_zeusInsertIV";
         functionPriority = 1;
-        isGlobal = 0;
+        isGlobal = 1;
         isTriggerActivated = 0;
         is3DEN = 0;
         curatorCanAttach = 1;
@@ -8956,7 +8976,7 @@ class CfgVehicles {
         category = "ACME_Curator_Category";
         function = "ACME_fnc_zeusClearTBI";
         functionPriority = 1;
-        isGlobal = 0;
+        isGlobal = 1;
         isTriggerActivated = 0;
         is3DEN = 0;
         curatorCanAttach = 1;
@@ -9028,7 +9048,7 @@ class CfgVehicles {
         category = "ACME_Curator_Category";
         function = "ACME_fnc_bloodFridgeModuleInit";
         functionPriority = 1;
-        isGlobal = 0;
+        isGlobal = 1;
         isTriggerActivated = 0;
         is3DEN = 0;
         curatorCanAttach = 1;
@@ -10427,7 +10447,7 @@ class ace_medical_treatment_actions {
         items[] = {"ACME_VentBattery"};
         condition = "[_patient] call ACME_fnc_canSwapVentBattery";
         callbackSuccess = "[_this select 0, _this select 1] call ACME_fnc_swapVentBattery";
-        itemConsumed = 1;
+        consumeItem = 1;
         allowedSelections[] = {"Body"};
     };
     class ACME_IntubateStart: CheckAirway {
@@ -10759,7 +10779,7 @@ class ace_medical_treatment_actions {
     // that requires surgical removal, so a pak, which represents definitive care at a ccp, can be used on an XStat
     // casualty even when they are not otherwise stable. the heal clears the XStat, through ace_medical_FullHeal.
     class PersonalAidKit: BasicBandage {
-        condition = "((_patient call ace_medical_status_fnc_isInStableCondition) || {_patient getVariable ['ACME_XStat_needsSurgery', false]}) && {!(_patient getVariable ['ACME_requiresEvac', false]) || {(_patient getVariable ['ACME_evacuated', false]) || {!isNull objectParent _patient}}}";
+        condition = "((_patient call ace_medical_status_fnc_isInStableCondition) || {_patient getVariable ['ACME_XStat_needsSurgery', false]}) && {!(_patient getVariable ['ACME_requiresEvac', false]) || {(_patient getVariable ['ACME_evacuated', false]) || {!isNull ([_patient] call ACME_fnc_patientVehicle)}}}";
     };
 
     // we do not override removetourniquet. modifying it in place, as a bare class removetourniquet { ... } with no
@@ -11026,7 +11046,7 @@ class ace_medical_treatment_actions {
         allowedSelections[] = {"Head"};
     };
     class ACME_AttachEMMAIGel: CheckPulse {
-        displayName = "Attach EMMA to their i-gel";
+        displayName = "Attach EMMA to i-gel";
         displayNameProgress = "Attaching EMMA...";
         category = "airway";
         treatmentLocations[] = {"All"};
@@ -11044,7 +11064,7 @@ class ace_medical_treatment_actions {
         ACM_menuIcon = "ACME_EMMA";
     };
     class ACME_RemoveEMMAIGel: CheckPulse {
-        displayName = "Remove EMMA from their i-gel";
+        displayName = "Remove EMMA from i-gel";
         displayNameProgress = "Removing EMMA...";
         category = "airway";
         treatmentLocations[] = {"All"};
@@ -12158,7 +12178,6 @@ class CfgRemoteExec {
         class ACME_fnc_megacodePanelRetarget { allowedTargets = 0; };
         class ACME_fnc_megacodeResetUnit { allowedTargets = 0; };
         class ACME_fnc_megacodeScenario { allowedTargets = 0; };
-        class ACME_fnc_remoteDeleteVehicle { allowedTargets = 2; };
         class ACME_fnc_remoteSay3D { allowedTargets = 0; };
         class ACME_fnc_zeusClearTBILocal { allowedTargets = 0; };
         class ACME_fnc_zeusInflictJunctionalLocal { allowedTargets = 0; };

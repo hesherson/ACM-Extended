@@ -23,7 +23,25 @@ private _mitigatedArray = _patient getVariable [QGVAR(MitigatedMedication), []];
 private _naloxoneEffect = 1;
 
 [_patient, "Overdose_Opioid"] call FUNC(removeMedicationAdjustment);
-private _removedAdjustments = [_patient, "Opioid", _naloxoneEffect, true] call FUNC(removeMedicationAdjustment);
+
+// One naloxone takes away one full opioid dose, or the whole of the last push. A slow push, and a dose given under
+// compressions, are many small records: only the last of them was taken away, and he slept on.
+private _removedAdjustments = [];
+private _left = _naloxoneEffect;
+private _lastClass = "";
+private _lastAt = -1e6;
+_medicationArray = _patient getVariable [VAR_MEDICATIONS, []];
+{
+    if ((_x param [13, ""]) == "Opioid") then {
+        private _samePush = (_x select 0) == _lastClass && {(_x param [16, ""]) != "ACME_infusionPulse"} && {(_lastAt - (_x select 1)) <= 6};
+        if (_left <= 0 && {!_samePush}) then {break;};
+        _lastClass = _x select 0;
+        _lastAt = _x select 1;
+        _left = _left - (_x param [12, 1]);
+        _removedAdjustments pushBack (_medicationArray deleteAt _forEachIndex);
+    };
+} forEachReversed _medicationArray;
+if (_removedAdjustments isNotEqualTo []) then {_patient setVariable [VAR_MEDICATIONS, _medicationArray, true];};
 
 {
     _mitigatedArray pushBack _x;

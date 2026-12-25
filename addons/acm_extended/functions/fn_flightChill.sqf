@@ -17,8 +17,8 @@ if (isNull _unit) exitWith {0};
 if (!(missionNamespace getVariable ["ACME_sys_flight", true])
     || {!(missionNamespace getVariable ["ACME_flightChill_enable", true])}) exitWith {0};
 
-private _veh = vehicle _unit;
-if (_veh == _unit) exitWith {0};  // not in a vehicle, so the ordinary ambient applies.
+private _veh = [_unit] call ACME_fnc_patientVehicle;
+if (isNull _veh) exitWith {0};  // not in a vehicle, so the ordinary ambient applies.
 
 private _drop = 0;
 

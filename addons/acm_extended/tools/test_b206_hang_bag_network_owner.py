@@ -46,7 +46,7 @@ def setup():
     for name in ("actionClaimValidate", "actionClaimLedger", "hangBagStart", "hangBagClaimLocal", "hangBagClaimAck"):
         result += f"ACME_fnc_{name}={{" + source(name) + "};"
     result += "ACME_fnc_hangBagStop={" + source("hangBagStop").split("private _visualEpoch =", 1)[0] + "};"
-    result += "private _tickHang={" + source("hangBagTick").split("// auto-lower when", 1)[0] + "};"
+    result += "private _tickHang={" + source("hangBagTick").replace("animationState _medic", '"amovpercmstpsnonwnondnon"').split("// auto-lower when", 1)[0] + "};"
     return result + r'''
         private _deliverRequest={
             (_requests select _this) params ["_p","_op","_data"];

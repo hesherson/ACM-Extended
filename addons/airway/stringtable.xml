@@ -896,6 +896,9 @@
                 <Korean>스트랩 고정 됨</Korean>
                 <Ukrainian>Зафіксовано</Ukrainian>
             </Key>
+            <Key ID="STR_ACM_Airway_GUI_SurgicalAirway_TubeLoose">
+                <English>Tube Loose, No Strap</English>
+            </Key>
         </Container>
         <Container name="// Head Turning Action //">
             <Key ID="STR_ACM_Airway_HeadTurn_ActionLog">

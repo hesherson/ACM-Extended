@@ -108,18 +108,6 @@ MPS_sideSpot = {
 // (all its straps done, the SKED's tow handle is stowed at its waist: let it out, as B436 did before its side lift)
 [[_sk, 0] call MPS_sideSpot, getDir _sk] call MPS_place; sleep 0.5;
 [player, "releaseWaist", _sk] call acme_sked_fnc_request; sleep 2;
-// ---- C: Lift in Front ----
-[[_sk, 0] call MPS_sideSpot, (getDir _sk) + 90] call MPS_place; sleep 1;
-[-4.5, 5, 2.5] call MPS_camNear;
-[true, "Lift in Front"] call MPS_rec; sleep 1;
-["C0", [_sk, _pat]] call MPS_set;
-[player, "frontLift", _sk] call acme_sked_fnc_request; sleep 3;
-(format ["C front %1", !isNull (player getVariable ["acme_frontObject", objNull])]) call MPS_log;
-["C", [["walk", 3, 1.3], ["turn", 90, 45], ["walk", 2, 1.3], ["hold", 1]], [_sk, _pat]] call MPS_walk;
-["Crel", [_sk, _pat]] call MPS_set;
-[player, "frontPlace", _sk] call acme_sked_fnc_request; sleep 3;
-[false] call MPS_rec;
-"C" call MPS_check;
 // ---- a carrier and a Talon beside the SKED: move the casualty to the Talon, then mount it ----
 private _skAt = getPosATL _sk;
 private _p1 = _skAt vectorAdd [2.4, 0, 0]; _p1 set [2, 0];
@@ -280,31 +268,7 @@ sleep 3;
 call MPS_pullStop;
 [false] call MPS_rec;
 "L6" call MPS_check;
-// ---- K: Lift in Front again, the empty SKED left by the transfer: lift, walk, turn, set down ----
-private _sk2 = (nearestObjects [player, ["ACME_SKED_Open"], 40]) param [0, objNull];
-(format ["K SKED %1", typeOf _sk2]) call MPS_log;
-if (!isNull _sk2) then {
-    [[_sk2, 0] call MPS_sideSpot, (getDir _sk2) + 90] call MPS_place; sleep 1;
-    [-4.5, 5, 2.5] call MPS_camNear;
-    [true, "Lift in Front, the empty SKED"] call MPS_rec; sleep 1;
-    ["K0", [_sk2, objNull]] call MPS_set;
-    [player, "frontLift", _sk2] call acme_sked_fnc_request; sleep 3;
-    (format ["K front %1 on %2", !isNull (player getVariable ["acme_frontObject", objNull]), typeOf attachedTo _sk2]) call MPS_log;
-    ["K", [["walk", 2, 1.3], ["turn", 90, 45], ["hold", 1]], [_sk2, objNull]] call MPS_walk;
-    ["Krel", [_sk2, objNull]] call MPS_set;
-    [player, "frontPlace", _sk2] call acme_sked_fnc_request; sleep 3;
-    [false] call MPS_rec;
-};
-"K" call MPS_check;
-// ---- J: the second player leaves and joins again while the Talon is docked (a player who joins later) ----
-[(getPosATL _occ) vectorAdd [0.9, -1.4, 0], 45] call MPS_place;
-private _h0 = "helper" call MPS_named;
-["J", [_c1, objNull, _occ, _pat]] call MPS_set;
-"JIPGO" call MPS_log;
-private _back = [{private _h = "helper" call MPS_named; !isNull _h && {_h isNotEqualTo _h0}}, 240] call MPS_wait;
-(format ["J helper back %1", _back]) call MPS_log;
-sleep 25;
-"J" call MPS_check;
+// (the SKED is lifted through ACE's own carry: sked_lift.VR; a player who joins while a Talon is docked: late_joiner.VR)
 ["idle", []] call MPS_set; sleep 10;
 "END" call MPS_check;
 ["DONE", []] call MPS_set;

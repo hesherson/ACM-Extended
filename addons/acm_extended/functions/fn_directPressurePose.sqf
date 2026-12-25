@@ -6,7 +6,18 @@
 params ["_medic", "_patient"];
 if (isNull _medic || {!local _medic}) exitWith {};
 if (!(missionNamespace getVariable ["ACME_interventionAnimations", true]) || {!isNil "ACME_fnc_patientOnCarrier" && {([_patient] call ACME_fnc_patientOnCarrier)}}) exitWith {
+    // (the option switched off, or the casualty lifted onto a carrier, while he was in the hold: he leaves it)
+    private _heldProne = _medic getVariable ["ACME_DP_PoseProne", false];
+    private _wasHeld = _medic getVariable ["ACME_DP_InPose", false]
+        || {(toLower animationState _medic) == toLower (_medic getVariable ["ACME_DP_Pose", ""])};
     [_medic] call ACME_fnc_directPressurePoseRetire;
+    if (_wasHeld && {!([_medic, _heldProne] call ACME_fnc_directPressurePoseExit)}
+        && {!(missionNamespace getVariable ["ACME_interventionAnimations", true])}
+        && {!([_medic, _patient] call ACME_fnc_directPressurePoseBusy)} && {!([_medic] call ACME_fnc_animBlocked)}) then {
+        // Without the option no move of ours is played (ACME_fnc_doAnim), and the hold never ends by itself: ACE's own call.
+        _medic setUnitPos "AUTO";
+        [_medic, [_medic, "AmovPknlMstpSnonWnonDnon", _heldProne] call ACME_fnc_providerAnimation, 1] call ace_common_fnc_doAnimation;
+    };
 };
 private _exit = _medic getVariable ["ACME_DP_Exit", []];
 if (_exit isNotEqualTo [] && {(_exit param [2, -1]) != (_medic getVariable ["ACME_providerLocalityEpoch", 0])

@@ -13,7 +13,8 @@ private _u = createHashMap;
 call MED_states;
 [12, 3] call MED_elapse;
 call MED_loops;
-private _empty = {clearItemCargoGlobal (backpackContainer player); clearMagazineCargoGlobal (backpackContainer player); [player, []] call ACME_fnc_narcStoreCommit};
+// (what a stopped treatment gives back can go into his uniform or vest)
+private _empty = {{clearItemCargoGlobal _x; clearMagazineCargoGlobal _x} forEach ([uniformContainer player, vestContainer player, backpackContainer player] select {!isNull _x}); [player, []] call ACME_fnc_narcStoreCommit};
 private _doses = {params ["_c"]; private _n = 0; {_n = _n + _y} forEach (_c getVariable ["ACME_medicationAdmitted", createHashMap]); _n};
 
 2 call MED_setSpeed;

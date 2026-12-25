@@ -42,7 +42,8 @@ private _inhalationRate = getNumber (_hazardClass >> "inhalation_rate");
 private _absorptionRate = getNumber (_hazardClass >> "absorption_rate");
 private _eliminationRate = getNumber (_hazardClass >> "elimination_rate");
 
-(GVAR(HazardType_ThresholdList) get _hazardType) params ["_thresholdList", "_thresholdPositiveRateList", "_thresholdNegativeRateList"];
+// (the table is kept in small letters; "Chemical_CS" from a grenade was not found, and its slower build-up and clearing were skipped)
+(GVAR(HazardType_ThresholdList) get (toLower _hazardType)) params ["_thresholdList", "_thresholdPositiveRateList", "_thresholdNegativeRateList"];
 
 private _useThreshold = ((count _thresholdList) > 1) && (((count _thresholdPositiveRateList) > 1) || ((count _thresholdNegativeRateList) > 1));
 
@@ -59,6 +60,12 @@ private _PFH = [{
     _args params ["_patient", "_PFHVarString", "_buildupVarString", "_hazardType", "_configArgs", "_fnc_inArea"];
     _configArgs params ["_inhalationRate", "_absorptionRate", "_eliminationRate", "_thresholdFunction", "_useThreshold", "_canInhale", "_canAbsorb", "_canAbsorbThroughEyes"];
 
+    // He is on another machine now, which goes on by itself (resumeHazards), or a newer handler has taken over.
+    if (!local _patient || {(_patient getVariable [_PFHVarString, -1]) != _idPFH}) exitWith {
+        _patient setVariable [QGVAR(LocalHandlers), (_patient getVariable [QGVAR(LocalHandlers), []]) - [_idPFH]];
+        [_idPFH] call CBA_fnc_removePerFrameHandler;
+    };
+
     private _buildup = _patient getVariable [_buildupVarString, 0];
     private _inArea = [_patient, _hazardType] call _fnc_inArea;
 
@@ -74,6 +81,7 @@ private _PFH = [{
         _patient setVariable [(format ["ACM_CBRN_%1_Exposed_External_State", toLower _hazardType]), false];
         [_patient, true] call FUNC(updateExposureEffects);
 
+        _patient setVariable [QGVAR(LocalHandlers), (_patient getVariable [QGVAR(LocalHandlers), []]) - [_idPFH]];
         [_idPFH] call CBA_fnc_removePerFrameHandler;
     };
 
@@ -95,7 +103,7 @@ private _PFH = [{
 
     private _filterDepletionRate = 1;
 
-    private _vehicle = objectParent _patient;
+    private _vehicle = [_patient] call ACME_fnc_patientVehicle;
 
     if (_inArea) then {
         if !(isNull _vehicle) then {
@@ -180,7 +188,7 @@ private _PFH = [{
     };
 
     if (_useThreshold) then {
-        (GVAR(HazardType_ThresholdList) get _hazardType) params ["_thresholdList", "_thresholdPositiveRateList", "_thresholdNegativeRateList"];
+        (GVAR(HazardType_ThresholdList) get (toLower _hazardType)) params ["_thresholdList", "_thresholdPositiveRateList", "_thresholdNegativeRateList"];
 
         private _lastThresholdIndex = _thresholdList findIf {_x > _buildup};
         if (_lastThresholdIndex > -1) then {
@@ -204,7 +212,8 @@ private _PFH = [{
         };
     };
 
-    _patient setVariable [_buildupVarString, _buildup, true];
+    // (exact on his own machine; the others need it to a percent)
+    [_patient, _buildupVarString, _buildup, [1, 0] select (_buildup == 0), 5] call ACME_fnc_setVarNetApprox;
 
     if (_buildup > 0) then {
         [_patient, _buildup, _exposed, _exposedExternal, [_filtered, _protectedBody, _protectedEyes, _filterLevel]] call _thresholdFunction;
@@ -234,15 +243,18 @@ private _PFH = [{
 }, 1, [_patient, _PFHVarString, _buildupVarString, _hazardType, _configArgs, _fnc_inArea]] call CBA_fnc_addPerFrameHandler;
 
 _patient setVariable [_PFHVarString, _PFH, true];
+_patient setVariable [QGVAR(LocalHandlers), (_patient getVariable [QGVAR(LocalHandlers), []]) + [_PFH]];
 
-if (_patient getVariable [QGVAR(CoughPFH), -1] > -1) exitWith {};
+// (only one of this machine's own counts: the number is public, and the last owner's stays in it)
+if ((_patient getVariable [QGVAR(CoughPFH), -1]) in (_patient getVariable [QGVAR(LocalHandlers), []])) exitWith {};
 
 private _coughPFH = [{
     params ["_args", "_idPFH"];
     _args params ["_patient"];
 
-    if (!(alive _patient) || ((_patient getVariable [QGVAR(CoughPFH), -1]) == -1)) then {
-        _patient setVariable [QGVAR(CoughPFH), -1, true];
+    if (!local _patient || {!alive _patient} || {(_patient getVariable [QGVAR(CoughPFH), -1]) != _idPFH}) exitWith {
+        if (local _patient && {(_patient getVariable [QGVAR(CoughPFH), -1]) == _idPFH}) then {_patient setVariable [QGVAR(CoughPFH), -1, true];};
+        _patient setVariable [QGVAR(LocalHandlers), (_patient getVariable [QGVAR(LocalHandlers), []]) - [_idPFH]];
         [_idPFH] call CBA_fnc_removePerFrameHandler;
     };
 
@@ -289,3 +301,4 @@ private _coughPFH = [{
 }, 0, [_patient]] call CBA_fnc_addPerFrameHandler;
 
 _patient setVariable [QGVAR(CoughPFH), _coughPFH, true];
+_patient setVariable [QGVAR(LocalHandlers), (_patient getVariable [QGVAR(LocalHandlers), []]) + [_coughPFH]];

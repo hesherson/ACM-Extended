@@ -17,7 +17,7 @@ LFT_machines = ["server"]; if (LFT_hasHelper) then {LFT_machines pushBack "helpe
 ["medic is here", LFT_hasWatch, "the watch machine, run without -NoWatch"] call LFT_ok;
 // the way orders reach the other machines, tried once on each
 {[format ["%1 answers orders", _x], ([_x, {params ["_a"]; _a + LFT_me}, ["from "]] call LFT_on) isEqualTo ("from " + _x), ""] call LFT_ok} forEach LFT_machines;
-private _limits = createHashMapFromArray [["A", 420], ["B", 400], ["L", 230], ["C", 420], ["D", 400], ["E", 440], ["V", 380], ["F", 380], ["G", 440]];
+private _limits = createHashMapFromArray [["A", 420], ["B", 400], ["L", 230], ["C", 420], ["D", 400], ["E", 440], ["V", 380], ["F", 380], ["G", 440], ["H", 560]];
 {
     LFT_block = _x;
     LFT_station = (LFT_table getOrDefault [_x, [[4000, 4000, 0], 0]]) select 0; publicVariable "LFT_station";

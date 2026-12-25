@@ -7,6 +7,6 @@ if (_hold isEqualTo []) exitWith {true};
 _hold params ["_medic", "_token"];
 !isNull _medic && {isPlayer _medic} && {alive _medic} && {!(_medic getVariable ["ACE_isUnconscious", false])}
 && {(_medic getVariable ["ACME_headElev_holding", []]) isEqualTo [_patient, _token]}
-&& {objectParent _medic == objectParent _patient}
+&& {(objectParent _medic) isEqualTo (objectParent _patient)}
 && {vehicle _medic == vehicle _patient
     || {([_medic, _patient] call ACME_fnc_patientInteractionDistance) <= (missionNamespace getVariable ["ace_medical_gui_maxDistance", 3])}}

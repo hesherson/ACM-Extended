@@ -122,6 +122,14 @@ private _choreographyRate = if (isNil "ACME_fnc_choreographyRate") then {1.5} el
 if (!_suppressProviderAnim) then {
     _medic setAnimSpeedCoef _choreographyRate;
     [QACEGVAR(common,setAnimSpeedCoef), [_medic, _choreographyRate]] call CBA_fnc_globalEvent;
+    // Only for the way into the pose. It stayed for the whole action, and ACE's fatigue ended it on the provider's own
+    // machine alone: everyone else saw him squeeze the bag 1.5 times too fast, out of step with it (2026-12-24).
+    [{
+        params ["_medic", "_epoch", "_localityEpoch", "_rate"];
+        if (GVAR(ContinuousAction_Epoch) != _epoch || {!GVAR(ContinuousAction_Active)}) exitWith {};
+        if (isNull _medic || {(_medic getVariable ["ACME_providerLocalityEpoch", 0]) != _localityEpoch}) exitWith {};
+        [_medic, _rate] call ACME_fnc_animSpeedRelease;
+    }, [_medic, _epoch, _localityEpoch, _choreographyRate], 0.85 / _choreographyRate] call CBA_fnc_waitAndExecute;
 };
 
 private _notInVehicle = isNull objectParent _medic;
@@ -255,8 +263,11 @@ private _worker = {
         [_medic, _patient, _bodyPart, _extraArgs, _notInVehicle] call _onCancel;
 
         // (not while a pose that the cancel callback just ended plays its own way out: ACME_fnc_bvmPose "stop")
+        // (nor as he picks something up with ACE's Carry, which ends such a hold: ACE has just asked him to stand up, waits
+        // 5 s for it before it puts a crate into his arms, and this kneel came in between, 2026-12-24)
         if (_notInVehicle && {!_medicCondition} && {isNull objectParent _medic} && {!_suppressProviderAnim}
             && {CBA_missionTime >= (_medic getVariable ["ACME_poseOwnsExitUntil", -1])}
+            && {!(_medic getVariable [QACEGVAR(dragging,isCarrying), false])}
             && {GVAR(ContinuousAction_Epoch) == _epoch} && {!GVAR(ContinuousAction_Active)}) then {
             private _rate = if (isNil "ACME_fnc_choreographyRate") then {1.5} else {call ACME_fnc_choreographyRate};
             _medic setAnimSpeedCoef _rate;
@@ -268,15 +279,17 @@ private _worker = {
             private _animation = ["AmovPknlMstpSnonWnonDnon", "AmovPpneMstpSnonWnonDnon"] select _proneNow;
             [_medic, _animation, 1] call ACEFUNC(common,doAnimation);
             [{
-                params ["_medic", "_epoch", "_poseEpoch", "_localityEpoch"];
+                params ["_medic", "_epoch", "_poseEpoch", "_localityEpoch", "_rate"];
                 if (isNull _medic || {!local _medic}) exitWith {};
                 if ((_medic getVariable ["ACME_providerLocalityEpoch", 0]) != _localityEpoch) exitWith {};
                 if (GVAR(ContinuousAction_Epoch) != _epoch || {GVAR(ContinuousAction_Active)}) exitWith {};
                 if ((_medic getVariable ["ACME_treatmentPoseEpoch", -1]) != _poseEpoch) exitWith {};
-                if (!isNil "ACME_fnc_providerStanceOwned" && {[_medic] call ACME_fnc_providerStanceOwned}) exitWith {};
-                _medic setAnimSpeedCoef 1;
-                [QACEGVAR(common,setAnimSpeedCoef), [_medic, 1]] call CBA_fnc_globalEvent;
-            }, [_medic, _epoch, _medic getVariable ["ACME_treatmentPoseEpoch", -1], _localityEpoch], 0.85 / _rate] call CBA_fnc_waitAndExecute;
+                // (a medical menu that opened again in its own crouch ends the speed itself; any other holder of his
+                // stance never touches it)
+                private _menuPose = _medic getVariable ["ACME_menuPose", []];
+                if (_menuPose isNotEqualTo [] && {(_menuPose select 0) == (_medic getVariable ["ACME_menuPoseGenericEpoch", -1])}) exitWith {};
+                [_medic, _rate] call ACME_fnc_animSpeedRelease;
+            }, [_medic, _epoch, _medic getVariable ["ACME_treatmentPoseEpoch", -1], _localityEpoch, _rate], 0.85 / _rate] call CBA_fnc_waitAndExecute;
         } else {
             if (!_suppressProviderAnim && {local _medic} && {GVAR(ContinuousAction_Epoch) == _epoch}
                 && {!GVAR(ContinuousAction_Active)}) then {

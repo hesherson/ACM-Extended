@@ -77,26 +77,14 @@ private _fnc_onConfirm = {
             _patient setVariable [QEGVAR(circulation,Cardiac_RhythmState), ACM_Rhythm_Sinus, true];
             [QEGVAR(circulation,attemptROSC), [_patient], _patient] call CBA_fnc_targetEvent;
         };
-        case 1: {
-            _patient setVariable [QEGVAR(circulation,CardiacArrest_TargetRhythm), ACM_Rhythm_Asystole];
-            _patient setVariable [QEGVAR(circulation,Cardiac_RhythmState), ACM_Rhythm_Asystole, true];
-            [QACEGVAR(medical,FatalVitals), [_patient], _patient] call CBA_fnc_targetEvent;
-        };
-        case 2: {
-            _patient setVariable [QEGVAR(circulation,CardiacArrest_TargetRhythm), ACM_Rhythm_VF];
-            _patient setVariable [QEGVAR(circulation,Cardiac_RhythmState), ACM_Rhythm_VF, true];
-            [QACEGVAR(medical,FatalVitals), [_patient], _patient] call CBA_fnc_targetEvent;
-        };
-        case 3: {
-            _patient setVariable [QEGVAR(circulation,CardiacArrest_TargetRhythm), ACM_Rhythm_PVT];
-            _patient setVariable [QEGVAR(circulation,Cardiac_RhythmState), ACM_Rhythm_PVT, true];
-            [QACEGVAR(medical,FatalVitals), [_patient], _patient] call CBA_fnc_targetEvent;
-        };
+        // The rhythm asked for is read where the casualty is local: set here it never reached another player, whose
+        // heart then stopped with a rhythm of its own choosing. ACME_fnc_arrestLocal goes to his own machine.
+        case 1: {[_patient, ACM_Rhythm_Asystole] call ACME_fnc_arrestLocal;};
+        case 2: {[_patient, ACM_Rhythm_VF] call ACME_fnc_arrestLocal;};
+        case 3: {[_patient, ACM_Rhythm_PVT] call ACME_fnc_arrestLocal;};
         case 4: {
             private _targetRhythm = [ACM_Rhythm_Asystole,ACM_Rhythm_VF,ACM_Rhythm_PVT] select (round (random 2));
-            _patient setVariable [QEGVAR(circulation,CardiacArrest_TargetRhythm), _targetRhythm];
-            _patient setVariable [QEGVAR(circulation,Cardiac_RhythmState), _targetRhythm, true];
-            [QACEGVAR(medical,FatalVitals), [_patient], _patient] call CBA_fnc_targetEvent;
+            [_patient, _targetRhythm] call ACME_fnc_arrestLocal;
         };
     };
 };

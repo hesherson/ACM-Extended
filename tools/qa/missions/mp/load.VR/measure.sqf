@@ -133,7 +133,7 @@ LOD_rxSetup = {
         "ACME_fnc_equipmentInventory", "ACME_fnc_equipmentMonitorAction", "ACME_fnc_equipmentAck",
         "ace_medical_status_fnc_setUnconsciousState", "acme_sked_fnc_request", "acme_sked_fnc_applyLocal",
         "ace_common_fnc_displayTextStructured", "ACME_fnc_forceWalkLocal", "ACME_fnc_clinicalTimingSync",
-        "ACME_fnc_edemaSet", "ACME_fnc_ccApply", "ACM_airway_fnc_remoteSay3D", "ACME_fnc_remoteDeleteVehicle",
+        "ACME_fnc_edemaSet", "ACME_fnc_ccApply", "ACM_airway_fnc_remoteSay3D",
         "LOD_fnc_echo"
     ];
     private _ok = 0; private _refused = []; private _absent = [];

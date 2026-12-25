@@ -24,6 +24,7 @@ if (_mode != "lead") then {[_unit,"acme_sked",true] call acme_sked_fnc_dragPace;
 [_unit, "blockSprint", "acme_sked", _mode == "lead"] call ace_common_fnc_statusEffect_set;
 [_unit, "forceWalk", "acme_sked", _mode == "lead"] call ace_common_fnc_statusEffect_set;
 if ((_unit getVariable ["acme_sked_bearerWatch", -1]) >= 0) exitWith {};
+[_unit] call acme_sked_fnc_handsTaken;
 private _watch = [{
     params ["_args", "_id"];
     _args params ["_unit", "_litter"];

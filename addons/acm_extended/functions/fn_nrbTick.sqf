@@ -81,8 +81,8 @@ private _fnc_stopSfx = {
     private _tether = _u getVariable ["ACME_nrb_oxygenSource", _medic];
     private _yank = isNull _tether
         || {!alive _tether}
-        || {(objectParent _tether) isNotEqualTo (objectParent _u)}
-        || {(_tether distance _u) > _maxDist};
+        || {!([_tether,_u] call ACME_fnc_sameCabin)}
+        || {([_tether,_u] call ACME_fnc_patientInteractionDistance) > _maxDist};
     if (_yank) then {
         [_u] call _fnc_stopSfx;
         [_u, false, false, -1, true, true] call ACME_fnc_nrbStateCommit;
@@ -107,7 +107,7 @@ private _fnc_stopSfx = {
         // the same transaction; after 2 s pause flow/uptake until the owner confirms it.
         private _awaitingTooLong = count _request >= 3 && {_now - (_request select 2) > 2};
         private _pending = (_u getVariable ["ACME_nrb_o2Pending", 0]) + (if (_awaitingTooLong) then {0} else {_flowLPM / 60 * _dt});
-        [_u, "ACME_nrb_o2Pending", _pending, 0.20, 1] call ACME_fnc_setVarNetApprox;
+        [_u, "ACME_nrb_o2Pending", _pending, 0.75, 3] call ACME_fnc_setVarNetApprox;
         if (count _request == 0 && {_pending >= _unitL} && {serverTime >= (_u getVariable ["ACME_nrb_handoffUntil",-1])}) then {
             private _sequence = (_u getVariable ["ACME_nrb_drawSeq", 0]) + 1;
             _u setVariable ["ACME_nrb_drawSeq", _sequence, true];
@@ -158,8 +158,13 @@ private _fnc_stopSfx = {
                 private _maxGain = _ratePerSec * _ventFrac;
                 private _gain = (_gapGain min _maxGain) * _dt;
                 if (_gain > 0) then {
-                    [_u, [["spo2", ((_spo2 + _gain) min _effectiveFloor), true, true]]] call ACM_core_fnc_setAceMedicalState;
-                    [_u, "ACME_nrb_lastO2Uptake", CBA_missionTime, 1, 2] call ACME_fnc_setVarNetApprox;
+                    // Exact on his own machine; the others get it at each percent, or every 5 s. It went out twice a second.
+                    private _newSpo2 = (_spo2 + _gain) min _effectiveFloor;
+                    (_u getVariable ["ACME_nrb_spo2Net", [-1, -1]]) params ["_sentValue", "_sentAt"];
+                    private _send = abs (_newSpo2 - _sentValue) >= 1 || {_now - _sentAt >= 5};
+                    if (_send) then {_u setVariable ["ACME_nrb_spo2Net", [_newSpo2, _now], false];};
+                    [_u, [["spo2", _newSpo2, _send, _send]]] call ACM_core_fnc_setAceMedicalState;
+                    _u setVariable ["ACME_nrb_lastO2Uptake", CBA_missionTime, false];
                 };
             };
 
@@ -167,7 +172,7 @@ private _fnc_stopSfx = {
             private _nextBreath = _u getVariable ["ACME_nrb_nextBreathMark", 0];
             if (CBA_missionTime >= _nextBreath) then {
                 _u setVariable ["ACME_nrb_nextBreathMark", CBA_missionTime + (60 / (_rr max 1)), false];
-                [_u, "ACME_nrb_lastSpontaneousO2Breath", CBA_missionTime] call ACME_fnc_setVarNet;
+                _u setVariable ["ACME_nrb_lastSpontaneousO2Breath", CBA_missionTime, false];
             };
         };
     };

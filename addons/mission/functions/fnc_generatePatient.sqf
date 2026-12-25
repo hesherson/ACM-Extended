@@ -83,6 +83,9 @@ if (_spawnASL isEqualTo []) exitWith {
     missionNamespace setVariable ["ACME_pendingSpawnSeverity", -1];
     objNull
 };
+if (isNull (missionNamespace getVariable [QGVAR(TrainingCasualtyGroup), grpNull])) then {
+    GVAR(TrainingCasualtyGroup) = createGroup [civilian, true];
+};
 private _patient = objNull;
 if (_faction == "Civilian") then {
     _patient = GVAR(TrainingCasualtyGroup) createUnit [QGVAR(TrainingCivilian), ASLToATL _spawnASL, [], 0, "CAN_COLLIDE"];

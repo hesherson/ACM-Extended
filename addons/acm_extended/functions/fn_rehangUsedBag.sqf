@@ -28,3 +28,16 @@ private _warmer=false;
 private _args = [_target2,ACE_player,_bp2,_iv2,_site2,_usedId,_record,[_target2] call ACME_fnc_clinicalEpoch,_requestId,_warmer,serverTime];
 if (_lineContext isNotEqualTo []) then {_args pushBack (_lineContext select 4);};
 [_target2,"rehangUsedBag",_args] call ACME_fnc_ownerDispatch;
+// The casualty's machine may be gone with the request, and then nobody answers. It refuses a request older than 10 s
+// (ACME_fnc_rehangUsedBagCommit), so after 45 s without an answer the bag was not hung, unless his receipt says otherwise.
+[{
+    params ["_patient","_requestId","_usedId","_record","_part"];
+    if !(_requestId in (uiNamespace getVariable ["ACME_usedRehangPending",createHashMap])) exitWith {};
+    private _answer = if (isNull _patient) then {[]} else {
+        (_patient getVariable ["ACME_usedRehangReceipts",createHashMap]) getOrDefault [_requestId,[]]
+    };
+    if (_answer isEqualTo []) then {
+        _answer = [_patient,_requestId,false,_usedId,_record,_part,"The bag was not hung in time. Try again.",""];
+    };
+    _answer call ACME_fnc_rehangUsedBagResult;
+},[_target2,_requestId,_usedId,_record,_bp2],45] call CBA_fnc_waitAndExecute;

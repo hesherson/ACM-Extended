@@ -213,7 +213,7 @@ call ACME_fnc_updateTransfusionControls;
     missionNamespace setVariable ["ACME_spikingActive", []];
     if (isNull _medic || {!local _medic} || {!alive _medic}
         || {_medic getVariable ["ACME_persistenceFrozen",false]}
-        || {!isNull _target && {_target getVariable ["ACME_persistenceFrozen",false] || {_medic distance _target > 5}}}) exitWith {};
+        || {!isNull _target && {_target getVariable ["ACME_persistenceFrozen",false] || {([_medic,_target] call ACME_fnc_patientInteractionDistance) > 5}}}) exitWith {};
     private _sameProviderPeriod = _piggybackContext isEqualTo [] || {
         (_medic getVariable ["ACME_equipmentKitEpoch",0]) == (_piggybackContext select 1)
             && {(_medic getVariable ["ACME_providerLocalityEpoch",0]) == (_piggybackContext select 2)}

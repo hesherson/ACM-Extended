@@ -41,7 +41,7 @@ private _reply = {
 if (_patient getVariable ["ACME_persistenceFrozen",false] || {_medic getVariable ["ACME_persistenceFrozen",false]}) exitWith {[false, [], "Equipment is being saved. Try again shortly."] call _reply};
 if (_epoch != ([_patient] call ACME_fnc_clinicalEpoch)) exitWith {[false, [], "Patient state changed. Reopen the transfusion menu."] call _reply};
 if (isNull _medic || {!alive _medic} || {!([_medic] call ace_common_fnc_isAwake)}
-    || {(_medic distance _patient) > ace_medical_gui_maxDistance}) exitWith {[false, [], "Provider can no longer remove that bag."] call _reply};
+    || {([_medic,_patient] call ACME_fnc_patientInteractionDistance) > ace_medical_gui_maxDistance}) exitWith {[false, [], "Provider can no longer remove that bag."] call _reply};
 
 private _originalMap = [_patient getVariable ["ACM_circulation_IV_Bags",createHashMap]] call ACME_fnc_syringeDeliveryCopy;
 private _map = [_originalMap] call ACME_fnc_syringeDeliveryCopy;

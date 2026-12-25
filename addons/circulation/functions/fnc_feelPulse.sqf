@@ -21,7 +21,7 @@ private _site = switch (toLowerANSI _bodyPart) do {
 private _medicVehicle = objectParent _medic;
 private _patientVehicle = objectParent _patient;
 if (!isNull _medicVehicle || {!isNull _patientVehicle}) exitWith {
-    if (_medicVehicle isNotEqualTo _patientVehicle || {isNull _medicVehicle}) then {
+    if (isNull _medicVehicle || {!([_medic, _patient] call ACME_fnc_sameCabin)}) then {
         ["Patient is out of reach.", 1.5, _medic] call ace_common_fnc_displayTextStructured;
     } else {
         [_patient,"activity","%1 felt for a %2",[[_medic,false,true] call ace_common_fnc_getName,_site]] call ace_medical_treatment_fnc_addToLog;

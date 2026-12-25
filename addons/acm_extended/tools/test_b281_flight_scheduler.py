@@ -34,6 +34,7 @@ def adapt(text):
     text = re.sub(r'alive \(_u getVariable \["ACM_breathing_BVM_Medic",\s*objNull\]\)', 'false', text)
     text = text.replace('_patient isKindOf "CAManBase"', '_patient getVariable ["fixtureMan",true]')
     text = text.replace('_parent isKindOf "Air"', '_parent getVariable ["fixtureAir",true]')
+    text = text.replace('[_patient] call ACME_fnc_patientVehicle', '_patient getVariable ["fixtureParent",objNull]')
     text = text.replace('objectParent _patient', '_patient getVariable ["fixtureParent",objNull]')
     text = text.replace('getPosASL _obj', '_obj getVariable ["fixtureASL",[0,0,0]]')
     text = re.sub(r'\bfinite (_\w+)', r'(\1 call _finite)', text)

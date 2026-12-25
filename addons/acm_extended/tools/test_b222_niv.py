@@ -87,7 +87,8 @@ def test_mask_route_has_no_stance_or_ai_gate_and_no_added_disposable():
     s=(ROOT/'addons/core/overrides/fnc_treatment.sqf').read_text()
     assert 'if !(_classname in ["ACME_ConnectETVent", "ACME_ConnectNIVVent"]) exitWith' in s
     assert '["INVASIVE", "MASK"] select (_classname == "ACME_ConnectNIVVent")' in s
-    assert 'case "ACME_ConnectNIVVent";' in read('procedureActionAllowed')
+    # (B451: the table is made once; what it answers is checked in test_menu_speed_20261224.py)
+    assert '"ACME_ConnectNIVVent", "ACME_ConnectETVent"], ["ventilator", false]]' in read('procedureActionAllowed')
 
 
 def custody_setup():
@@ -311,8 +312,8 @@ def nav_setup():
     nav=production('ventPanelNavClick').replace('playSound "ACME_VentClick";', '')
     # Native engine reads follow the captured panel clinician. Keep reach and
     # vehicle state independent so both setup and START enforce the real guard.
-    nav=nav.replace('(_viewer distance _vTgt)','_navDistance')
-    nav=nav.replace('objectParent _viewer','_navViewerVehicle').replace('objectParent _vTgt','_navPatientVehicle')
+    nav=nav.replace('([_viewer,_vTgt] call ACME_fnc_patientInteractionDistance)','_navDistance')
+    nav=nav.replace('([_viewer,_vTgt] call ACME_fnc_sameCabin)','(_navViewerVehicle isEqualTo _navPatientVehicle)')
     return drive_setup()+'''
         private _screens=[]; private _hints=[]; private _allowed=true;
         private _navDistance=0;private _navViewerVehicle=objNull;private _navPatientVehicle=objNull;

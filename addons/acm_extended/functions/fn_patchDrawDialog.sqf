@@ -127,6 +127,13 @@ if (_stockPFH < 0) then {
         params ["_args", "_handle"];
         _args params ["_display"];
         if (isNull _display) exitWith {[_handle] call CBA_fnc_removePerFrameHandler;};
+        // The bag hangs on a casualty: taken out of reach he takes it along, stopped as long as this window is open. (Its own
+        // hold is on the medic himself, so nothing else closed it.) A bag prepared in the hands hangs on nobody.
+        private _mixing = missionNamespace getVariable ["ACME_infusion_pendingContext", []];
+        if ((_mixing param [0, ""]) == "active" && {!([ACE_player, _mixing param [1, objNull], _display] call ACME_fnc_windowContact)}) exitWith {
+            uiNamespace setVariable ["ACME_SK_suppressReturn", true];
+            _display closeDisplay 2;
+        };
         [] call ACME_fnc_infusionDrawStock;
     }, 0.1, [_display]] call CBA_fnc_addPerFrameHandler;
     _display setVariable ["ACME_infusionStockPFH", _stockPFH];
@@ -134,6 +141,9 @@ if (_stockPFH < 0) then {
         params ["_d"];
         private _h = _d getVariable ["ACME_infusionStockPFH", -1];
         if (_h >= 0) then {[_h] call CBA_fnc_removePerFrameHandler;};
+        // A close handler that answers true ends the event there: the older handlers of the window, here fn_skClose, never
+        // run. CBA's answer is true, so until 2026-12-24 the bag stayed stopped after mixing and the vials stayed taken.
+        false
     }];
 };
 [] call ACME_fnc_infusionDrawStock;

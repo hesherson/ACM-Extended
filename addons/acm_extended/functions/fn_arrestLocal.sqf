@@ -22,7 +22,9 @@ if (_rhythm == 5) then {
     _patient setVariable ["ACME_peaElectricalHR", _peaHR, true];
     _patient setVariable ["ACME_peaElectricalStart", CBA_missionTime, true];
 };
-[_patient, _rhythm] call ACM_circulation_fnc_setCardiacArrestTargetRhythm;
+// (an arrest that is already running gets the rhythm directly, below: as a request it stayed, outlived the arrest, and
+// kept low pressure from ever becoming critical again, or sent the next arrest straight into asystole)
+[_patient, [_rhythm, 0] select (_patient getVariable ["ace_medical_inCardiacArrest", false])] call ACM_circulation_fnc_setCardiacArrestTargetRhythm;
 _patient setVariable ["ACME_nativeRequestedRhythm", _rhythm, false];
 if (_patient getVariable ["ace_medical_inCardiacArrest", false]) exitWith {
     [_patient] call ACM_circulation_fnc_updateCirculationState;

@@ -181,6 +181,7 @@ def test_hot_medical_ticks_do_not_world_scan_every_run():
     allowed = {
         "fn_bloodColdChainTick.sqf",  # server cold-chain inventory discovery; registered at 60 s
         "fn_clotPopTick.sqf",         # server rare-clot candidate discovery; registered at 60 s
+        "fn_casualtyVisualTick.sqf",  # each screen: casualties whose fall the game ended in a bare pose; every 2 s
     }
     offenders = []
     for path in (ACME / "functions").glob("fn_*Tick.sqf"):

@@ -24,14 +24,18 @@ private _lost = call {
     // patients shows a monitor from farther away than the medical menu reaches.
     private _opened = _display getVariable ["ACME_windowOpened", []];
     if (_opened isEqualTo []) then {
-        _opened = [_vehicle, _distance];
+        _opened = [_vehicle, _distance, objectParent _medic];
         _display setVariable ["ACME_windowOpened", _opened];
     };
-    _opened params ["_openedIn", "_openedAt"];
+    _opened params ["_openedIn", "_openedAt", ["_openedFrom", objNull]];
     private _reach = 2 + (if (isNull _openedIn) then {_openFrom} else {_openFrom max _openedAt});
     // Loaded into a vehicle since then: he is out of reach for whoever stays outside it, however near it stands.
     private _loaded = !isNull _vehicle && {_vehicle isNotEqualTo _openedIn};
-    if (!_loaded && {_distance <= _reach}) exitWith {""};
+    // Nor does a medic who was put into a vehicle since then (pulled in, moved by Zeus) work on somebody outside it, unless
+    // that one lies on its floor.
+    private _seat = objectParent _medic;
+    private _boarded = !isNull _seat && {_seat isNotEqualTo _vehicle} && {_seat isNotEqualTo _openedFrom} && {(attachedTo _target) isNotEqualTo _seat};
+    if (!_loaded && {!_boarded} && {_distance <= _reach}) exitWith {""};
     if ([_medic, _target, _reach] call ACME_fnc_patientInteractionContact) exitWith {""};
     "out of reach"
 };

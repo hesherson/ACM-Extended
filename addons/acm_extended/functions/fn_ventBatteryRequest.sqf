@@ -120,8 +120,11 @@ if (_operation == "tick") exitWith {
             if (count _result == 5 && {(_result select 0) isEqualTo _request} && {_result select 3}
                 && {(_decision select [0,2]) isEqualTo [_result select 1, _result select 2]}) then {
                 private _current = _medic getVariable ["ACME_vent_batterySwapEscrow", createHashMap];
-                _current set [_request select 2, [_request, 2, _decision]];
-                _medic setVariable ["ACME_vent_batterySwapEscrow", _current, true];
+                // (With everything on this machine the answers have come already, and the row may be finished: leave it so.)
+                if (((_current getOrDefault [_request select 2, []]) param [1, -1]) == 1) then {
+                    _current set [_request select 2, [_request, 2, _decision]];
+                    _medic setVariable ["ACME_vent_batterySwapEscrow", _current, true];
+                };
             };
         };
     } forEach keys _escrows;

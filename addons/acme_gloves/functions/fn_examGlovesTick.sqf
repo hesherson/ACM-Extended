@@ -18,7 +18,8 @@ private _linger = missionNamespace getVariable ["ACME_examGloves_linger", 60];
         private _session = _unit getVariable ["ACM_core_ContinuousAction_Session", []];
         private _holds = [_unit getVariable ["ACME_DP_Active", false], _unit getVariable ["ACM_circulation_isPerformingCPR", false],
             _unit getVariable ["ACM_breathing_isUsingBVM", false],
-            _session isNotEqualTo [] && {missionNamespace getVariable ["ACM_core_ContinuousAction_Active", false]}];
+            // (bagging is such a maneuver too, and counts once)
+            !(_unit getVariable ["ACM_breathing_isUsingBVM", false]) && {_session isNotEqualTo []} && {missionNamespace getVariable ["ACM_core_ContinuousAction_Active", false]}];
         private _was = _unit getVariable ["ACME_examGloves_holds", [false, false, false, false]];
         private _begun = 0;
         {if (_x && {!(_was param [_forEachIndex, false])}) then {_begun = _begun + 1;};} forEach _holds;

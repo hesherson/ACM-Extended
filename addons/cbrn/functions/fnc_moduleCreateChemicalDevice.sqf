@@ -98,17 +98,7 @@ private _fnc_onConfirm = {
     private _effectTime = [(20 + (random 15)), -1] select (cbChecked (_display displayCtrl IDC_MODULE_CREATE_CHEMICALDEVICE_PERMANENT));
     private _affectAI = cbChecked (_display displayCtrl IDC_MODULE_CREATE_CHEMICALDEVICE_AFFECTAI);
 
-    [{
-        params ["_attachedObject"];
-
-        isNull _attachedObject || !(alive _attachedObject);
-    }, {
-        params ["_attachedObject", "_hazardType", "_radius", "_effectTime", "_affectAI", "_cloudSizeSelection"];
-
-        if (isNull _attachedObject) exitWith {};
-
-        [_attachedObject, _hazardType, _radius, _effectTime, _affectAI, _cloudSizeSelection] call FUNC(detonateChemicalDevice);
-    }, [_attachedObject, _hazardType, _radius, _effectTime, _affectAI, _cloudSizeSelection], 3600] call CBA_fnc_waitUntilAndExecute;
+    [QGVAR(armChemicalDevice), [_attachedObject, _hazardType, _radius, _effectTime, _affectAI, _cloudSizeSelection]] call CBA_fnc_serverEvent;
 };
 
 _display displayAddEventHandler ["Unload", _fnc_onUnload];

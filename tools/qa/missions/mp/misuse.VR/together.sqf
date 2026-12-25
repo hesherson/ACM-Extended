@@ -15,9 +15,11 @@ MIS_readyHere = {
 MIS_signsHere = {[player] call MIS_unitSigns};
 MIS_okHere = {call MIS_playerOk};
 MIS_freeHere = {
-    // let go of whatever he bears, with the right mouse button
+    // let go of whatever he bears, with the right mouse button. (A litter lifted by a team: the first click sets it
+    // down, the second lets go of the handle, as the hint beside the pointer says.)
     if (call MISP_bearing) then {call MIS_rmb};
-    private _f = [{!(call MISP_bearing)}, 6] call MIS_wait;
+    private _f = [{!(call MISP_bearing)}, 3] call MIS_wait;
+    if (!_f) then {call MIS_rmb; _f = [{!(call MISP_bearing)}, 6] call MIS_wait};
     _f
 };
 MIS_bearingHere = {call MISP_bearing};
@@ -109,6 +111,8 @@ MIS_pairBody = {
             ["INFO", _id + ".after", format ["%1; first bearer still holds %2, second %3", _text, !isNull (_l getVariable ["acme_drag_by", objNull]), !isNull (_l getVariable ["acme_carry_rear", objNull])]] call MIS_say;
         };
     } else {["INFO", _id + ".after", _text] call MIS_say};
+    // (off the ladder first, as in the cells of one person)
+    if (_i == "Alad") then {player action ["ladderOff", _c getOrDefault ["ladder", objNull]]; sleep 1; if ("ladder" in toLowerANSI animationState player) then {[_spot vectorAdd [-3, -4, 0], 0] call MIS_place; sleep 1}};
     [_spot] call MIS_normal;
     ["helper", "MIS_normalHere", [_spot], 40] call MIS_on;
     // the other one lets go with his own control
@@ -158,8 +162,11 @@ MISK = createHashMapFromArray [
     ["towE", [1, 1, 4]], ["towL", [1, 1, 4]], ["talE", [1, 1, 5]], ["frnL", [1, 1, 5]], ["carE", [1, 1, 5]], ["mix", [1, 1, 15]], ["acc", [1, 1, 16]],
     ["bag", [1, 1, 8]], ["cpr", [1, 1, 8]], ["bvm", [1, 1, 8]],
     ["pick", [1, 1, 4]], ["bagT", [1, 1, 4]], ["sling", [1, 1, 4]], ["ground", [1, 1, 4]],
-    ["strap2", [0, 3, 15]], ["unstrap", [0, 3, 7]], ["loadtow", [0, 3, 8]], ["ends", [2, 2, 5]]
+    ["strap2", [0, 3, 15]], ["unstrap", [0, 3, 7]], ["loadtow", [0, 3, 8]], ["ends", [2, 2, 5]],
+    ["splint", [1, 1, 8]], ["splinton", [1, 1, 8]], ["oxi", [1, 1, 6]]
 ];
+// care whose item changes hands: what he carries before and after decides who got it, or whose was used up
+MIS_raceItem = {params ["_k"]; switch (_k) do {case "splint"; case "splinton": {"ACME_SAMSplint"}; case "oxi": {"ACME_PulseOximeter"}; default {"ACME_SKED_Item"}}};
 MIS_raceAct = {
     // [kind, role, ctx] -> stands ready (first call) or acts (second call)
     params ["_k", "_c", "_go"];
@@ -195,6 +202,21 @@ MIS_raceAct = {
                 default {if (_go) then {[player, "unstrap", _l] call acme_sked_fnc_request} else {[_l modelToWorldVisual [0, 0, 0], [_l, 2, 3] call MIS_handleMid, 0.5] call MIS_outside}};
             };
         };
+        case (_k in ["splint", "splinton", "oxi"]): {
+            if (_go) then {
+                [_p, ["leftleg", "leftarm"] select (_k == "oxi"), switch (_k) do {case "splint": {"RemoveSAMSplint"}; case "splinton": {"ApplySAMSplint"}; default {"RemovePulseOximeter"}}] call MIS_treat;
+            } else {
+                [_p, 1, [1, -1] select (_role == "helper")] call MIS_atSide;
+                clearAllItemsFromBackpack player;
+                if (_k == "splinton") then {player addItemToBackpack "ACME_SAMSplint"};
+                if (_role == "actor") then {
+                    if (_k == "oxi") then {_p setVariable ["ACM_breathing_PulseOximeter_Placement", [true, false], true]} else {
+                        _p setVariable ["ACM_disability_SplintStatus", [0, 0, 0, 0, [1, 0] select (_k == "splinton"), 0], true];
+                        _p setVariable ["ace_medical_fractures", [0, 0, 0, 0, 1, 0], true];
+                    };
+                };
+            };
+        };
         case (_k == "ends"): {if (_go) then {[player, "takeHandle", _l] call acme_sked_fnc_request} else {[_l] call _near}};
     };
 };
@@ -204,7 +226,8 @@ MIS_raceGot = {
     switch (true) do {
         case (_k in ["towE", "towL", "talE", "frnL", "carE", "acc", "bag", "cpr", "bvm"]): {[_c] call ((MISH get _k) select 1)};
         case (_k == "mix"): {[_c] call ((MISH get (switch (MIS_role) do {case "actor": {"man"}; case "helper": {"acd"}; default {"acc"}})) select 1)};
-        case (_k in ["pick", "ground"]): {(["ACME_SKED_Item"] call MIS_hasItem) > _had};
+        case (_k in ["pick", "ground", "splint", "oxi"]): {([[_k] call MIS_raceItem] call MIS_hasItem) > _had};
+        case (_k == "splinton"): {([[_k] call MIS_raceItem] call MIS_hasItem) < _had};
         case (_k == "bagT"): {"talon" in toLowerANSI secondaryWeapon player};
         case (_k == "sling"): {"sked" in toLowerANSI secondaryWeapon player};
         case (_k == "ends"): {(player getVariable ["acme_sked_bearing", objNull]) isEqualTo _l};
@@ -219,7 +242,7 @@ MIS_raceHere = {
     [_spot, 3 + _n] call MIS_readyHere;
     private _c = createHashMapFromArray [["spot", _spot], ["unit", player], ["thing", _thing], ["cas", _cas], ["cart", _other]];
     [_k, _c, false] call MIS_raceAct;
-    private _had = ["ACME_SKED_Item"] call MIS_hasItem;
+    private _had = [[_k] call MIS_raceItem] call MIS_hasItem;
     waitUntil {serverTime >= _at};
     private _t = serverTime;
     [_k, _c, true] call MIS_raceAct;
@@ -236,8 +259,12 @@ MIS_raceHere = {
         if (player getVariable ["ace_dragging_isCarrying", false]) then {[_c] call ((MISH get "acc") select 3)};
     };
     sleep 3;
+    // (after compressions and bagging the medical menu opens again by design, and he kneels in front of it)
+    if (_k in ["cpr", "bvm"] && {!isNull (uiNamespace getVariable ["ace_medical_gui_menuDisplay", displayNull])}) then {closeDialog 0; sleep 1.5};
     private _s = []; private _t1 = time;
-    waitUntil {sleep 1; _s = call MIS_dirty; _s isEqualTo [] || {time - _t1 > 9}};
+    // (who got the slung SKED or the Talon's bag wears it on his back)
+    private _worn = if (_k in ["bagT", "sling"] && {_got}) then {["has on him talon_carry_bag_pack.p3d", "has on him sked_slung_pack.p3d"]} else {[]};
+    waitUntil {sleep 1; _s = (call MIS_dirty) - _worn; _s isEqualTo [] || {time - _t1 > 9}};
     [format ["%1.clean.%2", _id, MIS_role], _s isEqualTo [], [str _s, "nothing left on him"] select (_s isEqualTo [])] call MIS_check;
     MIS_turn = 0;
     [] call MIS_force;
@@ -251,7 +278,7 @@ MIS_races = {
         private _k = _x; private _id = format ["%1.%2", _letter, _k];
         if (time > _until) then {["SKIP", _id, "the block's time was over"] call MIS_say} else {
             private _r = if (_k in ["pick", "bagT", "sling", "ground", "strap2"]) then {["MISS_race", [_k], 45] call MIS_srv} else {
-                private _h = switch (_k) do {case "unstrap"; case "loadtow"; case "ends": {"towL"}; default {_k}};
+                private _h = switch (_k) do {case "unstrap"; case "loadtow"; case "ends": {"towL"}; case "splint"; case "splinton"; case "oxi": {"cpr"}; default {_k}};
                 private _q = ["MISS_cell", ["actor", _h, ""], 75] call MIS_srv;
                 if (_q isEqualType []) then {
                     if (_k == "loadtow") then {_q set [3, ["MISS_truck", [_q select 0], 8] call MIS_srv]};

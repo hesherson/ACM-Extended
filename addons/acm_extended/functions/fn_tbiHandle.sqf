@@ -8,7 +8,19 @@
 // ICP drives the cushing tell, then the herniation cascade, then the pupils, GCS-m and vitals.
 // all clinical numbers are placeholder tunables, in postinit and CBA, marked todo[ref]. drop in real ACM
 // cardiology and pharmacology reference values.
-if !(missionNamespace getVariable ["ACME_sys_tbi", true]) exitWith {};
+if !(missionNamespace getVariable ["ACME_sys_tbi", true]) exitWith {
+    // Switched off in the middle of an injury: once a second whoever it still drives is let go. The pulse and pressure
+    // read this setting themselves; the Cheyne-Stokes breathing it had started went on for good.
+    if (CBA_missionTime < (missionNamespace getVariable ["ACME_tbi_offAt", -1])) exitWith {};
+    ACME_tbi_offAt = CBA_missionTime + 1;
+    {
+        if (!isNull _x && {local _x} && {alive _x} && {
+            (_x getVariable ["ACME_hrTarget_tbi", -1]) >= 0 || {(_x getVariable ["ACME_rrDrive_tbi", -1]) >= 0}
+            || {(_x getVariable ["ACME_tbi_resistAdd", 0]) != 0}
+            || {(_x getVariable ["ACME_cs_active", false]) && {isNil {_x getVariable "ACME_cs_savedRR"}}}
+        }) then {[_x, [_x] call ACME_fnc_tbiStateRead] call ACME_fnc_tbiReleaseVitals;};
+    } forEach (missionNamespace getVariable ["ACME_tbi_activePatients", []]);
+};
 // B407: ticks only the patients that are due in this frame (ACME_fnc_sliceDue); the step is each patient's own elapsed time.
 private _tbiDue = ["tbi", 0.25, missionNamespace getVariable ["ACME_perf_coldPeriodTbi", 1], {
     ACME_tbi_activePatients = ACME_tbi_activePatients select {!isNull _x && {local _x} && {alive _x} && {(_x getVariable ["ACME_tbi_HasTBI", false])}};
@@ -421,7 +433,7 @@ if (_tbiDue isEqualTo []) exitWith {};
     // cannot be injured and healed by two contradictory gates in the same tick.
     private _hypoFloor = _structMAPfloor;
     private _insultT = _state getOrDefault ["hypotensionTime", 0];
-    if (_map < _hypoFloor) then {
+    if (_map < _hypoFloor && {missionNamespace getVariable ["ACME_sys_permHypo", true]}) then {
         _insultT = _insultT + _dt;
         private _deepFloor = ((missionNamespace getVariable ["ACME_tbi_hypotensionSevereMAP", 60]) - 10) min (_hypoFloor - 10);
         private _depth = linearConversion [_hypoFloor, _deepFloor, _map, 0.25, 1, true];
@@ -552,7 +564,7 @@ if (_tbiDue isEqualTo []) exitWith {};
     // is frozen and the casualty survives transport to higher care. evacuation does not undo damage already
     // done.
     private _evacuated = (_patient getVariable ["ACME_evacuated", false]) ||
-        {(missionNamespace getVariable ["ACME_tbi_evacInVehicle", true]) && {!(isNull objectParent _patient)}};
+        {(missionNamespace getVariable ["ACME_tbi_evacInVehicle", true]) && {!isNull ([_patient] call ACME_fnc_patientVehicle)}};
     _state set ["evacuated", _evacuated];
 
     // herniation is an end-stage event rather than an instant threshold crossing. ICP must remain above the
@@ -580,7 +592,9 @@ if (_tbiDue isEqualTo []) exitWith {};
         if (!_evacuated) then {
             _clock = _clock - _dt;
             if (_clock <= 0 && {_stage < 3}) then {
-                _stage = _stage + 1;
+                // (between stages while he recovers: 0.4 or 1.7. The next stage is a whole one again, or none of the
+                // cases below ever matched and pupils and motor score stood still for good)
+                _stage = (floor _stage) + 1;
                 _clock = missionNamespace getVariable ["ACME_tbi_herniationStageSeconds", 240];
                 switch (_stage) do {
                     // stage 1 is impending herniation: unilateral cn iii compression, so one fixed, dilated pupil, and still
@@ -624,7 +638,7 @@ if (_tbiDue isEqualTo []) exitWith {};
     // track how developed the impending, stage 1, herniation got: the deepest fraction of the stage-1 clock that
     // elapsed. 0 means they only just reached stage 1, and 1 means the full stage-1 clock ran and they were about
     // to tip to actual herniation.
-    if (_stage == 1 && {!_evacuated}) then {
+    if ((floor _stage) == 1 && {_clock >= 0} && {!_evacuated}) then {
         private _stageSecs = missionNamespace getVariable ["ACME_tbi_herniationStageSeconds", 240];
         private _elapsedFrac = ((_stageSecs - _clock) / (_stageSecs max 1)) max 0 min 1;
         _state set ["stage1Depth", ((_state getOrDefault ["stage1Depth", 0]) max _elapsedFrac)];
@@ -686,6 +700,11 @@ if (_tbiDue isEqualTo []) exitWith {};
         _state set ["icp", _icp];
         _state set ["severity", _severity];
         [_patient, _state, _dt] call ACME_fnc_tbiApplyVitals;
+    } else {
+        // Switched off while it was pushing: let go of what it had set, or the last Cushing pulse and pressure stayed.
+        _state set ["patternEngaged", false];
+        _state set ["patternBlend", 0];
+        [_patient, _state] call ACME_fnc_tbiReleaseVitals;
     };
 
     _state set ["icp", _icp];

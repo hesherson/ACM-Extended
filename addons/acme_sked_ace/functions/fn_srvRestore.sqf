@@ -15,6 +15,17 @@ private _giveBack = {
     params ["_patient"];
     [_patient, "hpmkSwap", [_patient, false]] call acme_sked_fnc_sendLocal;
     [_patient] call acme_sked_fnc_srvDragOn;
+    // His kit too (ACE's "Carry Patient" out of the vehicle: he hangs on the medic, so no litter takes him). Not in the
+    // medic's arms, where dressing him ends the carry pose: once he is put down. On another litter by then, he gets it when
+    // he is unstrapped from that. (Until 2026-12-24 he never got it back.)
+    [{
+        params ["_p"];
+        isNull _p || {!isNull objectParent _p} || {!isNull (_p getVariable ["acme_sked_litter", objNull])}
+            || {isNull attachedTo _p && {isNull (_p getVariable ["ace_common_owner", objNull])}}
+    }, {
+        params ["_p"];
+        [_p, "cotSeatGear", [_p]] call acme_sked_fnc_sendLocal;
+    }, [_patient]] call CBA_fnc_waitUntilAndExecute;
 };
 // Lay the SKED along the body: head end toward the head, its casualty point under the chest. If the body
 // gives no clear direction (head over pelvis), use the unit's own.

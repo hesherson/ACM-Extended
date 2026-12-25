@@ -13,7 +13,7 @@ private _now = CBA_missionTime;
     private _deleted = _r getOrDefault ["deleted", false];
     if (!isNull _patient && {!_deleted}) then {
         _r set ["lastPos", getPosASL _patient];
-        _r set ["lastVehicle", objectParent _patient];
+        _r set ["lastVehicle", [_patient] call ACME_fnc_patientVehicle];
         if (_phase == "attached") then {
             private _state = [];
             {if (!isNil {_patient getVariable _x}) then {_state pushBack [_x, _patient getVariable _x];};} forEach ([] call ACME_fnc_ventDeviceFields);

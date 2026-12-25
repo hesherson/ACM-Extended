@@ -21,7 +21,7 @@ params ["_patient", ["_forceSync", false]];
 private _lastUpdate = _patient getVariable [QGVAR(ExposureEffects_LastUpdate), -1];
 private _deltaT = (CBA_missionTime - _lastUpdate) min 10;
 
-if (_deltaT < 1) exitWith {};
+if (_deltaT < 1 && {!_forceSync}) exitWith {};
 
 _patient setVariable [QGVAR(ExposureEffects_LastUpdate), CBA_missionTime];
 

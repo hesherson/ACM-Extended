@@ -107,6 +107,7 @@ LFT_A_items = {{_x == "ACME_SKED_Item"} count (items player)};
     [{!isNull ([LFT_A0] call LFT_litter)}, 5] call LFT_wait; sleep 2.5;
     LFT_Ao = [LFT_A0] call LFT_litter;
     ["the first medic's loading ends well", typeOf LFT_Ao == "ACME_SKED_Wrapped" && {(attachedTo LFT_A0) isEqualTo LFT_Ao}, LFT_Ao call LFT_name] call LFT_ok;
+    [{count (nearestObjects [LFT_A0, ["ACME_SKED_Base"], 6]) == 1}, 5] call LFT_wait; // the empty one goes, unseen, 3 s after the swap
     ["only one SKED is left", count (nearestObjects [LFT_A0, ["ACME_SKED_Base"], 6]) == 1, str (nearestObjects [LFT_A0, ["ACME_SKED_Base"], 6] apply {typeOf _x})] call LFT_ok;
 }, 45] call LFT_step;
 ["strapped in a SKED", {

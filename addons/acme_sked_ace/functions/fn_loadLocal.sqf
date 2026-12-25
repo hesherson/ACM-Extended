@@ -13,6 +13,13 @@ _patient setVariable ["acme_sked_loading", true, true];
 detach _patient;
 ["ace_loadPersonEvent", [_patient, _vehicle, _rescuer, [], false]] call CBA_fnc_localEvent;
 [{
+    params ["_patient"];
+    isNull _patient || {!isNull objectParent _patient && {isNull (_patient getVariable ["acme_sked_litter", objNull])}}
+}, {
+    // In his seat, his litter put away with him. (Marked for the full 3 s, one who was taken out again within that time
+    // lay loose beside his litter, strapped in by name only: fn_attachLocal.sqf leaves a casualty who is being loaded alone.)
+    (_this select 0) setVariable ["acme_sked_loading", nil, true];
+}, [_patient, _litter], 3, {
     params ["_patient", "_litter"];
     _patient setVariable ["acme_sked_loading", nil, true];
     if (!local _patient || {isNull _litter} || {!isNull objectParent _patient}
@@ -22,4 +29,4 @@ detach _patient;
     // Install it here so the casualty is secured again even in that window.
     [_patient, _litter, false] call acme_sked_fnc_align;
     [_patient] call acme_sked_fnc_poseGuard;
-}, [_patient, _litter], 3] call CBA_fnc_waitAndExecute;
+}] call CBA_fnc_waitUntilAndExecute;

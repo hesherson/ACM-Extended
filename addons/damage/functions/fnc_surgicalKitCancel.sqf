@@ -21,4 +21,10 @@ params ["_medic", "_patient", ["_usedSuture", false]];
 
 if (ACEGVAR(medical_treatment,consumeSurgicalKit) != 2 && !_usedSuture) exitWith {};
 
+// It ended because there was no other suture for the next wound: the last one is in the wound before, not left over.
+// (Given back, one suture closed every wound of the body part, one start after another.)
+if (_medic getVariable [QGVAR(sutureSpent), false]) exitWith {
+    _medic setVariable [QGVAR(sutureSpent), false];
+};
+
 [_medic, "ACE_suture"] call ACEFUNC(common,addToInventory);

@@ -13,7 +13,7 @@ private _quit = isNull _medic || {isNull _patient} || {!local _medic}
     || {_medic isNotEqualTo ACE_player} || {!alive _medic}
     || {_medic getVariable ["ACE_isUnconscious", false]}
     || {_medic getVariable ["ace_captives_isHandcuffed", false]} || {_medic getVariable ["ace_captives_isSurrendering", false]}
-    || {objectParent _medic isNotEqualTo _vehicle} || {objectParent _patient isNotEqualTo _vehicle}
+    || {objectParent _medic isNotEqualTo _vehicle} || {!([_medic, _patient] call ACME_fnc_sameCabin)}
     || {isNull _vehicle && {_medic distance2D _patient > ace_medical_gui_maxDistance}}
     || {isNull _display}
     || {_now - _created > 0.20 && {dialog || {!isNull (uiNamespace getVariable ["ace_medical_gui_menuDisplay", displayNull])}}};

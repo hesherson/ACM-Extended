@@ -9,6 +9,8 @@ params ["_player", "_obj",["_bed",false]];
 (_obj getVariable ["acme_sked_placer", []]) params [["_strapper", objNull], ["_since", -100]];
 alive _player
 && {isNull objectParent _player}
+// (not with both arms round a load in front of him: it runs its own progress bar, so fnc_treatment.sqf never sees it)
+&& {isNull (_player getVariable ["acme_frontObject", objNull])}
 && {isNull attachedTo _obj || {_bed && {[_obj] call acme_sked_fnc_carrierParked}}}
 && {!(_obj getVariable ["acme_talon_busy", false])}
 && {isNull (_obj getVariable ["ace_common_owner", objNull])}

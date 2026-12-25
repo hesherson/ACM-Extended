@@ -10,7 +10,7 @@ if (_epoch < 0) then {
 };
 if (!local _patient) exitWith {["ACME_ownerCommand",[_patient,"burp",[_medic,_patient,_bodyPart,_epoch,_request,_session]],_patient] call CBA_fnc_targetEvent;};
 if (!alive _medic || {_medic getVariable ["ACE_isUnconscious",false]}
-    || {(_medic distance _patient) > 5}) exitWith {};
+    || {([_medic,_patient] call ACME_fnc_patientInteractionDistance) > 5}) exitWith {};
 if !([_patient,true] call ACME_fnc_chestSealBurpReady) exitWith {};
 if (_epoch != ([_patient] call ACME_fnc_clinicalEpoch)) exitWith {};
 // Closing a panel retires its token. Late inputs from that panel cannot treat a reopened session.

@@ -34,9 +34,18 @@ call MED_states;
 {_x setVariable ["MED_vars", ["ACME_roc_paralyzed", "ACME_sug_reversalEffective", "ACME_sug_spent"]]} forEach [_u get "rocuronium_only", _u get "rocuronium_then_sugammadex", _u get "sugammadex_then_rocuronium"];
 [8, 3] call MED_elapse;
 call MED_loops;
-private _empty = {clearItemCargoGlobal (backpackContainer player); clearMagazineCargoGlobal (backpackContainer player); [player, []] call ACME_fnc_narcStoreCommit};
+// (what a stopped treatment gives back can go into his uniform or vest)
+private _empty = {{clearItemCargoGlobal _x; clearMagazineCargoGlobal _x} forEach ([uniformContainer player, vestContainer player, backpackContainer player] select {!isNull _x}); [player, []] call ACME_fnc_narcStoreCommit};
 
 // ---- wrong and right blood ----
+// (the reaction wears off again: the worst of it is what counts)
+MED_hCas = [_u get "A_into_O", _u get "Rh_plus_into_minus", _u get "right_blood", _u get "wrong_blood_stopped"];
+[] spawn {
+    while {!MED_finished} do {
+        {_x setVariable ["MED_worst", [((_x getVariable ["MED_worst", [0, 0]]) select 0) max (_x getVariable ["ACM_circulation_HemolyticReaction_Volume", 0]), ((_x getVariable ["MED_worst", [0, 0]]) select 1) max (_x getVariable ["ACM_circulation_HemolyticReaction_Severity", 0])]]} forEach MED_hCas;
+        uiSleep 0.2;
+    };
+};
 private _t0 = CBA_missionTime;
 {
     _x params ["_key", "_item", "_data"];
@@ -87,8 +96,8 @@ if ([_p] call MED_menuOpen) then {
     isNil {[] call ACM_circulation_fnc_TransfusionMenu_AddBag; [] call ACM_circulation_fnc_TransfusionMenu_AddBag};
     uiSleep 0.3; [{!(call MED_bar)}, 12] call MED_wait; uiSleep 0.8;
     private _hung = count ([_p] call MED_bags); private _left = [player, "ACE_salineIV_250"] call MED_stock;
-    ["H two clicks on Add Bag: bags hung and bags used agree", _hung + _left == 2, format ["%1 on the line, %2 left of 2", _hung, _left]] call MED_check;
-} else {["H two clicks on Add Bag: bags hung and bags used agree", "SKIP", "the Transfuse menu did not open"] call MED_check};
+    ["H two clicks on Add Bag: one bag hung, one bag used", _hung == 1 && {_left == 1}, format ["%1 on the line, %2 left of 2", _hung, _left]] call MED_check;
+} else {["H two clicks on Add Bag: one bag hung, one bag used", "SKIP", "the Transfuse menu did not open"] call MED_check};
 call MED_noDialog; call _empty; _p = _u get "bag_no_line";
 ["ACE_salineIV_250", 1] call MED_add; uiSleep 0.05;
 if ([_p] call MED_menuOpen) then {
@@ -203,16 +212,16 @@ private _fm = [_u get "fentanyl_midazolam", 4, _now - 60, _now] call MED_mean; p
 // ---- the blood reactions ----
 {
     _x params ["_key", "_ill"];
-    private _c = _u get _key; private _v = _c getVariable ["ACM_circulation_HemolyticReaction_Volume", 0]; private _s = _c getVariable ["ACM_circulation_HemolyticReaction_Severity", 0];
+    private _c = _u get _key; (_c getVariable ["MED_worst", [0, 0]]) params ["_v", "_s"];
     private _hr = ([_c, 1, _t0 + 90, _now] call MED_mean) - ([_u get "right_blood", 1, _t0 + 90, _now] call MED_mean);
     private _top = selectMax ((_c getVariable ["MED_samples", [[0, 0]]]) apply {_x select 1});
     if (_ill) then {
-        [format ["H %1 makes the casualty ill", _key], _s >= 1 && {_hr > 5 || {!alive _c} || {_c getVariable ["ace_medical_inCardiacArrest", false]}}, format ["wrong blood %1 L, severity %2, heart rate %3 against the right blood, highest %4, arrest %5", _v toFixed 3, _s, _hr toFixed 1, round _top, _c getVariable ["ace_medical_inCardiacArrest", false]]] call MED_check;
+        [format ["H %1 makes the casualty ill", _key], _s >= 1 && {_hr > 5 || {_top > 150} || {!alive _c} || {_c getVariable ["ace_medical_inCardiacArrest", false]}}, format ["wrong blood %1 L, severity %2, heart rate %3 against the right blood, highest %4, arrest %5", _v toFixed 3, _s, _hr toFixed 1, round _top, _c getVariable ["ace_medical_inCardiacArrest", false]]] call MED_check;
     } else {
         [format ["H control: %1 does not", _key], _v == 0 && {_s == 0} && {(_c getVariable ["ACM_circulation_TransfusedBlood_Volume", 0]) > 0.4}, format ["wrong blood %1 L, severity %2, transfused %3 L", _v toFixed 3, _s, (_c getVariable ["ACM_circulation_TransfusedBlood_Volume", 0]) toFixed 3]] call MED_check;
     };
 } forEach [["A_into_O", true], ["Rh_plus_into_minus", true], ["right_blood", false]];
 private _ws = _u get "wrong_blood_stopped";
-["H wrong blood that was stopped", format ["wrong blood %1 L, severity %2", (_ws getVariable ["ACM_circulation_HemolyticReaction_Volume", 0]) toFixed 3, _ws getVariable ["ACM_circulation_HemolyticReaction_Severity", 0]]] call MED_info;
+["H wrong blood that was stopped", format ["at its worst: wrong blood %1 L, severity %2", ((_ws getVariable ["MED_worst", [0, 0]]) select 0) toFixed 3, (_ws getVariable ["MED_worst", [0, 0]]) select 1]] call MED_info;
 ["H control: the untreated casualty got no drug", ((_u get "control") getVariable ["ace_medical_medications", []]) isEqualTo [], "empty medication list"] call MED_check;
 MED_finished = true;

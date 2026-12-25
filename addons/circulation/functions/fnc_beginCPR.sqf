@@ -27,6 +27,8 @@ if (_grant isEqualTo [] && {!isNull _medic} && {!isNull _patient} && {local _med
         case (!([_medic, _patient] call ACME_fnc_patientInteractionContact)): {"CPR not started: too far from the patient."};
         // (a litter in somebody's hands: the provider would be fixed to the bearer and walk off with him kneeling)
         case (!isNull attachedTo _patient && {private _top = _patient; while {!isNull attachedTo _top} do {_top = attachedTo _top;}; _top isKindOf "CAManBase" || {_top getVariable ["acme_drag_carrier", false]}}): {"CPR not started: the patient is being carried. Put the litter down first."};
+        // (taken in hand while the carrier came off, or in the change from bagging: fnc_treatment.sqf asked before that)
+        case (!isNil "acme_sked_fnc_holding" && {[_medic, "moves"] call acme_sked_fnc_holding}): {"CPR not started: your hands are full. Let go first."};
         case (isMultiplayer && {_medic getVariable [QGVAR(isPerformingCPR), false]}): {"CPR not started: you are already doing CPR."};
         case (isMultiplayer && {missionNamespace getVariable ["ACM_core_ContinuousAction_Active", false]}): {"CPR not started: finish the current treatment first."};
         case (isMultiplayer && {(_medic getVariable ["ACME_resusPending", []]) isNotEqualTo []}): {"CPR already requested: waiting for confirmation."};
@@ -136,6 +138,13 @@ GVAR(BVMActive) = false;
 GVAR(MedicHasBVM) = false;
 GVAR(MedicHasBVMType) = "";
 GVAR(SwapToBVM) = false;
+
+// Compressions take both hands: an IV bag he holds up comes down by itself, as on a ladder (fn_hangBagTick.sqf). Until
+// 2026-12-24 he compressed with one arm still in the air. (Not refused: with no pulse he need not let go of it first.)
+if (_medic getVariable ["ACME_hang_Active", false]) then {
+    [true, _medic] call ACME_fnc_hangBagStop;
+    ["Both hands on the chest. Bag lowered.", 2, _medic] call ACEFUNC(common,displayTextStructured);
+};
 
 // Native entry is also called directly by the BVM swap, bypassing treatment preflight.
 // Keep the pressure episode and its watchdog, but retire its pose before CPR takes the provider's hands.
@@ -710,6 +719,16 @@ private _controller = [{
     // validity threshold. A BVM/ventilation-state change is not a CPR pause/resume event: only a real change in
     // cprActive may announce "Continued CPR"/"CPR paused" or restart/stop the compression animation.
     private _cprNow = [_patient] call EFUNC(core,cprActive);
+    // The casualty's owner takes the start and tells everyone who compresses: until that has come back (the way there
+    // and back over the network) nobody seems to, and he was shown "CPR paused", put in the resting pose and then
+    // "Continued CPR" (measured 2026-12-24). For up to 2 s from the start it counts as going on.
+    if (_cprNow) then {
+        if ((_medic getVariable [QGVAR(CPR_SeenEpoch), -1]) != _epoch) then {_medic setVariable [QGVAR(CPR_SeenEpoch), _epoch, false];};
+    } else {
+        if (_grant isNotEqualTo [] && {(_medic getVariable [QGVAR(CPR_StartedEpoch), -1]) == _epoch}
+            && {(_medic getVariable [QGVAR(CPR_SeenEpoch), -1]) != _epoch}
+            && {CBA_missionTime < (_args select 4) + 2}) then {_cprNow = true;};
+    };
     private _bvmNow = [_patient] call EFUNC(core,bvmActive);
     private _cprWasActive = GVAR(CPRActive);
     private _bvmWasActive = GVAR(BVMActive);

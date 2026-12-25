@@ -34,11 +34,13 @@ _unit setVariable [QGVAR(CancelCarryingActionID), [0xF1, [false, false, false], 
 [{
     params ["_carrier", "_unit"];
 
-    dialog || _carrier getVariable [QACEGVAR(dragging,carriedObject), objNull] isEqualTo objNull
+    dialog || {IS_UNCONSCIOUS(_unit)} || {(_carrier getVariable [QACEGVAR(dragging,carriedObject), objNull]) isEqualTo objNull}
 }, {
     params ["_carrier", "_unit"];
 
-    if (_carrier getVariable [QACEGVAR(dragging,carriedObject), objNull] isNotEqualTo objNull) then {
+    // (Passing out again opens ACE's own dialog on his screen. That is not him asking to be put down: he was thrown off
+    // the shoulder with it. The next time he wakes up there he gets a new prompt, fnc_handleUnconscious.sqf.)
+    if (!(IS_UNCONSCIOUS(_unit)) && {(_carrier getVariable [QACEGVAR(dragging,carriedObject), objNull]) isNotEqualTo objNull}) then {
         [QGVAR(cancelCarryLocal), [_carrier, (_carrier getVariable QACEGVAR(dragging,carriedObject))], _carrier] call CBA_fnc_targetEvent;
     };
 

@@ -48,6 +48,7 @@ private _stowed = _patient getVariable ["ACME_hpmk_stowed", []];
 _stowed params [["_vestWas", ""], ["_helmetWas", ""], ["_nvgWas", ""]];
 private _beside = [];
 private _dressAgain = false;
+private _toPocket = "";
 if (alive _patient) then {
     if (_want != "" && {!isNil "acme_sked_fnc_gearHide"}) then {
         [_patient, objNull] call acme_sked_fnc_gearHide;
@@ -56,6 +57,10 @@ if (alive _patient) then {
     private _lo = getUnitLoadout _patient;
     private _vest = _lo select 4;
     private _items = if (_vest isEqualTo []) then {[]} else {+(_vest select 1)};
+    // an eye shield is worn in the night vision slot: it stays on his face, wrapped or not
+    private _nvgNow = (_lo select 9) param [5, ""];
+    private _shielded = (_nvgNow find "ACME_EyeCover") == 0;
+    if (_shielded) then {_nvgNow = "";};
     if (_want != "") then {
         if !(_has in _shells) then {
             // the shell goes on: remember what it takes the place of (an empty slot forgets nothing: put on a second
@@ -63,10 +68,10 @@ if (alive _patient) then {
             _patient setVariable ["ACME_hpmk_stowed", [
                 [_has, _vestWas] select (_has == ""),
                 [_lo select 6, _helmetWas] select ((_lo select 6) == ""),
-                [(_lo select 9) param [5, ""], _nvgWas] select (((_lo select 9) param [5, ""]) == "")
+                [_nvgNow, _nvgWas] select (_nvgNow == "")
             ], true];
             _lo set [6, ""];
-            (_lo select 9) set [5, ""];
+            if (!_shielded) then {(_lo select 9) set [5, ""];};
         };
         _lo set [4, [_want, _items]];
     } else {
@@ -77,7 +82,9 @@ if (alive _patient) then {
                 if (_items isNotEqualTo []) then {_beside = _items;};
             };
             if ((_lo select 6) == "") then {_lo set [6, _helmetWas];};
-            if (((_lo select 9) param [5, ""]) == "") then {(_lo select 9) set [5, _nvgWas];};
+            if (((_lo select 9) param [5, ""]) == "") then {(_lo select 9) set [5, _nvgWas];} else {
+                if (_shielded) then {_toPocket = _nvgWas;};
+            };
         } else {
             // a litter has undressed him and keeps his loadout: it goes there
             private _saved = _kept select 0;
@@ -101,6 +108,7 @@ if (alive _patient) then {
         _patient setVariable ["ACME_hpmk_stowed", nil, true];
     };
     _patient setUnitLoadout [_lo, false];
+    if (_toPocket != "") then {[_patient, _toPocket] call ACM_ophthalmology_fnc_shieldStowNvg;};
     // no litter holds him: the shell is off, and he gets back what was taken off him for it
     if (_dressAgain && {!isNil "acme_sked_fnc_gearShow"}) then {[_patient] call acme_sked_fnc_gearShow;};
 } else {

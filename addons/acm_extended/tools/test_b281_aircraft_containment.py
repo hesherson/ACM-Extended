@@ -24,7 +24,7 @@ def code(name):
         ('getPosWorld _patient', '_rootPosition'), ('getPosASL _patient', '_feetPosition'),
         ('getPosWorld _air', '_airOrigin'), ('local _patient', '_localOwner'),
         ('alive _patient', '_patientAlive'), ('alive _air', '_airAlive'),
-        ('objectParent _patient', '_parentObject'), ('attachedTo _patient', '_attachment'),
+        ('[_patient] call ACME_fnc_patientVehicle', '_parentObject'), ('objectParent _patient', '_parentObject'), ('attachedTo _patient', '_attachment'),
         ('animationState _patient', '_animation'), ('isTouchingGround _patient', '_touching'),
         ('velocity _patient', '_patientVelocity'), ('velocity _air', '_airVelocity'),
         ('vectorUp _expectedAir', '_airUp'), ('vectorUp _air', '_airUp'),

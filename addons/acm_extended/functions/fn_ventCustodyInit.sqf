@@ -66,7 +66,7 @@ addMissionEventHandler ["EntityDeleted", {
     private _r = _records getOrDefault [_unit getVariable ["ACME_vent_custodyId", ""], createHashMap];
     if (count _r > 0) then {
         _r set ["lastPos", getPosASL _unit];
-        _r set ["lastVehicle", objectParent _unit];
+        _r set ["lastVehicle", [_unit] call ACME_fnc_patientVehicle];
         private _state = [];
         {if (!isNil {_unit getVariable _x}) then {_state pushBack [_x, _unit getVariable _x];};} forEach ([] call ACME_fnc_ventDeviceFields);
         if ((_r get "phase") == "attached") then {_r set ["settings", _state];};

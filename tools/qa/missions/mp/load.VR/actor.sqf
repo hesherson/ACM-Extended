@@ -74,7 +74,7 @@ LOD_hold = {
 };
 LOD_stateText = {
     private _h = _this;
-    ((["units", "alive", "unconscious", "arrest", "bleeding", "here", "bags", "infusion", "stand", "monitor", "screen", "sensors", "vent", "driving", "ventO2", "mask", "hpmk", "sked", "talon", "carrier"]
+    ((["units", "alive", "unconscious", "arrest", "bleeding", "here", "bags", "dry", "infusion", "stand", "monitor", "screen", "sensors", "lifepak", "vent", "driving", "ventO2", "mask", "hpmk", "sked", "talon", "carrier"]
         apply {format ["%1 %2", _x, _h getOrDefault [_x, "?"]]}) joinString ", ") + format [", mean blood %1 l", [_h getOrDefault ["blood", 0], 2] call LOD_num]
 };
 // is the load what the step says? _when is only text
@@ -87,7 +87,7 @@ LOD_loadCheck = {
     private _want = [["units", _n], ["alive", _n], ["unconscious", _n]];
     if (_mode == "full") then {
         private _k = _n / 5;
-        _want append [["bags", _n], ["infusion", _n], ["stand", _n], ["monitor", _n], ["screen", _n], ["sensors", _n], ["vent", 3 * _k], ["driving", 3 * _k],
+        _want append [["bags", _n], ["infusion", _n], ["stand", _n], ["monitor", _n], ["screen", _n], ["sensors", _n], ["lifepak", 2], ["vent", 3 * _k], ["driving", 3 * _k],
             ["ventO2", 3 * _k], ["mask", _k], ["hpmk", 4 * _k], ["sked", 2 * _k], ["talon", 2 * _k], ["carrier", _k]];
     };
     private _bad = (_want select {(_s getOrDefault [_x select 0, -1]) != (_x select 1)}) apply {format ["%1 %2, wanted %3", _x select 0, _s getOrDefault [_x select 0, -1], _x select 1]};
@@ -180,6 +180,14 @@ LOD_serial = 0;
     sleep 10;
     if (_block == "B") then {
         private _led = ["call LOD_ledgers", []] call LOD_srv;
+        // (a ventilator of a casualty who is gone waits a minute for the medic it belongs to, when they are more than 5 m
+        // away, and is then laid down where he was: fn_ventCustodyTick)
+        private _tLed = diag_tickTime;
+        while {!isNil "_led" && {(_led findIf {(_x select 1) != 0}) >= 0} && {diag_tickTime - _tLed < 75}} do {
+            sleep 5;
+            _led = ["call LOD_ledgers", []] call LOD_srv;
+        };
+        ["B", "ledgers", format ["empty after %1 s more", [diag_tickTime - _tLed, 0] call LOD_num]] call LOD_info;
         if (isNil "_led") then {["B: the server's ledgers are empty", "skip", "no answer from the server"] call LOD_check} else {
             ["B: the server's ledgers are empty", (_led findIf {(_x select 1) != 0}) < 0, format ["%1", _led]] call LOD_check;
         };

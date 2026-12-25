@@ -124,7 +124,7 @@ if ((missionNamespace getVariable ["ACME_interventionAnimations", true])
             if ((_unit getVariable ["ACME_treatmentPoseEpoch", 0]) != _endedEpoch) exitWith {};
             if (!isNull objectParent _unit) exitWith {};
             // A newer controller may own stance without incrementing the treatment-pose epoch.
-            if ([_unit] call ACME_fnc_providerStanceOwned) exitWith {};
+            if ([_unit, false, false, true] call ACME_fnc_providerStanceOwned) exitWith {};
             if (stance _unit == "STAND") then {
                 _unit setUnitPos "MIDDLE";
                 [_unit, "AmovPercMstpSnonWnonDnon_AmovPknlMstpSnonWnonDnon", 1] call ACME_fnc_doAnim;
@@ -139,7 +139,7 @@ if ((missionNamespace getVariable ["ACME_interventionAnimations", true])
                 if ((_u getVariable ["ACME_treatmentPoseEpoch", 0]) != _ep) exitWith {};
                 // A different controller may have acquired the provider after this treatment ended without touching
                 // treatmentPoseEpoch. Never let the old delayed stance release break that newer pose.
-                if ([_u] call ACME_fnc_providerStanceOwned) exitWith {};
+                if ([_u, false, false, true] call ACME_fnc_providerStanceOwned) exitWith {};
                 _u setUnitPos "AUTO";
             }, [_unit, _endedEpoch, _localityEpoch], 0.85 / (call ACME_fnc_choreographyRate)] call CBA_fnc_waitAndExecute;
         }, [_medic, _currentEpoch, _localityEpoch], 0.12] call CBA_fnc_waitAndExecute;
@@ -156,7 +156,7 @@ if (_handoff && {local _medic} && {alive _medic}) then {
         if (isNull _u || {!local _u} || {!alive _u} || {!isNull objectParent _u}) exitWith {};
         if ((_u getVariable ["ACME_providerLocalityEpoch", 0]) != _localityEpoch) exitWith {};
         if ((_u getVariable ["ACME_treatmentPoseEpoch",0]) != _endedEpoch) exitWith {};
-        if ([_u] call ACME_fnc_providerStanceOwned) exitWith {};
+        if ([_u, false, false, true] call ACME_fnc_providerStanceOwned) exitWith {};
         _u setUnitPos "AUTO";
     };
     [{

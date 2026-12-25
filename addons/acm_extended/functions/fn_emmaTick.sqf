@@ -14,7 +14,7 @@ private _layer = "ACME_EMMA" call BIS_fnc_rscLayer;
 private _dlg = uiNamespace getVariable ["ACME_EMMA_DLG", displayNull];
 
 private _supplyPatient = _player getVariable ["ACME_emma_supplyPatient", objNull];
-if (!isNull _supplyPatient && {_player distance _supplyPatient > 5}) then {_supplyPatient = objNull;};
+if (!isNull _supplyPatient && {([_player, _supplyPatient] call ACME_fnc_patientInteractionDistance) > 5}) then {_supplyPatient = objNull;};
 
 // the BVM route stays tied to the medic's own inventory and device.
 private _bvmAttached = _player getVariable ["ACME_emma_bvmAttached", false];
@@ -36,14 +36,10 @@ private _lastContact = _player getVariable ["ACME_emma_lastContactPatient", objN
 // distance between them jitters by meters from frame to frame even though neither has moved an inch relative to
 // the other. that was tripping the 5 m range gate on and off every few frames, which cut and re-raised the HUD
 // layer, and that is the flashing you saw in flight. if you are both in the same vehicle, you are next to the
-// patient, and there is nothing to measure.
-private _sameVeh = {
-    params ["_a", "_b"];
-    private _va = vehicle _a;
-    (!(_va isEqualTo _a)) && {_va isEqualTo (vehicle _b)}
-};
+// patient, and there is nothing to measure. a casualty on a litter on the cabin floor hangs on the airframe: both of you are
+// taken on the same frame then (ACME_fnc_patientInteractionDistance).
 if (!isNull _lastContact &&
-    {([_player, _lastContact] call _sameVeh) || {(_player distance _lastContact) <= _range}} &&
+    {([_player, _lastContact] call ACME_fnc_patientInteractionDistance) <= _range} &&
     {_lastContact getVariable ["ACME_emma_igelAttached", false]} &&
     {([_lastContact] call ACME_fnc_emmaAirwayKind) != ""}) then {
     _igelPatient = _lastContact;
@@ -94,7 +90,8 @@ if (missionNamespace getVariable ["ACME_debugEMMA", false]) then {
 };
 
 // no valid BVM EMMA and no patient-side i-gel EMMA target, so hide the HUD and reset the capture.
-if (isNull _patient) exitWith {
+// (nor does a medic who is out cold or dead read a capnograph: it lies over the black screen, and went on counting)
+if (isNull _patient || {!alive _player} || {_player getVariable ["ACE_isUnconscious", false]}) exitWith {
     _player setVariable ["ACME_emma_capPatient", objNull];
     if (!isNull _dlg) then {
         _layer cutText ["", "PLAIN"];

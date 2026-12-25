@@ -3,7 +3,7 @@
 // per the Module_F convention, _this is [_logic, _units, _activated], and the synced or attached object is the
 // target. it uses ACME_fnc_junctionalInflict, which is limbs only: leftarm, rightarm, leftleg and rightleg.
 params ["_logic"];
-if (isNull _logic) exitWith {};
+if (isNull _logic || {!local _logic}) exitWith {};
 
 private _unit = effectiveCommander (attachedTo _logic);
 if (isNull _unit) then { _unit = attachedTo _logic; };

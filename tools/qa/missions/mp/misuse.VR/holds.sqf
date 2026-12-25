@@ -114,7 +114,8 @@ MISH set ["acc", [
         params ["_c"]; private _p = _c get "cas";
         [_p, 1] call MIS_atSide;
         sleep 0.4;
-        if !([player, _p] call ace_dragging_fnc_canCarry) exitWith {"ACE Carry is not offered"};
+        // (straight after the start he may still be falling: nobody can be carried in a ragdoll)
+        if !([{[player, _this] call ace_dragging_fnc_canCarry}, 8, _p] call MIS_wait) exitWith {format ["ACE Carry is not offered (casualty isAwake %1, unconscious %2, animation %3)", isAwake _p, _p getVariable ["ACE_isUnconscious", false], animationState _p]};
         [player, _p] call ace_dragging_fnc_startCarry;
         ""
     },
@@ -169,8 +170,9 @@ MISH set ["cpr", [
         [_p, "body", "CPR"] call MIS_treat
     },
     {params ["_c"]; (_c get "unit") getVariable ["ACM_circulation_isPerformingCPR", false] && {((_c get "cas") getVariable ["ACM_circulation_CPR_Medic", objNull]) isEqualTo (_c get "unit")}},
-    {params ["_c"]; (_c get "unit") getVariable ["ACM_circulation_isPerformingCPR", false] || {alive (_c get "unit") && {missionNamespace getVariable ["ACM_core_ContinuousAction_Active", false]}}},
-    {missionNamespace setVariable ["ACM_core_ContinuousAction_Active", false]},     // what the stop key does
+    // (the session on this machine: the mark on the unit is also off while he only pauses)
+    {params ["_c"]; (_c get "unit") getVariable ["ACM_circulation_isPerformingCPR", false] || {alive (_c get "unit") && {(missionNamespace getVariable ["ACM_circulation_CPR_LocalSession", []]) isNotEqualTo []}}},
+    {player setVariable ["ACM_circulation_CPR_Loop", false]; player setVariable ["ACM_circulation_CPR_Cancel", true]},     // what the stop key (Esc) does
     "cpr", [], ""
 ]];
 MISH set ["bvm", [
@@ -212,6 +214,26 @@ MISH set ["dpr", [
     {params ["_c"]; (_c get "unit") getVariable ["ACME_DP_Active", false]},
     {params ["_c"]; (_c get "unit") getVariable ["ACME_DP_Active", false]},
     {[false, player] call ACME_fnc_directPressureStop},
+    "touch", [], ""
+]];
+// (block P: pressing on a wound and holding a jaw, while something else is taken up. Pressure waits by design while he compresses)
+MISH set ["dpx", [
+    (MISH get "dpr") select 0,
+    {params ["_c"]; (_c get "unit") getVariable ["ACME_DP_Active", false]},
+    {params ["_c"]; (_c get "unit") getVariable ["ACME_DP_Active", false] && {!((_c get "unit") getVariable ["ACME_DP_Paused", false])}},
+    (MISH get "dpr") select 3,
+    "touch", [], ""
+]];
+MISH set ["tlt", [
+    {
+        params ["_c"]; private _p = _c get "cas";
+        [_p, 0.75] call MIS_atHead;
+        sleep 0.4;
+        [_p, "head", "BeginHeadTiltChinLift"] call MIS_treat
+    },
+    {params ["_c"]; (_c get "cas") getVariable ["ACM_airway_HeadTilt_State", false] && {missionNamespace getVariable ["ACM_core_ContinuousAction_Active", false]}},
+    {params ["_c"]; (_c get "cas") getVariable ["ACM_airway_HeadTilt_State", false]},
+    {missionNamespace setVariable ["ACM_core_ContinuousAction_Active", false]},
     "touch", [], ""
 ]];
 // ---- oxygen mask, ventilator: these stay on the casualty by design; the medic must be free ----

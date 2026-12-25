@@ -15,7 +15,7 @@
  * Public: No
 */
 
-params ["_unit"];
+params ["_unit", ["_active", false]];
 
 private _player = ACE_player;
 
@@ -45,6 +45,7 @@ if (_player getVariable [QACEGVAR(dragging,isCarrying), false]) then {
     // Handle waking up carried unit
     if (_unit == _carriedObject) then {
         [QACEGVAR(common,switchMove), [_unit, "AinjPfalMstpSnonWnonDf_carried_dead"]] call CBA_fnc_globalEvent; // Force carried animation to avoid sliding
-        [QGVAR(cancelCarryingPrompt), [_carriedObject, _player], _carriedObject] call CBA_fnc_targetEvent;
+        // (the prompt is for one who woke up: it opened for one passing out as well, and put him down at once)
+        if (!_active) then {[QGVAR(cancelCarryingPrompt), [_carriedObject, _player], _carriedObject] call CBA_fnc_targetEvent;};
     };
 };

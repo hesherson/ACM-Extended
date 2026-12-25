@@ -289,7 +289,8 @@ private _completed = [];
     // multiplied onto the calcium one. it blunts the response to catecholamines, because the myocardium is cold,
     // and that is folded into the support calc below. it also slows the sa node, which gives a bradycardia applied
     // after the shock hr arc. the core temp is in degrees c.
-    private _temp = _patient getVariable ["ACME_hypo_temp", 37];
+    // (the model switched off mid-mission leaves the last temperature standing: it counts for nothing then)
+    private _temp = if (missionNamespace getVariable ["ACME_sys_hypothermia", true]) then {_patient getVariable ["ACME_hypo_temp", 37]} else {37};
     _state set ["temp", _temp];
     private _hypoBlunt = linearConversion [
         (missionNamespace getVariable ["ACME_hypo_bluntStartTemp", 34]),
@@ -662,7 +663,7 @@ private _completed = [];
         private _amioCeil    = missionNamespace getVariable ["ACME_rhythm_amioCeilingMg", 2200];
         private _icpThresh  = missionNamespace getVariable ["ACME_rhythm_torsadesICPThresh", 24];
         private _icpSevere  = missionNamespace getVariable ["ACME_rhythm_torsadesICPSevere", 30];
-        private _icp = ([_patient] call ACME_fnc_tbiStateRead) getOrDefault ["icp", 10];
+        private _icp = if (missionNamespace getVariable ["ACME_sys_tbi", true]) then {([_patient] call ACME_fnc_tbiStateRead) getOrDefault ["icp", 10]} else {10};
 
         private _severe   = (_ionizedCa <= _caSevere) || {_icp >= _icpSevere};
         private _moderate = (_ionizedCa <= _caThresh) || {_icp >= _icpThresh} || {_amioCum >= _amioCeil};
@@ -987,7 +988,7 @@ private _completed = [];
     // matter.
     private _tbiCppAcidGain = 0;
     private _tbiCppFrac = 0;
-    if (missionNamespace getVariable ["ACME_tbi_cppAcidosisEnabled", true]) then {
+    if ((missionNamespace getVariable ["ACME_tbi_cppAcidosisEnabled", true]) && {missionNamespace getVariable ["ACME_sys_tbi", true]}) then {
         private _tbiState = [_patient] call ACME_fnc_tbiStateRead;
         private _roscAt = _patient getVariable ["ACM_circulation_ROSC_Time", -1e9];
         private _tbiCppReperf = (CBA_missionTime - _roscAt) < (missionNamespace getVariable ["ACME_tbi_cppReperfusionWindow", 45]);
@@ -1323,7 +1324,7 @@ private _completed = [];
     private _baroOffsetTarget = 0;
     private _baroMAP = [_patient] call ACME_fnc_tbiGetMAP;  // the wrapped getter, so it already carries our offset and tone.
     private _baroStart = missionNamespace getVariable ["ACME_baro_hrStartMAP", 100];
-    private _baroTbiTarget = _patient getVariable ["ACME_hrTarget_tbi", -1];
+    private _baroTbiTarget = if (missionNamespace getVariable ["ACME_sys_tbi", true]) then {_patient getVariable ["ACME_hrTarget_tbi", -1]} else {-1};
     if (_baroMAP > _baroStart
         && {!_inCardiacArrest}
         && {(_patient getVariable ["ACME_rhythm_active", 0]) < 100}

@@ -3,7 +3,7 @@ params ["_medic", "_patient", "_bodyPart", "_index", "_pushMl", ["_siteIdx", -2]
 if !(_pushSec isEqualType 0 && {finite _pushSec} && {_pushSec > 0}) then {_pushSec = 3;};
 _pushSec = (_pushSec max 1) min 300;
 if (isNull _medic || {!local _medic} || {isNull _patient}) exitWith {false};
-if (_medic distance _patient > 5 && {isNull objectParent _medic || {objectParent _medic != objectParent _patient}}) exitWith {false};
+if (([_medic, _patient] call ACME_fnc_patientInteractionDistance) > 5) exitWith {false};
 if (!finite _pushMl || {_pushMl <= 0}) exitWith {false};
 if (!([_patient, _bodyPart, 0] call ACM_circulation_fnc_hasIV) && {!([_patient, _bodyPart, 0] call ACM_circulation_fnc_hasIO)}) exitWith {false};
 private _selectedPresent = if (_siteIdx >= 0) then {[_patient, _bodyPart, 0, _siteIdx] call ACM_circulation_fnc_hasIV} else {

@@ -36,10 +36,12 @@ if (_type == "") then {
 } else {
     if ((_patient getVariable [QGVAR(LozengeItem), ""]) != "") exitWith {
         [LLSTRING(FentanylLozenge_Already), 2, _medic] call ACEFUNC(common,displayTextStructured);
+        [_medic, "ACME_Lozenge_Fentanyl"] call ACEFUNC(common,addToInventory);
     };
 
     if ((_patient getVariable [QEGVAR(airway,AirwayItem_Oral), ""]) != "") exitWith {
         [LLSTRING(FentanylLozenge_Blocked), 2, _medic] call ACEFUNC(common,displayTextStructured);
+        [_medic, "ACME_Lozenge_Fentanyl"] call ACEFUNC(common,addToInventory);
     };
 
     [_patient, LLSTRING(FentanylLozenge)] call ACEFUNC(medical_treatment,addToTriageCard);

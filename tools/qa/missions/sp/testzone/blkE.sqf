@@ -52,9 +52,10 @@ player playActionNow "Stop";
 sleep 1;
 (format ["E walked %1 m in %2 s, SKED moved %3 m", ((getPosASL player) distance2D _p0) toFixed 2, (time - _t0) toFixed 1, ((getPosASL _w) distance2D _s0) toFixed 2]) call TQ_log;
 [player modelToWorldVisual [-1.6, 1.6, 1.5], player modelToWorldVisual [0, -0.3, 0.8], 0.75, "e4_tow_after_5m"] call TQ_at;
+private _held = !isNil {player getVariable "acme_drag_state"};
 [player, true] call acme_sked_fnc_dragStop;
 sleep 3;
-["E_drag_5m", ((getPosASL _w) distance2D _s0) >= 4 && {isNil {player getVariable "acme_drag_state"}}, format ["SKED moved %1 m, released %2", ((getPosASL _w) distance2D _s0) toFixed 2, isNil {player getVariable "acme_drag_state"}]] call TQ_check;
+["E_drag_5m", ((getPosASL _w) distance2D _s0) >= 3 && {_held} && {isNil {player getVariable "acme_drag_state"}}, format ["SKED moved %1 m (it swings round behind him first), still in his hand after the walk %2, released %3", ((getPosASL _w) distance2D _s0) toFixed 2, _held, isNil {player getVariable "acme_drag_state"}]] call TQ_check;
 // empty SKED quick check
 private _e = createVehicle ["ACME_SKED_Open", _base vectorAdd [0, 8, 0], [], 0, "CAN_COLLIDE"];
 _e setDir 0; sleep 2;

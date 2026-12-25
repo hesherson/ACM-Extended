@@ -101,7 +101,11 @@ if (_patients isEqualTo []) exitWith {};
 
     _state set [2,_load];
     _state set [3,_edema];
-    [_u,"ACME_aspiration_State",_state] call ACME_fnc_setVarNet;
+    // (it falls a little at every step, for hours: exact on his own machine, sent with a new event and every 10 s)
+    if (_freshEvent || {_now - (_u getVariable ["ACME_aspiration_stateSentAt",-1000]) >= 10}) then {
+        _u setVariable ["ACME_aspiration_stateSentAt",_now,false];
+        [_u,"ACME_aspiration_State",_state] call ACME_fnc_setVarNet;
+    } else {_u setVariable ["ACME_aspiration_State",_state,false];};
     [_u,"ACME_aspiration_load",_load,([0.001,0] select (_load == 0)),0] call ACME_fnc_setVarNetApprox;
 
     // Use one effective injury severity for oxygenation/RR/shunt. This is max(), not addition, so the edema

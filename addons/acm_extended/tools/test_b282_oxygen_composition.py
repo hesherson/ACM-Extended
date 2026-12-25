@@ -14,8 +14,8 @@ from test_menu_death_lifecycle import ROOT, adapt, read
 
 
 def oxygen_code(source):
-    source = source.replace("alive _tether", "_alive").replace("objectParent _tether", "objNull")
-    source = source.replace("_tether distance _u", "_fixtureReach")
+    source = source.replace("alive _tether", "_alive").replace("([_tether,_u] call ACME_fnc_sameCabin)", "true")
+    source = source.replace("([_tether,_u] call ACME_fnc_patientInteractionDistance)", "_fixtureReach")
     source = source.replace("local _u", "_patientLocal").replace("alive _u", "_patientAlive")
     source = source.replace("local _x", "_patientLocal").replace("alive _x", "_patientAlive")
     source = source.replace("objectParent _u", "objNull").replace("_medic distance _u", "1")

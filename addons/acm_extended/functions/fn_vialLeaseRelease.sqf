@@ -2,16 +2,17 @@
 params [["_medic", objNull, [objNull]]];
 if (isNull _medic) exitWith {false};
 private _accepted = missionNamespace getVariable ["ACME_vialLeaseAccepted", []];
-if (_accepted isEqualType [] && {count _accepted >= 2}) then {
-    _accepted params ["_holder","_token"];
-    if (!isNull _holder && {_token != ""}) then {[_holder,"vialLease",[_medic,"release",_token]] call ACME_fnc_ownerDispatch;};
-};
 private _pending = missionNamespace getVariable ["ACME_vialLeasePending", []];
-if (_pending isEqualType [] && {count _pending >= 2}) then {
-    _pending params ["_holder","_token"];
-    if (!isNull _holder && {_token != ""}) then {[_holder,"vialLease",[_medic,"release",_token]] call ACME_fnc_ownerDispatch;};
-};
+// Forgotten here before the owner is told. When the casualty belongs to this machine the answer comes at once, inside the
+// call below: with the old token still written down it was taken for a renewal, the list was filled again, that claimed
+// the vials anew, and so on. The Narc Box stood still for 36 s on the way back from the casualty's inventory.
 missionNamespace setVariable ["ACME_vialLeaseAccepted", []];
 missionNamespace setVariable ["ACME_vialLeasePending", []];
 missionNamespace setVariable ["ACME_vialLeaseRenewAt", 0];
+{
+    if (_x isEqualType [] && {count _x >= 2}) then {
+        _x params ["_holder","_token"];
+        if (!isNull _holder && {_token != ""}) then {[_holder,"vialLease",[_medic,"release",_token]] call ACME_fnc_ownerDispatch;};
+    };
+} forEach [_accepted, _pending];
 true

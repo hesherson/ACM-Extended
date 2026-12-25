@@ -101,6 +101,10 @@ def test_native_geometry_and_handlers_keep_their_original_definitions(path):
             reviewed, = pattern.findall(baseline(path, revision))
             assert len(pattern.findall(expected)) == 1
             expected = pattern.sub(lambda _: reviewed, expected, count=1)
+        # Reviewed change: the button passes no arguments of its own to a function that takes a medic.
+        old, new = 'action = "call ACME_fnc_givePreparedBag";', 'action = "[] call ACME_fnc_givePreparedBag";'
+        assert expected.count(old) == 1
+        expected = expected.replace(old, new)
     actual = source(path)
     if path == "acm_extended/TransfusionMenu_Styles.hpp":
         # Reviewed addition: each transfusion card gained a pause/play and a menu button. Both start

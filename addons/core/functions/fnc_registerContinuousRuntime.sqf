@@ -30,8 +30,7 @@ GVAR(ContinuousHolds) = [];
                 && {owner _medic == _owner}
                 && {(_medic getVariable [QGVAR(ContinuousAction_Session), []]) isEqualTo [_patient, _epoch]}
                 && {CBA_missionTime - _seenAt < 10}
-                && {objectParent _medic isEqualTo objectParent _patient}
-                && {(_medic distance _patient) <= ACEGVAR(medical_gui,maxDistance)};
+                && {[_medic, _patient] call ACME_fnc_patientInteractionContact};
             if (_valid || {_grace && {alive _medic}}) then {_keep pushBack _x;} else {
                 [_medic, _patient, _epoch, _state] call FUNC(continuousHoldRelease);
             };

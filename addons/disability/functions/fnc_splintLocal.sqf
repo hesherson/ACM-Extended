@@ -23,6 +23,11 @@ TRACE_3("splintLocal",_medic,_patient,_bodyPart);
 
 private _partIndex = GET_BODYPART_INDEX(_bodyPart);
 
+// (another medic has just splinted it: he gets his own splint back)
+if (_classname isEqualTo "ApplySAMSplint" && {ACEGVAR(medical,fractures) > 1} && {(GET_SPLINTS(_patient) select _partIndex) != 0}) exitWith {
+    ["ACME_itemReturn", [_medic, "ACME_SAMsplint"], _medic] call CBA_fnc_targetEvent;
+};
+
 private _fractureArray = _patient getVariable [QGVAR(Fracture_State), [0,0,0,0,0,0]];
 
 private _preparedArray = _patient getVariable [QGVAR(Fracture_Prepared), [false,false,false,false,false,false]];

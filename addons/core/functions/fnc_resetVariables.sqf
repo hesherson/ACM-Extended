@@ -18,11 +18,16 @@ if (isPlayer _patient) then {
 
 _patient setVariable ["ACM_core_CriticalVitals_State", false, true];
 _patient setVariable ["ACM_core_CriticalVitals_Passed", false, true];
+// (copied from the dead body at a respawn, and the one who waits, ACM_core_fnc_clearCriticalPassed, waits for that body)
+_patient setVariable ["ACM_core_CriticalVitals_PassedWait", false];
 
 [_patient] call ACM_core_fnc_generateTargetVitals;
 
 // Critical B39 change: reset the bookkeeping only. Do not call ACM_core_fnc_getUp here.
-_patient setVariable ["ACM_core_Lying_State", !isNull (_patient getVariable ["acme_sked_litter",objNull]), true];
+// (The litter must be his: at a respawn the new body still has the link of the old one, who stays strapped in. Marked as lying,
+// the player could not use anything around him until he chose Get Up.)
+private _litter = _patient getVariable ["acme_sked_litter", objNull];
+_patient setVariable ["ACM_core_Lying_State", !isNull _litter && {(_litter getVariable ["acme_sked_patient", objNull]) isEqualTo _patient}, true];
 _patient setVariable ["ACM_core_Sitting_State", false, true];
 
 // A reset/respawn also invalidates any local provider-roll theatre left from the previous unit state.

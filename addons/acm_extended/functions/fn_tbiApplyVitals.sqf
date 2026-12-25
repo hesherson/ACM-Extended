@@ -51,22 +51,7 @@ private _vascularOnly = (!_engaged) && {_blend <= 0}
     && {_autonomicDecomp >= (missionNamespace getVariable ["ACME_tbi_autonomicChaosStart", 0.35])}
     && {abs _autonomicTone >= 0.05};
 if (!_engaged && {_blend <= 0} && {!_vascularOnly}) exitWith {
-    _patient setVariable ["ACME_tbi_mapLift", [0, CBA_missionTime]];
-    [_patient, "ACME_hrTarget_tbi", -1] call ACME_fnc_setVarNet;
-    [_patient, "ACME_rrDrive_tbi", -1] call ACME_fnc_setVarNet;
-    [_patient, "ACME_tbi_bpDiaOffset", 0] call ACME_fnc_setVarNet;
-    [_patient, "ACME_tbi_bpSysOffset", 0] call ACME_fnc_setVarNet;
-    [_patient, "ACME_tbi_pulsePressureTarget", -1] call ACME_fnc_setVarNet;
-    [_patient, "ACME_tbi_resistAdd", 0] call ACME_fnc_setVarNet;
-    // stop the cheyne-stokes breath sounds we may have started, unless a debug demo owns cs, which is marked by
-    // savedrr.
-    if ((_patient getVariable ["ACME_cs_active", false]) && {isNil {_patient getVariable "ACME_cs_savedRR"}}) then {
-        [_patient, "ACME_cs_active", false] call ACME_fnc_setVarNet;
-    };
-    if !(isNil {_patient getVariable "ACME_tbi_savedRRTarget"}) then {
-        [_patient, "ACME_tbi_savedRRTarget", nil] call ACME_fnc_setVarNet;
-    };
-    _state set ["termClock", 0];
+    [_patient, _state] call ACME_fnc_tbiReleaseVitals;
 };
 
 if (_vascularOnly) exitWith {

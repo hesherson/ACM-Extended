@@ -1,7 +1,7 @@
 /* Medication test, single player. Tag MED.
    block.sqf names the blocks. Each block has its own file and its own time limit in real seconds.
    A item actions, B filled syringes through the ACE actions, C Narc Box into a line, D Narc Box into muscle,
-   E fluids and blood, F infusions, G errors with items and syringes, H errors with blood, mixing and reversal.
+   E fluids and blood, F infusions, G errors with items and syringes, H errors with blood, mixing and reversal, I what the player sees after a dose, J breath sounds and training casualties, K a plain syringe on its way into the Narc Box, L many pushes from the Narc Box.
    All times in the VIT lines are CBA_missionTime (game time). setAccTime makes the waiting short. */
 if (!hasInterface) exitWith {};
 call compile preprocessFileLineNumbers "lib.sqf";
@@ -35,7 +35,7 @@ private _missing = _names select {isNil _x};
 if (_missing isNotEqualTo []) exitWith {call MED_done;};
 
 private _list = call compile preprocessFileLineNumbers "block.sqf";
-if (isNil "_list" || {!(_list isEqualType [])} || {_list isEqualTo []}) then {_list = ["A","B","C","D","E","F","G","H"]};
+if (isNil "_list" || {!(_list isEqualType [])} || {_list isEqualTo []}) then {_list = ["A","B","C","D","E","F","G","H","I","J","K","L","M"]};
 call MED_medic;
 call MED_settings;
 {

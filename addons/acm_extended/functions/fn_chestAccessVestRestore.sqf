@@ -191,6 +191,10 @@ if ((count _saved) != 2) exitWith {
     true
 };
 
+// Undressed (strapped on a litter, or in the HPMK-I): his kit is kept as it was without this carrier. Put on him now, he
+// had two when he was dressed again. It stays beside him, and goes on after that (acme_sked_fnc_gearShow asks again).
+if ((_patient getVariable ["acme_sked_gear", []]) isNotEqualTo []) exitWith {false};
+
 // Never run two reverse lifts for one custody record.
 private _busy = _patient getVariable [_busyVar, ""];
 if (_busy != "") exitWith {(_busy find "restore:") == 0};
@@ -282,7 +286,9 @@ private _beginRestore = {
         else {[_p] call ACME_fnc_chestAccessVestPark};
 
         private _savedVar = ["ACME_chestAccess_vestLoadout", "ACME_CS_vestLoadout"] select (_ctx == "chestseal");
-        if !([_p, _saved, _savedVar] call ACME_fnc_carrierInventoryRestore) exitWith {
+        // (strapped and undressed during the lift: later, as above)
+        if ((_p getVariable ["acme_sked_gear", []]) isNotEqualTo []
+            || {!([_p, _saved, _savedVar] call ACME_fnc_carrierInventoryRestore)}) exitWith {
             _p setVariable [_busyVar, "", false];
         };
 

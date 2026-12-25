@@ -24,6 +24,9 @@ if ((_patient getVariable ["ACME_lido_seizureState", ""]) == "active") exitWith 
     if (_medic == ACE_player) then {
         ["Cannot place an airway adjunct: the patient is actively seizing. Control the seizure first.", 2, ACE_player, 13] call ACEFUNC(common,displayTextStructured);
     };
+    // (an AI medic uses one up only where the server makes AI medics need their items)
+    if (!(_medic call ACEFUNC(common,isPlayer)) && {(missionNamespace getVariable [QACEGVAR(medical_ai,requireItems), 0]) == 0}) exitWith {};
+    [_medic, ["ACME_OPA", "ACME_NPA", "ACME_IGel"] select ((["OPA", "NPA", "SGA"] find _type) max 0)] call ACEFUNC(common,addToInventory);
 };
 
 private _item = LLSTRING(OPA);

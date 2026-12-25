@@ -25,7 +25,8 @@ private _elapsed = (CBA_missionTime - _lastTimeUpdated) max 0;
 private _deltaT = _elapsed min 5;
 if (_deltaT < 1) exitWith { false }; // state machines could be calling this very rapidly depending on number of local units
 
-if (_elapsed > 7 && (GVAR(NextWarningTime) < CBA_missionTime)) then {
+// (a unit seen for the first time has no last time: that is no delay)
+if (_elapsed > 7 && {_lastTimeUpdated > 0} && (GVAR(NextWarningTime) < CBA_missionTime)) then {
     GVAR(NextWarningTime) = CBA_missionTime + 600;
     WARNING_1("VITALS TIME BETWEEN SYNC IS LONG (%1s)",_elapsed);
 };

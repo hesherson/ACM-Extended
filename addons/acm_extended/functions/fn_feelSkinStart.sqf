@@ -8,7 +8,7 @@ if (!(_class in ["ACME_FeelSkin", "ACME_ReadCoreTemp"]) || {isNull _medic} || {i
 if ((_medic getVariable ["ACME_feelSkinAction", []]) isNotEqualTo []) exitWith {false};
 if !(_this call ace_medical_treatment_fnc_canTreatCached) exitWith {false};
 if !([_medic, _class] call ACME_fnc_procedureActionAllowed) exitWith {false};
-if (objectParent _medic isNotEqualTo objectParent _patient
+if (!([_medic, _patient] call ACME_fnc_sameCabin)
     || {([_medic, _patient] call ACME_fnc_patientInteractionDistance) > ace_medical_gui_maxDistance}
     || {!([_medic, _patient, ["isNotInside", "isNotSwimming", "isNotInZeus"]] call ace_common_fnc_canInteractWith)}
     || {isNull objectParent _medic && {[_medic] call ACME_fnc_animBlocked}}

@@ -17,7 +17,7 @@ private _outOfRange = if (_hcPush) then {
     private _leash = missionNamespace getVariable ["ACM_circulation_AEDDistanceLimit",5];
     !([_medic, _patient, _leash] call ACME_fnc_patientInteractionContact)
 } else {
-    _medic distance _patient > 5 && {isNull objectParent _medic || {objectParent _medic != objectParent _patient}}
+    ([_medic, _patient] call ACME_fnc_patientInteractionDistance) > 5
 };
 if (_outOfRange) exitWith {call _fail};
 if !(_operation in ["administer","flush"] && {_doses isEqualType []} && {_bodyPart isEqualType ""} && {_site in [-2,-1,0,1,2]}) exitWith {call _fail};

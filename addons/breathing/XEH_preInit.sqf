@@ -32,7 +32,7 @@ call FUNC(generatePTXMap);
 [
     QGVAR(pneumothoraxEnabled),
     "CHECKBOX",
-    LLSTRING(SETTING_PneumothoraxEnabled),
+    [LLSTRING(SETTING_PneumothoraxEnabled), "Chest wounds can cause a pneumothorax. When off, they do not, and chest seals, needle decompression and thoracostomy are not offered."],
     ["ACME: Airway & Breathing", "Pneumothorax"],
     [true],
     true

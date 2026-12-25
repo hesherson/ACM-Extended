@@ -3,4 +3,4 @@
 // A SKED alone, B two rescuers on a SKED, L what goes wrong with rescuers (server lanes), C Talon,
 // D wheel case and wheeled carrier, E vehicles and cots, V every vanilla vehicle (server), F hoist slings,
 // G a player as casualty (needs -Helper; the disconnect parts need -Rejoin too).
-["A", "B", "L", "C", "D", "E", "V", "F", "G"]
+["A", "B", "L", "C", "D", "E", "V", "F", "G", "H"]

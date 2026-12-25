@@ -5,7 +5,7 @@ call compile preprocessFileLineNumbers "see.sqf";
 call {
     private _blocks = call compile preprocessFileLineNumbers "block.sqf";
     if (isNil "_blocks" || {!(_blocks isEqualType [])}) then {_blocks = ["A", "B", "C", "D"]};
-    private _letters = ((toLowerANSI missionName) regexFind ["mpsyn([a-d]+)[0-9]", 0]) param [0, []];
+    private _letters = ((toLowerANSI missionName) regexFind ["mpsyn([a-h]+)[0-9]", 0]) param [0, []];
     if (count _letters > 1) then {_blocks = ((toUpperANSI ((_letters select 1) select 0)) splitString "")};
     SYN_blocks = _blocks;
     publicVariable "SYN_blocks";
@@ -80,6 +80,9 @@ SYN_watchOf = {
         private _was = SYN_own getOrDefault [_l, ["", 0, [], 0]];
         _was params ["_from", "_since", "_vals", "_lastT"];
         if (_from != _m && {_t < _lastT}) exitWith {};       // (a late packet of the owner before)
+        // (the owner before sends his last numbers when he loses him: they take a moment, and the new one first counts
+        // after a second)
+        if (_from != "" && {_from != _m} && {_t < _lastT + 0.4}) exitWith {};
         if (_from != _m) then {
             _since = _t;
             if (_from != "") then {[_l, _from, _m, _vals, _now, _t - _lastT] call SYN_handover};
@@ -99,7 +102,9 @@ SYN_handover = {
         if (_a isEqualType 0 && {_b isEqualType 0}) then {
             private _dif = _b - _a;
             // (more time between the two samples: more change is normal)
-            if (abs _dif > _max * (1 max (_gap / 2))) then {_jump pushBack format ["%1 %2 to %3", _what, _a toFixed 3, _b toFixed 3]};
+            // (under compressions the breathing rate is drawn anew each second, 20 to 30: fnc_updateRespirationRate.sqf)
+            private _drawn = _n == "acm_breathing_respirationrate" && {(_l find "_cpr") > 0};
+            if (!_drawn && {abs _dif > _max * (1 max (_gap / 2))}) then {_jump pushBack format ["%1 %2 to %3", _what, _a toFixed 3, _b toFixed 3]};
             _txt pushBack format ["%1 %2", _n, _dif toFixed 3];
         } else {
             if (_a isEqualType 0 && {_a != 0}) then {_jump pushBack format ["%1 %2 to nothing", _what, _a toFixed 3]};
@@ -310,6 +315,7 @@ SYN_sMake = {
             [_u, 0.35, "leftleg", "stab"] call ace_medical_fnc_addDamageToUnit;
             // (a hit this small makes a graze, which is no hole: the two holes are written down as the mod does for a deep one)
             if (_kind == "holes") then {{[_u, 0.4, "body", "bullet"] call ace_medical_fnc_addDamageToUnit; [_u, 61, _x] call ACME_fnc_chestSealTrackWound} forEach [0.5, 0.6]};
+            if (_kind == "bleeds") then {{[_u, 0.6, _x, "bullet"] call ace_medical_fnc_addDamageToUnit} forEach ["rightarm", "rightleg"]};
             if (_kind == "arrest") then {sleep 3; [_u, 1] call ACME_fnc_arrestLocal};
             _u setVariable ["syn_probe_same", _l, true];
         };
@@ -324,6 +330,13 @@ SYN_sGroupOwner = {
     params ["_ls", "_m"];
     private _id = [_m] call SYN_idOf;
     _ls apply {(group ([_x] call SYN_objOf)) setGroupOwner _id}
+};
+SYN_sVest = {params ["_l"]; private _u = [_l] call SYN_objOf; ["SYN_vest", [_u], _u] call CBA_fnc_targetEvent; true};
+SYN_sArrest = {params ["_l", "_rhythm"]; [[_l] call SYN_objOf, _rhythm] call ACME_fnc_arrestLocal; true};
+SYN_sHeart = {
+    // [label]: [in arrest, rhythm, when his pulse came back last, since when the arrest] as the server has it
+    params ["_l"]; private _u = [_l] call SYN_objOf;
+    [_u getVariable ["ace_medical_inCardiacArrest", false], _u getVariable ["ACM_circulation_Cardiac_RhythmState", -9], _u getVariable ["ACM_circulation_ROSC_Time", 0], _u getVariable ["ACM_circulation_CardiacArrest_Time", -1]]
 };
 SYN_sSetOwner = {
     // [labels, machine]: setOwner on the soldier himself (the engine may refuse this for a soldier in a group)
@@ -396,6 +409,19 @@ SYN_sValue = {
         if (_k in SYN_H) then {_r pushBack [_x, ((SYN_D get _k) getOrDefault [_n, ["#nil"]]) select 0, (call SYN_clock) - ((SYN_H get _k) select 0)]};
     } forEach SYN_machines;
     _r
+};
+SYN_sWorkers = {
+    // [label]: what runs for him on the server: [local here, bleeding, worker that clots, tourniquet on, worker below a tourniquet,
+    //  on his side, seconds since that was looked at, CS in him, its worker]
+    params ["_l"];
+    private _u = [_l] call SYN_objOf;
+    [
+        local _u,
+        _u getVariable ["ace_medical_woundBleeding", 0], (_u getVariable ["ACM_damage_Coagulation_PFH", -1]) != -1,
+        (_u getVariable ["ace_medical_tourniquets", [0,0,0,0,0,0]]) isNotEqualTo [0,0,0,0,0,0], (_u getVariable ["ACM_disability_TourniquetEffects_PFH", -1]) != -1,
+        _u getVariable ["ACM_airway_RecoveryPosition_State", false], CBA_missionTime - ((_u getVariable ["ACME_recoveryWatch", ["", -1000]]) select 1),
+        _u getVariable ["ACM_CBRN_chemical_cs_Buildup", 0], (_u getVariable ["ACM_CBRN_chemical_cs_PFH", -1]) in (_u getVariable ["ACM_CBRN_LocalHandlers", []])
+    ]
 };
 SYN_sRecover = {
     // [labels] -> labels whose owner still has work to take over
@@ -495,6 +521,17 @@ SYN_sMeant = {
     SYN_lostAll = createHashMap;
     count _by
 };
+SYN_sWake = {
+    // [label, was he treated]: wakes him on the server
+    params ["_l", "_treated"];
+    private _u = [_l] call SYN_objOf;
+    _u setVariable ["ACM_core_WasTreated", _treated, true];
+    // (by hand: the usual way asks for stable vital signs, which a casualty without an airway adjunct does not have)
+    {if (([_x, ace_medical_STATE_MACHINE] call CBA_statemachine_fnc_getCurrentState) == "Unconscious") then {[_x, ace_medical_STATE_MACHINE, "Unconscious", "Injured", {[_this, false] call ace_medical_status_fnc_setUnconsciousState}, "test"] call CBA_statemachine_fnc_manualTransition} else {[_x, false] call ace_medical_status_fnc_setUnconsciousState}} forEach [_u];
+    true
+};
+SYN_sBreak = {params ["_l"]; private _u = [_l] call SYN_objOf; _u setVariable ["ace_medical_fractures", [0, 0, 0, 0, 0, 1], true]; true};       // (the right leg)
+SYN_sSleep = {params ["_l"]; private _u = [_l] call SYN_objOf; [_u, true, 1e6, true] call ace_medical_fnc_setUnconscious; true};
 SYN_sDrop = {
     // [labels]: the block is over
     params ["_ls"];

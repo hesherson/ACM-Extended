@@ -27,6 +27,13 @@ ACME_NA2_ownerInstalled = true;
 ["ACME_discardYTubingResult", {_this call ACME_fnc_discardYTubingResult;}] call CBA_fnc_addEventHandler;
 ["ACME_vialLeaseResult", {_this call ACME_fnc_vialLeaseResult;}] call CBA_fnc_addEventHandler;
 ["ACME_supplySettle", {_this call ACME_fnc_treatmentSupplyRefund;}] call CBA_fnc_addEventHandler;
+// An item for a medic, handed out by the casualty's machine: added where the medic is local.
+["ACME_itemReturn", {
+    params [["_receiver", objNull, [objNull]], ["_item", "", [""]]];
+    if (!isNull _receiver && {local _receiver} && {_item != ""}) then {
+        [_receiver, _item] call ace_common_fnc_addToInventory;
+    };
+}] call CBA_fnc_addEventHandler;
 ["ACME_hpmkReturnItem", {
     params [["_receiver", objNull, [objNull]]];
     if (!isNull _receiver && {local _receiver}) then {
@@ -69,6 +76,9 @@ ACME_NA2_ownerInstalled = true;
         // Adopt outstanding transactions on this ownership period and reconcile ACKs.
         [_unit] call ACME_fnc_piggybackRecover;
         [_unit] call ACME_fnc_lineWarmerRecover;
+    } else {
+        // (the new owner goes on from these: they are sent only every 10 to 20 s otherwise)
+        [_unit] call ACM_core_fnc_sendVitals;
     };
     [_unit, "retire"] call ACME_fnc_aiProtectionSync;
     private _ownedNow = missionNamespace getVariable ["ACME_clinical_ownedUnits", []];
@@ -138,6 +148,10 @@ ACME_NA2_ownerInstalled = true;
     // B268: carrier preparation callbacks belong to this exact local ownership
     // period. Clear machine-local wait markers on both edges, including rapid
     // away/back transfers. Replicated custody/clinical leases remain intact.
+    // (the token was sent to all: it is cleared for all, or the others go on having one that is no longer in use)
+    if (_isLocal && {(_unit getVariable ["ACME_chestAccess_requestToken", ""]) isNotEqualTo ""}) then {
+        _unit setVariable ["ACME_chestAccess_requestToken", "", true];
+    };
     {
         _unit setVariable [_x, "", false];
     } forEach ["ACME_chestAccess_frontBusy", "ACME_CS_frontBusy",
@@ -166,6 +180,10 @@ ACME_NA2_ownerInstalled = true;
     private _breathPFH = _unit getVariable ["ACME_bs_pfh", -1];
     if (_breathPFH >= 0) then {[_breathPFH] call CBA_fnc_removePerFrameHandler;};
     _unit setVariable ["ACME_bs_pfh", -1, false];
+    // LifePak: its readings go on where he is local now (ACME_fnc_aedAdopt), its alarm falls silent here
+    private _aedPFH = _unit getVariable ["ACM_circulation_AED_PFH", -1];
+    if (_aedPFH isEqualType 0 && {_aedPFH >= 0}) then {[_aedPFH] call CBA_fnc_removePerFrameHandler;};
+    [_unit, [["aedPFH", -1], ["aedAlarmState", false]], false] call ACM_circulation_fnc_setRuntimeState;
     private _headEH = _unit getVariable ["ACME_headElev_killEH", -1];
     if (_headEH >= 0) then {_unit removeEventHandler ["Killed", _headEH];};
     _unit setVariable ["ACME_headElev_killEH", -1];
@@ -194,8 +212,14 @@ ACME_NA2_ownerInstalled = true;
         private _h = _unit getVariable [_x, -1];
         if (_h >= 0) then {[_h] call CBA_fnc_removePerFrameHandler;};
         _unit setVariable [_x, -1, false];
-    } forEach ["ACM_circulation_CardiacArrest_PFH", "ACM_circulation_ReversibleCardiacArrest_PFH", "ACM_airway_AirwayObstructionVomit_PFH", "ACM_breathing_Pneumothorax_PFH", "ACM_airway_AirwayCollapse_PFH", "ACM_airway_AirwayObstructionBlood_PFH", "ACM_circulation_HemolyticReaction_PFH"];
-    {if ((_x find "acme_clock_") == 0) then {_unit setVariable [_x, nil, false];};} forEach allVariables _unit;
+    } forEach ["ACM_circulation_CardiacArrest_PFH", "ACM_circulation_ReversibleCardiacArrest_PFH", "ACM_airway_AirwayObstructionVomit_PFH", "ACM_breathing_Pneumothorax_PFH", "ACM_airway_AirwayCollapse_PFH", "ACM_airway_AirwayObstructionBlood_PFH", "ACM_circulation_HemolyticReaction_PFH", "ACM_core_CriticalVitals_PFH"];
+    // (acme_reconcile: since when something looked wrong to this machine, fn_transientStateReconcile.sqf. Kept until he
+    // came back, a medic who had just begun to bag him was taken off at once instead of after 3 s.)
+    {
+        if ((_x find "acme_clock_") == 0 || {(_x find "acme_reconcileinvalid") == 0} || {(_x find "acme_reconcileghost") == 0}) then {
+            _unit setVariable [_x, nil, false];
+        };
+    } forEach allVariables _unit;
     private _juncHandle = _unit getVariable ["ACME_juncPFH", -1];
     if (_juncHandle >= 0) then {[_juncHandle] call CBA_fnc_removePerFrameHandler;};
     _unit setVariable ["ACME_juncPFH", -1]; _unit setVariable ["ACME_juncWorker", []];
@@ -313,6 +337,8 @@ ACME_NA2_ownerInstalled = true;
         [_unit] call ACME_fnc_ownerRegister;
         [{ _this call ACME_fnc_ownerRegister; }, [_unit]] call CBA_fnc_execNextFrame;
         [{ _this call ACME_fnc_ownerRegister; }, [_unit], 0.5] call CBA_fnc_waitAndExecute;
+        // (a little later: the old owner's last word, if they are still here, is in by then)
+        [{ _this call ACME_fnc_ownerResumeWorkers; }, [_unit], 1.5] call CBA_fnc_waitAndExecute;
     };
 }] call CBA_fnc_addClassEventHandler;
 ["CAManBase", "init", {

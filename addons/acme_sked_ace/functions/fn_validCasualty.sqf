@@ -14,4 +14,4 @@ params ["_unit", ["_restoring",false]];
 && {isNull (_unit getVariable ["acme_sked_litter", objNull])}
 && {!(_unit getVariable ["acme_sked_stowed", false])}
 && {isNull (_unit getVariable ["ace_common_owner", objNull])}
-&& {!alive _unit || {!(lifeState _unit in ["HEALTHY", "INJURED"])} || {_restoring} || {_unit getVariable ["ACM_core_Lying_State",false]} || {missionNamespace getVariable ["acme_sked_allowConscious", false]}}
+&& {!alive _unit || {!([_unit] call ace_common_fnc_isAwake)} || {_restoring} || {_unit getVariable ["ACM_core_Lying_State",false]} || {missionNamespace getVariable ["acme_sked_allowConscious", false]}}

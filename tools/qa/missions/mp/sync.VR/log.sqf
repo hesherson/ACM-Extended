@@ -25,6 +25,7 @@ SYN_case = {
 SYN_info = {("INFO|" + _this) call SYN_say};
 SYN_skipped = {params ["_id", "_why"]; (format ["SKIP|%1|%2", _id, _why]) call SYN_say};
 ["SYN_line", {_this call SYN_line}] call CBA_fnc_addEventHandler;
+["SYN_vest", {params ["_u"]; _u addVest "V_PlateCarrier1_rgr"}] call CBA_fnc_addEventHandler;   // (where he is local)
 SYN_wait = {
     // wait until the condition holds, at most _max seconds; returns whether it holds
     params ["_cond", "_max", ["_args", []]];

@@ -61,8 +61,9 @@ private _requestId = format ["txrm:%1:%2",missionNamespace getVariable ["ACME_sy
     _contexts set [_requestId,[_medic,_patient,_part,_medic getVariable ["ACME_providerLocalityEpoch",0]]];
     uiNamespace setVariable ["ACME_txRemoveContexts",_contexts];
     uiNamespace setVariable ["ACME_txRemovePending", _requestId];
-    [_patient, "transfusionRemoveBag", [_patient, _medic, _part, _bagUid, _targetIndex, _expectedSig, _epoch, _requestId]] call ACME_fnc_ownerDispatch;
+    // (Closed first: for a casualty on this machine the answer comes inside the request, and opens the menu again.)
     closeDialog 0;
+    [_patient, "transfusionRemoveBag", [_patient, _medic, _part, _bagUid, _targetIndex, _expectedSig, _epoch, _requestId]] call ACME_fnc_ownerDispatch;
 }, {
     params ["_medic", "_patient", "_part"];
     closeDialog 0;

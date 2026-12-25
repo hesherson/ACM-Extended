@@ -64,6 +64,9 @@ def namespace_public_arguments(source):
 
 
 def adapt(s, component='core'):
+    # (the vehicle a casualty is in, seat or cabin floor: here his seat, as the engine answers below. The function itself:
+    # test_cabin_floor_20261224.py)
+    s = re.sub(r'\[(_\w+)\] call ACME_fnc_patientVehicle', r'objectParent \1', s)
     s = re.sub(r'^#include.*$', '', s, flags=re.M)
     # HEMTT consumes this static-analysis annotation before Arma compilation;
     # SQF-VM otherwise warns about the tool-specific pragma. No runtime code changes.
@@ -115,6 +118,8 @@ def adapt(s, component='core'):
     s = s.replace('finite _rate', 'true').replace('finite _visiblePhase', 'true')
     s = re.sub(r'\bdialog\b', '_dialog', s)
     s = s.replace('    false\n}];', '    false\n}] select 1);')
+    # ... and one that is registered inside an `if (isServer)`
+    s = re.sub(r'(_disconnect = \(\["HandleDisconnect",(?:(?!_disconnect = \().)*?\n([ \t]+)[ ]{4}false\n\2\}\]);', r'\1 select 1);', s, flags=re.S)
     return namespace_public_arguments(s)
 
 
@@ -155,6 +160,8 @@ ACME_fnc_ventPanelContext = {true};
 ACME_fnc_ivStartKitStock = {[]};
 ACME_fnc_ivStartKitUnpack = {objNull};
 ACME_fnc_ivInteractionValid = {true};
+// Two in one place as far as vehicles go; test_same_cabin_20261224 runs the real rule.
+ACME_fnc_sameCabin = {true};
 ace_medical_gui_maxDistance = 3;
 ACM_core_ContinuousAction_Active = false;
 private _check = {if !(_this select 0) then {_ok = false; diag_log ("MENU_FIX_FAIL " + (_this select 1));};};
@@ -353,8 +360,9 @@ def execute(code):
         # (the scheduler has its own tests, test_b407_worker_scheduler).
         # reconcileProviderContinuousPose (B418) recovers a provider stuck in a treatment pose nobody owns; the
         # stand-in providers hold no pose, so there is nothing to recover unless a test supplies its own.
+        # aedAdopt goes on with a LifePak's readings on a new owner (v1.4.1.2): no LifePak on them either.
         for scheduler, passthrough in (("sliceDue", "{call (_this select 3)}"), ("sliceRun", "{call (_this select 1)}"),
-                                       ("reconcileProviderContinuousPose", "{false}")):
+                                       ("reconcileProviderContinuousPose", "{false}"), ("aedAdopt", "{false}")):
             if f"ACME_fnc_{scheduler}" in code and not re.search(rf"ACME_fnc_{scheduler}\s*=", code):
                 resource_dependencies += f"\nACME_fnc_{scheduler}={passthrough};"
         for helper in ("rememberTransfusionReceipt", "oxygenTankFamily", "oxygenTankTypes", "debugEnabled", "bvmVentilating", "clinicalEpoch",
@@ -366,6 +374,16 @@ def execute(code):
                 # The VM has no finite command; the fixtures only use ordinary numbers.
                 helper_source = re.sub(r'\bfinite (_\w+)', r'(\1 isEqualType 0)', adapt(read(helper)))
                 resource_dependencies += f"\nACME_fnc_{helper}={{" + helper_source + "};"
+        # What takes the hands of a medic (v1.4.1.2). The stand-in medic is a namespace, on this machine and alive, with no
+        # window open; giving the stance back does nothing here unless a test supplies its own.
+        for helper in ("providerManeuver", "bothHandsCare"):
+            if f"ACME_fnc_{helper}" in code and not re.search(rf"ACME_fnc_{helper}\s*=", code):
+                helper_source = read(helper)
+                for old, new in (("!local _medic", "false"), ("alive _medic", "true"), ("findDisplay (_x select 0)", "displayNull")):
+                    helper_source = helper_source.replace(old, new)
+                resource_dependencies += f"\nACME_fnc_{helper}={{" + adapt(helper_source) + "};"
+        if "ACME_fnc_providerStanceFree" in code and not re.search(r"ACME_fnc_providerStanceFree\s*=", code):
+            resource_dependencies += "\nACME_fnc_providerStanceFree={false};"
         if "ACM_circulation_fnc_arrestMAP" in code and not re.search(r"ACM_circulation_fnc_arrestMAP\s*=", code):
             resource_dependencies += "\nACM_circulation_fnc_arrestMAP={" + arrest_map() + "};"
         # ivPreparedContents reads bag pictures from config for the prepared-set list; the VM has no config
@@ -511,6 +529,7 @@ def hold_setup(runtime=False):
     s = 'ACM_core_fnc_continuousHoldRelease = {' + core('continuousHoldRelease') + '};\n'
     if runtime:
         s += core('registerContinuousRuntime')
+    s += 'ACME_fnc_animSpeedRelease = {' + adapt(read('animSpeedRelease')) + '};\nif (isNil "CBA_fnc_remoteEvent") then {CBA_fnc_remoteEvent = {};}; if (isNil "ACME_fnc_providerAnimSpeedOwned") then {ACME_fnc_providerAnimSpeedOwned = {false};};\n'
     s += 'ACM_core_fnc_beginContinuousAction = {' + core('beginContinuousAction') + '};\n'
     s += 'private _start = {' + adapt((ROOT / 'addons/airway/functions/fnc_beginHeadTiltChinLift.sqf').read_text(), 'airway') + '};\n'
     return s

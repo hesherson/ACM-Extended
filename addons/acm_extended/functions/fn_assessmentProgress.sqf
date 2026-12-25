@@ -7,7 +7,7 @@ if (isNull _medic || {!local _medic} || {!alive _medic}
 if (!isNull objectParent _medic) exitWith {
     // Only an assessment STARTED seated has no pose epoch. Entering a vehicle cancels an on-foot episode;
     // its progress callback must not silently become a fresh no-pose seated assessment.
-    (_args param [7, -2]) == -1 && {objectParent _medic isEqualTo objectParent _patient}
+    (_args param [7, -2]) == -1 && {[_medic, _patient] call ACME_fnc_sameCabin}
 };
 private _record = _medic getVariable ["ACME_assessment", []];
 if (_record isEqualTo []

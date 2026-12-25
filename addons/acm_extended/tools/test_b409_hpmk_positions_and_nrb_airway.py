@@ -35,7 +35,7 @@ def test_choosing_either_position_for_a_casualty_in_an_hpmk_starts_nothing_and_s
 
 def test_both_rows_stay_in_the_list_for_a_wrapped_casualty():
     can = read("addons/core/overrides/fnc_canTreatCached.sqf")
-    wrapped = can[can.index('&& {_state == "wrapped"}'):can.index("// partially exposed:")]
+    wrapped = can[can.index('_state == "wrapped"'):can.index("// partially exposed:")]
     # the recovery position is a body row: it alone is let through the wrapped gate (Elevate Head is a head row)
     assert '&& {_part != "head"}' in wrapped
     assert '&& {(toLowerANSI _className) != "recoveryposition"}' in wrapped

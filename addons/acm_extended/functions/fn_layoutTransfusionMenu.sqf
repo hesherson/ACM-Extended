@@ -144,7 +144,8 @@ if !(_display getVariable ["ACME_txLayoutHooks", false]) then {
             }];
         };
     } forEach [86007,86146,86120,86147,86134,86132,86133];
-    _display displayAddEventHandler ["Unload",{uiNamespace setVariable ["ACME_lineWarmerConfirm",[]]; [ACE_player,"close"] call ACME_fnc_coolerPropCue;}];
+    // (false: a close handler that answers true ends the event before the window's older handlers)
+    _display displayAddEventHandler ["Unload",{uiNamespace setVariable ["ACME_lineWarmerConfirm",[]]; [ACE_player,"close"] call ACME_fnc_coolerPropCue; false}];
     // v1.4.1.2: Dismantle Set asks "Confirm?" first (fn_preparedDismantle). Any other button, tab or body part press in
     // the menu drops that question; picking another set does too (fn_updateTransfusionControls).
     {

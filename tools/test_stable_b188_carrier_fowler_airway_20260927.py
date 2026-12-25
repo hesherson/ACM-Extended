@@ -103,7 +103,8 @@ def test_borrowed_resume_replays_provider_and_patient_semi_fowler_choreography()
     s = read("addons/acm_extended/functions/fn_headElevResume.sqf")
     provider = s.index('[_provider, "headElevMedicStart", [_provider, _patient]] call ACME_fnc_ownerDispatch;')
     patient = s.index('private _resumed = [_patient] call ACME_fnc_headElevApplyTilt;')
-    assert provider < patient
+    # B451: in the same call, but only once the patient's own lift was accepted (a refused one is asked for again)
+    assert patient < s.index("if !(_resumed isEqualTo true) exitWith {", patient) < provider
     assert 'ACME_headElev_manualCarrierBorrowed' in s
 
 

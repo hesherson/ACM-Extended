@@ -23,6 +23,12 @@ private _PFH = [{
     params ["_args", "_idPFH"];
     _args params ["_patient"];
 
+    // another machine has them now and goes on there (ACME_fnc_ownerResumeWorkers)
+    if (!local _patient) exitWith {
+        _patient setVariable [QGVAR(TourniquetEffects_PFH), -1];
+        [_idPFH] call CBA_fnc_removePerFrameHandler;
+    };
+
     private _tourniquets = GET_TOURNIQUETS(_patient);
 
     private _tourniquetNecrosis = GET_TOURNIQUET_NECROSIS(_patient);
@@ -111,8 +117,9 @@ private _PFH = [{
         };
     } forEach [_TQLeftArm, _TQRightArm, _TQLeftLeg, _TQRightLeg];
 
-    _patient setVariable [VAR_TOURNIQUET_NECROSIS, _newTQNecrosisArray];
-    _patient setVariable [VAR_TOURNIQUET_NECROSIS_T, _TQNecrosisThresholdArray];
+    // (told to the others only at a new stage: a machine that takes them over goes on from there)
+    _patient setVariable [VAR_TOURNIQUET_NECROSIS, _newTQNecrosisArray, _update];
+    _patient setVariable [VAR_TOURNIQUET_NECROSIS_T, _TQNecrosisThresholdArray, _update];
 
     if (_update) then {
         [_patient] call ACEFUNC(medical_engine,updateDamageEffects);

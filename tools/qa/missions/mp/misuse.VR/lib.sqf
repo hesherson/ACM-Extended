@@ -133,8 +133,13 @@ MIS_getOut = {
 };
 MIS_wake = {
     if !(player getVariable ["ACE_isUnconscious", false]) exitWith {};
-    [player, false] call ace_medical_status_fnc_setUnconsciousState;
-    [{!(player getVariable ["ACE_isUnconscious", false])}, 4] call MIS_wait;
+    // (through the mod's own way, past the knock-out's time: with the flag alone ACE's state machine stays on
+    // "Unconscious" and the next knock-out does nothing)
+    isNil {[player, true, "test"] call ACM_core_fnc_requestWake};
+    if !([{!(player getVariable ["ACE_isUnconscious", false])}, 4] call MIS_wait) then {
+        {if (([_x, ace_medical_STATE_MACHINE] call CBA_statemachine_fnc_getCurrentState) == "Unconscious") then {[_x, ace_medical_STATE_MACHINE, "Unconscious", "Injured", {[_this, false] call ace_medical_status_fnc_setUnconsciousState}, "test"] call CBA_statemachine_fnc_manualTransition} else {[_x, false] call ace_medical_status_fnc_setUnconsciousState}} forEach [player];
+        [{!(player getVariable ["ACE_isUnconscious", false])}, 4] call MIS_wait;
+    };
     sleep 0.6;
     // (what his own right click does while he lies there awake)
     if (player getVariable ["ACM_core_Lying_State", false]) then {[player] call ACM_core_fnc_getUp};
@@ -147,6 +152,8 @@ MIS_normal = {
     if (!isNull findDisplay 602) then {(findDisplay 602) closeDisplay 2};
     call MIS_getOut;
     call MIS_wake;
+    // (still prone from the cell before: he would only crawl)
+    if (stance player == "PRONE") then {player playActionNow "PlayerStand"; [{stance player != "PRONE"}, 4] call MIS_wait};
     if (player getVariable ["ace_captives_isHandcuffed", false]) then {
         ["ace_captives_setHandcuffed", [player, false, player], [player]] call CBA_fnc_targetEvent;
         [{!(player getVariable ["ace_captives_isHandcuffed", false])}, 4] call MIS_wait;
@@ -223,10 +230,14 @@ MIS_places = {
             private _i = _forEachIndex; private _kind = typeOf (_look select _i);
             if (_x isEqualTo []) then {_bad pushBack (_role + ": " + _kind + " is gone")} else {
                 _x params ["_z", "_d", "_up", "_p"];
-                private _high = if (!isNull attachedTo (_look select _i)) then {1.4} else {0.7};
+                private _high = if (!isNull attachedTo (_look select _i)) then {1.4} else {0.3};      // (a Talon let go in the air hung 0.5 m up)
                 if (!_wet && {_z < -0.35 || {_z > _high}}) then {_bad pushBack format ["%1: %2 at height %3", _role, _kind, _z toFixed 2]};
                 if (_d > ([17, 32] select _wet)) then {_bad pushBack format ["%1: %2 %3 m away", _role, _kind, _d toFixed 0]};
                 if (!_wet && {_up < 0.85}) then {_bad pushBack format ["%1: %2 tipped over (%3)", _role, _kind, _up toFixed 2]};
+                // (a wheeled carrier that nobody holds stands on its wheels and legs, level on this flat ground: 1.5 degrees, 2.5 cm)
+                if (!_wet && {_kind == "ACME_WheeledLitterCarrier"} && {isNull attachedTo (_look select _i)} && {_up < 0.99966 || {abs _z > 0.025}}) then {
+                    _bad pushBack format ["%1: %2 stands tilted by %3 degrees, %4 m up", _role, _kind, (acos (_up min 1)) toFixed 1, _z toFixed 3];
+                };
                 private _s = if (_srv isEqualTo []) then {[]} else {(_srv select 2) param [_i, []]};
                 if (_s isNotEqualTo [] && {!_wet} && {(_s select 3) distance _p > 0.6}) then {_bad pushBack format ["%1: %2 is %3 m from where the server has it", _role, _kind, ((_s select 3) distance _p) toFixed 2]};
                 if (_role == "server") then {_txt pushBack format ["%1 z %2", _kind, _z toFixed 2]};

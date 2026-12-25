@@ -201,6 +201,7 @@ private _providerPFH = [{
     };
     if !(missionNamespace getVariable ["ACME_interventionAnimations", true]) exitWith {
         [_u, _pfh, _rest, _token, true, _prone] call _finalize;
+        [_u] call ACME_fnc_providerStanceFree;
     };
     if (!alive _u || {!local _u} || {_u getVariable ["ACE_isUnconscious", false]}
         || {[_u] call ACME_fnc_animBlocked}) exitWith {

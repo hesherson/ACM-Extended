@@ -19,7 +19,7 @@ private _jobs = []; private _infusions = []; private _odd = [];
 {
     private _data = _datas select _forEachIndex;
     ([_data] call MED_fluid) params ["_type", "_vol", "_bt"];
-    if (_data find "FBTK" >= 0) then {_type = "FBTK"; _vol = parseNumber ((_data splitString "_") param [1, "500"])};
+    if (_data find "FieldBloodTransfusionKit" >= 0) then {_type = "FBTK"; _vol = parseNumber ((_data splitString "_") param [1, "500"])};
     if ((toLowerANSI _type) in _premixed || {_type == "ACME_Propofol"}) then {_infusions pushBack _x; continue};
     if (_vol <= 0) then {_odd pushBack [_x, _data, _type, _vol]; continue};
     // blood goes to a casualty of the same blood type; the wrong type is block H

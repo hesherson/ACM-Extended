@@ -2,7 +2,7 @@
 
 # ACM Extended v1.4.1.2 - Update
 ## [Main Branch](https://steamcommunity.com/sharedfiles/filedetails/?id=3749759934) & [DEV Branch](https://steamcommunity.com/sharedfiles/filedetails/?id=3800798331)
--# Current internal stable build: **B450**
+-# Current internal stable build: **B451**
 
 :exclamation~1:Remember to repair your mod:exclamation~1:
 
@@ -37,6 +37,8 @@
 - Head injury vitals now respond faster to good treatment
 - Minor head injuries now cause a concussion that heals; only serious ones progress (new setting)
 - Removed 14 server and client options that no longer did anything, and renumbered the obtundation options
+- 14 options that had no explanation in the addon options now have one
+- The option "Allow Thoracostomy" is now called "Allow New Thoracostomies", since existing ones can always be cared for
 - Two rescuers carrying a litter now walk in step, with both ends lifted together
 - All ACME self actions are now in one menu, renamed from "Medical Equipment" to "ACME Functions" and sorted into Medications, Blood and IV, Monitors and Devices, Litters and Transport, CBRN, and General, with every entry in Title Case
 - The Narc Box and a carried blood cooler now open straight from the self menu, one click less
@@ -61,6 +63,9 @@
 - When a change from CPR to the BVM is not possible, it now says why and compressions go on
 - A medic who is handcuffed or puts their hands up now lets go of whatever they drag, carry or hold, stops treating, and any open treatment window closes
 - A medic who walks into deep water with a litter or casualty now lets go before it goes under
+- A cric tube that is not strapped can now work loose when the casualty is carried or dragged, until someone secures it
+- Cutting a chest open without antiseptic can now lead to an infection. Cleaning the skin first prevents it
+- One suture now closes one wound
 ## FIXES
 - Fixed IV and IO pushes that need a saline flush (adenosine, amiodarone, calcium, standard epinephrine) never taking effect: the Narc Box Body Map has a Flush 10 mL button again, and a line with a dose waiting for its flush is marked
 - Fixed the Talon carry bag hanging off the left side of the back: it now hangs straighter on your back with no backpack, and its two belt halves no longer dangle down to the thigh
@@ -123,12 +128,31 @@
 - Fixed awake players strapped into a SKED or Talon not being able to get up on their own
 - Fixed medics being able to grab a second SKED while already towing or carrying something
 - Fixed a SKED being rolled up, or a Talon folded, while another medic was strapping a casualty in
-- Fixed "Unload Litter" doing nothing when used from the far side of a large aircraft
+- Fixed "Unload Litter" doing nothing when used at the nose, tail or far side of a large aircraft
+- Fixed a litter casualty not going into a large aircraft from its ramp, nose or tail
+- Fixed taking hold of a second litter, casualty or load while holding an IV bag up or carrying a litter in front
+- Fixed starting CPR or bagging on one casualty while still holding another casualty or a litter, the medic is told to let go first
+- Fixed Carry Patient on a vehicle putting the casualty into arms that already hold a load, an IV bag or another casualty
+- Fixed a medic not being able to pick anything up after the helicopter stowed its hook while they were clipping the hoist slings
+- Fixed direct pressure and a head tilt going on after the medic picks up a litter, casualty or load
+- Fixed direct pressure going on, and clotting, while the medic does CPR on or bags another casualty
+- Fixed a litter or crate not coming into the arms of a medic who was still holding pressure
+- Fixed loading a casualty onto a litter, or clipping the hoist slings, with both hands full
+- Fixed CPR and bagging starting with an IV bag still held up, the bag now comes down by itself
+- Fixed a limping medic lifting a Talon off the wheeled carrier and leaving it hanging in the air
+- Fixed a medic staying marked as doing CPR after being fully healed during compressions, which blocked every other action
+- Fixed the interaction menu staying open to a medic who is bagging on a server, which let a medic take a litter handle with the mask still in hand
 - Fixed litters not going in or out of an aircraft that stands on a ship, pier or roof
 - Fixed a litter being unloaded into another litter or a parked wheeled carrier, or over the edge of a deck
 - Fixed an empty litter being dragged or carried off while another medic straps a casualty into it
 - Fixed the wheel case offering no actions after its carrier was deleted
 - Fixed airway, chest seal, monitor and blood fridge windows staying open after the casualty was moved away or deleted
+- Fixed a treatment window staying open, and keeping others off that chest or IV site, after the medic was knocked out or put into a vehicle
+- Fixed other players seeing a medic's hands move 1.5 times too fast while bagging, holding a head tilt or taking a blood pressure, and after closing the medical menu
+- Fixed network traffic on every frame while a LifePak capnograph was connected, felt as lag for the whole server
+- Fixed a casualty in cardiac arrest getting a pulse back untreated, or changing rhythm, when their medic disconnected or their group changed hands
+- Fixed a wheeled litter carrier standing tilted, and too high after every later pull, when the player pulling it disconnected
+- Fixed Unstrap Casualty having to be chosen twice while dragging a Talon
 - Fixed TCCC card entries getting lost when the casualty was dragged away, or the medic passed out, during writing
 - Fixed phentolamine and hyaluronidase from the Narc Box having no effect
 - Fixed the adenosine autoinjector being used up without any effect
@@ -145,17 +169,142 @@
 - Fixed the SKED's foot strap cutting into an HPMK wrapped casualty
 - Infusions running on many casualties no longer cause a small stutter four times a second
 - SKEDs lying on the ground now cost far less frame rate
+- Chest injuries, ventilators, aspiration, eye injuries, slow pushes and open airway windows now send far less over the network
 - Fixed the medic's arms jumping when switching from CPR to the BVM at a Talon or wheeled carrier
 - Fixed a slow push leaving the last drops of the dose in the syringe
 - Fixed a medic who woke up and got up still lying there unconscious on other players' screens
 - Fixed a litter bearer staying on the litter after being knocked out, reaching a ladder or being moved far away
 - Fixed ACE Carry taking a casualty's litter out of a vehicle or out of the bearers' hands
 - Fixed a SKED or Talon being lost when its casualty was removed from the game inside a vehicle
+- Fixed a Talon sometimes staying in the air when it was set down after a longer drag or carry, or when the player holding it left the game
+- Fixed a Talon dropping out of the hands of the next player who took it right after it was let go
+- Fixed a casualty's pulse jumping, and the last seconds of bleeding and IV fluid being undone, when a new squad leader, another player or Zeus took them over
+- Fixed CPR showing "CPR paused" and switching pose for a moment right after it starts in multiplayer
+- Fixed a hand-held IV bag staying raised while its medic climbs a ladder
 - Fixed a ventilator being lost when its casualty was removed from the game
 - Fixed a casualty losing a little extra blood, and drugs wearing off too soon, when another player's computer took them over
 - Fixed messages about antidotes, the recovery position, the HPMK and an empty ventilator battery showing to the wrong player
 - Fixed a second medic's refused IV or IO still being written in the casualty's log
 - Fixed neck IVs being refused below an old site and allowed above it. A refused IV stick now says why
 - Fixed ACE's fatal injury settings being ignored for casualties in cardiac arrest
+- Fixed the LifePak locking up on a casualty when Analyze was cancelled during CPR or bagging, and Analyze stopping for good on some casualties
+- Fixed the LifePak giving no more blood pressure on a casualty after its cuff was taken off during a reading
+- Fixed the LifePak numbers and the finger pulse oximeter freezing when the player whose computer ran the casualty left the game
+- Fixed a medic who was killed beside their LifePak casualty not being able to use a LifePak on anyone else after respawning
+- Fixed two medics at the same LifePak each having their own SYNC, so a shock could go out unsynchronized
+- Fixed the Tempus LS not shocking or pacing a casualty who is a player, and pacing stopping when another computer took the casualty over
+- Fixed Replace Ventilator Battery never using up the new battery and disappearing when the old one was empty. The old battery now comes back to the medic
+- Fixed the blood fridge screen showing a wrong restock time
+- Fixed one EMMA working on any number of casualties at once. It now stays on the last ones it was put on, one per EMMA carried
+- Fixed the ET tube being lost when the airway window closed before the cuff was inflated
+- Fixed an OPA, NPA or i-gel being lost when the casualty was seizing
+- Fixed a cancelled or failed cric bleeding on with nothing shown and no way to stop it. Its cuts are now wounds that can be treated
+- Fixed a finished gauze pack undoing an XStat or a full heal that came while packing
+- Fixed strapping a casualty in, or wrapping them in the HPMK, taking the eye shield off an injured eye
+- Fixed Convert Casualty bringing back a player from a litter or HPMK without their gear
+- Fixed a blood cooler staying locked when the player picking it up lost connection
+- Fixed monitor leads and bag masks missing after loading a single player save
+- Fixed casualties staying critical, or getting stuck in the critical phase, when the player whose computer ran them left the game
+- Fixed one pupil staying blown while the brain injury went on to its last stages
+- Fixed brain injury, junctional wounds, hypothermia, local anesthetic toxicity and permissive hypotension still acting on casualties after their setting was switched off
+- Fixed the Zeus cardiac arrest and chest injury modules not working on players
+- Fixed the Zeus modules for brain injury, IV access and the blood fridge never opening their window on a dedicated server, and the other injury modules giving no message there
+- Fixed plot armor, once switched off again, making that AI die instead of falling unconscious
+- Fixed the gas zone and chemical device modules making one gas zone per player on a server
+- Fixed gas zones having the wrong size for players who join later
+- Fixed a chemical device releasing no gas after an hour, or after the Zeus who placed it left
+- Fixed Replace Filter on a casualty changing the medic's own filter
+- Fixed the chemical detector staying dead after its owner died with it switched on
+- Fixed a chemical agent no longer harming a player who died in it and respawned at once
+- Fixed the Full Heal Facility stopping at the first converted casualty, and missing for players who joined after Zeus placed it
+- Fixed strapped casualties lying under their litter, and staying behind when it moved, for players who join later
+- Fixed casualties lying in another pose, the HPMK looking torn open and a raised head lying flat, for players who joined later
+- Fixed a casualty who passed out on a litter sitting upright as if awake once loaded into a vehicle seat
+- Fixed a casualty lying loose beside their litter when taken out of a vehicle within a few seconds of being loaded
+- Fixed a player who died strapped to a litter counting as lying down after respawning, with most interactions blocked until Get Up
+- Fixed the response check and airway check poses not showing on other players' screens
+- Fixed clotting, broken limbs, tourniquet damage, IV pain, fentanyl lozenges, the recovery position, a loose cric tube and gas exposure stopping when the player whose computer ran the casualty left the game
+- Fixed a cric bleeding on for good when the medic cutting it left the game
+- Fixed a slow push hanging for good when the casualty's computer left the game. The rest now goes back into the syringe
+- Fixed one naloxone dose hardly undoing an opioid given as a slow push. It now takes away one full dose or the whole last push
+- Fixed a slow push filling the casualty's log. It is now written once, with the full dose
+- Fixed the blurred view after ketamine or lidocaine sometimes staying on, or ending at once after the next dose
+- Fixed midazolam not calming the shaking from nerve gas
+- Fixed CS gas building up twice as fast as it should, and sarin wearing off far too soon
+- Fixed a casualty getting another chance to vomit each time another player's computer took them over
+- Fixed low blood pressure never becoming critical again, or the next cardiac arrest starting in asystole, after an earlier arrest
+- Fixed a pressure cuff being lost when two medics put one on the same arm
+- Fixed a used blood or fluid bag disappearing when it could not be hung in time
+- Fixed the breathing sound of a chest with an air leak turning irregular, or never coming back after another sound
+- Fixed the stethoscope not opening when it was chosen twice on a casualty lying face down
+- The stutter every second while the interaction menu is held open near a casualty is now much smaller, also inside a vehicle
+- Fixed the game freezing for half a minute when the Narc Box was switched from the casualty's inventory back to your own
+- Fixed a double click at a low frame rate starting a treatment twice, which used up two items or closed the window it had just opened
+- Fixed the stethoscope opening before a casualty lying face down had been turned onto their back
+- Fixed a casualty's plate carrier staying off after the stethoscope had been refused in a running aircraft
+- Fixed a medic waiting up to 20 seconds for a chest that was already bare when a second medic had started on it too
+- Fixed a hemothorax that never clotted, and a silent LifePak arrest alarm, on players who had died with one and respawned
+- Fixed a casualty in semi-Fowler's leaving their plate carrier behind, and loading the network, when loaded straight into a vehicle
+- Fixed the thoracostomy window not always showing a widened opening or what another medic did on the same side
+- Fixed a casualty with two chest tubes not always counting as a surgical casualty for evacuation
+- Fixed the transfusion menu staying closed after a field blood bag was pulled
+- Fixed the ventilator giving room air for some breaths with a full oxygen tank connected, in single player and for the host
+- Fixed a medic staying locked in a kneel after a tourniquet, bandage or drug given from the medical menu
+- Fixed a medic staying stuck in the direct pressure pose when another medic starts CPR or bagging on that casualty
+- Fixed direct pressure not coming back after a treatment while another medic does CPR on that casualty
+- Fixed not being able to get up after bagging lying down, or after direct pressure on another casualty
+- Fixed a casualty staying locked prone after a Zone 3 AAJT-S is taken off or a full heal
+- Fixed a medic staying locked in a kneel after getting in and out of a vehicle during a held pose
+- Fixed the direct pressure pose never ending when intervention animations are switched off during it
+- Fixed direct pressure controlling one casualty's bleeding while the medic rolls, examines or does a procedure on another. It now pauses and comes back
+- Fixed a slow push going on while the medic does CPR, bags, drags or carries. It now stops and the rest stays in the syringe
+- Fixed a raised IV bag staying up while the medic uses both hands on a casualty. It now comes down by itself
+- Fixed a push doing nothing when its syringe was not ready yet. The medic is now told
+- Fixed a drug or dressing still going in after the casualty was driven or dragged away. The treatment now stops and the item comes back
+- Fixed a double click on Add Bag hanging two bags
+- Fixed an IV bag staying stopped after a drug was mixed into it, and the Narc Box opening in mixing mode afterwards
+- Fixed direct pressure staying paused after any treatment in a vehicle, and after a surgical airway
+- Fixed direct pressure ending at once when a seated medic holds it on a casualty lying on a litter in the same aircraft
+- Fixed a medic staying locked in a kneel after a bandage or an exam done with one IV bag held up
+- Fixed a timed push going on by itself while the medic does a procedure with both hands
+- Fixed Add Bag and Move Bag finishing after the casualty was taken away. A bag that was not moved can be moved again
+- Fixed an IV bag staying "already being moved" for everybody after Move Bag was refused or the window was closed. The log no longer says a bag was moved when it was not
+- Fixed the transfusion window closing at once for a seated medic whose casualty lies on a litter in the same aircraft
+- Fixed Pull Bag, Remove Bag, refilling a Y line and stopping the ventilator being refused between two seats of one vehicle
+- Fixed the mixing window staying open, with the drip stopped, after the casualty was taken away
+- Fixed a drip staying stopped when the medic mixing into it left the game
+- Fixed a prepared bag or a blood warmer being lost when the casualty left the game at that moment
+- Escape in the roller clamp goes back to the transfusion window after a mixed bag was hung
+- Fixed LifePak pads, SpO2, cuff and capnograph, and the non-rebreather mask, coming off at once when the medic sits in a vehicle and the casualty lies on a litter on its floor
+- Fixed the same medic being refused the pulse, breaths, airway, skin and temperature checks, exam gloves, starting the ventilator, and every IV step after the needle
+- Fixed LifePak pads that were put on inside a vehicle staying on at any distance after both got out
+- Fixed direct pressure, spiking a bag, the pressure infuser and burping a chest seal being refused between two far seats of one vehicle
+- CPR, bagging, chest care and other hands-on care on a casualty in a vehicle seat now say why they do not start from outside
+- Fixed the oxygen from a casualty's own tank stopping for good after the medic who put the mask on left the game
+- Fixed a casualty's plate carrier staying off after the medic who took it off for care left the game
+- Fixed an IV bag staying "already being moved" after the medic moving it lost connection
+- A timed syringe push now stops when the medic is handcuffed or surrenders
+- Fixed injections, line flushes, prepared IV sets, airway suction, the triage card and a borrowed EMMA failing at speed when the casualty lies on a litter on the aircraft's floor
+- A casualty on a litter on a cabin floor now counts as aboard: the ventilator runs on the vehicle's power, cabin cold and shelter apply, the Personal Aid Kit works, and brain herniation holds off as it does in a seat
+- Fixed an IV being pulled out when a casualty was loaded onto a cabin floor while a medic held up the bag
+- Fixed a casualty held upright by hand being let go at once, with no benefit to their brain injury
+- Fixed a casualty's kit staying off after Carry Patient took them out of a vehicle
+- Fixed two medics each getting a SAM splint or a pulse oximeter when they took off the same one, and a second splint on one limb being lost
+- Fixed a fentanyl lozenge being used up when the casualty could not take it
+- Fixed a dropped HPMK being lost when it was picked up with no room for it. It now lies at your feet
+- Fixed the eye shield never going onto a casualty who is a player
+- Fixed a carried player being dropped when they pass out again on the medic's shoulder
+- Fixed players who die strapped into a litter or wrapped in an HPMK respawning without their kit when ACE's Save Gear is on. Evacuation reinforcements get the full kit too
+- Fixed players who die with their plate carrier taken off beside them respawning without it when ACE's Save Gear is on. It comes back with what was left in it
+- Fixed opened vials being lost from the second respawn on, on dedicated servers with ACE's Save Gear on
+- Fixed a casualty who was strapped into a litter while someone was at their chest ending up with two plate carriers once unstrapped
+- Fixed Remove Plate Carrier not working on a player who had died with their carrier off, until the old body was gone
+- Fixed muffled hearing of an obtunded player being cancelled every second by ACE's hearing
+- Fixed the EMMA display staying on screen when the medic is knocked out or dies
+- Fixed one medic's treatment ending because another medic stopped holding a head up
+- Fixed an IV pole or 550 cord outside taking the bag of a casualty inside a vehicle. Only the pole of their own litter does
+- Fixed a 1000 mL Plasma-Lyte bag, and any bag with a drug in it, being logged as blood when it was moved
+- Fixed the ventilator logbook filling up with the same alarm, and the panel leaving the menu when ventilation could not be started
+- Ventilated casualties send far less network traffic: values that did not change are no longer sent again
 
 -# **[See documentation here](https://hesherson.github.io/ACM-Extended-Wiki/index.html)**

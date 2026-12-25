@@ -225,6 +225,7 @@ call ACME_fnc_registerHpmkVisualRuntime;
 // What is seen on and under the casualties near the camera (airway adjuncts on faces, the HPMK under the prepped).
 call ACME_fnc_registerCasualtyVisualRuntime;
 call ACME_fnc_registerBvmVisualRuntime;
+call ACME_fnc_registerSavedClocks;
 
 // Head look during CPR and the BVM (2026-11-27): a posed provider is held in place without attachTo, which is what
 // takes a player's look away (ACME_fnc_poseFreeWatch).

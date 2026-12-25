@@ -142,7 +142,7 @@ def test_stable_empty_hand_medical_pose_never_replays_weapon_holster(state,weapo
 @pytest.mark.parametrize('new_owner',[False,True])
 def test_menu_exit_speed_cleanup_not_blocked_by_dp_stance(new_owner):
     s=pressure_source('menuPoseStop')
-    execute(pressure_setup()+'ACME_fnc_menuPoseStop={'+s+'};'+f'''
+    execute(pressure_setup()+'ACME_fnc_menuPoseStop={'+s+'};ACME_fnc_animSpeedRelease={'+pressure_source('animSpeedRelease')+'};CBA_fnc_remoteEvent={};'+f'''
       ACME_fnc_providerStanceOwned={{false}};
       _medic setVariable ["ACME_menuPose",[8]];_medic setVariable ["ACME_menuPoseEpoch",8];_medic setVariable ["ACME_menuPoseGenericEpoch",8];
       [_medic,false,8] call ACME_fnc_menuPoseStop;

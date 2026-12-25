@@ -98,55 +98,6 @@ if (GVAR(Hardcore_ComplexFracture) && _splintNoEffect && !_noEffectState) then {
     _patient setVariable [QGVAR(Fracture_NoEffect), _noEffectArray, true];
 };
 
-if ((_patient getVariable [QGVAR(Fracture_PFH), -1]) != -1 || (!_canReFracture && !_splintNoEffect) || _splintNoEffect) exitWith {};
+if (!_canReFracture || _splintNoEffect) exitWith {};
 
-private _PFH = [{
-    params ["_args", "_idPFH"];
-    _args params ["_patient"];
-
-    private _fractureArray = _patient getVariable [QGVAR(Fracture_State), [0,0,0,0,0,0]];
-
-    if (_fractureArray isEqualTo [0,0,0,0,0,0]) exitWith {
-        _patient setVariable [QGVAR(Fracture_PFH), -1];
-        [_idPFH] call CBA_fnc_removePerFrameHandler;
-    };
-
-    private _fractures = GET_FRACTURES(_patient);
-
-    private _givePain = false;
-    private _updateDamage = false;
-
-    private _givePainArray = _patient getVariable [QGVAR(Fracture_Pain), [false,false,false,false,false,false]];
-    private _reFractureArray = _patient getVariable [QGVAR(Fracture_ReFracture), [false,false,false,false,false,false]];
-
-    for "_i" from 2 to 5 do {
-        if (!_givePain && _givePainArray select _i) then {
-            _givePain = true;
-        };
-
-        if ((_fractures select _i) == -1 && _reFractureArray select _i) then {
-            private _reFractureChance = 0.25;
-
-            if (_i in [2,3]) then {
-                _reFractureChance = 0.1;
-            };
-
-            if (random 1 < _reFractureChance) then {
-                _updateDamage = true;
-                _fractures set [_i, 1];
-            };
-        };
-    };
-
-    if (_givePain) then {
-        [_patient, 1] call ACEFUNC(medical,adjustPainLevel);
-    };
-
-    if (_updateDamage) then {
-        _patient setVariable [VAR_FRACTURES, _fractures, true];
-        [_patient] call ACEFUNC(medical_engine,updateDamageEffects);
-    };
-
-}, 30, [_patient]] call CBA_fnc_addPerFrameHandler;
-
-_patient setVariable [QGVAR(Fracture_PFH), _PFH];
+[_patient] call FUNC(fractureWorker);

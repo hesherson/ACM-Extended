@@ -12,6 +12,10 @@ if (!(_medic getVariable ["ACME_hang_Raising", false])
         || {(_medic getVariable ["ACME_hang_weaponRestoreCargo", [[], []]]) isNotEqualTo [[], []]}
         || {(_medic getVariable ["ACME_hang_weaponRestoreCargoAnomaly", false]) isNotEqualTo false}}) exitWith {false};
 if (!isNull objectParent _medic) exitWith { false };
+// (nor with a litter, a casualty or anything else he moves in his hands)
+if (!isNil "acme_sked_fnc_holding" && {[_medic, "moves"] call acme_sked_fnc_holding}) exitWith { false };
+// (nor during care that needs both: it would come down again at once, fn_hangBagTick.sqf)
+if ([_medic] call ACME_fnc_bothHandsCare) exitWith { false };
 
 // The patient has one elevated bag workspace. Do not let a second provider enter the prep sequence while a live
 // active holder owns it. Stale reservations from an ended/dead holder are ignored and replaced at commit time.

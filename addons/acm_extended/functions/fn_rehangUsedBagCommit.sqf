@@ -5,17 +5,24 @@ params [
 ];
 if (isNull _patient || {!local _patient} || {_requestId==""}) exitWith {false};
 if (count _requestId > 128 || {_usedId == ""} || {count _usedId > 128}
-    || {!finite _issued} || {_issued < 0} || {serverTime - _issued > 10} || {_issued > serverTime + 2}) exitWith {false};
+    || {!finite _issued} || {_issued < 0} || {serverTime - _issued > 10} || {_issued > serverTime + 2}) exitWith {
+    // (without an answer the bag stayed reserved with the medic: neither in the list nor on the line)
+    if (!isNull _medic) then {["ACME_rehangUsedBagResult",[_patient,_requestId,false,_usedId,_record,_part,"The bag was not hung in time. Try again.",""],_medic] call CBA_fnc_targetEvent;};
+    false
+};
 private _receiptTimes = _patient getVariable ["ACME_usedRehangReceiptTimes",createHashMap];
 private _receipts=_patient getVariable ["ACME_usedRehangReceipts",createHashMap];
 private _prior=_receipts getOrDefault [_requestId,[]];
 if !(_prior isEqualTo []) exitWith {if (!isNull _medic) then {["ACME_rehangUsedBagResult",_prior,_medic] call CBA_fnc_targetEvent;}; _prior param [2,false]};
 {if (serverTime - (_receiptTimes get _x) > 12) then {_receipts deleteAt _x; _receiptTimes deleteAt _x;};} forEach keys _receiptTimes;
-if (count _receipts >= 512) exitWith {false};
+if (count _receipts >= 512) exitWith {
+    if (!isNull _medic) then {["ACME_rehangUsedBagResult",[_patient,_requestId,false,_usedId,_record,_part,"The bag could not be hung. Try again shortly.",""],_medic] call CBA_fnc_targetEvent;};
+    false
+};
 private _reply={params ["_ok",["_reason","",[""]],["_bagUid","",[""]]]; private _payload=[_patient,_requestId,_ok,_usedId,_record,_part,_reason,_bagUid]; _receipts set [_requestId,_payload]; _receiptTimes set [_requestId,serverTime]; [_patient,"ACME_usedRehangReceipts",_receipts] call ACME_fnc_setVarNet; [_patient,"ACME_usedRehangReceiptTimes",_receiptTimes] call ACME_fnc_setVarNet; if (!isNull _medic) then {["ACME_rehangUsedBagResult",_payload,_medic] call CBA_fnc_targetEvent;}; _ok};
 if (_patient getVariable ["ACME_persistenceFrozen",false] || {_medic getVariable ["ACME_persistenceFrozen",false]}) exitWith {[false,"Equipment is being saved. Try again shortly."] call _reply};
 if (_epoch != ([_patient] call ACME_fnc_clinicalEpoch)) exitWith {[false,"Patient state changed. Reopen the transfusion menu."] call _reply};
-if (isNull _medic || {!alive _medic} || {!([_medic] call ace_common_fnc_isAwake)} || {(_medic distance _patient)>ace_medical_gui_maxDistance}) exitWith {[false,"Provider can no longer hang that used bag."] call _reply};
+if (isNull _medic || {!alive _medic} || {!([_medic] call ace_common_fnc_isAwake)} || {([_medic,_patient] call ACME_fnc_patientInteractionDistance) > ace_medical_gui_maxDistance}) exitWith {[false,"Provider can no longer hang that used bag."] call _reply};
 if (count _record < 7 || {(_record param [0,""]) != _usedId} || {!(_site in (if (_iv) then {[0,1,2]} else {[0]}))}) exitWith {[false,"Used-bag record is invalid."] call _reply};
 private _recipient = [_record] call ACME_fnc_usedBloodRecipient;
 if (_recipient isNotEqualTo [] && {(_recipient select 0) != ([_patient] call ACME_fnc_bloodRecipientKey)}) exitWith {[false,"This blood belongs to " + (_recipient select 1) + "."] call _reply};

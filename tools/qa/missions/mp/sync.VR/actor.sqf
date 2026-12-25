@@ -17,7 +17,7 @@ if (isNil "SYN_blocks") then {SYN_blocks = ["A", "B", "C", "D"]; ["blocks.chosen
 (format ["blocks %1|public names %2, sent now and then %3, local %4", SYN_blocks, count SYN_vPublic, count SYN_vAged,
     call {private _n = 0; {_n = _n + count (_x select 1)} forEach SYN_vLocal; _n}]) call SYN_info;
 SYN_at = "";
-SYN_limits = createHashMapFromArray [["A", 480], ["B", 420], ["C", 420], ["D", 480]];
+SYN_limits = createHashMapFromArray [["A", 480], ["B", 420], ["C", 420], ["D", 480], ["E", 660], ["F", 420], ["G", 480], ["H", 420]];
 if (isNil "MPX_helperIn") then {["players", "the helper is missing: start the run with -Helper"] call SYN_skipped} else {
     {
         private _b = _x;

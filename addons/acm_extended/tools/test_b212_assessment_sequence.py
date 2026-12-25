@@ -11,7 +11,8 @@ from test_menu_death_lifecycle import adapt, execute, read, ROOT
 def function(name):
     s = read(name)
     s = s.replace('local _medic', '_localMedic')
-    s = s.replace('objectParent _medic', '_vehicle').replace('objectParent _patient', '_patientVehicle')
+    s = s.replace('objectParent _medic', '_vehicle').replace('objectParent _patient', '_patientVehicle').replace('([_patient] call ACME_fnc_patientVehicle)', '_patientVehicle')
+    s = s.replace('[_medic, _patient] call ACME_fnc_sameCabin', '_vehicle isEqualTo _patientVehicle')
     s = re.sub(r'\bobjectParent _m\b', '_vehicle', s)
     s = re.sub(r'\bstance _m\b', '(["CROUCH","PRONE"] select _prone)', s)
     s = s.replace('stance _medic', '(["CROUCH","PRONE"] select _prone)')

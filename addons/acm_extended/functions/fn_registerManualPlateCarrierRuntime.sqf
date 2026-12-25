@@ -74,6 +74,8 @@ if (isNil "ACME_manualPlateCarrierTrackEH") then {
         // continues to completion/abort on its patient owner, but an already
         // removed corpse is *not* a recurring hot-registry entry.
         params ["_patient"];
+        // (his next body copies his variables: by this ACM_core_fnc_carrierKitChanged knows whose carrier it is)
+        _patient setVariable ["ACME_carrierRecordOf", _patient];
         if ((_patient getVariable ["ACME_manualPlateCarrierState", ""]) == "removing") then {
             ["ACME_manualPlateCarrierTrack", [_patient]] call CBA_fnc_localEvent;
         } else {

@@ -126,7 +126,7 @@ MPS_menu = {
                 private _pos = _act select 7;
                 private _mp = if (_pos isEqualType {}) then {
                     private _w = [_target, _player, _actionParams] call _pos;
-                    if (isNil "_w" || {!(_w isEqualType [])}) then {[]} else {_obj worldToModel _w}
+                    if (isNil "_w" || {!(_w isEqualType [])}) then {[]} else {_w} /* (ACE takes it in the object's own axes) */
                 } else {if (_pos isEqualType []) then {_pos} else {if (_pos isEqualType "") then {_obj selectionPosition _pos} else {[]}}};
                 private _p = _path + "/" + (_act select 0);
                 _out pushBack [_p, _act select 1, _mp apply {_x toFixed 2}];

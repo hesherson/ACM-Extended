@@ -46,6 +46,7 @@ def setup():
         ACME_fnc_syncPremixedBags={};
         CBA_fnc_waitAndExecute={_waits pushBack _this;};
         CBA_fnc_globalEvent={_events pushBack _this;};
+        CBA_fnc_remoteEvent={_events pushBack (_this + ["others"]);};
         // CBA keeps all subscribers. A later debug logger must not replace care lifecycle callbacks.
         CBA_fnc_addEventHandler={
             params ["_event","_fn"];
@@ -56,7 +57,7 @@ def setup():
         private _runWait={private _w=_waits select _this; (_w select 1) call (_w select 0);};
     """ + ''.join(
         f'ACME_fnc_{name}={{' + menu_code(name) + '};'
-        for name in ('providerAnimation', 'providerStanceOwned', 'providerAnimSpeedOwned', 'treatmentPoseSync', 'treatmentPoseStop', 'menuPoseStop', 'menuPoseStart')
+        for name in ('providerAnimation', 'providerStanceOwned', 'providerAnimSpeedOwned', 'animSpeedRelease', 'treatmentPoseSync', 'treatmentPoseStop', 'menuPoseStop', 'menuPoseStart')
     ) + menu_code('registerMedicalMenuOpenRuntime')
 
 
@@ -101,10 +102,12 @@ def test_old_display_unload_and_callbacks_cannot_retire_reopened_menu():
         [_oldDisplay] call (_oldDisplay getVariable "Unload");
         0 call _runWait;
         [(_medic getVariable "ACME_menuPose") isEqualTo _newState,"old display retired new menu"] call _check;
-        [count _moves==0 && {count _waits==2},"old preparation callback animated new menu"] call _check;
+        [count _moves==0 && {count _waits==3},"old preparation callback animated new menu"] call _check;
         [!_stanceFreed && {_testAnimationSpeed==1.5},"old unload released the new stance or speed"] call _check;
         1 call _runWait;
+        [_testAnimationSpeed==1.5,"the first menu's end took the speed of the second"] call _check;
         2 call _runWait;
+        3 call _runWait;
         [_moves isEqualTo ["ACM_GenericContinuous"],"replacement menu lost its entry"] call _check;
     ''')
 
@@ -119,7 +122,9 @@ def test_new_treatment_handoff_retires_pending_menu_without_exit_or_speed_reset(
         _testAnimationSpeed=0;
         [_display] call (_display getVariable "Unload");
         0 call _runWait;
-        [count _moves==0 && {count _waits==1},"retired menu callback animated the treatment"] call _check;
+        [count _moves==0 && {count _waits==2},"retired menu callback animated the treatment"] call _check;
+        _events=[]; 1 call _runWait;
+        [_testAnimationSpeed==0 && {_events isEqualTo []},"the menu's rate was taken from the treatment that holds the speed now"] call _check;
         [!_stanceFreed && {_testAnimationSpeed==0},"old menu unfreezed treatment or released its stance"] call _check;
     ''')
 
@@ -135,7 +140,7 @@ def test_normal_unload_exits_once_then_restores_local_speed():
         [count _waits==3 && {_testAnimationSpeed==1.5},"exit did not retain accelerated blend"] call _check;
         2 call _runWait;
         [_testAnimationSpeed==1,"normal menu exit leaked local animation speed"] call _check;
-        [(_events select ((count _events)-1)) isEqualTo ["ace_common_setAnimSpeedCoef",[_medic,1]],"normal exit omitted observer speed reset"] call _check;
+        [(_events select ((count _events)-1)) isEqualTo ["ace_common_setAnimSpeedCoef",[_medic,1],"others"],"normal exit omitted observer speed reset"] call _check;
     ''')
 
 

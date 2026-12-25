@@ -100,7 +100,7 @@ def test_carrier_let_go_settles_on_its_drag_helper():
     assert '"ACME_WheeledLitterCarrier"' in stop and "_park" in stop
     assert "_carrier setVectorDirAndUp [_dir, _up];" in stop
     end = read(F / "fn_dragSrvEnd.sqf")
-    assert re.search(r"acme_sked_fnc_dragFree\}, \[_target, _unit\], 0\.5\] call CBA_fnc_waitAndExecute", end)
+    assert re.search(r"acme_sked_fnc_dragFree\}, \[_target, _unit, _from\], 0\.5\] call CBA_fnc_waitAndExecute", end)
     local = read(F / "fn_dragLocal.sqf")
     assert "acme_drag_made" in local and "fixed on it again" in local
 

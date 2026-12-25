@@ -73,7 +73,9 @@ if (_targetRhythm == ACM_Rhythm_PEA) then {
     _patient setVariable ["ACME_peaElectricalStart", CBA_missionTime, true];
 };
 _patient setVariable [QGVAR(Cardiac_RhythmState), _targetRhythm, true];
-_patient setVariable [QGVAR(CardiacArrest_TargetRhythm), nil];
+// (for everyone: ACME_fnc_arrestLocal tells every machine the rhythm it asks for. Left there, the casualty's next owner
+// took the running arrest for a new one)
+_patient setVariable [QGVAR(CardiacArrest_TargetRhythm), nil, true];
 
 if !(alive (_patient getVariable [QACEGVAR(medical,CPR_provider), objNull])) then {
     _patient setVariable [QGVAR(CPR_StoppedTime), CBA_missionTime, true];

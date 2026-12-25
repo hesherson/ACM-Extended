@@ -43,9 +43,16 @@ _patient setVariable [QGVAR(AED_MotionDetected_LastMotion), CBA_missionTime];
             [{
                 params ["_medic", "_patient"];
 
+                if !(_patient getVariable [QGVAR(AED_Analyze_Busy), false]) exitWith { // cancelled in this second and a half
+                    _patient setVariable [QGVAR(AED_InUse), false, true];
+                    _medic setVariable [QGVAR(AED_Medic_InUse), false, true];
+                };
                 [_medic, _patient, true] call FUNC(AED_AnalyzeRhythm);
             }, [_medic, _patient], 1.5] call CBA_fnc_waitAndExecute;
         } else {
+            // cancelled, or the LifePak is off: free it (it stayed "in use" for good, no analysis, charge or pressure any more)
+            _patient setVariable [QGVAR(AED_InUse), false, true];
+            _medic setVariable [QGVAR(AED_Medic_InUse), false, true];
             playSound3D [QPATHTO_R(sound\aed_3beep.wav), _patient, false, getPosASL _patient, 15, 1, 15]; // 0.624s
         };
 

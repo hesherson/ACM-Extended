@@ -8,7 +8,7 @@ if (!hasInterface || {isNull _medic} || {isNull _patient} || {!local _medic}
     || {_medic isNotEqualTo ACE_player} || {!alive _medic}
     || {_medic getVariable ["ACE_isUnconscious", false]}) exitWith {false};
 private _vehicle = objectParent _medic;
-if (_vehicle isNotEqualTo objectParent _patient
+if (!([_medic, _patient] call ACME_fnc_sameCabin)
     || {isNull _vehicle && {_medic distance2D _patient > ace_medical_gui_maxDistance}}) exitWith {false};
 
 // Fully retire a replaced observation before it can touch the successor's display or pose.

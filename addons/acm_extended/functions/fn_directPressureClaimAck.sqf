@@ -41,6 +41,8 @@ private _stillValid = _accepted
     && {!(missionNamespace getVariable ["ACM_core_ContinuousAction_Active",false])}
     && {!(_medic getVariable ["ACM_circulation_isPerformingCPR",false])}
     && {!(_medic getVariable ["ACM_breathing_isUsingBVM",false])}
+    // (he took a litter or a casualty in hand while this was on its way)
+    && {isNil "acme_sked_fnc_holding" || {!([_medic,"moves"] call acme_sked_fnc_holding)}}
     && {!([_patient] call ACM_core_fnc_cprActive)}
     && {!([_patient, false] call ACM_core_fnc_bvmActive)}
     && {missionNamespace getVariable ["ACME_sys_dp",true]};

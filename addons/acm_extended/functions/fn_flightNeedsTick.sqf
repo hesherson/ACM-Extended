@@ -23,7 +23,7 @@ private _exposed = _enabled && {
         // Native seated occupancy is cheap. Supported walking interiors below
         // the hypoxia cutoff only need geometry when maneuver stress could
         // affect blood pressure, or an enrolled flight still needs its exit.
-        private _parent = objectParent _patient;
+        private _parent = [_patient] call ACME_fnc_patientVehicle;
         (!isNull _parent && {_parent isKindOf "Air"})
         || {((_patient getVariable ["ACM_circulation_Blood_Volume", 6])
             < ((missionNamespace getVariable ["ACME_hypo_bloodNormal", 6]) - 0.5)

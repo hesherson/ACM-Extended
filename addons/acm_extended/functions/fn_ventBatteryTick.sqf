@@ -40,7 +40,7 @@ private _pct = _pat getVariable ["ACME_vent_battery", 100];
 
 // external power. in a vehicle with the engine running, the vent is on ship power, so there is no drain and a slow
 // recharge.
-private _veh = objectParent _pat;
+private _veh = [_pat] call ACME_fnc_patientVehicle;
 private _onShipPower = !isNull _veh && {isEngineOn _veh};
 if (_onShipPower) then {
     private _rechargeMin = missionNamespace getVariable ["ACME_vent_batteryRechargeMinutes", 90];

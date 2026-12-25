@@ -52,7 +52,7 @@ private _sound = playSound3D [QPATHTO_R(sound\aed_pressurecuff.wav), _patient, f
 
     !([_patient, "", 3] call FUNC(hasAED));
 }, {
-    params ["", "", "_sound"];
+    params ["", "_patient", "_sound"];
 
     stopSound _sound;
     _patient setVariable [QGVAR(AED_PressureCuffBusy), false, true];

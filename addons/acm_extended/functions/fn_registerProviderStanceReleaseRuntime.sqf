@@ -42,16 +42,15 @@
 {
     [_x, {
         params ["_medic", "_patient", "_bodyPart", ["_classname", ""]];
-        if (isNull _medic || {!local _medic} || {!alive _medic} || {!isNull objectParent _medic}) exitWith {};
+        // (Also for a medic in a seat: his pressure stayed paused after every treatment there until 2026-12-24. The stance
+        // below has its own look at the vehicle.)
+        if (isNull _medic || {!local _medic} || {!alive _medic}) exitWith {};
 
         // ACE reports setup success after BVM has taken over the provider. Completing
         // that short setup must not resume pressure or reopen a menu over the maneuver.
         // Its real cancellation emits a later treatment event after releasing the controller.
-        if (_medic isEqualTo ACE_player && {
-            (missionNamespace getVariable ["ACM_core_ContinuousAction_Active", false])
-            || {!isNull _patient && {[_patient] call ACM_core_fnc_cprActive}}
-            || {!isNull _patient && {[_patient, false] call ACM_core_fnc_bvmActive}}
-        }) exitWith {};
+        // (Only his own: with another medic compressing the casualty his treatment's end gave nothing back.)
+        if (_medic isEqualTo ACE_player && {[_medic, _patient] call ACME_fnc_providerManeuver}) exitWith {};
 
         private _classKey = toLowerANSI _classname;
         private _headOwned = _classname in ["ACME_ElevateHead", "ACME_LowerHead"];
@@ -75,7 +74,9 @@
             && {(_medic getVariable ["ACME_DP_Patient", objNull]) isEqualTo _patient}) then {
             private _pauseClass = _medic getVariable ["ACME_DP_PauseTreatmentClass", ""];
             private _headStillActive = _headOwned && {_medic getVariable ["ACME_headElev_seqActive", false]};
-            if (_pauseClass != "" && {_pauseClass == _classKey} && {!_headStillActive}) then {
+            // (The surgical airway goes on as a held action after its own short treatment, and its end reports that one's name.)
+            if (_pauseClass != "" && {!_headStillActive}
+                && {_pauseClass == _classKey || {_classKey == "acm_continuousaction" && {_pauseClass == "establishsurgicalairway"}}}) then {
                 _medic setVariable ["ACME_DP_Paused", false, false];
                 _medic setVariable ["ACME_DP_PauseTreatmentClass", "", false];
             };
@@ -107,11 +108,7 @@
                         || {(_m getVariable ["ACME_DP_PoseToken", -2]) != _tok}) exitWith {};
                     // A completion callback queued by an earlier treatment can run
                     // after BVM starts. It no longer owns the provider's interface.
-                    if (_m isEqualTo ACE_player && {
-                        (missionNamespace getVariable ["ACM_core_ContinuousAction_Active", false])
-                        || {[_p] call ACM_core_fnc_cprActive}
-                        || {[_p, false] call ACM_core_fnc_bvmActive}
-                    }) exitWith {};
+                    if (_m isEqualTo ACE_player && {[_m, _p] call ACME_fnc_providerManeuver}) exitWith {};
                     private _observation = uiNamespace getVariable ["ACME_RespirationSession", []];
                     if ((_observation param [1, objNull]) isEqualTo _m) exitWith {};
                     private _menu = uiNamespace getVariable ["ace_medical_gui_menuDisplay", displayNull];
@@ -132,7 +129,7 @@
             if (isNull _m || {!local _m} || {!alive _m} || {!isNull objectParent _m}) exitWith {};
             // Completion events can be followed immediately by another action or by the medical menu reopening.
             // The ended treatment no longer owns stance at this point, so a newer owner always wins.
-            if ([_m] call ACME_fnc_providerStanceOwned) exitWith {};
+            if ([_m, false, false, true] call ACME_fnc_providerStanceOwned) exitWith {};
             _m setUnitPos "AUTO";
         }, [_medic], 0.12] call CBA_fnc_waitAndExecute;
     }] call CBA_fnc_addEventHandler;
@@ -177,6 +174,9 @@
             // and could exit without restoring anim speed if any later pose had merely incremented the epoch.
             // That left getAnimSpeedCoef at the choreography rate and made only this unit run/sprint extremely fast.
             _medic setVariable ["ACME_nativeTreatmentRate", [], true];
+            // The release 0.12 s after the treatment (above) came too early: this record still owned the stance. Until
+            // 2026-12-24 a medic stayed tied to his kneel after every tourniquet, bandage or drug from the medical menu.
+            [_medic] call ACME_fnc_providerStanceFree;
 
             // A newer live animation-speed owner may legitimately keep a non-1 coefficient. Broad stance ownership
             // is NOT enough: menu crouch/Direct Pressure must never strand an old accelerated treatment rate.
@@ -187,3 +187,11 @@
         }, [_medic, +_record], 0.85 / (call ACME_fnc_choreographyRate)] call CBA_fnc_waitAndExecute;
     }] call CBA_fnc_addEventHandler;
 } forEach ["ace_treatmentSucceded", "ace_treatmentFailed"];
+
+// A pose that ends in a vehicle gives no stance back: the seat has it. A medic who sat down out of a kneeling hold was
+// still tied to the kneel when he got out.
+["CAManBase", "GetOutMan", {
+    params ["_unit"];
+    if (!hasInterface || {!local _unit} || {_unit isNotEqualTo (call ACME_fnc_controlledProvider)}) exitWith {};
+    [{_this call ACME_fnc_providerStanceFree}, [_unit], 0.5] call CBA_fnc_waitAndExecute;
+}] call CBA_fnc_addClassEventHandler;

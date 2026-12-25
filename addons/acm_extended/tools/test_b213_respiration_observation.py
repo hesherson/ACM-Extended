@@ -15,6 +15,7 @@ def function(name):
     source = read(name).replace('disableSerialization;', '')
     source = source.replace('local _medic', '_localMedic')
     source = source.replace('objectParent _medic', '_currentVehicle').replace('objectParent _patient', '_patientVehicle')
+    source = source.replace('([_medic, _patient] call ACME_fnc_sameCabin)', '(_currentVehicle isEqualTo _patientVehicle)')
     source = source.replace('_medic distance2D _patient', '_distance')
     source = source.replace('findDisplay 46', '_mainDisplay')
     for command, value in [('safezoneX', '0'), ('safezoneY', '0'), ('safezoneW', '1'), ('safezoneH', '1')]:

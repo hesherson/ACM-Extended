@@ -9,9 +9,10 @@ private _batchMl = _drugMl + _nsMl;
 if (_batchMl <= 0.000001) exitWith {true};
 private _elapsed = (_job getOrDefault ["batchElapsed",0]) max 0.05;
 // Long normal pushes must become systemic WHILE the plunger is moving, not
-// only after the final frame. One acknowledged 1-second aliquot is the upper
-// delay; Hardcore's existing 5-second batch tuning remains unchanged.
-private _batchSec = if (_job getOrDefault ["standardTimed",false]) then {1} else {
+// only after the final frame. A push of up to 30 s goes in 1-second aliquots, a longer one in 30 of them, at most
+// 5 s apart: each one sends the casualty's whole list of drugs, and a push over five minutes sent it 300 times.
+// Hardcore's existing 5-second batch tuning remains unchanged.
+private _batchSec = if (_job getOrDefault ["standardTimed",false]) then {(((_job getOrDefault ["duration",3]) / 30) max 1) min 5} else {
     missionNamespace getVariable ["ACME_hcMed_pushBatchSec",5]
 };
 if (!_force && {_elapsed < _batchSec}) exitWith {true};

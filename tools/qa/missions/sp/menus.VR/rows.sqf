@@ -171,7 +171,7 @@ MNU_ivPrep = {
         ["key " + str _x, compile format ["params ['_d']; ['onKeyDown', [_d, %1, false, false, false]] call ACM_circulation_fnc_TransfusionMenu_onKeyDown", _x]]
     }) + [
         ["clamp button without a drug bag", {call ACME_fnc_openRollerClamp}], ["hang with nothing chosen", {call ACME_fnc_hangBagFromMenu}],
-        ["give a set that is not there", {call ACME_fnc_givePreparedBag}]
+        ["give a set that is not there", {[] call ACME_fnc_givePreparedBag}]
     ])],
     ["dead", "stay"]
 ]] call MNU_row;
@@ -190,7 +190,7 @@ MNU_ivPrep = {
         params ["_pat"];
         if ([_pat, "body"] call ACM_circulation_fnc_hasAED) exitWith {""};
         private _why = [_pat, "body", "AED_ApplyPads", 20] call MNU_treatDone;
-        if (_why == "" && {!([{[MNU_cur, "body"] call ACM_circulation_fnc_hasAED}, 5] call MNU_wait)}) then {_why = "the pads are not on"};
+        if (_why == "" && {!([{[MNU_cur, "body", 1] call ACM_circulation_fnc_hasAED}, 25] call MNU_wait)}) then {_why = "the pads are not on"};
         _why
     }],
     ["press", [["sync", {call ACME_fnc_syncToggle}], ["sync off", {call ACME_fnc_syncToggle}]]]
@@ -235,7 +235,6 @@ MNU_ivPrep = {
 ]] call MNU_row;
 ["Cooler box on the ground", "ACME_CoolerManager_Dialog", "obj", {params ["_box"]; [{[_this] call ACME_fnc_equipmentCoolerOpen}, _box] call MNU_un; ""}, [
     ["items", [["ACME_BloodBag_O_500", 2]]],
-    ["known", [["gone", "fn_equipmentCoolerVisualTick.sqf closes the window only while the box still exists"]]],
     ["make", {createVehicle ["ACME_BloodCoolerBox_CSWB4U", _this, [], 0, "CAN_COLLIDE"]}]
 ]] call MNU_row;
 ["Blood fridge", "ACME_BloodFridgeContents_Dialog", "obj", {params ["_fridge"]; [{[_this] call ACME_fnc_bloodFridgeContents}, _fridge] call MNU_un; ""}, [
@@ -245,7 +244,7 @@ MNU_ivPrep = {
 // ---------- trainer ----------
 ["Megacode panel", "ACME_Megacode_Panel", "obj", {params ["_doll"]; [{[_this, player] call ACME_fnc_megacodeOpenPanel}, _doll] call MNU_un; ""}, [
     ["make", {[_this, 0] call ACME_fnc_megacodeSpawn}],
-    ["known", [["gone", "fn_megacodePanelTick.sqf only stops its own work when the manikin is gone"], ["far", "the panel has no distance rule"]]],
+    ["known", [["far", "the panel has no distance rule: an instructor walks about while the others work"]]],
     ["press", (["rhythm", "airway", "wounds", "neuro", "scenario", "log", "vitals"] apply {[_x + " page", compile format ["[87300, '%1'] call ACME_fnc_megacodeMenu", _x]]})
         + (["HR", "SBP", "DBP", "SpO2", "RR", "EtCO2", "Temp"] apply {["lowest and highest " + _x, compile format ["isNil {['%1', 0] call ACME_fnc_megacodeSetVital}; sleep 0.1; isNil {['%1', 999] call ACME_fnc_megacodeSetVital}", _x]]})
         + [["reset", {call ACME_fnc_megacodeReset}]]],
@@ -293,6 +292,7 @@ MNU_zeusRows = [];
     [_name, _cls, "pat", compile format ["
         params ['_pat'];
         private _l = [_pat] call MNU_logic;
+        if ('cbrn' in toLowerANSI '%1') then {missionNamespace setVariable ['ACM_CBRN_enable', true]};
         [{missionNamespace setVariable ['BIS_fnc_initCuratorAttributes_target', _this]; createDialog '%1'}, _l] call MNU_un;
         sleep 0.4;
         private _idd = getNumber (configFile >> '%1' >> 'idd');
@@ -316,7 +316,11 @@ MNU_hold = {
         ["esc", {ACM_core_ContinuousAction_Active = false}], ["gone", [["held action", {call MNU_contOff}], ["speed of movement", {abs (getAnimSpeedCoef player - 1) < 0.01}]]]
     ]] call MNU_row;
 };
-["Hold: feel the pulse", "leftarm", "CheckPulse"] call MNU_hold;
+["Hold: feel the pulse", "", "pat", {params ["_pat"]; [_pat, "leftarm", "CheckPulse"] call MNU_treat}, [
+    ["shown", {uiNamespace getVariable ["ACME_PulseCheckActive", false]}], ["max", 10],
+    ["esc", {uiNamespace setVariable ["ACME_PulseCheckEscape", true]}],
+    ["gone", [["speed of movement", {abs (getAnimSpeedCoef player - 1) < 0.01}]]]
+]] call MNU_row;
 ["Hold: head tilt", "head", "BeginHeadTiltChinLift"] call MNU_hold;
 ["Hold: bag valve mask", "head", "UseBVM", [["ACME_BVM", 1]]] call MNU_hold;
 ["Hold: count breaths", "", "pat", {params ["_pat"]; [_pat, "body", "ACME_MeasureRespirations"] call MNU_treat}, [

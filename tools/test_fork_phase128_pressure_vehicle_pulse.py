@@ -11,13 +11,13 @@ def test_current_phase128_pressure_vehicle_pulse():
     pulse=(R/'addons/circulation/functions/fnc_feelPulse.sqf').read_text()
     assert 'class ACME_StopDirectPressure: CheckPulse' in cfg
     assert 'objectParent _medic' in tick and 'objectParent _patient' in tick
-    assert '_medicVehicle isNotEqualTo _patientVehicle' in tick
+    assert 'if (_medicVehicle isNotEqualTo _patientVehicle) then {!([_medic, _patient, _leash] call ACME_fnc_patientInteractionContact)}' in tick
     assert '([_medic, _patient] call ACME_fnc_patientInteractionDistance) > _leash' in tick
     proximity=(F/'fn_patientInteractionDistance.sqf').read_text()
     assert '!isNull _medicVehicle && {_medicVehicle isEqualTo _patientVehicle}) exitWith {0}' in proximity
     assert 'private _distance = _medic distance _patient;' in proximity
     assert 'private _medicVehicle = objectParent _medic' in pulse
-    assert '_medicVehicle isNotEqualTo _patientVehicle' in pulse
+    assert '!([_medic, _patient] call ACME_fnc_sameCabin)' in pulse  # a seat, or a litter on the cabin floor
     vehicle_branch=pulse[pulse.index('// Vehicle-safe path.'):pulse.index('ace_medical_gui_pendingReopen')]
     assert 'ace_medical_treatment_fnc_checkPulseLocal' in vehicle_branch
     assert 'closeDialog' not in vehicle_branch

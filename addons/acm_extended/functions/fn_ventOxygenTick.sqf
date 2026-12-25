@@ -15,7 +15,7 @@ if (count _pending==0) then {
     _patient setVariable ["ACME_vent_o2Sequence",_sequence,true];
     _pending=[_session,_sequence,if (_draw) then {"draw"} else {"probe"},serverTime];
     _patient setVariable ["ACME_vent_o2Pending",_pending,true];
-    if (_draw) then {_patient setVariable ["ACME_vent_o2Status","DRAWING",true];};
+    if (_draw) then {[_patient,"ACME_vent_o2Status","DRAWING"] call ACME_fnc_setVarNet;};
 };
 if (count _pending!=4) exitWith {};
 private _retry=_patient getVariable ["ACME_vent_o2Retry",[]];

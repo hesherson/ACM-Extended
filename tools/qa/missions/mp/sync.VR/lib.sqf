@@ -81,7 +81,7 @@ SYN_fKit = {
         };
     } forEach [["ACME_IV_16g", 6], ["ACME_IV_18g", 6], ["ACME_IV_14g", 14], ["ACME_IO_EZ", 4], ["ACE_tourniquet", 12], ["ACE_epinephrine", 4],
         ["ACME_ChestSeal", 4], ["ACME_HPMK", 3], ["ACME_OPA", 3], ["ACME_IGel", 6], ["ACME_PocketBVM", 1], ["ACME_Ventilator", 5], ["ACE_salineIV_500", 10],
-        ["ACE_splint", 3], ["ACME_NRBMask", 2], ["ACME_OxygenTank_425", 2], ["ACME_TempusPro_Item", 1]];
+        ["ACE_splint", 3], ["ACME_NRBMask", 2], ["ACME_OxygenTank_425", 2], ["ACME_TempusPro_Item", 1], ["ACME_Stethoscope", 1], ["ACE_fieldDressing", 8], ["ACME_PressureBandage", 4]];
     player setVariable ["ace_medical_medicClass", 2, true];
     if (_none isNotEqualTo []) then {(format ["kit of %1: no such item in this build: %2", SYN_me, _none]) call SYN_info};
     _none
@@ -99,6 +99,14 @@ SYN_fTreat = {
     private _t = diag_tickTime; sleep 0.3;
     waitUntil {sleep 0.05; isNull (uiNamespace getVariable ["ace_common_dlgProgress", displayNull]) || {diag_tickTime - _t > 25}};
     [_ok, (diag_tickTime - _t) toFixed 1]
+};
+// on his owner's machine: he has breathed CS and is out of it again (it leaves him by 0.5 a second)
+SYN_fExpose = {
+    params ["_l"];
+    private _p = [_l] call SYN_cas_;
+    _p setVariable ["ACM_CBRN_chemical_cs_Buildup", 95, true];
+    [_p, "Chemical_CS"] call ACM_CBRN_fnc_initHazardUnit;
+    [local _p, _p getVariable ["ACM_CBRN_chemical_cs_PFH", -1]]
 };
 // the needle game's last step: take the catheter, then the owner puts it in (fn_ivMinigameRegister.sqf)
 SYN_fIV = {
@@ -289,6 +297,14 @@ SYN_fDown = {
     [player, 0.3, "leftleg", "stab"] call ace_medical_fnc_addDamageToUnit;
     sleep 3;
     player getVariable ["ACE_isUnconscious", false]
+};
+SYN_fUp = {
+    // wakes, and gets up himself if he is still kept lying
+    {if (([_x, ace_medical_STATE_MACHINE] call CBA_statemachine_fnc_getCurrentState) == "Unconscious") then {[_x, ace_medical_STATE_MACHINE, "Unconscious", "Injured", {[_this, false] call ace_medical_status_fnc_setUnconsciousState}, "test"] call CBA_statemachine_fnc_manualTransition} else {[_x, false] call ace_medical_status_fnc_setUnconsciousState}} forEach [player];
+    sleep 2.5;
+    private _lay = player getVariable ["ACM_core_Lying_State", false];
+    if (_lay) then {[player, true] call ACM_core_fnc_getUp; sleep 3};
+    format ["unconscious %1, was kept lying %2, now %3", player getVariable ["ACE_isUnconscious", false], _lay, animationState player]
 };
 SYN_fDie = {
     // dies and comes back: returns the new body

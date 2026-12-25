@@ -57,5 +57,8 @@ if (_current == toLowerANSI _move) then {
         && {_current == toLowerANSI (_record select 2)}) then {
         _record set [11,true];
         _patient switchMove [_move,0,0.25,false];
+        // switchMove shows on this machine only, and the lying pose has no way out the engine could follow: without
+        // this everyone else saw him lie still while he came round (measured 2026-12-24).
+        ["ACME_wakeShow",[_patient,_move,_serial]] call CBA_fnc_remoteEvent;
     };
 };

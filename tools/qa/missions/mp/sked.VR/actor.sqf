@@ -76,7 +76,8 @@ private _rw = _s1 modelToWorld _rest;
 private _m = [_s1] call MPS_menu;
 (format ["A3 menu %1 rest %2", _m, _rest]) call MPS_log;
 private _grab = _m select {(_x select 1) == "Grab Tow Handle"};
-["A3 menu", count _grab == 1 && {((_grab select 0) select 0) == "/acme_drag_strap"}, format ["'Grab Tow Handle' %1, handle lies at %2", _grab, _rest apply {_x toFixed 2}]] call MPS_case;
+// (above the handle and in the SKED's own menu, each once)
+["A3 menu", ({(_x select 0) == "/acme_drag_strap"} count _grab) == 1 && {({"/acme_sked_towHandle" in (_x select 0)} count _grab) == 1} && {count _grab == 2}, format ["'Grab Tow Handle' %1, handle lies at %2", _grab, _rest apply {_x toFixed 2}]] call MPS_case;
 ["A3pick", [_s1, _pat]] call MPS_set;
 [player, _s1] call acme_sked_fnc_dragStart;
 private _dr = [{!isNil {player getVariable "acme_drag_state"}}, 10] call MPS_wait;

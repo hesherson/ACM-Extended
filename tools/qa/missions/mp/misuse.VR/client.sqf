@@ -4,6 +4,7 @@ call compile preprocessFileLineNumbers "holds.sqf";
 call compile preprocessFileLineNumbers "ints.sqf";
 call compile preprocessFileLineNumbers "cells.sqf";
 call compile preprocessFileLineNumbers "together.sqf";
+call compile preprocessFileLineNumbers "hands.sqf";
 waitUntil {sleep 0.1; time > 1 && {!isNull player} && {!isNil "acme_sked_fnc_request"} && {!isNil "ACME_fnc_hangBagStart"} && {!isNil "ACM_circulation_fnc_beginCPR"}};
 diag_log text ("MIS|join " + MIS_role);
 disableUserInput true;
@@ -63,6 +64,7 @@ MIS_end = {
             };
             case "pair": {[_letter, _cells, time + _sec] call MIS_pairs};
             case "race": {[_letter, _cells, time + _sec] call MIS_races};
+            case "hands": {[_letter, _cells, time + _sec] call MIS_hands};
             case "leave": {[_letter, _cells, time + _sec] call MIS_leave};
         };
     };

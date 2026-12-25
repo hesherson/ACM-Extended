@@ -46,7 +46,9 @@ private _hazardRadius = [_originObject, "AREA:", _radiusDimensions, "ACT:", ["NO
 
 _hazardRadius = _hazardRadius select 0;
 
-[QGVAR(updateHazardZoneSize), [_hazardRadius, _radiusDimensions]] call CBA_fnc_globalEvent;
+// the size of a trigger is each machine's own: whoever joins later needs it too
+private _sizeJipID = [QGVAR(updateHazardZoneSize), [_hazardRadius, _radiusDimensions]] call CBA_fnc_globalEventJIP;
+[_sizeJipID, _originObject] call CBA_fnc_removeGlobalEventJIP;
 
 private _zoneList = missionNamespace getVariable [(format ["ACM_CBRN_%1_HazardZones", toLower _hazardType]), createHashMap];
 

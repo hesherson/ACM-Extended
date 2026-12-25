@@ -63,7 +63,7 @@ def setup():
       ACME_fnc_clinicalEpoch={_liveEpoch};
       ACME_fnc_ventRecoveryNear={params ["_u","_p"];if (_u isEqualTo _medic) then {_sourceNear && {_medicNear}} else {true}};
       ACME_fnc_procedureAllowed={_allowed};ace_common_fnc_isAwake={_awake};
-      ACME_fnc_setVarNet={params ["_p","_key","_value"];_p setVariable [_key,_value];};
+      ACME_fnc_setVarNet={params ["_p","_key","_value"];_p setVariable [_key,_value];};ACME_fnc_setVarNetApprox=ACME_fnc_setVarNet;
       CBA_fnc_targetEvent={_events pushBack _this;};
       ACME_fnc_ownerDispatch={(_this select 2) call ACME_fnc_ventOxygenCommit;};
       ace_medical_treatment_allowSharedEquipment=0;ace_medical_treatment_fnc_isMedic={true};

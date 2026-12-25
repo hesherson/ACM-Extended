@@ -25,7 +25,7 @@ def test_menu_close_and_preparing_banner_are_owned_until_ready_or_abort():
     assert '_menuDisplay closeDisplay 1;' in open_fn
     assert 'closeDialog 0;' in open_fn
     assert '[true, _medic, _patient, _lease] call ACME_fnc_chestAccessPreparing;' in open_fn
-    assert 'ACME_chestAccess_readyLease' in open_fn
+    assert 'ACME_chestAccess_leases' in open_fn
     assert 'ACME_chestAccess_readyServer' in open_fn
     assert 'CBA_fnc_waitUntilAndExecute' in open_fn
 

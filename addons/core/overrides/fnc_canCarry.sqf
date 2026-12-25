@@ -30,6 +30,10 @@ if !(
 
 if !([_unit, _target, []] call ACEFUNC(common,canInteractWith)) exitWith {false};
 
+// One thing at a time: not with a load in front of him or an IV bag held up, nor while he compresses or bags. A tow or a
+// litter's handle he lets go of by himself as this begins (acme_sked_fnc_holding).
+if (!isNil "acme_sked_fnc_holding" && {[_unit, "stays"] call acme_sked_fnc_holding}) exitWith {false};
+
 // A litter in a vehicle comes out with "Unload litter". One that is lifted, held, dragged or on the hoist belongs to
 // those who have it: carried off, it left them holding nothing and its casualty behind.
 if (_target isKindOf "ACME_SKED_Base" && {

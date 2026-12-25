@@ -77,7 +77,7 @@ switch (_mode) do {
                 ([_patient, _bodyPart, 0] call ACM_circulation_fnc_hasIV) || {[_patient, _bodyPart, 0] call ACM_circulation_fnc_hasIO}
             }
         };
-        if (!_present || {_medic distance _patient > 5 && {isNull objectParent _medic || {objectParent _medic != objectParent _patient}}}) exitWith {};
+        if (!_present || {([_medic, _patient] call ACME_fnc_patientInteractionDistance) > 5}) exitWith {};
         private _receipt = [_medic,_patient,["ACME_SalineFlush_10"]] call ACME_fnc_treatmentSupplyTake;
         if (_receipt isEqualTo []) exitWith {};
         // The casualty's machine writes the log entry when it accepts the flush. A refused one gives the flush back.

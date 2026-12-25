@@ -68,9 +68,15 @@ MNU_wait = {
 // Run code in one piece, the way a button or a menu entry runs it.
 MNU_un = {
     params ["_code", ["_args", []]];
-    private _r = nil;
-    isNil {_r = _args call _code};
-    if (isNil "_r") then {nil} else {_r}
+    // (code that gives nothing at all back is a script error wherever a value is expected: see MNU_get)
+    isNil {_args call _code; true};
+};
+// The same for code that does give a value back.
+MNU_get = {
+    params ["_code", ["_args", []]];
+    private _r = [];
+    isNil {_r = [_args call _code]};
+    if (_r isEqualTo [] || {isNil {_r select 0}}) then {nil} else {_r select 0}
 };
 
 // Script errors. The game calls this for every error it writes to the RPT.
@@ -115,6 +121,7 @@ MNU_selfTest = {
         ctrlActivate _b;
         sleep 0.3;
         closeDialog 0;
+        [{!dialog}, 3] call MNU_wait;
     };
     MNU_act = MNU_pressed;
     (format ["ctrlActivate presses a button here: %1. If false, the test calls each button's own code", MNU_act]) call MNU_info;
@@ -164,7 +171,7 @@ MNU_rouse = {
     MNU_rouseU = _unit;
     [_unit, false, 0, true] call ace_medical_fnc_setUnconscious;
     if ([{!(MNU_rouseU getVariable ["ACE_isUnconscious", false])}, 2] call MNU_wait) exitWith {};
-    [_unit, false] call ace_medical_status_fnc_setUnconsciousState;
+    {if (([_x, ace_medical_STATE_MACHINE] call CBA_statemachine_fnc_getCurrentState) == "Unconscious") then {[_x, ace_medical_STATE_MACHINE, "Unconscious", "Injured", {[_this, false] call ace_medical_status_fnc_setUnconsciousState}, "test"] call CBA_statemachine_fnc_manualTransition} else {[_x, false] call ace_medical_status_fnc_setUnconsciousState}} forEach [_unit];
     [{!(MNU_rouseU getVariable ["ACE_isUnconscious", false])}, 2] call MNU_wait;
 };
 MNU_wake = {
@@ -214,14 +221,38 @@ MNU_give = {
     } forEach _this;
     if (_gone isNotEqualTo []) then {["item classes that do not exist", _gone] call MNU_list};
 };
+// Why a treatment is not offered: each part of ace_medical_treatment_fnc_canTreat on its own.
+MNU_whyNot = {
+    params ["_medic", "_patient", "_bodyPart", "_classname"];
+    private _cfg = configFile >> "ace_medical_treatment_actions" >> _classname;
+    private _val = {
+        private _e = _cfg >> _this;
+        if (isNumber _e) then {getNumber _e} else {private _t = getText _e; if (_t == "") then {0} else {missionNamespace getVariable [_t, _t]}}
+    };
+    private _text = getText (_cfg >> "condition");
+    private _cond = "unknown";
+    isNil {private _c = missionNamespace getVariable [_text, compile _text]; _cond = if (_c isEqualType {}) then {[_medic, _patient, _bodyPart, _classname] call _c} else {_c}};
+    private _items = getArray (_cfg >> "items");
+    private _need = "medicRequired" call _val;
+    format ["condition %1; training needed %2, has %3: %4; items %5: %6, counted %7; holster %8; place %9; distance %10 m; held action %11; windows %12; pose %13",
+        _cond, _need, _medic getVariable ["ace_medical_medicClass", "none set"], [_medic, _need] call ace_medical_treatment_fnc_isMedic,
+        _items, _items isEqualTo [] || {[_medic, _patient, _items] call ace_medical_treatment_fnc_hasItem}, _items apply {[_medic, _x] call ACME_fnc_itemCount},
+        [_medic, _patient, _cfg] call ace_medical_treatment_fnc_canTreat_holsterCheck, "treatmentLocations" call _val, (_medic distance _patient) toFixed 1,
+        missionNamespace getVariable ["ACM_core_ContinuousAction_Active", false], allDisplays apply {ctrlIDD _x}, animationState _medic]
+};
 // Start a treatment the way the medical menu does. Gives "" when it started, or the reason why not.
 MNU_treat = {
     params ["_pat", "_bp", "_cls", ["_wait", 3]];
     if !(isClass (configFile >> "ace_medical_treatment_actions" >> _cls)) exitWith {"no treatment class " + _cls};
     MNU_tArgs = [player, _pat, _bp, _cls];
-    private _can = [{[{_this call ace_medical_treatment_fnc_canTreatCached}, MNU_tArgs] call MNU_un}, _wait] call MNU_wait;
-    if (!_can) exitWith {format ["%1 on %2 is not offered", _cls, _bp]};
-    private _ok = [{_this call ace_medical_treatment_fnc_treatment}, MNU_tArgs] call MNU_un;
+    private _can = [{[{_this call ace_medical_treatment_fnc_canTreatCached}, MNU_tArgs] call MNU_get}, _wait] call MNU_wait;
+    if (!_can) exitWith {format ["%1 on %2 is not offered: %3", _cls, _bp, MNU_tArgs call MNU_whyNot]};
+    // A double click: the second one falls into the same frame. In a later one the medical menu is gone and nobody can click it.
+    private _ok = [{
+        private _r = _this call ace_medical_treatment_fnc_treatment;
+        if (missionNamespace getVariable ["MNU_twice", false]) then {MNU_twice = false; _this call ace_medical_treatment_fnc_treatment};
+        _r
+    }, MNU_tArgs] call MNU_get;
     if (isNil "_ok" || {_ok isEqualTo false}) exitWith {format ["%1 on %2 was refused by the treatment entry", _cls, _bp]};
     ""
 };
@@ -308,4 +339,35 @@ MNU_closeAll = {
 MNU_ours = {
     private _from = configSourceAddonList _this;
     _from isNotEqualTo [] && {(_from findIf {private _a = toLowerANSI _x; !("acm" in _a) && {!("dd1380" in _a)}}) < 0}
+};
+
+// ---------- litters ----------
+MNU_litter = {_this getVariable ["acme_sked_litter", objNull]};
+// Load a casualty the way "Load Casualty" on the litter does it.
+MNU_loadLitter = {
+    params ["_pat", "_open", "_full"];
+    [_pat, 1.2] call MNU_side; sleep 0.5;
+    MNU_ctx = "load into " + typeOf _open;
+    [player, _open, _pat] call acme_sked_fnc_strapNearest;
+    private _ok = [{typeOf (_pat call MNU_litter) == _full}, 30] call MNU_wait;
+    sleep 4;
+    _ok
+};
+// Put a loaded litter on the floor of a vehicle that takes one, which is made at a place. Gives the vehicle, or null.
+MNU_cabin = {
+    params ["_pat", "_pos"];
+    private _lit = _pat call MNU_litter; private _floor = objNull;
+    "the litter goes into the vehicle by the server's own step; a player picks the place with the mouse, which a test can not do" call MNU_info;
+    MNU_ctx = "litter into a vehicle";
+    {
+        if (!isNull _floor || {!isClass (configFile >> "CfgVehicles" >> _x)}) then {continue};
+        private _v = createVehicle [_x, _pos, [], 0, "NONE"];
+        _v allowDamage false;
+        sleep 2.5;
+        private _place = [_v, _lit] call acme_sked_fnc_vehicleLitterSpot;
+        (format ["place for a litter in %1: %2", _x, _place]) call MNU_info;
+        if (_place isEqualTo []) then {deleteVehicle _v; sleep 0.2} else {_floor = _v};
+    } forEach ["vtx_MH60M", "B_T_VTOL_01_vehicle_F", "B_Truck_01_flatbed_F"];
+    if (!isNull _floor) then {[player, _lit, _floor, true] call acme_sked_fnc_srvVehicleLitter};
+    _floor
 };

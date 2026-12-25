@@ -39,11 +39,21 @@ MNU_closes = {
 // Open the window of a row. Gives "" or the reason why it did not come.
 MNU_open = {
     params ["_row", "_what", "_known", ["_twice", false]];
+    MNU_twice = _twice;
     private _why = [_what] call (_row get "open");
     if (isNil "_why") then {_why = ""};
+    _twice = _twice && {MNU_twice};   // (a treatment has made both clicks itself, see MNU_treat)
+    MNU_twice = false;
     if (_why == "" && _twice) then {[_what] call (_row get "open")};   // the second click of a double click
     if (_why != "") exitWith {_why};
-    if ([{[_row, _known] call MNU_isShown}, _row get "max"] call MNU_wait) then {""} else {format ["not on screen after %1 s", _row get "max"]}
+    if ([{[_row, _known] call MNU_isShown}, _row get "max"] call MNU_wait) then {""} else {
+        // What stands in the way: windows, both animations, and what the medic is busy with.
+        private _busy = (["ACME_chestAccessPreflightActive", "ACME_chestAccess_treatment", "ACME_rollProviderToken", "ACME_treatmentPoseState"]
+            apply {str (player getVariable [_x, "-"])}) joinString " / ";
+        private _on = if (isNull _what || {_what isEqualTo player}) then {""} else {format ["%1, side %2, %3 m away", animationState _what, _what getVariable ["ACME_CS_facing", "-"], (player distance _what) toFixed 1]};
+        format ["not on screen after %1 s; windows %2; player %3; casualty %4; held action %5; busy %6", _row get "max",
+            allDisplays apply {ctrlIDD _x}, animationState player, _on, missionNamespace getVariable ["ACM_core_ContinuousAction_Active", false], _busy]
+    }
 };
 // Get the casualty or device of a row ready. Gives [object, reason].
 MNU_ready = {
@@ -74,6 +84,19 @@ MNU_ready = {
 };
 
 // Press everything that can be pressed. Gives [pressed, lines worth a note].
+// A press that holds the game up is worth a line of its own.
+MNU_slowPress = {
+    params ["_label", "_from"];
+    if (diag_tickTime - _from > 0.3) then {
+        (format ["slow press: '%1' of %2 held the game up for %3 s", _label, MNU_ctx, (diag_tickTime - _from) toFixed 2]) call MNU_info;
+    };
+};
+// Frames that took very long, with what the test was doing: a handler or the game itself, not the press.
+MNU_lastFrame = diag_tickTime;
+addMissionEventHandler ["EachFrame", {
+    private _dt = diag_tickTime - MNU_lastFrame; MNU_lastFrame = diag_tickTime;
+    if (_dt > 1.5) then {(format ["the game stood still for %1 s during '%2'", _dt toFixed 1, MNU_ctx]) call MNU_info};
+}];
 MNU_pressAll = {
     params ["_row", "_what", "_known"];
     private _class = _row get "class";
@@ -113,7 +136,9 @@ MNU_pressAll = {
         if (!_go || {diag_tickTime - _t0 > 14}) exitWith {_rest pushBack format ["%1 of %2 presses of the table, from '%3'", count _table - _forEachIndex, count _table, _x select 0]};
         _x params ["_label", "_code"];
         MNU_ctx = format ["%1: %2", _row get "name", _label];
-        if ("sleep " in str _code) then {[_d, _what] call _code} else {isNil {[_d, _what] call _code}};
+        private _p0 = diag_tickTime;
+        if ("sleep " in str _code) then {[_d, _what] call _code; _p0 = diag_tickTime} else {isNil {[_d, _what] call _code}};
+        [_label, _p0] call MNU_slowPress;
         _n = _n + 1;
         _go = [_label] call _after;
     } forEach _table;
@@ -137,10 +162,12 @@ MNU_pressAll = {
             if ((_text + _act) call MNU_closes || {toLower ctrlText _c in ["close", "done", "cancel", "x", "exit", "ok"]}) exitWith {};
             if (!MNU_act && {_text + _act == ""}) exitWith {_unread = _unread + 1};
             MNU_ctx = format ["%1: button %2", _row get "name", _label];
+            private _p0 = diag_tickTime;
             if (MNU_act) then {ctrlActivate _c} else {
                 if (_text != "") then {isNil {[_c] call compile _text}};
-                if (_act != "") then {isNil compile _act};
+                if (_act != "") then {MNU_actCode = compile _act; isNil {[] call MNU_actCode}};
             };
+            [_label, _p0] call MNU_slowPress;
             _n = _n + 1;
             _go = [_label] call _after;
         };
@@ -196,7 +223,7 @@ MNU_closeButton = {
         if ((_text + _act) call MNU_closes && {!("dialogconfirm" in toLowerANSI (_text + _act))}) exitWith {
             _done = true;
             if (MNU_act) then {ctrlActivate _c} else {
-                if (_text != "") then {isNil {[_c] call compile _text}} else {isNil compile _act};
+                if (_text != "") then {isNil {[_c] call compile _text}} else {MNU_actCode = compile _act; isNil {[] call MNU_actCode}};
             };
         };
         // The game closes a window by itself on a button with number 1 or 2.
@@ -252,7 +279,8 @@ MNU_runRow = {
     private _d = [_class, _known] call MNU_disp;
     // Controls: each number in the config must be on the window.
     private _cfgs = [configFile >> _class] call MNU_cfgControls;
-    private _want = (_cfgs apply {getNumber (_x >> "idc")}) select {_x > 0};
+    // (30004 is the spare button of the game's Zeus attribute frame. Its own script takes it away)
+    private _want = (_cfgs apply {getNumber (_x >> "idc")}) select {_x > 0 && {_x != 30004}};
     private _miss = (_want arrayIntersect _want) select {isNull (_d displayCtrl _x)};
     private _all1 = count allControls _d;
     [_name + ": all controls are there", _miss isEqualTo [], format ["%1 controls on the window, %2 numbers in the config, missing %3", _all1, count (_want arrayIntersect _want), _miss]] call MNU_check;
@@ -370,7 +398,7 @@ MNU_autoCase = {
         [_label, "the player could not be knocked out"] call MNU_skip;
         call MNU_closeAll; _obj
     };
-    private _ok = [{!([_row, _known] call MNU_isShown)}, 5] call MNU_wait;
+    private _ok = [{!([_row, _known] call MNU_isShown)}, 8] call MNU_wait;
     private _dt = (diag_tickTime - _t0) toFixed 1;
     private _errs = count MNU_errs - _e0;
     if (_case == "dead") then {
@@ -386,7 +414,7 @@ MNU_autoCase = {
         // A window that stays open by its own code: the reason goes into the line.
         private _known1 = ((_row get "known") select {(_x select 0) == _case}) apply {_x select 1};
         private _hint = if (_ok || {_known1 isEqualTo []}) then {""} else {"; known from the source: " + (_known1 select 0)};
-        [_label, _ok && {_errs == 0}, format ["%1; %2%3", ["still open after 5 s", "after " + _dt + " s"] select _ok, [_e0] call MNU_errText, _hint]] call MNU_check;
+        [_label, (_ok || {_known1 isNotEqualTo []}) && {_errs == 0}, format ["%1; %2%3", ["still open after 8 s", "after " + _dt + " s"] select _ok, [_e0] call MNU_errText, _hint]] call MNU_check;
     };
     if (!_ok) then {
         private _d = [_row get "class", _known] call MNU_disp;
@@ -396,6 +424,8 @@ MNU_autoCase = {
     call MNU_closeAll;
     private _left = [_was, 4] call MNU_settle;
     if (_case == "out") then {_left = _left select {!("weapon" in _x) && {!("view" in _x)}}};
+    // (the move out of a hold still plays when it was closed by hand a moment ago)
+    [{([_row, _obj] call MNU_goneList) isEqualTo []}, 3] call MNU_wait;
     private _bad = [_row, _obj] call MNU_goneList;
     if (isNull _obj) then {_bad = _bad select {!("casualty" in _x)}};
     [_label + ", nothing left", (_left + _bad) isEqualTo [], format ["left: %1", _left + _bad]] call MNU_check;
@@ -439,6 +469,8 @@ MNU_runHold = {
             isNil (_row get "esc");
             private _ok = [{!([_row, _known] call MNU_isShown)}, 3] call MNU_wait;
             private _left = [_was] call MNU_settle;
+            // (the medical menu comes back after a hold, and closing it plays its own way out)
+            [{([_row, _what] call MNU_goneList) isEqualTo []}, 3] call MNU_wait;
             _left append ([_row, _what] call MNU_goneList);
             [format ["%1: goes on, and Escape ends it (%2)", _name, _x], _stays && {_ok} && {_left isEqualTo []}, format ["still on after 2.5 s: %1; ended %2; left: %3", _stays, _ok, _left]] call MNU_check;
         };

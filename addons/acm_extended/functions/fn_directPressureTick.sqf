@@ -83,6 +83,13 @@ if (!alive _medic || {_medic getVariable ["ACE_isUnconscious", false]}) then {_s
 // (B451: handcuffed, or with his hands up, his hands are off the wound)
 if (_stop == "" && {_medic getVariable ["ace_captives_isHandcuffed", false] || {_medic getVariable ["ace_captives_isSurrendering", false]}}) then {_stop = "captive";};
 if (_stop == "" && {isNull _patient}) then {_stop = "patient";};
+// Compressing or bagging somebody else takes both hands off this wound. (On the same casualty the pressure waits and comes
+// back, below.) Until 2026-12-24 it went on and clotted while he did CPR on the casualty beside.
+if (_stop == "") then {
+    private _other = [objNull, _medic getVariable ["ACM_circulation_CPR_Patient", objNull]] select (_medic getVariable ["ACM_circulation_isPerformingCPR", false]);
+    if (isNull _other && {_medic getVariable ["ACM_breathing_isUsingBVM", false]}) then {_other = missionNamespace getVariable ["ACM_breathing_BVMTarget", objNull];};
+    if (!isNull _other && {_other isNotEqualTo _patient}) then {_stop = "other";};
+};
 
 private _leash = if (_mode == "torso") then {
     missionNamespace getVariable ["ACME_DP_torsoLeashDist", 3.2]
@@ -91,11 +98,13 @@ private _leash = if (_mode == "torso") then {
 };
 private _medicVehicle = objectParent _medic;
 private _patientVehicle = objectParent _patient;
-if (_stop == "" && {_medicVehicle isNotEqualTo _patientVehicle}) then {_stop = "far";};
-if (_stop == "" && {([_medic, _patient] call ACME_fnc_patientInteractionDistance) > _leash}) then {_stop = "far";};
+// (One in a seat, the other on a litter in the same cabin: the reach rule of the other care there. Until 2026-12-24 such
+// pressure was let go in its first frame.)
+if (_stop == "" && {if (_medicVehicle isNotEqualTo _patientVehicle) then {!([_medic, _patient, _leash] call ACME_fnc_patientInteractionContact)}
+    else {([_medic, _patient] call ACME_fnc_patientInteractionDistance) > _leash}}) then {_stop = "far";};
 
 if (_stop != "") exitWith {
-    if (_stop in ["far", "captive"]) then {["Direct pressure released.", 2, _medic] call ace_common_fnc_displayTextStructured;};
+    if (_stop in ["far", "captive", "other"]) then {["Direct pressure released.", 2, _medic] call ace_common_fnc_displayTextStructured;};
     [true, _medic, false] call ACME_fnc_directPressureStop;
     [_pfhId] call CBA_fnc_removePerFrameHandler;
 };
@@ -119,6 +128,11 @@ private _chestPrep = _medic getVariable ["ACME_chestAccessPreflightActive", fals
 private _headProvider = _medic getVariable ["ACME_headElev_seqActive", false];
 private _treatmentBusy = _medic getVariable ["ACME_DP_TreatmentBusy", false]
     || {_medic getVariable ["ACME_treatmentPreflightActive", false]};
+// His hands are on something else, whoever it is for: a bag he holds up, a roll, an exam or a procedure window. With both
+// hands pressing on a chest or belly any other treatment too; a hold on a limb or the head leaves one hand for a short one.
+private _handsElsewhere = _medic getVariable ["ACME_hang_Active", false]
+    || {_mode == "torso" && {!isNull (uiNamespace getVariable ["ace_common_dlgProgress", displayNull])}}
+    || {[_medic, true] call ACME_fnc_bothHandsCare};
 
 private _maneuverClasses = ["cpr", "usebvm", "usebvm_oxygen", "usebvm_vehicleoxygen", "usebvm_portableoxygen"];
 // CPR's launcher treatment ends long before compressions do. Keep the DP pause through the real native role and
@@ -132,12 +146,21 @@ if (!_maneuverActive && {_pauseClass in _maneuverClasses}) then {
     _pauseClass = "";
     _treatmentBusy = _medic getVariable ["ACME_treatmentPreflightActive", false];
 };
-private _mustYieldClinical = _maneuverActive || {_manualPause} || {_chestPrep} || {_headProvider} || {_treatmentBusy};
+private _mustYieldClinical = _maneuverActive || {_manualPause} || {_chestPrep} || {_headProvider} || {_treatmentBusy} || {_handsElsewhere};
 private _yieldedClinical = _medic getVariable ["ACME_DP_ClinicalYield", false];
 
 if (_mustYieldClinical) exitWith {
     // Kill only DP's own visual generation. Never inject a neutral pose; the incoming intervention owns animation.
+    private _heldProne = _medic getVariable ["ACME_DP_PoseProne", false];
+    private _wasHeld = _medic getVariable ["ACME_DP_InPose", false]
+        || {(toLower animationState _medic) == toLower (_medic getVariable ["ACME_DP_Pose", ""])};
     [_medic] call ACME_fnc_directPressurePoseRetire;
+    // Nothing of his own follows when another medic compresses or bags this casualty: he leaves the hold by himself. (Until
+    // 2026-12-24 he stayed in it, tied to the kneel, as long as the other one worked.) With work of his own next, only the
+    // stance is given back, unless that work has taken it.
+    if (_wasHeld && {!([_medic, _heldProne] call ACME_fnc_directPressurePoseExit)} && {!_manualPause}) then {
+        [_medic] call ACME_fnc_providerStanceFree;
+    };
     _medic setVariable ["ACME_DP_InPose", false, false];
     _medic setVariable ["ACME_DP_IdleStart", CBA_missionTime, false];
     _medic setVariable ["ACME_DP_LastPoseAssert", 0, false];

@@ -34,6 +34,8 @@ def function(name, native=False):
     source = adapt(source, "breathing" if native else "core")
     source = re.sub(r"objNull,\s*\[objNull\]", "objNull, [profileNamespace]", source)
     source = source.replace("_tension!=_wasTension", "!(_tension isEqualTo _wasTension)")
+    # A value nobody has sent yet: Arma leaves the variable nil in silence, the VM warns about it.
+    source = re.sub(r"private _published = _cache get (_\w+);", r'private "_published"; if (\1 in _cache) then {_published = _cache get \1;};', source)
     # Native localization is an engine UI/log boundary. Retain the string-table
     # key so activity-log identity and ordering remain observable in the VM.
     source = re.sub(r'\blocalize ("(?:[^"]|"")*")', r'\1', source)
@@ -82,6 +84,7 @@ private _clock=10;
 ACME_fnc_clinicalClock={if (_this param [0,false]) then {CBA_missionTime} else {_clock}};
 private _nowTime=10;
 private _distance=1;
+ACME_fnc_patientInteractionDistance={_distance};
 CBA_missionTime=10;
 private _ok=true;
 private _events=[];

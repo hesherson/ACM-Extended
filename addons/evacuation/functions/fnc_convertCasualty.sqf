@@ -38,6 +38,10 @@ _patient setVariable [QACEGVAR(medical_statemachine,AIUnconsciousness), true, tr
 
     _patient disableAI "ALL";
 
+    // (made with the first one, gone with the last: before, every machine that joined left an empty group behind)
+    if (isNull (missionNamespace getVariable [QGVAR(CasualtyGroup), grpNull])) then {
+        GVAR(CasualtyGroup) = createGroup [civilian, true];
+    };
     [_patient] joinSilent GVAR(CasualtyGroup);
     [LLSTRING(ConvertCasualty_Complete), 1.5, _medic] call ACEFUNC(common,displayTextStructured);
 }, [_medic, _patient], 2] call CBA_fnc_waitAndExecute;

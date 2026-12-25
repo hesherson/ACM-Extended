@@ -60,7 +60,7 @@ def test_chest_prep_launches_native_action_once():
     assert "ACM_core_fnc_beginContinuousAction" not in block
     assert "ACM_core_ContinuousAction_Session" not in block
     assert "ACM_core_ContinuousAction_Kind" not in block
-    assert "ACME_chestAccess_readyLease" in block
+    assert "ACME_chestAccess_leases" in block
 
 def test_chest_seal_workspace_hold_and_flip_handoff():
     start = read("addons/acm_extended/functions/fn_chestSealOpen.sqf")

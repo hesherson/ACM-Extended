@@ -243,7 +243,8 @@ if (_createdWounds) then {
         _unit setVariable [QGVAR(WasWounded), true, true];
     };
 
-    [_unit, _acmeNewWounds, ((_bodyPartDamage param [0, 0]) - _acmeHeadBefore) max 0] call ACME_fnc_injuryEvent;
+    // (the cuts of a surgical airway count as head damage, but they are no blow to the head)
+    [_unit, _acmeNewWounds, [((_bodyPartDamage param [0, 0]) - _acmeHeadBefore) max 0, 0] select (_typeOfDamage == "incision")] call ACME_fnc_injuryEvent;
     TRACE_4("exit",_unit,_painLevel,GET_PAIN(_unit),GET_OPEN_WOUNDS(_unit));
 };
 

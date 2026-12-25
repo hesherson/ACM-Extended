@@ -148,3 +148,31 @@ missionNamespace setVariable ["ACME_chestAccess_maneuverClasses", _maneuverClass
     _medic setVariable ["ACME_chestAccess_treatment", []];
     [_patient, _medic, _entry param [2, ""], false, _stored] call ACME_fnc_chestAccessVestEvent;
 }] call CBA_fnc_addEventHandler;
+
+// A medic who leaves the game sends no end of his lease. The watch in ACME_fnc_chestAccessVestAcquire runs only for a carrier
+// it took off itself, and his unit may live on as AI: the server ends his leases, or the casualty's plate carrier stayed off.
+if (isServer) then {
+    addMissionEventHandler ["HandleDisconnect", {
+        params ["_unit"];
+        private _open = [];
+        {
+            private _patient = _x;
+            {
+                // (a carrier taken off with Remove Plate Carrier stays off until Replace)
+                if ((_y param [0, objNull]) isEqualTo _unit && {(_y param [2, ""]) != "manualplatecarrier"}) then {
+                    _open pushBack [_patient, _x, _y param [2, ""]];
+                };
+            } forEach (_patient getVariable ["ACME_chestAccess_leases", createHashMap]);
+        } forEach (allUnits + allDeadMen);
+        // (a moment later: his own soldiers have a new owner by then)
+        if (_open isNotEqualTo []) then {
+            [{
+                {
+                    _x params ["_patient", "_id", "_class"];
+                    if (!isNull _patient) then {[_patient, objNull, _id, false, _class] call ACME_fnc_chestAccessVestEvent;};
+                } forEach _this;
+            }, _open, 3] call CBA_fnc_waitAndExecute;
+        };
+        false
+    }];
+};

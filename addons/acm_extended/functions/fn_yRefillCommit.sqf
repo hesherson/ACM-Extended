@@ -51,7 +51,7 @@ switch (_operation) do {
         if !(_mode in ["blood","saline"]) exitWith {["claim",false,"Invalid Y-line refill type."] call _send};
         if (_epoch != ([_patient] call ACME_fnc_clinicalEpoch)) exitWith {["claim",false,"Patient state changed. Reopen the transfusion menu."] call _send};
         if (isNull _medic || {!alive _medic} || {!([_medic] call ace_common_fnc_isAwake)}
-            || {(_medic distance _patient) > ace_medical_gui_maxDistance}) exitWith {
+            || {([_medic,_patient] call ACME_fnc_patientInteractionDistance) > ace_medical_gui_maxDistance}) exitWith {
             ["claim",false,"Provider can no longer refill this Y line."] call _send
         };
         if !([_patient,_part,_iv,_site] call ACME_fnc_transfusionAccessValid) exitWith {

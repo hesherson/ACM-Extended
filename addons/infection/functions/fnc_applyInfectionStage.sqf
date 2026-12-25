@@ -21,6 +21,12 @@ switch (_newStage) do {
         _patient setVariable [QGVAR(Fever_Offset), 0, true];
         _patient setVariable [QGVAR(Sepsis_Onset), -1, true];
         _patient setVariable [QGVAR(Infection_Site), "", true];
+        // cured: a chest that was cut without antiseptic is clean now too
+        {
+            if (_patient getVariable [format ["ACME_thora_infection_%1", _x], false]) then {
+                [_patient, _x, "infection", false] call ACME_fnc_thoraSideStateCommit;
+            };
+        } forEach ["left", "right"];
     };
     case 1: {
         if (_currentStage == 0 || {(_patient getVariable [QGVAR(Infection_Site), ""]) == ""}) then {
@@ -32,6 +38,11 @@ switch (_newStage) do {
                 {_w = _w + 0.10 * (_x select 1)} forEach (GET_CLOTTED_WOUNDS(_patient)  getOrDefault [_part, []]);
                 {_w = _w + 0.08 * (_x select 1)} forEach (GET_BANDAGED_WOUNDS(_patient) getOrDefault [_part, []]);
                 {_w = _w + 0.05 * (_x select 1)} forEach (GET_WRAPPED_WOUNDS(_patient)  getOrDefault [_part, []]);
+                if (_part == "body") then {
+                    {
+                        if (_patient getVariable [format ["ACME_thora_infection_%1", _x], false]) then {_w = _w + 0.10;};
+                    } forEach ["left", "right"];
+                };
                 _w max 0
             };
             private _site = "";

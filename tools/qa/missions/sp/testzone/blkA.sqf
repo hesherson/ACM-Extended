@@ -2,6 +2,10 @@
 // backpack items. (A1) standing + rifle, (A2) kneeling + rifle, (A3) kneeling, empty hands. ACE medical menu on an
 // unconscious casualty 1.2 m in front -> put-down; menu closed -> pick-up. setAccTime 0.1, stills at gesture times
 // from two cameras (one pass per camera), numbers per still.
+if !(isClass (configFile >> "CfgVehicles" >> "SPDB_DeltaBag_MC")) exitWith {
+    // (without the bag he would only lose his own backpack, and every later block its kit)
+    "SKIP A: the Delta Bag mod is not loaded" call TQ_log;
+};
 private _base = [5000, 5000, 0];
 (format ["A clear spot: %1 objects within 12 m", [_base] call TQ_clear]) call TQ_log;
 

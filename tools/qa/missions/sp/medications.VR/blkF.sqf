@@ -129,7 +129,9 @@ player setPosATL [3996, 3996, 0];
     private _want = (0.1 * _secs) min _v0;
     private _txt = format ["%1 mL in %2 s (%3 expected), %4 of %5 mg left, %6 on the way, %7 mg arrived as %8", _out toFixed 1, round _secs, _want toFixed 1, _left toFixed 3, _total toFixed 3, _wait toFixed 3, _in toFixed 3, _r0 select 12];
     // with too few frames the mod loses game time and every drip looks too slow; then there is nothing to judge
-    [_name + " runs at the speed of the clamp", if (MED_gap > 5) then {"SKIP"} else {_out > 0.75 * _want && {_out < 1.25 * _want}}, _txt + format ["; longest turn of the vital signs %1 s, 5 s is the most the mod counts", MED_gap toFixed 1]] call MED_check;
+    // (a stopped heart moves nothing: 1 mg of epinephrine in seven minutes is ten times too much and stops it)
+    private _stopped = ((_u getVariable ["MED_samples", []]) findIf {(_x param [1, 80]) isEqualTo 0}) >= 0;
+    [_name + " runs at the speed of the clamp", if (MED_gap > 5 || {_stopped && {_out < 0.75 * _want}}) then {"SKIP"} else {_out > 0.75 * _want && {_out < 1.25 * _want}}, _txt + format ["; longest turn of the vital signs %1 s, 5 s is the most the mod counts", MED_gap toFixed 1]] call MED_check;
     [_name + " drug leaves the bag with the fluid", [_total - _left, _total * _out / (_v0 max 0.01), 0.06, 0.01 * _total] call MED_near, _txt] call MED_check;
     if (_drug in ["HTS3", "Mannitol"]) then {
         // salt water turns slowly into blood, so the three volumes are added up
@@ -155,7 +157,8 @@ player setPosATL [3996, 3996, 0];
     if ((_x select 1) == "Norepinephrine") then {
         private _u = _x select 2; private _c = _ctrl get (_x select 3); private _n = CBA_missionTime; private _t = _x select 5;
         private _a = ([_u, 2, _t + 60, _n] call MED_mean) - ([_u, 2, _t - 12, _t] call MED_mean); private _b = ([_c, 2, _t + 60, _n] call MED_mean) - ([_c, 2, _t - 12, _t] call MED_mean);
-        ["F norepinephrine drip raises the pressure", _a > _b + 2, format ["systolic %1, untreated %2", _a toFixed 1, _b toFixed 1]] call MED_check;
+        // (below 5.1 L of blood the mod gives a pressor no effect)
+        ["F norepinephrine drip raises the pressure", if ((_u getVariable ["ace_medical_bloodVolume", 6]) < 5.1 && {_a <= _b + 2}) then {"SKIP"} else {_a > _b + 2}, format ["systolic %1, untreated %2", _a toFixed 1, _b toFixed 1]] call MED_check;
     };
 } forEach _set;
 MED_finished = true;

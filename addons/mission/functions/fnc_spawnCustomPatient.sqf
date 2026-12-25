@@ -40,6 +40,9 @@ private _patient = _existingPatient;
 if (isNull _patient) then {
     private _spawnASL = [_location] call FUNC(trainingSpawnSpot);
     if (_spawnASL isEqualTo []) exitWith {};
+    if (isNull (missionNamespace getVariable [QGVAR(TrainingCasualtyGroup), grpNull])) then {
+        GVAR(TrainingCasualtyGroup) = createGroup [civilian, true];
+    };
     _patient = GVAR(TrainingCasualtyGroup) createUnit [QGVAR(TrainingPatient), ASLToATL _spawnASL, [], 0, "CAN_COLLIDE"];
     if (!isNull _patient && {local _patient}) then {
         _patient setDir getDir _location;

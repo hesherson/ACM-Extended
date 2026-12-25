@@ -206,7 +206,7 @@ def test_disabled_pressure_presentation_keeps_pressure_claim_and_never_prepares_
     private _prepared=0;
     ACME_fnc_medicAnimationPrep={_prepared=_prepared+1;0};
     ''' + 'ACME_fnc_directPressurePoseRetire={' + adapt(read('directPressurePoseRetire')) + '};' +
-            'private _tick={' + adapt(read('directPressurePose')) + '};' +
+            'private _tick={' + adapt(read('directPressurePose').replace('animationState _medic', '"standing"')) + '};' +
             'private _enter={' + adapt(read('directPressurePoseEnter')) + '};' +
             'private _exit={' + adapt(read('directPressurePoseExit').replace('_m getUnitMovesInfo 2', '2').replace('_m getUnitMovesInfo 1', '1')) + '};' + r'''
     [_medic,_patient] call _tick;

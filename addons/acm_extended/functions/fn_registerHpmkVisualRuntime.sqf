@@ -20,7 +20,20 @@ if (isServer) then {
             ACME_hpmk_serverPatients pushBackUnique _patient;
         };
     }] call CBA_fnc_addEventHandler;
+    ["ACME_hpmkPickUp", {
+        params [["_blanket", objNull, [objNull]], ["_player", objNull, [objNull]]];
+        if (isNull _blanket || {isNull _player} || {!alive _player} || {!(_blanket getVariable ["ACME_hpmk_dropped", false])}) exitWith {};
+        _blanket setVariable ["ACME_hpmk_dropped", false, true];
+        ["ACME_hpmkPickedUp", [_player], _player] call CBA_fnc_targetEvent;
+        deleteVehicle _blanket;
+    }] call CBA_fnc_addEventHandler;
 };
+["ACME_hpmkPickedUp", {
+    params [["_player", objNull, [objNull]]];
+    if (isNull _player || {!local _player}) exitWith {};
+    private _where = [_player, "ACME_HPMK", true] call ACME_fnc_providerStoreItem;
+    [["HPMK picked up.", "No room for the HPMK. It lies at your feet."] select (_where != "carried"), 2, _player] call ace_common_fnc_displayTextStructured;
+}] call CBA_fnc_addEventHandler;
 [{call ACME_fnc_hpmkBlanketTick}, 2, []] call CBA_fnc_addPerFrameHandler;
 
 // the "Take HPMK" ACE object interaction on a dropped blanket, shed when a wrapped patient got up. it

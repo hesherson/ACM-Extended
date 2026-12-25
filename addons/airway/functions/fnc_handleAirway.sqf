@@ -51,7 +51,10 @@ private _airwayReflexDelay = 20 + (random 25);
     [QGVAR(handleAirwayCollapse), [_patient, _epoch], _patient] call CBA_fnc_targetEvent;
 }, [_patient, _epoch], (_airwayReflexDelay + (240 + (random 60)))] call CBA_fnc_waitAndExecute;
 
-if (GVAR(airwayObstructionVomitChance) > 0) then {
+// Drawn once for each time he is knocked out: ACE enters the state again on every machine that takes him over, and each
+// of them drew anew, so a casualty who had been spared vomited because he changed hands.
+if (GVAR(airwayObstructionVomitChance) > 0 && {!(_patient getVariable ["ACME_vomitDrawn", false])}) then {
+    _patient setVariable ["ACME_vomitDrawn", true, true];
     private _medicationEffect = [_patient] call EFUNC(circulation,getNauseaMedicationEffects);
 
     if ((((GET_BODYPART_DAMAGE(_patient) select 0) > 1) && (random 1 < (0.8 + _medicationEffect))) || random 1 < (0.3 + _medicationEffect)) then {

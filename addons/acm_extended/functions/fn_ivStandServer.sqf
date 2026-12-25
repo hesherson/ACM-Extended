@@ -187,6 +187,8 @@ switch (_mode) do {
         };
         if !(missionNamespace getVariable ["ACME_sys_hang", true]) exitWith {};
         if (!alive _patient) exitWith {};
+        // (the watch below would take it down again at once)
+        if (!isNull ([_patient] call ACME_fnc_patientVehicle) && {!(call _onBoard)}) exitWith {"The casualty is in a vehicle. Hold the bag up by hand." call _say;};
         if (_part == "") then {
             // the first running limb not already hung
             {
@@ -466,7 +468,7 @@ switch (_mode) do {
                 case (isNull _stand): {"stand gone"};
                 case (isNull _patient || {!alive _patient}): {"casualty died"};
                 case (!(missionNamespace getVariable ["ACME_sys_hang", true])): {"hang bag turned off"};
-                case (!isNull objectParent _patient && {!(call _onBoard)}): {"casualty in a vehicle"};
+                case (!isNull ([_patient] call ACME_fnc_patientVehicle) && {!(call _onBoard)}): {"casualty in a vehicle"};
                 case (([_patient, _part, _line] call ACME_fnc_ivRunningBag) isEqualTo []): {"bag ran dry"};
                 default {""};
             };

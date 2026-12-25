@@ -3,10 +3,10 @@
 // RegenMins. resolve them, falling back to the addon-option defaults, and spawn on the server immediately.
 // zeus live placement: open a popup on the machine of the placing curator to choose the unit counts, then spawn on
 // confirm. it is detected by a live zeus display, 312, on this machine when the function runs.
-// _this is [_logic, _units, _activated], the Module_F convention. isglobal is 0, so it runs on the machine of the
-// placer.
+// _this is [_logic, _units, _activated], the Module_F convention. isglobal is 1 and only the machine of the
+// placer goes on (the server for one from eden).
 params ["_logic"];
-if (isNull _logic) exitWith {};
+if (isNull _logic || {!local _logic}) exitWith {};
 
 private _pos = getPosATL _logic;
 private _dir = getDir _logic;

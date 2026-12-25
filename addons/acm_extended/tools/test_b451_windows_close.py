@@ -30,6 +30,8 @@ def rule():
     code = re.sub(r'_display getVariable \["(\w+)", [^\]]*\]?\]', r"_kept_\1", code)
     code = re.sub(r'_display setVariable \["(\w+)", (\w+)\]', r"_kept_\1 = \2", code)
     code = code.replace("objectParent _target", '(_target getVariable ["fixtureParent", objNull])')
+    code = code.replace("objectParent _medic", '(_medic getVariable ["fixtureParent", objNull])')
+    code = code.replace("!isNull _seat", "!(_seat isEqualTo objNull)").replace("(attachedTo _target)", '(_target getVariable ["fixtureAttachedTo", objNull])')
     code = code.replace("!isNull findDisplay 312", "_zeus").replace("isNull findDisplay 312", "!_zeus")
     code = code.replace("isNull _vehicle", "(_vehicle isEqualTo objNull)").replace("isNull _openedIn", "(_openedIn isEqualTo objNull)")
     code = code.replace("alive _medic", "_alive")
@@ -103,6 +105,23 @@ def test_a_casualty_loaded_into_a_vehicle_beside_the_medic_ends_the_window():
     execute(setup() + r"""
         "closed beside him" call _keeps;
         [_patient, _truck] call _in; "still open on a loaded casualty" call _ends;
+    """)
+
+
+def test_a_medic_put_into_a_vehicle_loses_the_window_on_somebody_outside_it():
+    """(pulled into a car 4 m away he finished a thoracostomy from its seat, 2026-12-24)"""
+    execute(setup() + r"""
+        "closed beside him" call _keeps;
+        [_medic, _truck] call _in; "still open from the seat of a car" call _ends;
+        [_told isEqualTo ["Closed: the casualty is out of reach."], "told " + str _told] call _check;
+    """)
+
+
+def test_a_medic_put_into_the_vehicle_whose_floor_the_litter_stands_on_keeps_it():
+    execute(setup() + r"""
+        _patient setVariable ["fixtureAttachedTo", _truck];
+        "closed beside him" call _keeps;
+        [_medic, _truck] call _in; "lost beside the litter on its floor" call _keeps;
     """)
 
 

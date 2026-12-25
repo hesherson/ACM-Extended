@@ -234,7 +234,7 @@ def bag_setup():
         ('getNumber (_itemCfg >> "uniqueBag")', '0'),
         ('getText (configFile >> "CfgWeapons" >> _itemClassname >> "displayName")', '"bag"'),
         ('configFile >> "CfgWeapons" >> _itemClassname', '_itemClassname'),
-        ('objectParent _medic', '_medicVehicle'), ('local _target', '_targetLocal'),
+        ('objectParent _medic', '_medicVehicle'), ('local _target', '_targetLocal'), ('diag_frameNo', '_frame'),
         ('itemCargo _vehicle', '_cargo'),
         ('_vehicle addItemCargoGlobal [_itemClassname, -1];', '_cargo deleteAt (_cargo find _itemClassname);'),
         ('_vehicle addItemCargoGlobal [_itemClassname, 1];', '_cargo pushBack _itemClassname;'),
@@ -244,6 +244,7 @@ def bag_setup():
         private _bag = "{BAG}";
         private _cargo = []; private _medicItems = []; private _patientItems = [];
         private _medicVehicle = missionNamespace; private _targetLocal = true; private _access = true;
+        private _frame = 100; uiNamespace setVariable ["ACM_circulation_AddBagFrame",-1];
         private _bars = []; private _hung = []; private _hints = []; private _relisted = 0; private _reopened = 0;
         ACM_circulation_TransfusionMenu_Medic = _medic; ACM_circulation_TransfusionMenu_Target = _patient;
         ACM_circulation_TransfusionMenu_Selected_BodyPart = "leftarm";
@@ -308,10 +309,20 @@ def test_one_bag_stays_one_bag(mode, items, end, local):
 def test_the_last_bag_of_a_vehicle_is_hung_by_one_medic_only():
     execute(bag_setup() + '''ACM_circulation_TransfusionMenu_Selected_Inventory = 2;
         _cargo pushBack _bag;
-        call _addBag; call _addBag;
+        call _addBag; _frame = 101; call _addBag;
         [count _bars == 1 && {_cargo isEqualTo []},"one bag was hung twice"] call _check;
         call _stop;
         [_cargo isEqualTo [_bag],"stopping gave back more than was taken"] call _check;
+    ''')
+
+
+def test_a_double_click_in_one_frame_hangs_one_bag():
+    execute(bag_setup() + '''ACM_circulation_TransfusionMenu_Selected_Inventory = 0;
+        _medicItems pushBack _bag; _medicItems pushBack _bag;
+        call _addBag; call _addBag;
+        [count _bars == 1 && {_medicItems isEqualTo [_bag]},"two bags for one double click"] call _check;
+        _frame = 140; call _addBag;
+        [count _bars == 2 && {_medicItems isEqualTo []},"the next bag is hung as usual"] call _check;
     ''')
 
 
@@ -344,3 +355,110 @@ def test_a_failed_draw_does_not_say_that_the_drug_was_drawn():
     drawn = text.index('localize "STR_ACM_Circulation_Syringe_Drawn"')
     assert text.rindex('if (_prepared) then {', 0, drawn) > text.rindex('call ACME_fnc_skAfterSaveOpenBody', 0, drawn)
     assert text.count('Nothing was drawn.') == 2
+
+
+# --- The casualty is taken away while the bar runs --------------------------------------------------------------------
+
+def bar(more):
+    text = (ADDONS / 'core/overrides/fnc_progressBar.sqf').read_text()
+    text = text[text.index('[{\n    (_this select 0) params') + 1:text.index('        //Update Progress Bar')] + '    };\n}'
+    text = swap(text, [('isNull (uiNamespace getVariable [QACEGVAR(common,ctrlProgressBar), controlNull])', '!_open'),
+                       ('(call ACME_fnc_controlledProvider) != _player || !alive _player', 'false'),
+                       ('ACEFUNC(common,canInteractWith)', '{true}'), ('closeDialog 0;', '_open = false;'),
+                       ('ACEFUNC(common,displayTextStructured)', '{_hints pushBack (_this select 0)}'),
+                       ('isNull _target', '_lost'), ('!_dialog && {dialog}', 'false')])
+    text = re.sub(r'QACEGVAR\(common,(\w+)\)', r'"\1"', text)
+    text = re.sub(r'"progressBarDisplay" cutText [^;]+;', '', text)
+    execute('''private _open = true; private _lost = false; private _away = 1; private _hints = []; private _end = [];
+        private _removed = 0;
+        ACME_fnc_patientInteractionDistance = {_away}; CBA_fnc_removePerFrameHandler = {_removed = _removed + 1;};
+        private _bar = [["a"], {_end pushBack "done"}, {_end pushBack "stopped"}, {true}, _medic, 0, 5, [], "", true, [_patient, 6]];
+        private _tick = ''' + adapt(text) + ''';
+        private _at = {CBA_missionTime = _this; if (_end isEqualTo []) then {[_bar, 9] call _tick;};};
+    ''' + more)
+
+
+def test_a_dose_does_not_go_in_after_the_casualty_was_driven_off():
+    bar('''1 call _at; _away = 40; 2 call _at; 2.3 call _at;
+        [_end isEqualTo [] && {_open},"a unit that jumps for a moment ends nothing"] call _check;
+        2.6 call _at;
+        [_end isEqualTo ["stopped"] && {!_open} && {_removed == 1} && {count _hints == 1},"stopped, and he is told"] call _check;
+    ''')
+
+
+def test_a_short_jump_does_not_stop_a_treatment():
+    bar('''1 call _at; _away = 40; 2 call _at; _away = 1; 2.2 call _at; _away = 40; 2.6 call _at; _away = 1; 3 call _at; 5 call _at;
+        [_end isEqualTo ["done"] && {_hints isEqualTo []},"finished as usual"] call _check;''')
+
+
+def test_the_bar_does_not_finish_while_he_is_away():
+    bar('''4.8 call _at; _away = 40; 5 call _at; 5.2 call _at;
+        [_end isEqualTo [],"not at the last moment either"] call _check;
+        5.6 call _at; [_end isEqualTo ["stopped"],"but it ends"] call _check;''')
+
+
+def test_a_casualty_who_is_gone_stops_the_treatment():
+    bar('''1 call _at; _lost = true; 1.5 call _at; 2.1 call _at;
+        [_end isEqualTo ["stopped"],"deleted, or his player left"] call _check;''')
+
+
+def test_other_bars_keep_no_distance():
+    bar('''_bar set [10, []]; _away = 400; _lost = true; 1 call _at; 5 call _at;
+        [_end isEqualTo ["done"],"packing a litter has no casualty"] call _check;''')
+
+
+def test_every_treatment_of_another_person_has_the_leash():
+    text = (ADDONS / 'core/functions/fnc_treatmentNative.sqf').read_text()
+    assert '[[_patient, (ACEGVAR(medical_gui,maxDistance) max 3) + 3], []] select (_isSelf || _isInZeus)' in text
+
+
+# ---------------------------------------------------------------- closing a window
+
+def _close_handlers():
+    """(file, line, body) of every close handler the mod adds to a window."""
+    found = []
+    for path in sorted((ROOT / "addons").rglob("*.sqf")):
+        text = path.read_text(encoding="utf-8", errors="replace")
+        for start in re.finditer(r'display(?:Add|Set)EventHandler\s*\[\s*"unload"\s*,\s*\{', text, re.I):
+            depth, at = 1, start.end()
+            while depth:
+                depth += {"{": 1, "}": -1}.get(text[at], 0)
+                at += 1
+            body = re.sub(r"/\*.*?\*/|//[^\n]*", "", text[start.end():at - 1], flags=re.S)
+            found.append((path.name, text.count("\n", 0, start.start()) + 1, re.sub(r"\s+", " ", body).strip()))
+    return found
+
+
+# What these answer was read (nothing): they may stand last in a close handler.
+ANSWERS_NOTHING = ("ACME_fnc_skClose", "ACME_fnc_reactMedicalClose", "ACME_fnc_minigameVisionClear", "ACME_fnc_menuPoseStop", "CBA_fnc_waitAndExecute")
+
+
+def test_no_close_handler_can_answer_true():
+    """The game stops at a close handler that answers true, and the older ones (the window's own cleanup) never run."""
+    handlers = _close_handlers()
+    assert len(handlers) >= 12
+    for name, line, body in handlers:
+        last = re.search(r"call (\w+);?[\s}]*;?$", body)
+        assert last is None or last.group(1) in ANSWERS_NOTHING, f"{name}:{line} answers what {last.group(1)} answers"
+        assert not re.search(r"(^|[;{}\s])true;?[\s}]*;?$", body), f"{name}:{line} answers true"
+
+
+def test_closing_the_mixing_window_lets_the_narc_box_clean_up():
+    body = next(body for name, _, body in _close_handlers() if name == "fn_patchDrawDialog.sqf")
+    execute(f"""
+        private _removed = []; CBA_fnc_removePerFrameHandler = {{_removed pushBack (_this select 0); true}};
+        uiNamespace setVariable ["ACME_infusionStockPFH", 7];
+        private _answer = [uiNamespace] call {{{body}}};
+        [_removed isEqualTo [7], "the list's worker runs on"] call _check;
+        [!isNil "_answer" && {{_answer isEqualTo false}}, "the older close handlers are skipped"] call _check;
+    """)
+
+
+def test_hanging_moving_and_taking_a_bag_stop_when_the_casualty_is_gone():
+    """Add Bag, Move Bag and Remove Bag all run through this bar; the casualty's side refuses beyond 5 m."""
+    text = (ADDONS / 'core/functions/fnc_progressBarAction.sqf').read_text()
+    assert ('true, [[_patient, 5 max ACEGVAR(medical_gui,maxDistance)], []] select (isNull _patient || {_patient isEqualTo _medic})]'
+            ' call ACEFUNC(common,progressBar);') in text
+    for name in ('AddBag', 'MoveBag', 'RemoveBag'):
+        menu = (ADDONS / f'circulation/functions/fnc_TransfusionMenu_{name}.sqf').read_text()
+        assert re.search(r'\[\[_medic, *_patient\b', menu), name

@@ -28,6 +28,12 @@ _patient setVariable [QGVAR(Fracture_Pain), [false,false,false,false,false,false
 _patient setVariable [QGVAR(Fracture_ReFracture), [false,false,false,false,false,false], true];
 _patient setVariable [QGVAR(Fracture_NoEffect), [false,false,false,false,false,false], true];
 
-_patient setVariable [VAR_TOURNIQUET_NECROSIS, DEFAULT_TOURNIQUET_NECROSIS];
-_patient setVariable [VAR_TOURNIQUET_NECROSIS_T, DEFAULT_TOURNIQUET_NECROSIS];
-_patient setVariable [QGVAR(TourniquetEffects_PFH), -1];
+_patient setVariable [VAR_TOURNIQUET_NECROSIS, DEFAULT_TOURNIQUET_NECROSIS, true];
+_patient setVariable [VAR_TOURNIQUET_NECROSIS_T, DEFAULT_TOURNIQUET_NECROSIS, true];
+// (the handlers end here too: with only the number cleared the old one ran on beside a new one, and a new body kept the
+// number of the old body's fracture worker, so that no later fracture hurt or broke again)
+{
+    private _handle = _patient getVariable [_x, -1];
+    if (_handle != -1) then {[_handle] call CBA_fnc_removePerFrameHandler;};
+    _patient setVariable [_x, -1];
+} forEach [QGVAR(TourniquetEffects_PFH), QGVAR(Fracture_PFH)];

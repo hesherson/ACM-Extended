@@ -47,6 +47,16 @@ if (!_stop && {!isNull objectParent _medic || {_medic getVariable ["ACE_isUncons
     _stop = true;
     _why = "Bag lowered.";
 };
+// (climbing takes both hands: on a ladder the bag went up with him, the arm still raised)
+if (!_stop && {"ladder" in (toLowerANSI animationState _medic)}) then {
+    _stop = true;
+    _why = "Both hands on the ladder. Bag lowered.";
+};
+// (nor while he rolls, intubates or listens to somebody: a raised bag needs one hand all the time)
+if (!_stop && {[_medic] call ACME_fnc_bothHandsCare}) then {
+    _stop = true;
+    _why = "Both hands are needed. Bag lowered.";
+};
 if (_stop) exitWith {
     if (_why != "") then { [_why, 2, _medic] call ace_common_fnc_displayTextStructured; };
     [true, _medic] call ACME_fnc_hangBagStop;
@@ -61,6 +71,12 @@ if (_medic getVariable ["ACME_hang2_Active", false]) then {
         private _snapped = ["send", _patient, _medic getVariable ["ACME_hang2_Part", ""], _medic getVariable ["ACME_hang2_Line", []], _medic] call ACME_fnc_ivLineSnap;
         [_medic, 1, _snapped + " Bag lowered."] call ACME_fnc_hangBagSecondDrop;
     };
+};
+// With a bag in each hand there is none left for a treatment: the second one comes down for it, as with one bag up from the
+// start. (Not for the progress bar it was raised with, which is closing as it goes up.)
+if (_medic getVariable ["ACME_hang2_Active", false] && {!isNull (uiNamespace getVariable ["ace_common_dlgProgress", displayNull])}
+    && {(CBA_missionTime - (_medic getVariable ["ACME_hang2_RaisedAt", 0])) > 1}) then {
+    [_medic, 1, "A hand is needed. Second bag lowered."] call ACME_fnc_hangBagSecondDrop;
 };
 
 // The owner reply, not replicated holder writes from another client, determines acceptance.

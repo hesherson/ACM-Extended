@@ -7,6 +7,19 @@
 params [["_patient", objNull, [objNull]]];
 if (isNull _patient || {!local _patient}) exitWith {false};
 private _contexts = ["ACME_chestAccess_vestLoadout", "ACME_CS_vestLoadout", "ACME_headElev_vestLoadout"];
+// The first kit of a new body (ACE's Save Gear, before EntityRespawned): what is noted here was copied from the old one.
+// A record without cargo was retired here too, and lay at his feet a second time. Where the cargo still lies beside the old
+// body nothing is cleared yet: that copy holds the restore of the new kit back until EntityRespawned has cleared all of it
+// (fn_registerRhythmLifecycleRuntime.sqf). A restore begun before that lost the marks of its own new record.
+if !((_patient getVariable ["ACME_carrierRecordOf", _patient]) isEqualTo _patient) then {
+    _patient setVariable ["ACME_carrierRecordOf", nil];
+    if (isNull (_patient getVariable ["ACME_carrierCargo", objNull])) then {
+        {
+            private _record = _x;
+            {_patient setVariable [_record + _x, nil, true];} forEach ["", "Live", "Settled", "KitEpoch"];
+        } forEach _contexts;
+    };
+};
 private _propVars = ["ACME_chestAccess_vestProp", "ACME_CS_vestProp", "ACME_headElev_propObj"];
 private _cargo = _patient getVariable ["ACME_carrierCargo", objNull];
 private _savedVar = if (isNull _cargo) then {""} else {_cargo getVariable ["ACME_carrierSavedVar", ""]};

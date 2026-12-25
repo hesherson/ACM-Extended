@@ -238,8 +238,9 @@ SYN_blockA = {
     // (an i-gel can fail or be refused, for vomit in the mouth for example; without one no ventilator goes on)
     for "_try" from 1 to 3 do {
         if ([([(["a_vent"] call SYN_cas_)] call ACME_fnc_ventCanAttach)] isEqualTo [true]) exitWith {};
+        // (he vomits now and then, by chance: this step is about the ventilator)
+        {(["a_vent"] call SYN_cas_) setVariable ["ACM_airway_AirwayObstruction" + _x, 0, true]} forEach ["Vomit_State", "Blood_State"]; sleep 0.5;
         _r = ["a_vent", "head", "InsertIGel"] call SYN_fTreat; sleep 1.5;
-        if ((_r param [0, false]) isNotEqualTo true) then {["a_vent", "head", "ACCUVAC"] call SYN_fTreat; sleep 0.5};
         (format ["VENT|i-gel, try %1: %2, in the mouth '%3'", _try, _r, (["a_vent"] call SYN_cas_) getVariable ["ACM_airway_AirwayItem_Oral", ""]]) call SYN_info;
     };
     _n = ["ACME_Ventilator"] call SYN_countBoth;
@@ -307,7 +308,17 @@ SYN_step = {
 };
 SYN_blockB = {
     missionNamespace setVariable ["ACME_debug_seizureDuration", 100, true];
-    private _ls = ["B", [["b_bag"], ["b_twin"], ["b_vent"], ["b_cpr", "arrest"], ["b_seiz"], ["b_prog"], ["b_litter"], ["b_none"]]] call SYN_begin;
+    private _ls = ["B", [["b_bag"], ["b_twin"], ["b_vent"], ["b_cpr", "arrest"], ["b_seiz"], ["b_prog"], ["b_litter"], ["b_none"], ["b_vf"]]] call SYN_begin;
+    // a heart that fibrillates goes on doing so with its next owner: ACE announces the arrest once more on that machine
+    ["SYN_sArrest", ["b_vf", 2]] call SYN_srv; sleep 2;
+    private _vf0 = ["SYN_sHeart", ["b_vf"]] call SYN_srv;
+    if ((_vf0 param [0, false]) isEqualTo true && {(_vf0 select 1) in [2, 3]}) then {
+        {
+            ["SYN_sGroupOwner", [["b_vf"], _x]] call SYN_srv; sleep 4;
+            private _vf = ["SYN_sHeart", ["b_vf"]] call SYN_srv;
+            ["B.vf." + _x, (_vf select 0) && {(_vf select 1) in [1, _vf0 select 1]} && {(_vf select 2) == (_vf0 select 2)} && {(_vf select 1) == 1 || {(_vf select 3) == (_vf0 select 3)}}, format ["[arrest, rhythm, pulse back at, arrest since] before %1, with the new owner %2", _vf0, _vf]] call SYN_case;
+        } forEach ["actor", "helper", "actor", "helper"];
+    } else {["B.vf", format ["he does not fibrillate: %1", _vf0]] call SYN_skipped};
     ["b_bag"] call SYN_line14;
     ["b_twin"] call SYN_line14;
     ["b_vent"] call SYN_ventOn;
@@ -414,6 +425,13 @@ SYN_blockC = {
     private _v0 = ["c_veh"] call SYN_vol;
     private _truck = ["SYN_sProp", ["B_Truck_01_medical_F", (getPosATL _p) vectorAdd [0, 7, 0], 90]] call SYN_srv;
     sleep 1.5;
+    // his head is raised on his plate carrier when he is loaded straight from the ground: the raise is over then, and he wears it again
+    ["SYN_sVest", ["c_veh"]] call SYN_srv; sleep 1.5;
+    private _vest = vest _p;
+    ["c_veh", "head", "ACME_ElevateHead"] call SYN_fTreat;
+    private _up = [{(_this select 0) getVariable ["ACME_headElevated", false]}, 8, [_p]] call SYN_wait;
+    sleep 5;
+    private _off = vest _p;
     ["c_veh"] call SYN_fNear;
     if (_truck isEqualType objNull && {!isNull _truck}) then {
         [player, _p, _truck] call ace_medical_treatment_fnc_loadUnit;
@@ -421,6 +439,10 @@ SYN_blockC = {
         sleep 9;
         (["c_veh", "#vehicle", {_this isEqualType [] && {(_this select 0) isNotEqualTo "#none"}}] call SYN_all) params ["_okI", "_txtI"];
         ["C.vehicle.in", _in && {_okI}, format ["in the truck for everybody|%1", _txtI]] call SYN_case;
+        if (!_up) then {["C.vehicle.headup", "his head could not be raised"] call SYN_skipped} else {
+            (["c_veh", "acme_headelevated", {_this in ["#nil", false]}] call SYN_all) params ["_okH", "_txtH"];
+            ["C.vehicle.headup", _okH && {vest _p == _vest}, format ["the raise is over and he wears his carrier: %1, then %2, now %3|%4", _vest, _off, vest _p, _txtH]] call SYN_case;
+        };
         player setPosATL ((getPosATL _truck) vectorAdd [0, -3, 0]);
         [player, _p] call ace_medical_treatment_fnc_unloadUnit;
         private _out = [{isNull objectParent (_this select 0)}, 8, [_p]] call SYN_wait;
@@ -460,7 +482,7 @@ SYN_blockC = {
 // ======== D: the owner's game is gone in the middle of it, and he joins again late ========
 SYN_blockD = {
     missionNamespace setVariable ["ACME_debug_seizureDuration", 60, true];
-    private _ls = ["D", [["d_bag"], ["d_vent"], ["d_cpr", "arrest"], ["d_seiz"], ["d_mid"], ["d_none"]]] call SYN_begin;
+    private _ls = ["D", [["d_bag"], ["d_vent"], ["d_cpr", "arrest"], ["d_seiz"], ["d_mid"], ["d_work", "bleeds"], ["d_side"], ["d_none"]]] call SYN_begin;
     ["d_bag"] call SYN_line14;
     ["d_vent"] call SYN_ventOn;
     ["D.helperowns"] call SYN_ph;
@@ -470,6 +492,10 @@ SYN_blockD = {
     private _id = ["SYN_fCPR", ["d_cpr"]] call SYN_other;
     private _cpr = [_id, 20] call SYN_answer;
     [player, ["d_seiz"] call SYN_cas_] call ACME_fnc_debugInduceSeizure;
+    ["d_work", "leftarm", "ApplyTourniquet"] call SYN_fTreat;
+    private _side = ["d_side", "Body", "RecoveryPosition"] call SYN_fTreat;
+    private _cs = [["SYN_fExpose", ["d_side"]] call SYN_other, 10] call SYN_answer;
+    (format ["SETUP|on his side %1|CS in him, on the helper's machine %2", _side, _cs]) call SYN_info;
     ["d_bag", "rightarm", "Ketamine", 6] call SYN_fPush;
     sleep 3;
     (format ["SETUP|owners %1|helper presses %2", _own, _cpr]) call SYN_info;
@@ -492,6 +518,23 @@ SYN_blockD = {
         ["D.values.gone"] call SYN_jumpCase;
         private _rest = ["SYN_sRecover", [_ls]] call SYN_srv;
         ["D.takeover", _rest isEqualTo [], format ["the server has taken up all running work after 12 s|not yet: %1", _rest]] call SYN_case;
+        // what ran only in the helper's game must run on the server now
+        private _w = ["SYN_sWorkers", ["d_work"]] call SYN_srv;
+        if !(_w isEqualType [] && {count _w == 9} && {_w select 0}) then {["D.workers", format ["he is not the server's: %1", _w]] call SYN_skipped} else {
+            if ((_w select 1) > 0) then {["D.workers.clot", _w select 2, format ["his wounds go on clotting after the helper is gone|%1", _w]] call SYN_case}
+                else {["D.workers.clot", format ["he does not bleed any more|%1", _w]] call SYN_skipped};
+            if (_w select 3) then {["D.workers.tourniquet", _w select 4, format ["the limb below the tourniquet is still watched|%1", _w]] call SYN_case}
+                else {["D.workers.tourniquet", format ["no tourniquet on him|%1", _w]] call SYN_skipped};
+        };
+        private _w = ["SYN_sWorkers", ["d_side"]] call SYN_srv;
+        if !(_w isEqualType [] && {count _w == 9} && {_w select 0}) then {["D.workers.side", format ["he is not the server's: %1", _w]] call SYN_skipped} else {
+            if (_w select 5) then {["D.workers.side", (_w select 6) < 3, format ["somebody still notices when he is turned back|%1", _w]] call SYN_case}
+                else {["D.workers.side", format ["he does not lie on his side|%1", _w]] call SYN_skipped};
+            sleep 4;
+            private _w2 = ["SYN_sWorkers", ["d_side"]] call SYN_srv;
+            if ((_w2 select 7) > 0) then {["D.workers.cs", (_w2 select 8) && {(_w2 select 7) < (_w select 7)}, format ["the CS goes on leaving him|%1 then %2", _w, _w2]] call SYN_case}
+                else {["D.workers.cs", format ["no CS in him|%1 then %2", _w, _w2]] call SYN_skipped};
+        };
         (["d_cpr", "acm_circulation_cpr_medic", {_this in ["#nil", "#none"]}] call SYN_all) params ["_okC", "_txtC"];
         ["D.cpr.free", _okC, format ["nobody holds the chest after the helper is gone (he pressed: %1)|%2", _cpr, _txtC]] call SYN_case;
         private _again = ["d_cpr"] call SYN_fCPR;

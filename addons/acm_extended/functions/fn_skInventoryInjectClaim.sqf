@@ -34,7 +34,7 @@ if (_journal isEqualTo []) exitWith {
 // Revalidation may stop this request, but cannot change the exact BEGIN binding.
 if (_journal isNotEqualTo [_identity,_epoch]
     || {_medic getVariable ["ACE_isUnconscious",false]}
-    || {_medic distance _patient > 5 && {isNull objectParent _medic || {objectParent _medic != objectParent _patient}}}
+    || {([_medic, _patient] call ACME_fnc_patientInteractionDistance) > 5}
     || {_iv && {[_patient,_bodyPart,_site] call ACME_fnc_medicationLineBloodBusy}}) exitWith {
     ["stop",_medic,_request,[_request,"pre-dispatch-validation"]] call ACME_fnc_syringeDeliveryRequest;
 };

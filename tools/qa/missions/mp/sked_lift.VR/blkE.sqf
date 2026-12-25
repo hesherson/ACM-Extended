@@ -75,7 +75,7 @@ LFT_E_back = {
             [_cls + " floor place", format ["bay %1, place %2, offered '%3', distance %4 m", getArray (configOf _v >> "VehicleTransport" >> "Carrier" >> "cargoBayDimensions"), _spot, _kind, (LFT_Eo distance _v) toFixed 1]] call LFT_info;
             if (_kind != "rack") then {[_cls + " cabin floor", "the mod finds no floor place in it: see the INFO line before this"] call LFT_no} else {
                 [_cls + " floor", LFT_Eo, _v, "rack", false] call LFT_transfer;
-                [_cls + ": on the cabin floor", [{(LFT_Eo getVariable ["acme_sked_inVehicle", objNull]) isEqualTo _v && {(attachedTo LFT_Eo) isEqualTo _v}}, 6] call LFT_wait && {sleep 1.5; (attachedTo LFT_E3) isEqualTo LFT_Eo}, format ["casualty on '%1'", typeOf attachedTo LFT_E3]] call LFT_ok;
+                [_cls + ": on the cabin floor", [{(LFT_Eo getVariable ["acme_sked_inVehicle", objNull]) isEqualTo _v && {(attachedTo LFT_Eo) isEqualTo _v}}, 6] call LFT_wait && {sleep 1.5; (attachedTo LFT_E3) in [LFT_Eo, _v] && {[LFT_E3, LFT_Eo] call LFT_strapped}}, format ["casualty on '%1'", typeOf attachedTo LFT_E3]] call LFT_ok;
                 [_cls + ": on the floor", LFT_Eo, LFT_E3, 0.25, false] call LFT_look;
                 [_cls + ": Talon on the floor", LFT_Eo, ["acme_sked_unloadVehicle"], ["acme_sked_unstrapObj", "acme_sked_transfer", "acme_talon_head", "acme_talon_foot"]] call LFT_must;
                 if (LFT_hasWatch) then {
@@ -126,8 +126,12 @@ LFT_E_back = {
     {_cots pushBack ([_x, _a vectorAdd [[0, 1.8, 3.6] select _forEachIndex, [1.6, 1.6, 1.6] select _forEachIndex, 0], 0] call LFT_mk)} forEach ["Land_Stretcher_01_F", "Land_Stretcher_01_sand_F", "Land_Stretcher_01_olive_F"];
     sleep 1.5;
     [LFT_E5, 1.1] call LFT_by; sleep 0.5;
-    ["casualty beside a cot", LFT_E5, ["acme_sked_loadAtHips"], ["acme_sked_transferPatient"]] call LFT_must;
-    [LFT_E5, str (_cots select 0)] call LFT_act; [18] call LFT_bar;
+    // (a cot is no litter: nobody is strapped onto it from the ground, he comes onto it by "Transfer")
+    ["casualty beside a cot", LFT_E5, [], ["acme_sked_loadAtHips", "acme_sked_transferPatient"]] call LFT_must;
+    private _s0 = [LFT_E5, "ACME_SKED_Open"] call LFT_E_strap; sleep 1;
+    ["server", {params ["_s", "_at"]; _s setPosATL _at; true}, [_s0, _a vectorAdd [-1.7, 1.6, 0]]] call LFT_on; sleep 1.5;
+    private _w0 = ((getPosASL _s0) vectorAdd (getPosASL (_cots select 0))) vectorMultiply 0.5; [_w0, 90] call LFT_put; sleep 0.3;
+    ["SKED to a cot", _s0, _cots select 0, "cot"] call LFT_transfer;
     ["load onto a cot", [{([LFT_E5] call LFT_litter) isEqualTo (_cots select 0)}, 5] call LFT_wait, ([LFT_E5] call LFT_litter) call LFT_name] call LFT_ok; sleep 2.5;
     ["on the cot", _cots select 0, LFT_E5] call LFT_look;
     [_cots select 0, 0.2, -1.6] call LFT_at; sleep 0.3;

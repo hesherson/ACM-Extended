@@ -49,8 +49,8 @@ def code(text):
     text=text.replace('finite (_x select 1)','((_x select 1) call _finite)')
     # This VM retains an explicitly nil namespace slot after setVariable. Arma
     # removes it; preserve getVariable's default after a source lease release.
-    text=text.replace('_holder getVariable ["ACME_vialLease",[objNull,"",0]]',
-                      '([_holder,"ACME_vialLease",[objNull,"",0]] call _namespaceDefault)')
+    for old in ('_holder getVariable ["ACME_vialLease",[objNull,"",0]]','_holder getVariable ["ACME_vialLease", [objNull,"",0]]'):
+        text=text.replace(old,'([_holder,"ACME_vialLease",[objNull,"",0]] call _namespaceDefault)')
     text=text.replace('_holder removeItem _consumeClass;', '[_holder,_consumeClass] call _removeItem;')
     text=text.replace('_unit removeItem _item;', '[_unit,_item] call _removeItem;')
     text=text.replace('_holder addItemCargoGlobal [_consumeClass, -1];','[_holder,_consumeClass] call _removeItem;')
@@ -101,6 +101,47 @@ def test_pending_lease_waits_for_ack_without_replacing_token_or_spamming_claims(
         [_patient,_pending select 1,true,14,""] call ACME_fnc_vialLeaseResult;
         [[_medic,_patient] call ACME_fnc_vialLeaseEnsure,"valid acknowledgement did not unlock source"] call _check;
         [count _events==1,"acknowledgement immediately caused another claim"] call _check;
+    ''')
+
+
+@pytest.mark.parametrize('from_start', ['switch', 'expired', 'refused'])
+def test_a_casualty_on_the_medics_own_machine_is_answered_at_once_and_only_once(from_start):
+    """The answer came while the old claim was still written down: it was taken for a renewal, the list asked again, and so
+    on; the Narc Box stood still for 36 s when the medic went back from the casualty's inventory to his own."""
+    execute(setup().replace('!isNull (_drawDisplay)','true')+'''
+        private _selection=1; private _lists=0; private _claims=0; private _depth=0; private _deepest=0;
+        ACME_fnc_ownerDispatch={params ["_holder","","_args"]; _args params ["_m","_op","_token"];
+            if (_op=="claim") then {_claims=_claims+1;}; [_holder,_m,_op,_token] call ACME_fnc_vialLeaseCommit;};
+        CBA_fnc_targetEvent={(_this select 1) call ACME_fnc_vialLeaseResult;};
+        private _holderNow={if (_selection==1) then {[_medic,_patient] call ACME_fnc_vialLeaseEnsure} else {true}};
+        ACM_circulation_fnc_Syringe_UpdateMedicationList={
+            _depth=_depth+1; _deepest=_deepest max _depth;
+            if (_lists<200 && {_depth<20}) then {_lists=_lists+1; call _holderNow;};
+            _depth=_depth-1;};
+        ACME_fnc_skListRefresh={call _holderNow;};
+    '''+('''
+        [call _holderNow,"his own machine has answered: the claim stands at once"] call _check;
+        [_claims==1,format ["%1 claims",_claims]] call _check;
+    ''' if from_start != 'refused' else '')+{'refused':'''
+        _patient setVariable ["ACME_vialLease",[missionNamespace,"his",14]];   // another medic is drawing from the casualty
+        [!(call _holderNow),"not while he has it"] call _check;
+        [_claims==1 && {_lists==1},format ["%1 claims, %2 lists after one refusal",_claims,_lists]] call _check;
+        _nowTime=10.5; call _holderNow; [_claims==1,"asked again too soon"] call _check;
+        _nowTime=11.6; _serverTime=20;   // his claim has run out
+        [call _holderNow && {_claims==2},format ["%1 claims, then it is ours",_claims]] call _check;
+    ''','switch':'''
+        _lists=0; _claims=0; [_medic] call ACME_fnc_vialLeaseRelease; _selection=0;
+        call ACM_circulation_fnc_Syringe_UpdateMedicationList;
+        [_claims==0,format ["%1 claims while giving it back",_claims]] call _check;
+        [_lists==1,format ["%1 lists for one switch",_lists]] call _check;
+        [isNil {_patient getVariable "ACME_vialLease"},"the casualty's vials are free again"] call _check;
+    ''','expired':'''
+        _serverTime=60; _nowTime=60; _lists=0; _claims=0;
+        call _holderNow; private _again=call _holderNow;
+        [_again && {_claims==1},format ["%1 claims after the old one ran out",_claims]] call _check;
+        [_lists<=2 && {_deepest<=2},format ["%1 lists, %2 deep",_lists,_deepest]] call _check;
+    '''}[from_start]+'''
+        [(missionNamespace getVariable ["ACME_vialLeasePending",[]]) isEqualTo [],"nothing is left open"] call _check;
     ''')
 
 

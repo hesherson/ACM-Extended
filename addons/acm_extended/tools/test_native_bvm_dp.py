@@ -308,12 +308,12 @@ def test_late_legacy_pressure_stop_preserves_bvm_controls_and_pose():
         [_medic,_patient] call ACM_breathing_fnc_useBVM;
         private _hidden = 0;
         ace_interaction_fnc_hideMouseHint = {_hidden = _hidden + 1;};
-        private _before = count _moves;
+        private _before = count _moves; private _queued = count _waits;
         _medic setVariable ["ACME_DP_OwnsContinuous",true];
         [true,_medic,true] call ACME_fnc_directPressureStop;
         [ACM_core_ContinuousAction_Active,"legacy DP stop cancelled BVM controller"] call _check;
         [_hidden == 0 && {count _moves == _before},"legacy DP stop changed BVM controls or pose"] call _check;
-        [count _waits == 0,"legacy DP stop queued menu reopen"] call _check;
+        [count _waits == _queued,"legacy DP stop queued menu reopen"] call _check;
         CBA_missionTime = 13; call _squeeze;
         [_squeezes == 1,"legacy DP stop prevented BVM breath"] call _check;
     ''')

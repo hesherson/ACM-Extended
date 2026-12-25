@@ -134,9 +134,9 @@ private _abort = {
         // (also beside a litter fixed in the cabin he rides in: the casualty on it sits in no seat)
         || {!([_m, _p] call ACME_fnc_patientInteractionContact)}) exitWith {true};
 
-    private _readyLease = _p getVariable ["ACME_chestAccess_readyLease", ""];
     private _ready = _p getVariable ["ACME_chestAccess_readyServer", -1];
-    (_readyLease == _lease) && {_ready isEqualType 0} && {_ready >= 0} && {serverTime >= _ready}
+    // (all medics at this chest share one preparation, see fnc_treatment.sqf)
+    (_lease in keys (_p getVariable ["ACME_chestAccess_leases", createHashMap])) && {_ready isEqualType 0} && {_ready >= 0} && {serverTime >= _ready}
 }, {
     params ["_p", "_m", "_lease", "_finish", "_release", "_abort"];
     private _cancelled = isNull _p || {isNull _m}

@@ -54,6 +54,14 @@ def test_cleanup_clears_his_bagging_flag_only_for_his_own_session():
     assert leave < clear
 
 
+def test_he_is_marked_as_bagging_from_the_start_to_the_end_of_his_session():
+    """The mark followed the casualty's provider field, which another machine sets a moment later: on a server it stayed off."""
+    s = code(BR / "fnc_useBVM.sqf")
+    marks = [line.strip() for line in s.splitlines() if "QGVAR(isUsingBVM)" in line]
+    assert marks == ["_medic setVariable [QGVAR(isUsingBVM), true, true];"]
+    assert s.index("GVAR(BVM_LocalSession) = [_medic, _patient, _epoch];") < s.index(marks[0])
+
+
 # ---- two-person carry ----
 def test_foot_end_starts_at_carry_height():
     s = code(SKED / "fn_carrySrvBegin.sqf")

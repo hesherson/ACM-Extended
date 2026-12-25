@@ -19,6 +19,9 @@
 private _medic = missionNamespace getVariable [QGVAR(TransfusionMenu_Medic), objNull];
 if (isNull _medic) then {_medic = call ACME_fnc_controlledProvider;};
 if (isNull _medic || {!local _medic} || {_medic isNotEqualTo (call ACME_fnc_controlledProvider)}) exitWith {};
+// Two clicks that the game handles in one frame (it does when it runs slowly) hung two bags.
+if ((uiNamespace getVariable [QGVAR(AddBagFrame), -1]) == diag_frameNo) exitWith {};
+uiNamespace setVariable [QGVAR(AddBagFrame), diag_frameNo];
 private _display = uiNamespace getVariable [QGVAR(TransfusionMenu_DLG), displayNull];
 
 private _ctrlInventoryPanel = _display displayCtrl IDC_TRANSFUSIONMENU_RIGHTLISTPANEL;

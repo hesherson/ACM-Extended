@@ -50,6 +50,12 @@ private _treatmentTime = if (isText (_config >> "treatmentTime")) then {
 
 if (_treatmentTime == 0) exitWith {false};
 
+// One start per provider and frame. A double click that the game handles in one frame (it does when it runs slowly) started
+// the treatment twice: two dressings were used up, and the second progress bar closed the window the first had just opened.
+private _startedNow = _medic getVariable [QGVAR(treatmentStart), []];
+if ((_startedNow param [0, -1]) == diag_frameNo) exitWith {(_startedNow select 1) isEqualTo _this};
+_medic setVariable [QGVAR(treatmentStart), [diag_frameNo, +_this]];
+
 // Consume one of the treatment items if needed
 // Store item user so that used item can be returned on failure
 private _userAndItem = if (GET_NUMBER_ENTRY(_config >> "consumeItem") == 1) then {
@@ -389,7 +395,10 @@ if (_torsoDressing) then {_callbackArgs pushBack ([_medic, _patient, _bodyPart, 
     }} else {ACEFUNC(medical_treatment,treatmentFailure)}),
     getText (_config >> "displayNameProgress"),
     _callbackProgress,
-    ["isNotInside", "isNotSwimming", "isNotInZeus"]
+    ["isNotInside", "isNotSwimming", "isNotInZeus"],
+    true,
+    // twice the reach of the medical menu at its usual 3 m; a curator treats from anywhere
+    [[_patient, (ACEGVAR(medical_gui,maxDistance) max 3) + 3], []] select (_isSelf || _isInZeus)
 ] call (if ((toLowerANSI _classname) in ["checkairway", "checkbreathing"]) then {
     ACME_fnc_assessmentProgressBar
 } else {

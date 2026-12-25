@@ -31,6 +31,7 @@ PREP(moduleCreateHazardZone);
 PREP(putOnGasMask);
 PREP(replaceFilter);
 PREP(resetVariables);
+PREP(resumeHazards);
 PREP(setBlind);
 PREP(showBlindEffect);
 PREP(showRadius);

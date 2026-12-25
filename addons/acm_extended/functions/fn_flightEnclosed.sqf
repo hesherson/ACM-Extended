@@ -4,7 +4,7 @@
  * protected cabin, and enclosure never invents cabin pressure or oxygen. */
 params [["_patient",objNull,[objNull]], ["_air",objNull,[objNull]]];
 if (isNull _patient || {isNull _air} || {!(_air isKindOf "Air")}) exitWith {false};
-private _parent = objectParent _patient;
+private _parent = [_patient] call ACME_fnc_patientVehicle;
 if (_parent isEqualTo _air) exitWith {true};
 // A helper seat establishes aircraft ancestry, not cabin enclosure. Confirm
 // actual same-airframe boundaries for seats on an external rack or FFV mount.

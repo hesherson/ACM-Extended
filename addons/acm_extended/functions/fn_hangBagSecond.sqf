@@ -59,6 +59,7 @@ if (missionNamespace getVariable ["ACME_interventionAnimations", true]) then {
     _medic setVariable ["ACME_hang_GestureShareAt", CBA_missionTime + _inTime + 0.3];
 };
 _medic setVariable ["ACME_hang2_Active", true];
+_medic setVariable ["ACME_hang2_RaisedAt", CBA_missionTime];
 _medic setVariable ["ACME_hang2_Bag", _bag];
 _medic setVariable ["ACME_hang2_Part", _part];
 _medic setVariable ["ACME_hang2_Line", _line];

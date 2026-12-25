@@ -23,14 +23,17 @@ if (_drop isNotEqualTo [] || {!isNull attachedTo _target}) then {
 // (the wheeled carrier: the rescuer's machine set its carrier where it rests, and everybody sees it there at once,
 // fn_dragStop.sqf. It is taken off once that has reached this machine. A carrier left alone is still removed by the
 // sweep in XEH_postInit.sqf.)
-if (typeOf _target == "ACME_WheeledLitterCarrier" && {(attachedTo _target) getVariable ["acme_drag_carrier", false]}) then {
-    [{_this call acme_sked_fnc_dragFree}, [_target, _unit], 0.5] call CBA_fnc_waitAndExecute;
+// (both timers free it from what it hangs on now, and from nothing else: taken again within that time, by him or by
+// somebody else, it was torn out of the hands that had just taken it)
+private _from = attachedTo _target;
+if (typeOf _target == "ACME_WheeledLitterCarrier" && {_from getVariable ["acme_drag_carrier", false]}) then {
+    [{_this call acme_sked_fnc_dragFree}, [_target, _unit, _from], 0.5] call CBA_fnc_waitAndExecute;
 } else {
     // B437: a Talon let go is still being lowered on the drag's carrier by the rescuer's machine (fn_glide.sqf), which
     // takes it off and removes the carrier itself: only what is left after that is freed here
     private _gliding = (_target getVariable ["acme_glideUntil", -1]) - serverTime;
-    if (_gliding > 0 || {getNumber (configOf _target >> "acmeDragLift") > 0 && {(attachedTo _target) getVariable ["acme_drag_carrier", false]}}) exitWith {
-        [{_this call acme_sked_fnc_dragFree}, [_target, _unit], (_gliding max 1) + 0.3] call CBA_fnc_waitAndExecute;
+    if (_gliding > 0 || {getNumber (configOf _target >> "acmeDragLift") > 0 && {_from getVariable ["acme_drag_carrier", false]}}) exitWith {
+        [{_this call acme_sked_fnc_dragFree}, [_target, _unit, _from], (_gliding max 1) + 0.3] call CBA_fnc_waitAndExecute;
     };
     [_target, _unit] call acme_sked_fnc_dragFree;
 };

@@ -24,6 +24,12 @@ private _PFH = [{
     params ["_args", "_idPFH"];
     _args params ["_patient"];
 
+    // Another machine owns him now and reads the probe there (ACME_fnc_ownerRegister).
+    if (!local _patient) exitWith {
+        if (!isNull _patient) then {_patient setVariable [QGVAR(PulseOximeter_PFH), -1];};
+        [_idPFH] call CBA_fnc_removePerFrameHandler;
+    };
+
     private _pulseOxStatusArray = [];
 
     {

@@ -249,6 +249,10 @@ if (_selectionN == 0) then {
         if (_target getVariable [QEGVAR(airway,SurgicalAirway_State), false]) then {
             if (_target getVariable [QEGVAR(airway,SurgicalAirway_StrapSecure), false]) then {
                 _entry = format ["%1 [%2]", _entry, LELSTRING(airway,GUI_SurgicalAirway_Strapped)];
+            } else {
+                if (_target getVariable [QEGVAR(airway,SurgicalAirway_TubeUnSecure), false]) then {
+                    _entry = format ["%1 [%2]", _entry, LELSTRING(airway,GUI_SurgicalAirway_TubeLoose)];
+                };
             };
             if (_target getVariable [QEGVAR(airway,SurgicalAirway_Incision), false] && !(_target getVariable [QEGVAR(airway,SurgicalAirway_IncisionStitched), false])) then {
                 _entry = format ["%1 [%2]", _entry, LELSTRING(airway,GUI_SurgicalAirway_OpenIncision)];

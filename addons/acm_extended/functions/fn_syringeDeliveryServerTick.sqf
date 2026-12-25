@@ -47,6 +47,11 @@ private _kept = [];
             private _meta = +(_args select 9); _meta set [6,_nonce];
             _args = +_args; _args set [9,_meta]; _b set [0,_args];
         };
+        // That machine has left the game. It sends its receipt before the dose, so without a receipt nothing was given.
+        if (_nonce in (missionNamespace getVariable ["ACME_syringeDeliveryLeft", []])) then {
+            ["receipt",_medic,_request,_b select 6,[_j get "session",_batchId,_id,_patient,false,"the casualty's machine left"]] call ACME_fnc_syringeDeliveryBroker;
+            continue;
+        };
         _b set [5,CBA_missionTime+5]; _batches set [_batchId,_b];
         if (_gone || {owner _patient != (_b select 6)}) then {
             // The original machine either proves its exact decision or installs

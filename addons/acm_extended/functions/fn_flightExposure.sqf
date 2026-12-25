@@ -15,7 +15,7 @@ private _pressure = _ambient;
 // normal blood volume makes maneuver stress inert. Containment owns its own
 // aircraft lookup independently of this physiology optimization.
 private _nativeAltitude = missionNamespace getVariable ["ACM_breathing_altitudeAffectOxygen", false];
-private _parent = objectParent _patient;
+private _parent = [_patient] call ACME_fnc_patientVehicle;
 private _hasPtx = (_patient getVariable ["ACM_breathing_Pneumothorax_State", 0]) > 0
     || {_patient getVariable ["ACM_breathing_TensionPneumothorax_State", false]}
     || {((_patient getVariable ["ACME_ptx_state", [1,0]]) param [1,0]) > 0};

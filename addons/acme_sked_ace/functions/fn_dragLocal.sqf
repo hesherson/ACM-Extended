@@ -17,7 +17,7 @@ if ((_unit getVariable ["acme_drag_target", objNull]) isNotEqualTo _target || {!
     // (a frame later: fn_request.sqf sends nothing from inside a remote call)
     [{_this call acme_sked_fnc_request}, [_unit, "dragEnd"]] call CBA_fnc_execNextFrame;
 };
-if (!isNil {_unit getVariable "acme_drag_state"}) then {[_unit, false] call acme_sked_fnc_dragStop;};
+if (isNil {_unit getVariable "acme_drag_state"}) then {[_unit] call acme_sked_fnc_handsTaken;} else {[_unit, false] call acme_sked_fnc_dragStop;};
 
 _target setVariable ["acme_drag_liftLevel",nil];
 _target setVariable ["acme_drag_soloBalanced",false];

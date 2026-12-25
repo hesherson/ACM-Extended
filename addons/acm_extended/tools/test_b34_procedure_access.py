@@ -64,7 +64,7 @@ class ProcedureAccessContracts(unittest.TestCase):
         actions = source("procedureActionAllowed")
         for action in ("ACME_Extubate", "ACME_OpenAirwayView", "ACME_DisconnectETVent",
                        "ACME_ResealChestTube", "ACME_CloseIncision"):
-            self.assertIn(f'case "{action}"', actions)
+            self.assertRegex(actions, rf'"{action}"[^\]]*\], \["\w+", true\]')
         self.assertIn('["intubation", true]', actions)
         self.assertIn('["ventilator", true]', actions)
         self.assertIn('["thoracostomy", true]', actions)
@@ -76,7 +76,7 @@ class ProcedureAccessContracts(unittest.TestCase):
         self.assertIn('ACME_thora_incision_right', text)
         self.assertLess(text.index('if (_existing'), text.index('call ACME_fnc_thoraKitItem'))
         # A stricter new-incision or tube threshold cannot be inherited by Adjust.
-        self.assertNotIn('case "ACME_AdjustThoracostomy"', source("procedureActionAllowed"))
+        self.assertNotIn('"ACME_AdjustThoracostomy"', source("procedureActionAllowed"))
 
     def test_shared_surgical_kit_is_optional_reusable_and_disposable_is_preferred(self):
         kit = source("thoraKitItem")

@@ -15,7 +15,7 @@
 // the gloves while they are on.
 params ["_unit", ["_patient", objNull]];
 if (!local _unit || {!alive _unit} || {!(missionNamespace getVariable ["ACME_examGloves_enabled", true])}) exitWith {false};
-if (!isNull objectParent _unit && {!isNull _patient} && {objectParent _unit isNotEqualTo objectParent _patient}) exitWith {false};
+if (!isNull objectParent _unit && {!isNull _patient} && {!([_unit, _patient] call ACME_fnc_sameCabin)}) exitWith {false};
 
 private _pickColor = {
     private _c = missionNamespace getVariable ["ACME_examGloves_color", 0];

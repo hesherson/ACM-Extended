@@ -136,7 +136,20 @@ LFT_B_down = {
     [LFT_Bo1, "acme_drag_strap"] call LFT_act; [{!isNil {player getVariable "acme_drag_state"}}, 8] call LFT_wait; sleep 1.5;
     [2] call LFT_walk;
     ["unstrap while towing", [LFT_Bo1, "acme_sked_unstrapObj"] call LFT_act, ""] call LFT_ok;
-    [14] call LFT_bar; [{isNull ([LFT_B1] call LFT_litter)}, 5] call LFT_wait; sleep 2.5;
+    [14] call LFT_bar; [{isNull ([LFT_B1] call LFT_litter)}, 5] call LFT_wait;
+    // (2026-12-24: he moved 0.13 m aside about 3 s after the straps came off, three runs of three. What moves him?)
+    [LFT_B1] spawn {
+        params ["_p"]; private _t0 = diag_tickTime; private _last = ""; private _at = getPosWorld _p;
+        while {diag_tickTime - _t0 < 6} do {
+            private _by = (nearestObjects [_p, ["CAManBase"], 1.6]) - [_p];
+            private _s = format ["%1 m from there %2, %3, on '%4', here %5, speed %6, beside him %7", ((getPosWorld _p) distance _at) toFixed 2,
+                ((getPosWorld _p) vectorDiff _at) apply {_x toFixed 2}, animationState _p, typeOf attachedTo _p, local _p, (vectorMagnitude velocity _p) toFixed 1,
+                _by apply {format ["%1 %2 m %3", name _x, (_x distance _p) toFixed 2, animationState _x]}];
+            if (_s != _last) then {["B unstrapped", format ["+%1 s: %2", (diag_tickTime - _t0) toFixed 2, _s]] call LFT_info; _last = _s};
+            sleep 0.05;
+        };
+    };
+    sleep 2.5;
     private _o = (nearestObjects [LFT_B1, ["ACME_SKED_Open"], 5]) param [0, objNull];
     ["unstrapping lets go of the handle first", [] call LFT_free && {isNull ([LFT_B1] call LFT_litter)} && {!isNull _o} && {isNull (_o getVariable ["acme_drag_by", objNull])} && {isNull attachedTo LFT_B1}, format ["hands free %1, %2", [] call LFT_free, _o call LFT_name]] call LFT_ok;
     ["unstrapped from the tow", _o, LFT_B1] call LFT_look;

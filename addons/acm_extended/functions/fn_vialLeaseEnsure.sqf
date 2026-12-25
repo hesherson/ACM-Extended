@@ -15,10 +15,11 @@ if (_accepted isEqualType [] && {count _accepted >= 3}) then {
         };
         true
     } else {
+        // (forgotten before the owner is told: he may answer at once, see ACME_fnc_vialLeaseRelease)
+        missionNamespace setVariable ["ACME_vialLeaseAccepted", []];
         if (!isNull _oldHolder && {_oldToken != ""}) then {
             [_oldHolder,"vialLease",[_medic,"release",_oldToken]] call ACME_fnc_ownerDispatch;
         };
-        missionNamespace setVariable ["ACME_vialLeaseAccepted", []];
         false
     };
 } else {
@@ -28,8 +29,11 @@ if (_accepted isEqualType [] && {count _accepted >= 3}) then {
     if (_pending isEqualType [] && {count _pending >= 3}
         && {(_pending select 0) isEqualTo _holder}
         && {diag_tickTime - (_pending select 2) < 1.5}) exitWith {false};
+    private _refused = missionNamespace getVariable ["ACME_vialLeaseRefused", []];
+    if (count _refused == 2 && {(_refused select 0) isEqualTo _holder} && {diag_tickTime < (_refused select 1)}) exitWith {false};
     if (_pending isEqualType [] && {count _pending >= 3}) then {
         _pending params ["_pendingHolder","_pendingToken","_sentAt"];
+        missionNamespace setVariable ["ACME_vialLeasePending", []];
         if (!isNull _pendingHolder && {_pendingToken != ""}) then {
             [_pendingHolder,"vialLease",[_medic,"release",_pendingToken]] call ACME_fnc_ownerDispatch;
         };
@@ -37,5 +41,7 @@ if (_accepted isEqualType [] && {count _accepted >= 3}) then {
     private _token = format ["%1:%2:%3", clientOwner, netId _holder, floor (diag_tickTime * 1000)];
     missionNamespace setVariable ["ACME_vialLeasePending", [_holder,_token,diag_tickTime]];
     [_holder,"vialLease",[_medic,"claim",_token]] call ACME_fnc_ownerDispatch;
-    false
+    // A casualty on this machine has answered by now. "Not yet" here emptied the list that his answer had just filled.
+    private _now = missionNamespace getVariable ["ACME_vialLeaseAccepted", []];
+    count _now >= 2 && {(_now select 0) isEqualTo _holder} && {(_now select 1) == _token}
 };

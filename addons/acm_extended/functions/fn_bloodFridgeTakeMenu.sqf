@@ -16,7 +16,7 @@ private _actions = [];
         private _icon = getText (_cfg >> "picture");
         private _act = [
             format ["ACME_bfTake_%1", _class],
-            format ["%1  -  %2 left", _name, _count],
+            format ["%1 x%2", _name, _count],
             _icon,
             {
                 params ["_t", "_player", "_args"];

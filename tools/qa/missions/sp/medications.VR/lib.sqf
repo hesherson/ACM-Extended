@@ -64,8 +64,15 @@ MED_resetMedic = {
     player addBackpack "B_Carryall_khk";
     clearItemCargoGlobal (backpackContainer player); clearMagazineCargoGlobal (backpackContainer player);
     (backpackContainer player) setMaxLoad 100000; // the test carries far more than a player can
+    false call MED_keepPlain;
     [player, []] call ACME_fnc_narcStoreCommit;
     player setVariable ["ACME_flush_State", [], true];
+};
+// Once a second the mod moves every plain filled syringe from the player's bag into the Narc Box, and the plain push action
+// goes with it (block K). A test of that action keeps its syringe plain until the push is over: true holds the move, false lets it run.
+MED_keepPlain = {
+    private _list = missionNamespace getVariable ["ACME_inventoryTracked", []];
+    if (_this) then {ACME_inventoryTracked = _list - [player]} else {_list pushBackUnique player; ACME_inventoryTracked = _list};
 };
 // add items by class: a magazine is counted in doses, so one magazine is added full unless _ammo says less
 MED_add = {
@@ -76,6 +83,7 @@ MED_add = {
     if (isNull _box) exitWith {false};
     if (_isMag) then {
         if (_ammo < 0) then {_ammo = getNumber (configFile >> "CfgMagazines" >> _cls >> "count")};
+        if (_who isEqualTo player && {getNumber (configFile >> "CfgMagazines" >> _cls >> "ACM_isSyringe") == 1}) then {true call MED_keepPlain};
         _box addMagazineAmmoCargo [_cls, _n, _ammo];
     } else {_box addItemCargoGlobal [_cls, _n]};
     true
@@ -257,7 +265,11 @@ MED_states = {
                 case "lewisite": {_u setVariable ["ACM_CBRN_Chemical_Lewisite_Buildup", 60, true]};
                 case "sarin": {_u setVariable ["ACM_CBRN_Chemical_Sarin_Buildup", 60, true]};
                 case "lowo2": {_u setVariable ["ACM_core_TargetVitals_OxygenSaturation", 86, true]};
-                case "seizure": {[_u, "debugSeizure", [player, _u]] call ACME_fnc_ownerDispatch};
+                // (he stays unconscious after the fit: without an airway he is dead before a drug with a late peak works)
+                case "seizure": {
+                    [_u, "debugSeizure", [player, _u]] call ACME_fnc_ownerDispatch;
+                    [{(_this select 0) setVariable ["ACM_airway_AirwayItem_Oral", "SGA", true]}, [_u], 45] call CBA_fnc_waitAndExecute;
+                };
                 case "uncon": {[_u, true, 5, false] call ace_medical_fnc_setUnconscious};
                 case "opioid": {
                     // four times the largest safe muscle dose of fentanyl, given by the mod's own event
@@ -291,7 +303,7 @@ MED_treat = {
     params ["_u", "_part", "_act", ["_cancel", -1], ["_during", {closeDialog 0}], ["_max", 25]];
     call MED_noDialog;
     [_u] call MED_goto;
-    // What the medic carries reaches ACE's list a moment after it was put in his bag (and an answer is kept for a while).
+    // What the medic carries reaches ACE's list one frame after it was put in his bag.
     [{[player, _u, _part, _act] call ace_medical_treatment_fnc_canTreat}, 1] call MED_wait;
     private _can = false; private _st = false; private _seen = false;
     isNil {
@@ -303,7 +315,7 @@ MED_treat = {
         };
         _seen = call MED_bar;
     };
-    if (!_can || {!_st}) exitWith {[_can, _st, false]};
+    if (!_can || {!_st}) exitWith {false call MED_keepPlain; [_can, _st, false]};
     if (!_seen) then {_seen = [MED_bar, 0.5] call MED_wait};
     if (_cancel >= 0) then {
         private _g = CBA_missionTime + _cancel;
@@ -312,6 +324,7 @@ MED_treat = {
     };
     [{!(call MED_bar)}, _max] call MED_wait;
     uiSleep 0.1;
+    false call MED_keepPlain;
     [_can, _st, _seen]
 };
 MED_admitted = {params ["_u", "_class"]; (_u getVariable ["ACME_medicationAdmitted", createHashMap]) getOrDefault [_class, 0]};
@@ -354,7 +367,7 @@ MED_evaluate = {
         } else {
             // The strongest stretch of 20 s from half way to the peak on. (Over the whole plateau something else takes over:
             // one put to sleep loses his airway, then low oxygen drives the breathing up again.) A stretch in which either
-            // of the two is in cardiac arrest says nothing about the drug.
+            // of the two is in cardiac arrest or dead says nothing about the drug.
             private _d = {
                 params ["_col", ["_want", 0]];
                 private _b = [_u, _col, _t0 - 12, _t0] call MED_mean; private _e = [_ctrl, _col, _t0 - 12, _t0] call MED_mean;
@@ -363,7 +376,8 @@ MED_evaluate = {
                 private _from = _t0 + 0.5 * (_rec select 2);
                 while {_from < _tFlat} do {
                     private _to = (_from + 20) min _tFlat;
-                    if (([_u, 9, _from, _to] call MED_mean) == 0 && {([_ctrl, 9, _from, _to] call MED_mean) == 0}) then {
+                    if (([_u, 9, _from, _to] call MED_mean) == 0 && {([_ctrl, 9, _from, _to] call MED_mean) == 0}
+                        && {([_u, 11, _from, _to] call MED_mean) == 1} && {([_ctrl, 11, _from, _to] call MED_mean) == 1}) then {
                         private _a = [_u, _col, _from, _to] call MED_mean; private _c = [_ctrl, _col, _from, _to] call MED_mean;
                         private _diff = (_a - _b) - (_c - _e);
                         if ((_best select 0) == -999 || {[abs _diff > abs (_best select 0), _diff * _want > (_best select 0) * _want] select (_want != 0)}) then {_best = [_diff, _a, _b, _c, _e]};
@@ -378,7 +392,7 @@ MED_evaluate = {
                 private _r = [_col, _want] call _d;
                 private _txt = format ([_t] + (_r apply {_x toFixed 1}) + [_want toFixed 1]);
                 if ((_r select 0) == -999) then {
-                    [format ["%1 %2", _name, _what], "SKIP", "too few samples, or in cardiac arrest"] call MED_check;
+                    [format ["%1 %2", _name, _what], "SKIP", "too few samples, in cardiac arrest or dead"] call MED_check;
                 } else {
                     if (abs _want >= _least) then {
                         [format ["%1 %2 goes the right way", _name, _what], (_r select 0) * _want > 0 && {abs (_r select 0) >= 0.25 * (abs _want min 40)}, _txt] call MED_check;

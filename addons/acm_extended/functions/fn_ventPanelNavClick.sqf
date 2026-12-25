@@ -168,8 +168,8 @@ switch (_action) do {
                 // a carried machine does not connect a patient and needs no leash.
                 private _preset = uiNamespace getVariable ["ACME_vent_presetMode", false];
                 private _leash = missionNamespace getVariable ["ACME_vent_leash", 2.5];
-                if (!_preset && {(objectParent _viewer) isNotEqualTo (objectParent _vTgt)
-                    || {(_viewer distance _vTgt) > _leash}}) exitWith {
+                if (!_preset && {!([_viewer,_vTgt] call ACME_fnc_sameCabin)
+                    || {([_viewer,_vTgt] call ACME_fnc_patientInteractionDistance) > _leash}}) exitWith {
                     ["Out of range of the patient. Move closer to connect the circuit.", 2.5] call ace_common_fnc_displayTextStructured;
                 };
                 // with a patient connected, mark configured and connected, which is running, register into the circulation loop
@@ -190,6 +190,7 @@ switch (_action) do {
                 switch (_sel) do {
                     case 0: {  // the STOP and START VENT toggle.
                         private _running = _vTgt getVariable ["ACME_vent_connected", false];
+                        private _toLive = _running;    // (a refused start stays on the menu)
                         if (_running) then {
                             // STOP VENT. fully halt the stage-3 vent drive on the patient. the drive tick releases the BVM vars next pass,
                             // because connected is now false.
@@ -211,8 +212,8 @@ switch (_action) do {
                 // before it re-ties the machine to them.
                 private _leash = missionNamespace getVariable ["ACME_vent_leash", 2.5];
                 if (isNull _vTgt
-                    || {(objectParent _viewer) isNotEqualTo (objectParent _vTgt)}
-                    || {(_viewer distance _vTgt) > _leash}) exitWith {
+                    || {!([_viewer,_vTgt] call ACME_fnc_sameCabin)}
+                    || {([_viewer,_vTgt] call ACME_fnc_patientInteractionDistance) > _leash}) exitWith {
                     ["Out of range of the patient. Move closer to connect the circuit.", 2.5] call ace_common_fnc_displayTextStructured;
                     ["menu"] call ACME_fnc_ventPanelShowScreen;
                 };
@@ -221,8 +222,9 @@ switch (_action) do {
                             if (!isNil "ACME_circ_activePatients") then { ACME_circ_activePatients pushBackUnique _vTgt; };
                             ["USER", "Ventilation started"] call ACME_fnc_ventLogbookAdd;
                             ["Ventilation started.", 1.5] call ace_common_fnc_displayTextStructured;
+                            _toLive = true;
                         };
-                        ["live"] call ACME_fnc_ventPanelShowScreen;
+                        if (_toLive) then {["live"] call ACME_fnc_ventPanelShowScreen;};
                     };
                     case 1: {  // NEW PATIENT.
                         // gray in the manual. a full reset is not something you do to a machine that is currently ventilating somebody,

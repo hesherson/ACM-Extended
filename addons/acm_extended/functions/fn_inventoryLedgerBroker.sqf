@@ -118,7 +118,7 @@ if (_mode in ["return","consume"]) exitWith {
     if (count _delivery > 0) then {
         _delivery set ["state","settled"];
         private _public = _owner getVariable ["ACME_syringeDeliverySessions",createHashMap];
-        _public set [_request,[_delivery get "kit",_delivery get "session","settled",_token,_record select 6]];
+        _public deleteAt _request; // (a finished syringe stayed in the list, and the list goes to everybody at every step of the next one)
         _owner setVariable ["ACME_syringeDeliverySessions",_public,true];
     };
     [true] call _reply;

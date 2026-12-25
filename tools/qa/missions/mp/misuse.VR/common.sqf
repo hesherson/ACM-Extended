@@ -136,7 +136,9 @@ MIS_use = createHashMapFromArray [
     ["bag", {params ["_b", "", "_p"]; isNull (_p getVariable ["ACME_hang_Medic", objNull]) && {[_b, _p] call ACME_fnc_hangBagCanStart}}],
     ["cpr", {params ["_b", "", "_p"]; !([_p getVariable ["ACM_circulation_CPR_Medic", objNull], _p] call ACM_circulation_fnc_cprSessionValid) && {[_b, _p] call ace_medical_treatment_fnc_canCPR}}],
     ["bvm", {params ["_b", "", "_p"]; [_b, _p] call ACM_breathing_fnc_canUseBVM}],
-    ["touch", {params ["_b", "", "_p"]; [_b, _p, []] call ace_common_fnc_canInteractWith}]
+    // (notOnMap looks at this machine's own player: with a window of his own open he can touch nobody, and nobody else asked
+    // here could either)
+    ["touch", {params ["_b", "", "_p"]; [_b, _p, ["notOnMap"]] call ace_common_fnc_canInteractWith}]
 ];
 
 // ---- before and after, on this machine ----

@@ -15,6 +15,7 @@ def function(name):
     source = read(name).replace("serverTime", "_serverTime").replace("canSuspend", "false")
     source = source.replace("local _medic", "_medicLocal").replace("local _patient", "_patientLocal")
     source = source.replace("isNull findDisplay 86000", "(!_menuOpen)")
+    source = source.replace("isNull (_request select 0)", "((_request select 0) isEqualTo objNull)")
     source = source.replace("isNull (_receipt param [0, objNull])", "((_receipt param [0, objNull]) isEqualTo objNull)")
     source = re.sub(r"objNull,\s*\[objNull\]", "objNull, [profileNamespace]", source)
     source = re.sub(r"\bfinite (_\w+)", r"(\1 call _finite)", source)

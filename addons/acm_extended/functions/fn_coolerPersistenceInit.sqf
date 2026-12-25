@@ -28,8 +28,10 @@ missionNamespace setVariable ["ACME_coolerPersistenceInstalled",true];
         || {(_request select 0) isNotEqualTo _machine}
         || {!((_request select 1) isEqualType 0)} || {!finite (_request select 1)}
         || {(_request select 1) < 1} || {(_request select 1) != floor (_request select 1)}
-        || {_kit != (_holder getVariable ["ACME_equipmentKitEpoch",0])}
-        || {_locality != (_holder getVariable ["ACME_providerLocalityEpoch",0])}) exitWith {};
+        || {_kit != (_holder getVariable ["ACME_equipmentKitEpoch",0])}) exitWith {};
+    // The locality number is not compared here: every machine keeps its own count of it, and the server's is one ahead of a
+    // player's from the start. No kit restored to a player on a dedicated server was ever confirmed, and so none of his was
+    // saved whole again (opened vials, used blood bags). The owner compares it when the answer reaches him.
     if ([_holder,_snapshot] call ACME_fnc_bloodExposureRestore) then {
         ["ACME_bloodPersistenceImported",[_holder,_request],_holder] call CBA_fnc_targetEvent;
     };

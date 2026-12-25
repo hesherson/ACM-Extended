@@ -69,7 +69,7 @@ def test_a_lost_dismantle_request_does_not_lock_the_button():
 
 def test_loading_into_a_vehicle_never_pulls_the_iv():
     snap = (EXT / "fn_ivLineSnap.sqf").read_text(encoding="utf-8")
-    guard = snap.index("if (!isNull objectParent _patient) exitWith {0};")
+    guard = snap.index("if (!isNull ([_patient] call ACME_fnc_patientVehicle)) exitWith {0};")
     for act in ("ACME_fnc_ivAccessoryUnplug", "ACM_circulation_fnc_setIVLocal", "ACME_fnc_ivFieldTransition"):
         assert guard < snap.index(act), act
 

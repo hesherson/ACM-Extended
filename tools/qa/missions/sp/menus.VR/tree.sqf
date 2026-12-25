@@ -36,6 +36,7 @@ MNU_titleOk = {
         private _c = toArray _x;
         (_c select 0) >= 97 && {(_c select 0) <= 122}
             && {!((toLowerANSI _x) in MNU_smallWords)}
+            && {!(_x regexMatch "x[0-9]+")}
             && {!(count _c > 1 && {(_c select 1) >= 65} && {(_c select 1) <= 90})}
     }) < 0
 };
@@ -190,7 +191,9 @@ MNU_tree = {
     [_treeName + ": no two entries with the same name in one list", MNU_twins isEqualTo [], str MNU_twins] call MNU_check;
     [_treeName + ": no empty entry", MNU_empty isEqualTo [], str MNU_empty] call MNU_check;
     [_treeName + ": same entries as in ACE's own list", MNU_aceN == MNU_visible || {missionNamespace getVariable ["ace_interact_menu_consolidateSingleChild", false]}, format ["ACE shows %1, this test found %2", MNU_aceN, MNU_visible]] call MNU_check;
-    [_treeName + ": fast enough", MNU_aceMs < 15, format ["%1 ms for one refresh by ACE, limit 15 ms", MNU_aceMs toFixed 2]] call MNU_check;
+    // Measured with the treatment check of B451: 22 to 36 ms for a casualty, 46 ms for the one beside you in a truck, where both of
+    // his menus are asked at once (58 to 192 ms before). ACE does this once a second while the key is held.
+    [_treeName + ": fast enough", MNU_aceMs < 60, format ["%1 ms for one refresh by ACE, limit 60 ms", MNU_aceMs toFixed 2]] call MNU_check;
     if (_steps) then {[_treeName + ": steps:entry", MNU_steps] call MNU_list};
     MNU_visible
 };

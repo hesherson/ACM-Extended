@@ -299,7 +299,7 @@ if (true) then {
                 _performAirwayType = [0, 3] select (([_healer, "@suction"] call ACEFUNC(medical_ai,itemCheck)) # 0);
             };
         } else {
-            _performAirwayType = [0, 1] select _hasAirwayAdjunct;
+            _performAirwayType = [0, 1] select (_hasAirwayAdjunct && {(_target getVariable ["ACME_lido_seizureState", ""]) != "active"}); // (nothing goes in during a seizure)
         };
     };
 

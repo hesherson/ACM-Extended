@@ -6,6 +6,7 @@ switch (_action) do {
     case "frontControls": {
         if (!hasInterface || {_unit != player}) exitWith {};
         _args params ["_actor","_load"];
+        [_actor] call acme_sked_fnc_handsTaken;
         private _previous = _actor getVariable ["acme_frontAction",-1];
         if (_previous >= 0) then {
             [_actor,"acme_frontCarry",true] call acme_sked_fnc_dragPace;
@@ -90,7 +91,8 @@ switch (_action) do {
         if (attachedTo _litter isEqualTo _cart) then {_litter setVectorDirAndUp [_dir,[0,0,1]]};
     };
     case "cotSeatGear": {
-        if (!isNull objectParent _unit && {!((_unit getVariable ["ACME_hpmk_state",""]) in ["wrapped","exposed"])}) then {[_unit] call acme_sked_fnc_gearShow;};
+        // (seated off a field cot, or put down by the medic who carried him out of a vehicle: fn_srvRestore.sqf)
+        if ((!isNull objectParent _unit || {isNull (_unit getVariable ["acme_sked_litter", objNull])}) && {!((_unit getVariable ["ACME_hpmk_state",""]) in ["wrapped","exposed"])}) then {[_unit] call acme_sked_fnc_gearShow;};
     };
     case "attachLocal": {_args call acme_sked_fnc_attachLocal;};
     case "placeLocal": {_args call acme_sked_fnc_placeLocal;};

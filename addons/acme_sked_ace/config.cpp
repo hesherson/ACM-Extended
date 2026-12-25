@@ -39,6 +39,7 @@ class CfgFunctions {
             class placeLocal {};
             class gearDrop {};
             class gearHide {};
+            class ownLoadout {};
             class gearShow {};
             class gearLook {};
             class gearLookApply {};
@@ -98,6 +99,8 @@ class CfgFunctions {
             class isCaptive {};
             class handsFree {};
             class handsLetGo {};
+            class holding {};
+            class handsTaken {};
             class dragDustLocal {};
             class dragSoundLocal {};
             class dragFree {};
@@ -176,6 +179,8 @@ class CfgFunctions {
             class holdWake {};
             class securedPose {};
             class resumeFall {};
+            class endFall {};
+            class joinCasualties {};
             class reattach {};
             class releaseLocal {};
             class rollUp {};
@@ -214,9 +219,11 @@ class CfgFunctions {
             class unstrap {};
             class unstrapLitter {};
             class unstrapTime {};
+            class vehicleGap {};
             class vehicleLitter {};
             class vehicleLitterClear {};
             class vehicleLitterNear {};
+            class vehicleReach {};
             class vehicleLitterSpot {};
             class vehicleStands {};
             class srvVehicleLitter {};

@@ -27,7 +27,7 @@ private _foundPart = "";
 // All pump requests use the shared server clock. Physical cuff placement remains possible on a
 // corpse, as before; actual fluid admission retains its separate living/perfusion gates.
 // Recheck epoch, stable bag identity, real access, contents and provider eligibility.
-if (alive _medic && {!(_medic getVariable ["ACE_isUnconscious", false])} && {(_medic distance _patient) <= 5}
+if (alive _medic && {!(_medic getVariable ["ACE_isUnconscious", false])} && {([_medic,_patient] call ACME_fnc_patientInteractionDistance) <= 5}
     && {_epoch == ([_patient] call ACME_fnc_clinicalEpoch)}) then {
     {
         private _i = _y findIf {(_x param [8, ""]) == _bagId};

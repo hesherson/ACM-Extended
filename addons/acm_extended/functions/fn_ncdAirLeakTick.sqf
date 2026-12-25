@@ -68,11 +68,15 @@ if (_leak > (missionNamespace getVariable ["ACME_ncd_evacAt", 0.25])
     && {!(_patient getVariable ["ACME_ncd_evacFlagged", false])}) then {
     _patient setVariable ["ACME_ncd_evacFlagged", true, true];
     _patient setVariable ["ACME_evacSoft", true, true];
-    // the steady breath sounds start here and run until it is drained. this is the finding that arrives before
-    // the numbers do.
-    if (isNil {_patient getVariable "ACME_bs_pfh"}) then {
-        [_patient, "steady"] call ACME_fnc_breathSoundsStart;
-    };
+};
+// the steady breath sounds run until it is drained, also after another sound and on a new owner. this is the finding
+// that arrives before the numbers do.
+if (_leak > (missionNamespace getVariable ["ACME_ncd_evacAt", 0.25])
+    && {(_patient getVariable ["ACME_bs_pfh", -1]) == -1}
+    && {!(_patient getVariable ["ACME_cs_active", false])}
+    && {(_patient getVariable ["ACM_breathing_RespirationRate", 1]) > 0}
+    && {!(_patient getVariable ["ace_medical_inCardiacArrest", false])}) then {
+    [_patient, "steady"] call ACME_fnc_breathSoundsStart;
 };
 
 // the effect itself. it is a breathing penalty rather than a pneumothorax state, so it stacks under whatever else

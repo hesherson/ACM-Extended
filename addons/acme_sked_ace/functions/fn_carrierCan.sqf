@@ -41,4 +41,6 @@ if (_action == "cartDock") exitWith {
 };
 if (!isNull _litter && {serverTime - ((_litter getVariable ["acme_sked_placer",[]]) param [1,-100]) < 30}) exitWith {false};
 // (B425: by the grips, or with a Talon docked by its head handles, which he holds then: WheelCarrier.hpp acmeHold*)
-_free && {(_action == "cartPull" && {_actor distance2D (_target modelToWorld [0,[-.77,-1.07] select !isNull _litter,.64]) <= 3}) || {_action == "cartLift" && {!isNull _litter} && {([_actor, _litter] call acme_sked_fnc_reach) <= 3}}}
+_free && {(_action == "cartPull" && {_actor distance2D (_target modelToWorld [0,[-.77,-1.07] select !isNull _litter,.64]) <= 3}) || {_action == "cartLift" && {!isNull _litter} && {([_actor, _litter] call acme_sked_fnc_reach) <= 3}
+    // (ACE's Carry takes it up at the end, and refuses one who limps: it was left hanging over the carrier for 12 s, 2026-12-24)
+    && {(_actor getHitPointDamage "HitLegs") < 0.5}}}

@@ -31,7 +31,7 @@ if (
     && {!(_patient getVariable ["ACME_lidoTox_arrestFired", false])}
     && {
         private _tbiIdle = [_patient] call ACME_fnc_tbiStateRead;
-        !((_tbiIdle getOrDefault ["cushing", false]) && {!(_tbiIdle getOrDefault ["herniating", false])})
+        !((missionNamespace getVariable ["ACME_sys_tbi", true]) && {_tbiIdle getOrDefault ["cushing", false]} && {!(_tbiIdle getOrDefault ["herniating", false])})
     }
 ) exitWith {};
 
@@ -64,7 +64,9 @@ private _phaseEnd    = _patient getVariable ["ACME_lido_seizurePhaseEnd", 0];
 // seizure and ventilate. once herniation actually begins, the picture is posturing and pupils rather than
 // tonic-clonic, so the cause drops, gated by !herniating.
 private _tbiState   = [_patient] call ACME_fnc_tbiStateRead;
-private _tbiPreHern = (_tbiState getOrDefault ["cushing", false]) && {!(_tbiState getOrDefault ["herniating", false])};
+// (switched off mid-mission, the TBI model stops where it stood: a state left on "cushing" is no cause any more)
+private _tbiPreHern = (missionNamespace getVariable ["ACME_sys_tbi", true])
+    && {_tbiState getOrDefault ["cushing", false]} && {!(_tbiState getOrDefault ["herniating", false])};
 
 // Severe ACM nerve-agent toxicity joins this same state machine instead of running its old client-only camera
 // shake. The CBRN effect owns this cause flag from its buildup threshold; a benzodiazepine suppresses the seizure

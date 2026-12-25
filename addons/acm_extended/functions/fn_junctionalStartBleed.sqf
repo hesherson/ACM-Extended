@@ -246,7 +246,9 @@ private _handle = [{
     // resumes bleeding when it expires. also stay alive while an AAJT-s is being applied, meaning paused rather than
     // done. only fully tear down when the casualty is dead, or when nothing junctional remains.
     private _injuryPersists = (_parts findIf {(_unit getVariable [format ["ACME_Junc_%1", _x], ""]) in ["open", "packed", "xstat"]}) >= 0;
-    if (!alive _unit || {!_injuryPersists && {!_treatPause}}) exitWith {
+    // (and when junctional wounds are switched off: the bleed that was running went on to the end. Switched on again,
+    // the wounds that are still there bleed on: ACME_fnc_ownerRegisterNeedsRecovery finds them within a second)
+    if (!alive _unit || {!_injuryPersists && {!_treatPause}} || {!(missionNamespace getVariable ["ACME_sys_junc", true])}) exitWith {
         [_h] call CBA_fnc_removePerFrameHandler;
         private _leakSrc = _unit getVariable ["ACME_JuncLeakSfxSrc", objNull];
         if (!isNull _leakSrc) then { deleteVehicle _leakSrc; };
@@ -263,7 +265,8 @@ private _handle = [{
         _unit setVariable ["ACME_junctionalBleedLPS", 0, false];
         private _leakSrc = _unit getVariable ["ACME_JuncLeakSfxSrc", objNull];
         if (!isNull _leakSrc) then { deleteVehicle _leakSrc; _unit setVariable ["ACME_JuncLeakSfxSrc", objNull, true]; };
-        _unit setVariable ["ACME_JuncLeakNext", -1, true];
+        // (only when it changes: this runs every second for as long as the XStat is in)
+        if ((_unit getVariable ["ACME_JuncLeakNext", -1]) != -1) then {_unit setVariable ["ACME_JuncLeakNext", -1, true];};
     };
 
     // past the exit gate, a junctional wound is still bleeding. the ambient leak is a deletable sound-source object
@@ -296,7 +299,7 @@ private _handle = [{
     if (_audioNow < _busyUntil) then {
         _leakNext = _leakNext max (_busyUntil + 0.5 + random 2);
     };
-    _unit setVariable ["ACME_JuncLeakNext", _leakNext, true];
+    if ((_unit getVariable ["ACME_JuncLeakNext", -1]) != _leakNext) then {_unit setVariable ["ACME_JuncLeakNext", _leakNext, true];};
 
     // a junctional bleed is arterial, so it is driven by what the ventricle actually ejects each beat rather than
     // by the minute output of the heart.

@@ -1,9 +1,9 @@
 // Shared by click preview and server commit. Distances are measured in 3D.
 params ["_actor","_source","_dest",["_want",""]];
-// (a vehicle is reached from 10 m, measured to its middle: a large aircraft's ramp is farther than 8 m from it)
-private _reach = [8,10] select (_dest isKindOf "AllVehicles" && {!(_dest isKindOf "CAManBase")});
+// (a vehicle is reached from beside its hull: a large aircraft's ramp is far from its middle, fn_vehicleReach.sqf)
+private _isVehicle = _dest isKindOf "AllVehicles" && {!(_dest isKindOf "CAManBase")};
 if (isNull _source || {isNull _dest} || {_source == _dest} || {_actor distance _source > 8}
-    || {_source distance _dest > _reach} || {!alive _actor} || {!isNull objectParent _actor}
+    || {if (_isVehicle) then {!([_source,_dest] call acme_sked_fnc_vehicleReach)} else {_source distance _dest > 8}} || {!alive _actor} || {!isNull objectParent _actor}
     || {_actor getVariable ["ACE_isUnconscious",false]}
     // (B422: a Talon docked on a parked wheeled carrier can give its casualty to another litter or a cot)
     || {!isNull attachedTo _source && {!([_source] call acme_sked_fnc_carrierParked)}}
@@ -26,8 +26,7 @@ if (_dest isKindOf "ACME_SKED_Open") exitWith {
 };
 // (from the carrier only to a litter or a cot: into a vehicle the Talon would go too, and leave the carrier)
 if (!isNull attachedTo _source) exitWith {""};
-if (!(_dest isKindOf "AllVehicles") || {_dest isKindOf "CAManBase"} || {!alive _dest}
-    || {_actor distance _dest > _reach} || {abs speed _dest >= 4}) exitWith {""};
+if (!_isVehicle || {!alive _dest} || {!([_actor,_dest] call acme_sked_fnc_vehicleReach)} || {abs speed _dest >= 4}) exitWith {""};
 if (_want != "seat" && {!([_source] call acme_sked_fnc_isFieldCot)} && {_dest in ([_source] call acme_sked_fnc_vehicleLitterNear)}) exitWith {"rack"};
-if (_want != "rack" && {alive _patient} && {_dest in ([_patient,_reach] call ace_common_fnc_nearestVehiclesFreeSeat)}) exitWith {"seat"};
+if (_want != "rack" && {alive _patient} && {_dest in ([_patient,10 max ((_patient distance _dest) + 1)] call ace_common_fnc_nearestVehiclesFreeSeat)}) exitWith {"seat"};
 ""

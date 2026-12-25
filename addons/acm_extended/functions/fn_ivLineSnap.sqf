@@ -26,7 +26,7 @@ if (_mode == "send") exitWith {
 };
 if (isNull _patient || {count _line < 2}) exitWith {0};
 // Loading him into a vehicle never pulls the IV: the bag comes down, as it does from an IV stand.
-if (!isNull objectParent _patient) exitWith {0};
+if (!isNull ([_patient] call ACME_fnc_patientVehicle)) exitWith {0};
 _part = toLowerANSI _part;
 _line params [["_site",-1,[0]],["_iv",true,[true]]];
 if (!_iv || {!(_site in [0,1,2])}) exitWith {0};

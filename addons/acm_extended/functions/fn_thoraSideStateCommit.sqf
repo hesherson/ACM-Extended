@@ -27,6 +27,12 @@ if (_hasValue) then {
 } else {
     _patient setVariable [_name, nil, true];
 };
+// A tube on both sides makes a surgical casualty. Marked here, where both sides are known: the medic's machine has not
+// got the answer yet when it asks right after placing the second one.
+if (_field == "tube" && {_hasValue} && {_this select 3}
+    && {_patient getVariable [format ["ACME_thora_tube_%1", ["left", "right"] select (_side == "left")], false]}) then {
+    [_patient, true] call ACME_fnc_surgicalCasualtyCommit;
+};
 // Removing an installed tube must retire the native aggregate on the PATIENT
 // OWNER; setting the per-side flag from the provider UI alone did not. This
 // leaves an open surgical tract at state 1, but no longer advertises an in-situ

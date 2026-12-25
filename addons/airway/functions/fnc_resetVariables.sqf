@@ -24,6 +24,7 @@ _patient setVariable [QGVAR(AirwayCollapse_State), 0, true];
 _patient setVariable [QGVAR(AirwayObstructionVomit_State), 0, true];
 _patient setVariable [QGVAR(AirwayObstructionVomit_GracePeriod), -1, true];
 _patient setVariable [QGVAR(AirwayObstructionVomit_Count), (round(2 + random 2)), true];
+_patient setVariable ["ACME_vomitDrawn", false, true];
 
 _patient setVariable [QGVAR(AirwayObstructionBlood_State), 0, true];
 

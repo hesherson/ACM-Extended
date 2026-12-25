@@ -7,7 +7,16 @@ private _args = _pending select 0;
 private _provider = _args select 0;
 private _patient = _args select 1;
 if (isNull _provider || {!local _provider}) exitWith {};
-if (isNull _patient) exitWith {};
+// The casualty is no longer there (his player left, he was removed): no answer can come any more, so the set and the drug
+// in it go back to the medic.
+if (isNull _patient) exitWith {
+    [_provider,_id,false] call ACME_fnc_inventoryLedgerSettle;
+    private _escrow = _provider getVariable ["ACME_piggybackEscrow",createHashMap];
+    _escrow deleteAt (_args select 3); _provider setVariable ["ACME_piggybackEscrow",_escrow,true];
+    _requests deleteAt _id; missionNamespace setVariable ["ACME_piggybackRequests",_requests];
+    uiNamespace setVariable ["ACME_preparedRowSig","__force__"];
+    [_provider,"The casualty is gone. The prepared bag was returned."] call ACME_fnc_clinicalNotice;
+};
 if !(([_provider,"prepared",_args select 3,_id] call ACME_fnc_inventoryLedgerCertificate) isEqualTo []) then {
     [_patient,"piggybackAttach",_args] call ACME_fnc_ownerDispatch;
 };

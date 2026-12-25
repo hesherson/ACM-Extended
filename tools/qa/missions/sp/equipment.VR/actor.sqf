@@ -160,30 +160,29 @@ private _vit = _pro getVariable ["acme_tempus_v", []];
 (format ["D5 menu BP: result %1 after %2 s, plan %3, vitals sys/dia %4/%5, row '%6'", _bp, _dt toFixed 2, _plan, _vit param [3, -1], _vit param [4, -1], _row]) call MPS_log;
 ["D5 menu BP", _got && {_dt > 17} && {_dt < 22.5} && {count _bp == 4} && {(_bp select 0) > 40} && {(format ["%1/%2", _bp select 0, _bp select 1]) in _row},
     format ["result %1/%2 after %3 s (cycle 1+top/80+0.6+steps*0.8+1.2, feed every 1.5 s), row '%4'", _bp param [0, "?"], _bp param [1, "?"], _dt toFixed 1, _row]] call MPS_case;
-// the screen (local browser): START, the cuff as the page draws it (sampled from its own nibpCuff), and the result
-MPS_probe = [];
+// the screen (local browser): START in the page, the device gets the start and the result comes to the menu
+// (no JSDialog handler of the test's own on the control: only the last one added is called, so the mod's own would be cut off)
 [_pro] call ACME_fnc_tempusUse;
 private _open = [{!isNull (uiNamespace getVariable ["ACME_Tempus_dlg", displayNull])}, 8] call MPS_wait;
 private _b = (uiNamespace getVariable ["ACME_Tempus_dlg", displayNull]) displayCtrl 100;
 private _ready = [{(((uiNamespace getVariable ["ACME_Tempus_dlg", displayNull]) displayCtrl 100) getVariable ["acme_tempus_ready", false])}, 20] call MPS_wait;
 (format ["D5 screen open %1 ready %2", _open, _ready]) call MPS_log;
 if (_ready) then {
-    _b ctrlAddEventHandler ["JSDialog", {params ["", "", "_m"]; if ((_m select [0, 6]) == "PROBE|") then {MPS_probe pushBack [CBA_missionTime, _m]; ("PRB|" + _m) call MPS_log}; true}];
-    sleep 6;
-    _b ctrlWebBrowserAction ["ExecJS", "(function(){var f=tp.nibpCuff,last=-1;tp.nibpCuff=function(G,t,v){var r=f(G,t,v);if(t-last>=0.39){last=t;alert('PROBE|cuff|'+t.toFixed(2)+'|'+JSON.stringify(r)+'|'+G.top+'|'+G.total.toFixed(2));}return r;};setInterval(function(){var s=document.body.innerText;alert('PROBE|txt|'+(s.indexOf('NIBP failed')>=0)+'|'+((s.match(/\d{2,3} *\/ *\d{2,3}/g)||[]).join(',')));},1000);})();"];
-    sleep 2;
+    sleep 4;
     ["D5screen", [_pat, _lit]] call MPS_set;
     _bp0 = _pro getVariable ["acme_tempus_bp", []];
+    private _start0 = _pro getVariable ["acme_tempus_nibp", -1];
     _t0 = CBA_missionTime;
     _b ctrlWebBrowserAction ["ExecJS", "tp.nibp(0)"];
+    private _heard = [compile format ["(MPS_bpDev getVariable ['acme_tempus_nibp', -1]) > %1", _start0], 5] call MPS_wait;
     _got = [{(MPS_bpDev getVariable ["acme_tempus_bp", []]) isNotEqualTo _bp0}, 35] call MPS_wait;
     _dt = CBA_missionTime - _t0;
-    sleep 3;
-    private _cuff = MPS_probe select {"|cuff|" in (_x select 1)};
-    (format ["D5 screen: %1 cuff samples, first %2, last %3, server result %4 after %5 s", count _cuff, _cuff param [0, []], _cuff param [count _cuff - 1, []], _pro getVariable ["acme_tempus_bp", []], _dt toFixed 2]) call MPS_log;
-    ["D5 screen START", "INFO", format ["cuff samples %1 (PRB lines), result in menu after %2 s, row '%3'", count _cuff, _dt toFixed 1, call MPS_row]] call MPS_case;
+    sleep 0.5;
+    _bp = _pro getVariable ["acme_tempus_bp", []];
+    ["D5 screen START", _heard && {_got} && {_dt > 17} && {_dt < 23} && {(_bp param [0, 0]) > 40} && {(format ["%1/%2", _bp param [0, 0], _bp param [1, 0]]) in (call MPS_row)},
+        format ["the device heard START %1, result %2 after %3 s, row '%4'", _heard, _bp, _dt toFixed 1, call MPS_row]] call MPS_case;
     (uiNamespace getVariable ["ACME_Tempus_dlg", displayNull]) closeDisplay 2;
-} else {["D5 screen START", "INFO", "screen browser did not report ready here: cuff checked offline (nibp_js.txt)"] call MPS_case;};
+} else {["D5 screen START", false, "the page did not report ready"] call MPS_case;};
 sleep 2;
 
 // ---- D1: Tempus Pro + LS leads on, the Talon lifted in front and carried: no fling ----
@@ -244,6 +243,36 @@ _bp = _pro getVariable ["acme_tempus_bp", []];
 _row = call MPS_row;
 _vit = _pro getVariable ["acme_tempus_v", []];
 ["D5 no pulse", _got && {(_bp param [0, 0]) < 0} && {"--/--" in _row}, format ["cardiac arrest %1, HR %2, result %3, row '%4'", _pat getVariable ["ace_medical_inCardiacArrest", false], _vit param [0, -1], _bp, _row]] call MPS_case;
+
+// ---- D6: the Tempus LS from its own screen: CHARGE and SHOCK in the page, the shock reaches him once ----
+private _ls = _pat getVariable ["ACME_eq_ls", objNull];
+MPS_lsDev = _ls;
+["params ['_p']; [_p, 2] call ACME_fnc_arrestLocal; true", [_pat]] call MPS_srv;
+sleep 3;
+private _rh0 = [_pat] call ACME_fnc_rhythmGet;
+if !((_ls getVariable ["acme_tempusls_pw", [false]]) select 0) then {[_ls, true] call ACME_fnc_tempusLsPower; sleep 12;};
+[_pat] call MPS_side; sleep 1;
+[_ls] call ACME_fnc_tempusLsUse;
+_open = [{!isNull (uiNamespace getVariable ["ACME_TempusLS_dlg", displayNull])}, 8] call MPS_wait;
+_b = (uiNamespace getVariable ["ACME_TempusLS_dlg", displayNull]) displayCtrl 100;
+_ready = [{(((uiNamespace getVariable ["ACME_TempusLS_dlg", displayNull]) displayCtrl 100) getVariable ["acme_tempusls_ready", false])}, 20] call MPS_wait;
+sleep 6;
+private _shocks0 = count (_ls getVariable ["acme_tempusls_shocks", []]);
+private _last0 = _pat getVariable ["ACM_circulation_AED_LastShock", -60];
+_b ctrlWebBrowserAction ["ExecJS", "tls.key('charge')"];
+private _armed = [{MPS_lsDev getVariable ["acme_tempusls_armed", false]}, 15] call MPS_wait;
+private _joule = (_ls getVariable ["acme_tempusls_charge", []]) param [4, -1];
+sleep 1;
+_b ctrlWebBrowserAction ["ExecJS", "tls.key('shock')"];
+private _fired = [compile format ["count (MPS_lsDev getVariable ['acme_tempusls_shocks', []]) > %1", _shocks0], 6] call MPS_wait;
+sleep 3;
+_b ctrlWebBrowserAction ["ExecJS", "tls.key('shock')"];
+sleep 2;
+private _n = count (_ls getVariable ["acme_tempusls_shocks", []]) - _shocks0;
+["D6 LS charge and shock", _open && _ready && _armed && _fired && {_n == 1} && {!(_ls getVariable ["acme_tempusls_armed", false])} && {(_pat getVariable ["ACM_circulation_AED_LastShock", -60]) > _last0},
+    format ["open %1 ready %2, charged %3 to %4 J, shocks %5 (one is right, SHOCK was pressed again without a charge), rhythm %6 then %7", _open, _ready, _armed, _joule, _n, _rh0, [_pat] call ACME_fnc_rhythmGet]] call MPS_case;
+(uiNamespace getVariable ["ACME_TempusLS_dlg", displayNull]) closeDisplay 2;
+sleep 1;
 
 ["DONE", []] call MPS_set;
 sleep 3;

@@ -65,12 +65,19 @@ addMissionEventHandler ["EntityRespawned", {
             "ACME_hang_Medic", "ACME_hang_Stand", "ACME_hang_StandParts", "ACME_hang_LeaseUntil",
             "ACME_hang_Active", "ACME_hang_Claimed", "ACME_hang_flowMult", "ACME_YPins",
             "ACME_hpmk_stowed", "ACME_hpmk_returnPending", "acme_sked_litter", "acme_sked_diedSecured",
-            "acme_sked_freeAnchor", "acme_sked_freeHold", "acme_sked_freeOn", "acme_sked_loading",
+            "acme_sked_freeAnchor", "acme_sked_freeHold", "acme_sked_freeOn", "acme_sked_loading", "acme_sked_deferredFall",
             "acme_sked_guard", "acme_sked_placing", "acme_sked_stowed", "acme_sked_stowedOpen",
             "acme_sked_gear", "acme_sked_gearReturning",
+            // his plate carrier beside the old body: copied, nobody could take one off the new one, and a kit kept over his
+            // death (ACE's Save Gear) was not put back
+            "ACME_carrierCargo", "ACME_carrierRecordOf",
+            // a restore of his kit that was still under way: copied, no kit of the new life was ever saved whole
+            "ACME_persistenceRestorePending", "ACME_equipmentRestoreJournal", "ACME_bloodRestoreOutbox", "ACME_bloodRestoreUnresolved",
             // what he had in his hands when he died: copied, his new hands never counted as free (acme_sked_fnc_handsFree)
             "acme_sked_bearing", "acme_cartInHand", "acme_frontObject", "acme_frontAction", "acme_frontPlaceSent",
-            "acme_slingWorkLitter", "acme_sked_leading", "acme_sked_approaching", "acme_litterAhead"
+            "acme_slingWorkLitter", "acme_sked_leading", "acme_sked_approaching", "acme_litterAhead",
+            // the casualty his LifePak was on when he died: copied, no LifePak could be put on anybody else
+            "ACM_circulation_AED_Target_Patient", "ACM_circulation_AED_Medic_InUse", "ACME_aed_medic", "ACME_aed_operator"
         ];
         // ACE's drag and carry were off for the old life (strapped in, acme_sked_fnc_srvDragOff), not for this one
         if (!isNil {_newUnit getVariable "acme_sked_prevDrag"}) then {[_newUnit] call acme_sked_fnc_srvDragOn;};
@@ -79,7 +86,8 @@ addMissionEventHandler ["EntityRespawned", {
             (["acme_ivcompromised_", "acme_ivinfiltrationvisual_", "acme_headelev_",
               "acme_chestaccess_", "acme_seizure_motion", "acme_confused_", "acme_blast_",
               "acme_obtunded_", "acme_aajt_", "acme_cs_", "acme_bs_", "acme_dp_",
-              "acme_drag_", "acme_carry_", "acme_pace_", "acme_sked_bearer"] findIf {(_name find _x) == 0}) >= 0
+              "acme_drag_", "acme_carry_", "acme_pace_", "acme_sked_bearer",
+              "acme_manualplatecarrier"] findIf {(_name find _x) == 0}) >= 0
         });
 
         {

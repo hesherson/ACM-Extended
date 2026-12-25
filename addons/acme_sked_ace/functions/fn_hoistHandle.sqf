@@ -13,9 +13,13 @@ if (_action == "hookSlings") exitWith {
     if (_actor distance2D _pin > 2.5 || {_actor distance _hook > 3.5}) exitWith {
         ["ace_common_displayTextStructured",["Move closer to the SKED's carabiner and the lowered hook.",2],_actor] call CBA_fnc_targetEvent;
     };
+    // (both hands go to the hook: the IV bag or the handle he held went down to it with them)
+    if ([_actor] call acme_sked_fnc_holding) exitWith {
+        ["ace_common_displayTextStructured",["Your hands are full. Let go of what you are holding first.",2.5],_actor] call CBA_fnc_targetEvent;
+    };
     _job = [_actor,_hook,_now];
     _litter setVariable ["acme_slingWork",_job,true];
-    _actor setVariable ["acme_slingWorkLitter",_litter];
+    _actor setVariable ["acme_slingWorkLitter",_litter,true];
     _hook setVariable ["acme_slingReserved",_litter,true];
     ["acme_sked_slingReach",[_actor,_litter,_hook,_job#2,stance _actor == "STAND"]] call CBA_fnc_globalEvent;
     [{
@@ -39,7 +43,9 @@ if (_action == "hookSlings") exitWith {
         };
     },.2,[_litter,_job]] call CBA_fnc_addPerFrameHandler;
 };
-if (_job isEqualTo [] || {_job#0 != _actor} || {_job#1 != _hook}) exitWith {};
+// (not with !=: a hook that is gone is never "the same" to it, and the job stayed on the litter and on him: stowed by the
+// helicopter's crew while he clipped the slings on, he could take hold of nothing any more, 2026-12-24)
+if (_job isEqualTo [] || {(_job#0) isNotEqualTo _actor} || {(_job#1) isNotEqualTo _hook}) exitWith {};
 if (_action == "slingBrace") exitWith {
     if (isNil {_litter getVariable "acme_slingBraceTime"} && {([_litter] call acme_sked_fnc_hoistNear) == _hook}) then {
         _litter setVariable ["acme_slingBraceTime",_now,true];
@@ -61,5 +67,5 @@ if (_action == "slingLatch" && {(_litter getVariable ["acme_hoistVisual",""]) ==
 };
 _litter setVariable ["acme_slingBraceTime",nil,true];
 _litter setVariable ["acme_slingWork",nil,true];
-if (!isNull _actor) then {_actor setVariable ["acme_slingWorkLitter",nil]};
+if (!isNull _actor) then {_actor setVariable ["acme_slingWorkLitter",nil,true]};
 if (!isNull _hook) then {_hook setVariable ["acme_slingReserved",nil,true]};

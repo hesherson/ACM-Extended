@@ -56,5 +56,17 @@ if (isNil QGVAR(recoveryRollEH)) then {
 // The provider left the game in the middle of a surgical airway (ACME_fnc_registerAirwayConflictRuntime, server).
 [QGVAR(surgicalAirwayAbandoned), {
     params ["_patient"];
-    if (_patient getVariable [QGVAR(SurgicalAirway_InProgress), false]) then {_patient setVariable [QGVAR(SurgicalAirway_InProgress), false, true];};
+    if !(_patient getVariable [QGVAR(SurgicalAirway_InProgress), false]) exitWith {};
+    _patient setVariable [QGVAR(SurgicalAirway_InProgress), false, true];
+    if (_patient getVariable [QGVAR(SurgicalAirway_State), false]) exitWith {[_patient] call FUNC(surgicalAirwayStrapWatch);};
+    // No tube in him yet: as when he calls it off himself, the cuts become wounds that show and can be bandaged. Before,
+    // they bled on unseen, and nobody could stop it.
+    for "_i" from 1 to (_patient getVariable [QGVAR(SurgicalAirway_IncisionCount), 0]) do {
+        [QACEGVAR(medical,woundReceived), [_patient, [[0.11, "Head", 0.11]], objNull, "incision"], _patient] call CBA_fnc_targetEvent;
+    };
+    _patient setVariable [QGVAR(SurgicalAirway_Progress), 0, true];
+    _patient setVariable [QGVAR(SurgicalAirway_Incision), false, true];
+    _patient setVariable [QGVAR(SurgicalAirway_IncisionCount), 0, true];
+    _patient setVariable [QGVAR(SurgicalAirway_IncisionSeverity), 0, true];
 }] call CBA_fnc_addEventHandler;
+[QGVAR(surgicalAirwayStrapWatch), LINKFUNC(surgicalAirwayStrapWatch)] call CBA_fnc_addEventHandler;

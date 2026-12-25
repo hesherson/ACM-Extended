@@ -296,6 +296,16 @@ if (hasInterface && {didJIP}) then {
         if (diag_tickTime > _until) then {[_handle] call CBA_fnc_removePerFrameHandler;};
     }, 0, [diag_tickTime + 12, [], -1]] call CBA_fnc_addPerFrameHandler;
 };
+// (and the casualties who lie strapped on a litter already: fn_joinCasualties.sqf)
+["acme_sked_endFall", {_this call acme_sked_fnc_endFall}] call CBA_fnc_addEventHandler;
+// (where the vehicle is local: fn_resumeFall.sqf. ACE's function looks at his state itself)
+["acme_sked_lockSeat", {
+    [{lifeState (_this select 0) == "INCAPACITATED" || {isNull objectParent (_this select 0)}}, {
+        params ["_patient"];
+        if (local objectParent _patient) then {[_patient] call ace_medical_engine_fnc_lockUnconsciousSeat;};
+    }, _this, 5] call CBA_fnc_waitUntilAndExecute;
+}] call CBA_fnc_addEventHandler;
+call acme_sked_fnc_joinCasualties;
 ["acme_drag_pose", {
     params ["_carrier", "_dir", "_up"];
     // (B434: not once it rests on the ground: then its turn is the world's, and a late event would turn it wrong)
@@ -506,18 +516,22 @@ if (isServer) then {
     }] call CBA_fnc_addEventHandler;
     [{
         acme_drag_carriers = acme_drag_carriers select {
-            _x params ["_carrier", "_made"];
+            _x params ["_carrier", "_made", ["_looseAt", -1]];
             if (isNull _carrier) then {false} else {
                 // (2026-12-11: a carrier hangs on nothing; it is set in the world while its rescuer drags)
                 private _held = {
                     private _by = _carrier getVariable ["acme_drag_unit", objNull];
                     !isNull _by && {alive _by} && {!isNull (_by getVariable ["acme_drag_target", objNull])} && {(attachedObjects _carrier) isNotEqualTo []}
                 };
-                if (serverTime - _made > 10 && {!(call _held)}) then {
-                    {[_x, objNull] call acme_sked_fnc_dragFree;} forEach (attachedObjects _carrier);
-                    if (!isNull _carrier) then {deleteVehicle _carrier;};
-                    false
-                } else {true}
+                if (serverTime - _made <= 10 || {call _held}) exitWith {_x set [2, -1]; true};
+                // Let go a moment ago: the rescuer's machine still lowers the litter on it (fn_dragStop.sqf). Taken away
+                // in that half second, the litter was let go in the air, and now and then it stayed there (measured
+                // 2026-12-24: a Talon carried by two hung 0.52 m up). It has 3 s for that.
+                if (_looseAt < 0) exitWith {_x set [2, serverTime]; true};
+                if (serverTime - _looseAt < 3) exitWith {true};
+                {[_x, objNull] call acme_sked_fnc_dragFree;} forEach (attachedObjects _carrier);
+                if (!isNull _carrier) then {deleteVehicle _carrier;};
+                false
             }
         };
         acme_drag_active = acme_drag_active select {
@@ -658,8 +672,8 @@ if (isServer) then {
     params ["_unit"];
     if (!local _unit) exitWith {};
     if (!isNull (_unit getVariable ["acme_sked_bearing", objNull])) then {[_unit, "letGo"] call acme_sked_fnc_request};
-    if (isNull (_unit getVariable ["acme_sked_litter", objNull])) exitWith {};
     [_unit] call acme_sked_fnc_resumeFall;
+    if (isNull (_unit getVariable ["acme_sked_litter", objNull])) exitWith {};
     [_unit, "stow"] call acme_sked_fnc_request;
     // The server can see the seat change after the first request from the casualty owner.
     [{[_this, "stow"] call acme_sked_fnc_request}, _unit, 0.8] call CBA_fnc_waitAndExecute;
@@ -695,6 +709,17 @@ if (isServer) then {
         [_unit, "letGo"] call acme_sked_fnc_request;
     };
 }] call CBA_fnc_addClassEventHandler;
+// With ACE's respawn setting "Save Gear" a player gets back at his respawn what he had on when he died. One who died
+// strapped on a litter or in the HPMK-I had nothing on: what he owns is noted instead (fn_ownLoadout.sqf).
+["ace_respawn_saveGear", {
+    private _unit = _this param [0, objNull];
+    private _had = _unit getVariable ["ace_respawn_unitGear", []];
+    if (count _had != 2) exitWith {};
+    private _owns = [_unit, _had] call acme_sked_fnc_ownLoadout;
+    _unit setVariable ["ace_respawn_unitGear", _owns];
+    // (and the weapon in his hands was noted from an unarmed man: without that ACE lets the game choose)
+    if (((_owns select 0) select [0, 3]) isNotEqualTo ((_had select 0) select [0, 3])) then {_unit setVariable ["ace_respawn_activeWeaponAndMuzzle", nil];};
+}] call CBA_fnc_addEventHandler;
 ["ace_unconscious", {
     params ["_unit", "_active"];
     // Moving the simulation origin during the initial fall can leave the rendered
@@ -734,6 +759,25 @@ if (isServer) then {
 // A strapped casualty who changes owner (player leaves, AI takes over) keeps the pose guard.
 ["CAManBase", "Local", {
     params ["_unit", "_isLocal"];
+    // (his owner left in the moment he was unstrapped: the order that lets him go, dresses him and ends his held back
+    // fall, fn_releaseLocal.sqf, went to that machine, and nobody could strap him in again)
+    if (_isLocal && {_unit getVariable ["acme_sked_deferredFall", false]} && {isNull (_unit getVariable ["acme_sked_litter", objNull])}) then {
+        [{
+            // (an ordinary release has ended it by now. Not while somebody drags or carries him: a fall that starts then
+            // does not end on the machine of a player who joined later)
+            [{
+                params ["_unit"];
+                isNull _unit || {!local _unit} || {!(_unit getVariable ["acme_sked_deferredFall", false])}
+                    || {!isNull (_unit getVariable ["acme_sked_litter", objNull])}
+                    || {isNull attachedTo _unit} || {[attachedTo _unit] call acme_sked_fnc_isFieldCot}
+            }, {
+                params ["_unit"];
+                if (!isNull _unit && {_unit getVariable ["acme_sked_deferredFall", false]}) then {
+                    [_unit, objNull] call acme_sked_fnc_releaseLocal;   // (looks itself whether he is local and on no litter)
+                };
+            }, _this] call CBA_fnc_waitUntilAndExecute;
+        }, [_unit], 2] call CBA_fnc_waitAndExecute;
+    };
     // v1.4.1.2: the machine that was loading him into a seat left before it could end that (fn_loadLocal.sqf, 3 s):
     // the mark stayed, and nobody could unstrap, lift or drag him any more
     if (_isLocal && {_unit getVariable ["acme_sked_loading", false]}) then {
@@ -977,6 +1021,7 @@ if (hasInterface) then {
         if (!isNull _target && {_target isKindOf "CAManBase" || {_target isKindOf "ACME_SKED_Wrapped"}}) then {
             [_target, ["aceDrag", "aceCarry"] select (_thisArgs == "ace_dragging_setupCarry")] call acme_sked_fnc_moveStart;
         };
+        [_unit] call acme_sked_fnc_handsTaken;
     }, _x] call CBA_fnc_addEventHandlerArgs;
 } forEach ["ace_dragging_setupDrag", "ace_dragging_setupCarry"];
 

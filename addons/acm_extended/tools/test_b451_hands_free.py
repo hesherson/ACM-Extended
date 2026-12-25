@@ -13,6 +13,8 @@ SKED = ROOT / "addons/acme_sked_ace"
 CAPTIVE = ["ace_captives_isHandcuffed", "ace_captives_isSurrendering"]
 HOLDS = ["acme_drag_target", "acme_cartInHand", "acme_frontObject", "acme_sked_bearing", "acme_carry_litter"]
 ACE_HOLDS = ["ace_dragging_isDragging", "ace_dragging_isCarrying"]
+CARE_HOLDS = ["ACME_hang_Active", "ACM_circulation_isPerformingCPR", "ACM_breathing_isUsingBVM"]
+SESSIONS = ["ACM_circulation_CPR_LocalSession", "ACM_breathing_BVM_LocalSession"]
 
 
 def source(path):
@@ -55,17 +57,81 @@ def hands():
     return '''
         private _litter=missionNamespace; private _other=parsingNamespace; private _swims=false;
         ace_common_fnc_isSwimming={_swims};
-    ''' + sked("isCaptive") + sked("handsFree")
+    ''' + sked("isCaptive") + sked("holding") + sked("handsFree")
 
 
 # ---- what a rescuer can take hold of ------------------------------------------------------------------------------
 
 @pytest.mark.parametrize("state,free", [("", True)]
                          + [(f'_medic setVariable ["{name}",_other];', False) for name in HOLDS]
-                         + [(f'_medic setVariable ["{name}",true];', False) for name in ACE_HOLDS + CAPTIVE]
+                         + [(f'_medic setVariable ["{name}",true];', False) for name in ACE_HOLDS + CARE_HOLDS + CAPTIVE]
+                         + [(f'missionNamespace setVariable ["{name}",[_medic,_other,3]];', False) for name in SESSIONS]
+                         + [(f'missionNamespace setVariable ["{name}",[_other,_medic,3]];', True) for name in SESSIONS]
+                         + [('_medic setVariable ["acme_slingWorkLitter",_litter]; _litter setVariable ["acme_slingWork",[_medic,_other,1]];', False),
+                            # (a hook-up that is over, or another man's: a mark left on him blocks nothing)
+                            ('_medic setVariable ["acme_slingWorkLitter",_litter];', True),
+                            ('_medic setVariable ["acme_slingWorkLitter",_litter]; _litter setVariable ["acme_slingWork",[_other,_other,1]];', True)]
                          + [("_swims=true;", False)])
 def test_hands_are_free_only_when_they_hold_nothing(state, free):
     execute(hands() + state + f'[([_medic] call acme_sked_fnc_handsFree) isEqualTo {str(free).lower()},"wrong answer"] call _check;')
+
+
+@pytest.mark.parametrize("state,moves", [("", False)]
+                         + [(f'_medic setVariable ["{name}",_other];', True) for name in HOLDS]
+                         + [(f'_medic setVariable ["{name}",true];', True) for name in ACE_HOLDS]
+                         + [(f'_medic setVariable ["{name}",true];', False) for name in CARE_HOLDS])
+def test_what_he_moves_is_asked_for_alone(state, moves):
+    """(before compressions, bagging and raising a bag: those three do not count there)"""
+    execute(hands() + state + f'[([_medic, "moves"] call acme_sked_fnc_holding) isEqualTo {str(moves).lower()},"wrong answer"] call _check;')
+
+
+@pytest.mark.parametrize("state,stays", [("", False)]
+                         + [(f'_medic setVariable ["{name}",_other];', name == "acme_frontObject") for name in HOLDS]
+                         + [(f'_medic setVariable ["{name}",true];', True) for name in CARE_HOLDS]
+                         + [(f'missionNamespace setVariable ["{name}",[_medic,_other,3]];', True) for name in SESSIONS])
+def test_what_he_does_not_let_go_of_by_himself(state, stays):
+    """ACE's Carry and Drag end a tow and a handle (their own loops see it): one who tows changes over with one click."""
+    execute(hands() + state + f'[([_medic, "stays"] call acme_sked_fnc_holding) isEqualTo {str(stays).lower()},"wrong answer"] call _check;')
+
+
+@pytest.mark.parametrize("name", ["dragLocal", "bearerLocal", "carryRearLocal"])
+def test_a_tow_and_a_handle_end_as_ace_takes_over(name):
+    text = code(SKED / f"functions/fn_{name}.sqf")
+    assert '_unit getVariable ["ace_dragging_isDragging", false]} || {_unit getVariable ["ace_dragging_isCarrying", false]}' in text
+
+
+@pytest.mark.parametrize("name", ["canCarry", "canDrag"])
+def test_ace_drag_and_carry_are_refused_with_what_stays_in_his_hands(name):
+    text = code(ROOT / f"addons/core/overrides/fnc_{name}.sqf")
+    assert 'if (!isNil "acme_sked_fnc_holding" && {[_unit, "stays"] call acme_sked_fnc_holding}) exitWith {false};' in text
+
+
+def test_a_casualty_out_of_a_vehicle_does_not_come_into_full_arms():
+    """This way goes past ACE's own question: asked before he is taken out, and again where the carry begins."""
+    text = code(ROOT / "addons/core/functions/fnc_unloadAndCarryPatient.sqf")
+    assert text.index('[_medic, "stays"] call acme_sked_fnc_holding') < text.index("unloadUnit")
+    start = code(ROOT / "addons/core/overrides/fnc_startCarryLocal.sqf")
+    asked = start.index('[_unit, "stays"] call acme_sked_fnc_holding')
+    release = start.index("[objNull, _target, true] call ACEFUNC(common,claim);", asked)
+    assert asked < release < start.index("ACME_headElev_transportDown") < start.index("QACEGVAR(dragging,isCarrying)")
+
+
+@pytest.mark.parametrize("held,treatment,full", [
+    ("", "CPR", False), ("", "PressureBandage", False),
+    ("acme_frontObject", "CPR", True), ("acme_frontObject", "PressureBandage", True),
+    ("acme_drag_target", "CPR", True), ("acme_drag_target", "UseBVM_PortableOxygen", True), ("acme_drag_target", "PressureBandage", False),
+    ("acme_sked_bearing", "UseBVM", True), ("acme_cartInHand", "cpr", True), ("acme_carry_litter", "CPR", True),
+    ("acme_drag_target", "ACME_DirectPressure", True), ("", "ACME_DirectPressure", False),
+    ("acme_frontObject", "ACME_StopDirectPressure", False), ("acme_drag_target", "ACME_StopDirectPressure", False),
+])
+def test_no_compressions_with_something_in_hand(held, treatment, full):
+    """A litter carried in front, and at the same time an ACE drag of one casualty or compressions on another (2026-12-24)."""
+    text = code(ROOT / "addons/core/overrides/fnc_treatment.sqf")
+    rule = text[text.index('if (!isNull _medic && {local _medic} && {!isNil "acme_sked_fnc_holding"}'):text.index("private _animationsEnabled")]
+    rule = rule.replace("!isNull _medic && {local _medic}", "true").replace("ACEFUNC(common,displayTextStructured)", "{_said = true}")
+    state = f'_medic setVariable ["{held}",_other];' if held else ""
+    execute(hands() + state + 'private _said=false; private _start={ params ["_medic","_classname"]; ' + null_checks(rule) + ' true };'
+            + f'private _went=[_medic,"{treatment}"] call _start; [_went isEqualTo {str(not full).lower()} && {{_said isEqualTo {str(full).lower()}}},str [_went,_said]] call _check;')
 
 
 LITTER_ENGINE = {
@@ -128,13 +194,13 @@ def test_every_start_condition_asks_the_one_list(name):
     text = code(SKED / f"functions/fn_{name}.sqf")
     assert text.count("call acme_sked_fnc_handsFree") == 1
     # (carrierCan reads what he holds to dock it; no start condition keeps a list of its own)
-    for variable in HOLDS + ACE_HOLDS:
+    for variable in HOLDS + ACE_HOLDS + CARE_HOLDS:
         assert not re.search(rf'getVariable \["{variable}"', text)
 
 
 def test_new_functions_are_registered():
     config = source(SKED / "config.cpp")
-    for name in ("isCaptive", "handsFree", "handsLetGo", "tooDeep"):
+    for name in ("isCaptive", "holding", "handsTaken", "handsFree", "handsLetGo", "tooDeep"):
         assert config.count(f"class {name} {{}};") == 1
         assert (SKED / f"functions/fn_{name}.sqf").is_file()
 
@@ -268,7 +334,7 @@ def test_a_raised_bag_comes_down_for_a_captive(captive):
         ACME_fnc_hangBagStop={_stops pushBack (_this select 0);};
         ace_common_fnc_displayTextStructured={_hints pushBack (_this select 0);};
     ''' + (f'_medic setVariable ["{captive}",true];' if captive else "") + "call {"
-            + vm(part, engine={"!isNull objectParent _medic": "false"}) + "};"
+            + vm(part, engine={"!isNull objectParent _medic": "false", "animationState _medic": '"amovpercmstpsnonwnondnon"'}) + "};"
             + ('[_stops isEqualTo [true] && {_hints isEqualTo ["Bag lowered."]},"bag still up"] call _check;' if captive
                else '[_stops isEqualTo [] && {_hints isEqualTo []},"bag lowered for nothing"] call _check;'))
 
@@ -309,6 +375,164 @@ def test_a_captive_hooks_no_slings():
     """The server's own watch over the hook-up gives it up, with the reasons it already had."""
     watch = code(SKED / "functions/fn_hoistHandle.sqf").split("isNull _hook || {([_litter]", 1)[1]
     assert "{[_actor] call acme_sked_fnc_isCaptive}" in watch.split('"slingAbort"', 1)[0]
+
+
+def test_no_slings_are_hooked_with_something_in_hand():
+    start = code(SKED / "functions/fn_hoistHandle.sqf").split('if (_action == "hookSlings") exitWith {', 1)[1]
+    assert start.index("[_actor] call acme_sked_fnc_holding") < start.index('_litter setVariable ["acme_slingWork",_job,true]')
+
+
+@pytest.mark.parametrize("hook", ["objNull", "_hook"])
+def test_a_hook_that_is_gone_frees_him_and_the_litter(hook):
+    """The helicopter stowed its hook while he clipped the slings on: the job stayed, and with it his hands were full until he
+    died (objNull != objNull is true). The same for a hook that is still there."""
+    text = code(SKED / "functions/fn_hoistHandle.sqf")
+    end = text[text.index("if (_job isEqualTo []"):]
+    end = end.replace("if (!isNull _actor)", "if (_actor isNotEqualTo objNull)").replace("if (!isNull _hook)", "if (_hook isNotEqualTo objNull)")
+    execute(hands() + f'''
+        private _hook=_other; private _now=1; private _action="slingAbort"; private _actor=_medic;
+        private _job=[_medic,{hook},1];
+        _litter setVariable ["acme_slingWork",_job]; _medic setVariable ["acme_slingWorkLitter",_litter];
+        _hook=_job select 1;
+        acme_sked_fnc_hoistVisual={{}}; acme_sked_fnc_hoistNear={{objNull}};
+        call {{ ''' + end.replace(", true]", "]").replace(",true]", "]") + ''' };
+        [isNil {_litter getVariable "acme_slingWork"},"the job stays on the litter"] call _check;
+        [isNil {_medic getVariable "acme_slingWorkLitter"},"his hands stay full"] call _check;
+    ''')
+
+
+@pytest.mark.parametrize("mark", ["ACE carries somebody", "front object", "nothing"])
+def test_nobody_out_of_a_vehicle_into_full_arms(mark):
+    text = code(ROOT / "addons/core/functions/fnc_unloadAndCarryPatient.sqf")
+    rule = text[text.index("if (_medic getVariable"):text.index(") exitWith {")] + ")"
+    rule = rule.replace("QACEGVAR(dragging,isCarrying)", '"ace_dragging_isCarrying"')
+    state = {"ACE carries somebody": '_medic setVariable ["ace_dragging_isCarrying",true];',
+             "front object": '_medic setVariable ["acme_frontObject",_other];', "nothing": ""}[mark]
+    execute(hands() + state + "private _full=false; " + rule + " then {_full=true;}; "
+            + f'[_full isEqualTo {str(mark != "nothing").lower()},"{mark}"] call _check;')
+
+
+def test_bagging_wears_the_gloves_once():
+    """Bagging is a continuous maneuver as well: one hold, not two (fn_examGlovesTick.sqf)."""
+    text = code(ROOT / "addons/acme_gloves/functions/fn_examGlovesTick.sqf")
+    count = text[text.index("private _holds = ["):text.index('_unit setVariable ["ACME_examGloves_holds"')]
+    for bagging, active, expected in (("true", "true", 1), ("false", "true", 1), ("false", "false", 0)):
+        execute(f'''
+            private _unit=_medic; private _session=[_patient,1];
+            _unit setVariable ["ACM_breathing_isUsingBVM",{bagging}];
+            missionNamespace setVariable ["ACM_core_ContinuousAction_Active",{active}];
+            {count}
+            [_begun == {expected},str _begun] call _check;
+        ''')
+
+
+def test_no_kneel_as_aces_carry_begins():
+    """ACE has just asked him to stand up and waits for that before a crate comes into his arms."""
+    text = code(ROOT / "addons/core/functions/fnc_beginContinuousAction.sqf")
+    way_out = text[text.index('"ACME_poseOwnsExitUntil"'):text.index('"AmovPpneMstpSnonWnonDnon"] select _proneNow')]
+    assert "{!(_medic getVariable [QACEGVAR(dragging,isCarrying), false])}" in way_out[:way_out.index(") then {")]
+
+
+# ---- care that ends as he takes something up -------------------------------------------------------------------------
+
+@pytest.mark.parametrize("held,pressed,ended", [
+    ("[_medic,_patient,3]", "true", "[1,1,false,true]"),
+    ("[_medic,_patient,3]", "false", "[1,0,false,true]"),
+    ("[]", "true", "[0,1,true,false]"),
+    ("[_other,_patient,3]", "true", "[0,1,true,false]"),     # (another unit of this machine: an AI medic)
+])
+def test_pressure_and_a_held_treatment_end(held, pressed, ended):
+    execute(f"""
+        private _other=parsingNamespace; private _stopped=0; private _released=0;
+        ACME_DP_transportStop={{if ({pressed}) then {{_released=_released+1;}};}};
+        ACM_core_fnc_setContinuousActionActive={{missionNamespace setVariable ["ACM_core_ContinuousAction_Active",_this select 0];_stopped=_stopped+1;}};
+        ace_common_fnc_displayTextStructured={{}};
+        missionNamespace setVariable ["ACM_core_ContinuousAction_Active",true];
+        missionNamespace setVariable ["ACM_core_ContinuousAction_Controller",{held}];
+    """ + sked("handsTaken", {"!hasInterface": "false", "!local _unit": "false", "!isNull _patient": "true"}) + f"""
+        [_medic] call acme_sked_fnc_handsTaken;
+        private _got=[_stopped,_released,missionNamespace getVariable ["ACM_core_ContinuousAction_Active",false],!isNil {{_patient getVariable "ACME_movedAt"}}];
+        [_got isEqualTo {ended},str _got] call _check;
+    """)
+
+
+@pytest.mark.parametrize("state,anim,expected", [
+    # ACE's Carry of a litter or a crate out of a held pose: his stance is his own again and he goes straight up
+    ('_medic setVariable ["ace_dragging_isCarrying",true]; _medic setVariable ["ace_dragging_carriedObject",_other];', "ACME_DirectPressureHold", '["AUTO","AmovPercMstpSnonWnonDnon"]'),
+    ('_medic setVariable ["ace_dragging_isCarrying",true]; _medic setVariable ["ace_dragging_carriedObject",_other];', "ACM_GenericContinuous", '["AUTO","AmovPercMstpSnonWnonDnon"]'),
+    # he stands or kneels already: ACE's own request is enough
+    ('_medic setVariable ["ace_dragging_isCarrying",true]; _medic setVariable ["ace_dragging_carriedObject",_other];', "AmovPknlMstpSnonWnonDnon", '["AUTO"]'),
+    # a casualty: ACE plays its own pick-up on him
+    ('_man=true; _medic setVariable ["ace_dragging_isCarrying",true]; _medic setVariable ["ace_dragging_carriedObject",_other];', "ACME_DirectPressureHold", '["AUTO"]'),
+    ('_medic setVariable ["ace_dragging_isDragging",true];', "ACME_DirectPressureHold", '["AUTO"]'),
+    # the mod's own lifts and tows have their own poses
+    ("", "ACME_DirectPressureHold", "[]"),
+])
+def test_aces_carry_after_pressure_gets_him_on_his_feet(state, anim, expected):
+    execute(f"""
+        private _other=parsingNamespace; private _man=false; private _did=[]; private _animation="{anim}";
+        ACME_DP_transportStop={{}};
+        ACME_fnc_doAnim={{_did pushBack (_this select 1);}};
+        {state}
+    """ + sked("handsTaken", {"!hasInterface": "false", "!local _unit": "false", "!isNull _patient": "true",
+                              '_unit setUnitPos "AUTO";': '_did pushBack "AUTO";', "animationState _unit": "_animation",
+                              "!isNull _load": "(_load isNotEqualTo objNull)", '_load isKindOf "CAManBase"': "_man"}) + f"""
+        [_medic] call acme_sked_fnc_handsTaken;
+        [_did isEqualTo {expected},str _did] call _check;
+    """)
+
+
+@pytest.mark.parametrize("state,stopped", [
+    ('_medic setVariable ["ACM_circulation_isPerformingCPR",true]; _medic setVariable ["ACM_circulation_CPR_Patient",_other];', True),
+    ('_medic setVariable ["ACM_breathing_isUsingBVM",true]; missionNamespace setVariable ["ACM_breathing_BVMTarget",_other];', True),
+    # on the same casualty it waits and comes back
+    ('_medic setVariable ["ACM_circulation_isPerformingCPR",true]; _medic setVariable ["ACM_circulation_CPR_Patient",_patient];', False),
+    ('_medic setVariable ["ACM_breathing_isUsingBVM",true]; missionNamespace setVariable ["ACM_breathing_BVMTarget",_patient];', False),
+    # the last session is over
+    ('_medic setVariable ["ACM_circulation_CPR_Patient",_other]; missionNamespace setVariable ["ACM_breathing_BVMTarget",_other];', False),
+    ('_medic setVariable ["ACM_breathing_isUsingBVM",true]; missionNamespace setVariable ["ACM_breathing_BVMTarget",objNull];', False),
+    ("", False),
+])
+def test_care_for_somebody_else_ends_the_pressure(state, stopped):
+    text = code(ROOT / "addons/acm_extended/functions/fn_directPressureTick.sqf")
+    rule = text[text.index('if (_stop == "") then {'):text.index("private _leash")]
+    rule = rule.replace("isNull _other", "(_other isEqualTo objNull)")
+    execute(f"""
+        private _other=parsingNamespace; private _stop=""; {state}
+        {rule.replace("private _other", "private _whom").replace("_other ", "_whom ").replace("(_other", "(_whom").replace("{{_other", "{{_whom")}
+        [(_stop == "other") isEqualTo {str(stopped).lower()},_stop] call _check;
+    """)
+    assert '_stop in ["far", "captive", "other"]' in text
+
+
+def test_every_way_of_taking_something_up_ends_that_care():
+    for name in ("applyLocal", "dragLocal", "carryRearLocal", "bearerLocal"):
+        assert code(SKED / f"functions/fn_{name}.sqf").count("call acme_sked_fnc_handsTaken") == 1, name
+    front = code(SKED / "functions/fn_applyLocal.sqf").split('case "frontControls": {', 1)[1].split('case "frontSeat"', 1)[0]
+    assert "[_actor] call acme_sked_fnc_handsTaken;" in front
+    # (not when a partner takes the other handle: only as he takes his own)
+    bearer = code(SKED / "functions/fn_bearerLocal.sqf")
+    assert bearer.index('getVariable ["acme_sked_bearerWatch", -1]) >= 0) exitWith {}') < bearer.index("handsTaken")
+    ace = code(SKED / "XEH_postInit.sqf").split("acme_sked_fnc_handsTaken", 1)
+    assert '} forEach ["ace_dragging_setupDrag", "ace_dragging_setupCarry"];' in ace[1][:200]
+
+
+def test_pressure_granted_after_he_took_something_up_is_given_back():
+    text = code(ROOT / "addons/acm_extended/functions/fn_directPressureClaimAck.sqf")
+    valid = text[text.index("private _stillValid"):text.index("if (!_stillValid) exitWith")]
+    assert '{isNil "acme_sked_fnc_holding" || {!([_medic,"moves"] call acme_sked_fnc_holding)}}' in valid
+
+
+@pytest.mark.parametrize("name,who", [("canHandleEmpty", "_player"), ("canStrapIn", "_medic")])
+def test_nobody_straps_a_casualty_in_with_both_arms_full(name, who):
+    assert f'isNull ({who} getVariable ["acme_frontObject", objNull])' in code(SKED / f"functions/fn_{name}.sqf")
+
+
+def test_a_limping_medic_is_not_offered_the_talon_off_its_carrier():
+    """ACE's Carry refuses him at the end of the lift: the Talon hung in the air over the carrier for 12 seconds."""
+    lift = code(SKED / "functions/fn_carrierCan.sqf").split('_action == "cartLift"', 1)[1]
+    assert '(_actor getHitPointDamage "HitLegs") < 0.5' in lift
+    assert '(_unit getHitPointDamage "HitLegs") >= 0.5' in code(ROOT / "addons/core/overrides/fnc_canCarry.sqf")
 
 
 # ---- deep water ----------------------------------------------------------------------------------------------------

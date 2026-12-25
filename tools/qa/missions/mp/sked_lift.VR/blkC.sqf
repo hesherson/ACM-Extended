@@ -98,9 +98,26 @@ LFT_C_items = {{_x == "ACME_TestZone_Talon"} count items player};
     ["control: a third rescuer finds no free handle", _third isEqualTo true, str _third] call LFT_ok;
     if (!isNull (LFT_Co getVariable ["acme_talon_pole", objNull])) then {["a rescuer who does not carry could put a pole on a litter in motion", "seen"] call LFT_info};
     // the partner's right click sets it down for both, as the front one's does
+    LFT_Cway = []; LFT_Cglide = []; private _way = [LFT_Co] spawn {
+        params ["_o"]; private _t = diag_tickTime; private _last = "";
+        waitUntil {
+            private _h = attachedTo _o;
+            private _s = format ["%1 m, on '%2'%3, glide %4, front %5, partner %6, free %7", ((getPosATLVisual _o) select 2) toFixed 1, typeOf _h, if (isNull _h) then {""} else {format [" %1 m off", ((getPosWorldVisual _o) distance (getPosWorldVisual _h)) toFixed 1]},
+                (_o getVariable ["acme_glideUntil", -1]) > serverTime, !isNull (_o getVariable ["acme_drag_by", objNull]), !isNull (_o getVariable ["acme_carry_rear", objNull]), [] call LFT_free];
+            if (count LFT_Cglide == 0 && {(_o getVariable ["acme_glideUntil", -1]) > serverTime}) then {LFT_Cglide pushBack diag_tickTime};
+            if (count LFT_Cglide == 1 && {isNull _h}) then {LFT_Cglide pushBack diag_tickTime};
+            if (_s != _last) then {_last = _s; LFT_Cway pushBack format ["+%1 s: %2", (diag_tickTime - _t) toFixed 2, _s]};
+            sleep 0.03; diag_tickTime - _t > 5
+        };
+        {["set down", _x] call LFT_info} forEach LFT_Cway;
+    };
     ["helper", {call LFT_rmb}] call LFT_on;
     ["the partner's right click sets it down for both", [{isNull (LFT_Co getVariable ["acme_carry_rear", objNull]) && {isNull (LFT_Co getVariable ["acme_drag_by", objNull])}}, 5] call LFT_wait
         && {sleep 2; [] call LFT_free} && {["helper", {sleep 0.5; [] call LFT_free}] call LFT_on isEqualTo true} && {((getPosATL LFT_Co) select 2) < 0.25}, format ["height %1", ((getPosATL LFT_Co) select 2) toFixed 2]] call LFT_ok;
+    waitUntil {sleep 0.1; scriptDone _way};
+    // (0.35 s down and a quarter of a second there: let go sooner, it was still in the air, and could stay there)
+    private _rode = if (count LFT_Cglide == 2) then {(LFT_Cglide select 1) - (LFT_Cglide select 0)} else {-1};
+    ["it stays on its carrier until it is down", _rode > 0.5, format ["%1 s", _rode toFixed 2]] call LFT_ok;
     // and dragged again by one
     [LFT_Co, "head", 0.6] call LFT_atNode; sleep 0.5;
     ["drag it again", [LFT_Co, "acme_talon_head"] call LFT_act && {[{!isNil {player getVariable "acme_drag_state"}}, 8] call LFT_wait}, ""] call LFT_ok; sleep 1.5;
@@ -198,10 +215,17 @@ LFT_C_items = {{_x == "ACME_TestZone_Talon"} count items player};
     if (isNull (LFT_Co getVariable ["acme_talon_pole", objNull])) then {[LFT_Co, "poleAttach"] call LFT_act; [{!isNull (LFT_Co getVariable ["acme_talon_pole", objNull])}, 5] call LFT_wait};
     sleep 1;
     private _pole = LFT_Co getVariable ["acme_talon_pole", objNull];
-    [LFT_Co, "acme_sked_unstrapObj"] call LFT_act; [18] call LFT_bar; [{isNull ([LFT_C0] call LFT_litter)}, 5] call LFT_wait; sleep 2.5;
+    // (from his hands: he drags it by the head and unstraps, which lets go of it first and lowers it while the bar runs)
+    [LFT_Co, "head", 0.6] call LFT_atNode; sleep 0.5;
+    [LFT_Co, "acme_talon_head"] call LFT_act; private _drags = [{!isNil {player getVariable "acme_drag_state"}}, 8] call LFT_wait; sleep 1.5;
+    [LFT_Co, "acme_sked_unstrapObj"] call LFT_act; [18] call LFT_bar;
+    private _off = [{isNull ([LFT_C0] call LFT_litter)}, 5] call LFT_wait;
+    ["unstrap from a Talon in his hands: one choice is enough", _drags && _off && {[] call LFT_free}, format ["dragged %1, unstrapped %2, hands free %3", _drags, _off, [] call LFT_free]] call LFT_ok;
+    if (!_off) then {[LFT_Co, 0.9, 0] call LFT_at; sleep 0.4; [LFT_Co, "acme_sked_unstrapObj"] call LFT_act; [18] call LFT_bar; [{isNull ([LFT_C0] call LFT_litter)}, 5] call LFT_wait};
+    sleep 2.5;
     private _o = (nearestObjects [LFT_C0, ["ACME_Talon_Open"], 5]) param [0, objNull];
     ["unstrap from a Talon with a pole: pole stays on the empty Talon", isNull ([LFT_C0] call LFT_litter) && {isNull attachedTo LFT_C0} && {!isNull _o} && {!isNull _pole} && {(_o getVariable ["acme_talon_pole", objNull]) isEqualTo _pole},
         format ["%1, pole %2, its pole now %3", _o call LFT_name, _pole call LFT_name, (_o getVariable ["acme_talon_pole", objNull]) call LFT_name]] call LFT_ok;
     ["unstrapped from the Talon", _o, LFT_C0] call LFT_look;
     ["control: the casualty nobody touched is on no litter", isNull ([LFT_Cctl] call LFT_litter) && {isNull attachedTo LFT_Cctl}, ""] call LFT_ok;
-}, 50] call LFT_step;
+}, 75] call LFT_step;

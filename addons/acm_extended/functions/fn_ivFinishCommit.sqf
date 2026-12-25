@@ -49,7 +49,7 @@ private _valid=_epoch==([_patient] call ACME_fnc_clinicalEpoch) && {_mi>=0}
     && {!(_medic getVariable ["ACME_persistenceFrozen",false])}
     && {!(_medic getVariable ["ACE_isUnconscious",false])}
     && {([_medic,_patient] call ACME_fnc_patientInteractionDistance)<=3}
-    && {(objectParent _medic) isEqualTo (objectParent _patient)}
+    && {[_medic,_patient] call ACME_fnc_sameCabin}
     && {[_patient,_bp,0,_site] call ACM_circulation_fnc_hasIV};
 // Cancellation can precede BEGIN in transit: keep a tombstone so a late BEGIN
 // cannot start a removed display's procedure. It cannot cancel a different job.

@@ -2,7 +2,7 @@
 params ["_patient", "_medic", "_epoch", "_id"];
 if (!local _patient) exitWith {[_patient, "laryngoStimulus", _this] call ACME_fnc_ownerDispatch;};
 if (!alive _patient || {isNull _medic} || {!alive _medic} || {_epoch != ([_patient] call ACME_fnc_clinicalEpoch)}) exitWith {};
-if (_medic distance _patient > 5 && {isNull objectParent _medic || {objectParent _medic != objectParent _patient}}) exitWith {};
+if (([_medic, _patient] call ACME_fnc_patientInteractionDistance) > 5) exitWith {};
 if ((_patient getVariable ["ACME_laryngoStimulusId", ""]) == _id) exitWith {};
 _patient setVariable ["ACME_laryngoStimulusId", _id, true];
 private _previous = _patient getVariable ["ACME_laryngoStimulusAt", -1];

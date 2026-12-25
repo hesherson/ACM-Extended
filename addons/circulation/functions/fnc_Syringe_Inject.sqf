@@ -28,7 +28,7 @@ if (isNull _medic || {!local _medic} || {!alive _medic} || {isNull _patient}) ex
 if !([_routeClass, _iv, true] call ACME_fnc_medicationRouteAllowed) exitWith {
     ["This drug is not supported through the selected route. Syringe retained.", 3, _medic] call ace_common_fnc_displayTextStructured;
 };
-if (_medic distance _patient > 5 && {isNull objectParent _medic || {objectParent _medic != objectParent _patient}}) exitWith {};
+if (([_medic, _patient] call ACME_fnc_patientInteractionDistance) > 5) exitWith {};
 if (getNumber (configFile >> "ACM_Medication" >> "Concentration" >> _classname >> "concentration") <= 0) exitWith {};
 
 

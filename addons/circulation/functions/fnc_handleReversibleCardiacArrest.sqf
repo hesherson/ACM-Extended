@@ -68,6 +68,8 @@ private _PFH = [{
     };
     if (_timedOut) exitWith {
         _patient setVariable [QGVAR(ReversibleCardiacArrest_Time), nil, true];
+        // (asked for when it began: he has had his six minutes of it, and now it gets worse instead of beginning anew)
+        if ((_patient getVariable [QGVAR(CardiacArrest_TargetRhythm), ACM_Rhythm_Sinus]) == ACM_Rhythm_PEA) then {_patient setVariable [QGVAR(CardiacArrest_TargetRhythm), nil, true];};
         [QGVAR(handleCardiacArrest), _patient] call CBA_fnc_localEvent;
     };
     // Preserve the original deadline during a refused attempt. The synchronous

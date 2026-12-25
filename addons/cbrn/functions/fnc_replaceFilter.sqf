@@ -18,28 +18,21 @@
 
 params ["_target", ["_unit", objNull]];
 
-if (!(isNull _unit) && !([_target] call FUNC(canReplaceFilter))) exitWith {
-    _unit call ACEFUNC(common,goKneeling);
+private _medic = [_unit, _target] select (isNull _unit);
+// the wearer's own spare filter first, otherwise the medic's
+private _supplier = [_medic, _target] select ([_target] call FUNC(hasFilter));
 
-    [3, [_target, _unit], {
-        params ["_args"];
-        _args params ["_target", "_unit"];
+_medic call ACEFUNC(common,goKneeling);
 
-        _unit removeItem "ACME_GasMaskFilter";
-        _target setVariable [QGVAR(Filter_State), DEFAULT_FILTER_CONDITION];
-
-        [LLSTRING(GasMask_ReplaceFilter_Complete), 1.5, _unit] call ACEFUNC(common,displayTextStructured);
-    }, {}, LLSTRING(GasMask_ReplaceFilter_Progress), {true}, ["isNotInside"]] call ACEFUNC(common,progressBar);
-};
-
-_target call ACEFUNC(common,goKneeling);
-
-[3, [_target], {
+[3, [_target, _medic, _supplier], {
     params ["_args"];
-    _args params ["_target"];
+    _args params ["_target", "_medic", "_supplier"];
 
-    _target removeItem "ACME_GasMaskFilter";
-    _target setVariable [QGVAR(Filter_State), DEFAULT_FILTER_CONDITION];
+    if !([_supplier] call FUNC(hasFilter)) exitWith {};
 
-    [LLSTRING(GasMask_ReplaceFilter_Complete), 1.5, _target] call ACEFUNC(common,displayTextStructured);
+    _supplier removeItem "ACME_GasMaskFilter";
+    // public: the filter is read, and used up, on the wearer's own machine
+    _target setVariable [QGVAR(Filter_State), DEFAULT_FILTER_CONDITION, true];
+
+    [LLSTRING(GasMask_ReplaceFilter_Complete), 1.5, _medic] call ACEFUNC(common,displayTextStructured);
 }, {}, LLSTRING(GasMask_ReplaceFilter_Progress), {true}, ["isNotInside"]] call ACEFUNC(common,progressBar);

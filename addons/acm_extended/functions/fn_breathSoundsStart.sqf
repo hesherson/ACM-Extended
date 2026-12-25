@@ -53,6 +53,11 @@ private _pfh = [{
     private _mode = _u getVariable ["ACME_bs_mode", ""];
     if (_mode == "") exitWith { call _kill };
     if (_mode == "biot" && {CBA_missionTime > (_u getVariable ["ACME_bs_spo2ArmAt", 0])} && {(_u getVariable ["ace_medical_spo2", 97]) >= (missionNamespace getVariable ["ACME_bs_spo2End", 80])}) exitWith { call _kill };
+    // steady: until the chest is drained, he stops breathing, or the breathing of a pressed brain takes its place.
+    if (_mode == "steady" && {(_u getVariable ["ACME_ncd_leak", 0]) <= 0
+        || {!(missionNamespace getVariable ["ACME_sys_ncdLeak", true])}
+        || {_u getVariable ["ACME_cs_active", false]}
+        || {(_u getVariable ["ACM_breathing_RespirationRate", 1]) <= 0}}) exitWith { call _kill };
     if (_mode == "cheyne" && {!(_u getVariable ["ACME_cs_active", false]) || {!(missionNamespace getVariable ["ACME_sys_cheyneStokes", true])}}) exitWith { call _kill };
 
     private _now = CBA_missionTime;
@@ -77,10 +82,10 @@ private _pfh = [{
     switch (_u getVariable ["ACME_bs_stage", "apnea"]) do {
         case "apnea": {
             // plan the next group.
-            if (_mode == "biot") then {
+            if (_mode in ["biot", "steady"]) then {
                 _u setVariable ["ACME_bs_left", 2 + (floor random 7), false];  // 2 to 8 breaths.
                 _u setVariable ["ACME_bs_total", -1, false];
-                _u setVariable ["ACME_bs_tier", (selectRandomWeighted ["S", 0.25, "M", 0.55, "D", 0.2]), false];
+                _u setVariable ["ACME_bs_tier", (if (_mode == "steady") then {"S"} else {selectRandomWeighted ["S", 0.25, "M", 0.55, "D", 0.2]}), false];
                 // steady holds one interval and does not jitter it. the sound has to read as a rhythm rather than
                 // as noise, because that is what makes it recognizable as a finding.
                 if ((_u getVariable ["ACME_bs_mode", "biot"]) == "steady") then {
@@ -102,7 +107,7 @@ private _pfh = [{
         };
         case "in": {
             private _tier = "M";
-            if (_mode == "biot") then {
+            if (_mode in ["biot", "steady"]) then {
                 _tier = _u getVariable ["ACME_bs_tier", "M"];
             } else {
                 // the cheyne-stokes depth curve: 20 percent, then 100 percent, then 20 percent across the cycle.
@@ -118,7 +123,7 @@ private _pfh = [{
             _u setVariable ["ACME_bs_stageAt", _now + 0.7 + (random 0.5), false];  // a small in-to-out pause.
         };
         case "out": {
-            private _tier = if (_mode == "biot") then { _u getVariable ["ACME_bs_tier", "M"] } else { _u getVariable ["ACME_bs_curTier", "M"] };
+            private _tier = if (_mode in ["biot", "steady"]) then { _u getVariable ["ACME_bs_tier", "M"] } else { _u getVariable ["ACME_bs_curTier", "M"] };
             [_u, "Out", _tier] call _fnc_play;
             private _left = (_u getVariable ["ACME_bs_left", 1]) - 1;
             _u setVariable ["ACME_bs_left", _left, false];
@@ -143,7 +148,8 @@ private _pfh = [{
                         }, [_u], 1.2] call CBA_fnc_waitAndExecute;
                     };
                 } else {
-                    _u setVariable ["ACME_bs_stageAt", _now + (_u getVariable ["ACME_bs_apnea", 14]), false];
+                    // (steady has no pause: the next breath comes at its own interval)
+                    _u setVariable ["ACME_bs_stageAt", _now + (if (_mode == "steady") then {_u getVariable ["ACME_bs_gap", 3.4]} else {_u getVariable ["ACME_bs_apnea", 14]}), false];
                 };
             };
         };

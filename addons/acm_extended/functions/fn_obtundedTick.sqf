@@ -51,8 +51,10 @@ if (_active) then {
         uiNamespace setVariable ["ACME_Obtunded_CC", _ccNew];
 
         [_p, true] call ACME_fnc_obtundedVoice;
-        (missionNamespace getVariable ["ACME_obtunded_muffleFade", 1.0]) fadeSound
-            (missionNamespace getVariable ["ACME_obtunded_muffleLevel", 0.35]);
+        // Into ACE's own list of what dulls the hearing (it takes the lowest of them): ACE sets the volume once a second,
+        // and a fadeSound of our own was undone by it before its fade was over.
+        ["ACME_obtunded", missionNamespace getVariable ["ACME_obtunded_muffleLevel", 0.35], true,
+            missionNamespace getVariable ["ACME_obtunded_muffleFade", 1.0]] call ace_common_fnc_setHearingCapability;
     };
 
     // If another PP reinitialization destroyed one of our handles while the episode remained active, recreate only
@@ -95,8 +97,8 @@ if (_active) then {
     if (_lucid isNotEqualTo _prevLucid) then {
         uiNamespace setVariable ["ACME_obtunded_lucidActive", _lucid];
         [_p, !_lucid] call ACME_fnc_obtundedVoice;
-        (missionNamespace getVariable ["ACME_obtunded_muffleFade", 1.0]) fadeSound
-            (if (_lucid) then {0.78} else {missionNamespace getVariable ["ACME_obtunded_muffleLevel", 0.35]});
+        ["ACME_obtunded", if (_lucid) then {0.78} else {missionNamespace getVariable ["ACME_obtunded_muffleLevel", 0.35]}, true,
+            missionNamespace getVariable ["ACME_obtunded_muffleFade", 1.0]] call ace_common_fnc_setHearingCapability;
     };
 
     // ACE's high-pain DynamicBlur tops out at 1.0. Stay on that same scale and continuously cross-fade between a
@@ -243,6 +245,6 @@ if (_active) then {
         uiNamespace setVariable ["ACME_ObtundedSprintWasDown", false];
         uiNamespace setVariable ["ACME_ObtundedActive", false];
         if (!isNull _p) then {[_p, false] call ACME_fnc_obtundedVoice;};
-        (missionNamespace getVariable ["ACME_obtunded_muffleFade", 1.0]) fadeSound 1;
+        ["ACME_obtunded", 1, false, missionNamespace getVariable ["ACME_obtunded_muffleFade", 1.0]] call ace_common_fnc_setHearingCapability;
     };
 };

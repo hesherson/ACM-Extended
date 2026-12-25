@@ -48,8 +48,13 @@ if ((missionNamespace getVariable ["ACME_interventionAnimations", true]) && {!_i
 
     private _patientCondition = (_patient isNotEqualTo objNull);
     private _medicCondition = ((alive _medic) && !(IS_UNCONSCIOUS(_medic)) && (_medic isNotEqualTo objNull));
-    private _vehicleCondition = (objectParent _medic isEqualTo objectParent _patient);
+    // (or he lies on a litter on the floor of the medic's aircraft)
+    private _vehicleCondition = (objectParent _medic isEqualTo objectParent _patient)
+        || {_inVehicle && {[_medic, _patient, 5 max ACEGVAR(medical_gui,maxDistance)] call ACME_fnc_patientInteractionContact}};
     private _distanceCondition = (_patient distance2D _medic <= ACEGVAR(medical_gui,maxDistance));
 
     (_patientCondition && _medicCondition && ((_inVehicle && _vehicleCondition) || (!_inVehicle && _distanceCondition)));
-}, {true}] select _condition), ["isNotInside", "isNotSwimming", "isNotInZeus"]] call ACEFUNC(common,progressBar);
+}, {true}] select _condition), ["isNotInside", "isNotSwimming", "isNotInZeus"],
+// A casualty taken out of reach meanwhile gets no bag, and none of his is moved or taken: the casualty's side refuses that
+// beyond 5 m, and until 2026-12-24 a new bag was hung on him anyway.
+true, [[_patient, 5 max ACEGVAR(medical_gui,maxDistance)], []] select (isNull _patient || {_patient isEqualTo _medic})] call ACEFUNC(common,progressBar);

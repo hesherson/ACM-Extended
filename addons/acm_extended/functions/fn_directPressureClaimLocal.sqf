@@ -96,7 +96,7 @@ if (!_currentValid && {!isNull _currentMedic || {!(_claim isEqualTo [])}}) then 
 };
 
 private _reason = [_patient,_medic,_epoch,_providerOwner,_sentAt] call ACME_fnc_actionClaimValidate;
-if (_reason == "" && {(_medic distance _patient) > ((missionNamespace getVariable ["ACME_DP_torsoLeashDist",3.2]) max (missionNamespace getVariable ["ACME_DP_leashDist",2.7]))}) then {_reason = "out-of-range";};
+if (_reason == "" && {([_medic,_patient] call ACME_fnc_patientInteractionDistance) > ((missionNamespace getVariable ["ACME_DP_torsoLeashDist",3.2]) max (missionNamespace getVariable ["ACME_DP_leashDist",2.7]))}) then {_reason = "out-of-range";};
 if (_reason == "" && {!(missionNamespace getVariable ["ACME_sys_dp",true])}) then {_reason = "system-disabled";};
 private _validRequest = _reason == "";
 private _cached = [_patient,_scope,_medic,_token,_epoch,"lookup"] call ACME_fnc_actionClaimLedger;

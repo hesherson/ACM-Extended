@@ -225,7 +225,7 @@ class CfgVehicles {
                 class ACM_Action_ReplaceGasMaskFilter_Other: ACM_Action_PutOnGasMask_Other {
                     displayName = CSTRING(GasMask_ReplaceFilter);
                     condition = QUOTE([_target] call FUNC(isWearingGasMask) && {([_target] call FUNC(hasFilter) || [_player] call FUNC(hasFilter))});
-                    statement = QUOTE([_player] call FUNC(replaceFilter));
+                    statement = QUOTE([ARR_2(_target,_player)] call FUNC(replaceFilter));
                 };
             };
         };

@@ -49,7 +49,23 @@ def test_every_way_to_put_an_empty_litter_away_asks_that_rule():
 def test_everyone_is_told_that_he_is_being_loaded():
     """The rescuers' menus read it on their own machines (fn_canUnstrapLitter.sqf, fn_dragCan.sqf and others)."""
     text = code(SKED / "functions/fn_loadLocal.sqf")
-    assert re.findall(r'setVariable \["acme_sked_loading", (\w+), (\w+)\]', text) == [("true", "true"), ("nil", "true")]
+    assert re.findall(r'setVariable \["acme_sked_loading", (\w+), (\w+)\]', text) == [("true", "true"), ("nil", "true"), ("nil", "true")]
+
+
+def test_he_counts_as_being_loaded_only_until_he_sits():
+    """Marked for 3 s in any case, he was never put back on his litter when he was taken out of the vehicle within that time."""
+    text = code(SKED / "functions/fn_loadLocal.sqf")
+    until = text[text.index("isNull _patient ||"):text.index("}, {", text.index("isNull _patient ||"))]
+    for old, new in (("!isNull objectParent _patient", "_sits"), ("isNull (_patient getVariable [\"acme_sked_litter\", objNull])", "!_litterHis"), ("isNull _patient", "false")):
+        assert old in until
+        until = until.replace(old, new)
+    execute(f"""
+        private _sits = false; private _litterHis = true; private _over = {{{until}}};
+        [!(call _over), "on his way"] call _check;
+        _sits = true; [!(call _over), "in the seat, the server has yet to put the litter away"] call _check;
+        _litterHis = false; [call _over, "both"] call _check;
+        _sits = false; [!(call _over), "no seat"] call _check;
+    """)
 
 
 @pytest.mark.parametrize("hold,patient,others", [
@@ -92,17 +108,25 @@ def reach(action, to_litter, to_vehicle):
     text = code(SKED / "functions/fn_request.sqf")
     rule = text[text.index("private _inReach = "):text.index("if (isNull _target || {!(_target isKindOf \"ACME_SKED_Wrapped\")")]
     rule = rule.replace("!isNull _target", "true").replace("_actor distance _target", "_toLitter")
-    rule = rule.replace('_actor distance (_target getVariable ["acme_sked_inVehicle", _target])', "_toVehicle")
+    rule = rule.replace('[_actor, _target getVariable ["acme_sked_inVehicle", _target]] call acme_sked_fnc_vehicleGap', "_toVehicle")
     execute(f'private _action = "{action}"; private _toLitter = {to_litter}; private _toVehicle = {to_vehicle};' + rule
             + '[_inReach, "refused"] call _check;')
 
 
 def test_unload_reaches_as_far_as_its_timer():
-    reach("vehicleLitterOut", 9, 11.5)
+    reach("vehicleLitterOut", 15.7, 6.2)
     with pytest.raises(AssertionError):
-        reach("vehicleLitterOut", 9, 12.5)
-    # and the timer itself stops at that distance
-    assert "_player distance _vehicle < 12" in code(SKED / "functions/fn_vehicleLitter.sqf")
+        reach("vehicleLitterOut", 9, 6.6)
+    # and the timer itself stops a little before that distance
+    assert "([_player, _vehicle] call acme_sked_fnc_vehicleGap) < 6}" in code(SKED / "functions/fn_vehicleLitter.sqf")
+
+
+@pytest.mark.parametrize("at, gap", [([0, 17, -4], 1), ([0, 0, 0], 0), ([-8, 0, 0], 4), ([7, 20, 0], 5), ([0, 30, 0], 14)])
+def test_the_gap_is_measured_from_the_hull(at, gap):
+    """(the nose of a V-44 is 16 m from its middle: "Unload Litter" was offered there and stopped at once)"""
+    text = code(SKED / "functions/fn_vehicleGap.sqf").replace("isNull _unit || {isNull _vehicle}", "false")
+    text = text.replace("_vehicle worldToModel (ASLToAGL (getPosASL _unit))", str(at)).replace("(0 boundingBoxReal _vehicle)", "[[-4,-16,-5],[4,16,5]]")
+    execute(f"private _gap = [_medic, _patient] call {{ {text} }}; [abs (_gap - {gap}) < 0.001, str _gap] call _check;")
 
 
 def test_everything_else_stays_within_arms_reach():

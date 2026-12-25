@@ -21,7 +21,7 @@ PREP_RECOMPILE_END;
 [
     QGVAR(airwayCollapseChance),
     "SLIDER",
-    LSTRING(SETTING_AirwayCollapseChance),
+    [LSTRING(SETTING_AirwayCollapseChance), "How easily the airway of an unconscious casualty falls shut when nothing holds it open. 1 is normal, 2 twice as often, 0 never."],
     ["ACME: Airway & Breathing", "Airway"],
     [0, 2, 1, 1],
     true
@@ -30,7 +30,7 @@ PREP_RECOMPILE_END;
 [
     QGVAR(airwayObstructionBloodChance),
     "SLIDER",
-    LSTRING(SETTING_AirwayObstructionChance_Blood),
+    [LSTRING(SETTING_AirwayObstructionChance_Blood), "How easily a bleeding head wound fills the airway of an unconscious casualty with blood. 1 is normal, 2 twice as often, 0 never."],
     ["ACME: Airway & Breathing", "Airway"],
     [0, 2, 1, 1],
     true
@@ -39,7 +39,7 @@ PREP_RECOMPILE_END;
 [
     QGVAR(airwayObstructionVomitChance),
     "SLIDER",
-    LSTRING(SETTING_AirwayObstructionChance_Vomit),
+    [LSTRING(SETTING_AirwayObstructionChance_Vomit), "How easily an unconscious casualty vomits into the airway. 1 is normal, 2 twice as often, 0 never."],
     ["ACME: Airway & Breathing", "Airway"],
     [0, 2, 1, 1],
     true

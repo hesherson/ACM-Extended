@@ -1,7 +1,8 @@
 /* One identified patient-owner transaction, using ACME's native shock outcome. */
 params ["_o", "_medic", "_patient", "_energy", "_sync", "_ptype", "_id", "_epoch", "_sentAt", ["_chargeId", ""]];
 if (isNull _o || {isNull _patient} || {isNull _medic} || {!local _patient}) exitWith {};
-if (isRemoteExecuted && {remoteExecutedOwner != owner _medic}) exitWith {};
+// owner is 0 on a client, so only the server can compare the sender: here a player's own machine refused every shock for him
+if (isServer && {isRemoteExecuted} && {remoteExecutedOwner != owner _medic}) exitWith {};
 if (!alive _medic || {!([_medic] call ace_common_fnc_isAwake)}
     || {_medic distance _o > 3} || {_o distance _patient > 6}
     || {([_medic, _patient] call ACME_fnc_patientInteractionDistance) > ace_medical_gui_maxDistance}

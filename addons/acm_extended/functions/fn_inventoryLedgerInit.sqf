@@ -5,6 +5,38 @@ missionNamespace setVariable ["ACME_inventoryLedgerInitialized",true];
 ["ACME_coolerBoxBroker",{_this call ACME_fnc_coolerBoxBroker;}] call CBA_fnc_addEventHandler;
 ["ACME_coolerBoxReply",{_this call ACME_fnc_coolerBoxReply;}] call CBA_fnc_addEventHandler;
 ["ACME_coolerBoxLock",{params ["_box","_locked"]; if (!isNull _box) then {_box lockInventory _locked;};}] call CBA_fnc_addEventHandler;
+// He dropped out while picking up a cooler: nobody else could finish or call off his pickup, and the box stayed locked
+// with its blood until the mission ended. What he already had in hand is finished, anything else is called off.
+if (isServer) then {
+    addMissionEventHandler ["HandleDisconnect", {
+        params ["_unit"];
+        if (!isNull _unit) then {
+            {
+                private _box = _x;
+                if (!isNull _box && {_box getVariable ["ACME_coolerPacking", false]} && {(_box getVariable ["ACME_coolerPackOwner", objNull]) isEqualTo _unit}) then {
+                    {
+                        private _record = missionNamespace getVariable [format ["ACME_inventoryToken_%1", _box getVariable ["ACME_boxCoolerToken", 0]], []];
+                        if (count _record >= 9 && {_box getVariable ["ACME_coolerPacking", false]}) then {
+                            [_x, _unit, _record select 1, _box, _record select 4] call ACME_fnc_coolerBoxBroker;
+                        };
+                    } forEach ["placed", "cancel"];
+                };
+            } forEach (values (missionNamespace getVariable ["ACME_coolerPackingBoxes", createHashMap]));
+        };
+        false
+    }];
+    // The part of a push that was under way to a machine that has left the game: nobody can answer for it any more
+    // (ACME_fnc_syringeDeliveryServerTick). Its medic could not use another syringe until he respawned.
+    addMissionEventHandler ["PlayerDisconnected", {
+        params ["", "", "", "", "_owner"];
+        private _nonce = (missionNamespace getVariable ["ACME_syringeDeliveryMachines", createHashMap]) getOrDefault [str _owner, ""];
+        if (_nonce != "") then {
+            private _left = missionNamespace getVariable ["ACME_syringeDeliveryLeft", []];
+            _left pushBackUnique _nonce;
+            missionNamespace setVariable ["ACME_syringeDeliveryLeft", _left];
+        };
+    }];
+};
 ["ACME_syringeDelivery",{if (isServer) then {isNil {_this call ACME_fnc_syringeDeliveryBroker;};};}] call CBA_fnc_addEventHandler;
 ["ACME_syringeDeliveryReply",{isNil {_this call ACME_fnc_syringeDeliveryReply;};}] call CBA_fnc_addEventHandler;
 ["ACME_syringeDeliveryMachine",{_this call ACME_fnc_syringeDeliveryMachine;}] call CBA_fnc_addEventHandler;

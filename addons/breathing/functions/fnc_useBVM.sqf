@@ -67,6 +67,12 @@ if (_dpSamePatient) then {
     _medic setVariable ["ACME_DP_LastPoseAssert", 0, false];
 };
 
+// Bagging takes both hands too: an IV bag he holds up comes down by itself (as in ACM circulation's beginCPR, 2026-12-24)
+if (_medic getVariable ["ACME_hang_Active", false]) then {
+    [true, _medic] call ACME_fnc_hangBagStop;
+    ["Both hands on the mask. Bag lowered.", 2, _medic] call ACEFUNC(common,displayTextStructured);
+};
+
 // B440: at a Talon docked on the wheeled carrier he bags standing (ACME_fnc_bvmPose): the hold does not kneel him first
 // (ACM core beginContinuousAction; until B439 he knelt, crouch-walked to the head and stood up there)
 private _litterBVM = _patient getVariable ["acme_sked_litter", objNull];
@@ -214,7 +220,10 @@ if (!isNull _litterBVM && {!isNil "acme_sked_fnc_holder"} && {([_litterBVM] call
         };
     };
 
-    _medic setVariable [QGVAR(isUsingBVM), ([_patient] call EFUNC(core,bvmActive)), true];
+    // Marked for the whole of this session. (2026-12-24, measured on a dedicated server: it was taken from the casualty's
+    // provider field, which his machine sets a moment later. It then stayed off, ACE's menus opened during bagging as they do
+    // not during compressions, and he could take a litter's handle with the mask still in his hands.)
+    _medic setVariable [QGVAR(isUsingBVM), true, true];
 
     _ctrlText ctrlSetText ([_patient, false, true] call ACEFUNC(common,getName));
 
@@ -293,6 +302,9 @@ if (!isNull _litterBVM && {!isNil "acme_sked_fnc_holder"} && {([_litterBVM] call
         } else {[]}, false];
     };
     [_medic, _patient, "stop", _swapToCPR] call ACME_fnc_bvmPose;
+    // What he did before the bagging may have fixed his stance (an IV bag held up lying down, pressure on another casualty),
+    // and left the release to the bagging. The bagging fixes none itself, nor do compressions after a swap.
+    if (!isNull _medic && {local _medic} && {alive _medic} && {isNull objectParent _medic}) then {_medic setUnitPos "AUTO";};
 
     // Preserve the open-chest lease across the deliberate 0.1 s BVM -> CPR handoff. The bounded token lets the
     // existing lease watchdog restore the carrier if CPR fails to take ownership.
@@ -475,7 +487,6 @@ if (!isNull _litterBVM && {!isNil "acme_sked_fnc_holder"} && {([_litterBVM] call
         GVAR(BVMActive) = [_patient] call EFUNC(core,bvmActive);
         // left: a breath, right: stop, middle: swap to compressions while nobody else compresses
         [LLSTRING(BVM_GiveBreath), LLSTRING(BVM_Stop), (["", LLSTRING(BVM_SwapToCPR)] select (isNull (_patient getVariable [QEGVAR(circulation,CPR_Medic), objNull])))] call ACEFUNC(interaction,showMouseHint);
-        _medic setVariable [QGVAR(isUsingBVM), ([_patient] call EFUNC(core,bvmActive)), true];
     };
 
     if (_updateText) then {

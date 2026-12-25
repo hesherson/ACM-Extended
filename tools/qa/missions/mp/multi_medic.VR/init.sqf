@@ -33,6 +33,9 @@ if (isServer) then {
             missionNamespace setVariable [["MPX_pat", "MPX_pat2", "MPX_pat3", "MPX_pat4"] select _forEachIndex, _u, true];
             sleep 2;
         } forEach [[3996, 4001.8, 0], [4010, 4001.8, 0], [4024, 4001.8, 0], [4040, 4001.8, 0]];
+        // An unconscious casualty without an airway dies after some 7 minutes, as he should; this mission runs longer than that
+        // and is about litters and monitors. (The blanket's triage tape and the loading "failed" on one who had died.)
+        [{{if (!isNull _x && {local _x} && {alive _x}) then {_x setVariable ["ace_medical_spo2", 97, true]}} forEach [MPX_pat, MPX_pat2, MPX_pat3, MPX_pat4]}, 15] call CBA_fnc_addPerFrameHandler;
         diag_log text format ["MPS|server patients %1", [MPX_pat, MPX_pat2, MPX_pat3] apply {[lifeState _x, animationState _x]}];
     };
     // the actor asks the server to run code: [code, args, reply variable]

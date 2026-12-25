@@ -50,6 +50,24 @@ if (isNil "ACME_poseUpEH") then {
         } forEach [[0.2, _move], [3, "AmovPpneMstpSnonWnonDnon"]];
     }] call CBA_fnc_addEventHandler;
 };
+// The clip of a casualty coming round, for the machines that do not own him (fn_wakeAnimationTick.sqf). It runs once
+// and goes back to the lying pose by its own link; anything else he is shown doing by now wins.
+if (isNil "ACME_wakeShowEH") then {
+    ACME_wakeShowEH = ["ACME_wakeShow", {
+        params [["_unit", objNull, [objNull]], ["_move", "", [""]], ["_serial", -1, [0]]];
+        if (isNull _unit || {local _unit} || {!alive _unit} || {!isNull objectParent _unit} || {!isNull attachedTo _unit}
+            || {((toLowerANSI _move) find "acme_wake") != 0}
+            || {_unit getVariable ["ACE_isUnconscious", false]}
+            || {(_unit getVariable ["ACME_wakeVisualSerial", _serial]) > _serial}
+            || {!isNull (_unit getVariable ["acme_sked_litter", objNull])}
+            || {(_unit getVariable ["ACME_hpmk_state", ""]) in ["wrapped", "exposed"]}) exitWith {};
+        private _shown = toLowerANSI animationState _unit;
+        if (_shown in ["acm_lyingstate", "acme_obtundedback", "unconscious"]
+            || {(_shown find "ace_medical_engine_uncon_anim") == 0}) then {
+            _unit switchMove [_move, 0, 0.25, false];
+        };
+    }] call CBA_fnc_addEventHandler;
+};
 if (hasInterface && {isNil "ACME_poseLookPFH"}) then {
     ACME_poseLookPFH = [{call ACME_fnc_poseLookCam}, 0, []] call CBA_fnc_addPerFrameHandler;
 };

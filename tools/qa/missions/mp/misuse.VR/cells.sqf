@@ -18,12 +18,13 @@ MIS_judge = {
     if (_askUse && {!isNull _aim}) then {["MISS_byAt", [_c get "role", _aim, _c get "spot"], 5] call MIS_srv};
     // (knocked out: woken after 6 s as a stimulus does it. He wakes up on his back and lies there until he clicks to get
     // up, which is done here as the click does. How it went is written down.)
-    if (_i2 == "unc") then {
+    // (in a pair only when it was he: "Aunc")
+    if (_i2 == "unc" && {!(count _i == 4 && {_i select [0, 1] == "B"})}) then {
         private _tU = time; private _how = "by himself";
         if !([{!(player getVariable ["ACE_isUnconscious", false])}, 6] call MIS_wait) then {
             [player, false, 0, true] call ace_medical_fnc_setUnconscious; _how = "by the wake-up event";
             if !([{!(player getVariable ["ACE_isUnconscious", false])}, 4] call MIS_wait) then {
-                [player, false] call ace_medical_status_fnc_setUnconsciousState; _how = "by hand";
+                {if (([_x, ace_medical_STATE_MACHINE] call CBA_statemachine_fnc_getCurrentState) == "Unconscious") then {[_x, ace_medical_STATE_MACHINE, "Unconscious", "Injured", {[_this, false] call ace_medical_status_fnc_setUnconsciousState}, "test"] call CBA_statemachine_fnc_manualTransition} else {[_x, false] call ace_medical_status_fnc_setUnconsciousState}} forEach [player]; _how = "by hand";
                 [{!(player getVariable ["ACE_isUnconscious", false])}, 3] call MIS_wait;
             };
         };
@@ -95,6 +96,9 @@ MIS_judge = {
     private _lost = _less select {!((_x select 0) in (_c get "loss"))};
     // (a used tank comes back under its empty class)
     private _new = _more select {!((_x select 0) in (_c get "loss"))};
+    // (27 m away with a raised bag: the line snaps, the catheter comes out, and what is left of the 500 ml bag is his, at
+    // most one 250 ml bag, as after a catheter pulled by hand)
+    if (_c get "hold" == "bag" && {_i2 == "wat"}) then {_new = _new select {_x isNotEqualTo ["ace_salineiv_250", 1]}};
     [_id + ".items", _lost isEqualTo [] && {_new isEqualTo []}, format ["%1 missing %2, new %3%4", ["he carries:", "on his body and beside it:"] select (_i2 == "die"), _lost, _new,
         ["", format [", used up or on the casualty %1", _less - _lost]] select (_less isNotEqualTo _lost)]] call MIS_check;
     private _n = ["MISS_count", [_c get "spot"], 5] call MIS_srv;
@@ -156,6 +160,16 @@ MIS_cellBody = {
         private _m = ([player] call MIS_unitSigns) + ([_c get "cas"] call MIS_casSigns) + ([_c get "thing"] call MIS_thingSigns) + ([_c get "cart"] call MIS_thingSigns);
         if (_h in ["csl", "ivm", "lar", "tho", "suc", "nrb", "ven"]) then {["INFO", _id + ".held", format ["held after %1 s; marks %2", (time - _t) toFixed 1, _m]] call MIS_say}
         else {[_id + ".held", _m isNotEqualTo [], format ["control, while held: %1", _m]] call MIS_check};
+        // (2026-12-24: everyone else saw him bag 1.5 times too fast. During a hold at the casualty all show the same speed)
+        if (_h in ["bvm", "cpr", "htc", "bp", "ivm", "suc", "lar", "csl", "tho"]) then {
+            private _seen = (([_c, ""] call MIS_probe) select 0) apply {
+                private _s = ((_x select 1) select 0) select {"animation speed" in _x};
+                [_x select 0, [_s param [0, "animation speed 1.00"], 16] call {params ["_t", "_n"]; _t select [_n]}]
+            };
+            private _odd = _seen select {(_x select 1) != "1.00"};
+            if (_h in ["bvm", "cpr", "htc", "bp"]) then {[_id + ".speed", _odd isEqualTo [], format ["his animation speed while he holds, on every machine: %1", _seen]] call MIS_check}
+            else {["INFO", _id + ".speed", format ["his animation speed while he holds, on every machine: %1", _seen]] call MIS_say};
+        };
     };
     // interrupt
     private _r = [_c] call (MISI get _i);
@@ -193,6 +207,28 @@ MIS_cellBody = {
         };
     };
     {private _o = _c getOrDefault [_x, objNull]; if (!isNull _o && {_i != "plo"} && {_i != "lve"}) then {["MISS_del", [_o], 5] call MIS_srv}} forEach ["veh", "ladder"];
+    // (after compressions, bagging and the windows opened from the medical menu it opens again by design, and he kneels in
+    // its pose: closed as he would)
+    if (_h in ["cpr", "bvm", "csl", "ivm", "suc", "lar", "tho"] && {alive player}) then {
+        if ([{!isNull (uiNamespace getVariable ["ace_medical_gui_menuDisplay", displayNull])}, 2.5] call MIS_wait) then {
+            ["INFO", _id + ".menu", "the medical menu opened again: closed"] call MIS_say;
+            // (2026-12-24: his animation speed stayed at 1.5 afterwards, three of six times. Every change of it, and of who owns it)
+            [_id] spawn {
+                params ["_id"]; private _t0 = diag_tickTime; private _last = "";
+                while {diag_tickTime - _t0 < 5} do {
+                    private _s = format ["speed %1, menu %2, pose %3, epochs %4, owns speed %5, stance %6, menu to 'after treatment' %7, remote %8, treatment %9, %10, stance as the hold sees it %11, end hint '%12', hold active %13",
+                        (getAnimSpeedCoef player) toFixed 2, dialog, (player getVariable ["ACME_menuPose", []]) param [0, "-"],
+                        ["ACME_menuPoseEpoch", "ACME_menuPoseGenericEpoch", "ACME_menuPoseReleasedEpoch"] apply {player getVariable [_x, "-"]},
+                        [player] call ACME_fnc_providerAnimSpeedOwned, [player, true] call ACME_fnc_providerStanceOwned, !isNull (player getVariable ["ACME_menuPoseAfterTreatment", objNull]),
+                        player getVariable ["ACME_treatmentPoseRemote", []], [player getVariable ["ACME_treatmentPoseState", []], player getVariable ["ACME_nativeTreatmentRate", []]] apply {count _x}, animationState player, [player] call ACME_fnc_providerStanceOwned, player getVariable ["ace_medical_treatment_endInAnim", ""], missionNamespace getVariable ["ACM_core_ContinuousAction_Active", false]];
+                    if (_s != _last) then {diag_log text format ["MIS|TRACE|%1|+%2 s: %3", _id, (diag_tickTime - _t0) toFixed 2, _s]; _last = _s};
+                    sleep 0.01;
+                };
+            };
+            sleep 0.03;
+            closeDialog 0; sleep 1.5;
+        };
+    };
     [_c] call MIS_judge;
     // the ventilator and the mask: exactly one, on him or in a pack
     if (_h == "ven" && {_i != "pde"} && {_i != "die"}) then {
@@ -201,7 +237,8 @@ MIS_cellBody = {
     };
     if (_h == "nrb" && {_i != "pde"} && {_i != "die"}) then {
         private _on2 = (_c get "cas") getVariable ["ACME_nrb_on", false]; private _in = ([player] call MIS_inv) getOrDefault ["acme_nrbmask", 0];
-        [_id + ".one", ([0, 1] select _on2) + _in == 1, format ["masks: on the casualty %1, in his pack %2", _on2, _in]] call MIS_check;
+        // (putting one on does not use it up, as the mod has always had it: he keeps exactly the one he brought)
+        [_id + ".one", _in == 1, format ["masks: on the casualty %1, in his pack %2", _on2, _in]] call MIS_check;
     };
 };
 MIS_cell = {
@@ -239,6 +276,7 @@ MIS_force = {
     if (player getVariable ["ace_dragging_isCarrying", false]) then {[player, player getVariable ["ace_dragging_carriedObject", objNull]] call ace_dragging_fnc_dropObject_carry};
     if (player getVariable ["ACME_hang_Active", false]) then {[true] call ACME_fnc_hangBagStop};
     if (player getVariable ["ACME_DP_Active", false]) then {[true, player] call ACME_fnc_directPressureStop};
+    if ((missionNamespace getVariable ["ACM_circulation_CPR_LocalSession", []]) isNotEqualTo []) then {player setVariable ["ACM_circulation_CPR_Cancel", true]};
     missionNamespace setVariable ["ACM_core_ContinuousAction_Active", false];
     sleep 2;
     if (!isNull attachedTo player) then {detach player};
@@ -274,7 +312,7 @@ MIS_twoCell = {
     private _c = createHashMapFromArray [["id", _id], ["hold", _h], ["int", "x"], ["role", MIS_role], ["unit", player], ["cas", objNull], ["thing", objNull], ["cart", objNull]];
     private _run = [_c] spawn {params ["_c"]; [_c] call MIS_twoBody; _c set ["ended", true]};
     private _t = time;
-    waitUntil {sleep 0.2; scriptDone _run || {time - _t > 130}};
+    waitUntil {sleep 0.2; scriptDone _run || {time - _t > 300}};
     if !(_c getOrDefault ["ended", false]) then {if (!scriptDone _run) then {terminate _run}; ["SKIP", _id + ".end", "the cell's script stopped before its end"] call MIS_say};
     private _spot = _c getOrDefault ["spot", []];
     [_spot] call MIS_normal; [] call MIS_force;
@@ -294,30 +332,71 @@ MIS_twoBody = {
         _x params ["_kind", "_starts"];
         private _o = ["MISS_second", [MIS_role, _kind, getPosATL player, (getDir player) + 90, _c get "spot"], 25] call MIS_srv;
         if (!(_o isEqualType objNull) || {isNull _o}) then {["SKIP", _id + "." + _kind, "the second thing could not be set up"] call MIS_say} else {
+            // (the server has just put it beside him: his machine can still have it where it was made, 12 m off)
+            [{(player distance (_this select 0)) < 3}, 5, [_o]] call MIS_wait;
             sleep 0.5;
             private _may = [];
+            // whether he can ask for it at all: ACE's menu key (its own list of what does not matter to it), ACE's keys for
+            // drag and carry, the medical menu
+            private _menu = [player, objNull, ["isNotInside", "isNotDragging", "isNotCarrying", "isNotSwimming", "notOnMap", "isNotEscorting", "isNotSurrendering", "isNotHandcuffed", "isNotSitting", "isNotOnLadder", "isNotRefueling"]] call ace_common_fnc_canInteractWith;
+            private _keys = [player, objNull, ["isNotDragging", "isNotCarrying"]] call ace_common_fnc_canInteractWith;
+            private _medical = [player, _o, ["isNotInside", "isNotSwimming"]] call ace_common_fnc_canInteractWith && {[player, _o] call ace_medical_gui_fnc_canOpenMenu};
+            private _shut = [];
             {
                 _x params ["_name", "_can", "_do"];
-                if ([_o] call _can) then {_may pushBack [_name, _do]};
+                if ([_o] call _can) then {
+                    private _reach = switch (_name) do {case "CPR": {_medical}; case "ACE carry"; case "ACE drag": {_menu || _keys}; default {_menu}};
+                    if (_reach) then {_may pushBack [_name, _do, _can]} else {_shut pushBack _name};
+                };
             } forEach _starts;
+            ["INFO", _id + "." + _kind + ".gate", format ["ACE menu %1, its keys %2, medical menu %3; hands free %4; compressing %5, bagging %6, bag up %7; allowed by its rule but out of reach: %8", _menu, _keys, _medical,
+                [player] call acme_sked_fnc_handsFree, player getVariable ["ACM_circulation_isPerformingCPR", false], player getVariable ["ACM_breathing_isUsingBVM", false], player getVariable ["ACME_hang_Active", false], _shut]] call MIS_say;
             if (_may isEqualTo []) then {[_id + "." + _kind, true, format ["none of %1 is offered", _starts apply {_x select 0}]] call MIS_check} else {
                 {
-                    _x params ["_name", "_do"];
+                    _x params ["_name", "_do", "_can"];
+                    // (the thing tried before this one ended the first hold: taken again, so that each is tried with it)
+                    if !([_c] call _any) then {
+                        [_c get "spot"] call MIS_normal; [] call MIS_force; sleep 0.5;
+                        [_c] call _begin;
+                        [{params ["_c", "_both"]; [_c] call _both}, [9, 22] select (_h in ["acc", "acd"]), [_c, _both]] call MIS_wait;
+                        sleep 0.5;
+                    };
+                    if !([_c] call _any) then {["INFO", _id + "." + _kind + "." + _name, "the first hold could not be taken again"] call MIS_say; continue};
+                    if !([_o] call _can) then {["INFO", _id + "." + _kind + "." + _name, format ["not offered any more (%1 m off)", (player distance _o) toFixed 1]] call MIS_say; continue};
                     [_o] call _do;
-                    sleep 2.5;
+                    // (what became of both in the 2.5 s, said only when he ends up with neither. ACE's Carry waits up to 5 s for
+                    // him to stand up: there it must be in his arms by then)
+                    private _path = [];
+                    private _lift = _name == "ACE carry";
+                    for "_i" from 1 to ([10, 26] select _lift) do {
+                        sleep 0.25;
+                        if (_lift && {_i >= 10} && {(attachedTo _o) isEqualTo player}) exitWith {};
+                        _path pushBack [_i * 0.25, (player distance _o) toFixed 1, animationState player, animationState _o, [attachedTo _o] apply {if (isNull _x) then {""} else {typeOf _x}},
+                            !isNull (player getVariable ["acme_drag_target", objNull]), player getVariable ["ace_dragging_isDragging", false], player getVariable ["ace_dragging_isCarrying", false],
+                            missionNamespace getVariable ["ACM_core_ContinuousAction_Active", false], dialog, currentWeapon player, unitPos player, stance player];
+                    };
                     private _first2 = [_c] call _any;
                     private _second = !isNull (_o getVariable ["acme_drag_by", objNull]) || {!isNull (_o getVariable ["acme_frontHolder", objNull])} || {!isNull (_o getVariable ["acme_cartOperator", objNull])}
                         || {player in (_o getVariable ["acme_sked_bearers", []])} || {(attachedTo _o) isEqualTo player} || {(_o getVariable ["ACM_circulation_CPR_Medic", objNull]) isEqualTo player};
-                    [_id + "." + _kind + "." + _name, !(_first2 && _second), format ["offered while he holds the first; after taking it: first held %1, second held %2", _first2, _second]] call MIS_check;
+                    [_id + "." + _kind + "." + _name, !(_first2 && _second) && {_second || {!_lift}}, format ["offered while he holds the first; after taking it: first held %1, second held %2", _first2, _second]] call MIS_check;
+                    if (_second && {_lift || {_name == "ACE drag"}}) then {[_id + "." + _kind + "." + _name + ".stance", (toLower unitPos player) == "auto", format ["his stance is his own again (%1)", unitPos player]] call MIS_check};
+                    if (!_first2 && {!_second}) then {{["INFO", _id + "." + _kind + "." + _name + ".neither", str _x] call MIS_say} forEach _path};
                     // let go of the second
                     if (player in (_o getVariable ["acme_sked_bearers", []])) then {[player] call acme_sked_fnc_letGo; sleep 1};
-                    if (_o isKindOf "CAManBase" && {(_o getVariable ["ACM_circulation_CPR_Medic", objNull]) isEqualTo player}) then {missionNamespace setVariable ["ACM_core_ContinuousAction_Active", false]; sleep 2};
+                    if (_o isKindOf "CAManBase" && {(_o getVariable ["ACM_circulation_CPR_Medic", objNull]) isEqualTo player}) then {player setVariable ["ACM_circulation_CPR_Cancel", true]; sleep 2};
                     if ((attachedTo _o) isEqualTo player && {player getVariable ["ace_dragging_isCarrying", false]}) then {[player, _o] call ace_dragging_fnc_dropObject_carry; sleep 1};
                 } forEach _may;
             };
             ["MISS_secondOff", [_o], 6] call MIS_srv;
         };
-        if !([_c] call _any) exitWith {["INFO", _id, "the first hold ended on the way; the later things were not tried"] call MIS_say};
+        // (the second thing ended the first hold: taken again for the next one)
+        if !([_c] call _any) then {
+            [_c get "spot"] call MIS_normal; [] call MIS_force; sleep 0.5;
+            [_c] call _begin;
+            [{params ["_c", "_both"]; [_c] call _both}, [9, 22] select (_h in ["acc", "acd"]), [_c, _both]] call MIS_wait;
+            sleep 0.5;
+        };
+        if !([_c] call _any) exitWith {["INFO", _id, "the first hold ended on the way and could not be taken again; the later things were not tried"] call MIS_say};
     } forEach [
         ["skedL", [
             ["end handle", {params ["_o"]; [player, _o] call acme_sked_fnc_canTakeHandle}, {params ["_o"]; [player, "takeHandle", _o] call acme_sked_fnc_request}],

@@ -42,10 +42,12 @@ HAND = {
     'ACME_infusion_HasBagMedications': ('AGED', 1), 'ACME_medicationDriveQueue': ('AGED', 1),
     'ACME_yFlushJobs': ('AGED', 2), 'ACME_sug_spent': ('AGED', 2), 'ACME_adenosineEpisodes': ('AGED', 2),
     'ACME_medicationReceiptsB14': ('AGED', 2),
+    'ACM_breathing_BVM_lastBreath': ('AGED', 6), 'ACM_breathing_BVM_lastBreathOxygen': ('AGED', 6),   # fnc_setRuntimeState.sqf: every 5 s
+    'ACME_circ_salineGivenMl': ('AGED', 180),   # sent every 5 mL (a slow drip: over half a minute), and by the owner who loses him
     # kept by the owner for its own loops: when it looks again, what it sent last, its handles
     'ace_medical_blood_nextTime': ('LOCAL', 'clock'), 'ACME_nrb_o2Pending': ('LOCAL', 'owner'),
     'ACM_breathing_Pneumothorax_PFH': ('LOCAL', 'handle'), 'ACME_chestAccess_vestPFH': ('LOCAL', 'handle'),
-    'ACME_CS_vestPFH': ('LOCAL', 'handle'),
+    'ACME_CS_vestPFH': ('LOCAL', 'handle'), 'ACME_bvmFacilityCache': ('LOCAL', 'cache'),
     'ACM_breathing_ForkStatePublished': ('LOCAL', 'cache'), 'ACM_breathing_ForkStatePublishOwner': ('LOCAL', 'cache'),
     'ACM_circulation_ForkStatePublished': ('LOCAL', 'cache'), 'ACM_circulation_ForkStatePublishOwner': ('LOCAL', 'cache'),
     'ACM_core_AceState_ForkPublished': ('LOCAL', 'cache'), 'ACM_core_AceState_ForkPublishOwner': ('LOCAL', 'cache'),
@@ -82,7 +84,7 @@ for _s in ('left', 'right'):
 for _n in 'Propofol Rocuronium Opioid Midazolam'.split():
     HAND[f'ACME_hcMed_rapid{_n}'] = ('AGED', 1)
 HAND_PREFIX = [('acm_circulation_aed_', 'LOCAL', 'screen'), ('acme_junc_packstamp_', 'LOCAL', 'clock'),
-               ('acme_clock_', 'LOCAL', 'clock'), ('acme_slice_', 'LOCAL', 'clock'), ('acme_net_', 'LOCAL', 'cache'), ('acm_cbrn_', 'AGED', VITAL)]
+               ('acme_clock_', 'LOCAL', 'clock'), ('acme_slice_', 'LOCAL', 'clock'), ('acme_net_', 'LOCAL', 'cache'), ('acme_reconcile', 'LOCAL', 'clock'), ('acm_cbrn_', 'AGED', VITAL)]
 # of the defibrillator only what each client draws or beeps for itself; the rest is classed by its writers
 AED_DRAWN = re.compile(r'(?i)display|last|refresh|ekgrhythm|porhythm|corhythm|updatestep|monitor_')
 # names only ACE itself writes with a public flag (ACE 3.21.4)

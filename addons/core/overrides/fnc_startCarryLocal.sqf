@@ -38,6 +38,11 @@ if (_weight > GETMVAR(ACE_maxWeightCarry,1E11)) exitWith {
     [ACELLSTRING(dragging,UnableToDrag)] call ACEFUNC(common,displayTextStructured);
 };
 
+// He took something else up while the claim was on its way
+if (!isNil "acme_sked_fnc_holding" && {[_unit, "stays"] call acme_sked_fnc_holding}) exitWith {
+    [objNull, _target, true] call ACEFUNC(common,claim);
+};
+
 // Semi-Fowler owns casualty pose and may own a removed support carrier. Its transport teardown can call
 // setUnitLoadout to restore that carrier, and setUnitLoadout clears an already-requested ACE carry animation.
 // Therefore this handoff must finish BEFORE ACE requests AinjPfal..._carried_Up. The patient owner publishes an

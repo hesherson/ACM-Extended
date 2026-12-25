@@ -63,7 +63,7 @@ def setup():
         [_patient,"hangBagRelease",[_medic,_episodeStart]] call ACME_fnc_ownerDispatch;
     };'''
     result += "private _hangTick={" + source(
-        "hangBagTick", read("hangBagTick").split("// auto-lower when", 1)[0]
+        "hangBagTick", read("hangBagTick").replace("animationState _medic", '"amovpercmstpsnonwnondnon"').split("// auto-lower when", 1)[0]
     ) + "};"
     return result + r'''
         private _deliver = {

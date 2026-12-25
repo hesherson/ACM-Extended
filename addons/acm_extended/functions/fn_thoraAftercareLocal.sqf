@@ -5,7 +5,7 @@ if (isNull _patient || {!local _patient}
     || {_epoch != ([_patient] call ACME_fnc_clinicalEpoch)}
     || {!(_side in ["left", "right"])}
     || {!(_operation in ["peel", "burp", "sweep", "widen", "seal"])}) exitWith {false};
-if ((_medic distance _patient) > 5) exitWith {false};
+if (([_medic,_patient] call ACME_fnc_patientInteractionDistance) > 5) exitWith {false};
 private _procedure = if (_operation in ["sweep", "widen"]) then {"thoracostomy"} else {"thoracostomySeal"};
 if !([_medic, _procedure, _operation != "widen"] call ACME_fnc_procedureAllowed) exitWith {false};
 if (count (_patient getVariable [format ["ACME_thora_incision_%1", _side], []]) != 3

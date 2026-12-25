@@ -35,7 +35,7 @@ if (!_entryReady
     && {(_chestEntry param [0, objNull]) isEqualTo _patient}
     && {(_chestEntry param [1, ""]) == "usestethoscope"}
     && {_chestLease != ""}
-    && {(_patient getVariable ["ACME_chestAccess_readyLease", ""]) == _chestLease}
+    && {_chestLease in keys (_patient getVariable ["ACME_chestAccess_leases", createHashMap])}   // (the preparation is shared, fnc_treatment.sqf)
     && {(_patient getVariable ["ACME_chestAccess_readyServer", -1]) >= 0}
     && {serverTime >= (_patient getVariable ["ACME_chestAccess_readyServer", -1])}) then {
     _entryReady = true;
@@ -59,18 +59,26 @@ if ((missionNamespace getVariable ["ACME_flightNoise_enable", true])
     && {_mVeh isKindOf "Air"}
     && {isEngineOn _mVeh}) exitWith {
     ["Cannot auscultate: airframe noise. Use EtCO2, SpO2 and chest rise.", 3, _medic] call ace_common_fnc_displayTextStructured;
+    // Nothing was opened that could be closed: give the casualty's chest back here. It stayed taken for 15 minutes, his plate
+    // carrier was not put back on, and this medic's next auscultation counted as already prepared.
+    ["ace_treatmentFailed", [_medic, _patient, _bodyPart, "ACM_ContinuousAction", "", "", false]] call CBA_fnc_localEvent;
 };
 
 // Re-entering auscultation must respect the casualty's actual side. If a legitimately rollable patient is prone,
 // use the same provider medic4 + patient roll sequence as chest-seal Flip and do not create the scope until the
 // roll-to-supine animation has finished. This prevents the old direct ACM_LyingState request from teleporting a
 // previously flipped casualty onto their back.
+private _turning = false;
 if (!_entryReady && {[_patient] call ACME_fnc_chestSealCanPhysicalRoll}) then {
     private _actualSide = [_patient, _patient getVariable ["ACME_CS_facing", "front"]] call ACME_fnc_chestSealActualSide;
-    if (_actualSide == "back") exitWith {
+    if (_actualSide == "back") then {
+        _turning = true;
         [_medic, _patient, _bodyPart] call ACME_fnc_stethoscopeEntryFlip;
     };
 };
+// (Out here on purpose, like the airframe above: an exitWith inside the block ended only the block. The scope opened at
+// once, and a moment later the turn said that it had failed and gave the chest away under the open scope.)
+if (_turning) exitWith {};
 
 [_patient, "activity", "STR_ACM_breathing_Stethoscope_ActionLog", [[_medic, false, true] call ace_common_fnc_getName]] call ace_medical_treatment_fnc_addToLog;
 

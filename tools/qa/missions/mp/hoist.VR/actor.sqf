@@ -58,7 +58,7 @@ if !(isNil {player getVariable "acme_drag_state"}) then {[player, true] call acm
 if (!isClass (configFile >> "CfgVehicles" >> "vtx_MH60M") || {isNil "vtx_uh60_hoist_fnc_deployHook"}) exitWith {
     ["E hoist", "INFO", "Hatchet H-60 not loaded: skipped"] call MPS_case; ["DONE", []] call MPS_set; sleep 3; "DONE" call MPS_log;
 };
-["params ['_p']; private _h = createVehicle ['vtx_MH60M', _p, [], 0, 'NONE']; _h setDir 0; _h setPosATL (_p vectorAdd [0, 0, 14]); _h enableSimulationGlobal false; MPX_heli = _h; publicVariable 'MPX_heli';
+["params ['_p']; private _h = createVehicle ['vtx_MH60M', _p, [], 0, 'NONE']; _h setDir 0; _h setPosATL (_p vectorAdd [0, 0, 14]); private _peg = createVehicle ['Land_HelipadEmpty_F', _p, [], 0, 'CAN_COLLIDE']; _peg setPosATL _p; _h attachTo [_peg, [0, 0, 14]]; MPX_heli = _h; publicVariable 'MPX_heli';
   [_h] spawn {params ['_h']; sleep 3; _h animateSource ['hoist_hide', 0, true]; _h animateSource ['hoist_hook_hide', 0, true]; sleep 1;
    MPX_hoistOk = [_h] call vtx_uh60_hoist_fnc_canDeployHook; if (MPX_hoistOk) then {[_h] call vtx_uh60_hoist_fnc_deployHook; sleep 2; [_h] call vtx_uh60_hoist_fnc_lowerHookToGround;};
    publicVariable 'MPX_hoistOk'}; true", [[4060, 4040, 0]]] call MPS_srv;
@@ -110,7 +110,7 @@ _b = [_pat, _b] call MPS_litterOf;
     format ["in %1 (SKED on %2, casualty in %3), aircraft moved %4 m, top speed %5 m/s, rope %6", _inC, typeOf attachedTo _b, typeOf objectParent _pat, MPS_hmax toFixed 2, MPS_hv toFixed 2, ropeLength _rope]] call MPS_case;
 [_heli, [6, 6, 3], [0, 0, 1], "E2: SKED taken in", [_pat]] call MPS_lookAt;
 // unload: the aircraft set down first (it hung at 14 m with its simulation off, a hover the hoist can work from)
-["params ['_h']; _h enableSimulationGlobal true; _h setPosATL [(getPosATL _h) select 0, (getPosATL _h) select 1, 0]; true", [_heli]] call MPS_srv;
+["params ['_h']; detach _h; _h setPosATL [(getPosATL _h) select 0, (getPosATL _h) select 1, 0]; true", [_heli]] call MPS_srv;
 sleep 5;
 ["E3unload", [_b, _pat, _heli]] call MPS_set;
 player setPosATL (_heli modelToWorld [2.5, 0.5, 0]);

@@ -92,6 +92,7 @@ PREP(recentAEDShock);
 PREP(roscEligibility);
 PREP(removeMedicationAdjustment);
 PREP(resetVariables);
+PREP(resumeWorkers);
 PREP(setAED);
 PREP(setAEDLocal);
 PREP(setIV);

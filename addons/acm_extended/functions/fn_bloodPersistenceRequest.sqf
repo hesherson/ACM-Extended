@@ -42,6 +42,9 @@ private _pfh = [{
     };
     if (diag_tickTime - (_state select 5) < 1) exitWith {};
     _state set [5,diag_tickTime]; _holder setVariable ["ACME_bloodRestoreOutbox",_state,false];
+    // (the server compares this number: at a respawn every machine copies the old body's variables itself, which can
+    // come after the new number was sent)
+    _holder setVariable ["ACME_equipmentKitEpoch",_state select 1,true];
     ["ACME_bloodPersistenceImport",[_holder,_state select 0,_state select 1,_state select 2,_state select 3,_request]] call CBA_fnc_serverEvent;
 },0.25,[_holder,_request]] call CBA_fnc_addPerFrameHandler;
 _state set [7,_pfh]; _holder setVariable ["ACME_bloodRestoreOutbox",_state,false];

@@ -6,6 +6,19 @@
 [QGVAR(spawnChemicalDetonationEffect), LINKFUNC(spawnChemicalDetonationEffect)] call CBA_fnc_addEventHandler;
 [QGVAR(showRadius), LINKFUNC(showRadius)] call CBA_fnc_addEventHandler;
 
+// The server watches the object, for as long as it stands: the Zeus who placed the device may leave, and there is no hour's limit.
+[QGVAR(armChemicalDevice), {
+    [{
+        params ["_attachedObject"];
+
+        isNull _attachedObject || !(alive _attachedObject);
+    }, {
+        if (isNull (_this select 0)) exitWith {};
+
+        _this call FUNC(detonateChemicalDevice);
+    }, _this] call CBA_fnc_waitUntilAndExecute;
+}] call CBA_fnc_addEventHandler;
+
 [QGVAR(showBlindEffect), LINKFUNC(showBlindEffect)] call CBA_fnc_addEventHandler;
 
 [QGVAR(updateHazardZoneSize), {
@@ -66,7 +79,7 @@ GVAR(HazardType_Array) = [];
 
     ["multiplier", {
         private _sarinBuildup = ACE_player getVariable [QGVAR_BUILDUP(Chemical_Sarin), 0];
-        if (([_patient, "Midazolam", false] call ACEFUNC(medical_status,getMedicationCount)) > 0.95) exitWith {1};
+        if (([ACE_player, "Midazolam", false] call ACEFUNC(medical_status,getMedicationCount)) > 0.95) exitWith {1};
         [1, (5 min (1 + (_sarinBuildup / 10)))] select (_sarinBuildup > 1);
     }, QUOTE(ADDON)] call ACEFUNC(common,addSwayFactor);
 

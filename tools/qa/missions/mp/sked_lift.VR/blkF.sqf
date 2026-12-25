@@ -6,7 +6,9 @@ LFT_F_hatchet = isClass (configFile >> "CfgVehicles" >> "vtx_MH60M") && {!isNil 
 if (LFT_F_hatchet) then {
     ["server", {
         params ["_p"];
-        LFT_heli = createVehicle ["vtx_MH60M", _p, [], 0, "NONE"]; LFT_heli setDir 0; LFT_heli setPosATL (_p vectorAdd [0, 0, 14]); LFT_heli enableSimulationGlobal false; publicVariable "LFT_heli";
+        LFT_heli = createVehicle ["vtx_MH60M", _p, [], 0, "NONE"]; LFT_heli setDir 0; LFT_heli setPosATL (_p vectorAdd [0, 0, 14]);
+        // (held up by a fixed point: with its simulation off the hook stayed at the winch on the players' machines and lay on the ground only for the server)
+        private _peg = createVehicle ["Land_HelipadEmpty_F", _p, [], 0, "CAN_COLLIDE"]; _peg setPosATL _p; LFT_heli attachTo [_peg, [0, 0, 14]]; publicVariable "LFT_heli";
         [] spawn {
             sleep 3; LFT_heli animateSource ["hoist_hide", 0, true]; LFT_heli animateSource ["hoist_hook_hide", 0, true]; sleep 1;
             private _can = [LFT_heli] call vtx_uh60_hoist_fnc_canDeployHook;
@@ -98,6 +100,10 @@ if (!LFT_F_hatchet) exitWith {
     [LFT_Fo, 0.95, -0.6] call LFT_at; sleep 1.5;
     ["by the lowered hook, no slings", LFT_Fo, ["acme_rigHorizontal"], ["acme_hookHorizontal"]] call LFT_must;
     [LFT_Fo, "acme_rigHorizontal"] call LFT_act; [{LFT_Fo getVariable ["acme_hoistRigged", false]}, 5] call LFT_wait; sleep 1.5;
+    private _pin = LFT_Fo modelToWorld (getArray (configFile >> "ACME_HoistPaths" >> "restPin")); private _rig = LFT_heli getVariable ["vtx_uh60_hoist_vars", []];
+    ["the hook", format ["%1 m from the clip's place (allowed %2), at %3, SKED at %4; found by the mod: %5; heli of the hook %6, rope %7, kept for %8, somebody on it %9, crew %10, all hooks around %11", (_pin distance LFT_Fhook) toFixed 2, missionNamespace getVariable ["acme_sked_hoistHookRadius", 3],
+        getPosATL LFT_Fhook, getPosATL LFT_Fo, ([LFT_Fo] call acme_sked_fnc_hoistNear) call LFT_name, (LFT_Fhook getVariable ["vtx_uh60_hoist_heli", objNull]) call LFT_name, _rig param [0, objNull], (LFT_Fhook getVariable ["acme_slingReserved", objNull]) call LFT_name,
+        LFT_Fhook getVariable ["vtx_attachedUnit", objNull], crew LFT_Fhook, (nearestObjects [_pin, [], 6] select {"hook" in toLowerANSI typeOf _x}) apply {[typeOf _x, (_x distance _pin) toFixed 2]}]] call LFT_info;
     ["clip offered only near the lowered hook", LFT_Fo, ["acme_hookHorizontal", "acme_unrigHorizontal"], ["acme_unhookHorizontal"]] call LFT_must;
     [LFT_Fo, 0, -1.1] call LFT_at; sleep 0.4;
     [LFT_Fo, "acme_hookHorizontal"] call LFT_act; sleep 1.8;
@@ -122,7 +128,10 @@ if (!LFT_F_hatchet) exitWith {
     if (isNil "LFT_Fhook" || {(LFT_Fo getVariable ["acme_hoistHook", objNull]) isNotEqualTo LFT_Fhook}) exitWith {{[_x, "it was not clipped"] call LFT_no} forEach ["hanging on the hoist", "wrong orders while it hangs", "helicopter destroyed with the SKED on the hook"]};
     ["server", {private _v = LFT_heli getVariable ["vtx_uh60_hoist_vars", []]; ropeUnwind [_v select 0, 1.0, 6]; (_v select 1) awake true; true}] call LFT_on;
     private _up = [{((getPosATL LFT_Fo) select 2) > 2}, 25] call LFT_wait;
-    ["hanging on the hoist", _up && {[LFT_F0, LFT_Fo] call LFT_strapped} && {(attachedTo LFT_F0) isEqualTo LFT_Fo}, format ["height %1, on '%2'", ((getPosATL LFT_Fo) select 2) toFixed 1, typeOf attachedTo LFT_Fo]] call LFT_ok; sleep 4;
+    ["hanging on the hoist", _up && {[LFT_F0, LFT_Fo] call LFT_strapped}, format ["height %1, on '%2', the casualty on '%3'", ((getPosATL LFT_Fo) select 2) toFixed 1, typeOf attachedTo LFT_Fo, typeOf attachedTo LFT_F0]] call LFT_ok;
+    // compared once the winch has stopped: a rope that still runs is up to half a metre further on another machine
+    LFT_FwasAt = -9; private _still = [{private _z = (getPosATL LFT_Fo) select 2; sleep 0.5; private _s = abs (((getPosATL LFT_Fo) select 2) - _z) < 0.02; if (_s) then {if (LFT_FwasAt < 0) then {LFT_FwasAt = time}} else {LFT_FwasAt = -9}; _s && {time - LFT_FwasAt > 1.5}}, 25] call LFT_wait;
+    ["the winch has stopped", format ["%1, height %2", _still, ((getPosATL LFT_Fo) select 2) toFixed 2]] call LFT_info;
     ["hanging on the hoist", LFT_Fo, LFT_F0, 0.6] call LFT_snap;
     if (LFT_hasWatch) then {["care on the hook", format ["the medic on the ground below: %1", ["watch", {params ["_o", "_p"]; private _a = getPosASL _o; [_a vectorAdd [1, 0, 0], 270] call LFT_put; sleep 0.5; [_p, false] call LFT_M_care}, [LFT_Fo, LFT_F0], 25] call LFT_on]] call LFT_info};
     private _under = getPosASL LFT_Fo; [_under vectorAdd [-1.2, 0, 0], 90] call LFT_put; sleep 0.4;

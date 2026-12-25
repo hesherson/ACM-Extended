@@ -2,7 +2,7 @@
  * This is used only by delayed cleanup callbacks. A callback from an ended action must never release setUnitPos
  * underneath a newer treatment, Direct Pressure hold, Hang Bag, CPR, medical-menu crouch or head-position sequence.
  * Clinical state is deliberately not inferred from life state; the provider being alive is checked by the caller. */
-params [["_unit", objNull, [objNull]], ["_closingMenu", false, [false]], ["_ignoreLitter", false, [false]]];
+params [["_unit", objNull, [objNull]], ["_closingMenu", false, [false]], ["_ignoreLitter", false, [false]], ["_ignoreArmBag", false, [false]]];
 if (isNull _unit) exitWith {false};
 // A finite litter pickup protects its own kneel, but never conceals another treatment from its cancellation check.
 private _litter = _unit getVariable ["ACME_litterCollect",[]];
@@ -46,7 +46,9 @@ private _headOwned = (_unit getVariable ["ACME_headElev_seqActive", false])
 if (_headOwned) exitWith {true};
 if ((_unit getVariable ["ACME_menuPose", []]) isNotEqualTo []) exitWith {true};
 if (_unit getVariable ["ACME_hang_Raising", false]) exitWith {true};
-if (_unit getVariable ["ACME_hang_Active", false]) exitWith {true};
+// (A bag held up by the arm alone leaves the stance to him: the late releases say so with _ignoreArmBag. Until 2026-12-24 a
+// medic who bandaged a head or took a pulse with a bag up stayed tied to that kneel, also after the bag was down.)
+if (_unit getVariable ["ACME_hang_Active", false] && {!_ignoreArmBag || {(_unit getVariable ["ACME_hang_Pose", ""]) != "gesture"}}) exitWith {true};
 if (_unit getVariable ["ACME_DP_InPose", false]) exitWith {true};
 if (_unit getVariable ["ACME_DP_TreatmentBusy", false]) exitWith {true};
 if (_unit getVariable ["ACM_circulation_isPerformingCPR", false]) exitWith {true};

@@ -216,6 +216,7 @@ private _job = createHashMapFromArray [
     ["kitEpoch",ACE_player getVariable ["ACME_equipmentKitEpoch",0]],["providerOwner",clientOwner],
     ["identity",_identity],["clinicalEpoch",if (_inventoryBacked) then {_journalBinding select 1} else {[_patient] call ACME_fnc_clinicalEpoch}],["stableId",_stable],["size",_size],["med",_med],["kind",_kind],["virtual",_virtual],
     ["inventoryBacked",_inventoryBacked],["inventoryRequest",_inventoryRequest],["syringeDelivery",_inventoryBacked],["journalBatchSerial",0],
+    ["logParts",_sourceParts apply {[_x select 0,(_x select 1)/_total]}],
     ["label",_row param [3,"",[""]]],["pushLabel",_pushLabel],["barrelMarker",_row param [12,"",[""]]],
     ["overlayAspect",_overlayAspect],["overlayTravelNorm",_overlayTravelNorm],["magClass",_magClass],["magContainer",_magContainer],
     ["duration",_dur],["standardTimed",_standardTimed],["targetMl",_target],["rateMlSec",_target/(_dur max 0.01)],["pushedMl",0],["carryMl",0],

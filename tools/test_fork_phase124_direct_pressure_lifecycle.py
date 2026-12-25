@@ -18,7 +18,9 @@ assert 'if ([_medic, _patient] call ACME_fnc_directPressurePoseBusy) exitWith {'
 assert '[_medic] call ACME_fnc_directPressurePoseRetire;' in pose
 assert pose.index('call ACME_fnc_directPressurePoseBusy') < pose.index('call ACME_fnc_directPressurePoseEnter')
 assert 'ACME_treatmentPreflightActive' in busy and 'ace_medical_treatment_endInAnim' in busy
-assert 'ACM_core_ContinuousAction_Active' in busy
+# (the medic's own maneuver: one shared question since v1.4.1.2)
+assert 'call ACME_fnc_providerManeuver' in busy
+assert 'ACM_core_ContinuousAction_Active' in (F/'fn_providerManeuver.sqf').read_text()
 from current_source_contracts import _has
 # Explicit delayed cleanup retains its provider; only an omitted actor resolves
 # the currently controlled unit. Never silently replace an explicit old actor.

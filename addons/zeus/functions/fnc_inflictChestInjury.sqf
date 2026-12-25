@@ -75,7 +75,8 @@ private _fnc_onConfirm = {
 
     switch (_selection) do {
         case 0: {
-            [_patient] call EFUNC(breathing,handlePneumothorax);
+            // (on his own machine: called here it did nothing to another player or to AI that is not Zeus's own)
+            [QEGVAR(breathing,handlePneumothorax), [_patient], _patient] call CBA_fnc_targetEvent;
         };
         case 1: {
             _patient setVariable [QEGVAR(breathing,Pneumothorax_State), 4, true];

@@ -186,3 +186,8 @@ addons/acm_extended/tools/test_b275_transfusion_tags_knowledge.py
 addons/acm_extended/tools/test_b298_dusk_scope.py
 tools/test_fork_phase161_medical_ui_performance.py
 addons/acm_extended/tools/test_b450_evaluation_fixes.py
+addons/acm_extended/tools/test_owner_review_20261224.py
+addons/acm_extended/tools/test_late_joiner_20261224.py
+addons/acm_extended/tools/test_cabin_floor_20261224.py
+addons/acm_extended/tools/test_player_casualty_20261224.py
+addons/acm_extended/tools/test_same_cabin_20261224.py

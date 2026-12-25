@@ -3,7 +3,7 @@
 // the severity is randomized in the moderate-to-severe band, because a mild blast lung is not a training
 // scenario.
 params ["_logic"];
-if (isNull _logic) exitWith {};
+if (isNull _logic || {!local _logic}) exitWith {};
 
 private _unit = effectiveCommander (attachedTo _logic);
 if (isNull _unit) then { _unit = attachedTo _logic; };

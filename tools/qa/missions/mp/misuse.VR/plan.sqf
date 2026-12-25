@@ -4,6 +4,7 @@
 // kind "race": all three players act in the same frame.
 // kind "leave": the helper holds something and his game is killed (run with -Rejoin).
 // kind "two": while holding one thing, can he take a second one?
+// kind "hands": his stance after care, holds that wait or end for a second procedure, a casualty taken out of reach (hands.sqf).
 //
 // Ways of holding:
 //  towE towL  SKED by the tow strap, empty and loaded      talE talL  Talon by one end, empty and loaded
@@ -91,7 +92,10 @@ private _x2 = {
     ["M", "race", 330, true, ["pick", "ground", "bagT", "sling", "bag", "cpr", "bvm", "loadtow", "strap2"]],
     ["N", "leave", 400, true, ["towL", "talL", "rear"]],
     ["O", "leave", 400, true, ["frnL", "carL", "patient"]],
-    ["P", "two", 330, false, [["towE", "x"], ["talE", "x"], ["frnL", "x"], ["carE", "x"], ["man", "x"], ["ack", "x"], ["bag", "x"], ["cpr", "x"], ["bvm", "x"], ["acd", "x"], ["towL", "x"], ["acc", "x"]]],
+    ["P", "two", 700, false, [["dpx", "x"], ["tlt", "x"], ["towE", "x"], ["talE", "x"], ["frnL", "x"], ["carE", "x"], ["man", "x"], ["ack", "x"], ["bag", "x"], ["cpr", "x"], ["bvm", "x"], ["acd", "x"], ["towL", "x"], ["acc", "x"]]],
     ["Q", "leave", 300, true, ["man", "bag"]],
-    ["R", "leave", 300, true, ["cpr", "bvm"]]
+    ["R", "leave", 300, true, ["cpr", "bvm"]],
+    ["S", "hands", 720, true, ["upright", "dressing", "pressure", "bagging", "compressions", "vehicle", "seated", "othercpr", "window", "raisedbag", "armbag", "farmoved", "nearmoved"]],
+    ["T", "two", 330, false, [["tlt", "x"], ["bag", "x"], ["dpx", "x"]]],
+    ["U", "race", 200, true, ["splint", "splinton", "oxi"]]
 ]

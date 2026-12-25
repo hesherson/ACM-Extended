@@ -185,9 +185,29 @@ LOD_treatAll = {
         if (((LOD_slots select _k) select 2) == _group) then {[_k] call LOD_treat};
     };
     [_group] call LOD_toMiddle;
+    [_group] call LOD_lifepak;
     private _s = 0; {_s = _s + _x} forEach LOD_times;
     ["setup", "treated", format ["%1 casualties in %2 s; treatment [asked, allowed, worked] so far: %3", count LOD_times, [_s, 1] call LOD_num,
         ((keys LOD_acts) apply {format ["%1 %2", _x, LOD_acts get _x]}) joinString ", "]] call LOD_info;
+};
+// A LifePak with all four sensors on the first casualty of his group, who lies in the middle (one medic has one device).
+// Last of all: its leads come off when he goes more than 5 m away
+LOD_lifepak = {
+    params ["_group"];
+    private _pat = LOD_pats param [_group, objNull];
+    if (isNull _pat) exitWith {};
+    private _on = {
+        params ["_p"];
+        _p getVariable ["ACM_circulation_AED_Placement_Pads", false] && {_p getVariable ["ACM_circulation_AED_Placement_Capnograph", false]}
+            && {(_p getVariable ["ACM_circulation_AED_Placement_PulseOximeter", -1]) >= 0} && {(_p getVariable ["ACM_circulation_AED_Placement_PressureCuff", -1]) >= 0}
+    };
+    sleep 1;
+    if (_pat call _on) exitWith {};
+    if (([player, "ACME_AED", false] call ACME_fnc_itemCount) < 1) then {player addItemToBackpack "ACME_AED"};
+    private _can = [player, _pat] call ACM_circulation_fnc_canConnectAED;
+    {[player, _pat, _x select 0, _x select 1, true, true] call ACM_circulation_fnc_setAED; sleep 0.1} forEach [["body", 0], ["leftarm", 1], ["leftarm", 2], ["head", 3]];
+    private _all = [_on, 3, [_pat]] call LOD_wait;
+    ["LifePak", _can, _all] call LOD_note;
 };
 LOD_toMiddle = {
     params ["_group"];

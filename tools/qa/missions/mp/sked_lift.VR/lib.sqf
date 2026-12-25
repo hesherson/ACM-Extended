@@ -145,7 +145,7 @@ LFT_wake = {
         [player, false, 0, true] call ace_medical_fnc_setUnconscious;
         if !([{!(player getVariable ["ACE_isUnconscious", false])}, 3] call LFT_wait) then {
             ["woken by hand", format ["%1: the wake-up event was not enough", LFT_me]] call LFT_info;
-            [player, false] call ace_medical_status_fnc_setUnconsciousState;
+            {if (([_x, ace_medical_STATE_MACHINE] call CBA_statemachine_fnc_getCurrentState) == "Unconscious") then {[_x, ace_medical_STATE_MACHINE, "Unconscious", "Injured", {[_this, false] call ace_medical_status_fnc_setUnconsciousState}, "test"] call CBA_statemachine_fnc_manualTransition} else {[_x, false] call ace_medical_status_fnc_setUnconsciousState}} forEach [player];
             [{!(player getVariable ["ACE_isUnconscious", false])}, 2] call LFT_wait;
         };
     };
@@ -308,7 +308,9 @@ LFT_snap = {
                         private _t = acos ((((_a select 1) vectorDotProduct (_b select 1)) min 1) max -1);
                         private _tilt = acos ((((_a select 2) vectorDotProduct (_b select 2)) min 1) max -1);
                         _far pushBack format ["%1 %2 %3 m %4 deg tilt %5", _m, _what, _d toFixed 3, _t toFixed 1, _tilt toFixed 1];
-                        if (_d > ([_tol, 0.5 max _tol] select (_m == "server")) || {_t > ([8, 15] select (_m == "server"))} || {_tilt > ([8, 15] select (_m == "server"))}) then {_bad pushBack format ["%1 draws the %2 %3 m and %4 deg off", _m, _what, _d toFixed 2, _t toFixed 0]};
+                        // (a dedicated server draws nobody in his seat: only the players' machines count for a casualty in a vehicle)
+                        private _seated = _m == "server" && {_forEachIndex == 1} && {!isNull objectParent _p};
+                        if (!_seated && {_d > ([_tol, 0.5 max _tol] select (_m == "server")) || {_t > ([8, 15] select (_m == "server"))} || {_tilt > ([8, 15] select (_m == "server"))}}) then {_bad pushBack format ["%1 draws the %2 %3 m and %4 deg off", _m, _what, _d toFixed 2, _t toFixed 0]};
                     };
                 };
             } forEach (_mine select 0);
@@ -333,7 +335,8 @@ LFT_calm = {
         {_most set [_forEachIndex, (_most select _forEachIndex) max ((getPosWorldVisual _x) distance (_from select _forEachIndex))]} forEach _objs;
         sleep 0.03; diag_tickTime - _t > _secs
     };
-    [_id + " lies still", _most findIf {_x > _tol} < 0, format ["largest move in %1 s: %2 %3", _secs, _objs apply {typeOf _x}, _most apply {_x toFixed 3}]] call LFT_ok
+    private _way = []; {_way pushBack (((getPosWorldVisual _x) vectorDiff (_from select _forEachIndex)) apply {_x toFixed 2})} forEach _objs;
+    [_id + " lies still", _most findIf {_x > _tol} < 0, format ["largest move in %1 s: %2 %3, from start to end %4", _secs, _objs apply {typeOf _x}, _most apply {_x toFixed 3}, _way]] call LFT_ok
 };
 // a full look at one step: all machines, still, and treatment by the medic (the watch) meanwhile
 LFT_look = {

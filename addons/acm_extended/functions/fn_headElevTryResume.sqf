@@ -17,6 +17,10 @@ if (!isNull attachedTo _patient || {!isNull (_patient getVariable ["acme_sked_li
     _patient setVariable ["ACME_headElev_ResumePending", false, true];
 };
 
+// Loaded into a vehicle, nobody raises him there: the raise is over, as when he is carried in, and his plate carrier goes
+// back on. (Until B451 this asked again six times a second for as long as he rode, each time over the network.)
+if (!isNull objectParent _patient) exitWith {[objNull, _patient, true] call ACME_fnc_headElevateStop;};
+
 // Unsupported/manual Semi-Fowler is never a passive posture. Once its provider hold was released by any competing
 // maneuver, the episode is over and the casualty must be explicitly elevated again.
 if (_patient getVariable ["ACME_headElev_manualUnsupported", false]) exitWith {

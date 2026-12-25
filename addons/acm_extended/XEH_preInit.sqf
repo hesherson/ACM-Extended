@@ -485,7 +485,7 @@ private _settings = [
         ["Blood cold chain", "Blood aging, the cooler and fridge, warmed/cold unit states and the flow penalty for cold blood. OFF: blood never ages or changes temperature state and coolers stop simulating. Restart the mission after editing. Units already in a cold or warm state keep that state until used."],
         ["ACME: Systems", "Systems"], true, 1, {},true],
     ["ACME_sys_permHypo", "CHECKBOX",
-        ["Permissive hypotension", "Bleeding scales with the pressure driving it, so resuscitating an uncontrolled hemorrhage to a normal pressure costs blood and pops fresh clots. Also enables the hypotension secondary insult in TBI, where a LOW pressure is the harmful one. The two pull opposite ways on a casualty who has both. OFF: bleeding ignores blood pressure entirely and TBI takes no penalty for hypotension. Takes effect immediately."],
+        ["Permissive hypotension", "Bleeding scales with the pressure driving it, so resuscitating an uncontrolled hemorrhage to a normal pressure costs blood and pops fresh clots. Also enables the hypotension secondary insult in TBI, where a LOW pressure is the harmful one. The two pull opposite ways on a casualty who has both. OFF: bleeding rate and clot loss no longer depend on blood pressure, and TBI takes no direct penalty for hypotension. Large wounds still need a low pressure, packing or a tourniquet to seal. Takes effect immediately."],
         ["ACME: Systems", "Systems"], true, 1, {}],
     ["ACME_sys_flight", "CHECKBOX",
         ["Flight physiology", "Altitude gas expansion and hypobaric hypoxia, G-loading, airframe chill and cabin noise. OFF: altitude and flight forces stop affecting casualties. Takes effect immediately."],
@@ -534,7 +534,7 @@ private _settings = [
 } forEach _settings;
 
 // Procedure access controls gate new starts while preserving existing aftercare.
-["ACME_allowThoracostomy", "CHECKBOX", ["Allow Thoracostomy", "Allow new incisions and finger sweeps. Existing wounds remain accessible for sealing, drainage and closure. Required training uses ACM Breathing: Thoracostomy."], ["ACME: Airway & Breathing", "Chest procedures"], true, 1, {}] call CBA_fnc_addSetting;
+["ACME_allowThoracostomy", "CHECKBOX", ["Allow New Thoracostomies", "Allow new incisions and finger sweeps. Existing wounds remain accessible for sealing, drainage and closure. Required training uses ACM Breathing: Thoracostomy."], ["ACME: Airway & Breathing", "Chest procedures"], true, 1, {}] call CBA_fnc_addSetting;
 
 ["ACME_allowChestTubes", "CHECKBOX", ["Allow Chest Tubes", "Allow new chest tubes. Existing tubes retain drainage, suturing and removal."], ["ACME: Airway & Breathing", "Chest procedures"], true, 1, {}] call CBA_fnc_addSetting;
 

@@ -9,6 +9,14 @@ if (count _current == 2 && {(_current select 0) isEqualTo _u}) exitWith {};
 private _generation = (_o getVariable ["acme_tempusls_feedGeneration", 0]) + 1;
 _o setVariable ["acme_tempusls_feedGeneration", _generation];
 _o setVariable ["acme_tempusls_feeding", [_u, _generation]];
+// He changed hands while he was paced: it goes on here, or the device would say PACING and his heart go its own way.
+// (a frame later: called from here it would still count as sent by another machine)
+[{
+    params ["_o", "_u"];
+    if (isNull _o || {isNull _u} || {!local _u} || {(_o getVariable ["acme_tempusls_pat", objNull]) isNotEqualTo _u}) exitWith {};
+    private _pace = _o getVariable ["acme_tempusls_pace", [false, 70, 0, false]];
+    if (_pace select 0) then {([_o, _u] + (_pace select [0, 4]) + [true]) call ACME_fnc_tempusLsPace;};
+}, [_o, _u]] call CBA_fnc_execNextFrame;
 [{
     params ["_args", "_id"];
     _args params ["_o", "_u", "_generation"];

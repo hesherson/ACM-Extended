@@ -689,7 +689,7 @@ if (_warmthAdd > 0) then {
 // cold, unwarmed, cooler-stored blood. subtract the accumulated cooling of the tick from the hypothermia temp of
 // the patient. it is floored at a survivable transfusion-hypothermia bound, so a long unwarmed run drives the
 // lethal-triad math and cannot drop the core temp to absurd values on its own.
-if (_coolDrop > 0) then {
+if (_coolDrop > 0 && {missionNamespace getVariable ["ACME_sys_hypothermia", true]}) then {
     private _t = _unit getVariable ["ACME_hypo_temp", 37];
     private _floor = missionNamespace getVariable ["ACME_cooler_tempDropFloor", 30];
     _unit setVariable ["ACME_hypo_temp", ((_t - _coolDrop) max _floor), _syncValues];

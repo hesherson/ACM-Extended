@@ -22,6 +22,7 @@ playSound3D [QPATHTO_R(sound\aed_3beep.wav), _patient, false, getPosASL _patient
 
 _patient setVariable [QGVAR(AED_Charged), false, true];
 _patient setVariable [QGVAR(AED_InUse), false, true];
+_patient setVariable [QGVAR(AED_Analyze_Busy), false, true]; // (after an advised shock the next analysis did nothing)
 _medic setVariable [QGVAR(AED_Medic_InUse), false, true];
 
 _patient setVariable [QGVAR(AED_AnalyzeRhythm_State), false, true];

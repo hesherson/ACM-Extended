@@ -15,7 +15,7 @@ if !(_previous isEqualTo []) exitWith {
         ["ACME_preparedAck", [_id, false, "", "request-mismatch"], _medic] call CBA_fnc_targetEvent;
     };
 };
-private _ok = !isNull _medic && {alive _medic} && {!(_medic getVariable ["ACE_isUnconscious", false])} && {_medic distance _patient <= 5 || {!isNull objectParent _medic && {objectParent _medic == objectParent _patient}}} && {_epoch == ([_patient] call ACME_fnc_clinicalEpoch)} && {!([_patient, _part, _iv, _site] call ACME_fnc_isYLineAccess)};
+private _ok = !isNull _medic && {alive _medic} && {!(_medic getVariable ["ACE_isUnconscious", false])} && {([_medic, _patient] call ACME_fnc_patientInteractionDistance) <= 5} && {_epoch == ([_patient] call ACME_fnc_clinicalEpoch)} && {!([_patient, _part, _iv, _site] call ACME_fnc_isYLineAccess)};
 private _pi = ACME_infusion_bodyParts find toLowerANSI _part;
 private _access = if (_pi >= 0) then {[_patient, _iv, _pi, _site] call ACM_circulation_fnc_getAccessType} else {0};
 _ok = _ok && {_access > 0} && {[_patient, _part, _iv, _site] call ACME_fnc_transfusionAccessValid};
@@ -74,7 +74,7 @@ _ok = _ok && {
     }) < 0
 };
 if (_epoch != ([_patient] call ACME_fnc_clinicalEpoch)) then {_reason = "patient-changed";};
-if (_medic distance _patient > 5 && {isNull objectParent _medic || {objectParent _medic != objectParent _patient}}) then {_reason = "out-of-range";};
+if (([_medic, _patient] call ACME_fnc_patientInteractionDistance) > 5) then {_reason = "out-of-range";};
 if (!alive _medic || {_medic getVariable ["ACE_isUnconscious", false]}) then {_reason = "provider-unavailable";};
 // A new request ID cannot duplicate an already accepted set while its ACK is in flight.
 private _alreadyAttached = (values _results) findIf {

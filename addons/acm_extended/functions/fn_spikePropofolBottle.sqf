@@ -53,8 +53,7 @@ private _begin = {
     missionNamespace setVariable ["ACME_spikingActive", []];
     if (isNull _medic || {!local _medic} || {!alive _medic}
         || {_medic getVariable ["ACE_isUnconscious", false]}
-        || {!isNull _patient && {_medic distance _patient > 5}
-            && {isNull objectParent _medic || {objectParent _medic != objectParent _patient}}}) exitWith {
+        || {!isNull _patient && {([_medic, _patient] call ACME_fnc_patientInteractionDistance) > 5}}) exitWith {
         [_medic, _holder, _token] call _release;
     };
     private _acceptedLease = missionNamespace getVariable ["ACME_vialLeaseAccepted", []];

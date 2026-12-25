@@ -39,12 +39,18 @@ def test_standard_worker_batches_after_one_second_not_after_entire_duration():
     assert '_job getOrDefault ["standardTimed",false]' in src[begin:end]
     expr=adapt(src[begin:end]).replace(
         '_job getOrDefault ["standardTimed",false]', '_standardTimed'
-    )
+    ).replace('_job getOrDefault ["duration",3]', '_duration')
+    assert '_job' not in expr.split('//')[0]
     execute(r"""
         private _standardTimed=true;
+        private _duration=30;
         private _standardBatch={
     """ + expr + r""" _batchSec; };
         [call _standardBatch == 1, "normal medication aliquots are not admitted each second"] call _check;
+        _duration=60;
+        [call _standardBatch == 2, "a minute's push goes in 30 parts"] call _check;
+        _duration=600;
+        [call _standardBatch == 5, "a long push never waits more than 5 s"] call _check;
         _standardTimed=false;
         ACME_hcMed_pushBatchSec=5;
         [call _standardBatch == 5, "hardcore push's separate batch setting was overwritten"] call _check;

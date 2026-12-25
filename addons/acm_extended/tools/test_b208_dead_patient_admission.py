@@ -10,7 +10,7 @@ from test_b206_rpt_callback_execution import hpmk_setup
 
 
 def config_adapter(source):
-    source = source.replace('alive _caller', '_alive')
+    source = source.replace('alive _caller', '_alive').replace('diag_frameNo', '(call _frame)')
     source = source.replace('_target isKindOf "CAManBase"', '_isMan').replace('_patient isKindOf "CAManBase"', '_isMan')
     source = source.replace('objectParent _caller', '_providerVehicle').replace('objectParent _target', '_patientVehicle')
     source = source.replace('_caller isEqualTo player', '_isCurator').replace('findDisplay 312', '_curatorDisplay')
@@ -21,6 +21,26 @@ def config_adapter(source):
     source = re.sub(r'_config >> "(\w+)"', r'_config get "\1"', source)
     source = source.replace('isText _entry', '(_entry isEqualType "")').replace('getText _entry', '_entry').replace('getNumber _entry', '_entry')
     return adapt(source)
+
+
+def our_policy():
+    """fnc_canTreat.sqf itself. The config of the one treatment, the lists of supplies and the frame are fixtures."""
+    source = (ROOT / 'addons/core/overrides/fnc_canTreat.sqf').read_text()
+    source = source.replace('configFile >> "ace_medical_treatment_actions" >> _classname', '_configValues')
+    source = source.replace('isClass _entry', '_classExists')
+    source = source.replace('getText (_entry >> "condition")', '"anything (here)"').replace('compile _text', '{_stockAllows && {missionNamespace getVariable ["ACM_airway_enable",true]}}')
+    source = source.replace('getText (_entry >> "category")', '"examine"')
+    source = re.sub(r'\(_entry >> "(\w+)"\) call _fnc_number', r'_configValues get "\1"', source)
+    source = re.sub(r'get(?:Array|Number) \(_entry >> "(\w+)"\)', r'(_configValues get "\1")', source)
+    source = source.replace('_items findAny (_memo select 9) != -1', '_inventory').replace('objectParent _x', 'objNull')
+    return config_adapter(source)
+
+
+def memo_source():
+    source = (ROOT / 'addons/core/functions/fnc_treatmentMemo.sqf').read_text()
+    source = source.replace('_medic isEqualTo player', '_isCurator').replace('diag_frameNo', '(call _frame)')
+    source = source.replace('ACEFUNC(medical_treatment,isMedic)', 'ace_medical_treatment_fnc_isMedic').replace('ACEFUNC(common,isSwimming)', 'ace_common_fnc_isSwimming')
+    return config_adapter(source.replace('QGVAR(treatmentMemo)', '"ACM_core_treatmentMemo"').replace('GVAR(treatmentMemo)', 'ACM_core_treatmentMemo'))
 
 
 def eligibility_source():
@@ -46,8 +66,12 @@ def native_policy():
     return config_adapter(source)
 
 
-def admission_setup():
+def admission_setup(ours=True):
     return '''
+        private _frameNo=0; private _frame={_frameNo=_frameNo+1; _frameNo};
+        ACM_core_treatmentRecords=createHashMap; ACM_core_treatmentMemo=[-1];
+        ace_medical_treatment_allowSharedEquipment=0;
+        ace_common_fnc_uniqueItems={[]}; ACME_fnc_carrierInventoryGet={objNull};
         _patientAlive=false;
         private _isMan=true; private _classExists=true; private _isCurator=false;
         private _curatorDisplay=objNull; private _providerVehicle=objNull; private _patientVehicle=objNull;
@@ -69,7 +93,7 @@ def admission_setup():
         ace_medical_treatment_fnc_isInMedicalVehicle={_vehicle};
         ace_medical_treatment_fnc_isInMedicalFacility={_facility};
         ace_common_fnc_isSwimming={_swimming};
-    ''' + 'ace_medical_treatment_fnc_canTreat={_stockCalls=_stockCalls+1;' + native_policy() + '};ace_medical_treatment_fnc_canTreatCached={' + eligibility_source() + '};'
+    ''' + 'ace_medical_treatment_fnc_canTreat={_stockCalls=_stockCalls+1;' + (our_policy() if ours else native_policy()) + '};ACM_core_fnc_treatmentMemo={' + memo_source() + '};ace_medical_treatment_fnc_canTreatCached={' + eligibility_source() + '};'
 
 
 @pytest.mark.parametrize('invalid', [

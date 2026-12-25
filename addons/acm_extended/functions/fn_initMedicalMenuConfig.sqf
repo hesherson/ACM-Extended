@@ -39,7 +39,7 @@ ACME_menuGroups = [
     ], {ace_medical_gui_selectedBodyPart in [0, 1]}, [0.19, 0.65, 0.57, 1]],
     ["capno", "Capnography", "airway", [
         "Attach EMMA to My BVM", "Remove EMMA from My BVM",
-        "Attach EMMA to their i-gel", "Remove EMMA from their i-gel",
+        "Attach EMMA to i-gel", "Remove EMMA from i-gel",
         "Attach EMMA to ETT", "Remove EMMA from ETT"
     ], {ace_medical_gui_selectedBodyPart == 0}, [0.95, 0.53, 0.74, 1]],
 

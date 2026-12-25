@@ -53,7 +53,7 @@ MNU_put = {
     params ["_s", "_v"];
     private _src = _s call MNU_srcOf;
     MNU_putArgs = [_s, _v, [2, 0] select (_src == "client"), _src, false];
-    [{_this call cba_settings_fnc_set}, MNU_putArgs] call MNU_un
+    [{_this call cba_settings_fnc_set}, MNU_putArgs] call MNU_get
 };
 MNU_valuesOf = {
     (cba_settings_default getVariable [_this, []]) params ["_def", "", "_type", "_data"];

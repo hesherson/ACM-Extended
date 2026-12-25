@@ -3,17 +3,6 @@ disableSerialization;
 // The parts of this block. Each one is taken off the list when it is done; what is left at a time-out is logged as SKIP.
 MNU_todo = ["open litters beside a casualty", "in the SKED", "on the Talon and on the wheeled carrier", "on the Talon, awake", "empty vehicles", "casualty in a seat of the truck", "litter on the floor of a vehicle", "menus of block H"];
 {[_x] call MNU_give} forEach [["ACME_SKED_Item", 1], ["ACME_HPMK", 3], ["ACE_tourniquet", 4], ["ACE_fieldDressing", 6], ["ACME_AED", 1], ["ACME_Stethoscope", 1], ["ACME_IGel", 2]];
-MNU_litter = {_this getVariable ["acme_sked_litter", objNull]};
-// Load a casualty the way "Load Casualty" on the litter does it.
-MNU_loadLitter = {
-    params ["_pat", "_open", "_full"];
-    [_pat, 1.2] call MNU_side; sleep 0.5;
-    MNU_ctx = "load into " + typeOf _open;
-    [player, _open, _pat] call acme_sked_fnc_strapNearest;
-    private _ok = [{typeOf (_pat call MNU_litter) == _full}, 30] call MNU_wait;
-    sleep 4;
-    _ok
-};
 private _a = ["down"] call MNU_mk;      // SKED
 private _b = ["down"] call MNU_mk;      // Talon, then the carrier
 private _c = ["down"] call MNU_mk;      // Talon, then a vehicle's floor
@@ -114,19 +103,7 @@ MNU_todo deleteAt 0;
 // H-60, which needs its own mod. description.ext adds two vanilla vehicles with a cargo bay, so it runs without that mod.
 private _floor = objNull;
 if ([_c, _t2, "ACME_Talon_Occupied"] call MNU_loadLitter) then {
-    private _lit = _c call MNU_litter;
-    "the litter goes into the vehicle by the server's own step; a player picks the place with the mouse, which a test can not do" call MNU_info;
-    MNU_ctx = "litter into a vehicle";
-    {
-        if (!isNull _floor || {!isClass (configFile >> "CfgVehicles" >> _x)}) then {continue};
-        private _v = createVehicle [_x, _spot vectorAdd [-40, 0, 0], [], 0, "NONE"];
-        _v allowDamage false;
-        sleep 2.5;
-        private _place = [_v, _lit] call acme_sked_fnc_vehicleLitterSpot;
-        (format ["place for a litter in %1: %2", _x, _place]) call MNU_info;
-        if (_place isEqualTo []) then {deleteVehicle _v; sleep 0.2} else {_floor = _v};
-    } forEach ["vtx_MH60M", "B_T_VTOL_01_vehicle_F", "B_Truck_01_flatbed_F"];
-    if (!isNull _floor) then {[player, _lit, _floor, true] call acme_sked_fnc_srvVehicleLitter};
+    _floor = [_c, _spot vectorAdd [-40, 0, 0]] call MNU_cabin;
     if ([{!isNull ((_c call MNU_litter) getVariable ["acme_sked_inVehicle", objNull])}, 8] call MNU_wait) then {
         sleep 3;
         [_floor, 4] call MNU_side; sleep 0.5;

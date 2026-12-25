@@ -43,8 +43,9 @@ if (_extendedInventoryClass != "" && {!_noPrefix}) exitWith {_extendedInventoryC
 // The no-prefix form is not an inventory classname. It is the ace_medical_treatment >> IV data entry consumed by
 // getFluidBagString and the treatment system. ACME's custom IV data keys retain their authored casing and, unlike
 // stock ACE 1000 mL bags, Plasma-Lyte explicitly uses the _1000 suffix.
+private _extendedDataClass = "";
 if (_noPrefix) then {
-    private _extendedDataClass = switch (true) do {
+    _extendedDataClass = switch (true) do {
         case (_typeLower == "acme_propofol"): {"ACME_PropofolIV_50"};
         case (_typeLower == "plasmalyte" && {_targetVolume in [100,250,500,1000]}): {format ["PlasmaLyteIV_%1", _targetVolume]};
         case (_typeLower == "esmolol" && {_targetVolume == 250}): {"EsmololIV_250"};
@@ -54,7 +55,8 @@ if (_noPrefix) then {
         case (_typeLower == "saline" && {_targetVolume in [50,100]}): {format ["SalineIV_%1", _targetVolume]};
         default {""};
     };
-    if (_extendedDataClass != "") exitWith {_extendedDataClass};
 };
+// (outside the block: inside it the name was dropped, and a moved 1000 mL Plasma-Lyte bag was logged as blood)
+if (_extendedDataClass != "") exitWith {_extendedDataClass};
 
 [([true, _type, _targetVolume, -1, _noPrefix] call FUNC(getFluidBagConfigName)), ([false, _type, _targetVolume, _bloodType, _noPrefix] call FUNC(getFluidBagConfigName))] select (_type in ["Blood","FreshBlood","FBTK"])

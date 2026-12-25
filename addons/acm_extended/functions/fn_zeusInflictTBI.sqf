@@ -4,7 +4,7 @@
 // it runs on the machine of the placing curator, because the dialog is client ui, and the actual state write is
 // routed to the owner of the unit from the confirm handler.
 params ["_logic"];
-if (isNull _logic) exitWith {};
+if (isNull _logic || {!local _logic}) exitWith {};
 
 private _unit = effectiveCommander (attachedTo _logic);
 if (isNull _unit) then { _unit = attachedTo _logic; };
