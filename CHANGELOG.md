@@ -377,6 +377,8 @@ See the [current development and Workshop versions](README.md#current-version). 
 * Fixed infection and sepsis pain stopping at a few percent instead of building up with the stage
 * Fixed some weapon lights from other mods showing twice in the flashlight menu
 * Fixed Blast Overpressure (beta) counting one explosion many times over, and hurting people farther away more than people close to it
+* Fixed Blast Overpressure (beta) knocking only AI off their feet: a player close to a blast now goes down too, and can get up again at once
+* Fixed holding up the head of a casualty without a backpack or plate carrier: it ended at once, and the medic stood upright beside them. The medic now kneels with a hand out to them until they let go
 
 ## v1.4.1.1 (B442)
 

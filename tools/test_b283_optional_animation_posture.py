@@ -61,6 +61,7 @@ def source(name):
     text = re.sub(r"\bremoveVest\s+(_\w+)", r"[\1] call ACME_test_removeVest", text)
     text = text.replace("hasInterface", "ACME_test_hasInterface").replace("clientOwner", "ACME_test_clientOwner")
     text = text.replace("serverTime", "ACME_test_serverTime").replace("toLowerANSI", "toLower")
+    text = text.replace("_m getUnitMovesInfo 0", "0.9").replace("_m getUnitMovesInfo 1", "0.7")
     text = re.sub(r"\binputAction\s+_x\b", "ACME_test_input", text)
     return f"ACME_fnc_{name} = {{{local_variable_writes(text)}}};\n"
 

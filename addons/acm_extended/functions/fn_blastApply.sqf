@@ -60,7 +60,12 @@ if (_dose > (missionNamespace getVariable ["ACME_blast_knockdownDose", 0.18]) &&
         private _token = [_epoch, clientOwner, _serial];
         _unit setVariable ["ACME_blast_stanceSerial", _serial, false];
         _unit setVariable ["ACME_blast_stanceToken", _token, true];
-        if !([_unit] call ACME_fnc_animBlocked) then { _unit playActionNow "AdvL"; };
+        // (B451: the action asked for here, "AdvL", is in no pose of the game. An AI still went down by the order below,
+        // which a player does not follow, so no player was ever knocked over. Not one who hangs on something, or who has
+        // no stance: unconscious, on a ladder, swimming, hands on a casualty.)
+        if (!([_unit] call ACME_fnc_animBlocked) && {isNull attachedTo _unit} && {stance _unit in ["STAND", "CROUCH"]}) then {
+            _unit playActionNow "PlayerProne";
+        };
         _unit setUnitPos "DOWN";
         [{
             params ["_u", "_epoch", "_token"];
@@ -120,6 +125,6 @@ if (_dose > 0.08) then {
 // the log line is the medic's record that this casualty was in a blast at all, which is the thing most often lost
 // between the point of injury and the hospital. it carries the pressure rather than a severity word, because a
 // number is what lets a receiving clinician decide what to look for.
-if (_pr >= _earThresh) then {
+if (_pr >= (missionNamespace getVariable ["ACME_blast_earKpa", 35])) then {
     [_unit, "activity", "Blast exposure: %1 kPa%2", [round _pr, (if ((_res getOrDefault ["encl", 1]) > 1.5) then {" (enclosed)"} else {""})]] call ace_medical_treatment_fnc_addToLog;
 };

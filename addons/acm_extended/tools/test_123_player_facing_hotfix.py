@@ -156,7 +156,7 @@ def test_unsupported_semifowler_is_provider_held_active_maneuver():
 
     assert 'ACME_headElev_manualUnsupported' in start
     assert '"AmovPknlMstpSnonWnonDnon_AinvPknlMstpSnonWnonDnon_Putdown"' in hold
-    assert '"AinvPknlMstpSnonWnonDnon_Putdown"' in hold
+    assert '"AinvPknlMstpSnonWnonDnon_Putdown"' not in hold  # the game has no such state (B451)
     assert '"AinvPknlMstpSnonWnonDnon_Putdown_AmovPknlMstpSnonWnonDnon"' in hold
     assert 'setAnimSpeedCoef 0' in hold
     assert 'ACME_headElev_manualAnimPFH' in hold
