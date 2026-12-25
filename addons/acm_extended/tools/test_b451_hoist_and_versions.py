@@ -180,6 +180,65 @@ def test_one_blast_gives_one_dose(case, doses):
             + f'[_doses == {doses}, str _doses] call _check;')
 
 
+def test_the_reflections_ace_makes_of_a_blast_add_no_dose():
+    """In the game one grenade beside a slope made 65 of them: 65 doses for the man beside it, and 65 script errors."""
+    source = re.sub(r'//[^\n]*', '', read('initBlastOverpressureRuntime'))
+    body = between_marks(source, 'addMissionEventHandler ["ProjectileCreated", {', '\n}];')
+    body = (body.replace('isNull _projectile', 'false').replace('typeOf _projectile', '_projectile')
+            .replace('_projectile addEventHandler [', '_watched pushBack [_projectile,')
+            .replace('configFile >> "CfgAmmo" >> _cls', '_cls').replace('getNumber (_cfg >> "explosive")', '1')
+            .replace('getNumber (_cfg >> "indirectHitRange")', '6')
+            .replace('_cls isKindOf ["ace_explosion_reflection_base", configFile >> "CfgAmmo"]', '(_cls find "ace_explosion_reflection_") == 0'))
+    execute('ACME_sys_blastOverpressure=true;ACME_blast_explosiveCache=createHashMap;private _watched=[];'
+            + f'private _made={{{body}}};'
+            + '{[_x] call _made} forEach ["GrenadeHand","ace_explosion_reflection_6_20","ace_explosion_reflection_6_20","GrenadeHand"];'
+            + '[(_watched apply {_x select 0}) isEqualTo ["GrenadeHand","GrenadeHand"],str _watched] call _check;')
+    # and where only the engine tells the man of it, all it says of one blast is one dose
+    body = between_marks(source, '_unit addEventHandler ["Explosion", {', '\n    }];')
+    body = body.replace('local _unit', 'true').replace('alive _unit', 'true').replace('CBA_missionTime', '_now')
+    execute('ACME_sys_blastOverpressure=true;private _now=100;private _unit=missionNamespace;private _later=[];private _doses=[];'
+            'CBA_fnc_waitAndExecute={_later pushBack [_now+0.5,_this];};ACME_fnc_blastSolve={_this select 3};ACME_fnc_blastApply={_doses pushBack (_this select 1);};'
+            '_unit setVariable ["ACME_blast_solvedAt",-99999];' + f'private _tell={{{body}}};'
+            '{_now=_x select 0;[_unit,_x select 1] call _tell} forEach [[100,0.4],[100.1,0.2],[100.9,0.2],[101.4,0.1],[110,0.3]];'
+            '{_now=_x select 0;((_x select 1) select 1) call ((_x select 1) select 0)} forEach _later;'
+            '[_doses isEqualTo [0.4,0.3],str _doses] call _check;')
+
+
+@pytest.mark.parametrize('away,doses', [(3, 1), (8, 0), (20, 0), (60, None)])
+def test_a_man_too_far_away_for_the_pressure_gets_none_from_the_rough_answer_either(away, doses):
+    source = re.sub(r'//[^\n]*', '', read('blastDetonated'))
+    source = (source.replace('local _u', 'true').replace('alive _u', 'true').replace('_u isKindOf "CAManBase"', 'true')
+              .replace('getPosASL _u', f'[{away},0,0]').replace('configFile >> "CfgAmmo" >> _ammo', '_ammo').replace('isClass _cfg', 'true')
+              .replace('getNumber (_cfg >> "indirectHitRange")', '6').replace('getNumber (_cfg >> "indirectHit")', '8')
+              .replace('ASLToAGL _pos', '_pos'))
+    source = re.sub(r'\(_pos\) nearEntities \["CAManBase", (.*?)\]\);', rf'(if ({away} <= (\1)) then {{[_man]}} else {{[]}}));', source)
+    assert 'nearEntities' not in source
+    execute('ACME_sys_blastOverpressure=true;private _man=missionNamespace;private _doses=0;CBA_missionTime=100;_man setVariable ["ACME_blast_solvedAt",-1];'
+            'ACME_fnc_blastSolve={createHashMap};ACME_fnc_blastApply={_doses=_doses+1;};'
+            + f'[[0,0,0],"GrenadeHand"] call {{{source}}};'
+            + f'[_doses == {doses or 0},str _doses] call _check;'
+            + f'[(_man getVariable "ACME_blast_solvedAt") == {-1 if doses is None else 100},"the rough answer still comes"] call _check;')
+
+
+def test_a_blast_calls_nothing_in_ace_hearing():
+    """ACE hears the same explosion itself. Our call gave it the man for a strength."""
+    assert 'ace_hearing_fnc' not in read('blastApply')
+
+
+def test_a_light_on_the_rifle_is_listed_once():
+    """ACE's own list names it already. Asked without the player, ACE named nothing, and the menu showed it twice."""
+    source = re.sub(r'//[^\n]*', '', read('lightExtras'))
+    source = (source.replace('hasInterface', 'true').replace('configFile >> "CfgWeapons" >> _cls', '_cls').replace('isClass _cfg', 'true')
+              .replace('getText (_cfg >> "ACE_Flashlight_Colour")', '(["","white"] select ("light" in _cfg))')
+              .replace('getText (_cfg >> "displayName")', '_cfg').replace('getText (_cfg >> "picture")', '""'))
+    source = re.sub(r'(primaryWeapon|handgunWeapon|secondaryWeapon) ACE_player', '"gun"', source)
+    source = source.replace('primaryWeaponItems ACE_player', '["","rifle_light","grip"]').replace('handgunItems ACE_player', '["pistol_light"]').replace('secondaryWeaponItems ACE_player', '[]')
+    execute('ACE_player=missionNamespace;ace_interact_menu_fnc_createAction={_this};ACME_fnc_lightSelect={};'
+            'ace_map_fnc_compileFlashlightMenu={params ["","_player"];if (isNil "_player") exitWith {[]};[[["rifle_light","Rifle light","",{},{true}],[],_player]]};'
+            + f'private _out=[] call {{{source}}};'
+            + '[(_out apply {(_x select 0) select 1}) isEqualTo ["pistol_light"],str (_out apply {(_x select 0) select 1})] call _check;')
+
+
 # --- The loose slings --------------------------------------------------------------------------------------------------
 
 def paths():

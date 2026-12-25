@@ -89,7 +89,8 @@ if ((_patient getVariable [QGVAR(Infection_NextCheck), 0]) <= _now) then {
         private _painTarget = [0.30, 0.50, 0.70] select (_stage - 1);
         private _room = _painTarget - GET_PAIN(_patient);
         if (_room > 0) then {
-            [_patient, (0.035 * _stage) min _room] call ACEFUNC(medical_status,adjustPainLevel);
+            // (medical, which adds. the one in medical_status only lifts the pain to the number it gets, so it stayed at 0.035)
+            [_patient, (0.035 * _stage) min _room] call ACEFUNC(medical,adjustPainLevel);
         };
     };
 };

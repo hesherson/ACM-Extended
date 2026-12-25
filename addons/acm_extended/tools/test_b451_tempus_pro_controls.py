@@ -275,6 +275,21 @@ def test_readings_behind_missing_sensors_stay_hidden():
     assert 'if (alive (_pat getVariable ["ace_medical_CPR_provider", objNull])' in raw('tempusPush')
 
 
+def test_a_flat_line_is_named_asystole_only_with_the_leads_on():
+    ran(PUSH + '''
+      private _vit={[true] call _push;(_messages select (["tp.vitals("] call _said)) select 1};
+      _o setVariable ["acme_tempus_v",[0,0,0,0,0,-1,0,0,37]];private _t=call _vit;
+      [(_t find "code:1})") > 0,_t] call _check;
+      _o setVariable ["acme_tempus_sensors",[false,true,true,true,true]];_t=call _vit;
+      [(_t find "electricalHR:null") > 0 && {(_t find "code:0") > 0},"no leads, and still a rhythm: " + _t] call _check;
+      _o setVariable ["acme_tempus_sensors",[true,true,true,true,true]];
+      _o setVariable ["acme_tempus_v",[60,60,0,100,60,97,16,38,37]];_t=call _vit;
+      [(_t find "code:0") > 0,"a beating heart was called asystole"] call _check;
+      ACM_circulation_fnc_recentAEDShock={true};_o setVariable ["acme_tempus_v",[0,0,0,0,0,-1,0,0,37]];_t=call _vit;
+      [(_t find "code:-1") > 0,"a rhythm was named right after a shock"] call _check;
+    ''', 'tempusPush')
+
+
 def test_a_finger_without_a_pulse_gives_no_reading_instead_of_zero():
     # (the VM knows no `alive` for the stand-ins)
     vitals = 'ACME_fnc_tempusVitals={%s};' % sqf('tempusVitals').replace('!alive _u', 'false')

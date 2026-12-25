@@ -96,6 +96,8 @@ private _code = if (_v isEqualTo []) then {0} else {
 	if (alive (_pat getVariable ["ace_medical_CPR_provider", objNull])
 		|| {!isNil "ACM_circulation_fnc_recentAEDShock" && {[_pat] call ACM_circulation_fnc_recentAEDShock}}) then {-1} else {_v select 2}
 };
+// (a flat line on the leads is an asystole to the monitor, whatever stopped the heart)
+if (_code == 0 && {(_v param [1, -1]) == 0}) then {_code = 1};
 private _hb = if (_sensors select 1) then {_o getVariable ["acme_tempus_hb", -1]} else {-1};
 if (_force || {_v isNotEqualTo (_c getVariable ["acme_tempus_sV", []])} || {[_code, _hb] isNotEqualTo (_c getVariable ["acme_tempus_sX", []])} || {diag_tickTime - (_c getVariable ["acme_tempus_vAt", 0]) > 5}) then {
 	_c setVariable ["acme_tempus_sV", _v];

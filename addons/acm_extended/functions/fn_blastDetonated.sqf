@@ -20,9 +20,12 @@ if !(missionNamespace getVariable ["ACME_sys_blastOverpressure", false]) exitWit
 // the charge rather than being a fixed number: a grenade searches a few meters and a heavy shell searches tens.
 // it is capped so a mission with an enormous scripted charge cannot make this sweep the whole map.
 private _wKg = 0;
+private _told = 0;
 if (_ammo != "") then {
     private _cfg = configFile >> "CfgAmmo" >> _ammo;
     if (isClass _cfg) then {
+        // (the engine tells a man of a blast up to four times this far away)
+        _told = 4 * getNumber (_cfg >> "indirectHitRange");
         private _ovr = missionNamespace getVariable ["ACME_blast_tntOverride", createHashMap];
         _wKg = _ovr getOrDefault [_ammo, 0];
         if (_wKg <= 0) then {
@@ -36,14 +39,17 @@ private _radius = ((15 * (_wKg ^ (1/3))) min (missionNamespace getVariable ["ACM
 {
     private _u = _x;
     if (local _u && {alive _u} && {_u isKindOf "CAManBase"}) then {
-        private _res = [_u, _ammo, _pos, 0] call ACME_fnc_blastSolve;
         // stamp the unit so the engine Explosion handler, which fires for the same blast with far less
         // information, knows a proper solve has already been done and stands down. without this the casualty is
         // dosed twice for one wave: once properly and once from the crude fallback.
+        // B451: also a man too far away for the pressure to matter. he got a dose from the crude fallback instead, and
+        // so a stronger one than a man who stood nearer.
         _u setVariable ["ACME_blast_solvedAt", CBA_missionTime];
-        [_u, _res] call ACME_fnc_blastApply;
+        if (((getPosASL _u) distance _pos) <= _radius) then {
+            [_u, [_u, _ammo, _pos, 0] call ACME_fnc_blastSolve] call ACME_fnc_blastApply;
+        };
     };
-} forEach ((ASLToAGL _pos) nearEntities ["CAManBase", _radius]);
+} forEach ((ASLToAGL _pos) nearEntities ["CAManBase", _radius max (_told min 300)]);
 
 // the search position is converted back out of ASL first.
 // the solver works entirely in ASL, because getposasl and lineintersectssurfaces do, and the detonation point

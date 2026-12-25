@@ -22,7 +22,7 @@ private _seen = [];
     private _a = _x param [0, []];
     private _n = _a param [0, ""];
     if (_n isEqualType "" && {_n != ""}) then { _seen pushBackUnique _n; };
-} forEach (call ace_map_fnc_compileFlashlightMenu);
+} forEach ([ACE_player, ACE_player] call ace_map_fnc_compileFlashlightMenu);  // (without the player it lists nothing)
 
 // the accessories actually fitted right now, across every weapon slot. a light in a pouch is already ACE's
 // business, and this is about the one that is mounted and ready.

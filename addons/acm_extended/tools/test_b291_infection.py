@@ -94,7 +94,7 @@ def setup():
             private _v=[_medCoverage,[_this select 1,0]] call _mapDefault;
             if (_pair) then {[999,_v]} else {_v}
         };
-        ace_medical_status_fnc_adjustPainLevel={_painCalls pushBack +_this;};
+        ace_medical_fnc_adjustPainLevel={_painCalls pushBack +_this;};
         ACME_fnc_evacuationRequirementCommit={
             _evacCalls pushBack +_this;(_this select 0) setVariable ["ACME_requiresEvac",_this select 1];
         };
@@ -176,6 +176,24 @@ def test_ceftriaxone_prevents_progression_and_regresses_infection_after_twenty_c
         CBA_missionTime=4570;[_patient] call ACM_infection_fnc_handleInfectionPFH;
         [(_patient getVariable "ACM_infection_Infection_Stage")==1,"current Ceftriaxone route could not treat infection"] call _check;
         [count _painCalls>0,"infection pain used missing native function"] call _check;
+    ''')
+
+
+@pytest.mark.parametrize("stage,ceiling", [(1, 0.30), (2, 0.50), (3, 0.70)])
+def test_infection_pain_builds_up_to_the_ceiling_of_its_stage(stage, ceiling):
+    # both of ACE's functions of this name, as ACE has them: one adds, the other lifts the pain to a level
+    execute(setup() + f'private _ceiling={ceiling};_patient setVariable ["ACM_infection_Infection_Stage",{stage}];' + '''
+        ace_medical_fnc_adjustPainLevel={params ["_u","_added"];_u setVariable ["ace_medical_pain",0 max ((_u getVariable "ace_medical_pain")+_added) min 1];};
+        ace_medical_status_fnc_adjustPainLevel={params ["_u","_level"];_u setVariable ["ace_medical_pain",0 max ((_u getVariable "ace_medical_pain") max _level) min 1];};
+        _patient setVariable ["ACM_infection_Infection_NextStageTime",-1];
+        private _top=0;private _first=0;
+        for "_i" from 0 to 11 do {
+            CBA_missionTime=4000+30*_i;[_patient] call ACM_infection_fnc_handleInfectionPFH;
+            _top=_top max (_patient getVariable "ace_medical_pain");
+            if (_i==0) then {_first=_top};
+        };
+        [_first < _ceiling/2,"all at once: "+str _first] call _check;
+        [abs (_top-_ceiling)<.001,format ["pain ends at %1, not at %2",_top,_ceiling]] call _check;
     ''')
 
 

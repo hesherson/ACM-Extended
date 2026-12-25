@@ -28,8 +28,11 @@ addMissionEventHandler ["ProjectileCreated", {
     private _isBoom = ACME_blast_explosiveCache getOrDefault [_cls, -1];
     if (_isBoom isEqualTo -1) then {
         private _cfg = configFile >> "CfgAmmo" >> _cls;
-        _isBoom = (getNumber (_cfg >> "explosive") > 0)
-               || {getNumber (_cfg >> "indirectHitRange") > 0.5};
+        // (B451: not the dozens of small extra explosions with which ACE shows a blast thrown back by the ground and walls:
+        // the solver works that part out itself, and each of them gave a dose of its own)
+        _isBoom = ((getNumber (_cfg >> "explosive") > 0)
+               || {getNumber (_cfg >> "indirectHitRange") > 0.5})
+            && {!(_cls isKindOf ["ace_explosion_reflection_base", configFile >> "CfgAmmo"])};
         ACME_blast_explosiveCache set [_cls, _isBoom];
     };
     if !(_isBoom isEqualTo true) exitWith {};
@@ -56,7 +59,9 @@ addMissionEventHandler ["ProjectileCreated", {
         // network. so the fallback waits for it, or one wave gave two doses.
         [{
         params ["_unit", "_damage", "_at"];
-        if (!local _unit || {!alive _unit} || {(_unit getVariable ["ACME_blast_solvedAt", -99999]) > _at - 0.5}) exitWith {};
+        if (!local _unit || {!alive _unit} || {(_unit getVariable ["ACME_blast_solvedAt", -99999]) > _at - 1.5}) exitWith {};
+        // (his dose for this blast: what ACE's reflections of it still tell him in the next moment adds nothing)
+        _unit setVariable ["ACME_blast_solvedAt", CBA_missionTime];
         // one solver, then one apply. the handler decides nothing itself.
         // the engine gives us the damage felt at this unit and nothing else: no ammo class and no detonation
         // point. so the solver inverts arma's own falloff to estimate the range and assumes a grenade-sized

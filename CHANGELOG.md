@@ -374,6 +374,9 @@ See the [current development and Workshop versions](README.md#current-version). 
 * Fixed a second casualty in singleplayer taking over the shocks and timers of the first on the Tempus LS
 * Fixed a push from the Narc Box sometimes giving nothing while the syringe's last change was still on its way to the server. It now waits up to 3 seconds for it
 * Fixed Blast Overpressure (beta) placing explosions too high on maps above sea level, so they hurt almost nobody
+* Fixed infection and sepsis pain stopping at a few percent instead of building up with the stage
+* Fixed some weapon lights from other mods showing twice in the flashlight menu
+* Fixed Blast Overpressure (beta) counting one explosion many times over, and hurting people farther away more than people close to it
 
 ## v1.4.1.1 (B442)
 
