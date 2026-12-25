@@ -73,6 +73,20 @@ LFT_C_items = {{_x == "ACME_TestZone_Talon"} count items player};
     ["dragged by the head", LFT_Co, LFT_C0, 0.3, false] call LFT_look;
     if (!LFT_hasHelper) exitWith {["carry by two", "no helper"] call LFT_no; [player, "acme_drag_letGo", true] call LFT_act; sleep 2};
     private _h = LFT_in_helper select 0;
+    // (what the two and the litter do four times a second: told only when the carry fails, as after block B on 25 December)
+    LFT_Cpair = []; private _pair = [_h] spawn {
+        params ["_h"]; private _t = diag_tickTime;
+        waitUntil {
+            private _on = attachedTo LFT_Co;
+            LFT_Cpair pushBack format ["+%1 s: litter %2 m, tilt %3, on '%4', levels %5/%6, span %7 | front %8 weapon '%9' eyes %10 | rear %11 taken %12 on '%13' (the same %14) %15 m apart, eyes %16 lying %17",
+                (diag_tickTime - _t) toFixed 2, ((getPosATLVisual LFT_Co) select 2) toFixed 2, ((vectorDirVisual LFT_Co) select 2) toFixed 2, typeOf _on,
+                LFT_Co getVariable ["acme_drag_liftLevel", "-"], LFT_Co getVariable ["acme_carry_liftLevel", "-"], LFT_Co getVariable ["acme_carry_span", "-"],
+                animationState player, currentWeapon player, (((eyePos player) select 2) - ((getPosASL player) select 2)) toFixed 2,
+                animationState _h, (LFT_Co getVariable ["acme_carry_rear", objNull]) isEqualTo _h, typeOf attachedTo _h, !isNull _on && {(attachedTo _h) isEqualTo _on},
+                (_h distance2D player) toFixed 2, (((eyePos _h) select 2) - ((getPosASL _h) select 2)) toFixed 2, _h getVariable ["ACM_core_Lying_State", "-"]];
+            sleep 0.25; diag_tickTime - _t > 25
+        };
+    };
     private _r = ["helper", {
         params ["_o"];
         // control: from beside the litter he cannot join, only at its free end
@@ -87,6 +101,8 @@ LFT_C_items = {{_x == "ACME_TestZone_Talon"} count items player};
     private _z = (getPosATL LFT_Co) select 2;
     private _m = [5] call LFT_walk; [50] call LFT_turn; sleep 1;
     ["two carry it off the ground", _z > 0.2 && {(LFT_Co getVariable ["acme_carry_rear", objNull]) isEqualTo _h} && {(_h distance LFT_Co) < 2.6}, format ["height %1, walked %2 m, partner %3 m from the litter", _z toFixed 2, _m toFixed 1, (_h distance LFT_Co) toFixed 2]] call LFT_ok;
+    if (_z < 0.5 || {(_h distance LFT_Co) >= 2.6}) then {{["the pair", _x] call LFT_info} forEach LFT_Cpair};
+    terminate _pair;
     ["carried by two", LFT_Co, LFT_C0, 0.3] call LFT_look;
     private _third = ["server", {
         params ["_o"];

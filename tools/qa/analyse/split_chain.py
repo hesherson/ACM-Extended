@@ -17,12 +17,18 @@ for role in ("server", "actor", "helper", "watch"):
         if m:
             part = m[1]
             os.makedirs(os.path.join(run, part, role), exist_ok=True)
+            if out:
+                out.close()
             out = open(os.path.join(run, part, role, role + ".rpt"), "a" if part in begun else "w", encoding="utf-8")
             begun.add(part)
             out.writelines(head)      # (what comes before the line belongs to this mission too: its functions are read before init.sqf)
             head = []
             if part not in order:
                 order.append(part)
+        void = re.search(r"CHN\|void\|(\w+)", line)      # (a player was silent: this start does not count)
+        if void:
+            begun.discard(void[1])
+            tally.get(void[1], {}).pop(role, None)
         if re.search(r"CHN\|end\|(\w+)\|(.*)", line):
             e = re.search(r"CHN\|end\|(\w+)\|(.*)", line)
             ends[e[1]] = e[2].strip()

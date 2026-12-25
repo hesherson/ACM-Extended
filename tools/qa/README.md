@@ -9,7 +9,7 @@ Output (logs, stills, network counters) goes to `M:\ACME-qa-runs`, or `%ACME_QA_
 | Single player | `.\run_sp.ps1 -Build <folder> -Part a -Mission missions\sp\equipment.VR -DonePattern 'MPS\|DONE'` |
 | Testing Zone checks | `.\run_sp.ps1 -Build <folder> -Part tz -Mission ..\..\addons\mission\ACM_TestZone.VR -Overlay missions\sp\testzone` |
 | Multiplayer | `.\run_mp.ps1 -Build <folder> -Part a -Mission missions\mp\sked.VR -Helper -LimitMin 12` |
-| Many multiplayer missions | `.\run_chain.ps1 -Build <folder> -List chain.txt`: the same players stay for all of them, so each start asks Steam once. Lines: `syna#missions/mp/sync.VR#SYN#12` (part, mission, letters of its log, minutes) |
+| Many multiplayer missions | `.\run_chain.ps1 -Build <folder> -List chain.txt`: the same players stay for all of them, so each start asks Steam once. Lines: `syna#missions/mp/sync.VR#SYN#12` (part, mission, letters of its log, minutes). Put several blocks in one part (`misbcdef`, `synbce`, `lftabcd`, `lodbc`): at a mission change Arma often loses a player's connection (also without our mod), then his game is started again and the mission begins anew |
 | Late joiner | the same with `-Mission missions\mp\late_joiner.VR -Helper -Rejoin` |
 | Read a multiplayer run | `python analyse\smoke.py <run folder>` |
 | Build a signed release | `python build.py` (`--test` quick and unsigned, `--check` only checks) |
