@@ -7,6 +7,7 @@ switch (_action) do {
         if (!hasInterface || {_unit != player}) exitWith {};
         _args params ["_actor","_load"];
         [_actor] call acme_sked_fnc_handsTaken;
+        [_actor, true] call acme_sked_fnc_onFeet;
         private _previous = _actor getVariable ["acme_frontAction",-1];
         if (_previous >= 0) then {
             [_actor,"acme_frontCarry",true] call acme_sked_fnc_dragPace;
@@ -24,6 +25,12 @@ switch (_action) do {
                 && {(_actor getVariable ["acme_frontObject",objNull]) == _load}
                 && {getText (configOf _load >> "acmeLitterOpen") != ""}) then {
                 [_actor,"acme_frontCarry"] call acme_sked_fnc_dragPace;
+            };
+            // (who lies down with it sets it down, as with his right click: it would hang 1 m over him)
+            if (!isNull _load && {(_actor getVariable ["acme_frontAction",-1]) == _id} && {(_actor getVariable ["acme_frontObject",objNull]) == _load}
+                && {!([_actor] call acme_sked_fnc_onFeet)} && {time - (_actor getVariable ["acme_frontPlaceSent",-10]) > 1}) then {
+                _actor setVariable ["acme_frontPlaceSent",time];
+                [_actor,"frontPlace",_load] call acme_sked_fnc_request;
             };
             isNull _actor || {!alive _actor} || {isNull _load} || {time > _grace && {(_actor getVariable ["acme_frontObject",objNull]) != _load}}
             || {(_actor getVariable ["acme_frontAction",-1]) != _id}

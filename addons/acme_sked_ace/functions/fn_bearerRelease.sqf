@@ -18,8 +18,8 @@ if (!isNil {_unit getVariable "acme_sked_bearerStep"}) then {
     _unit setVariable ["acme_sked_bearerStep", nil];
     // (nor one in handcuffs or with his hands up: ACE has put him into that pose)
     if ([_unit] call acme_sked_fnc_isCaptive) exitWith {};
-    // (not one who was knocked out, or got into a vehicle: he plays nothing then)
-    if (alive _unit && {isNull objectParent _unit} && {!(_unit getVariable ["ACE_isUnconscious", false])}) then {_unit playMoveNow "AmovPercMstpSnonWnonDnon";};
+    // (not one who was knocked out, got into a vehicle or lay down: he plays nothing then)
+    if (alive _unit && {isNull objectParent _unit} && {stance _unit != "PRONE"} && {!(_unit getVariable ["ACE_isUnconscious", false])}) then {_unit playMoveNow "AmovPercMstpSnonWnonDnon";};
 };
 private _watch = _unit getVariable ["acme_sked_bearerWatch", -1];
 if (_watch >= 0) then {[_watch] call CBA_fnc_removePerFrameHandler;};

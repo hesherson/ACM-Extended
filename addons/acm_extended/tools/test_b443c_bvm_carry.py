@@ -104,9 +104,9 @@ def test_locked_bearers_make_nothing_and_publish_nothing():
 
 def test_locked_bearers_let_go_free():
     s = code(SKED / "fn_bearerRelease.sqf")
-    stands = ('if (alive _unit && {isNull objectParent _unit} && {!(_unit getVariable ["ACE_isUnconscious", false])}) '
+    stands = ('if (alive _unit && {isNull objectParent _unit} && {stance _unit != "PRONE"} && {!(_unit getVariable ["ACE_isUnconscious", false])}) '
               'then {_unit playMoveNow "AmovPercMstpSnonWnonDnon";};')
-    # one who was knocked out or got into a vehicle plays nothing
+    # one who was knocked out, got into a vehicle or lay down plays nothing
     assert "detach _unit" in s and stands in s
     s = code(SKED / "fn_carryRearStop.sqf")
     det = s.index('if ((attachedTo _unit) getVariable ["acme_drag_carrier", false]) then {detach _unit;};')

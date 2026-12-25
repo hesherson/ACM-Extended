@@ -517,6 +517,72 @@ def test_every_way_of_taking_something_up_ends_that_care():
     assert '} forEach ["ace_dragging_setupDrag", "ace_dragging_setupCarry"];' in ace[1][:200]
 
 
+ON_FEET = {"stance _unit": "_stance", "!local _unit": "!_local", "!alive _unit": "!_alive", "!isNull objectParent _unit": "!(_seat isEqualTo objNull)",
+           '_unit playActionNow "PlayerStand"': '_did=_did+1', "diag_tickTime": "_clock", "hasInterface": "true", "_unit isEqualTo (call ace_common_fnc_player)": "true"}
+
+
+@pytest.mark.parametrize("state,steps,holds,told,said", [
+    # steps: [seconds since the last one, stance, he takes hold now]
+    ("", '[[0,"PRONE",true],[0.1,"PRONE",false],[0.5,"STAND",false],[5,"STAND",false]]', "[true,true,true,true]", 1, 0),
+    # asked again once a second, as long as he has to get up; after three seconds he lets go
+    ("", '[[0,"PRONE",true],[0.5,"PRONE",false],[0.6,"PRONE",false],[1.1,"PRONE",false],[1,"PRONE",false],[0.1,"PRONE",false]]', "[true,true,true,true,false,false]", 3, 1),
+    # up, and later down of his own will: he is left lying and lets go after half a second
+    ("", '[[0,"PRONE",true],[1,"CROUCH",false],[0.2,"PRONE",false],[0.3,"PRONE",false],[0.3,"PRONE",false]]', "[true,true,true,true,false]", 1, 1),
+    ("", '[[0,"STAND",true],[9,"PRONE",false],[0.6,"PRONE",false]]', "[true,true,false]", 0, 1),
+    # down for a moment only (a roll, a stumble)
+    ("", '[[0,"STAND",true],[9,"PRONE",false],[0.4,"STAND",false],[1,"PRONE",false],[0.4,"PRONE",false]]', "[true,true,true,true,true]", 0, 0),
+    # in water, or in a move without a stance: nothing is known of him
+    ("", '[[0,"UNDEFINED",true],[9,"",false]]', "[true,true]", 0, 0),
+    # he cannot stand: he is not made to
+    ('_medic setVariable ["ACME_AAJT_zone3",true];', '[[0,"PRONE",true],[0.4,"PRONE",false],[0.2,"PRONE",false]]', "[true,true,false]", 0, 1),
+    ('_medic setVariable ["ACME_blast_stanceToken",["a",1]];', '[[0,"PRONE",true],[0.6,"PRONE",false]]', "[true,false]", 0, 1),
+    # (these end every hold elsewhere)
+    ('_medic setVariable ["ACE_isUnconscious",true];', '[[0,"PRONE",true],[9,"PRONE",false]]', "[true,true]", 0, 0),
+    ("_alive=false;", '[[0,"PRONE",true],[9,"PRONE",false]]', "[true,true]", 0, 0),
+    ("_local=false;", '[[0,"PRONE",true],[9,"PRONE",false]]', "[true,true]", 0, 0),
+    ("_seat=_patient;", '[[0,"PRONE",true],[9,"PRONE",false]]', "[true,true]", 0, 0),
+])
+def test_what_hangs_at_his_hands_is_not_held_lying_down(state, steps, holds, told, said):
+    execute(f"""
+        private _did=0; private _texts=0; private _alive=true; private _local=true; private _seat=objNull; private _clock=100; private _stance="";
+        ace_common_fnc_displayTextStructured={{_texts=_texts+1;}};
+        {state}
+    """ + sked("onFeet", ON_FEET) + f"""
+        private _got=[];
+        {{
+            _clock=_clock+(_x select 0); _stance=_x select 1;
+            _got pushBack ([_medic,_x select 2] call acme_sked_fnc_onFeet);
+        }} forEach {steps};
+        [[_got,_did,_texts] isEqualTo [{holds},{told},{said}],str [_got,_did,_texts]] call _check;
+    """)
+
+
+def test_every_hold_at_hand_height_asks_for_it():
+    # the foot end goes by his eye height (knocked out and awake again he lay prone, and the litter hung aslant between the two)
+    foot = code(SKED / "functions/fn_carryRearLocal.sqf")
+    begins, asked = "[_unit, true] call acme_sked_fnc_onFeet;", "{!([_unit] call acme_sked_fnc_onFeet)}"
+    assert foot.index(begins) < foot.index("private _pfh = [{") < foot.index(asked) < foot.index("[_unit, true] call acme_sked_fnc_carryRearStop;")
+    # the head end of a Talon and the carrier's grips; a SKED's tow and a casualty by the collar work prone
+    drag = code(SKED / "functions/fn_dragLocal.sqf")
+    assert drag.count("acme_sked_fnc_onFeet") == 2
+    assert drag.index("_lift = _cartLift;") < drag.index("if (_lift > 0) then {" + begins + "};") < drag.index("private _pfh = [{")
+    assert drag.index("private _pfh = [{") < drag.index("{_lift > 0 && " + asked + "}") < drag.index("[_unit, true] call acme_sked_fnc_dragStop;")
+    front = code(SKED / "functions/fn_applyLocal.sqf").split('case "frontControls": {', 1)[1].split('case "frontSeat"', 1)[0]
+    assert "[_actor, true] call acme_sked_fnc_onFeet;" in front
+    assert front.index("{!([_actor] call acme_sked_fnc_onFeet)}") < front.index('[_actor,"frontPlace",_load] call acme_sked_fnc_request;')
+    # at a handle from when it is lifted: before that he may wait for the others lying down
+    bearer = code(SKED / "functions/fn_bearerLocal.sqf")
+    assert "private _lies = _isUp && {!([_unit, !(_args param [3, false])] call acme_sked_fnc_onFeet)};" in bearer
+    assert bearer.index("|| {_lies}) then {") < bearer.index('[_unit, "letGo"] call acme_sked_fnc_request;\n        };\n    };')
+    assert "class onFeet {};" in source(SKED / "config.cpp")
+
+
+@pytest.mark.parametrize("name", ["carryRearLocal", "carryRearStop", "bearerLocal", "bearerRelease"])
+def test_who_lies_down_is_not_stood_up_by_the_steps_of_the_carry(name):
+    lines = [x for x in code(SKED / f"functions/fn_{name}.sqf").splitlines() if "_unit playMoveNow" in x]
+    assert lines and all('stance _unit != "PRONE"' in x for x in lines), lines
+
+
 def test_pressure_granted_after_he_took_something_up_is_given_back():
     text = code(ROOT / "addons/acm_extended/functions/fn_directPressureClaimAck.sqf")
     valid = text[text.index("private _stillValid"):text.index("if (!_stillValid) exitWith")]

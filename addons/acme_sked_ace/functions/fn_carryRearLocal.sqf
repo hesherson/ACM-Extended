@@ -15,6 +15,7 @@ if ((_unit getVariable ["acme_carry_litter", objNull]) isNotEqualTo _litter) exi
 if (isNil {_unit getVariable "acme_carry_pfh"}) then {[_unit] call acme_sked_fnc_handsTaken;} else {[_unit, false] call acme_sked_fnc_carryRearStop;};
 [_unit, "forceWalk", "acme_carry", true] call ace_common_fnc_statusEffect_set;
 [_unit, "blockSprint", "acme_carry", true] call ace_common_fnc_statusEffect_set;
+[_unit, true] call acme_sked_fnc_onFeet;
 private _pfh = [{
     params ["_args"];
     _args params ["_unit", "_litter"];
@@ -23,7 +24,9 @@ private _pfh = [{
         || {isNull _lead} || {!alive _lead}
         || {(_litter getVariable ["acme_carry_rear", objNull]) isNotEqualTo _unit}
         || {_unit getVariable ["ace_dragging_isDragging", false]} || {_unit getVariable ["ace_dragging_isCarrying", false]}
-        || {[_unit] call acme_sked_fnc_dragClimbing} || {[_unit] call acme_sked_fnc_tooDeep}) exitWith {
+        || {[_unit] call acme_sked_fnc_dragClimbing} || {[_unit] call acme_sked_fnc_tooDeep}
+        // (his end is held at a share of his eye height: lying prone he would hold it on the ground)
+        || {!([_unit] call acme_sked_fnc_onFeet)}) exitWith {
         [_unit, true] call acme_sked_fnc_carryRearStop;
     };
     // B443c: once the litter lies level between them he rides at the foot end, on what carries it on the first one's
@@ -47,7 +50,7 @@ private _pfh = [{
         if (_rode && {_tilt > 0.17}) then {
             detach _unit;
             _unit setVariable ["acme_carry_step", nil];
-            _unit playMoveNow "AmovPercMstpSnonWnonDnon";
+            if (stance _unit != "PRONE") then {_unit playMoveNow "AmovPercMstpSnonWnonDnon";};
             _rode = false;
         };
         // (his feet stay on what is under him: the carrier rises to carry height, or the ground falls away. Fixed
@@ -71,7 +74,7 @@ private _pfh = [{
                     if (abs (_v select 1) >= abs (_v select 0)) then {["AmovPercMwlkSnonWnonDb", "AmovPercMwlkSnonWnonDf"] select ((_v select 1) > 0)}
                     else {["AmovPercMwlkSnonWnonDl", "AmovPercMwlkSnonWnonDr"] select ((_v select 0) > 0)}
                 };
-                if (_step != _was) then {_unit playMoveNow _step;};
+                if (_step != _was && {stance _unit != "PRONE"}) then {_unit playMoveNow _step;};
                 _unit setVariable ["acme_carry_step", [_step, getPosASLVisual _logic, diag_tickTime]];
             };
         };

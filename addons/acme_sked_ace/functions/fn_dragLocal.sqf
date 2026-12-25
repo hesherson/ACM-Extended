@@ -257,6 +257,7 @@ if (_body isKindOf "ACME_WheeledLitterCarrier") then {
             getNumber (_cfg >> "acmeHoldPushAlign")]];
     };
 };
+if (_lift > 0) then {[_unit, true] call acme_sked_fnc_onFeet;};
 // A SKED dragged on its strap rolls over an edge it is pulled over, and may lie into the edge by what it can bend:
 // a quarter of its height, at most 8 cm (fn_dragLie.sqf). Everything else lies stiff, as before (-1): what is taken
 // by its handles (the Talon II), the wheeled carrier, a casualty, a chest or a crate.
@@ -278,7 +279,9 @@ private _pfh = [{
         // a casualty who has come round walks by himself; one who has died is let go (and can be dragged again)
         || {_body isEqualTo _target && {_body isKindOf "CAManBase"} && {!alive _body || {!([_body] call acme_sked_fnc_dragCasualtyDown)}}}
         || {_strapped && {!(_state select 3)} && {_unit distance (_body modelToWorld ([_body] call acme_sked_fnc_towRest)) > 1.50}}
-        || {(getPosASL _unit) distance2D _towAt > 6}) exitWith {
+        || {(getPosASL _unit) distance2D _towAt > 6}
+        // (its end hangs at his hand: not while he lies prone)
+        || {_lift > 0 && {!([_unit] call acme_sked_fnc_onFeet)}}) exitWith {
         [_unit, true] call acme_sked_fnc_dragStop;
     };
     // B434: he climbs (Enhanced Movement, the game's step over, a ladder: fn_dragClimbing.sqf) or went up faster than

@@ -62,6 +62,10 @@ private _watch = [{
             };
         };
     };
+    // as it is lifted everybody at a handle gets up (he may have waited for the others prone); who lies down later lets go
+    private _isUp = _litter getVariable ["acme_sked_lifted", false];
+    private _lies = _isUp && {!([_unit, !(_args param [3, false])] call acme_sked_fnc_onFeet)};
+    _args set [3, _isUp];
     if (_unit getVariable ["acme_sked_leading",false]) then {[_unit,"acme_sked"] call acme_sked_fnc_dragPace;};
     // B443c: the second one at a side lift rides at his side of it, on the one who leads (as the SKED does), and steps
     // as he is carried: forward, back or sideways in his own axes, or stands. They go as one ("doesn't allow us to drag
@@ -122,7 +126,7 @@ private _watch = [{
             if (!isNull attachedTo _unit && {(attachedTo _unit) in [_parent, _litter]}) then {detach _unit;};
             _unit setVariable ["acme_sked_bearerParent", nil]; _unit setVariable ["acme_sked_bearerSpot", nil];
             _unit setVariable ["acme_sked_bearerStep", nil];
-            if (alive _unit && {isNull objectParent _unit} && {!(_unit getVariable ["ACE_isUnconscious", false])}) then {_unit playMoveNow "AmovPercMstpSnonWnonDnon";};
+            if (alive _unit && {isNull objectParent _unit} && {stance _unit != "PRONE"} && {!(_unit getVariable ["ACE_isUnconscious", false])}) then {_unit playMoveNow "AmovPercMstpSnonWnonDnon";};
         };
         if (_up && {(_unit getVariable ["acme_sked_bearerParent", objNull]) isEqualTo _lead}
             && {isNull objectParent _unit} && {!(_unit getVariable ["ACE_isUnconscious", false])}) then {
@@ -133,7 +137,7 @@ private _watch = [{
             };
             if (_step != (_unit getVariable ["acme_sked_bearerStep", ""])) then {
                 _unit setVariable ["acme_sked_bearerStep", _step];
-                _unit playMoveNow _step;
+                if (stance _unit != "PRONE") then {_unit playMoveNow _step;};
             };
         };
     };
@@ -144,7 +148,7 @@ private _watch = [{
     if (_unit distance _litter > ([3.5, 8] select (!(_unit getVariable ["acme_sked_leading", false]) && {_litter getVariable ["acme_sked_side", false]}))
         || {_unit getVariable ["ace_dragging_isDragging", false]} || {_unit getVariable ["ace_dragging_isCarrying", false]}
         || {!isNull objectParent _unit} || {_unit getVariable ["ACE_isUnconscious", false]}
-        || {[_unit] call acme_sked_fnc_dragClimbing} || {[_unit] call acme_sked_fnc_tooDeep}) then {
+        || {[_unit] call acme_sked_fnc_dragClimbing} || {[_unit] call acme_sked_fnc_tooDeep} || {_lies}) then {
         // B451: once a second until the server has answered, not ten times. (Unconscious: the ace_unconscious handler asks
         // for it at once, but that is lost when a script knocked him out from another machine.)
         if (diag_tickTime - (_unit getVariable ["acme_sked_letGoSent", -10]) > 1) then {

@@ -15,8 +15,8 @@ if (!isNil {_unit getVariable "acme_carry_step"}) then {
     _unit setVariable ["acme_carry_step", nil];
     // (nor one in handcuffs or with his hands up: ACE has put him into that pose)
     if ([_unit] call acme_sked_fnc_isCaptive) exitWith {};
-    // (not one who was knocked out, or got into a vehicle: he plays nothing then)
-    if (alive _unit && {isNull objectParent _unit} && {!(_unit getVariable ["ACE_isUnconscious", false])}) then {_unit playMoveNow "AmovPercMstpSnonWnonDnon";};
+    // (not one who was knocked out, got into a vehicle or lay down: he plays nothing then)
+    if (alive _unit && {isNull objectParent _unit} && {stance _unit != "PRONE"} && {!(_unit getVariable ["ACE_isUnconscious", false])}) then {_unit playMoveNow "AmovPercMstpSnonWnonDnon";};
 };
 if (_pfh >= 0 && {_unit isEqualTo (call ace_common_fnc_player)}) then {[] call ace_interaction_fnc_hideMouseHint;};
 [_unit, "forceWalk", "acme_carry", false] call ace_common_fnc_statusEffect_set;

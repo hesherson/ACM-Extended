@@ -101,6 +101,7 @@ class CfgFunctions {
             class handsLetGo {};
             class holding {};
             class handsTaken {};
+            class onFeet {};
             class dragDustLocal {};
             class dragSoundLocal {};
             class dragFree {};

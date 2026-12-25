@@ -36,6 +36,7 @@ See the [current development and Workshop versions](README.md#current-version). 
 * A Talon docked on the wheeled litter carrier now only offers wheeling at its handles
 * "Release Clamps and Lift Talon" is now in the middle of a docked Talon
 * Lift in Front and SKED or Talon team lifts are now set down or let go with right click, from either end
+* Taking a litter by its handles while prone now gets you up. Lying down while carrying one lets go of it, so it no longer hangs in the air above you
 * The SKED tow handle interaction now floats above the handle and is in the SKED menu
 * The rescue hoist hook now clips to a SKED from up to 3 m away
 * Bagging can no longer happen at the same time as any other airway procedure
