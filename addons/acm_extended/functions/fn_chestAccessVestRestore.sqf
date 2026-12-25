@@ -53,14 +53,14 @@ if (_context == "chestseal" && {alive _patient} && {isNull objectParent _patient
                 if (!local _p) exitWith {
                     [_p, "chestSealPatientEnd", [_p, "", _medic, [], _generation]] call ACME_fnc_ownerDispatch;
                 };
-                if ((_p getVariable ["ACME_CS_ProcedureGeneration", -1]) != _generation
+                if ((_p getVariable ["ACME_CS_ProcedureGeneration", 0]) != _generation
                     || {!((_p getVariable ["ACME_CS_ProcedureTokens", []]) isEqualTo [])}) exitWith {};
                 [_p, _force, _medic, _ctx, _frontNormalized] call ACME_fnc_chestAccessVestRestore;
             };
             [{
                 params ["_p", "", "", "", "", "_generation", "_serial", "_sharedBusy"];
                 isNull _p || {!local _p} || {!alive _p} || {!isNull objectParent _p}
-                    || {(_p getVariable ["ACME_CS_ProcedureGeneration", -1]) != _generation}
+                    || {(_p getVariable ["ACME_CS_ProcedureGeneration", 0]) != _generation}
                     || {!((_p getVariable ["ACME_CS_ProcedureTokens", []]) isEqualTo [])}
                     || {(_p getVariable ["ACME_CS_SharedRestorePending", []]) isNotEqualTo [_serial, _generation]}
                     || {!([_p] call _sharedBusy)}

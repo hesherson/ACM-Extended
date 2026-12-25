@@ -86,7 +86,7 @@ private _forceFrontRest = {
     params ["_p","_generation"];
     // Delayed/timeout cleanup must not reposition a newly opened workspace.
     if (isNull _p || {!local _p}
-        || {(_p getVariable ["ACME_CS_ProcedureGeneration",-1]) != _generation}
+        || {(_p getVariable ["ACME_CS_ProcedureGeneration",0]) != _generation}
         || {!((_p getVariable ["ACME_CS_ProcedureTokens",[]]) isEqualTo [])}) exitWith {};
 
     private _lock = _p getVariable ["ACME_patientAnimLock", []];
@@ -109,7 +109,7 @@ private _forceFrontRest = {
 private _finalize = {
     params ["_p","_wasHeadElev","_generation","_forceFront"];
     if (isNull _p || {!local _p}
-        || {(_p getVariable ["ACME_CS_ProcedureGeneration",-1]) != _generation}
+        || {(_p getVariable ["ACME_CS_ProcedureGeneration",0]) != _generation}
         || {!((_p getVariable ["ACME_CS_ProcedureTokens",[]]) isEqualTo [])}) exitWith {};
 
     [_p,_generation] call _forceFront;
@@ -139,7 +139,7 @@ private _finalize = {
 private _restoreCarrier = {
     params ["_p","_medic","_head","_generation","_finalize","_forceFront","_restoreCarrier"];
     if (isNull _p || {!local _p}
-        || {(_p getVariable ["ACME_CS_ProcedureGeneration",-1]) != _generation}
+        || {(_p getVariable ["ACME_CS_ProcedureGeneration",0]) != _generation}
         || {!((_p getVariable ["ACME_CS_ProcedureTokens",[]]) isEqualTo [])}) exitWith {};
 
     private _gate = _p getVariable ["ACME_CS_ProviderExitGate", []];
@@ -163,7 +163,7 @@ private _restoreCarrier = {
             params ["_restoreArgs", "", "_provider", "_exit", "_deadline"];
             _restoreArgs params ["_p", "", "", "_generation"];
             if (isNull _p || {!local _p}
-                || {(_p getVariable ["ACME_CS_ProcedureGeneration", -1]) != _generation}
+                || {(_p getVariable ["ACME_CS_ProcedureGeneration", 0]) != _generation}
                 || {!((_p getVariable ["ACME_CS_ProcedureTokens", []]) isEqualTo [])}
                 || {isNull _provider} || {serverTime >= _deadline}) exitWith {true};
             private _ready = _provider getVariable ["ACME_CS_ProviderExitReady", []];
@@ -180,7 +180,7 @@ private _restoreCarrier = {
         [{
             params ["_p","","","_generation"];
             isNull _p || {!local _p}
-                || {(_p getVariable ["ACME_CS_ProcedureGeneration",-1]) != _generation}
+                || {(_p getVariable ["ACME_CS_ProcedureGeneration",0]) != _generation}
                 || {(_p getVariable ["ACME_CS_vestBusy",""]) == ""}
         }, {
             params ["_p","_medic","_head","_generation","_finalize","_forceFront","_restoreCarrier"];
@@ -206,7 +206,7 @@ private _restoreCarrier = {
     [{
         params ["_p","","_generation"];
         isNull _p || {!local _p}
-            || {(_p getVariable ["ACME_CS_ProcedureGeneration",-1]) != _generation}
+            || {(_p getVariable ["ACME_CS_ProcedureGeneration",0]) != _generation}
             || {(_p getVariable ["ACME_CS_vestBusy",""]) == ""
                 && {(count (_p getVariable ["ACME_CS_vestLoadout",[]])) != 2}}
     }, {
@@ -219,7 +219,7 @@ private _restoreCarrier = {
 private _beginRestore = {
     params ["_p","_medic","_head","_generation","_restoreCarrier","_finalize","_forceFront"];
     if (isNull _p || {!local _p}
-        || {(_p getVariable ["ACME_CS_ProcedureGeneration",-1]) != _generation}
+        || {(_p getVariable ["ACME_CS_ProcedureGeneration",0]) != _generation}
         || {!((_p getVariable ["ACME_CS_ProcedureTokens",[]]) isEqualTo [])}) exitWith {};
 
     // Cancellation restores gear without seizing a valid competing body lease.

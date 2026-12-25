@@ -32,7 +32,7 @@ in `-Part` picks the block of a multiplayer mission, a small overlay folder that
 | --- | --- | --- | --- |
 | `sp\medications` | every drug by every way in, fluids, blood, infusions, mistakes, antidotes, the player's own view, breath sounds, training casualties, every push from the Narc Box | A-M | `-Part meda -Overlay missions\sp\medications.VR\run_a -DonePattern 'MED\|DONE' -LimitMin 12` |
 | `sp\menus` | every window, every menu entry in every state, every option, care inside a cabin | A-J | `-Part mnua -Overlay missions\sp\menus.VR\only\A -DonePattern 'MNU\|DONE' -LimitMin 14` |
-| `mp\sked_lift` | every way to load, lift, carry, tow, hoist and unload | A-G, L, V | `-Part lfta -Helper -DonePattern 'LFT\|DONE' -LimitMin 13` (G also `-Rejoin`) |
+| `mp\sked_lift` | every way to load, lift, carry, tow, hoist and unload; H a player as casualty and his kit after death, K blood coolers and mixing on a dedicated server | A-H, K, L, V | `-Part lfta -Helper -DonePattern 'LFT\|DONE' -LimitMin 13` (G also `-Rejoin`) |
 | `mp\misuse` | what players break: vehicles, cuffs, death, disconnects, two at once, hands and stance | A-T | `-Part misa -Helper -JoinPattern 'MIS\|join' -DonePattern 'MIS\|DONE' -LimitMin 15` (N, O, Q, R also `-Rejoin`) |
 | `mp\sync` | the same casualty on every machine, two medics at once, owner changes | A-D | `-Part syna -Helper -JoinPattern 'SYN\|join' -DonePattern 'SYN\|DONE' -LimitMin 12` (D also `-Rejoin`) |
 | `mp\load` | frame rate, traffic and leftovers with 0 to 30 casualties | A-C | `-Part loda -Helper -JoinPattern 'LOD\|join' -DonePattern 'LOD\|DONE' -LimitMin 13`, then `python missions\mp\load.VR\analyse_load.py <run folder>` |

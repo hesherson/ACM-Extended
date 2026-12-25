@@ -30,6 +30,7 @@ if (_restore) exitWith {
         _patient setVariable ["ACME_chestAccess_readyLease", "", true];
     };
 
+    _patient setVariable ["ACME_manualPlateCarrierStartedAt", serverTime, true];
     _patient setVariable ["ACME_manualPlateCarrierState", "restoring", true];
     ["ACME_manualPlateCarrierTrack", [_patient]] call CBA_fnc_localEvent;
     _patient setVariable ["ACME_manualPlateCarrierProvider", _medic, true];

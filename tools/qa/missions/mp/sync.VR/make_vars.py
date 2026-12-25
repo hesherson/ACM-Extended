@@ -53,7 +53,7 @@ HAND = {
     'ACM_core_AceState_ForkPublished': ('LOCAL', 'cache'), 'ACM_core_AceState_ForkPublishOwner': ('LOCAL', 'cache'),
     'ACM_core_TargetVitals_ForkPublished': ('LOCAL', 'cache'), 'ACM_core_TargetVitals_ForkPublishOwner': ('LOCAL', 'cache'),
     # drawn or heard by each machine for itself
-    'ACME_CS_sealRevisions': ('LOCAL', 'server'), 'ACME_CS_ProcedureGeneration': ('LOCAL', 'owner'),
+    'ACME_CS_sealRevisions': ('LOCAL', 'server'),
     'ACME_thora_bloodDecals': ('LOCAL', 'screen'), 'ACME_vent_sndLoopAt': ('LOCAL', 'screen'),
     'ACME_vent_sndSrc': ('LOCAL', 'screen'), 'ACME_vent_breathAcc': ('LOCAL', 'owner'),
     'ACME_vent_breathTimes': ('LOCAL', 'owner'), 'ACME_vent_manualBreathT': ('LOCAL', 'owner'),

@@ -6,7 +6,7 @@ call compile preprocessFileLineNumbers "lib.sqf";
 // Which blocks: the letters after "lft" in the runner's -Part (it is in the folder name, "mplftab2026..." means A and B).
 // With no letters there, block.sqf decides. Only the server knows the folder name, so it tells the others.
 if (isServer) then {
-    private _all = ["A", "B", "L", "C", "D", "E", "V", "F", "G", "H"];
+    private _all = ["A", "B", "L", "C", "D", "E", "V", "F", "G", "H", "K"];
     private _name = toLowerANSI missionName; private _pick = [];
     private _i = _name find "lft";
     if (_i >= 0) then {
@@ -20,7 +20,7 @@ if (isServer) then {
 LFT_table = createHashMapFromArray [
     ["A", [[3900, 3900, 0], 3]], ["B", [[3900, 3980, 0], 2]], ["L", [[3880, 4060, 0], 11]], ["C", [[3990, 3900, 0], 3]],
     ["D", [[3990, 3980, 0], 2]], ["E", [[3990, 4060, 0], 6]], ["V", [[4300, 3900, 0], 0]], ["F", [[4080, 3900, 0], 2]],
-    ["G", [[4080, 3980, 0], 1]], ["H", [[4080, 4040, 0], 1]]
+    ["G", [[4080, 3980, 0], 1]], ["H", [[4080, 4040, 0], 1]], ["K", [[4080, 4120, 0], 1]]
 ];
 "LFT_ask" addPublicVariableEventHandler {(_this select 1) call LFT_answer};
 "LFT_snapReq" addPublicVariableEventHandler {(_this select 1) call LFT_snapAnswer};

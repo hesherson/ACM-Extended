@@ -122,6 +122,13 @@ if (isNil "ACME_manualPlateCarrierWatchPFH") then {
                 _state = _p getVariable ["ACME_manualPlateCarrierState", ""];
                 if (_state == "") then {continue};
             };
+            // The same for a replacement: the wait in fn_manualPlateCarrierCommit.sqf (6 s) stays on the machine that began
+            // it. When that player left meanwhile, neither Remove nor Replace was offered on this casualty again.
+            if (_state == "restoring" && {serverTime - (_p getVariable ["ACME_manualPlateCarrierStartedAt", -1]) >= 8}) then {
+                [_p, "replace-timeout", _p getVariable ["ACME_manualPlateCarrierLease", ""]] call ACME_fnc_manualPlateCarrierAutoReturn;
+                _state = _p getVariable ["ACME_manualPlateCarrierState", ""];
+                if (_state == "") then {continue};
+            };
 
             // B441: the carrier stays off until Replace Plate Carrier, whatever moves him (drag, carry, litter,
             // SKED, Talon, carrier, Lift in Front, vehicle) and whether he wakes. Only a casualty back on his own

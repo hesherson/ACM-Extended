@@ -28,7 +28,8 @@ private _adjust={
 };
 private _admitted={
     alive _owner && {_kit==(_owner getVariable ["ACME_equipmentKitEpoch",0])}
-        && {_locality==(_owner getVariable ["ACME_providerLocalityEpoch",0])}
+        // (every machine counts this number for itself: only the player's own can be compared)
+        && {!local _owner || {_locality==(_owner getVariable ["ACME_providerLocalityEpoch",0])}}
         && {!isNull _destination}
         && {_destination in [backpackContainer _owner,vestContainer _owner,uniformContainer _owner]}
 };

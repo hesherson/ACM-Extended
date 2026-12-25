@@ -84,6 +84,9 @@ private _watch = [{
                     // step after overshot it and he swayed about it, 2026-12-14)
                     private _from = getPosASL _unit;
                     private _to = AGLToASL (_litter modelToWorldVisual _off);
+                    // (one of the two was put somewhere else, as by a mission that moves its players: he is not fetched back
+                    // to it. The watch below lets go for him, at the same distance)
+                    if (_from distance _to > 8) exitWith {_unit setVariable ["acme_sked_bearerSpot", nil];};
                     private _last = _unit getVariable ["acme_sked_bearerSpot", _to];
                     _unit setVariable ["acme_sked_bearerSpot", _to];
                     private _v = (_to vectorDiff _last) vectorMultiply (1 / (diag_deltaTime max 0.001));

@@ -62,7 +62,8 @@ if (_mode=="pause") exitWith {
         && {([_medic,_patient] call ACME_fnc_patientInteractionDistance)<=5}
         && {!(_patient getVariable ["ACME_persistenceFrozen",false])} && {!(_medic getVariable ["ACME_persistenceFrozen",false])}
         && {_kit==(_medic getVariable ["ACME_equipmentKitEpoch",0])}
-        && {_locality==(_medic getVariable ["ACME_providerLocalityEpoch",0])}
+        // (every machine counts this number for itself: only a medic of this one can be compared)
+        && {!local _medic || {_locality==(_medic getVariable ["ACME_providerLocalityEpoch",0])}}
         && {_bagCurrent} && {_flow>=0} && {_identity isNotEqualTo []};
     if (_valid) then {
         private _oldFlow=_flow;
@@ -90,7 +91,7 @@ private _ownerNow=if (isNull _medic) then {0} else {owner _medic};
 if (_mode=="expire" && {!isNull _medic} && {alive _medic}
     && {if (_ownerNow>0 && {(_lease select 11)>0}) then {_ownerNow==(_lease select 11)} else {[_medic] call ace_common_fnc_isPlayer}}
     && {_kit==(_medic getVariable ["ACME_equipmentKitEpoch",0])}
-    && {_locality==(_medic getVariable ["ACME_providerLocalityEpoch",0])}
+    && {!local _medic || {_locality==(_medic getVariable ["ACME_providerLocalityEpoch",0])}}
     && {(_medic getVariable ["ACME_infusionMixFlowInput",[]]) isEqualTo [_request,_patient,_epoch]}) exitWith {
     _this call _schedule;true
 };

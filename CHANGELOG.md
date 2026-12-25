@@ -300,6 +300,15 @@ See the [current development and Workshop versions](README.md#current-version). 
 * Fixed players who die strapped into a litter or wrapped in an HPMK respawning without their kit when ACE's Save Gear is on. Evacuation reinforcements get the full kit too
 * Fixed players who die with their plate carrier taken off beside them respawning without it when ACE's Save Gear is on. It comes back with what was left in it
 * Fixed opened vials being lost from the second respawn on, on dedicated servers with ACE's Save Gear on
+* Fixed the prepared syringe in a plate carrier that lies beside its owner, and their opened vials, being lost when they die and respawn with ACE's Save Gear on
+* Fixed blood coolers on dedicated servers: setting one down, drawing from a set-down cooler and picking it up again were refused for every player
+* Fixed Take Golden Hour 4U always being refused on dedicated servers
+* Fixed a running bag not pausing while a drug is mixed into it, for AI casualties on dedicated servers
+* Fixed the medic freezing in the lifting pose, or the casualty being lifted during compressions, when CPR was started while a plate carrier was going back on
+* Fixed Remove and Replace Plate Carrier both being missing after the casualty changed machines in the middle of a replacement
+* Fixed a plate carrier staying off when the casualty changed machines during a chest seal
+* Fixed bags running faster for good after the medic holding one up lost connection
+* Fixed the second of two rescuers carrying a SKED being pulled back to it when a mission moves them somewhere else. They let go now
 * Fixed a casualty who was strapped into a litter while someone was at their chest ending up with two plate carriers once unstrapped
 * Fixed Remove Plate Carrier not working on a player who had died with their carrier off, until the old body was gone
 * Fixed muffled hearing of an obtunded player being cancelled every second by ACE's hearing

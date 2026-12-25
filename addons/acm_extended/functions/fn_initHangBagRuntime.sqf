@@ -133,8 +133,21 @@ if (isServer) then {
         };
         private _patient = _unit getVariable ["ACME_hang_Patient", objNull];
         private _episodeStart = _unit getVariable ["ACME_hang_Start", -1];
+        // The bag is let go under the number the casualty has for it: the medic's own (ACME_hang_Start) stays on his machine,
+        // and the lines went on running at the raised rate with nobody there.
         if (!isNull _patient) then {
-            [_patient, "hangBagRelease", [_unit, _episodeStart]] call ACME_fnc_ownerDispatch;
+            private _heldEpisode = if ((_patient getVariable ["ACME_hang_Medic", objNull]) isEqualTo _unit) then {_patient getVariable ["ACME_hang_Episode", -1]} else {_episodeStart};
+            [_patient, "hangBagRelease", [_unit, _heldEpisode]] call ACME_fnc_ownerDispatch;
+            // (a casualty of the leaving player's own group is on his machine, and the message goes with it: once more when
+            // somebody else has him. The same bag only: whoever raises one meanwhile has a new number)
+            if (_heldEpisode >= 0) then {
+                [{
+                    params ["_patient", "_heldEpisode"];
+                    if (!isNull _patient && {(_patient getVariable ["ACME_hang_Episode", -1]) == _heldEpisode}) then {
+                        [_patient, "hangBagRelease", [_patient getVariable ["ACME_hang_Medic", objNull], _heldEpisode]] call ACME_fnc_ownerDispatch;
+                    };
+                }, [_patient, _heldEpisode], 5] call CBA_fnc_waitAndExecute;
+            };
         };
         _unit setVariable ["ACME_hang_Active", false, true];
 

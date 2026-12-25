@@ -92,7 +92,7 @@ if (!isNull _cargo) then {
     if (_cargo getVariable ["ACME_carrierClosing",false] || {!((_cargo getVariable ["ACME_carrierPatient",objNull]) isEqualTo _holder)} || {vest _holder != ""}) exitWith {_busy = true;};
     private _savedVar = _cargo getVariable ["ACME_carrierSavedVar",""];
     private _saved = _holder getVariable [_savedVar,[]];
-    private _tree = [_cargo] call ACME_fnc_equipmentCargoSnapshot;
+    private _tree = [_cargo,0,true] call ACME_fnc_equipmentCargoSnapshot;
     if (count _saved != 2 || {_tree isEqualTo []} || {_holder getVariable [_savedVar + "Settled",false]}) exitWith {_busy = true;};
     _carrier = [_savedVar,_saved select 0,_tree];
 } else {
@@ -115,7 +115,7 @@ private _roots = [uniformContainer _holder,vestContainer _holder,backpackContain
     if (!isNull _x) then {
         {
             _x params ["_class","_child"];
-            private _tree = [_child] call ACME_fnc_equipmentCargoSnapshot;
+            private _tree = [_child,0,true] call ACME_fnc_equipmentCargoSnapshot;
             if (_tree isEqualTo []) exitWith {_busy = true;};
             _nested pushBack [_slot,_class,_tree];
         } forEach everyContainer _x;

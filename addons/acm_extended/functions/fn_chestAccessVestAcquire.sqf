@@ -397,6 +397,8 @@ private _canAnimate = (missionNamespace getVariable ["ACME_interventionAnimation
     // (in the HPMK nothing animates him: ACME_fnc_patientAnimRequest refuses it for good, not for a moment)
     && {!((_patient getVariable ["ACME_hpmk_state", ""]) in ["wrapped", "exposed"])}
     && {!(_treatmentClass == "manualplatecarrier" && {_onLitter})}
+    // (no preparation: the compressions have begun already, nobody lifts him under them)
+    && {!(_treatmentClass == "cpr" && {_preparationToken == ""})}
     && {alive _patient}
     && {isNull objectParent _patient}
     && {!([_patient] call ACME_fnc_animBlocked)}

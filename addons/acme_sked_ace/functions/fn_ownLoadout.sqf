@@ -54,7 +54,7 @@ if ((_own select 4) isEqualTo []) then {
         // (the kit he was strapped in with knows the contents of that moment: read again)
         private _fresh = _kept isNotEqualTo [] || {(_equipment param [4, []]) isEqualTo []};
         if (_class != "" && {_fresh}) then {
-            private _tree = if (count _equipment > 4) then {[_cargo] call ACME_fnc_equipmentCargoSnapshot} else {[]};
+            private _tree = if (count _equipment > 4) then {[_cargo, 0, true] call ACME_fnc_equipmentCargoSnapshot} else {[]};
             if (_tree isNotEqualTo []) then {
                 _equipment set [4, [_record, _class, _tree]];
             } else {

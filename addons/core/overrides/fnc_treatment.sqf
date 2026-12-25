@@ -321,6 +321,12 @@ if !(_classname in ["ACME_ConnectETVent", "ACME_ConnectNIVVent"]) exitWith {
     // clinical maneuver underneath that patient animation merely because the carrier is temporarily still off.
     private _chestBusy = _patient getVariable ["ACME_chestAccess_vestBusy", ""];
     private _restoreInFlight = (_chestBusy find "restore:access:") == 0;
+    // (That mark stays on the casualty's owner. Everybody else sees the same episode in the animation lock, which is
+    // sent: CPR started under it left the medic standing frozen in the carrier's lifting pose.)
+    if (!_restoreInFlight) then {
+        private _restoreLock = _patient getVariable ["ACME_patientAnimLock", []];
+        _restoreInFlight = ((_restoreLock param [0, ""]) find "restore:access:") == 0 && {(_restoreLock param [4, -1]) > serverTime};
+    };
     private _needsPhysicalPrep = _restoreInFlight
         || {_needsFrontNormalize}
         // (the HPMK shell is worn as a vest, and is no carrier)

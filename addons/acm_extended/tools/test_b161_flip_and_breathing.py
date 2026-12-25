@@ -93,7 +93,7 @@ def test_delayed_breathing_lift_rechecks_patient_before_requesting_animation(cha
     execute(patient_setup()+function('chestAccessVestAcquire')+r'''
         _vest="Vest_A"; _loadout set [4,["Vest_A",[]]];
         // B393: Check Breathing leaves him as he lies; CPR still lifts him to take the carrier off.
-        [_patient,objNull,"access",true,"cpr"] call ACME_fnc_chestAccessVestAcquire;
+        [_patient,objNull,"access",true,"cpr","prepared"] call ACME_fnc_chestAccessVestAcquire;
         private _start=call _take;
         private _carrierToken=_patient getVariable ["ACME_chestAccess_vestBusy",""];
     '''+change+r'''

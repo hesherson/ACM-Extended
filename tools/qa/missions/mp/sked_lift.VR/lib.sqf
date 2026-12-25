@@ -69,7 +69,12 @@ LFT_answer = {
 };
 LFT_mk = {["server", {_this call LFT_S_mk}, _this] call LFT_on};
 LFT_del = {["server", {{deleteVehicle _x} forEach _this; true}, _this select {!isNull _x}] call LFT_on};
-LFT_moveTo = {["server", {params ["_o", "_p", ["_d", 0]]; _o setDir _d; _o setPosATL _p; _o setVelocity [0, 0, 0]; true}, _this] call LFT_on};
+// (a thing at rest that the server's script puts elsewhere reaches the other machines up to ten seconds later: wait for it)
+LFT_moveTo = {
+    params ["_lftO", "_lftP"];
+    ["server", {params ["_o", "_p", ["_d", 0]]; _o setDir _d; _o setPosATL _p; _o setVelocity [0, 0, 0]; true}, _this] call LFT_on;
+    [{(_lftO distance2D _lftP) < 0.3}, 15] call LFT_wait
+};
 
 // ---- where the player stands
 LFT_put = {

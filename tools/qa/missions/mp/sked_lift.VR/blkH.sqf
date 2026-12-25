@@ -115,6 +115,42 @@ LFT_H_down = {
     _cargo addItemCargoGlobal ["ACE_fieldDressing", -3]; sleep 1;
     private _left = {{_x == "ACE_fieldDressing"} count _this};
     ["three dressings are used out of it", ((itemCargo _cargo) call _left) == 1, str (itemCargo _cargo)] call LFT_ok;
+    // another medic puts a prepared syringe of his own into it, as through the inventory: the server has it down as his
+    removeBackpackGlobal player; player addBackpackGlobal "B_Carryall_khk"; sleep 0.5;
+    private _entry = ["EpinephrineCardiac", 10, 1, "Another medic's syringe", 9, [], "epiMixB12"]; while {count _entry < 13} do {_entry pushBack ""}; _entry set [12, "flush"];
+    [player, [_entry]] call ACME_fnc_narcStoreCommit;
+    private _mine = [];
+    [{
+        {if (!isNull _x) then {{if (((_x select 0) find "ACME_PreparedSyringe") == 0) then {_mine = _x}} forEach magazinesAmmoCargo _x}} forEach [uniformContainer player, vestContainer player, backpackContainer player];
+        _mine isNotEqualTo []
+    }, 8] call LFT_wait;
+    if (_mine isNotEqualTo []) then {
+        [player, _mine select 0, _mine select 1] call ace_common_fnc_removeSpecificMagazine;
+        _cargo addMagazineAmmoCargo [_mine select 0, 1, _mine select 1]; sleep 2;
+    };
+    private _heldBy = (missionNamespace getVariable [format ["ACME_inventoryToken_%1", _mine param [1, 0]], []]) param [3, objNull];
+    ["another medic's syringe lies in it too", ({((_x select 0) find "ACME_PreparedSyringe") == 0} count magazinesAmmoCargo _cargo) == 2 && {_heldBy isEqualTo player},
+        format ["%1, written down to %2; his own: %3, asked for %4", magazinesAmmoCargo _cargo, _heldBy call LFT_name, _mine, values (player getVariable ["ACME_inventoryPending", createHashMap])]] call LFT_ok;
+    // every change of what he carries and of the restore, from his death on
+    ["helper", {
+        LFT_kitTrace = [diag_tickTime, "", player];
+        [{
+            LFT_kitTrace params ["_since", "_last", "_old"];
+            if (diag_tickTime - _since > 25) exitWith {[_this select 1] call CBA_fnc_removePerFrameHandler;};
+            private _cargo = player getVariable ["ACME_carrierCargo", objNull];
+            private _pend = player getVariable ["ACME_persistenceRestorePending", []];
+            private _keys = {keys (_this getVariable ["ACME_inventoryPending", createHashMap])};
+            private _now = str [["new body", player isNotEqualTo _old, alive player, "kit", player getVariable ["ACME_equipmentKitEpoch", -1]],
+                ["restore", if (_pend isEqualTo []) then {"none"} else {(_pend select 5) >= 0}, player getVariable ["ACME_persistenceLastRestoreOK", "-"], count (player getVariable ["ACME_equipmentRestoreJournal", []])],
+                ["vest", vest player, magazinesAmmoCargo vestContainer player], ["cargo", netId _cargo, if (isNull _cargo) then {[]} else {magazinesAmmoCargo _cargo}],
+                ["asked", player call _keys, if (isNull _cargo) then {[]} else {_cargo call _keys}],
+                ["syringes", count (player getVariable ["ACME_narcStore", []])], ["vials", str (player getVariable ["ACME_infusion_openVials", createHashMap])]];
+            if (_now != _last) then {LFT_kitTrace set [1, _now]; diag_log text format ["LFT|KIT|+%1 s|%2", (diag_tickTime - _since) toFixed 2, _now];};
+        }, 0] call CBA_fnc_addPerFrameHandler;
+        // (No save is asked for here: the one at his death has to be the first since his carrier came off. That one took the
+        // syringe out of the carrier for a moment, came back empty, and he respawned without syringe and vials.)
+        true
+    }] call LFT_on;
     ["helper", {player allowDamage true; player setDamage 1; true}, [], 6] call LFT_on;
     if !(["he respawns after that too", [{!isNil "LFT_newBody"}, 20] call LFT_wait, ""] call LFT_ok) exitWith {};
     LFT_newBody params ["_new"]; sleep 8;
@@ -128,7 +164,7 @@ LFT_H_down = {
         [([player, "holder"] call ACME_fnc_coolerSnapshot) isEqualTo [], ([player] call ACME_fnc_inventorySnapshot) isEqualTo [], ([player] call ACME_fnc_equipmentSnapshot) isEqualTo []],
         (player getVariable ["ACME_persistenceRestorePending", []]) param [5, "settled"], player getVariable ["ACME_bloodRestoreOutbox", "none"], player getVariable ["ACME_bloodRestoreUnresolved", "none"]]}] call LFT_on;
     ["and his opened vial is as it was", (_vial select 0) > 0, format ["left in it, ready, blood answered, parts busy, restore under way: %1", _vial]] call LFT_ok;
-    ["and the prepared syringe, with what is in it", ((_now select 2) findIf {(_x find "ACME_PreparedSyringe") == 0}) >= 0 && {(_now select 5) == 1}, str _now] call LFT_ok;
+    ["and both prepared syringes, with what is in them", ({(_x find "ACME_PreparedSyringe") == 0} count (_now select 2)) == 2 && {(_now select 5) == 2}, str _now] call LFT_ok;
     [LFT_station vectorAdd [0, 36, 0]] call LFT_H_down; _h = call LFT_H_h;
     [player, _h, false] call ACME_fnc_manualPlateCarrierCommit;
     ["and it comes off him again in his new life", [{!isNull (call _cargoOf) && {vest _h == ""}}, 25] call LFT_wait, format ["vest '%1', state '%2'", vest _h, _h getVariable ["ACME_manualPlateCarrierState", ""]]] call LFT_ok;

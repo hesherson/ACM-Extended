@@ -57,13 +57,14 @@ def setup():
 
 def begin(worn=True, animate=False):
     gear = '_vest="Vest_A"; _loadout set [4,["Vest_A",[]]];' if worn else '_vest=""; _loadout set [4,[]];'
-    return gear + f'_blocked={str(not animate).lower()};' + r'''
+    prepared = '"prepared"' if animate else '""'  # (compressions that run already are not lifted under)
+    return gear + f'_blocked={str(not animate).lower()}; private _prepared={prepared};' + r'''
         _patient setVariable ["ACME_headElevated",true];
         _patient setVariable ["ACME_headElev_Suspended",true];
         _patient setVariable ["ACME_headElev_suspendReadyAt",11];
         // CPR still lays a propped casualty flat first. Thoracostomy and the chest checks leave him sitting
         // up since B393 and so have nothing to wait for.
-        [_patient,objNull,"first",true,"cpr"] call ACME_fnc_chestAccessVestEvent;
+        [_patient,objNull,"first",true,"cpr",_prepared] call ACME_fnc_chestAccessVestEvent;
         [count _waits==1,"fixture did not queue delayed ACCESS"] call _check;
         private _old=call _take;
     '''

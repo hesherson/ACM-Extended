@@ -44,6 +44,7 @@ def harness():
         private _grantPending=false;
         private _reconcileCalls=0;
         ACME_fnc_inventoryLedgerReconcile={_reconcileCalls=_reconcileCalls+1;};
+        ACME_fnc_inventoryLedgerNative={[]};
         ace_common_fnc_getCountOfItem={_deviceCount};
         ACME_fnc_vialCapacity={params ["_med"]; if (_med in ["Morphine","Ketamine"]) then {10} else {0}};
         ACME_fnc_coolerBagVolume={params ["_class"];if ((_class find "ACM_BloodBag_")==0 || {(_class find "ACM_FreshBloodBag_")==0}) then {500} else {0}};
