@@ -1,0 +1,43 @@
+// Blast test (single player, on a hill): where the engine says a grenade went off, and that one blast gives one dose.
+// Every line in the RPT starts with "BLA|". The last line is "BLA|DONE|passes|fails".
+BLA_log = {diag_log text ("BLA|" + _this)};
+BLA_pass = 0; BLA_fail = 0;
+BLA_case = {
+    params ["_name", "_ok", "_text"];
+    if (_ok) then {BLA_pass = BLA_pass + 1} else {BLA_fail = BLA_fail + 1};
+    (format ["%1|%2|%3", ["FAIL", "PASS"] select _ok, _name, _text]) call BLA_log;
+};
+[] spawn {
+    waitUntil {sleep 0.1; !isNull player && {time > 3}};
+    player allowDamage false;
+    ACME_sys_blastOverpressure = true;
+    private _pos = getPosASL player;
+    ("ground at " + str (_pos select 2) + " m above the sea") call BLA_log;
+    BLA_heard = [];
+    ["ACME_blastDetonated", {BLA_heard pushBack [_this, CBA_missionTime]}] call CBA_fnc_addEventHandler;
+    {
+        _x params ["_dist", "_near"];
+        private _u = createAgent ["B_Soldier_F", ASLToATL (_pos vectorAdd [_dist, 12, 0]), [], 0, "CAN_COLLIDE"];
+        _u disableAI "ALL"; _u setPosATL [(_pos select 0) + _dist, (_pos select 1) + 12, 0];
+        sleep 2;
+        BLA_heard = []; BLA_real = []; BLA_unit = _u; BLA_told = [];
+        _u addEventHandler ["Explosion", {BLA_told pushBack [diag_frameNo, _this select 1]}];
+        private _g = createVehicle ["GrenadeHand", (getPosATL _u) vectorAdd [0, _near, 1], [], 0, "CAN_COLLIDE"];
+        _g addEventHandler ["Explode", {params ["_p", "_e"]; BLA_real = [_e, getPosASL _p, diag_frameNo]}];
+        // (set off where it lies: on this slope it would roll 25 m downhill first)
+        sleep 0.2; triggerAmmo _g;
+        private _t = time;
+        waitUntil {sleep 0.05; count BLA_heard > 0 || {time - _t > 12}};
+        sleep 1.5;
+        private _said = ((BLA_heard param [0, [[[0, 0, -999]]]]) select 0) select 0;
+        private _off = if (BLA_real isEqualTo []) then {999} else {(BLA_real select 0) distance (BLA_real select 1)};
+        ["the engine gives the place above sea level", _off < 2, format ["event %1, grenade %2", BLA_real param [0, "none"], BLA_real param [1, "none"]]] call BLA_case;
+        ["the solver gets that place", _said distance (getPosASL _u) < abs _near + 4, format ["%1 m from the man", _said distance (getPosASL _u)]] call BLA_case;
+        private _solved = _u getVariable ["ACME_blast_solvedAt", -1];
+        ["the blast is solved for the man beside it", _solved > 0, format ["solved at %1, unit told in frames %2, exploded in frame %3", _solved, BLA_told, BLA_real param [2, -1]]] call BLA_case;
+        private _sum = _u getVariable ["ACME_blast_cumulative", 0];
+        (format ["dose %1, alive %2", _sum, alive _u]) call BLA_log;
+        deleteVehicle _u;
+    } forEach [[0, 7], [15, 10]];
+    (format ["DONE|%1|%2", BLA_pass, BLA_fail]) call BLA_log;
+};

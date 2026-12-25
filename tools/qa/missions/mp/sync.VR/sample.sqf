@@ -68,7 +68,7 @@ SYN_canon = {
 SYN_pseudo = {
     params ["_p"];
     private _pos = getPosWorld _p;
-    private _things = (attachedObjects _p) apply {toLowerANSI typeOf _x};
+    private _things = ((attachedObjects _p) apply {toLowerANSI typeOf _x}) - ["acme_tubelink_parent"]; // (ends of a monitor's leads: each machine draws its own, only within 20 m)
     _things sort true;
     private _veh = objectParent _p;
     [

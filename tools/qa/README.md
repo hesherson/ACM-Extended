@@ -22,7 +22,7 @@ Never run `hemtt` in the repository itself: it writes to `.hemttout`, which is t
 `multi_medic`, `release_clamps`, `late_joiner`, `seat_points`, `tubing` (`-NoWatch -JoinPattern 'TPM\| join'
 -DonePattern 'TPM\| DONE'`).
 
-**Single-player missions:** `settings` (moves every addon option: `-DonePattern 'SET\|DONE'`), `equipment`, `tubing`, `config_audit`, `runtime_check` (both end with `ACMEPASS\|DONE`),
+**Single-player missions:** `settings` (moves every addon option: `-DonePattern 'SET\|DONE'`), `equipment`, `monitors` (presses every key of the Tempus Pro and the Tempus LS and reads their screens: `-DonePattern 'MON\|DONE' -FpsCap 240`), `blast` (on Stratis, a grenade on a hill: `-DonePattern 'BLA\|DONE'`), `tubing`, `config_audit`, `runtime_check` (both end with `ACMEPASS\|DONE`),
 `sked_surface.mehland` (needs the Mehland terrain), `testzone` (blocks laid over the Testing Zone).
 
 **Everything, in blocks of about six minutes.** Each prints PASS, FAIL or SKIP lines and ends with its DONE line. The letter
@@ -35,6 +35,8 @@ in `-Part` picks the block of a multiplayer mission, a small overlay folder that
 | `mp\sked_lift` | every way to load, lift, carry, tow, hoist and unload; H a player as casualty and his kit after death, K blood coolers and mixing on a dedicated server | A-H, K, L, V | `-Part lfta -Helper -DonePattern 'LFT\|DONE' -LimitMin 13` (G also `-Rejoin`) |
 | `mp\misuse` | what players break: vehicles, cuffs, death, disconnects, two at once, hands and stance | A-T | `-Part misa -Helper -JoinPattern 'MIS\|join' -DonePattern 'MIS\|DONE' -LimitMin 15` (N, O, Q, R also `-Rejoin`) |
 | `mp\sync` | the same casualty on every machine, two medics at once, owner changes | A-D | `-Part syna -Helper -JoinPattern 'SYN\|join' -DonePattern 'SYN\|DONE' -LimitMin 12` (D also `-Rejoin`) |
+| `mp\bvm_walk` | breaths while walking beside a litter: wheeled carrier, Talon with one and two bearers, SKED side lift; his place and hands on each machine, stills by the third player | - | `-Part bvmw -Helper -JoinPattern 'BWK\|join' -DonePattern 'BWK\|DONE' -LimitMin 14`, then `python missions\mp\bvm_walk.VR\walk.py <run folder>` |
+| `mp\gas` | gas on a server: crews of vehicles, a sealed vehicle's doors, washing the eyes, what stays behind afterwards, detectors when somebody joins, forty people in gas | - | `-Part gas -Helper -Rejoin -NoWatch -JoinPattern 'GAS\|join' -DonePattern 'GAS\|DONE'` |
 | `mp\load` | frame rate, traffic and leftovers with 0 to 30 casualties | A-C | `-Part loda -Helper -JoinPattern 'LOD\|join' -DonePattern 'LOD\|DONE' -LimitMin 13`, then `python missions\mp\load.VR\analyse_load.py <run folder>` |
 
 ## Rules learned the hard way

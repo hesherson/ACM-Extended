@@ -50,6 +50,29 @@ function StartRole($role,$exe,$extra){
   $pf=Join-Path $out $role; New-Item -ItemType Directory $pf -Force | Out-Null
   $opts=(@(('"-profiles='+$pf+'"'),"-name=$role",('"-mod='+$mods+'"'))+$extra) -join ' '
   $p=[Ws47]::Start($desk,(Join-Path $arma $exe),$opts,$arma,$false); $pids[$role]=$p; Log "$role pid $p"; $p }
+# Not every start works: Steam refuses a game ("Invalid Steam ticket" in its log, 12 s after the start), gives it no ticket at all
+# (it then stays in the main menu), or it crashes in the engine at that moment. Mostly after many starts on one day, when Steam's own
+# stats_log.txt speaks of rate limiting. Without that game the run is worthless: it is closed and started again, three times at most,
+# with a longer pause each time, and after that the run ends. The wait also keeps the starts of two games apart.
+function StartClient($role,$extra){
+  $in='\|join '+$role   # every mission's script logs this line when its player is in the game
+  StartRole $role 'arma3_x64.exe' $extra | Out-Null
+  foreach ($try in 1,2,3,4) {
+    $t=(Get-Date).AddSeconds(60)
+    $up={ [bool](Get-Process -Id $pids[$role] -ErrorAction SilentlyContinue) }
+    while ((& $up) -and -not (RptHas $role $in) -and -not (RptHas $role 'Invalid Steam ticket') -and (Get-Date) -lt $t) { Start-Sleep 1 }
+    $gone=-not (& $up)
+    if (RptHas $role $in) { return }
+    Log $(if ($gone) {"$role crashed while it started (try $try)"} elseif (RptHas $role 'Invalid Steam ticket') {"Steam refused $role (try $try)"} else {"$role stays in the menu (try $try)"})
+    if ($try -eq 4) { throw "$role could not be started in four tries" }
+    if ($try -lt 4) {
+      try { Stop-Process -Id $pids[$role] -Force } catch {}
+      Start-Sleep (8*$try)
+      Get-ChildItem -LiteralPath (Join-Path $out $role) -Filter '*.rpt' | Rename-Item -NewName { $_.Name + '.refused' }
+      StartRole $role 'arma3_x64.exe' $extra | Out-Null
+    }
+  }
+}
 $script:rejoins=0
 try {
   Copy-Item -LiteralPath $Mission -Destination $dst -Recurse
@@ -60,12 +83,12 @@ try {
   StartRole 'server' 'arma3server_x64.exe' @('-port=2342','-autoInit',('"-config='+$cfg+'"'),('-limitFPS='+$ServerFps)) | Out-Null
   Start-Sleep 25
   $client=@('-connect=127.0.0.1','-port=2342','-password=acmesm','-noSound','-noSplash','-noPause','-skipIntro','-window','-x=960','-y=540','-limitFPS=60',('"-cfg='+$vcfg+'"'))
-  StartRole 'actor' 'arma3_x64.exe' $client | Out-Null
+  StartClient 'actor' $client
   $t=(Get-Date).AddSeconds(150)
   while (-not (RptHas 'actor' $JoinPattern) -and (Get-Date) -lt $t) { Start-Sleep 2 }
   if (-not (RptHas 'actor' $JoinPattern)) { throw 'actor did not join' }
   Log 'actor joined'
-  if ($Helper) { StartRole 'helper' 'arma3_x64.exe' $client | Out-Null }
+  if ($Helper) { StartClient 'helper' $client }
   if ($WatchAfter -ne 'MPS\|join') {
     $t=(Get-Date).AddMinutes($LimitMin)
     while (-not (RptHas 'actor' $WatchAfter) -and (Get-Date) -lt $t) { Start-Sleep 2; foreach ($k in @($pids.Keys)) { if (!(Get-Process -Id $pids[$k] -ErrorAction SilentlyContinue)) { throw "$k exited" } } }
@@ -77,7 +100,7 @@ try {
   $wcl=$client
   $mv=Start-Process python -ArgumentList @((Join-Path $root 'analyse\shotmover.py'),('"'+(Join-Path $out 'watch\Users\watch\Screenshots')+'"'),('"'+(Join-Path $out 'frames')+'"')) -WindowStyle Hidden -PassThru
   $script:mvpid=$mv.Id; Log "shot mover pid $($mv.Id)"
-  StartRole 'watch' 'arma3_x64.exe' $wcl | Out-Null
+  StartClient 'watch' $wcl
   }
   $sv='arma3server_x64'
   $tp=Start-Process typeperf -ArgumentList @(('"\Process('+$sv+')\% Processor Time"'),('"\Process('+$sv+')\IO Other Bytes/sec"'),('"\Process('+$sv+')\IO Write Bytes/sec"'),('"\Process('+$sv+')\IO Read Bytes/sec"'),('"\Process('+$sv+')\Private Bytes"'),'"\UDPv4\Datagrams Sent/sec"','"\UDPv4\Datagrams Received/sec"','-si','1','-f','CSV','-o',('"'+(Join-Path $out 'perf.csv')+'"'),'-y') -WindowStyle Hidden -PassThru

@@ -127,7 +127,7 @@ sleep 1;
 sleep 4;
 ["C3 park/take up", _parked && _pull2 && {([_o1] call acme_sked_fnc_holder) isEqualTo _c1}, format ["parked %1, taken up %2, Talon on %3", _parked, _pull2, typeOf ([_o1] call acme_sked_fnc_holder)]] call MPS_case;
 
-// ======== C4: standing CPR and BVM at the carrier; moving the litter cancels both ========
+// ======== C4: standing CPR and BVM at the carrier; moving the litter ends CPR, bagging goes along ========
 MPS_atChest = {
     ([_pat] call MPS_axis) params ["_ax", "_hd", "_pv"];
     private _sd = [_ax select 1, -(_ax select 0), 0];
@@ -180,9 +180,12 @@ private _bin = [{"acme_bvm" in (call MPS_anim) && {!("_in" in (call MPS_anim))}}
 sleep 4;
 ["C4bvmmove", [_c1, _o1, _pat]] call MPS_set;
 ["cart", _c1] call MPS_cmd;
-private _boff = [{!("acme_bvm" in (call MPS_anim)) || {"_out" in (call MPS_anim)}}, 15] call MPS_wait;
+// (B451: he walks along beside the head end and goes on bagging; bvm_walk.VR looks at that closely)
+private _bwalk = [{"acme_bvm_walk" in (call MPS_anim)}, 15] call MPS_wait;
+sleep 6;
+private _bon = missionNamespace getVariable ["ACM_core_ContinuousAction_Active", false];
 ["", objNull] call MPS_cmd; sleep 6;
-["C4 BVM cancelled by moving", _bin && _boff, format ["bagging %1, ended on move %2, anim %3 active %4", _bin, _boff, call MPS_anim, missionNamespace getVariable ["ACM_core_ContinuousAction_Active", false]]] call MPS_case;
+["C4 BVM goes along when moved", _bin && _bwalk && _bon, format ["bagging %1, walks %2, still bagging %3, anim %4 active %5", _bin, _bwalk, _bon, call MPS_anim, missionNamespace getVariable ["ACM_core_ContinuousAction_Active", false]]] call MPS_case;
 missionNamespace setVariable ["ACM_core_ContinuousAction_Active", false];
 sleep 2;
 

@@ -7,10 +7,20 @@ MED_boxOpen = {
     isNil {[player, _u, _part, "ACME_SyringeKit_DrawPatient"] call ace_medical_treatment_fnc_treatment};
     private _ok = [{!isNull (findDisplay 84000) && {((findDisplay 84000) getVariable ["ACME_SK_CloseEpoch", -1]) >= 0}
         && {(uiNamespace getVariable ["ACME_SK_WasteStage", ""]) == "compound"}}, 8] call MED_wait;
+    // A box that closes while the test did not close it: written down with the code it was closed with (0 closeDialog, 2 Escape or
+    // the mod's own check). Two pushes in fifty were lost that way or another on 24 December, and nothing said why.
+    MED_boxMine = false;
+    if (_ok) then {(findDisplay 84000) displayAddEventHandler ["Unload", {
+        params ["", "_code"];
+        if (!MED_boxMine) then {[format ["the Narc Box closed by itself"], format ["code %1 | player %2, ACE_player %3, provider %4 | alive %5 out %6 | view %7 | push running %8 | game focused %9 | fps %10 min %11", _code, player, ACE_player,
+            call ACME_fnc_controlledProvider, alive player, player getVariable ["ACE_isUnconscious", false], uiNamespace getVariable ["ACME_SK_View", ""],
+            count (uiNamespace getVariable ["ACME_SK_NormalPush", []]), isGameFocused, round diag_fps, round diag_fpsMin]] call MED_info};
+    }]};
     uiSleep 0.1;
     _ok
 };
 MED_boxClose = {
+    MED_boxMine = true;
     uiNamespace setVariable ["ACME_SK_suppressReturn", true];
     for "_i" from 1 to 12 do {if (dialog) then {closeDialog 0}; uiSleep 0.05; if (!dialog && {_i > 3}) exitWith {};};
     uiNamespace setVariable ["ACME_SK_suppressReturn", false];
@@ -133,9 +143,33 @@ MED_boxInject = {
     };
     isNil {[_id, [player] call ACME_fnc_skStoreEnsureIds] call ACME_fnc_skSelectStored; call ACME_fnc_skBodyActionClick};
     if (_cancel >= 0) exitWith {uiSleep _cancel; call MED_boxClose; uiSleep 0.3; [true, "closed in the middle of the push"]};
-    private _gone = [{(([player] call ACME_fnc_skStoreEnsureIds) findIf {(_x param [11, ""]) == _id}) < 0}, 10 + (parseNumber _sec)] call MED_wait;
+    private _tPush = diag_tickTime;
+    private _left = {(([player] call ACME_fnc_skStoreEnsureIds) findIf {(_x param [11, ""]) == _id}) < 0};
+    private _said = [];
+    private _gone = [{
+        private _hint = ctrlText (uiNamespace getVariable ["ACE_ctrlHint", controlNull]);
+        if (_hint != "") then {_said pushBackUnique _hint};
+        call _left
+    }, 10 + (parseNumber _sec)] call MED_wait;
     uiSleep 0.1;
-    [_gone, format ["syringe left the store %1", _gone]]
+    if (!_gone) then {
+        // Nothing was given: what the box, the item's record and the messages say, and whether a second try works.
+        private _d = findDisplay 84000;
+        private _token = (missionNamespace getVariable ["ACME_inventoryLedgerIndex", createHashMap]) getOrDefault ["syringe:" + _id, missionNamespace getVariable [format ["ACME_inventoryId_syringe:%1", _id], 0]];
+        private _rec = missionNamespace getVariable [format ["ACME_inventoryToken_%1", _token], []];
+        [format ["push of %1 not given", _id], format ["said %1 | box %2 epoch %3/%4 view %5 busy %6 job %7 pending %8 selected %9 | possessed %10 record %11 %12 rev %13 | escrow %14 requests %15 incoming %16 kinds %17 pend %18 | fps %19 min %20",
+            _said, !isNull _d, _d getVariable ["ACME_SK_CloseEpoch", -1], uiNamespace getVariable ["ACME_SK_CloseEpoch", -2], uiNamespace getVariable ["ACME_SK_View", ""],
+            uiNamespace getVariable ["ACME_SK_InjectionBusy", false], count (uiNamespace getVariable ["ACME_SK_NormalPush", []]), uiNamespace getVariable ["ACME_SK_PendingInjection", []],
+            (uiNamespace getVariable ["ACME_SK_SelectedSyringeId", ""]) == _id, [player, "syringe", _id] call ACME_fnc_inventoryLedgerPossessed, _rec param [5, "?"], _rec param [4, "?"], _rec param [6, "?"],
+            keys (player getVariable ["ACME_inventoryEscrow", createHashMap]), keys (player getVariable ["ACME_inventoryRequests", createHashMap]), keys (player getVariable ["ACME_inventoryIncoming", createHashMap]),
+            player getVariable ["ACME_inventoryIncomingKinds", []], keys (player getVariable ["ACME_inventoryPending", createHashMap]), round diag_fps, round diag_fpsMin]] call MED_info;
+        private _click2 = [_route, _part, _site] call MED_boxSite;
+        isNil {[_id, [player] call ACME_fnc_skStoreEnsureIds] call ACME_fnc_skSelectStored; call ACME_fnc_skBodyActionClick};
+        private _gone2 = [_left, 10] call MED_wait;
+        [format ["push of %1, second try", _id], format ["site taken %1, given %2", _click2, _gone2]] call MED_info;
+        // (the check stays failed: one press of the button has to be enough)
+    };
+    [_gone, format ["syringe left the store %1 after %2 s", _gone, (diag_tickTime - _tPush) toFixed 1]]
 };
 // Arm a flush in the open box and click the site. Returns how many flushes were used.
 MED_boxFlush = {

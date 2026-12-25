@@ -29,17 +29,23 @@ HAND = {
     'ACM_circulation_IV_Bags_FreshBloodEffect': ('AGED', VITAL),
     'ACM_breathing_Hemothorax_Fluid': ('AGED', VITAL), 'ACM_breathing_RespirationRate': ('AGED', VITAL),
     'ACME_circulatingVolume': ('AGED', VITAL), 'ACME_resp_neuralRR': ('AGED', VITAL),
-    'ACME_resp_deliveredRR': ('AGED', VITAL), 'ACME_hypo_temp': ('AGED', VITAL),
+    'ACME_resp_deliveredRR': ('LOCAL', 'owner'), 'ACME_hypo_temp': ('AGED', VITAL),
     # whole tables, exact on the owner, sent at a fixed pace
     # read by the owner's own loops only (2026-12-24, after the first whole run)
     'ace_dragging_canDrag': ('LOCAL', 'screen'), 'ace_dragging_canCarry': ('LOCAL', 'screen'),   # ACE sets it on players' machines only
     'ACM_airway_AirwayObstructionVomit_Count': ('LOCAL', 'owner'), 'ACME_sked_fallUntil': ('LOCAL', 'clock'),
+    'ACME_nrb_lastSpontaneousO2Breath': ('LOCAL', 'clock'), 'ACME_aspiration_state': ('AGED', 10),   # fn_aspirationTick.sqf: every 10 s
+    'ace_medical_treatment_inMedicalFacilityCache': ('LOCAL', 'cache'),   # each machine asks for itself
     'ACME_nrb_lastO2Uptake': ('LOCAL', 'clock'), 'ACME_juncLeakNext': ('LOCAL', 'clock'),
     'ace_medical_statemachine_cardiacArrestTimeLeft': ('LOCAL', 'owner'),
     'ACME_airwayWork': ('LOCAL', 'clock'),      # who works in the airway, for 1 to 3 s; two at once settle it by the end time
-    'ACME_circ_State': ('AGED', 2), 'ACME_tbi_State': ('AGED', 1), 'ACME_tbi_ownerState': ('LOCAL', 'owner'),
+    'ACME_circ_State': ('AGED', 10), 'ACME_tbi_State': ('AGED', 1), 'ACME_tbi_ownerState': ('LOCAL', 'owner'),
     'ACM_circulation_IV_Bags': ('AGED', 1), 'ACME_infusion_BagMedications': ('AGED', 1),
-    'ACME_infusion_HasBagMedications': ('AGED', 1), 'ACME_medicationDriveQueue': ('AGED', 1),
+    'ACME_infusion_HasBagMedications': ('AGED', 1), 'ACME_medicationDriveQueue': ('AGED', 10),
+    # while a drip runs, every ten seconds (fnc_sendMedications.sqf); a push at once
+    'ace_medical_medications': ('AGED', 10), 'ACME_medicationAdmitted': ('AGED', 10), 'ACME_medicationGenerations': ('AGED', 10),
+    # (their end is sent, and all of it by the owner who loses him)
+    'ACME_vent_fightHRAdjust': ('LOCAL', 'owner'), 'ACME_vent_fightResistAdjust': ('LOCAL', 'owner'),
     'ACME_yFlushJobs': ('AGED', 2), 'ACME_sug_spent': ('AGED', 2), 'ACME_adenosineEpisodes': ('AGED', 2),
     'ACME_medicationReceiptsB14': ('AGED', 2),
     'ACM_breathing_BVM_lastBreath': ('AGED', 6), 'ACM_breathing_BVM_lastBreathOxygen': ('AGED', 6),   # fnc_setRuntimeState.sqf: every 5 s
