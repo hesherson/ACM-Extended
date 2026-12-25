@@ -259,6 +259,8 @@ MNU_ivPrep = {
     ["debug", true],
     ["prep", {
         params ["_pat"];
+        // (something to lean on: held up by hand, his head goes down again when the test ends all held actions)
+        _pat addBackpackGlobal "B_AssaultPack_khk";
         private _why = [_pat, "head", "ACME_ElevateHead", 10] call MNU_treatDone;
         if (_why == "" && {!([{MNU_cur getVariable ["ACME_headElevated", false]}, 10] call MNU_wait)}) then {_why = "the head is not raised"};
         _why

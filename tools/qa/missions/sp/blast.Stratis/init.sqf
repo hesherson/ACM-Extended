@@ -41,5 +41,22 @@ BLA_case = {
         ["one blast is one dose, and far away none", if (_near < 5) then {_sum > 0 && {_sum < 1} && {count _hist == 1}} else {_sum == 0 && {_hist isEqualTo []}}, format ["dose %1, felt %2, alive %3", _sum, _hist, alive _u]] call BLA_case;
         deleteVehicle _u;
     } forEach [[0, 3], [15, 10]];
+    // what a blast does to a man, by the number the solver gives
+    private _hit = {
+        params ["_unit", "_kpa", "_dose", ["_move", "AmovPercMstpSlowWrflDnon"]];
+        _unit setVariable ["ace_medical_log_activity", []]; _unit setVariable ["ACME_blast_stanceToken", []];
+        _unit switchMove _move; sleep 1;
+        [_unit, createHashMapFromArray [["prKpa", _kpa], ["dose", _dose]]] call ACME_fnc_blastApply;
+        sleep 2;
+        [stance _unit, count ((_unit getVariable ["ace_medical_log_activity", []]) select {("Blast exposure" in str _x)})]
+    };
+    private _far = [player, 20, 0.04] call _hit;
+    ["far from it a player stays on their feet, nothing in the log", _far isEqualTo ["STAND", 0], str _far] call BLA_case;
+    private _mid = [player, 60, 0.1] call _hit;
+    ["60 kPa is written into the log", _mid isEqualTo ["STAND", 1], str _mid] call BLA_case;
+    private _close = [player, 90, 0.3] call _hit;
+    ["close to it a player goes down", _close isEqualTo ["PRONE", 1], str _close] call BLA_case;
+    sleep 2; player playActionNow "PlayerStand"; sleep 2;
+    ["and can get up again", stance player == "STAND", stance player] call BLA_case;
     (format ["DONE|%1|%2", BLA_pass, BLA_fail]) call BLA_log;
 };
