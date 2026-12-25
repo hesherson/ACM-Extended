@@ -4,8 +4,8 @@
 # chain.txt: one line for each mission, part#mission folder#letters of its log lines#time limit in minutes, for example
 #   syna#missions/mp/sync.VR#SYN#12
 # A mission that asks for it (JIPGO in the actor's log) gets its helper thrown out and back in, as -Rejoin of run_mp.ps1 does.
-# Every mission begins with a roll call: a player who is missing is started again, and the mission begins anew. That happens at about two
-# of five changes, so keep the list short: most missions take several blocks at once (misbcde = blocks B to E of misuse.VR).
+# Every mission begins with a roll call: it waits until all players are heard, and one who is missing is started again. That happens at
+# about two of five changes, so keep the list short: most missions take several blocks at once (misbcde = blocks B to E of misuse.VR).
 # Missions that need other mods still go through run_mp.ps1.
 # Output: <runs>\chain<Name><time>\<part>\{server,actor,helper,watch}\*.rpt, the logs cut at the missions' borders, so that the analysers
 # of run_mp.ps1 read each part like a run of its own; result.txt has one line for each part.
@@ -68,31 +68,35 @@ try {
       $a=[IO.File]::ReadAllText($s.FullName); $b=$a
       $b=[regex]::Replace($b,'(\w+_log = \{diag_log text \("\w+\|" \+ _this\))\}','$1; if (profileName == "actor" && {(_this select [0, 4]) == "DONE"}) then {CHN_over = true; publicVariableServer "CHN_over"}}')
       $b=[regex]::Replace($b,'(diag_log text format \["\w+\|DONE\|[^;]*;)','$1 if (profileName == "actor") then {CHN_over = true; publicVariableServer "CHN_over"};')
-      if ($b -ne $a) { [IO.File]::WriteAllText($s.FullName,$b); $told++ }
+      if ($b -ne $a) { $told++ }
+      $b=[regex]::Replace($b,'\bdidJIP\b','CHN_late')
+      if ($b -ne $a) { [IO.File]::WriteAllText($s.FullName,$b) }
     }
     if (-not $told) { throw "$($p.part): no DONE line that could be read" }
     $next=if ($i+1 -lt $parts.Count) {$parts[$i+1].name} else {''}
     @"
 // written by run_chain.ps1
 diag_log text "CHN|start|$($p.part)";
-// All players enter a mission of the chain at once. What one says about himself in its first second is lost for a machine that is
-// still reading the mission (the load test waited 700 s for its observer): everybody says it three times more, and answers the
-// server's roll call. (On 25 December the server went on without a word when nothing came any more from one player.)
+// Called first in init.sqf: the mission itself begins when the server has heard every player. At a mission change Arma loses the
+// connection of a player now and then (in 72 changes about one in six, also without our mod: "Packets acknowledged in an incorrect
+// order"), and it never recovers. The runner starts his game again, he joins the mission that waits, and only then does it begin.
+CHN_late = false;
 if (hasInterface) then {
-    "CHN_void" addPublicVariableEventHandler {diag_log text "CHN|void|$($p.part)"};
     [] spawn {
         waitUntil {sleep 0.2; !isNull player && {time > 0}};
         diag_log text ("CHN|join " + profileName);
+        while {isNil "CHN_go"} do {CHN_here = profileName; publicVariableServer "CHN_here"; uiSleep 2};
+        // what one says about himself in the first second can be lost for a machine that is still busy (the load test waited 700 s
+        // for its observer): everybody says it three times more
         private _mine = [format ["_%1in", profileName], format ["_in_%1", profileName], "_actor", "mpx_helperunit"];
         _mine = _mine select {(_x find profileName) >= 0};
         {
             uiSleep _x;
-            CHN_here = profileName; publicVariableServer "CHN_here";
             {publicVariable _x} forEach ((allVariables missionNamespace) select {
                 private _n = toLowerANSI _x;
                 (_n select [0, 4]) in ["bwk_", "gas_", "lft_", "lod_", "mis_", "mpx_"] && {(_mine findIf {_n find _x >= 0}) >= 0} && {!isNil _x}
             });
-        } forEach [1, 7, 7, 15, 30];
+        } forEach [8, 7, 15];
     };
 };
 if (isServer) then {
@@ -100,29 +104,25 @@ if (isServer) then {
     "CHN_here" addPublicVariableEventHandler {CHN_heard pushBackUnique (_this select 1)};
     [] spawn {
         private _all = [$(($roles | ForEach-Object {'"'+$_+'"'}) -join ', ')];
-        private _t = diag_tickTime; private _void = false; private _players = {{!(_x isKindOf "HeadlessClient_F")} count allPlayers};
-        if ("$($p.part)" == "lobby") then {
-            waitUntil {sleep 1; (_all - CHN_heard) isEqualTo []}; sleep 5; CHN_over = true;
-        } else {
-            // (its time runs from the first player's arrival)
-            waitUntil {sleep 1; (call _players) > 0}; _t = diag_tickTime; private _used = 0;
-            waitUntil {sleep 1; (_all - CHN_heard) isEqualTo [] || {!isNil "CHN_over"} || {diag_tickTime - _t > 40}};
-            if ((_all - CHN_heard) isNotEqualTo [] && {isNil "CHN_over"}) exitWith {_void = true};
-            // (and stands still while one of them joins again: Steam may refuse him many times)
-            waitUntil {sleep 1; if ((call _players) >= $($roles.Count)) then {_used = _used + 1}; !isNil "CHN_over" || {_used > $([int](60*$p.limit))}};
-        };
-        // Somebody was left behind or is silent. His connection never recovers (seen in 72 mission changes, also without our mod: "Packets
-        // acknowledged in an incorrect order"), so the runner starts his game again, and then the mission begins anew.
-        if (_void) exitWith {
+        private _players = {{!(_x isKindOf "HeadlessClient_F")} count allPlayers};
+        private _t = diag_tickTime; private _limit = $(if ($p.part -eq 'lobby') {'1e7'} else {'40'});
+        waitUntil {sleep 1; (_all - CHN_heard) isEqualTo [] || {diag_tickTime - _t > _limit}};
+        if ((_all - CHN_heard) isNotEqualTo []) then {
             {private _i = getUserInfo _x; diag_log text format ["CHN|user|%1|client state %2|owner %3|unit %4", _i param [3, "?"], _i param [6, -1], _i param [1, -1], _i param [10, objNull]]} forEach allUsers;
             diag_log text format ["CHN|missing|$($p.part)|%1", _all - CHN_heard];
             {diag_log text ("CHN|deaf|" + _x)} forEach (_all - CHN_heard);
-            waitUntil {sleep 1; (_all - CHN_heard) isEqualTo [] || {diag_tickTime - _t > 3000}};
-            CHN_void = true; publicVariable "CHN_void"; diag_log text "CHN|void|$($p.part)";
-            sleep 3;
-            "acmepw" serverCommand "#mission $($p.name) Regular";
+            waitUntil {sleep 1; (_all - CHN_heard) isEqualTo [] || {diag_tickTime - _t > 3300}};
         };
-        diag_log text format ["CHN|end|$($p.part)|%1|%2 s", ["time limit", "done"] select (!isNil "CHN_over"), round (diag_tickTime - _t)];
+        private _how = "nobody there";
+        if ((_all - CHN_heard) isEqualTo []) then {
+            CHN_go = true; publicVariable "CHN_go"; diag_log text "CHN|go|$($p.part)"; _t = diag_tickTime;
+            if ("$($p.part)" == "lobby") then {sleep 5; CHN_over = true};
+            // (its time stands still while one of them joins again: Steam may refuse him many times)
+            private _used = 0;
+            waitUntil {sleep 1; if ((call _players) >= $($roles.Count)) then {_used = _used + 1}; !isNil "CHN_over" || {_used > $([int](60*$p.limit))}};
+            _how = ["time limit", "done"] select (!isNil "CHN_over");
+        };
+        diag_log text format ["CHN|end|$($p.part)|%1|%2 s", _how, round (diag_tickTime - _t)];
         sleep 5;
         // nobody is left behind: the next mission would wait for a player who is still outside, and test nothing
         private _w = diag_tickTime;
@@ -130,8 +130,12 @@ if (isServer) then {
         if ("$next" != "") then {"acmepw" serverCommand "#mission $next Regular"} else {diag_log text "CHN|all over"};
     };
 };
+// (didJIP in the copies of the missions is CHN_late: one who was started again before the beginning is not late)
+if (hasInterface && {didJIP}) then {sleep 1.5; CHN_late = !isNil "CHN_go"};
+waitUntil {sleep 0.05; !isNil "CHN_go"};
 "@ | Set-Content -LiteralPath (Join-Path $dst 'chain.sqf') -Encoding ascii
-    [IO.File]::AppendAllText((Join-Path $dst 'init.sqf'),"`r`ncall compile preprocessFileLineNumbers ""chain.sqf"";`r`n")
+    $init=Join-Path $dst 'init.sqf'
+    [IO.File]::WriteAllText($init,"call compile preprocessFileLineNumbers ""chain.sqf"";`r`n"+[IO.File]::ReadAllText($init))
   }
   $cfg=Join-Path $out 'server.cfg'
   @"
@@ -191,7 +195,7 @@ class Missions {class T {template="$($parts[0].name)";difficulty="Regular";};};
       Get-ChildItem -LiteralPath (Join-Path $out 'helper') -File | Where-Object { $_.Extension -eq '.rpt' } | Rename-Item -NewName { $_.Name + '.left' }
       StartClient 'helper'
     }
-    $x=Text 'server'; $n=[regex]::Matches($x,'CHN\|(start|end|missing|void)\|[^\r\n]*')
+    $x=Text 'server'; $n=[regex]::Matches($x,'CHN\|(start|end|missing|go)\|[^\r\n]*')
     if ($n.Count -gt $seen) { for ($j=$seen; $j -lt $n.Count; $j++) { Log $n[$j].Value }; $seen=$n.Count; $last=Get-Date }
     if ($x -match 'CHN\|all over') { break }
     if (((Get-Date)-$last).TotalSeconds -gt $slack) { $bad='the server does not go on'; break }

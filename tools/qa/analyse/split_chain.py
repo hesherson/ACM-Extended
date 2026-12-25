@@ -25,10 +25,6 @@ for role in ("server", "actor", "helper", "watch"):
             head = []
             if part not in order:
                 order.append(part)
-        void = re.search(r"CHN\|void\|(\w+)", line)      # (a player was silent: this start does not count)
-        if void:
-            begun.discard(void[1])
-            tally.get(void[1], {}).pop(role, None)
         if re.search(r"CHN\|end\|(\w+)\|(.*)", line):
             e = re.search(r"CHN\|end\|(\w+)\|(.*)", line)
             ends[e[1]] = e[2].strip()

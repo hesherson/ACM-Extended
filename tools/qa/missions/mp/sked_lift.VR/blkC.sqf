@@ -93,9 +93,12 @@ LFT_C_items = {{_x == "ACME_TestZone_Talon"} count items player};
         [_o, 0.8, 0] call LFT_at; sleep 0.4;
         private _not = [player, "acme_carry_take", true] call LFT_has;
         [_o] call LFT_rearSpot; sleep 0.6;
+        // (lying prone, as one does who was knocked out a moment ago: he has to get up with it. B451: the litter hung aslant)
+        player playActionNow "PlayerProne"; [{stance player == "PRONE"}, 4] call LFT_wait; private _lay = stance player;
         private _did = [player, "acme_carry_take", true] call LFT_act;
-        [_not, _did, [{(_o getVariable ["acme_carry_rear", objNull]) isEqualTo player}, 4] call LFT_wait]
-    }, [LFT_Co], 12] call LFT_on;
+        [_not, _did, [{(_o getVariable ["acme_carry_rear", objNull]) isEqualTo player}, 4] call LFT_wait, _lay, [{stance player == "STAND"}, 4] call LFT_wait]
+    }, [LFT_Co], 16] call LFT_on;
+    ["the second carrier lay prone and gets up with it", (_r param [3, ""]) == "PRONE" && {(_r param [4, false]) isEqualTo true}, format ["lay %1, up %2", _r param [3, ""], _r param [4, ""]]] call LFT_ok;
     ["join the carry at the free end", (_r param [1, false]) isEqualTo true && {(_r param [2, false]) isEqualTo true}, format ["offered beside the litter %1, chosen %2, holds it %3", _r param [0, ""], _r param [1, ""], _r param [2, ""]]] call LFT_ok;
     sleep 1.5;
     private _z = (getPosATL LFT_Co) select 2;
@@ -136,7 +139,9 @@ LFT_C_items = {{_x == "ACME_TestZone_Talon"} count items player};
     ["it stays on its carrier until it is down", _rode > 0.5, format ["%1 s", _rode toFixed 2]] call LFT_ok;
     // and dragged again by one
     [LFT_Co, "head", 0.6] call LFT_atNode; sleep 0.5;
+    player playActionNow "PlayerProne"; [{stance player == "PRONE"}, 4] call LFT_wait; private _lay = stance player;
     ["drag it again", [LFT_Co, "acme_talon_head"] call LFT_act && {[{!isNil {player getVariable "acme_drag_state"}}, 8] call LFT_wait}, ""] call LFT_ok; sleep 1.5;
+    ["who takes the head end prone gets up with it", _lay == "PRONE" && {[{stance player == "STAND"}, 3] call LFT_wait}, format ["lay %1, now %2", _lay, stance player]] call LFT_ok;
     [2] call LFT_walk; sleep 0.8;
     ["one drags on", LFT_Co, LFT_C0, 0.3] call LFT_snap;
     // he joins again, from the entry on the rescuer in front this time; then the one in front lets go
@@ -146,11 +151,28 @@ LFT_C_items = {{_x == "ACME_TestZone_Talon"} count items player};
         [_lead, "acme_carry_freeEnd"] call LFT_act; [{(_o getVariable ["acme_carry_rear", objNull]) isEqualTo player}, 4] call LFT_wait
     }, [LFT_Co, player], 10] call LFT_on;
     ["join from the entry on the rescuer in front", _r isEqualTo true, str _r] call LFT_ok; sleep 1.5;
+    // who lies down lets go (B451: his end, or the whole litter, hung over him): the partner first, the other drags on
+    _r = ["helper", {player playActionNow "PlayerProne"; [{isNull (player getVariable ["acme_carry_litter", objNull])}, 5] call LFT_wait && {sleep 1.5; stance player == "PRONE"} && {[] call LFT_free}}, [], 9] call LFT_on;
+    ["the partner lies down: he lets go and stays down, the other drags on", _r isEqualTo true && {isNull (LFT_Co getVariable ["acme_carry_rear", objNull])} && {(LFT_Co getVariable ["acme_drag_by", objNull]) isEqualTo player}, str _r] call LFT_ok;
+    ["partner lies down", LFT_Co, LFT_C0, 0.3] call LFT_snap;
+    _r = ["helper", {
+        params ["_o"]; player playActionNow "PlayerStand"; [{stance player == "STAND"}, 4] call LFT_wait;
+        [_o] call LFT_rearSpot; sleep 0.5; [player, "carryRear", _o] call acme_sked_fnc_request; [{(_o getVariable ["acme_carry_rear", objNull]) isEqualTo player}, 4] call LFT_wait
+    }, [LFT_Co], 12] call LFT_on; sleep 1.5;
+    player playActionNow "PlayerProne";
+    ["the one in front lies down: it is set down for both", _r isEqualTo true && {[{isNull (LFT_Co getVariable ["acme_drag_by", objNull]) && {isNull (LFT_Co getVariable ["acme_carry_rear", objNull])}}, 5] call LFT_wait}
+        && {sleep 2; [] call LFT_free} && {stance player == "PRONE"} && {((getPosATL LFT_Co) select 2) < 0.35}, format ["height %1, stance %2", ((getPosATL LFT_Co) select 2) toFixed 2, stance player]] call LFT_ok;
+    ["the one in front lies down", LFT_Co, LFT_C0] call LFT_snap;
+    player playActionNow "PlayerStand"; [{stance player == "STAND"}, 4] call LFT_wait;
+    // and once more by two; the one in front lets go
+    [LFT_Co, "head", 0.6] call LFT_atNode; sleep 0.5;
+    [LFT_Co, "acme_talon_head"] call LFT_act; [{!isNil {player getVariable "acme_drag_state"}}, 8] call LFT_wait; sleep 1.5;
+    ["helper", {params ["_o"]; [_o] call LFT_rearSpot; sleep 0.5; [player, "carryRear", _o] call acme_sked_fnc_request; [{(_o getVariable ["acme_carry_rear", objNull]) isEqualTo player}, 4] call LFT_wait}, [LFT_Co], 8] call LFT_on; sleep 1.5;
     call LFT_rmb;
     ["the one in front lets go: both are free and it lies down", [{isNull (LFT_Co getVariable ["acme_drag_by", objNull]) && {isNull (LFT_Co getVariable ["acme_carry_rear", objNull])}}, 5] call LFT_wait && {sleep 2; [] call LFT_free}
         && {["helper", {[] call LFT_free}] call LFT_on isEqualTo true} && {((getPosATL LFT_Co) select 2) < 0.35} && {isNull attachedTo LFT_Co}, format ["height %1, on '%2'", ((getPosATL LFT_Co) select 2) toFixed 2, typeOf attachedTo LFT_Co]] call LFT_ok;
     ["let down", LFT_Co, LFT_C0] call LFT_snap;
-}, 95] call LFT_step;
+}, 140] call LFT_step;
 ["from the feet, partner in trouble", {
     [LFT_Co, "foot", 0.6] call LFT_atNode; sleep 0.5;
     ["drag from the feet", [LFT_Co, "acme_talon_foot"] call LFT_act && {[{!isNil {player getVariable "acme_drag_state"}}, 8] call LFT_wait} && {LFT_Co getVariable ["acme_carry_footFirst", false]}, format ["feet first %1", LFT_Co getVariable ["acme_carry_footFirst", false]]] call LFT_ok; sleep 1.5;

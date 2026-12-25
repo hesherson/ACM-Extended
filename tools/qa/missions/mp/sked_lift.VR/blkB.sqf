@@ -68,8 +68,11 @@ LFT_B_down = {
     if (!LFT_hasHelper) exitWith {["side lift by two players", "no helper"] call LFT_no};
     [LFT_Bo, "side0", 0.5] call LFT_atNode; sleep 0.4;
     [LFT_Bo, "acme_sked_side0"] call LFT_act; sleep 1;
+    // (he waits for the other one prone, and gets up as it is lifted: B451)
+    player playActionNow "PlayerProne"; [{stance player == "PRONE"}, 4] call LFT_wait; private _lay = stance player;
     [LFT_Bo, "side1", "acme_sked_side1"] call LFT_B_helper;
     private _up = [{LFT_Bo getVariable ["acme_sked_lifted", false]}, 5] call LFT_wait; sleep 2.2;
+    ["who waited at the side prone gets up as it is lifted", _lay == "PRONE" && {[{stance player == "STAND"}, 3] call LFT_wait}, format ["lay %1, now %2", _lay, stance player]] call LFT_ok;
     ["two players lift it", _up && {((getPosATL LFT_Bo) select 2) > 0.3}, format ["height %1", ((getPosATL LFT_Bo) select 2) toFixed 2]] call LFT_ok;
     ["carried by two, SKED", LFT_Bo, [], ["acme_sked_unstrapObj", "acme_sked_transfer", "acme_rigHorizontal", "acme_sked_side0", "acme_sked_side1", "acme_drag_strap", "acme_sked_takeHandle", "acme_sked_towHandle"]] call LFT_must;
     // control: a third pair of hands is refused
@@ -90,6 +93,24 @@ LFT_B_down = {
     ["the lead's right click sets it down", LFT_Bo, LFT_B0] call LFT_B_down;
     ["set down", LFT_Bo, LFT_B0] call LFT_snap;
 }, 70] call LFT_step;
+["who lies down lets go", {
+    if (!LFT_hasHelper) exitWith {["who lies down at the side lets go", "no helper"] call LFT_no};
+    {
+        [LFT_Bo, "side0", 0.5] call LFT_atNode; sleep 0.4;
+        [LFT_Bo, "acme_sked_side0"] call LFT_act; sleep 1;
+        [LFT_Bo, "side1", "acme_sked_side1"] call LFT_B_helper;
+        private _up = [{LFT_Bo getVariable ["acme_sked_lifted", false]}, 5] call LFT_wait; sleep 2;
+        private _down = {player playActionNow "PlayerProne"; [{isNull (player getVariable ["acme_sked_bearing", objNull])}, 5] call LFT_wait && {sleep 1.5; stance player == "PRONE"}};
+        private _lies = if (_x == "lead") then {[] call _down} else {["helper", _down, [], 9] call LFT_on};
+        [format ["the %1 lies down, lets go and stays down", _x], _up && {_lies isEqualTo true}, format ["lifted %1, down %2", _up, _lies]] call LFT_ok;
+        [format ["the %1 lies down: it is set down", _x], LFT_Bo, LFT_B0] call LFT_B_down;
+        [format ["the %1 lies down", _x], LFT_Bo, LFT_B0] call LFT_snap;
+        {[_x, {player playActionNow "PlayerStand"; [{stance player == "STAND"}, 4] call LFT_wait}, [], 6] call LFT_on} forEach ["helper"];
+        player playActionNow "PlayerStand"; [{stance player == "STAND"}, 4] call LFT_wait;
+        // (whoever still has the other handle)
+        call LFT_rmb; ["helper", {call LFT_rmb}] call LFT_on; sleep 1.5;
+    } forEach ["lead", "second one"];
+}, 80] call LFT_step;
 ["the partner ends it", {
     if (!LFT_hasHelper) exitWith {["the partner's right click sets it down", "no helper"] call LFT_no};
     // the other way round: the helper first, so he leads
