@@ -352,7 +352,8 @@ LOD_after = {
         private _text = format ["%1 events or calls in %2 s: %3", _sum, [_secs, 1] call LOD_num, (_names select [0, 15]) joinString ", "];
         if (_isCheck) then {[format ["%1 on %2: no events about %3 casualties", _win, LOD_who, _what], _sum / _secs < 0.5, _text] call LOD_check} else {[_win, "events about " + _what, _text] call LOD_info};
     } forEach [["dead", _dead, true], ["deleted", _gone, true], ["healed", _healed, false]];
-    private _nulls = (LOD_regs get _win) select {(_x select 2) > 0};
+    // (the list of all units a machine owns is gone through every 30 s, fn_ownerInit.sqf; whoever reads it skips the empty ones)
+    private _nulls = (LOD_regs get _win) select {(_x select 2) > 0 && {(_x select 0) != "acme_clinical_ownedunits"}};
     [format ["%1 on %2: no deleted casualty in the mod's lists", _win, LOD_who], _nulls isEqualTo [], format ["lists with empty entries: %1", _nulls apply {format ["%1 %2", _x select 0, _x select 2]}]] call LOD_check;
     if (LOD_who == "watch") then {
         private _rateOf = {

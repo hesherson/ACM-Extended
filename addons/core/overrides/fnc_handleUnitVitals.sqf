@@ -283,7 +283,8 @@ if (_targetVasoconstriction > _vasoconstriction) then {
     _vasoconstriction = (_vasoconstriction + _vasoconstrictionChange * (_deltaT min 1.2)) max _targetVasoconstriction;
 };
 
-[_unit, QEGVAR(circulation,Vasoconstriction_State), _vasoconstriction, 0.25, 2] call ACME_fnc_setVarNetApprox;
+// (0 to 50. The others need it only for the debug page and for a take-over, where it settles again within seconds)
+[_unit, QEGVAR(circulation,Vasoconstriction_State), _vasoconstriction, 5, 10] call ACME_fnc_setVarNetApprox;
 
 _peripheralResistanceAdjustment = _peripheralResistanceAdjustment + _vasoconstriction;
 

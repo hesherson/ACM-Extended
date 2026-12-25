@@ -408,7 +408,7 @@ def test_native_hot_vitals_publications_are_bounded_or_transition_only():
     circ_state = read("addons/circulation/functions/fnc_updateCirculationState.sqf")
     cbrn = function("medicationCBRNTick")
 
-    assert 'Vasoconstriction_State), _vasoconstriction, 0.25, 2] call ACME_fnc_setVarNetApprox;' in vitals
+    assert 'Vasoconstriction_State), _vasoconstriction, 5, 10] call ACME_fnc_setVarNetApprox;' in vitals
     assert 'private _syncValues = (CBA_missionTime - _lastTimeValuesSynced) >= (10 + floor(random 10));' in vitals
     assert 'if ((_patient getVariable ["ACME_rosc_blockedBy", ""]) != _blocked)' in circ_state
     assert 'isNotEqualTo _circulationState' in circ_state

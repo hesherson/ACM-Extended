@@ -73,11 +73,11 @@ def test_circulation_hot_scalars_are_threshold_published():
         'ACME_pressorResistAdd',
         'ACME_circ_resistDelta',
         'ACME_hrTarget_circ',
-        'ACME_vent_etco2Adj',
     ):
         line = next(x for x in s.splitlines() if f'"{key}"' in x and 'setVarNetApprox' in x)
         assert 'setVarNetApprox' in line
     assert '_patient setVariable ["ACME_vent_etco2AdjAt",CBA_missionTime,false];' in s
+    assert '_patient setVariable ["ACME_vent_etco2Adj",_etco2Observed,false];' in s      # (since B451: nobody else reads it)
 
 def test_megacode_does_not_rebroadcast_unchanged_aar_extrema_or_scheduler_clock():
     aar = source("megacodeAARTick")

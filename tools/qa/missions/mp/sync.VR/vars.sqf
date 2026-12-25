@@ -225,7 +225,7 @@ SYN_vAged = [
     ["acm_circulation_blood_volume",20], ["acm_circulation_calcium_count",20], ["acm_circulation_hemolyticreaction_volume",20],
     ["acm_circulation_iv_bags",1], ["acm_circulation_iv_bags_freshbloodeffect",20], ["acm_circulation_overload_volume",20],
     ["acm_circulation_plasma_volume",20], ["acm_circulation_platelet_count",20], ["acm_circulation_saline_volume",20],
-    ["acm_circulation_transfusedblood_volume",20], ["acm_circulation_vasoconstriction_state",2], ["acm_infection_coag_mult",5],
+    ["acm_circulation_transfusedblood_volume",20], ["acm_circulation_vasoconstriction_state",10], ["acm_infection_coag_mult",5],
     ["acm_infection_effectivevolumedeficitl",5], ["acm_infection_fever_offset",5], ["acm_infection_hr_adjust",5], ["acm_infection_metabolic_demand",5],
     ["acm_infection_resistance_delta",5], ["acm_infection_rr_adjust",5], ["acm_infection_sepsis_severity",5], ["acme_acidosis_pressordebt",2],
     ["acme_adenosineepisodes",2], ["acme_alt_ambientratio",2], ["acme_alt_hypoxia",2], ["acme_alt_m",2], ["acme_alt_pratio",2],
@@ -246,9 +246,9 @@ SYN_vAged = [
     ["acme_suctionexposure",1], ["acme_sug_mgperkg",1], ["acme_sug_reversaleffective",1], ["acme_sug_spent",2], ["acme_tbi_pulsepressuretarget",1],
     ["acme_tbi_resistadd",1], ["acme_tbi_state",1], ["acme_vent_autopeep",1], ["acme_vent_barodose",1], ["acme_vent_baroinjury",2],
     ["acme_vent_battery",2], ["acme_vent_compliance",1], ["acme_vent_compliancemult",2], ["acme_vent_cprbadtime",2], ["acme_vent_dyssync",1],
-    ["acme_vent_effectiverr",1], ["acme_vent_etco2adj",2], ["acme_vent_measrr",0.5], ["acme_vent_mvadequacy",1], ["acme_vent_mvdelivered",1],
-    ["acme_vent_o2credit",2], ["acme_vent_pip",0.5], ["acme_vent_recruit",1], ["acme_vent_spontrr",1], ["acme_vent_vili",2], ["acme_vent_vte",0.5],
-    ["acme_vent_vti",0.5], ["acme_yflushjobs",2]
+    ["acme_vent_effectiverr",1], ["acme_vent_measrr",0.5], ["acme_vent_mvadequacy",1], ["acme_vent_mvdelivered",1], ["acme_vent_o2credit",2],
+    ["acme_vent_pip",0.5], ["acme_vent_recruit",1], ["acme_vent_spontrr",1], ["acme_vent_vili",2], ["acme_vent_vte",0.5], ["acme_vent_vti",0.5],
+    ["acme_yflushjobs",2]
 ];
 // Kept on one machine on purpose: [why, names].
 SYN_vLocal = [
@@ -430,14 +430,14 @@ SYN_vLocal = [
     "acme_thora_bruiselayouts", "acme_thora_closureseen", "acme_thora_prepseen", "acme_torsobandage", "acme_trainingspawnfinalize",
     "acme_trainingspawninprogress", "acme_transferselection", "acme_transientrepaircount", "acme_traytaken", "acme_treatmentposeremote",
     "acme_treatmentposestate", "acme_treatmentpreflightactive", "acme_treatmentpreflightbypass", "acme_unownedcontinuouspose",
-    "acme_vent_batteryswapawait", "acme_vent_breathacc", "acme_vent_breathtimes", "acme_vent_context", "acme_vent_dialsseen", "acme_vent_fighthradjust",
-    "acme_vent_fightresistadjust", "acme_vent_itemconfirmed", "acme_vent_logbook", "acme_vent_logbookseen", "acme_vent_manualbreatht",
-    "acme_vent_manualbreathtimes", "acme_vent_mlperkg", "acme_vent_o2retry", "acme_vent_o2silencedbefore", "acme_vent_oxygenparent",
-    "acme_vent_oxygenprompt", "acme_vent_simplemanualvolumes", "acme_vent_techauthcode", "acme_vent_techauthtarget", "acme_vent_techparent",
-    "acme_vent_techprompt", "acme_vent_techsubmit", "acme_vent_techtarget", "acme_vent_viewer", "acme_ventmaskpending", "acme_vesicant_patients_dirty",
-    "acme_vialrefundwakeowner", "acme_visualmodel", "acme_waistdeleted", "acme_waistfit", "acme_waistparts", "acme_wakevisual", "acme_warddir",
-    "acme_warmeroperation", "acme_wave_cursor", "acme_wave_hasrate", "acme_wave_missionorigin", "acme_wave_origin", "acme_wave_resp", "acme_windowlost",
-    "acme_windowopened"
+    "acme_vent_batteryswapawait", "acme_vent_breathacc", "acme_vent_breathtimes", "acme_vent_context", "acme_vent_dialsseen", "acme_vent_etco2adj",
+    "acme_vent_fighthradjust", "acme_vent_fightresistadjust", "acme_vent_itemconfirmed", "acme_vent_logbook", "acme_vent_logbookseen",
+    "acme_vent_manualbreatht", "acme_vent_manualbreathtimes", "acme_vent_mlperkg", "acme_vent_o2retry", "acme_vent_o2silencedbefore",
+    "acme_vent_oxygenparent", "acme_vent_oxygenprompt", "acme_vent_simplemanualvolumes", "acme_vent_techauthcode", "acme_vent_techauthtarget",
+    "acme_vent_techparent", "acme_vent_techprompt", "acme_vent_techsubmit", "acme_vent_techtarget", "acme_vent_viewer", "acme_ventmaskpending",
+    "acme_vesicant_patients_dirty", "acme_vialrefundwakeowner", "acme_visualmodel", "acme_waistdeleted", "acme_waistfit", "acme_waistparts",
+    "acme_wakevisual", "acme_warddir", "acme_warmeroperation", "acme_wave_cursor", "acme_wave_hasrate", "acme_wave_missionorigin", "acme_wave_origin",
+    "acme_wave_resp", "acme_windowlost", "acme_windowopened"
 ]],
 ["screen", [
     "ace_dogtags_dogtagdata", "ace_dragging_cancarry", "ace_dragging_candrag", "ace_dragging_carrydirection_temp", "ace_interact_menu_selfactions",

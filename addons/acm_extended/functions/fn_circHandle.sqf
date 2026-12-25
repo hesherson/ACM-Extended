@@ -1188,7 +1188,8 @@ private _completed = [];
     };
 
     // Diagnostic mirror only; the common getter is the source, never a consumer of this cache.
-    [_patient,"ACME_vent_etco2Adj",_etco2Observed,0.10,2] call ACME_fnc_setVarNetApprox;
+    // (kept here: nothing reads it on another machine, and with thirty casualties it was the most frequent message of all)
+    _patient setVariable ["ACME_vent_etco2Adj",_etco2Observed,false];
     _patient setVariable ["ACME_vent_etco2AdjAt",CBA_missionTime,false];
 
     _state set ["paCO2", _paCO2];
