@@ -2,6 +2,15 @@
 
 See the [current development and Workshop versions](README.md#current-version). The entries below document this branch’s patch history.
 
+## After v1.4.1.2 (B453, not released)
+
+B453 is B452 with three fixes for faults the four-player test found. Each line below is one change that can be taken out alone.
+
+### Fixes
+
+* The chest seal screen now opens on a casualty in an HPMK with the chest exposed. It used to give up after 30 seconds
+* Progress bars and screens no longer close at once after a chest seal screen was closed while the medical menu was open
+
 ## After v1.4.1.2 (B452, not released)
 
 B452 is built on top of B451 and kept apart from it. Each line below is one change that can be taken out alone.
