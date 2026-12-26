@@ -95,6 +95,9 @@ class QuietOutput(unittest.TestCase):
             'functions/fn_providerStateReconcile.sqf':3,
             'functions/fn_registerChestAccessVestRuntime.sqf':1,
             'functions/fn_registerMedicalMenuOpenRuntime.sqf':4,
+            # B452: prepared syringes whose record is gone for good are taken out of a player's kit.
+            # He is told, and the server log keeps one line of it for the admin.
+            'functions/fn_syringeDeadTick.sqf':1,
             'functions/fn_thoraOpen.sqf':3,
             'functions/fn_transientStateReconcile.sqf':1,
             'functions/fn_updateTransfusionControls.sqf':1,

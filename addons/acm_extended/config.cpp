@@ -4317,6 +4317,7 @@ class CfgFunctions {
             class preparedInventoryCommit {};
             class preparedInventoryRecover {};
             class inventoryLedgerReconcile {};
+            class syringeDeadTick {};
             class inventoryLedgerInit {};
             class syringeDeliveryClaim {};
             class syringeDeliveryBroker {};

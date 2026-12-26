@@ -2,6 +2,7 @@ if (missionNamespace getVariable ["ACME_inventoryLedgerInitialized",false]) exit
 missionNamespace setVariable ["ACME_inventoryLedgerInitialized",true];
 ["ACME_inventoryBroker",{_this call ACME_fnc_inventoryLedgerBroker;}] call CBA_fnc_addEventHandler;
 ["ACME_inventoryReply",{_this call ACME_fnc_inventoryLedgerReply;}] call CBA_fnc_addEventHandler;
+["ACME_syringeDead",{_this call ACME_fnc_syringeDeadTick;}] call CBA_fnc_addEventHandler;
 ["ACME_coolerBoxBroker",{_this call ACME_fnc_coolerBoxBroker;}] call CBA_fnc_addEventHandler;
 ["ACME_coolerBoxReply",{_this call ACME_fnc_coolerBoxReply;}] call CBA_fnc_addEventHandler;
 ["ACME_coolerBoxLock",{params ["_box","_locked"]; if (!isNull _box) then {_box lockInventory _locked;};}] call CBA_fnc_addEventHandler;
@@ -130,6 +131,7 @@ missionNamespace setVariable ["ACME_syringeDeliveryMachineNonce",_machineNonce];
         [_owner] call ACME_fnc_inventoryLedgerReconcile;
         [_owner] call ACME_fnc_coolerRecover;
         [_owner] call ACME_fnc_preparedInventoryRecover;
+        [_owner] call ACME_fnc_syringeDeadTick;
     } forEach _tracked;
 },1] call CBA_fnc_addPerFrameHandler;
 
