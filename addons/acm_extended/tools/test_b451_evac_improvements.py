@@ -595,30 +595,24 @@ def bearer():
     text = code(SKED / "functions/fn_bearerLocal.sqf")
     start = text.index('if !(_litter getVariable ["acme_sked_side", false]) then {')
     block = text[start:text.index("\n        };", start) + 11]
-    block = re.sub(r"!isNull _x && \{alive _x\}", "!(_x isEqualTo objNull)", block)
+    block = re.sub(r"!isNull _x && \{alive _x\}", "!(_x isEqualTo objNull)", block).replace("currentWeapon _unit", "_weapon")
     return SAY + """
-        private _litter = missionNamespace; private _unit = _medic; private _args = [_unit, _litter]; private _can = false;
+        private _litter = missionNamespace; private _unit = _medic; private _args = [_unit, _litter]; private _can = false; private _weapon = "";
         acme_sked_fnc_bearerLimits = {[2, 4]}; acme_sked_fnc_canLift = {_can};
         _litter setVariable ["acme_sked_side", false]; _litter setVariable ["acme_sked_lifted", false];
         private _look = {""" + adapt(block) + "};"
 
 
 def test_a_bearer_at_an_end_is_told_once_what_is_missing():
-    # (the way through the self menu, as the entries are named: a wrong name sends him looking)
-    config = (SKED / "config.cpp").read_text(encoding="utf-8")
-    at = config.index("class acme_sked_lift {")
-    group = config.rindex("class acme_sked_carry {", 0, at)
-    assert "class ACME_Cat_Transport" in config[config.index("class ACE_SelfActions"):group]
-    category = (ROOT / "addons/core/CfgVehicles.hpp").read_text(encoding="utf-8").split("class ACME_Cat_Transport {", 1)[1]
-    names = [re.search(r'displayName = "([^"]+)"', part).group(1) for part in (category, config[group:], config[at:])]
-    execute(bearer() + f'private _way = "{", ".join(["ACME Functions"] + names)}";' + """
+    # (B452: a left click lifts it; until then he was sent through the self menu)
+    execute(bearer() + """
         _litter setVariable ["acme_sked_bearers", [_unit, objNull, objNull, objNull]];
         call _look; call _look;
         [_said isEqualTo ["Waiting for a partner at another handle. Right-click to let go."], str _said] call _check;
         _litter setVariable ["acme_sked_bearers", [_unit, _patient, objNull, objNull]];
         call _look; [count _said == 1, "not ready to be lifted yet"] call _check;
         _can = true; call _look; call _look;
-        [count _said == 2 && {(_said select 1) == "Ready to lift: self menu, " + _way + "."}, str _said] call _check;
+        [count _said == 2 && {(_said select 1) == "Ready to lift: left-click."}, str _said] call _check;
         _litter setVariable ["acme_sked_lifted", true]; call _look; _litter setVariable ["acme_sked_lifted", false]; call _look;
         [count _said == 2, "said to those who have just set it down"] call _check;
     """)

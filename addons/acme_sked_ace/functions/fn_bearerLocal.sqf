@@ -18,7 +18,12 @@ if (_mode == "side") then {
         ["Waiting for partner on the opposite side. Right-click to let go."] call ace_common_fnc_displayTextStructured;
     };
 };
-if (_mode == "lead" && {currentWeapon _unit != ""}) then {_unit action ["SwitchWeapon", _unit, _unit, 299]};
+// B452: a player at an end puts his weapon away as he takes the handle: his left click lifts it (acme_sked_liftClick).
+// Only as he takes it (his watch does not run yet): the server says "hold" again after every set down, and a weapon he has
+// drawn since then stays in his hands.
+if ((_mode == "lead" || {_mode == "hold" && {hasInterface} && {_unit isEqualTo (call ace_common_fnc_player)}
+    && {(_unit getVariable ["acme_sked_bearerWatch", -1]) < 0} && {!(_litter getVariable ["acme_sked_lifted", false])}})
+    && {currentWeapon _unit != ""}) then {_unit action ["SwitchWeapon", _unit, _unit, 299]};
 _unit setVariable ["acme_sked_leading",_mode == "lead"];
 if (_mode != "lead") then {[_unit,"acme_sked",true] call acme_sked_fnc_dragPace;};
 [_unit, "blockSprint", "acme_sked", _mode == "lead"] call ace_common_fnc_statusEffect_set;
@@ -42,9 +47,12 @@ private _watch = [{
     // every other carry); the mouse hint says which, as on every other carry
     if (hasInterface && {_unit isEqualTo (call ace_common_fnc_player)}) then {
         private _hint = ["Let go", "Set down"] select (_litter getVariable ["acme_sked_lifted", false]);
-        if (_hint != (_unit getVariable ["acme_sked_bearerHint", ""])) then {
-            _unit setVariable ["acme_sked_bearerHint", _hint];
-            ["", _hint] call ace_interaction_fnc_showMouseHint;
+        // B452: and his left click lifts it, once enough hands hold it (never at the sides, where it lifts by itself)
+        private _lift = ["", "Lift"] select (!(_litter getVariable ["acme_sked_side", false]) && {currentWeapon _unit == ""}
+            && {[_unit] call acme_sked_fnc_canLift});
+        if ((_lift + _hint) != (_unit getVariable ["acme_sked_bearerHint", ""])) then {
+            _unit setVariable ["acme_sked_bearerHint", _lift + _hint];
+            [_lift, _hint] call ace_interaction_fnc_showMouseHint;
         };
         // B451: at an end nothing lifts by itself (as it does at the sides), and nobody was told what is missing. Said once
         // each time it changes; not to those who have just set it down.
@@ -58,7 +66,7 @@ private _watch = [{
             if (_state != _told) then {
                 _args set [2, _state];
                 if (_state == "alone") then {["Waiting for a partner at another handle. Right-click to let go.", 3] call ace_common_fnc_displayTextStructured;};
-                if (_state == "ready") then {["Ready to lift: self menu, ACME Functions, Litters and Transport, Litter Team, Lift Litter.", 3] call ace_common_fnc_displayTextStructured;};
+                if (_state == "ready") then {[["Ready to lift: left-click.", "Ready to lift: put your weapon away, then left-click."] select (currentWeapon _unit != ""), 3] call ace_common_fnc_displayTextStructured;};
             };
         };
     };

@@ -184,7 +184,7 @@ def test_bearer_right_click_sets_down_or_lets_go():
     # (the foot end's right click sets the litter down for both: fn_request.sqf "carryRearDown")
     assert "acme_sked_fnc_dragStop" in rmb and '"carryRearDown"' in rmb and '"frontPlace"' in rmb
     s = code(SKED / "fn_bearerLocal.sqf")
-    assert '["", _hint] call ace_interaction_fnc_showMouseHint;' in s
+    assert '[_lift, _hint] call ace_interaction_fnc_showMouseHint;' in s
     assert "displayAddEventHandler" not in s
     assert "hideMouseHint" in code(SKED / "fn_bearerRelease.sqf")
 

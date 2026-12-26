@@ -864,6 +864,28 @@ if (hasInterface) then {
         true
     };
     ["MouseButtonDown", {_this call acme_sked_cancelClick}] call CBA_fnc_addDisplayHandler;
+
+    // B452: a litter held at its ends is lifted with a left click ("Lift Litter" lies deep in the self menu, and stays there).
+    // Only with empty hands: a weapon he has drawn again shoots, and lifts nothing. (A code of its own, as the one above.)
+    acme_sked_liftClick = {
+        params ["_display","_button"];
+        if (_button != 0 || {dialog} || {visibleMap} || {(missionNamespace getVariable ["ace_interact_menu_openedMenuType",-1]) >= 0}) exitWith {false};
+        private _unit = call ace_common_fnc_player;
+        private _held = _unit getVariable ["acme_sked_bearing",objNull];
+        if (isNull _held || {_held getVariable ["acme_sked_side",false]} || {currentWeapon _unit != ""}
+            || {!isNil {_display getVariable "acme_transferSelection"}} || {!isNil {_display getVariable "acme_poleAdjust"}}
+            || {_unit getVariable ["ace_advanced_throwing_inHand",false]}
+            // (the click that throws: ACE's own handler may run first and has then put the grenade out of the hand already)
+            || {CBA_missionTime - (_unit getVariable ["ace_advanced_throwing_lastThrownTime",-10]) < 0.5}
+            || {!([_unit] call acme_sked_fnc_canLift)}) exitWith {false};
+        // (a second click before the server has answered sends nothing more)
+        if (time - (_unit getVariable ["acme_sked_liftSent",-10]) > 1) then {
+            _unit setVariable ["acme_sked_liftSent",time];
+            [_unit] call acme_sked_fnc_lift;
+        };
+        true
+    };
+    ["MouseButtonDown", {_this call acme_sked_liftClick}] call CBA_fnc_addDisplayHandler;
 };
 
 if (hasInterface) then {
