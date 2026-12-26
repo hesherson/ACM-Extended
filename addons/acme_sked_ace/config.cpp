@@ -768,7 +768,7 @@ class CfgVehicles {
                     statement = "[_player,'rigSlings',_target] call acme_sked_fnc_request";
                 };
                 class acme_sked_transfer {
-                    displayName = "Transfer Patient";
+                    displayName = "Load into Vehicle or Move to Litter";
                     icon = "\acm_extended\ui\actions\transfer_ca.paa";
                     // (B422: also from a Talon docked on a parked wheeled carrier, to another litter or a cot;
                     // fn_transferKind.sqf: not to a vehicle from there)
@@ -821,7 +821,7 @@ class CfgVehicles {
                     statement = "[_player, _target] call acme_sked_fnc_dragStart";
                 };
                 class acme_sked_transferPatient {
-                    displayName = "Transfer Patient";
+                    displayName = "Load into Vehicle or Move to Litter";
                     icon = "\acm_extended\ui\actions\transfer_ca.paa";
                     condition = "_player != _target && {[_target getVariable ['acme_sked_litter',objNull]] call acme_sked_fnc_isFieldCot} && {private _lit = _target getVariable ['acme_sked_litter',objNull]; isNull attachedTo _lit || {[_lit] call acme_sked_fnc_carrierParked}} && {[_player,_target getVariable ['acme_sked_litter',objNull]] call acme_sked_fnc_canUnstrapLitter}";
                     statement = "[_player,_target getVariable ['acme_sked_litter',objNull]] call acme_sked_fnc_transferSelect";
