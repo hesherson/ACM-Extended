@@ -27,8 +27,10 @@ r('function lr(i,c){if(!c||typeof c.type!="string")return i;',
 r('return c.state&&typeof c.state=="object"?{...i,...c.state}:i;if(c.type==="POWER")',
   '{if(!c.state||typeof c.state!="object")return i;let s={...i,...c.state};return s.rate>180?{...s,rate:180}:s}if(c.type==="POWER")')
 # Cm4: compressions spoil an analysis (text only)
+# (B452: the words about a shock key that was let go too early go away after 4 s as well; see the end of this file)
 r('let s={...i,clock:h};if(s.phase==="analysing"&&h>=s.analysisStarted+3)',
-  'let s={...i,clock:h};if(s.phase==="analysing"&&s.cpr&&(s=jn(s,"MOTION DETECTED, STOP CPR")),s.phase==="idle"&&s.message==="NO SHOCK GIVEN"&&h>=(s.refusedAt??0)+4&&(s={...s,message:acmeIdle(s)}),s.phase==="analysing"&&h>=s.analysisStarted+3)')
+  'let s={...i,clock:h};if(s.phase==="analysing"&&s.cpr&&(s=jn(s,"MOTION DETECTED, STOP CPR")),s.phase==="idle"&&s.message==="NO SHOCK GIVEN"&&h>=(s.refusedAt??0)+4&&(s={...s,message:acmeIdle(s)}),'
+  's.message==="HOLD SHOCK UNTIL R WAVE"&&h>=(s.releasedAt??0)+4&&(s={...s,message:s.phase==="charged"&&s.armed!==!1?"READY TO SHOCK":acmeIdle(s)}),s.phase==="analysing"&&h>=s.analysisStarted+3)')
 r('["charging","charged","analysing"].includes(f.phase)?f:{...jn(f,"ANALYSING","analysing"),',
   '["charging","charged","analysing"].includes(f.phase)?f:i.cpr?jn(f,"MOTION DETECTED, STOP CPR"):{...jn(f,"ANALYSING","analysing"),')
 # C5 (the least of it): no synchronized shock into a chest that somebody is pressing
@@ -159,5 +161,16 @@ r(''' let previous=null;
   if(typeof armed==="boolean"&&armed!==s.armed)raw({type:"ARMED",value:armed});
  };
 ''')
+
+# ---- B452: a synchronized shock is given only while the shock key is held, as on the real device and as the page's own
+# shock button always did it. The game's key sends shockdown and shockup around its click (fn_tempusLsKey.sqf): held
+# starts the wait only with SYNC on, the click gives a shock only with SYNC off, and letting go ends the wait.
+r('case"SHOCK":return!Bd(f)||f.syncPending?f:',
+  'case"SHOCK":return!Bd(f)||f.syncPending||(c.held?!(f.mode==="Manual"&&f.sync):c.click&&f.mode==="Manual"&&f.sync)?f:')
+r('case"CANCEL_SYNC":return f.syncPending?{...f,syncPending:!1,message:"READY TO SHOCK"}:f;',
+  'case"CANCEL_SYNC":return f.syncPending?{...f,syncPending:!1,message:c.released?"HOLD SHOCK UNTIL R WAVE":"READY TO SHOCK",releasedAt:h}:f;')
+r('if(e==="shock")return l({act:{type:"SHOCK"}})}};',
+  'if(e==="shock")return l({act:{type:"SHOCK",click:!0}});if(e==="shockdown")return l({act:{type:"SHOCK",held:!0}});'
+  'if(e==="shockup")return l({act:{type:"CANCEL_SYNC",released:!0}})}};')
 
 LS_EDITS = tuple(E)

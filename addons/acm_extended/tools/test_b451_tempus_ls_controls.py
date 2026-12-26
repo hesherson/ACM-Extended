@@ -166,20 +166,20 @@ def test_the_pacer_ends_at_the_180_that_the_game_paces():
 
 def test_hands_on_the_chest_cancel_a_waiting_synchronized_shock():
     page(r'''
-    const x=charged();x.g.v.rhythm='vt';x.go(.3);x.p.act({type:'SYNC'});x.p.c.tls.key('shock');x.go(.1);assert(x.p.s.syncPending);
+    const x=charged();x.g.v.rhythm='vt';x.go(.3);x.p.act({type:'SYNC'});x.p.c.tls.key('shockdown');x.go(.1);assert(x.p.s.syncPending);
     x.g.v.cpr=true;x.go(.5);assert(!x.p.s.syncPending);assert.equal(x.p.s.message,'SYNC CANCELLED, CPR');
-    x.p.act({type:'R_WAVE'});x.p.c.tls.key('shock');x.p.act({type:'R_WAVE'});x.go(.3);assert.equal(x.p.s.shocks,0);
+    x.p.act({type:'R_WAVE'});x.p.c.tls.key('shockdown');x.p.act({type:'R_WAVE'});x.go(.3);assert.equal(x.p.s.shocks,0);
     x.g.v.cpr=false;x.go(.5);x.p.act({type:'R_WAVE'});assert.equal(x.p.s.shocks,0,'the old press shocked after CPR');
-    assert.equal(x.p.s.message,'READY TO SHOCK');x.p.c.tls.key('shock');x.p.act({type:'R_WAVE'});assert.equal(x.p.s.shocks,1);
+    assert.equal(x.p.s.message,'READY TO SHOCK');x.p.c.tls.key('shockdown');x.p.act({type:'R_WAVE'});assert.equal(x.p.s.shocks,1);
     ''')
 
 
 def test_a_rhythm_that_changes_under_a_waiting_shock_does_not_leave_the_medic_waiting():
     page(r'''
-    const x=charged();x.g.v.rhythm='vt';x.go(.3);x.p.act({type:'SYNC'});x.p.c.tls.key('shock');x.go(.1);assert.equal(x.p.s.message,'WAITING FOR R WAVE');
+    const x=charged();x.g.v.rhythm='vt';x.go(.3);x.p.act({type:'SYNC'});x.p.c.tls.key('shockdown');x.go(.1);assert.equal(x.p.s.message,'WAITING FOR R WAVE');
     x.g.v.rhythm='sinus';x.go(.5);assert(!x.p.s.syncPending);assert.equal(x.p.s.message,'READY TO SHOCK');
     x.p.act({type:'R_WAVE'});assert.equal(x.p.s.shocks,0);
-    x.p.c.tls.key('shock');x.p.act({type:'R_WAVE'});assert.equal(x.p.s.shocks,1);
+    x.p.c.tls.key('shockdown');x.p.act({type:'R_WAVE'});assert.equal(x.p.s.shocks,1);
     ''')
 
 
