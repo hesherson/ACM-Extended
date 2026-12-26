@@ -13,6 +13,16 @@
 if (!hasInterface) exitWith {};
 private _cache = missionNamespace getVariable ["ACME_eqCableCache",createHashMap];
 private _desired = [];
+// B452: the thing at the top of what something hangs on (a monitor on its mount on a litter on a carrier: the carrier)
+private _top = {
+    private _thing = _this;
+    for "_i" from 1 to 8 do {
+        private _parent = attachedTo _thing;
+        if (isNull _parent) exitWith {};
+        _thing = _parent;
+    };
+    _thing
+};
 if (missionNamespace getVariable ["ACME_equipmentCableVisuals",true]) then {
     if (diag_tickTime >= (missionNamespace getVariable ["ACME_eqCableScanAt",0])) then {
         missionNamespace setVariable ["ACME_eqCableScanAt",diag_tickTime+0.5];
@@ -29,7 +39,10 @@ if (missionNamespace getVariable ["ACME_equipmentCableVisuals",true]) then {
             private _to = [_target,_kind,_patient] call ACME_fnc_equipmentCableAnchor;
             private _span = (_device modelToWorldVisualWorld _from) distance (_target modelToWorldVisualWorld _to);
             if (_span > 0.05 && {_span < 8}) then {
-                _desired pushBack [format ["%1:%2:%3",netId _device,_kind,netId _target],_device,_from,_target,_to,_span,_kind,_patient];
+                // B452: a monitor that rides on the casualty's own litter (both hang on the same thing)
+                private _deviceTop = _device call _top;
+                private _riding = _patient && {_deviceTop isNotEqualTo _device} && {_deviceTop isEqualTo (_target call _top)};
+                _desired pushBack [format ["%1:%2:%3",netId _device,_kind,netId _target],_device,_from,_target,_to,_span,_kind,_patient,_riding];
             };
         } forEach ([_device] call ACME_fnc_equipmentCableSpecs);
     } forEach (missionNamespace getVariable ["ACME_eqCableDevices",[]]);
@@ -49,14 +62,21 @@ private _want = _desired apply {_x select 0};
     };
 } forEach keys _cache;
 {
-    _x params ["_key","_device","_from","_target","_to","_span","_kind","_patient"];
-    private _length = _span + 0.45 + _span*0.16;
+    _x params ["_key","_device","_from","_target","_to","_span","_kind","_patient",["_riding",false]];
+    // B452: a monitor on the casualty's own litter had the slack of one that stands on the ground some steps away
+    // (45 cm and 16 %): every lead fell over the litter's edge and lay beside it in a wide loop. On the same litter the
+    // two ends never move apart, so 4 cm and 5 % are enough. Seen in the game: nothing hangs beside the litter, and the
+    // lead lies flat on the litter's bed, under the casualty (with 10 % and 22 cm a loop still hung under the edge).
+    private _length = if (_riding) then {_span * (1 + (missionNamespace getVariable ["ACME_eqCableRidingSlack",0.05])) + 0.04} else {_span + 0.45 + _span*0.16};
     private _record = _cache getOrDefault [_key,[]];
     _record params [["_fromHelper",objNull],["_toHelper",objNull],["_rope",objNull],["_oldLength",0],["_parts",[]],["_pending",false],["_made",0]];
-    // A lead has the links for the length it was made with: much longer, and it is made anew.
-    if (_made > 0 && {_length > 1.6 * _made}) then {_record call _destroy; _cache deleteAt _key; continue;};
+    // A lead has the links for the length it was made with: much longer, and it is made anew. Much shorter too, when it
+    // rides (B452: a lead made while the monitor stood on the ground, which then rides on the litter): its links were
+    // drawn at half size, thinner than the leads beside it. Not a lead between two things that only come closer (a
+    // casualty carried to the monitor): made anew at every quarter, it was missing for two ticks each time.
+    if (_made > 0 && {_length > 1.6 * _made || {_riding && {_length < 0.75 * _made}}}) then {_record call _destroy; _cache deleteAt _key; continue;};
     if (!isNull _fromHelper && {!isNull _toHelper} && {!isNull _rope}) then {
-        if (_oldLength < _span + 0.2 || {abs (_oldLength-_length) > 0.25}) then {
+        if (_oldLength < _span + ([0.2,0.02] select _riding) || {abs (_oldLength-_length) > ([0.25,0.06] select _riding)}) then {
             // B446: pinnedCord reads the line's length every pass (no engine rope to unwind).
             _rope setVariable ["ACME_lineLength",_length];
             _record set [3,_length];

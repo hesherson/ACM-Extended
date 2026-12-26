@@ -287,6 +287,8 @@ def visual_setup():
     s=re.sub(r'_(?:from|to)Helper attachTo \[[^;]+','_moves=_moves+1',s)
     s=s.replace('_rope setVariable ["ACME_lineLength",_length]','_unwinds=_unwinds+1')
     s=re.sub(r'_x (?:enableSimulation false|hideObject true);','',s)
+    # B452: what a thing hangs on, for a monitor that rides on the casualty's litter
+    s=s.replace('attachedTo _thing','(_thing getVariable ["fixtureAttached",objNull])')
     return setup()+'''
       private _clock=10;private _hidden=false;private _deletes=0;private _ropeDeletes=0;
       private _visualSpawns=0;private _ropeSpawns=0;private _ropeInputs=[];private _moves=0;private _unwinds=0;
