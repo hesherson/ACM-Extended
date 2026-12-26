@@ -121,6 +121,10 @@ def test_native_geometry_and_handlers_keep_their_original_definitions(path):
         old, new = 'action = "call ACME_fnc_givePreparedBag";', 'action = "[] call ACME_fnc_givePreparedBag";'
         assert expected.count(old) == 1
         expected = expected.replace(old, new)
+        # Reviewed removal (B452): the old syringe window, which nothing opened any more, is gone with its controls.
+        pattern = re.compile(r"(?ms)^class ACME_SyringeKit_Dialog \{.*?^\};")
+        assert len(pattern.findall(expected)) == 1
+        expected = pattern.sub("", expected, count=1)
     actual = source(path)
     if path == "acm_extended/TransfusionMenu_Styles.hpp":
         # Reviewed addition: each transfusion card gained a pause/play and a menu button. Both start

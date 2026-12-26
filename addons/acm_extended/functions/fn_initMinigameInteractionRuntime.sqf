@@ -5,7 +5,6 @@ if (!hasInterface) exitWith {};
 // vision toggle below uses this, so the goggles can be worked from inside any of them.
 ACME_minigameDisplays = [
     86200,  // roller clamp
-    86300,  // syringe kit / narc box
     86400,  // chest seal
     86500,  // iv
     86600,  // thoracostomy

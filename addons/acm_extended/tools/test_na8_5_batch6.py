@@ -76,7 +76,7 @@ class SourceTests(unittest.TestCase):
  def test_all_visual_passes_after_procedure(self):
   # Procedure ticks end with their vision pass. Roller-clamp vision is intentionally owned by
   # the independent clamp runtime so dialog-transition sampling cannot latch a black shade.
-  for n in ['ivMinigameTick','chestSealTick','thoraTick','laryngoTick','syringeKitTick','skUiTick']:
+  for n in ['ivMinigameTick','chestSealTick','thoraTick','laryngoTick','skUiTick']:
    with self.subTest(n=n):self.assertTrue(src(n).rstrip().endswith('call ACME_fnc_minigameVisionTick;'))
   clamp=src('updateClampDialog')
   runtime=src('registerClampDragRuntime')

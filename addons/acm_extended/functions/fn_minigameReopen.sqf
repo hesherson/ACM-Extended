@@ -22,8 +22,7 @@ uiNamespace setVariable ["ACME_minigame_reopen", ""];  // a one shot: never let 
 private _alive = (!isNull (uiNamespace getVariable ["ACME_IV_DLG", displayNull]))
               || (!isNull (uiNamespace getVariable ["ACME_CS_DLG", displayNull]))
               || (!isNull (uiNamespace getVariable ["ACME_Thora_DLG", displayNull]))
-              || (!isNull (uiNamespace getVariable ["ACME_laryngo_dlg", displayNull]))
-              || (!isNull (uiNamespace getVariable ["ACME_SK_DLG", displayNull]));
+              || (!isNull (uiNamespace getVariable ["ACME_laryngo_dlg", displayNull]));
 if (_alive) exitWith {
 };
 
@@ -43,27 +42,5 @@ if (_alive) exitWith {
         }, [_ivSession, _returnSerial]] call ACME_fnc_minigameOpen;
     };
     [_c] call ACME_fnc_minigameOpen;
-
-    // the syringe kit rebuilds its lists and resets the barrel in its onload, so put the syringe back the frame
-    // after it opens. it is the same problem the airway screen has and it is solved the same way.
-    // one more frame, because the onload of the kit populates the lists and seats the plunger, and restoring
-    // before that has finished would be overwritten by it.
-    if (_c isEqualTo "ACME_SyringeKit_Dialog") then {
-        [{
-            private _snap = uiNamespace getVariable ["ACME_SK_snap", []];
-            if ((count _snap) < 6) exitWith {};
-            _snap params ["_size", "_vol", "_src", "_med", "_base", "_epi"];
-            uiNamespace setVariable ["ACME_SK_Size", _size];
-            uiNamespace setVariable ["ACME_SK_Vol", _vol];
-            uiNamespace setVariable ["ACME_SK_Source", _src];
-            uiNamespace setVariable ["ACME_SK_Med", _med];
-            uiNamespace setVariable ["ACME_SK_SalineBase", _base];
-            uiNamespace setVariable ["ACME_SK_EpiMl", _epi];
-            uiNamespace setVariable ["ACME_SK_snap", []];
-            // the plunger and the fluid column are drawn from that state, so repaint once rather than waiting for
-            // the next drag to move them.
-            call ACME_fnc_syringeKitRender;
-        }, []] call CBA_fnc_execNextFrame;
-    };
 }, [_cls, +(uiNamespace getVariable ["ACME_IV_Session", []]),
     uiNamespace getVariable ["ACME_medicalReturnSerial", 0]]] call CBA_fnc_execNextFrame;

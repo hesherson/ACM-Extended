@@ -179,9 +179,6 @@ MNU_ivPrep = {
     ["prep", MNU_ivPrep],
     ["note", "a player needs a running drug bag for this window; the test opens it without one, so only the window and its keys are tested"]
 ]] call MNU_row;
-["Syringe bench", "ACME_SyringeKit_Dialog", "self", {[{[] call ACME_fnc_syringeKitOpen}] call MNU_un; ""}, [
-    ["items", MNU_skItems], ["note", "no menu entry opens this window any more; opened by its own function"]
-]] call MNU_row;
 
 // ---------- monitors ----------
 ["AED monitor", "ACM_circulation_Lifepak_Monitor_Dialog", "pat", {params ["_pat"]; [_pat, "body", "AED_ViewMonitor"] call MNU_treat}, [
@@ -333,7 +330,7 @@ MNU_hold = {
 // The rows of each block, in order. Block C logs every window class of the mod that no row covers.
 MNU_blockA = ["Medical menu", "Chest seal", "Thoracostomy", "IV placement", "IV placement in the neck", "Laryngoscopy", "Suction", "Surgical airway"];
 MNU_blockB = ["Ventilator, on its own", "Ventilator, on a casualty", "Narc Box, on its own", "Narc Box, on a casualty", "Transfusion menu", "Roller clamp", "AED monitor", "Blood pressure cuff", "Stethoscope", "TCCC card"];
-MNU_blockC = ["Tempus Pro in hand", "Tempus LS in hand", "Cooler that is carried", "Cooler box on the ground", "Blood fridge", "Megacode panel", "Megacode cable tuner", "Syringe bench", "Head tilt tuner", "Held bag tuner",
+MNU_blockC = ["Tempus Pro in hand", "Tempus LS in hand", "Cooler that is carried", "Cooler box on the ground", "Blood fridge", "Megacode panel", "Megacode cable tuner", "Head tilt tuner", "Held bag tuner",
     "Zeus: brain injury", "Zeus: place IV", "Zeus: blood fridge"] + MNU_zeusRows;
 MNU_holds = ["Hold: feel the pulse", "Hold: head tilt", "Hold: bag valve mask", "Hold: count breaths"];
 MNU_blockD = ["Chest seal", "Thoracostomy", "IV placement", "Laryngoscopy", "Suction", "Surgical airway", "Ventilator, on a casualty"];
