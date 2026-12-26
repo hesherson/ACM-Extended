@@ -148,6 +148,7 @@ if (_mode in ["return","consume"] && {_ok}) then {
     if (_request in _adoptions) then {private _incoming = _owner getVariable ["ACME_inventoryIncoming",createHashMap]; _incoming deleteAt (str _token); _owner setVariable ["ACME_inventoryIncoming",_incoming,true];};
     _adoptions deleteAt _request; _owner setVariable ["ACME_inventoryAdoptions",_adoptions,true];
     _escrow deleteAt _request; _owner setVariable ["ACME_inventoryEscrow",_escrow,true];
+    if (_mode == "consume") then {[_owner,_held] call ACME_fnc_syringeEmptyBack;};
     if (_followup) then {
         // Rearm logical custody from the certified return before materializing anything.
         // A kit that filled while waiting cannot spill an intermediate stale payload.
