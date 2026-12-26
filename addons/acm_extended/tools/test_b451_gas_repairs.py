@@ -140,13 +140,14 @@ def zone():
         ("_nearHumans inAreaArray _hazardRadius", "_nearHumans select {!(_x in _outside)}"),
         ("(allPlayers select {alive _x}) inAreaArray _hazardRadius", "_players select {alive _x}"),
         ("(getPosATL _hazardRadius) params", "[0, 0, 0] params"), ("_originObject setPos [_radiusPosX, _radiusPosY, 0];", ""),
+        ("objectParent _x", "(_rides getOrDefault [_x, objNull])"),   # (B452: who rides in which vehicle)
     ]).replace("alive _x", "!(_x in _dead)")
 
 
 def zone_case(affect_ai="true"):
     return setup() + f"""
         private _onFoot = []; private _vehicles = []; private _players = []; private _dead = []; private _outside = []; private _gone = false;
-        private _far = createHashMap; private _pfhs = createHashMap; private _deleted = []; private _reached = [];
+        private _far = createHashMap; private _pfhs = createHashMap; private _deleted = []; private _reached = []; private _rides = createHashMap;
         CBA_fnc_targetEvent = {{_reached pushBack (_this select 2);}};
         private _origin = _patient; _origin setVariable ["ACM_CBRN_affectAI", {affect_ai}]; _origin setVariable ["ACM_CBRN_effectTimeout", -1];
         private _zonePass = {{[[_origin, 2, _medic, true, false, [5, 5, 0, false, -1], "Chemical_CS"], 0] call {{{zone()}}};}};
@@ -162,6 +163,19 @@ def test_gas_reaches_the_crews_too_and_each_person_once():
         [_reached isEqualTo ["on foot", "in both", "driver"], str _reached] call _check;
         _pfhs set ["driver", 4]; _reached = []; call _zonePass;
         [!("driver" in _reached), "asked again while it runs"] call _check;
+    """)
+
+
+def test_a_contaminated_vehicle_ridden_through_the_gas_is_not_airing_out():
+    # B452: the look at such vehicles comes every 30 s; the zone's own look, once a second, starts its count again
+    execute(zone_case() + """
+        private _car = _medic; _car setVariable ["ACM_CBRN_Vehicle_CleanAirSince", 400];
+        _onFoot = ["on foot"]; _vehicles = [["driver", "beside it"]]; _outside = ["beside it"];
+        _rides set ["beside it", _car]; call _zonePass;
+        [(_car getVariable "ACM_CBRN_Vehicle_CleanAirSince") == 400, "its rider is not inside the zone"] call _check;
+        _rides set ["driver", _car]; call _zonePass;
+        [(_car getVariable "ACM_CBRN_Vehicle_CleanAirSince") == -1, str (_car getVariable "ACM_CBRN_Vehicle_CleanAirSince")] call _check;
+        [("ACM_CBRN_Vehicle_CleanAirSince" call _sentOf) isEqualTo [], "the count is the server's own"] call _check;
     """)
 
 

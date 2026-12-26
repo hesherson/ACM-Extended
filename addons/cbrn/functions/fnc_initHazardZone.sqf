@@ -150,6 +150,12 @@ private _PFH = [{
             if (_x getVariable [(format ["ACM_CBRN_%1_PFH", toLower _hazardType]), -1] == -1) then {
                 [QGVAR(initHazardUnit), [_x, _hazardType], _x] call CBA_fnc_targetEvent;
             };
+            // B452: a contaminated vehicle that somebody rides through the gas is not airing out. The look at such vehicles
+            // comes only every 30 s (vehicleAirOut) and missed a zone that was crossed in between. (The count is the server's own.)
+            private _ride = objectParent _x;
+            if (!isNull _ride && {(_ride getVariable [QGVAR(Vehicle_CleanAirSince), -1]) >= 0}) then {
+                _ride setVariable [QGVAR(Vehicle_CleanAirSince), -1];
+            };
         } forEach _unitsInZone;
     };
 

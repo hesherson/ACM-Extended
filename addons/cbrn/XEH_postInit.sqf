@@ -136,3 +136,8 @@ GVAR(HazardType_Array) = [];
     ["CAManBase", "GetInMan", LINKFUNC(handleVehicleDoorOpen)] call CBA_fnc_addClassEventHandler;
     ["CAManBase", "GetOutMan", LINKFUNC(handleVehicleDoorOpen)] call CBA_fnc_addClassEventHandler;
 }] call CBA_fnc_addEventHandler;
+
+// B452 (ACME): a sealed vehicle that took gas in becomes clean again after some minutes in clean air.
+if (isServer) then {
+    [LINKFUNC(vehicleAirOut), 30] call CBA_fnc_addPerFrameHandler;
+};

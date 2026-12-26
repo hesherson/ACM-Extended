@@ -39,5 +39,6 @@ PREP(spawnChemicalDetonationEffect);
 PREP(spawnChemicalMist);
 PREP(takeOffGasMask);
 PREP(updateExposureEffects);
+PREP(vehicleAirOut);
 PREP(washEyes);
 PREP(setBreathingAbilityState);
