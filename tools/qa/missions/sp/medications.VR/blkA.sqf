@@ -37,7 +37,7 @@ call MED_states;
 call MED_loops;
 
 // ---- every medication action of the config must be in this test ----
-private _known = (_rows apply {_x select 1}) + ["RemoveFentanylLozenge", "ACME_OsmoBolus_HTS", "ACME_OsmoBolus_Mannitol", "ACME_PushDoseEpi", "ACME_SyringeKit_DrawPatient",
+private _known = (_rows apply {_x select 1}) + ["RemoveFentanylLozenge", "ACME_OsmoBolus_HTS", "ACME_OsmoBolus_Mannitol", "ACME_PushDoseEpi", "ACME_SyringeKit_DrawPatient", "ACME_GiveDrawnSyringe",
     "UseSyringe_10", "UseSyringe_5", "UseSyringe_3", "UseSyringe_1",
     "ShakeAwake", "SlapAwake", "WashEyes"]; // the last three stand in the same menu but give no drug
 private _all = ("true" configClasses (configFile >> "ace_medical_treatment_actions")) select {

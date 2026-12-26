@@ -15,7 +15,7 @@ if (isNil "ACME_procedureActionPolicies") then {
         [["ACME_VentMaskCPAP", "ACME_ConnectNIVVent", "ACME_ConnectETVent"], ["ventilator", false]],
         [["ACME_DisconnectETVent", "ACME_VentOpenPatient"], ["ventilator", true]],
         [["ACME_PerformNARSPEAR"], ["ncd", false]],
-        [["ACME_SyringeKit_DrawPatient"], ["medicationPreparation", false]],
+        [["ACME_SyringeKit_DrawPatient", "ACME_GiveDrawnSyringe"], ["medicationPreparation", false]],
         [["ACME_PushDoseEpi"], ["pushDoseEpi", false]],
         [["ACME_OsmoBolus_HTS", "ACME_OsmoBolus_Mannitol"], ["htsBolus", false]]
     ];

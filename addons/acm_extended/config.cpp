@@ -3570,6 +3570,7 @@ class CfgFunctions {
             class skCarouselPick {};
             class skSyringeSelfMenu {};
             class skOpenStoredSyringe {};
+            class skOpenGive {};
             class skPickDrawn {};
             class skToggleView {};
             class skSiteName {};
@@ -11318,6 +11319,13 @@ class ace_medical_treatment_actions {
         callbackProgress = "";
         items[] = {};
         ACM_menuIcon = "ACME_NarcBox";
+    };
+    // B452: straight to the body map with the syringes that are drawn already. It is there only while the medic has one.
+    class ACME_GiveDrawnSyringe: ACME_SyringeKit_DrawPatient {
+        displayName = "Give Drawn Syringe";
+        displayNameProgress = "Opening the body map...";
+        condition = "((_medic getVariable ['ACME_narcStore', []]) isNotEqualTo []) && {[_medic, 'ACME_GiveDrawnSyringe'] call ACME_fnc_procedureActionAllowed}";
+        callbackSuccess = "if ([_medic, 'medicationPreparation'] call ACME_fnc_procedureAllowed) then {[_this select 1, _this select 2] call ACME_fnc_skOpenGive;};";
     };
     // scenario hook. it induces and clears fluid-refractory peri-arrest shock on a patient.
     class ACME_ToggleShock: CheckPulse {

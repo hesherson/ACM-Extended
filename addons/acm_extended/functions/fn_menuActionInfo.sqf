@@ -14,7 +14,7 @@ while {isClass _base && {count _lineage < 64}} do {
 };
 // Hide only ACM's redundant draw-entry actions. The syringe implementation is still used.
 if ("usesyringe_10" in _lineage) exitWith {[_category, "", true]};
-if (_name == "acme_syringekit_drawpatient") exitWith {["medication", "narc_box", false]};
+if (_name in ["acme_syringekit_drawpatient", "acme_givedrawnsyringe"]) exitWith {["medication", "narc_box", false]};
 if (_name in ["acme_removeej", "acme_burpchestseal"]) exitWith {[_category, "", true]};
 // Exact actions only. BVM inherits UseStethoscope, so class lineage cannot decide its category: route every
 // BVM variant into Breathing before the stethoscope re-category runs.

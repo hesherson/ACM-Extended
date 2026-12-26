@@ -81,6 +81,7 @@ def category(entries,name):
 def policy(name,cat,chain):
     name=name.lower();chain=[x.lower() for x in chain]
     if 'usesyringe_10' in chain:return cat,'',True
+    if name=='acme_givedrawnsyringe':return 'medication','narc_box',False
     if name=='acme_syringekit_drawpatient':return 'medication','narc_box',False
     if name in {'slapawake','shakeawake','acme_inspectchest','usestethoscope'}:cat='examine'
     if cat=='examine':return cat,next((key for key,_,names,_ in EXAMINE_GROUPS if name in names),''),False

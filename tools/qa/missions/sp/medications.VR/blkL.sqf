@@ -47,7 +47,8 @@ while {diag_tickTime < MED_blockEnd - 45 && {_n < 120}} do {
             };
         }];
         private _route = ["im", "vascular"] select (_forEachIndex % 2);
-        private _r = [_u, _x, _route, "leftarm", 1] call MED_boxInject;
+        // (four of six through the Narc Box, two through "Give Drawn Syringe": one into muscle, one into the line)
+        private _r = [_u, _x, _route, "leftarm", 1, "", -1, _forEachIndex >= 4] call MED_boxInject;
         removeMissionEventHandler ["EachFrame", _h];
         _n = _n + 1;
         if !(_r select 0) then {

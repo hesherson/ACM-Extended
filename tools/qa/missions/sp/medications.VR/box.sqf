@@ -122,10 +122,21 @@ MED_boxSite = {
     true
 };
 // Give one prepared syringe. Returns [pushed, text]. _cancel: real seconds after which the box is closed in the middle of the push.
+// B452: "Give Drawn Syringe" on the casualty: the body map with the syringes at once, without the drawing page.
+MED_boxGive = {
+    params ["_u", ["_part", "leftarm"]];
+    call MED_noDialog;
+    [_u] call MED_goto;
+    isNil {[player, _u, _part, "ACME_GiveDrawnSyringe"] call ace_medical_treatment_fnc_treatment};
+    [{!isNull (findDisplay 84000) && {((findDisplay 84000) getVariable ["ACME_SK_CloseEpoch", -1]) >= 0}
+        && {(uiNamespace getVariable ["ACME_SK_View", ""]) == "body"} && {(uiNamespace getVariable ["ACME_SK_Patient", objNull]) isEqualTo _u}
+        && {(uiNamespace getVariable ["ACME_SK_SelectedSyringeId", ""]) != ""}}, 8] call MED_wait
+};
 MED_boxInject = {
-    params ["_u", "_id", "_route", "_part", ["_site", 1], ["_sec", ""], ["_cancel", -1]];
-    if !([_u, _part] call MED_boxOpen) exitWith {[false, "the Narc Box did not open"]};
-    if !(call MED_boxBody) exitWith {call MED_boxClose; [false, "the Body Map did not open"]};
+    params ["_u", "_id", "_route", "_part", ["_site", 1], ["_sec", ""], ["_cancel", -1], ["_give", false]];
+    if (_give && {!([_u, _part] call MED_boxGive)}) exitWith {call MED_boxClose; [false, "Give Drawn Syringe did not open the Body Map with a syringe"]};
+    if (!_give && {!([_u, _part] call MED_boxOpen)}) exitWith {[false, "the Narc Box did not open"]};
+    if (!_give && {!(call MED_boxBody)}) exitWith {call MED_boxClose; [false, "the Body Map did not open"]};
     private _store = [player] call ACME_fnc_skStoreEnsureIds;
     if ((_store findIf {(_x param [11, ""]) == _id}) < 0) exitWith {call MED_boxClose; [false, "the syringe is not in the store"]};
     isNil {

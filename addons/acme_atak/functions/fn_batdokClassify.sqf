@@ -20,7 +20,7 @@ if (_ev >= 0) exitWith { [(_events select _ev) select 1] call _event };
 
 if ([_low, ["check", "inspect", "diagnose", "acme_debug", "acme_toggle", "acme_rhythm", "acme_tune", "acme_feel", "acme_assess",
 	"acme_read", "acme_check", "aed_", "measure", "usestethoscope", "opentransfusion", "acme_ivminigame", "acme_openairway",
-	"acme_ventopen", "acme_syringekit", "usesyringe", "acme_flush", "bodybag", "grave", "slapawake", "shakeawake", "cancelrecovery",
+	"acme_ventopen", "acme_syringekit", "acme_givedrawnsyringe", "usesyringe", "acme_flush", "bodybag", "grave", "slapawake", "shakeawake", "cancelrecovery",
 	"headturn", "acme_elevatehead", "acme_lowerhead", "acme_hangbag", "acme_exposechest", "acme_coverchest", "acme_inflict",
 	"acme_stopdirect", "acme_manual", "begin", "recoveryposition", "acme_swap", "acme_disconnect", "acme_burp", "acme_adjust",
 	"pressurecuff_remove", "removepulseoximeter", "acme_drain", "drainfluid", "acme_reseal", "resealchest", "acme_prephpmk",

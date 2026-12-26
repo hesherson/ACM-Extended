@@ -22,6 +22,8 @@ private _abort = {
     params ["_launch"];
     if (_launch isNotEqualTo (uiNamespace getVariable ["ACME_SK_DrawLaunch", []])) exitWith {};
     uiNamespace setVariable ["ACME_SK_DrawLaunch", []];
+    // (B452: a window that did not open does not leave "open the body map on this syringe" for the next one)
+    uiNamespace setVariable ["ACME_SK_OpenCarouselId", ""];
     _launch params ["", "", "_flow", "_context"];
     if (_flow isNotEqualTo [] && {_flow isEqualTo (missionNamespace getVariable ["ACME_infusion_pendingPausedFlow", []])}) then {
         call ACME_fnc_restorePausedFlow;

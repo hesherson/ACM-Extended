@@ -68,7 +68,7 @@ private _rangeOkay = _sameVehicleTreatment || {([_medic, _patient] call ACME_fnc
 if (!isNull _medic && {local _medic} && {!isNull _patient} && {isNull _medicVehicle} && {!isNull objectParent _patient}
     && {(toLowerANSI _classname) in ["cpr", "usebvm", "usebvm_oxygen", "usebvm_vehicleoxygen", "usebvm_portableoxygen",
         "beginheadtiltchinlift", "establishsurgicalairway", "measurebloodpressure", "measurebloodpressurestethoscope",
-        "acme_syringekit_drawpatient", "acme_applychestseal", "acme_performnarspear", "acme_performthoracostomy",
+        "acme_syringekit_drawpatient", "acme_givedrawnsyringe", "acme_applychestseal", "acme_performnarspear", "acme_performthoracostomy",
         "acme_adjustthoracostomy", "acme_insertchesttube", "acme_directpressure", "acme_measurerespirations",
         "acme_feelskin", "acme_readcoretemp"]}
     && {!([_medic, _patient] call ACME_fnc_patientInteractionContact)}) exitWith {
