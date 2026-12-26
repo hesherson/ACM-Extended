@@ -57,6 +57,7 @@ sensors(e){let t=Array.isArray(e)?e.map(Boolean):null;gset({sensors:t,seen:t?[GA
 trend(e,t){let n=Date.now();gset({rows:(Array.isArray(e)?e:[]).map(([r,...i])=>({t:n-(t-r)*1e3,v:i}))})},
 ls(e){let t=Date.now();gset({ls:(Array.isArray(e)?e:[]).map(([n,r,i])=>({t:t-n*1e3,j:r,s:!!i}))})},
 batdok(e){gset({batdok:!!e})},
+fill(e){let[t,n]=fillCard(Q4().tc3CardJSON||"",e);n?(er({tc3CardJSON:JSON.stringify(t)}),gflash(`Patient record updated (${n} new)`)):gflash("Nothing new from patient")},
 hist(e){loadHist(e)},
 flash(e){gflash(e)},
 // (t: another medic started it, so this screen only shows it and does not report a start of its own)
@@ -252,6 +253,29 @@ let t=e.patient,n=[["Name",t.name],["Age",t.age],["ID",t.id],["Allergy",t.allerg
 return[...n,...cardEvents({...e,snapshots:[],observations:[]},[]).reverse().map(r),e.notes&&`Notes: ${e.notes}`].filter(Boolean).join("; ").slice(0,600)||"No entries"}
 function sendCard(){gameSend([["card"],["Tempus TC3 card",cardLine(O2(Q4().tc3CardJSON||""))]])}
 function sendEcg(e){gameSend([["ecg"],["12 lead ECG",[`Recorded ${De(e.timestamp)}`,ecgReading(e.v),ecgRate(e.v)].filter(Boolean).join(", ")]])}
+// B452, "Update from patient" on the TC3 card: a press asks the game what it knows of the casualty on this monitor
+// (fn_tempusFill.sqf). Only what the card does not have yet is added; nothing on the card is changed or taken away.
+var FILLKEYS={npa:"NPA",ett:"ET-Tube",sga:"SGA",cric:"Cric",o2:"O\u2082",tube:"Chest Tube",ncd:"Needle-D",seal:"Chest Seal",dressing:"Dressing",splint:"Splint",hpmk:"Hypothermia"};
+var FILLTQ={2:[70,34],3:[30,34],4:[57,66],5:[43,66]};
+function fillText(e,t=60){return Array.isArray(e)?String.fromCodePoint(...e.filter(n=>Number.isInteger(n)&&n>31&&n<1114112&&(n<55296||n>57343))).trim().slice(0,t):""}
+function fillTime(e){if(!Array.isArray(e)||e.length<6||!e.every(Number.isFinite))return mNow();let t=e[0];for(;t<1980;)t+=28;let n=Date.UTC(t,e[1]-1,e[2],e[3],e[4],e[5]);return Number.isFinite(n)&&n<=mNow()?n:mNow()}
+function askFill(){if(!GAME.cas){gflash("No casualty connected");return}Ot("fill")}
+function fillCard(e,t){
+let n=O2(e),r=0,[i,L,o,l]=Array.isArray(t)?t:[],a=fillText(i);
+!n.patient.name.trim()&&a&&(n.patient={...n.patient,name:a},r++);
+for(let c of Array.isArray(L)?L:[]){
+let m=FILLTQ[c?.[0]];
+if(!m)continue;
+let g={id:ge(),side:"front",kind:"tq",mechanism:"TQ",x:m[0],y:m[1],time:clockAt(Date.now()-(Number.isFinite(c[1])&&c[1]>0?c[1]:0)*1e3)};
+n.injuries.some(h=>h.kind==="tq"&&tqLimb(h)===tqLimb(g))||(n.injuries=[...n.injuries,g].slice(-200),r++)}
+for(let c of Array.isArray(o)?o:[]){
+let m=FILLKEYS[fillText(c?.[0])];
+!m||n.interventions.some(g=>g.label===m)||(n.interventions=[...n.interventions,{id:ge(),label:m,time:fillTime(c[1])}],r++)}
+for(let c of Array.isArray(l)?l:[]){
+if(!Array.isArray(c))continue;
+let m=fillText(c[0]),g=fillText(c[2]);
+!m||!g||n.records.some(h=>h.id==="g"+m)||(n.records=[...n.records,{id:"g"+m,time:fillTime(c[6]),kind:c[1]?"fluid":"drug",name:g,dose:fillText(c[3],12),unit:fillText(c[4],12),route:fillText(c[5],12)}].slice(-200),r++)}
+return[n,r]}
 /* B451 end */
 '''
 
@@ -289,6 +313,7 @@ STYLE = r'''/* B451 begin */
 .d-diagnostic-reading small{display:block;font-size:10px;line-height:12px;color:#bbb;margin-top:4px}
 .tc3-tabs>.tc3-new{margin-left:auto;font-size:14px;background:#4e5559}
 .tc3-tabs>.tc3-new+.tc3-back{margin-left:0}
+.tc3-tabs>.tc3-fill+.tc3-new{margin-left:0}
 .tc3-mark{font:700 24px Arial,sans-serif;fill:#fff;stroke:#000;stroke-width:5px;paint-order:stroke;pointer-events:none}
 .hi-contrast .wave-row,.hi-contrast .metric,.hi-contrast .nibp-panel,.hi-contrast .unused-panel,.hi-contrast .temperature-panel,.hi-contrast .trace-label{background:#000}
 .hi-contrast .limits,.hi-contrast .empty-limits,.hi-contrast .wave-row{border-color:#fff}

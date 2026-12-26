@@ -169,7 +169,7 @@ def test_device_theme_only_overrides_visual_properties(path):
 
 def test_every_tempus_screen_message_has_a_game_handler():
     sent = set(re.findall(r'\bOt\("(\w+)"', source("acme_tempus/ui/tempus.html")))
-    assert sent == {"hello", "size", "mon", "nibp", "nibpstop", "state", "hist", "send"}
+    assert sent == {"hello", "size", "mon", "nibp", "nibpstop", "state", "hist", "send", "fill"}
     handler = source("acme_tempus/functions/fn_tempusUiMessage.sqf")
     assert sorted(re.findall(r'(?m)^\tcase "(\w+)": \{', handler)) == sorted(sent)
 

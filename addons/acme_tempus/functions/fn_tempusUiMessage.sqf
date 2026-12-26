@@ -69,6 +69,13 @@ switch (_p param [1, ""]) do {
 			_o setVariable ["acme_tempus_hist", _s, true];
 		};
 	};
+	case "fill": {
+		// B452, "Update from patient" on the TC3 card: what the game knows of the casualty on this monitor, read now.
+		if (_mode isEqualTo "dialog" && {!isNull _o}) then {
+			// (joined with +: format cuts its result at about 8 kB, and a long record of drugs and fluids would arrive broken)
+			_c ctrlWebBrowserAction ["ExecJS", "tp.fill(" + str ([_o getVariable ["acme_tempus_pat", objNull]] call ACME_fnc_tempusFill) + ")"];
+		};
+	};
 	case "send": {
 		if (_mode isEqualTo "dialog" && {!isNull _o}) then {
 			private _s = ["acme_tempus_sendBuf"] call _whole;

@@ -86,6 +86,7 @@ r('function h4({v:e,back:t,initialDialog:n=null})', 'function h4({v:e,back:t,ini
 r('records:[...f.records,{...s,id:ge(),time:Date.now(),kind:a}]', 'records:[...f.records,{...s,id:ge(),time:mNow(),kind:a}]')
 r('[...f.interventions,{id:ge(),label:s,time:Date.now()}]', '[...f.interventions,{id:ge(),label:s,time:mNow()}]')
 r('(0,C.jsx)("button",{className:"tc3-back",onClick:t,children:"Back \\u21A9"})',
+  '(0,C.jsx)("button",{className:"tc3-new tc3-fill",onClick:askFill,children:"Update from patient"}),'
   '(0,C.jsx)("button",{className:"tc3-new",onClick:onNew,children:"New patient"}),(0,C.jsx)("button",{className:"tc3-back",onClick:t,children:"Back \\u21A9"})')
 
 # ---- start-up: the clock of the mission, a battery without a number, five kept records whatever their age

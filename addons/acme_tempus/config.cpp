@@ -28,6 +28,7 @@ class CfgFunctions {
             class tempusFeed {
 
             };
+            class tempusFill {};
             class tempusFront {
 
             };
