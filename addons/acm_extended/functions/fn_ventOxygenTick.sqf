@@ -3,6 +3,7 @@ params [["_patient",objNull,[objNull]],["_draw",false,[false]]];
 if (isNull _patient || {!local _patient}) exitWith {};
 private _session=_patient getVariable ["ACME_vent_o2Session",""];
 if (_session=="") exitWith {};
+if ([_patient] call ACME_fnc_ventOxygenOwnTank) then {_session=_patient getVariable ["ACME_vent_o2Session",""];};
 private _source=_patient getVariable ["ACME_vent_o2Source",objNull];
 if (isNull _source || {!alive _patient}
     || {(_patient getVariable ["ACME_vent_o2Epoch",-1])!=([_patient] call ACME_fnc_clinicalEpoch)}

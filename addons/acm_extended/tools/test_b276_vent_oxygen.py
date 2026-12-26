@@ -13,7 +13,7 @@ from source_scan import lex, matching
 from b281_flight_fixture import ground_exposure_setup
 
 HELPERS = ("oxygenTankTypes", "oxygenTankFamily", "oxygenTankCarried", "ventOxygenReserve", "ventOxygenSource", "ventOxygenState", "ventOxygenFiO2",
-           "ventOxygenClear", "ventOxygenRequest", "ventOxygenCommit", "ventOxygenTick",
+           "ventOxygenClear", "ventOxygenRequest", "ventOxygenCommit", "ventOxygenTick", "ventOxygenOwnTank",
            "ventOxygenDraw", "ventOxygenAck", "ventOxygenUse", "ventEffectiveSettings")
 
 

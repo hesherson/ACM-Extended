@@ -4148,6 +4148,7 @@ class CfgFunctions {
             class ventOxygenRequest {};
             class ventOxygenCommit {};
             class ventOxygenTick {};
+            class ventOxygenOwnTank {};
             class ventOxygenDraw {};
             class ventOxygenAck {};
             class ventOxygenUse {};
