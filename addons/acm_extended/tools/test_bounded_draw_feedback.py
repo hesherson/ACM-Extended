@@ -49,6 +49,7 @@ def setup():
         ACME_fnc_vialClass={"vial_"+(_this select 0)};
         ACME_fnc_infusionVialVolume={_available};
         ACME_fnc_a11yColor={+_this};
+        ACME_fnc_syringeMixWarning={""};
         CBA_fnc_waitAndExecute={_waits pushBack +_this;};
         private _runWait={private _w=_waits select _this;(_w select 1) call (_w select 0);};
     '''+'private _draw={'+adapt(iteration_scopes(text))+'};\n'

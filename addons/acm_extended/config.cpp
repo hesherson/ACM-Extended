@@ -3762,6 +3762,7 @@ class CfgFunctions {
             class naloxoneBlock {};
             class removeInfusionBag {};
             class relinkInfusionBag {};
+            class syringeMixWarning {};
             class tbiInit {};
             class tbiGetMAP {};
             class tbiIsVolumeAdequate {};
