@@ -126,4 +126,3 @@ ACME_menuChildIndent = "        ";
 // per-section palette remains a separate accessibility preference.
 ACME_menuHeaderColorDefault = [1, 0.96, 0.84, 1];
 ACME_menuRowColorDefault = [1, 1, 1, 1];
-ACME_menuRowColorAlternate = [1, 1, 1, 1];

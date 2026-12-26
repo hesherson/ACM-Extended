@@ -75,14 +75,6 @@ ACME_infusion_deliveryClassOverride = createHashMapFromArray [
 // Narc Box Body Map site. medicationLineLocal exempts measured push-dose epi.
 ACME_flushReqMeds = ["Adenosine", "Amiodarone", "CalciumGluconate", "CalciumChloride", "Epinephrine"];
 
-// premixed bags arrive with a drug already loaded. the infusion tracker reads this to know what each one
-// carries. the format is bag classname into [medication, totaldosemg, volumeml].
-// esmolol is 2500 mg in 250 ml, which gives 10 mg/ml for rate control in AFib-RVR and atrial tach.
-// HTS is 3 percent in 250 ml for osmotherapy. its mg value is nominal because volume drives the effect.
-ACME_infusion_PremixedBags = createHashMapFromArray [
-    ["ACME_EsmololBag", ["Esmolol", 2500, 250]]
-];
-
 ACME_infusion_minPulseDose = createHashMapFromArray [
     ["Epinephrine", 0.01],
     ["Norepinephrine", 0.01],
@@ -101,30 +93,6 @@ ACME_infusion_minPulseDose = createHashMapFromArray [
     ["Propofol", 5]
 ];
 
-// therapeutic dose registry for every medication this addon can deliver as an infusion. these are gameplay and
-// ACM effect targets, not a real protocol. the infusion tracker, the debug HUD and the custom systems all read
-// this table, so every bag has one definition of enough drug delivered.
-ACME_infusion_therapeuticDoseMg = createHashMapFromArray [
-    ["Amiodarone", 150],
-    ["Epinephrine", 1],
-    ["Norepinephrine", 4],
-    ["Lidocaine", 100],
-    ["Ketamine", 50],
-    ["TXA", 1000],
-    ["Fentanyl", 0.1],
-    ["Morphine", 10],
-    ["Midazolam", 5],
-    ["Ondansetron", 4],
-    ["CalciumChloride", 1000],
-    ["CalciumGluconate", 3000],
-    ["Ceftriaxone", 1000],
-    ["Esmolol", 2500],
-    ["Magnesium", 2000],
-    ["HTS3", 7500],
-    ["Mannitol", 100000],
-    ["Propofol", 100]
-];
-
 // calcium credit equivalence for the citrate and hypocalcemia model. the circ loop stores everything as grams
 // of calcium chloride equivalent credit, because the lethal triad model already uses that variable. the mod
 // treats 3 g of calcium gluconate as about 1 g of CaCl2 equivalent.
@@ -136,10 +104,4 @@ ACME_infusion_calciumCaCl2Equivalent = createHashMapFromArray [
 ];
 
 ACME_infusion_pulseInterval = 3;
-// cap on how many ACM medication adjustment entries one infused drug can hold at once. ACM sums the uncapped
-// CO2 sensitivity and breathing effectiveness penalty of each entry. without this cap, an opioid or sedative
-// drip stacks entries until it forces apnea at any dose. 4 gives a sustained, safe effect. raise it for a
-// stronger drip.
-ACME_infusion_maxMedEntries = 4;
-ACME_infusion_maxDeltaSeconds = 10;
 ACME_infusion_activePatients = [];

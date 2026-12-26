@@ -9,9 +9,9 @@ def test_source_contract():
     POST=re.sub(r'/\*.*?\*/|//[^\n]*','',POST,flags=re.S)
     NET=(ROOT/"addons/acm_extended/functions/fn_initNetworkSyncConfig.sqf").read_text()
     assert 'class initNetworkSyncConfig {};' in CFG
-    assert 'ACME_net_epsilon = 0.005;' in NET
+    assert 'ACME_circ_stateNetInterval = 10.0;' in NET
     assert 'call ACME_fnc_initNetworkSyncConfig;' in POST
-    for forbidden in ['setVariable','CBA_fnc_addEventHandler','CBA_fnc_addPerFrameHandler','addMissionEventHandler','ACME_net_epsilon =']:
+    for forbidden in ['setVariable','CBA_fnc_addEventHandler','CBA_fnc_addPerFrameHandler','addMissionEventHandler','ACME_circ_stateNetInterval =']:
         assert forbidden not in POST,forbidden
     # Every executable postInit line is now an explicit subsystem/function call; history belongs in comments/docs.
     for no,line in enumerate(POST.splitlines(),1):

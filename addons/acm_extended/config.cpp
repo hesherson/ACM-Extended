@@ -1981,8 +1981,8 @@ class ACME_Vial_Fentanyl: ACME_Vial_Epinephrine {
     // it is a real fluid bag in the same family as saline, plasma and blood. it is not flagged ACM_isVial, so it
     // leaves the infusion draw list and cannot be mixed into another bag, because it is already premixed.
     // ACME_premixedBag marks it for the auto-attach loop, fn_syncpremixedbags, which layers esmolol rate control
-    // on the active bag. the premixed content is declared in ACME_infusion_PremixedBags and premixedbytype, in
-    // fn_postInit.
+    // on the active bag. the premixed content is declared in ACME_infusion_premixedByType, in
+    // fn_initMedicationRegistry.
     class ACME_EsmololBag: ACE_salineIV_250 {
         dlc = "ACM_Extended";
         scope = 2;

@@ -32,8 +32,6 @@ ACME_vent_alarmSettleSec = 12;
 ACME_rosc_hypothermiaFloorC = 30;  // below this a cold myocardium will not hold a rhythm. rewarm first.
 ACME_rosc_paCO2BlockMmHg    = 85;  // severe respiratory acidosis. ventilate the CO2 down before you expect ROSC.
 ACME_vent_alarmLowVteFrac = 0.70;  // VTe below this fraction of set vt -> LOW EXHALED VOLUME
-ACME_vent_alarmLowMvAdequacy = 0.75;
-ACME_vent_alarmHighMvAdequacy = 1.35;
 // alarm severity tables. the audible pattern in fn_ventalarmtick and the on-screen color and header, from
 // fn_ventalarmwindow through fn_ventalarmseverity, both read these, so the buzzer and the screen can never
 // disagree.
@@ -46,11 +44,6 @@ ACME_vent_alarmAutoPeep = 4;  // auto-PEEP (cmH2O) at which GAS TRAPPING alarms
 ACME_vent_manualBreathMinGap = 1.5;  // refractory between manual breaths
 ACME_vent_manualBreathWindow = 12;  // how long hand-breathing keeps counting as the patient's rr
 ACME_vent_leash = 2.5;  // m the operating medic can move from the patient before the circuit pulls off.
-// sedation-assisted intubation. this is the minimum weighted ketamine dose on board for a medic to
-// laryngoscope a conscious patient without a paralytic. about 0.5 is an induction-size push. see the dose scale
-// in fn_ketamineonboard. below this an awake casualty cannot be intubated, because they would gag or
-// laryngospasm, so push ketamine first.
-ACME_vent_saiKetamineDose = 0.8; // B14 induction-normalized procedural tolerance.
                                     // fn_ventleashtick severs the tie. the machine stops driving and forgets the patient.
 ACME_vent_startupSndLen  = 2.324;  // ventilator_startup_sfx length in s, for the startup to loop handover timing.
 // power-on jingle. it plays over the white splash with the sparrow mark. the splash holds for the delay plus

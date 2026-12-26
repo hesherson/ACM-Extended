@@ -35,13 +35,7 @@ ACME_infusion_carrierTypes = ["Saline", "PlasmaLyte"];
 ACME_YFlushAfterUnits  = 2;
 ACME_YFlushAfterVolume = 1000;
 // a flush drains this much saline in ml across this many seconds. the flow is gradual and then stops.
-ACME_YFlushVolume  = 50;
 ACME_YFlushSeconds = 5;
-// diagnostic. this logs [ACME-ysaline] lines to the .rpt for the y reserve clamp. the master debug switch
-// gates it.
-// hypertonic saline bags run through the roller clamp path for osmotherapy. a flag stops the mod from treating
-// them as volume-resuscitation crystalloid.
-ACME_infusion_hypertonicBagTypes = ["HTS3"];
 // agents whose delivered volume drives osmotherapy and an ICP drop instead of an ACM medication pulse.
 // handleinfusions routes these to fn_tbiapplyosmotherapy.
 ACME_infusion_osmoticAgents = ["HTS3", "Mannitol"];
@@ -61,8 +55,7 @@ ACME_infusion_syringeExtraDrawItems = [];  // extra non-infusion items for the s
 // and fn_syncpremixedbags attaches the drug.
 // ACM models esmolol, HTS and calcium as vials and syringe pushes, not bags. config.cpp supplies the data
 // strings and bag items that make the bags work.
-ACME_bag_useDistinctType = true;
-
+//
 // active bag fluid type in lower case maps to [medication, totaldosemg]. the mod attaches this when the bag
 // goes active. the key is lower case for case tolerance. magnesium 2 g in 50 ml enters ACM's medication curve
 // and stops torsades only after it reaches therapeutic effect. the HTS mg value is nominal because volume

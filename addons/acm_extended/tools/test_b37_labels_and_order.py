@@ -49,7 +49,7 @@ class LabelsAndOrder(unittest.TestCase):
         p=src('postInit')
         self.assertIn('ACME_menuHeaderColorDefault = [1, 0.96, 0.84, 1];',p)
         self.assertIn('ACME_menuRowColorDefault = [1, 1, 1, 1];',p)
-        self.assertIn('ACME_menuRowColorAlternate = [1, 1, 1, 1];',p)
+        self.assertNotIn('ACME_menuRowColorAlternate',p)  # B452: nothing read it; every row has the default colour
         settings=read_source(ROOT/'XEH_settings.hpp')
         header=settings.split('"ACME_menuColorHeaders"',1)[1].split('call CBA_fnc_addSetting',1)[0]
         self.assertIn('OFF (default): all dropdown headings use cream text',header)

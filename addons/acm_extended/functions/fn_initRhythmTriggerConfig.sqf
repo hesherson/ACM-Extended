@@ -17,8 +17,6 @@ ACME_rhythm_epiSVTSplit   = 0.5;  // legacy compat only
 // AFib-RVR comes from severe hypothermia, rolled in fn_hypothermiatick.
 ACME_rhythm_afibHypoTempC  = 32;  // core temp (c) at/below which AFib-RVR can be thrown
 ACME_rhythm_afibHypoChance = 0.15;  // per cooling-tick chance once at/below that temp
-// controlled AFib comes from AFib-RVR plus an esmolol drip, scheduled in fn_registerbagmedication.
-ACME_rhythm_esmololControlSec = 25;  // onset delay in s before esmolol rate-controls AFib-RVR into controlled AFib.
 // torsades comes from cumulative amiodarone over the ceiling, profound hypocalcemia or raised ICP, rolled in
 // fn_circhandle.
 ACME_rhythm_torsadesCaThresh      = 0.62;  // the ionized ca at or below which torsades can be thrown. it is probabilistic and moderate.
@@ -33,12 +31,10 @@ ACME_rhythm_defibTorsadesRefractorySec = 8;  // after a defibrillation converts 
 // past these severe thresholds torsades fires reliably on every eligible tick, rather than probabilistically,
 // so profound hypocalcemia or a herniating ICP always throws torsades. once thrown it recurs. a shock buys only
 // the short defib window above, after which the severe cause re-induces it. a push of magnesium opens a
-// suppression window, ACME_rhythm_magSuppressSec, during which no new torsades fires whatever the cause. push
+// suppression window during which no new torsades fires whatever the cause. push
 // mag, and fix the ca or drop the ICP, to stop the loop. mag is temporizing. if the window lapses while the
-// cause is still severe, it can recur, so push again. set magsuppresssec very high to make mag effectively
-// permanent.
+// cause is still severe, it can recur, so push again.
 ACME_rhythm_torsadesCaSevere      = 0.57;  // the ionized ca at or below which torsades fires deterministically. the ionizedca floor is 0.55, so maximum hypocalcemia lands in this band.
 ACME_rhythm_torsadesICPThresh     = 24;  // the ICP in mmhg at or above which torsades can be thrown. it is probabilistic and moderate.
 ACME_rhythm_torsadesICPSevere     = 30;  // the ICP in mmhg at or above which torsades fires deterministically. this is herniation territory.
-ACME_rhythm_magSuppressSec        = 300;  // after magnesium, the window in s during which torsades cannot re-fire.
 // the other custom rhythms stay debug-induced for now. see the readme for the recommended triggers.

@@ -17,8 +17,6 @@ ACME_headElev_acmYieldAnims  = ["acm_genericcontinuous", "acm_pronecontinuous", 
 ACME_laryngo_icpSurge = missionNamespace getVariable ["ACME_laryngo_icpSurge", 4]; // B11 transient game calibration; no provider announcement
 ACME_fent_minBluntMcg   = 50;  // an analgesic dose. below this, no blunting at all
 ACME_fent_fullBluntMcg  = 200;  // roughly 2 to 3 mcg/kg, the pretreatment dose
-ACME_fent_peakSec       = 180;  // 3 minutes to peak effect
-ACME_fent_durationSec   = 1800;  // useful blunting gone by 30 minutes
 
 // hardcore systems that model something real.
 // chest seal: the vent clogs and a medic has to burp it. circulation: a pressor on an empty tank raises the
@@ -41,10 +39,6 @@ ACME_hcCirc_safeDeficit = 0.15;  // a pressor on a nearly full tank is fine
 ACME_hcCirc_debtRate    = 0.9;  // tissue debt per second at full deficit
 ACME_hcCirc_debtMax     = 100;
 
-ACME_hcTx_coldDropPerMin = 0.22;  // degrees c per minute at 100 percent cold blood
-ACME_hcTx_freeUnits      = 1;  // units before citrate starts binding calcium
-ACME_hcTx_caDropPerUnit  = 0.06;
-
 ACME_hcVent_safeMlKg  = 8;  // lung protective is 6 to 8 ml/kg
 ACME_hcVent_viliRate  = 0.5;
 ACME_hcVent_viliSatMax = 14;
@@ -65,7 +59,6 @@ ACME_ETT_deflateSec   = 3.2;  // held right click on the pilot balloon to let it
 ACME_ettMainstemRate       = 0.55;  // saturation points per second lost to a one-lung tube
 ACME_ettMainstemSatDrop    = 22;  // and the ceiling on that
 ACME_ettMainstemCompliance = 0.55;  // compliance multiplier when one lung is doing the work
-ACME_roc_paralysisThresh   = 0.55;  // rocuronium level counted as full paralysis
 ACME_roc_awakeHRRate         = 0.35;  // bpm/s; stress is gradual rather than an immediate monitor spike.
 ACME_roc_awakeHRMax          = 138;   // absolute HR-drive ceiling from awake paralysis alone.
 ACME_roc_awakeResistMax      = 20;    // bounded SVR contribution from acute distress.
@@ -73,7 +66,6 @@ ACME_roc_awakeResistRate     = 0.30;  // SVR points/s while the perfusing patien
 ACME_roc_awakeResistClearRate = 1.2;  // SVR points/s after adequate sedation, arrest, or block release.
 ACME_roc_postROSCStressDelay = 15;    // seconds after ROSC before acute awake-paralysis stress may build again.
 // ACME_sed_adequateThresh is initialized once with the shared sedation settings above.
-ACME_ettWakeGraceSec       = 5;  // seconds of bucking on a tube before they go back under
 // B120 procedural airway reactivity.  Values are normalized game-effect thresholds, not clinical dose guidance.
 ACME_laryngo_proceduralSedation = 0.75; // sedation load at/above this suppresses the persistent post-attempt irritation worker.
 ACME_laryngo_irritationSec = 45;        // duration after an awake/under-sedated tube attempt.

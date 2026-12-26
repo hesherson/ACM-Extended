@@ -222,7 +222,7 @@ def test_carrier_off_choreography_uses_shared_rate_and_matching_callback_windows
     from test_menu_death_lifecycle import execute
     cfg = acme("functions/fn_initPatientPositioningConfig.sqf")
     execute(cfg + r'''
-        [ACME_chestAccess_vestRemoveAnimSpeed==1.5 && {ACME_chestAccess_providerAnimSpeed==1.5},"carrier/provider rates diverged"] call _check;
+        [ACME_choreographyAnimSpeed==1.5,"the shared rate changed"] call _check;
         [abs (ACME_chestAccess_vestLiftTime*1.5-1.2)<0.0001 && {abs (ACME_chestAccess_vestLowerTime*1.5-1.4)<0.0001},"carrier timeline truncated native motion"] call _check;
         [ACME_chestAccess_vestLiftHold==0.04,"carrier placement hold changed"] call _check;
     ''')
@@ -235,7 +235,7 @@ def test_carrier_return_uses_shared_rate_and_token_owned_reset():
     from test_menu_death_lifecycle import execute
     cfg = acme("functions/fn_initPatientPositioningConfig.sqf")
     execute(cfg + r'''
-        [ACME_chestAccess_vestRestoreAnimSpeed==1.5 && {ACME_headElev_providerAnimSpeed==1.5},"return/head rates diverged"] call _check;
+        [ACME_choreographyAnimSpeed==1.5,"the shared rate changed"] call _check;
         [abs (ACME_chestAccess_vestRestoreLiftTime*1.5-1.2)<0.0001 && {abs (ACME_chestAccess_vestRestoreLowerTime*1.5-1.4)<0.0001},"return timeline truncated native motion"] call _check;
         [ACME_chestAccess_vestRestoreHold==0.02,"carrier return hold changed"] call _check;
     ''')

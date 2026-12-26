@@ -9,8 +9,6 @@ ACME_edema_crackleFastVol = 1.0;  // the ACM Overload_Volume at or above which t
 ACME_DP_fracturePainEnabled = true;
 ACME_DP_fracturePainAmount = 1.0;
 ACME_DP_fracturePainCooldown = 8;
-ACME_DP_fractureWakeMinSpO2 = 85;
-ACME_DP_fractureWakeMinMAP = 60;
 ACME_DP_fractureWakeGrace = 8;
 
 // direct-pressure free-movement pose tuning, for the limb and the head.

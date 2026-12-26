@@ -1,6 +1,3 @@
-// rhythms a synchronized shock converts to sinus: AFib-RVR at 100, atrial tach at 101, controlled AFib at 103
-// and SVT at 104. torsades at 102 is polymorphic, so defibrillate it unsynchronized and do not sync.
-ACME_sync_cardiovertibleRhythms = [100, 101, 103, 104];
 // torsades is shockable by defibrillation, because there is no r wave to sync to. a shock with SYNC off
 // converts it to sinus.
 ACME_sync_defibrillatableRhythms = [102];
@@ -30,7 +27,5 @@ ACME_sync_flagCount             = 24;  // max simultaneous arrows (one per visib
 ACME_sync_flagYpx               = 578;  // arrow-row y (px), just above the r peaks (~601 px)
 ACME_sync_flagWpx               = 16;  // arrow control width (px)
 ACME_sync_flagHpx               = 18;  // arrow control height (px)
-ACME_sync_flagArrowSize         = 1.0;  // structured-text size of the arrow glyph
-ACME_sync_flagGlyph             = "v";  // arrow glyph; swap (e.g. "v") if your ui font lacks it
 ACME_sync_qrsThreshold          = -25;  // ekg height below this = an r wave (r spikes are ~ -44..-50)
 ACME_sync_minColSpacing         = 6;  // min columns between arrows (one arrow per broad complex)

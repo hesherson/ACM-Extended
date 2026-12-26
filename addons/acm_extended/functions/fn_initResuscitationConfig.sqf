@@ -32,9 +32,6 @@ ACME_edema_breathPenaltyMax = 0.35;  // max gas-exchange, or breathing-effective
 ACME_edema_spo2Floor = 85;  // legacy. the old direct SpO2 cap floor. edema works through breathing effectiveness now, so nothing uses it. it is kept so any external reference still resolves.
 ACME_edema_tachypneaMax = 32;  // rr target at full edema (drives fast crackles)
 ACME_edema_debugInduceVolume = 1.8;  // the Overload_Volume the debug toggle pins. it was bumped to 1.8 to still hit full severity.
-// Push-dose washout uses the server medication policy. The response magnitude is a circulation setting.
-ACME_circ_pushDoseMAPcap = 35;  // ceiling on stacked push-dose support
-ACME_circ_pushDoseBolusMcg = 10;  // mcg per push (1 ml of 1:100,000)
 // push-dose epi chronotropy. a bolus raises hr, and bp follows through the cardiac output. it ties to the live
 // dose, so a 10 mcg push gives plus 20 bpm at peak and decays with the bolus. it is skipped in shock, because
 // the shock arc already folds it in.
@@ -49,5 +46,3 @@ ACME_pressor_resistPerMmHg = 2.0;
 // ICH. an epi-driven MAP overshoot above the threshold bleeds, and it is worse on a TBI brain.
 // ACME_circ_ichMAPThreshold moved to CBA, under circulation.
 ACME_circ_ichSeverityPerSec = 0.01;  // ICH accrual rate at 20 mmhg over
-// distal-peripheral drip and pressor hypertensive surge, on the mid limb and lower limb.
-ACME_circ_distalDripHazardPerMin = 0.2;  // plain medicated drip, distal limb

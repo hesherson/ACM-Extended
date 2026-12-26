@@ -47,20 +47,12 @@ if (isNil "ACME_hang_gestureEH") then {
         };
     }] call CBA_fnc_addEventHandler;
 };
-ACME_hang_stowWeapon = true;  // sling the rifle to the back smoothly before the hold, which frees the hands so the gesture reads. it re-arms on lower.
 ACME_coolerAutoStore = true;  // auto-move received loose blood into a carried cooler that has room, filling empty coolers first. false disables it.
 ACME_coolerAutoUse = true;  // surface cooler blood as [cooled] rows in the transfusion add-bag list, and pull from the cooler when a medic hangs one, so it can be used with no manual unload. false disables it.
 ACME_hang_raiseTime  = 1.5;  // raise countdown in s when hung from the menu button. the weapon stows during it.
-// bag tint by fluid type. the colors are approximated and anchored to the average of ACE's bag textures. they
-// apply to hidden selection 0 of the bag model, and do nothing if the model exposes no selection.
-ACME_hang_tintBlood  = "#(argb,8,8,3)color(0.46,0.06,0.09,1,co)";  // maroon red (whole blood / packed cells)
-ACME_hang_tintPlasma = "#(argb,8,8,3)color(0.94,0.72,0.28,1,co)";  // orange-tinted yellow (plasma)
-ACME_hang_tintFluid  = "#(argb,8,8,3)color(0.84,0.90,0.97,1,co)";  // very slightly pale blue (saline / crystalloid)
 ACME_hang_bagClass  = "ACME_IVBagObject";  // iv bag model (CfgVehicles)
 ACME_hang_handSel   = "RightHand";  // bag is physically parented to the medic's right hand
 ACME_hang_handOffset = [-0.186979, -0.0842273, -0.0190512];  // final right-hand placement reported from the live tuner
-ACME_hang_bagDir    = [0, 0, -1];  // bag model-space direction vector (hangs downward)
-ACME_hang_bagUp     = [0, 1, 0];  // bag model-space up vector
 // the iv line is the engine default rope, a plain ropecreate in ACE's fastroping form. it is binarized into
 // the engine, always renders, and collides with terrain. it needs no custom segment .p3d, no binarization and
 // no Draw3D.

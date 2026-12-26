@@ -15,13 +15,9 @@ ACME_rhythm_magTerminateEffect = 0.35;  // magnesium effect needed to terminate 
 ACME_rhythm_magSuppressEffect = 0.25;  // magnesium effect needed to suppress recurrence
 
 // lidocaine, a class ib antiarrhythmic.
-// this reads the same lidocaine value ACM does, through getcardiacmedicationeffects. at or above
-// lidotherapeuticeffect a therapeutic dose counts as on board and the long washout clock restarts. while it is
+// this reads the same lidocaine value ACM does, through getcardiacmedicationeffects. while it is
 // effective, lidocaine terminates vt-with-pulse and suppresses its recurrence, and it raises the conversion
 // odds when a medic defibrillates vf or pulseless vt. at full effect the shock gives a deterministic ROSC.
-ACME_rhythm_lidoTherapeuticEffect = 0.6;  // the ACM lidocaine cardiac-effect level that counts as a therapeutic dose on board.
-ACME_rhythm_lidoFullSec    = 1800;  // holds full antiarrhythmic effect at least this long (30 min)
-ACME_rhythm_lidoWashoutSec = 5400;  // ramps linearly to zero by here (1.5 h)
 ACME_rhythm_lidoDefibBaseChance = 0.2;  // vf/pVT shock conversion floor while lidocaine is on board
 ACME_rhythm_lidoDefibBoost      = 0.8;  // + effectiveness*boost -> 1.0 (deterministic) at full effect
 
@@ -55,7 +51,6 @@ ACME_lido_seizureHRBoost        = 35;  // + bpm sympathetic tachycardia during t
 // be overwhelmed and the seizure breaks through as the benzo washes out or the level climbs. that is the
 // pressure toward stopping the drip and giving lipid.
 ACME_lido_benzoClassnames        = ["Midazolam", "Midazolam_IV"];  // classnames a benzo can be recorded under. the narc box appends _IV for an iv push. add others here.
-ACME_lido_seizureBenzoBase       = 1;  // midazolam administrations, as an effective count, that control a seizure right at the threshold.
 ACME_lido_seizureBenzoRefractory = 0.1;  // extra administrations needed per mcg/ml above the seizure threshold.
 
 // Shared seizure control. These are internal physiology tunables, not separate medication exceptions.
@@ -127,13 +122,10 @@ ACME_esmolol_sinusFullEff  = 0.6;  // esmolol effect at which the slowing reache
 ACME_esmolol_sinusFactor   = 0.78;  // resting-hr multiplier at full effect. 0.78 gives a sinus rate about 22 percent slower.
 ACME_esmolol_sinusFloorHR  = 55;  // hard floor. therapeutic sinus esmolol never drives hr below this.
 // esmolol serum estimate and overdose. the serum in mcg/ml is the eased drip in mg/min divided by clearance.
-// it is the readout in the debug panel and the trigger for overdose. below serumtherapeuticlow it is
-// subtherapeutic. between low and high it is the therapeutic rate-control window. above high the beta-blockade
+// it is the readout in the debug panel and the trigger for overdose. above serumtherapeutichigh the beta-blockade
 // turns toxic, with a high-grade av block, where hr drives below the normal floor toward overdosefloorhr, plus
 // hypotension from a peripheral-resistance drop of up to overdoseresistdrop. the overdose deepens linearly
 // from serumtherapeutichigh up to serumoverdosemax.
-ACME_esmolol_clearanceLmin        = 3.5;  // serum scale. the serum in mcg/ml is drip mg/min divided by this. it is a game value, not real pk.
-ACME_esmolol_serumTherapeuticLow  = 0.5;  // below this: subtherapeutic
 ACME_esmolol_serumTherapeuticHigh = 2.0;  // above this: overdose begins (heavy block)
 ACME_esmolol_serumOverdoseMax     = 5.0;  // the serum at which the overdose effects reach full depth. the dial maxes near 5.7.
 ACME_esmolol_overdoseFloorHR      = 35;  // the hr that the overdose bradycardia, an av block, drives toward at full overdose.
@@ -162,7 +154,6 @@ ACME_mag_fastOnsetMgMin  = 800;  ACME_mag_fastMaxMgMin  = 2500; ACME_mag_fastRes
 // 10 min at about 27 mg elemental/min, settles near 0.45 mg/dl, well under the 1.0 mg/dl overdose onset. a fast
 // push, 1 g in about 1 min at about 273 mg elemental/min, drives both the level and the rate term into the
 // overdose zone.
-ACME_ca_elementalFrac = createHashMapFromArray [["CalciumChloride", 0.273], ["CalciumGluconate", 0.093]];
 ACME_ca_serumClearance   = 60;  // elemental mg/min per mg/dl of plateau. the serum in mg/dl is elementaldrive divided by this.
 ACME_ca_serumHalfLifeSec = 120;  // compressed serum half-life (calcium redistributes fast)
 ACME_ca_serumTherapeuticHigh = 1.0;  // mg/dl of excess. the overdose band begins here, and the therapeutic window below it is narrow.
@@ -176,7 +167,6 @@ ACME_ca_overdoseResistDrop = 45;  // SVR drop at full overdose. this is terminal
 ACME_ca_overdoseConstrictBand = 0.6;  // the _caOd value, 0 to 1, where acute vasoconstriction peaks. vasoplegia takes over above it.
 ACME_ca_overdoseConstrictAdd  = 40;  // peak SVR rise. this is acute-hypercalcemia hypertension, the calcium-push bp spike.
 ACME_ca_overdoseArrestFloorHR = 18;  // the hr that the bradycardia drives toward at full overdose. below 40 it enters ACM's arrest path.
-ACME_ca_overdoseArrhythmiaFrac = 0.55;  // the severity at which the picture is a brady arrhythmia, junctional or escape.
 // hypocalcemia pressor gate. ionized ca, where 1 is normal, blunts both catecholamines equally, because the
 // transduction needs calcium.
 ACME_ca_pressorGateStart = 0.85;  // ionized ca at/above which pressors work fully
@@ -189,8 +179,6 @@ ACME_ca_pressorGateMin   = 0.5;  // pressor effectiveness multiplier at full hyp
 // cumulative qt ceiling into torsades, acme_rhythm_amio*. this serum accumulator is the readable level for the
 // debug panel and gives parity with the other drips. the standard load is 150 mg across 10 min, or 15 mg/min.
 ACME_amio_serumClearance   = 6;  // mg/min per mg/l plateau (serum mg/l = drive / this)
-ACME_amio_serumTherapeuticLow  = 1.0;  // mg/l
-ACME_amio_serumTherapeuticHigh = 2.5;  // mg/l (above = fast-infusion / accumulation territory)
 
 // generalized serum tracking for every other infusion, for display and the therapeutic band.
 // the drugs with a bespoke serum and effect model, lidocaine, esmolol, calcium and amiodarone, are handled
@@ -218,16 +206,6 @@ ACME_epi_chronoOnsetMgMin = 0.0005;  // epi drive (mg/min) at which the hr rise 
 ACME_epi_chronoFullMgMin  = 0.015;  // epi drive (mg/min) at which the hr rise reaches full boost
 ACME_epi_chronoBoostBpm   = 50;  // bpm added to the resting hr target at full epi drive
 ACME_infusion_epiArrhythmiaOnsetSec = 60;  // the distal epi drip arrhythmia check is delayed, so there is no instant rhythm flip on hang.
-// ideal norepinephrine drip recipe, for levophed. this is the most effective ICP treatment when CPP is the
-// problem. 4 mg in 250 ml of saline gives 16 mcg/ml. start at 30 gtt/min on a 60 gtt/ml microdrip set, which is
-// about 0.5 ml/min or about 8 mcg/min, near 0.05 to 0.1 mcg/kg/min by weight, then titrate to a MAP of 80 to 90
-// and a CPP of 60 to 70. use a clean route only, an upper iv or an io. a mid or lower peripheral limb iv makes
-// it behave like dirty peripheral epi, with a surge and ICH.
-ACME_tbi_norepiDripMg = 4;  // mg of norepi in the bag
-ACME_tbi_norepiDripVolMl = 250;  // ml carrier (saline)
-ACME_tbi_norepiDripGtt = 30;  // gtt/min starting rate
-ACME_tbi_norepiDoseLowMcgKgMin = 0.05;  // titration floor
-ACME_tbi_norepiDoseHighMcgKgMin = 0.1;  // titration ceiling for the starting rate
 
 // blood-before-pressor gate and pressor behavior.
 ACME_tbi_pressorOnEmptyPenalty = 0;  // todo[ref] severity penalty for pressor-on-empty (0 = off)

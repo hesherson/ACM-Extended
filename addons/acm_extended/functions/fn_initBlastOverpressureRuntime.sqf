@@ -1,7 +1,5 @@
 // second TBI trigger: blast overpressure, a concussive primary blast injury that needs no head wound.
 // every man gets an engine "Explosion" eh. a close enough detonation rolls a TBI scaled to the blast.
-ACME_tbi_blastTriggerDamage = 0.15;  // explosion damage felt at the unit that can arm a blast TBI
-ACME_tbi_blastChanceMin     = 0.25;  // chance at the trigger threshold. it rises to 1.0 with intensity.
 // the detonation hook. this is what gives the blast solver the two things the engine Explosion event withholds:
 // what went off, and where.
 // it is two steps, because arma does not offer a single explosion event.

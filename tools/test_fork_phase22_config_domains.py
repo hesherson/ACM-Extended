@@ -13,7 +13,7 @@ helpers={
  'initVentilatorRuntimeConfig':('fn_initVentilatorRuntimeConfig.sqf','ACME_vent_techCode'),
  'initFlightPhysiologyConfig':('fn_initFlightPhysiologyConfig.sqf','ACME_altitude_datumMode'),
  'initAirwayProcedureConfig':('fn_initAirwayProcedureConfig.sqf','ACME_ETT_cuffResist'),
- 'initNarcBoxConfig':('fn_initNarcBoxConfig.sqf','ACME_SK_BodyHeightFrac'),
+ 'initNarcBoxConfig':('fn_initNarcBoxConfig.sqf','ACME_SK_BodyFillV'),
 }
 for fn,(file,token) in helpers.items():
     p=ROOT/'addons/acm_extended/functions'/file

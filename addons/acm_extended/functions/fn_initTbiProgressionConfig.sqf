@@ -9,8 +9,6 @@ ACME_tbi_maxDeltaSeconds = 5;
 ACME_tbi_defaultMAP = 70;
 ACME_tbi_defaultBloodVolume = 6;
 ACME_tbi_cushingHR = 45;  // todo[ref] bradycardia target during cushing
-ACME_tbi_terminalHR = 35;  // todo[ref] hr target at terminal herniation
-ACME_tbi_hrStepPerCall = 1.5;  // todo[ref] max hr nudge per tick
 
 // TBI into vitals coupling: the cushing reflex, decompensation and terminal collapse.
 // a raised-ICP brain drives the vitals. fn_tbiapplyvitals reads the ICP, the severity and the stage, then
@@ -27,25 +25,11 @@ ACME_tbi_collapseDia          = 44;  // diastolic at terminal collapse (MAP ~53,
 ACME_tbi_terminalArrestHR     = 26;  // hr target at terminal herniation. it sits below ACM's 40 bpm arrest line on purpose.
 ACME_tbi_cushRR               = 11;  // respiratory rate center during cushing. the irregular pattern oscillates around this.
 ACME_tbi_terminalRR           = 3;  // respiratory rate at terminal apnea. it drives SpO2 down through ACM's own oxygen sim.
-ACME_tbi_bpStepPerSec         = 22;  // max mmhg/s the bp offset eases toward the target, so bp moves visibly rather than instantly.
 ACME_tbi_hrWaveAmp            = 3;  // hr oscillation amplitude (bpm). B444: 7 -> 3, and it only runs once the patient decompensates.
 ACME_tbi_bpWaveAmp            = 8;  // systolic oscillation amplitude in mmhg, the plateau-wave swing. B444: 20 -> 8, decompensation only, so
                                        // compensated cushing reads as a steady, trendable pressure instead of a bouncing one.
 ACME_tbi_rrWaveAmp            = 3;  // rr oscillation amplitude during compensated cushing. B444: 6 -> 3.
 ACME_tbi_cheyneStokes         = true;  // wild irregular central or ataxic breathing once the patient is critical.
-
-// vitals rate governor. delta-time smoothing holds any vital from changing fast, even while ACM fights the
-// TBI during ICP.
-ACME_hrDriveStepPerSec        = 14;  // max bpm/s for custom-rhythm induction only. it stays brisk so a rhythm change reads in quickly.
-ACME_hrSmoothStepPerSec       = 6;  // max bpm/s for the TBI, shock and hypothermia hr drive, and for the TBI fallback nudge. this is the gentle cap.
-                                       // that holds the ICP heart rate from swinging fast. it stays separate from the rhythm, so it slows ICP and
-                                       // shock only.
-ACME_rrDriveStepPerSec        = 4;  // max breaths/min per second the rr sole-writer eases the live rate toward. the target is jagged on purpose.
-                                       // ataxic and cheyne-stokes TBI drive. this was 8 and is now halved, so the pattern stays irregular and never
-                                       // thrashes.
-ACME_vitalSmooth_bpMaxPerSec  = 5;  // hard cap in mmhg/s on how fast the returned blood pressure can move. the getbloodpressure path enforces it.
-                                       // wrapper, from the real elapsed time between reads. this is the bp, MAP and CPP smoother that always runs.
-                                       // 0 disables it.
 
 // cheyne-stokes respirations. this is standalone, independent of the TBI, and the debug toggle can drive it.
 ACME_sys_cheyneStokes = true;  // master enable for the cheyne-stokes driver
@@ -55,11 +39,9 @@ ACME_cs_apneaDur   = 16;  // seconds of the apneic pause
 ACME_cs_peakRR     = 30;  // breaths/min at the crest of the hump
 ACME_cs_troughRR   = 4;  // breaths/min at the start/end of the hump (not zero)
 ACME_cs_apneaRR    = 0;  // breaths/min during the apneic pause
-ACME_cs_targetFloor = 6;  // floor for the desired rr target during apnea. ACM divides by it, so it must never be 0.
 ACME_tbi_cheyneCompFrac       = 0.9;  // critical threshold to start it, as a fraction of the compensation budget. herniation also triggers it.
 ACME_tbi_waveSpeed            = 0.06;  // base oscillation rate (rad/s). B444: 0.16 (a 39 s cycle) -> 0.06 (about 105 s), a slow drift, not a bounce.
 ACME_tbi_waveDecompAccel      = 0.25;  // how much the oscillation speeds up as the patient decompensates. 0 holds the base ACM cadence at all times and 1 gives the old 2x at terminal.
-ACME_hrWrapFreshSecs          = 1.5;  // if the hr sole-writer wrapper eased a unit within this many seconds, the TBI tick skips its own direct hr nudge. that stops the two easers from stacking.
 ACME_tbi_terminalArrestSecs   = 20;  // seconds at stage 3 before a forced cardiac arrest. this is the actual damage.
 ACME_tbi_nonterminalMinHR    = 42;  // B67: stages 0-2 may cause bradycardia but cannot be the sole ACM fatal-HR trigger.
 ACME_tbi_nonterminalMinMAP   = 60;  // B67: stages 0-2 may lower pressure but cannot by themselves cross ACM's MAP<55 arrest line.
@@ -213,8 +195,6 @@ ACME_tbi_co2RisePerSec = 0.12;  // CO2 retention still matters and cannot spike 
 ACME_tbi_co2HyperventICPdrop = 12;  // max ICP in mmhg the ceiling drops at twice-target hyperventilation. it is temporising.
 ACME_tbi_co2IschemiaRatio = 1.8;  // the vent ratio, effvent over target, above which over-hyperventilation causes ischemia.
 ACME_tbi_co2IschemiaPerSec = 0.008;  // TBI severity, 0 to 1, added per second while over-hyperventilating. this is a secondary injury.
-ACME_tbi_mapTargetLow = 80;  // MAP (mmhg) titration goal. normal-baseline patient
-ACME_tbi_mapTargetHigh = 90;  // MAP in mmhg as the titration goal, for a higher baseline or a chronically hypertensive patient.
 
 // final ICP safety rails. these sit after every TBI tuning block on purpose, so no older duplicate assignment
 // can undo them. they force ICP to behave like a long accumulation problem. even when several ceilings stack,

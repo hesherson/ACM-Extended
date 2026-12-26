@@ -29,8 +29,6 @@ ACME_vent_battPipMult            = 1.40;  // PIP 50 vs 20: stiff lungs make the 
                                    // readable again under image intensifiers. it stays at the bottom of the range rather than being dropped to
                                    // make four, because that setting is the whole reason this control is interesting. index 0 is a spare that only
                                    // a corrupted value reaches, and it resolves to night as well, so it fails dark rather than bright.
-ACME_vent_brightSteps  = [0.055, 0.055, 0.45, 0.72, 1.0];
-ACME_vent_nightNvgMult = 0.85;
 // the level every start comes up at, set in fn_ventBootStart. 3 is 0.72, three quarters up the ladder. a machine
 // must never boot into level 1, the robust night setting, because that is unreadable to the naked eye.
 ACME_vent_brightDefault = 3;

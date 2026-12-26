@@ -66,25 +66,6 @@ ACME_CS_zoneBottomWeight = 0.55;  // share of wounds below the plate, at the bot
 ACME_CS_zoneTopWeight    = 0.45;  // share split across the two upper corners, top-left and top-right, where a round missed the plate.
 ACME_CS_edgeBias         = 0.60;  // minimum radial fraction, 0 to 1. wounds hug the rim, which leaves the plated center clear.
 ACME_CS_minHoleSep       = 0.052;  // B69: seal-safe per-axis center clearance; seal art is ~0.05 x 0.05 body UV.
-// do not invent routine holes for an uninjured chest. a single compatibility hole is created only when ACM
-// already reports an active pneumo or hemo and the original wound record is unavailable. an example is a state
-// injected by zeus, or a casualty created before this extension began to track ACM chest-injury events.
-ACME_CS_minHoles = 0;
-// the set of wounds. this holds which ACE wound types are penetrating, and can punch a through-and-through
-// chest hole, and the chance each one also blows an exit wound out the back. an entry hole goes on the front
-// and an exit on the back, so not every entry has an exit. it is read off this table, and you can add or adjust
-// types freely.
-ACME_CS_woundTable = createHashMapFromArray [
-    ["VelocityWound", [true, 0.55]],  // gsw / high-velocity fragment: penetrating, frequently exits
-    ["PunctureWound", [true, 0.20]],  // stab / spike: penetrating, sometimes exits
-    ["Avulsion",      [false, 0]],  // tissue torn away. open but not a sealed pneumothorax tract
-    ["Laceration",    [false, 0]],
-    ["Cut",           [false, 0]],
-    ["Crush",         [false, 0]],
-    ["Contusion",     [false, 0]],
-    ["Abrasion",      [false, 0]],
-    ["ThermalBurn",   [false, 0]]
-];
 // penetrating chest wounds come from ACM's own chestinjury_chances map. ACM uses the same eligible-wound set
 // before it rolls whether the resulting chest injury becomes a pneumothorax or a hemothorax. every qualifying
 // chest wound creates a front entry hole. the exit chance is severity-scaled from ACM's own chance curve.

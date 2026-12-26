@@ -5,7 +5,7 @@ CFG=(ROOT/"addons/acm_extended/config.cpp").read_text()
 helpers={
  "initEmmaRuntime":("fn_initEmmaRuntime.sqf","ACME_fnc_emmaMarkContact"),
  "registerBvmVentRuntime":("fn_registerBvmVentRuntime.sqf","ACME_fnc_bvmVentTick"),
- "initAedMonitorRuntime":("fn_initAedMonitorRuntime.sqf","ACME_aedQrsBeepLockEnabled"),
+ "initAedMonitorRuntime":("fn_initAedMonitorRuntime.sqf","ACME_aedBeatClockEnabled"),
  "initRhythmThresholdRuntime":("fn_initRhythmThresholdRuntime.sqf","ACME_fnc_rhythmThresholdTick"),
  "registerTransfusionUiRuntime":("fn_registerTransfusionUiRuntime.sqf","ACME_fnc_updateTransfusionControls"),
 }
@@ -14,7 +14,7 @@ for fn,(file,token) in helpers.items():
     assert token in text,(fn,token)
     assert f"class {fn} {{}};" in CFG
     assert f"call ACME_fnc_{fn};" in POST
-for token in ["ACME_emma_holdSec","[{call ACME_fnc_bvmVentTick}, 0.04, []]","ACME_aedQrsBeepLockEnabled","[{call ACME_fnc_rhythmThresholdTick}, 0.5, []]","[{call ACME_fnc_updateTransfusionControls}, 0.05, []]"]:
+for token in ["ACME_emma_holdSec","[{call ACME_fnc_bvmVentTick}, 0.04, []]","ACME_aedBeatClockEnabled","[{call ACME_fnc_rhythmThresholdTick}, 0.5, []]","[{call ACME_fnc_updateTransfusionControls}, 0.05, []]"]:
     assert token not in POST,token
 pos=[POST.index(f"call ACME_fnc_{fn};") for fn in helpers]
 assert pos==sorted(pos),pos

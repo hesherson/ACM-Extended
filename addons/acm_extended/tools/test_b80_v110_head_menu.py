@@ -34,7 +34,7 @@ check('duplicate holster suppression',
 check('patient elevate uses wrapper', '"ACME_HeadElevPatientGrab"' in tilt)
 check('patient lower uses wrapper', '"ACME_HeadElevPatientRelease"' in stop)
 check('patient suspend uses wrapper', '"ACME_HeadElevPatientRelease"' in susp)
-check('alternate row color now white', 'ACME_menuRowColorAlternate = [1, 1, 1, 1];' in post)
+check('alternate row color now white', 'ACME_menuRowColorAlternate' not in post and 'ACME_menuRowColorDefault = [1, 1, 1, 1];' in post)
 check('renderer does not alternate ordinary rows', "select (_actionIndex mod 2)" not in menu and "ACME_menuRowColorDefault" in menu)
 @pytest.mark.parametrize("name,ok", checks, ids=[c[0] for c in checks])
 def test_historical_head_menu_contract(name, ok):

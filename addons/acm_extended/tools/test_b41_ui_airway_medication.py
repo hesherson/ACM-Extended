@@ -50,7 +50,8 @@ def test_clinical_chest_wording():
 
 def test_requested_alternating_pale_red_is_runtime_default():
     p = text('functions/fn_postInit.sqf')
-    assert 'ACME_menuRowColorAlternate = [1, 1, 1, 1];' in p
+    # B452: the alternate colour, which nothing read, is gone; every row has the default colour, white
+    assert 'ACME_menuRowColorAlternate' not in p and 'ACME_menuRowColorDefault = [1, 1, 1, 1];' in p
 
 
 def test_full_medication_registry_is_config_derived_and_immutable():

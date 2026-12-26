@@ -9,9 +9,6 @@
 ACME_ppv_maxPreloadPenalty      = 0.35;  // the most stroke volume that positive pressure can cost, at an empty tank.
 ACME_ppv_onsetEmptiness         = 0.12;  // a full casualty pays nothing; the penalty starts past this
 ACME_ppv_peepMaxMult            = 1.5;  // PEEP 15 vs 5 makes it half again worse
-ACME_ncd_iatrogenicTension      = true;  // may an unnecessary needle progress to tension
-ACME_ncd_iatrogenicTensionChance = 0.35;  // per unnecessary needle, cumulative
-ACME_ncd_iatrogenicTensionDelay = 90;  // seconds before it declares itself
 
 // oxygen delivery, DO2.
 // saturation is not delivery. SpO2 reports how much of the hemoglobin a casualty still has is loaded. DO2
