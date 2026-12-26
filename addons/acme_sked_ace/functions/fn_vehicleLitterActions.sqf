@@ -1,15 +1,17 @@
 /*
  * The lines under "Unload Litter" on a vehicle that has several litters on its cabin floor: all of them in one go, or
  * one by its casualty's name and triage. With a single litter there are none, and the entry itself takes it out.
+ * B452: "All" takes the casualties out of the seats too, and is there as soon as there is one in a seat.
  * Arguments: 0: vehicle, 1: player. Returns: array of ACE actions.
  */
 params ["_vehicle", "_player"];
 private _litters = (_vehicle getVariable ["acme_sked_litters", []]) select {
     !isNull _x && {!isNull (_x getVariable ["acme_sked_patient", objNull])}
 };
-if (count _litters < 2) exitWith {[]};
+private _seated = count ([_vehicle] call acme_sked_fnc_vehicleSeated);
+if (_litters isEqualTo [] || {count _litters + _seated < 2}) exitWith {[]};
 private _icon = "\acm_extended\ui\actions\vehicle_unload_ca.paa";
-private _all = ["acme_sked_litterOutAll", format ["All (%1)", count _litters], _icon, {
+private _all = ["acme_sked_litterOutAll", if (_seated == 0) then {format ["All (%1)", count _litters]} else {format ["All (%1, %2 in Seats)", count _litters + _seated, _seated]}, _icon, {
     params ["_target", "_player"];
     [_player, objNull, _target] call acme_sked_fnc_vehicleLitter;
 }, {

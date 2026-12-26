@@ -268,6 +268,16 @@ if (_action == "vehicleLitterOutAll") exitWith {
             };
         }, [_actor, _x, _target, _left, _forEachIndex == count _litters - 1], _forEachIndex * 0.5] call CBA_fnc_waitAndExecute;
     } forEach _litters;
+    // B452: then the casualties in the seats, as ACE's own "Unload" takes them out. It looks for a free place beside the
+    // vehicle for each, and tells him itself when there is none.
+    {
+        [{
+            params ["_actor", "_patient", "_vehicle"];
+            if (isNull _patient || {isNull _actor} || {(objectParent _patient) isNotEqualTo _vehicle} || {[_patient] call ace_common_fnc_isAwake}
+                || {!([_vehicle] call acme_sked_fnc_vehicleStands)}) exitWith {};
+            ["ace_unloadPersonEvent", [_patient, _vehicle, _actor], _patient] call CBA_fnc_targetEvent;
+        }, [_actor, _x, _target], (count _litters + _forEachIndex) * 0.5] call CBA_fnc_waitAndExecute;
+    } forEach ([_target] call acme_sked_fnc_vehicleSeated);
 };
 // (a litter in a vehicle is taken out through the vehicle's own menu, and its timer runs up to 6 m from its hull:
 // fn_vehicleLitter.sqf. Asked for from more than 4 m from the litter, nothing happened when the timer was over.)

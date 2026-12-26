@@ -345,6 +345,7 @@ def litters():
         ace_medical_treatment_fnc_getTriageStatus = {[[0, "None"], [3, "Immediate"]] select ((_this select 0) isEqualTo _two)};
         ace_interact_menu_fnc_createAction = {_this}; private _stands = true;
         acme_sked_fnc_vehicleStands = {_stands}; acme_sked_fnc_vehicleLitter = {_asks pushBack _this;};
+        private _seated = []; acme_sked_fnc_vehicleSeated = {_seated}; ace_common_fnc_isAwake = {(_this select 0) getVariable ["awake", false]};
     """
 
 
@@ -393,6 +394,32 @@ def test_all_litters_are_set_down_one_after_the_other():
 ])
 def test_he_hears_who_stayed_in_the_vehicle(change, text):
     execute(out_all() + f'[_medic, _vehicle] call _ask; {change} call _run; [_told isEqualTo ["{text}"], str _told] call _check;')
+
+
+# (B452: those in the seats come out too, after the litters, as ACE takes them out)
+
+def test_all_counts_and_takes_out_those_in_the_seats():
+    text = vm(code(SKED / "functions/fn_vehicleLitterActions.sqf")).replace("netId _x", '(_x getVariable "who")')
+    text = re.sub(r"!isNull _x\b", "!(_x isEqualTo objNull)", text)
+    execute(litters() + "private _menu = {" + text + """};
+        _seated = [_patient]; private _names = ([_vehicle, _medic] call _menu) apply {(_x select 0) select 1};
+        [_names isEqualTo ["All (3, 1 in Seats)", "Miller", "Kane (Immediate)"], str _names] call _check;
+        _vehicle setVariable ["acme_sked_litters", [_one]]; _names = ([_vehicle, _medic] call _menu) apply {(_x select 0) select 1};
+        [_names isEqualTo ["All (2, 1 in Seats)", "Miller"], str _names] call _check;
+        _vehicle setVariable ["acme_sked_litters", []]; [([_vehicle, _medic] call _menu) isEqualTo [], "no litter, no list"] call _check;
+    """)
+
+
+@pytest.mark.parametrize("change,comes", [("", True), ('_patient setVariable ["awake", true];', False), ('_patient setVariable ["seat", objNull];', False), ("_stands = false;", False)])
+def test_those_in_the_seats_follow_the_litters(change, comes):
+    source = out_all().replace("{(objNull) isNotEqualTo _vehicle}", '{(_patient getVariable ["seat", _vehicle]) isNotEqualTo _vehicle}').replace(
+        "private _told = []; CBA_fnc_targetEvent = {", "private _unloads = []; private _told = []; CBA_fnc_targetEvent = {if ((_this select 0) == \"ace_unloadPersonEvent\") exitWith {_unloads pushBack (_this select 1);}; ")
+    assert "getVariable [\"seat\"" in source and "_unloads pushBack" in source
+    execute(source + f"""
+        _seated = [_patient]; [_medic, _vehicle] call _ask; {change} call _run;
+        [(_later apply {{_x select 2}}) isEqualTo [0, 0.5, 1], "order"] call _check;
+        [_unloads isEqualTo {"[[_patient, _vehicle, _medic]]" if comes else "[]"}, str _unloads] call _check;
+    """)
 
 
 def test_nothing_is_set_down_from_far_away_or_while_it_moves():

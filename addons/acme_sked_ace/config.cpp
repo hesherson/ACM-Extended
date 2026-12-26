@@ -228,6 +228,7 @@ class CfgFunctions {
             class vehicleLitterNear {};
             class vehicleReach {};
             class vehicleLitterSpot {};
+            class vehicleSeated {};
             class vehicleStands {};
             class srvVehicleLitter {};
             class srvVehicleLost {};
