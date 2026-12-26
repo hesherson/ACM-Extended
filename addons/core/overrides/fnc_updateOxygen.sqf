@@ -187,7 +187,11 @@ switch (true) do {
         private _respirationEffect = 1;
 
         if (_respirationRate > ACM_TARGETVITALS_RR(_patient)) then {
-            [(1 max (_respirationRate / ACM_TARGETVITALS_RR(_patient)) min 1.3), (0.9 max (34 / _respirationRate) min 1.3)] select (_respirationRate > 30);
+            // B452: very fast breathing of his own loses oxygen. ACM worked a factor out here and never assigned it:
+            //   [(1 max (_respirationRate / ACM_TARGETVITALS_RR(_patient)) min 1.3), (0.9 max (34 / _respirationRate) min 1.3)] select (_respirationRate > 30)
+            // Only its loss is used, tuned: ACME_fnc_fastBreathingEffect says why and by how much.
+            // (with the rate that exertion alone asks for: a player who is only out of breath loses nothing)
+            _respirationEffect = [_patient, _respirationRate, _activeBVM, (_negativeChange - BASE_OXYGEN_USE) * -500] call ACME_fnc_fastBreathingEffect;
         } else {
             _respirationEffect = 0.8 max (_respirationRate / 12) min 1;
         };

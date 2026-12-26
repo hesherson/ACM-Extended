@@ -3745,6 +3745,7 @@ class CfgFunctions {
             class surgicalCasualtyCommit {};
             class thoraBloodStain {};
             class breathSoundsStart {};
+            class fastBreathingEffect {};
             class chestSealRoll {};
             class chestSealRefreshSlot {};
             class chestSealToggleHeld {};
