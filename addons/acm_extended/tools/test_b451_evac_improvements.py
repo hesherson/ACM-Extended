@@ -208,7 +208,7 @@ def alarm(state):
 def test_the_ventilator_says_when_its_oxygen_is_gone(state, shown):
     execute(alarm(state) + f"""
         [(call _shows) isEqualTo {str(shown).lower()}, str (_patient getVariable "ACME_vent_alarms")] call _check;
-        if ({str(shown).lower()}) then {{[(_patient getVariable "ACME_vent_alarmPrio") == 0, "a sound that nobody asked for"] call _check;}};
+        if ({str(shown).lower()}) then {{[(_patient getVariable "ACME_vent_alarmPrio") == 2, "not the beep of its other warnings"] call _check;}};
     """)
 
 
@@ -221,14 +221,14 @@ def test_the_silence_key_ends_it_only_when_the_tank_left_with_its_carrier():
     """)
 
 
-def test_the_oxygen_warning_wakes_no_silenced_alarm():
-    """It is only shown: another alarm that the medic has silenced must not start to beep again because of it."""
+def test_the_oxygen_warning_is_heard_like_every_other_one():
+    """B452: a silence that was for another alarm ends when the oxygen goes, and the silence key works on this one too."""
     execute(alarm('_patient setVariable ["ACME_vent_o2Status", "CONNECTED"]; _patient setVariable ["ACM_breathing_RespirationRate", 0];') + """
         call _shows; private _prio = _patient getVariable "ACME_vent_alarmPrio";
         [_prio == 3, "no alarm to silence"] call _check;
         _patient setVariable ["ACME_vent_alarmSilencedUntil", 170];
         _patient setVariable ["ACME_vent_o2Status", "UNAVAILABLE"]; _patient setVariable ["ACME_vent_o2Session", ""];
-        [call _shows && {(_patient getVariable "ACME_vent_alarmSilencedUntil") == 170}, "the silenced alarm beeps again"] call _check;
+        [call _shows && {(_patient getVariable "ACME_vent_alarmSilencedUntil") == 0}, "still silenced: nobody hears it"] call _check;
         [call _shows, "gone before anybody saw it: that silence was for the other alarm"] call _check;
         [(_patient getVariable "ACME_vent_alarmPrio") == _prio, "the other alarm changed"] call _check;
         _clock = 60; _patient setVariable ["ACME_vent_alarmSilencedUntil", 180];
