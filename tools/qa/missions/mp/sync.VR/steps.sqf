@@ -514,7 +514,7 @@ SYN_blockD = {
     private _cpr = [_id, 20] call SYN_answer;
     [player, ["d_seiz"] call SYN_cas_] call ACME_fnc_debugInduceSeizure;
     ["d_work", "leftarm", "ApplyTourniquet"] call SYN_fTreat;
-    private _side = ["d_side", "Body", "RecoveryPosition"] call SYN_fTreat;
+    private _side = ["d_side", "body", "RecoveryPosition"] call SYN_fTreat;
     private _cs = [["SYN_fExpose", ["d_side"]] call SYN_other, 10] call SYN_answer;
     (format ["SETUP|on his side %1|CS in him, on the helper's machine %2", _side, _cs]) call SYN_info;
     // two pushes are running when the helper's game stops: a loose syringe (given at once by the casualty's machine), and
