@@ -74,6 +74,8 @@ if (isNil "ACME_manualPlateCarrierTrackEH") then {
         // continues to completion/abort on its patient owner, but an already
         // removed corpse is *not* a recurring hot-registry entry.
         params ["_patient"];
+        // (his next body copies his variables: by this ACM_core_fnc_carrierKitChanged knows whose carrier it is)
+        _patient setVariable ["ACME_carrierRecordOf", _patient];
         if ((_patient getVariable ["ACME_manualPlateCarrierState", ""]) == "removing") then {
             ["ACME_manualPlateCarrierTrack", [_patient]] call CBA_fnc_localEvent;
         } else {
@@ -117,6 +119,13 @@ if (isNil "ACME_manualPlateCarrierWatchPFH") then {
                         [_p, _medic, _lease, "remove-timeout"] call ACME_fnc_manualPlateCarrierAbortRemoval;
                     };
                 };
+                _state = _p getVariable ["ACME_manualPlateCarrierState", ""];
+                if (_state == "") then {continue};
+            };
+            // The same for a replacement: the wait in fn_manualPlateCarrierCommit.sqf (6 s) stays on the machine that began
+            // it. When that player left meanwhile, neither Remove nor Replace was offered on this casualty again.
+            if (_state == "restoring" && {serverTime - (_p getVariable ["ACME_manualPlateCarrierStartedAt", -1]) >= 8}) then {
+                [_p, "replace-timeout", _p getVariable ["ACME_manualPlateCarrierLease", ""]] call ACME_fnc_manualPlateCarrierAutoReturn;
                 _state = _p getVariable ["ACME_manualPlateCarrierState", ""];
                 if (_state == "") then {continue};
             };

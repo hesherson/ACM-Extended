@@ -62,6 +62,7 @@ def setup():
     result = fixture() + "".join(f"ACME_fnc_{name}={{}};\n" for name in noops)
     result += r'''
         private _patientLocal=true;
+        ACME_fnc_patientVehicle={(_this select 0) getVariable ["fixtureParent",objNull]};
         private _serverNow=10;
         private _registerCalls=[];
         // A test pass explicitly makes all registered units due for the late-state audit.

@@ -10,6 +10,11 @@ if (!local _patient) exitWith {
     true
 };
 if ([_patient] call ACME_fnc_animBlocked) exitWith {false};
+// B443c: not on a litter, nor while he is laid on one or hangs on anything: the litter's pose is his there, and the
+// two took turns over his body, sitting up and lying down ("when in the semi fowler's, it keeps resetting over and
+// over", 2026-12-13). Semi-Fowler's is not started there (fn_headElevateCanStart.sqf); a raise left over is not played.
+if (!isNull attachedTo _patient || {!isNull (_patient getVariable ["acme_sked_litter", objNull])}
+    || {!isNull (_patient getVariable ["acme_sked_placing", objNull])}) exitWith {false};
 
 // Retire any helper left by an older build without moving the casualty back to a stale stored world position.
 private _helper = _patient getVariable ["ACME_headElev_helper", objNull];

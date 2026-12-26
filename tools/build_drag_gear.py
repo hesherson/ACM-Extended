@@ -116,7 +116,7 @@ def flexible_span(tail=False, sked=False):
                "axis_y": (0,0,1), "axis_z": (0,1,0)}
     marker_bones = {}
     for i in range(17):
-        z = i/16
+        z = (i/16 - .5)*1.9 if sked else i/16
         # On the tail, the last rings turn into the sleeve. In the socket
         # frame +Y points back into the grip and +Z points out of its end.
         turn = max(0, (i-12)/3) if tail else 0

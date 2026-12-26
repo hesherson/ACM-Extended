@@ -14,7 +14,7 @@ private _state = [_patient] call ACME_fnc_tbiStateRead;
 if (count _state == 0) exitWith {false};
 
 private _sodium = _state getOrDefault ["sodium", 140];
-private _sodiumCeil = missionNamespace getVariable ["ACME_tbi_sodiumCeiling", 160];  // todo[ref]: the soft na+ cap.
+private _sodiumCeil = (missionNamespace getVariable ["ACME_tbi_sodiumCeiling", 160]) + (missionNamespace getVariable ["ACME_hcAdj_sodiumCeiling", 0]);  // B452: lower under [HARDCORE] TBI  // todo[ref]: the soft na+ cap.
 
 // above the ceiling, osmotherapy stops helping, and arguably harms.
 if (_sodium >= _sodiumCeil) exitWith {

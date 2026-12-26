@@ -100,7 +100,7 @@ def test_carrier_let_go_settles_on_its_drag_helper():
     assert '"ACME_WheeledLitterCarrier"' in stop and "_park" in stop
     assert "_carrier setVectorDirAndUp [_dir, _up];" in stop
     end = read(F / "fn_dragSrvEnd.sqf")
-    assert re.search(r"acme_sked_fnc_dragFree\}, \[_target, _unit\], 0\.5\] call CBA_fnc_waitAndExecute", end)
+    assert re.search(r"acme_sked_fnc_dragFree\}, \[_target, _unit, _from\], 0\.5\] call CBA_fnc_waitAndExecute", end)
     local = read(F / "fn_dragLocal.sqf")
     assert "acme_drag_made" in local and "fixed on it again" in local
 
@@ -118,7 +118,21 @@ def test_b436_strap_drag_steps_in_to_the_handle():
     start = read(F / "fn_dragStart.sqf")
     local = read(F / "fn_dragLocal.sqf")
     assert "_unit distance (_body modelToWorld ([_body] call acme_sked_fnc_towRest)) > 1.50" in local
-    assert "_unit distance2D _rest <= 1.2" in start
-    assert "vectorMultiply 0.9" in start          # 0.9 m from the handle, inside the 1.5 m the pickup keeps
+    # one short approach to where the reach of the pickup starts, at once only for one who stands there already
+    assert "private _range = _unit distance2D _rest;" in start
+    near, far = map(float, re.search(r"\{_range >= (\.\d+) && \{_range <= (\.\d+)\}\}\) exitWith \{\s*"
+                                     r'\[_unit, "dragBegin", _target\] call acme_sked_fnc_request;', start).groups())
+    goal = float(re.search(r"private _goal = _rest getPos \[(\.\d+),_heading \+ 180\];", start)[1])
+    assert near < goal < far <= 1.2                # he ends where he could have taken it at once, inside the 1.5 m
     assert start.count('"dragBegin"') == 2         # at once in reach, or after stepping in
-    assert "CBA_fnc_removePerFrameHandler" in start
+    walk = start[start.index("private _goal"):]
+    assert "_from vectorAdd ((_goal vectorDiff _from) vectorMultiply _ease)" in walk
+    # arrived, it is asked again whether he may take it; stopped on the way, nothing is asked for
+    arrived = walk[walk.index("if (_k >= 1) then {"):]
+    assert ('if ([_unit,_target] call acme_sked_fnc_dragCan) then '
+            '{[_unit,"dragBegin",_target] call acme_sked_fnc_request;};') in arrived
+    stopped = walk[walk.index("exitWith {"):walk.index("private _ease")]
+    assert '"dragBegin"' not in stopped
+    for part in (arrived, stopped):
+        assert "[_handle] call CBA_fnc_removePerFrameHandler;" in part
+        assert '_unit setVariable ["acme_sked_approaching",nil];' in part

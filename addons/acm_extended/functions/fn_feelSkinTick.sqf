@@ -14,7 +14,7 @@ private _invalid = !local _medic || {!alive _medic} || {!([_medic] call ace_comm
     || {(_record select 7) != (_medic getVariable ["ACME_providerLocalityEpoch", 0])}
     || {(_record select 14) != ([_patient] call ACME_fnc_clinicalEpoch)}
     || {objectParent _medic isNotEqualTo (_record select 11)}
-    || {objectParent _medic isNotEqualTo objectParent _patient}
+    || {!([_medic, _patient] call ACME_fnc_sameCabin)}
     || {([_medic, _patient] call ACME_fnc_patientInteractionDistance) > ace_medical_gui_maxDistance}
     || {!([_medic, _patient, ["isNotInside", "isNotSwimming", "isNotInZeus"]] call ace_common_fnc_canInteractWith)}
     || {_epoch >= 0 && {(_pose param [0, -1]) != _epoch}}

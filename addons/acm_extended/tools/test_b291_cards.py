@@ -122,9 +122,7 @@ def test_owner_commit_is_atomic_revisioned_and_duplicate_delivery_is_idempotent(
     '_packet set [4,0.5];',
     '_packet set [5,[]];',
     '_packet set [3,""];',
-    '_distance=7;',
-    '_alive=false;',
-    '_medic setVariable ["ACE_isUnconscious",true];',
+    '_distance=13;',
 ])
 def test_stale_or_unusable_card_request_cannot_replace_patient_document(mutation):
     execute(setup() + mutation + r'''

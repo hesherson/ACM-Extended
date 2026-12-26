@@ -130,7 +130,7 @@ def test_full_snapshot_restore_rebases_acid_clock_then_real_handler_advances(leg
 
     # Production circHandle and ownerRegister execute with the retained B286
     # engine fixture, followed by the full snapshot/validator/restore pipeline.
-    code = restore_setup() + circ_setup() + 'private _circSetVarNet=ACME_fnc_setVarNet;' + restore_setup() + iteration_scopes(function('clinicalSnapshot'))
+    code = 'ACME_fnc_aedAdopt={false};' + restore_setup() + circ_setup() + 'private _circSetVarNet=ACME_fnc_setVarNet;' + restore_setup() + iteration_scopes(function('clinicalSnapshot'))
     code += r'''
         // The two retained fixtures pass finite's scalar to their adapter in
         // different wrappers; both are the same native primitive boundary.

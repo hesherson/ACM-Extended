@@ -4,6 +4,7 @@
 params ["_medic", "_patient", "_bodyPart"];
 if (isNull _medic || {isNull _patient} || {!local _medic}) exitWith {};
 
+if (!isNil "ACME_fnc_patientOnCarrier" && {([_patient] call ACME_fnc_patientOnCarrier)}) then {[_medic, _patient] call ACME_fnc_carrierReach;};
 _medic setVariable ["ACME_DP_Active", true, true];
 _medic setVariable ["ACME_DP_Patient", _patient, true];
 _medic setVariable ["ACME_DP_Part", _bodyPart, true];

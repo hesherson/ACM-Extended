@@ -25,7 +25,7 @@ if (_usesStock) then {
     _receipt = [_medic, _patient, [format ["ACME_IV_%1g", _gauge]],false,true] call ACME_fnc_treatmentSupplyTake;
 };
 if (_usesStock && {_receipt isEqualTo []}) exitWith {
-    (_dlg displayCtrl 86503) ctrlSetText "No catheter available.";
+    ["No catheter available.", 2, uiNamespace getVariable ["ACME_IV_Medic", objNull]] call ace_common_fnc_displayTextStructured;
     [] call ACME_fnc_ivMinigameRefreshBandSlot;
 };
 // The puncture uses the catheter even if it is missed or left partly inserted.

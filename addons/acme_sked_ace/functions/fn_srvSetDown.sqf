@@ -96,7 +96,8 @@ private _goTo = {
     // (B442: on the server, fn_glideServer.sqf)
     [_lead, _litter, ["world", _at, _ahead, _up], _time, _patient] call acme_sked_fnc_glideServer;
 };
-if (!_glide) then {detach _litter;};
+// (A lift that has just begun has not taken it yet: that glide ends too, fn_glide.sqf. It hung on nobody's hands after.)
+if (!_glide) then {detach _litter; _litter setVariable ["acme_glideStop", diag_tickTime];};
 if (_onObject) then {
     private _cx = (_pos select 0) + _east;
     private _cy = (_pos select 1) + _north;

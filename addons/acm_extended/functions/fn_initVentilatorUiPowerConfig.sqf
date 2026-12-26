@@ -23,14 +23,12 @@ ACME_vent_battPipMult            = 1.40;  // PIP 50 vs 20: stiff lungs make the 
 // a faint glow, not a dim screen. under image intensifiers it lifts to 0.85 and reads normally. that makes the
 // setting a real tradeoff, because you cannot use the panel without dropping goggles, rather than a free
 // stealth option.
-ACME_vent_scrollCooldown = 0.065;  // was 0.09. the dial detent sounds are sped up 1.5x to match, so the click still lands.
+// ACME_vent_scrollCooldown (setting): the dial detent sounds are sped up 1.5x to match, so the click still lands.
                                    // inside one step at the maximum scroll rate, rather than smearing across two.
                                    // four brightness levels, indexed 1 to 4. level 1 is the robust night setting: unreadable to the naked eye and
                                    // readable again under image intensifiers. it stays at the bottom of the range rather than being dropped to
                                    // make four, because that setting is the whole reason this control is interesting. index 0 is a spare that only
                                    // a corrupted value reaches, and it resolves to night as well, so it fails dark rather than bright.
-ACME_vent_brightSteps  = [0.055, 0.055, 0.45, 0.72, 1.0];
-ACME_vent_nightNvgMult = 0.85;
 // the level every start comes up at, set in fn_ventBootStart. 3 is 0.72, three quarters up the ladder. a machine
 // must never boot into level 1, the robust night setting, because that is unreadable to the naked eye.
 ACME_vent_brightDefault = 3;

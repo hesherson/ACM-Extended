@@ -22,8 +22,7 @@ if (!isNull _menu && {!((missionNamespace getVariable ["ace_medical_gui_target",
 if (isNull _menu && {dialog}) exitWith {false};
 if (!alive _medic || {_epoch != ([_patient] call ACME_fnc_clinicalEpoch)}
     || {!(_document isEqualType [])} || {count _document != 2}) exitWith {false};
-private _sameVehicle = !isNull objectParent _medic && {objectParent _medic isEqualTo objectParent _patient};
-if (!_sameVehicle && {_medic distance _patient > 6}) exitWith {false};
+if (([_medic, _patient] call ACME_fnc_patientInteractionDistance) > 6) exitWith {false};
 ace_medical_gui_pendingReopen = false;
 call ACM_GUI_fnc_pauseMedicalMenuPFH;
 if (dialog) then {closeDialog 0;};

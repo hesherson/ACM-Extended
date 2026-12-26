@@ -87,7 +87,8 @@ def test_mask_route_has_no_stance_or_ai_gate_and_no_added_disposable():
     s=(ROOT/'addons/core/overrides/fnc_treatment.sqf').read_text()
     assert 'if !(_classname in ["ACME_ConnectETVent", "ACME_ConnectNIVVent"]) exitWith' in s
     assert '["INVASIVE", "MASK"] select (_classname == "ACME_ConnectNIVVent")' in s
-    assert 'case "ACME_ConnectNIVVent";' in read('procedureActionAllowed')
+    # (B451: the table is made once; what it answers is checked in test_menu_speed_20261224.py)
+    assert '"ACME_ConnectNIVVent", "ACME_ConnectETVent"], ["ventilator", false]]' in read('procedureActionAllowed')
 
 
 def custody_setup():
@@ -311,8 +312,8 @@ def nav_setup():
     nav=production('ventPanelNavClick').replace('playSound "ACME_VentClick";', '')
     # Native engine reads follow the captured panel clinician. Keep reach and
     # vehicle state independent so both setup and START enforce the real guard.
-    nav=nav.replace('(_viewer distance _vTgt)','_navDistance')
-    nav=nav.replace('objectParent _viewer','_navViewerVehicle').replace('objectParent _vTgt','_navPatientVehicle')
+    nav=nav.replace('([_viewer,_vTgt] call ACME_fnc_patientInteractionDistance)','_navDistance')
+    nav=nav.replace('([_viewer,_vTgt] call ACME_fnc_sameCabin)','(_navViewerVehicle isEqualTo _navPatientVehicle)')
     return drive_setup()+'''
         private _screens=[]; private _hints=[]; private _allowed=true;
         private _navDistance=0;private _navViewerVehicle=objNull;private _navPatientVehicle=objNull;
@@ -432,9 +433,68 @@ def test_debug_renderer_and_geometry_are_byte_identical_to_b221():
     assert unchanged_since('addons/acm_extended/functions/fn_debugMenuClinical.sqf','7e6a66401e66e881a009b2bf3f56e33ae9084abf')
 
 
-def test_build_helper_packages_only_and_never_installs_or_publishes():
-    script=(ROOT/'tools/Build-ACME-B222.ps1').read_text()
-    assert 'hemtt check' in script and 'hemtt release' in script
-    for forbidden in ['Copy-Item','Move-Item','Remove-Item','hemtt publish','git push','ServerKeysPath','ModPath']:
+def test_build_helper_packages_only_and_never_installs_or_publishes(tmp_path,monkeypatch):
+    # The PowerShell helper of each build is gone. A release is `hemtt release --no-archive`, which leaves the PBOs
+    # unsigned, then tools/sign_release.py. Installing is a separate tool (tools/qa/install.py).
+    import importlib.util
+    import subprocess
+    import tomllib
+    from pathlib import Path
+    from historical_source import assert_release_identity
+    spec=importlib.util.spec_from_file_location('sign_release',ROOT/'tools/sign_release.py')
+    signer=importlib.util.module_from_spec(spec); spec.loader.exec_module(signer)
+    release=tmp_path/'repo/.hemttout/release'; name=signer.pinned()['name']
+    def put(path,data):
+        path.parent.mkdir(parents=True,exist_ok=True); path.write_bytes(data)
+    for path,data in {
+        'addons/ACM_core.pbo':b'core','addons/ACM_acm_extended.pbo':b'extended','mod.cpp':b'mod',
+        'addons/ACM_core.pbo.other_key.bisign':b'old signature','keys/other_key.bikey':b'other key',
+    }.items(): put(release/path,data)
+    put(tmp_path/f'signing/{name}.biprivatekey',b'private'); put(tmp_path/f'signing/{name}.bikey',b'public')
+    for tool in ('DSSignFile.exe','DSCheckSignatures.exe'): put(tmp_path/'arma_tools/DSSignFile'/tool,b'')
+    put(tmp_path/'game/@mod/addons/ACM_core.pbo',b'installed')
+    monkeypatch.setenv('ACME_SIGNING_DIR',str(tmp_path/'signing')); monkeypatch.setenv('ARMA3TOOLS',str(tmp_path/'arma_tools'))
+    monkeypatch.delenv('HEMTT',raising=False); monkeypatch.setattr(signer.shutil,'which',lambda tool: None)
+    monkeypatch.setattr(signer,'pinned',lambda: {'name':name,'bikey_sha256':hashlib.sha256(b'public').hexdigest()})
+    unsigned=[]; programs=[]
+    def run(command,**_):  # the two Arma tools; anything else (git, a publisher, a copy) is a failure
+        program=Path(command[0]).name; programs.append(program)
+        assert program in ('DSSignFile.exe','DSCheckSignatures.exe'), command
+        if program=='DSSignFile.exe' and Path(command[2]).name not in unsigned:
+            Path(command[2]+f'.{name}.bisign').write_bytes(b'signature')
+        return subprocess.CompletedProcess(command,0,'')
+    monkeypatch.setattr(signer.subprocess,'run',run)
+    tree=lambda: {p.relative_to(tmp_path).as_posix():p.read_bytes() for p in tmp_path.rglob('*') if p.is_file()}
+    prefix=release.relative_to(tmp_path).as_posix()+'/'
+    outside=lambda files: {p:data for p,data in files.items() if not p.startswith(prefix)}
+    before=tree()
+    assert signer.sign(release)=={'key':name,'pbos':2,'release':str(release)}
+    after=tree()
+    assert outside(after)==outside(before)
+    assert {p[len(prefix):]:data for p,data in after.items() if p.startswith(prefix)}=={
+        'addons/ACM_core.pbo':b'core','addons/ACM_acm_extended.pbo':b'extended','mod.cpp':b'mod',
+        f'addons/ACM_core.pbo.{name}.bisign':b'signature',f'addons/ACM_acm_extended.pbo.{name}.bisign':b'signature',
+        f'keys/{name}.bikey':b'public'}
+    assert programs==['DSSignFile.exe','DSSignFile.exe','DSCheckSignatures.exe']
+    unsigned.append('ACM_core.pbo')
+    with pytest.raises(signer.SignError,match='Signing failed: ACM_core.pbo'): signer.sign(release)
+    (tmp_path/f'signing/{name}.biprivatekey').unlink()
+    with pytest.raises(signer.SignError,match='never signed with a new key'): signer.sign(release)
+    script=(ROOT/'tools/sign_release.py').read_text()
+    for forbidden in ['hemtt publish','git push','PublisherCmd','gmpublish','copytree','install.py']:
         assert forbidden not in script
-    assert 'NA8-B222-1.2.4.1-candidate' in script
+    # HEMTT itself neither signs nor runs anything after packaging.
+    assert tomllib.loads((ROOT/'.hemtt/project.toml').read_text())['hemtt']['release']['sign'] is False
+    assert {p.parent.name for p in (ROOT/'.hemtt/hooks').rglob('*') if p.is_file()}=={'pre_build'}
+    readme=(ROOT/'README.md').read_text(encoding='utf-8')
+    assert 'python tools/qa/build.py' in readme
+    # The build helper: a release without an archive, then the permanent key, all in its own folder outside the source.
+    helper=(ROOT/'tools/qa/build.py').read_text(encoding='utf-8')
+    assert "['release', '--no-archive']" in helper and "subprocess.run(['hemtt', *step, '-t', a.threads], cwd=BUILD)" in helper
+    assert "subprocess.run([sys.executable, 'tools/sign_release.py'], cwd=BUILD, check=True)" in helper
+    assert helper.count('subprocess.run(')==5 and helper.count('cwd=ROOT')==1  # the only one in the source lists its files
+    assert "raise SystemExit(f'the build folder must be outside {ROOT}')" in helper
+    for forbidden in ['hemtt publish','git push','PublisherCmd','gmpublish',"'tools/qa/install.py'"]:
+        assert forbidden not in helper
+    assert 'check --error-on-all' in (ROOT/'.github/workflows/checks.yml').read_text(encoding='utf-8')
+    assert_release_identity()

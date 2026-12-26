@@ -5,7 +5,7 @@
  * the end of the timer.
  * Arguments: 0: casualty, 1: laid out litter.
  */
-params ["_patient", "_litter"];
+params ["_patient", "_litter", ["_posing", false]];
 if (!local _patient || {isNull _litter}) exitWith {};
 if ((_patient getVariable ["acme_sked_placing", objNull]) isNotEqualTo _litter) exitWith {};
 if (!isNull objectParent _patient || {_patient getVariable ["acme_sked_loading", false]}) exitWith {};
@@ -20,8 +20,22 @@ if (_patient getVariable ["ACME_headElevated", false]) then {
     ["ACME_headElev_transportDown", [_patient]] call CBA_fnc_localEvent;
 };
 private _pose = [_patient, _litter] call acme_sked_fnc_patientPose;
-if (alive _patient) then {
+// B443c: the pose goes on while he lies free, and he is put on the litter a second later. Switched on while he hung on
+// the litter (or attached the frame after), it restarted every frame for as long as he lay there: 115 times a second
+// on his owner, measured x16a/x17a/x17b; let go, switched and attached again a second later, it stopped (x17a).
+if (alive _patient && {!_posing} && {(toLowerANSI animationState _patient) != (toLowerANSI _pose)}) exitWith {
+    if (!isNull attachedTo _patient) then {detach _patient;};
     [_patient, _pose, 2, true] call ace_common_fnc_doAnimation;
+    [{
+        params ["_patient", "_litter", "_pose", "_at"];
+        isNull _patient || {diag_tickTime > _at && {(toLowerANSI animationState _patient) == (toLowerANSI _pose)}}
+    }, {
+        params ["_patient", "_litter"];
+        [{[_this select 0, _this select 1, true] call acme_sked_fnc_placeLocal}, [_patient, _litter]] call CBA_fnc_execNextFrame;
+    }, [_patient, _litter, _pose, diag_tickTime + 1], 2, {
+        params ["_patient", "_litter"];
+        [_patient, _litter, true] call acme_sked_fnc_placeLocal;
+    }] call CBA_fnc_waitUntilAndExecute;
 };
 // B434: he hangs on the laid out litter at once (where that pose lies on such a litter if this machine has measured it,
 // fn_attachLocal.sqf, else where his body gives now): lying free on its spot for that quarter of a second, the game

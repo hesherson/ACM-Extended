@@ -32,6 +32,8 @@ private _enteredProne = (_state param [20, false]) || {stance _medic == "PRONE"}
 private _exitUpright = _upright && {((toLowerANSI _main) find "ainvperc") == 0};
 if (_mode != "" && {_mode != _currentMode}) exitWith {};
 if (_epoch >= 0 && {_epoch != _currentEpoch}) exitWith {};
+// (in handcuffs or with his hands up ACE has put him into its own pose: no move out of ours, only the stance is freed)
+if (_medic getVariable ["ace_captives_isHandcuffed", false] || {_medic getVariable ["ace_captives_isSurrendering", false]}) then {_handoff = true;};
 // B251: a treatment-pose epoch alone cannot distinguish an away/back locality
 // round trip. Delayed exit and handoff callbacks must also match this owner generation.
 private _localityEpoch = _medic getVariable ["ACME_providerLocalityEpoch", 0];
@@ -122,7 +124,7 @@ if ((missionNamespace getVariable ["ACME_interventionAnimations", true])
             if ((_unit getVariable ["ACME_treatmentPoseEpoch", 0]) != _endedEpoch) exitWith {};
             if (!isNull objectParent _unit) exitWith {};
             // A newer controller may own stance without incrementing the treatment-pose epoch.
-            if ([_unit] call ACME_fnc_providerStanceOwned) exitWith {};
+            if ([_unit, false, false, true] call ACME_fnc_providerStanceOwned) exitWith {};
             if (stance _unit == "STAND") then {
                 _unit setUnitPos "MIDDLE";
                 [_unit, "AmovPercMstpSnonWnonDnon_AmovPknlMstpSnonWnonDnon", 1] call ACME_fnc_doAnim;
@@ -137,7 +139,7 @@ if ((missionNamespace getVariable ["ACME_interventionAnimations", true])
                 if ((_u getVariable ["ACME_treatmentPoseEpoch", 0]) != _ep) exitWith {};
                 // A different controller may have acquired the provider after this treatment ended without touching
                 // treatmentPoseEpoch. Never let the old delayed stance release break that newer pose.
-                if ([_u] call ACME_fnc_providerStanceOwned) exitWith {};
+                if ([_u, false, false, true] call ACME_fnc_providerStanceOwned) exitWith {};
                 _u setUnitPos "AUTO";
             }, [_unit, _endedEpoch, _localityEpoch], 0.85 / (call ACME_fnc_choreographyRate)] call CBA_fnc_waitAndExecute;
         }, [_medic, _currentEpoch, _localityEpoch], 0.12] call CBA_fnc_waitAndExecute;
@@ -154,7 +156,7 @@ if (_handoff && {local _medic} && {alive _medic}) then {
         if (isNull _u || {!local _u} || {!alive _u} || {!isNull objectParent _u}) exitWith {};
         if ((_u getVariable ["ACME_providerLocalityEpoch", 0]) != _localityEpoch) exitWith {};
         if ((_u getVariable ["ACME_treatmentPoseEpoch",0]) != _endedEpoch) exitWith {};
-        if ([_u] call ACME_fnc_providerStanceOwned) exitWith {};
+        if ([_u, false, false, true] call ACME_fnc_providerStanceOwned) exitWith {};
         _u setUnitPos "AUTO";
     };
     [{

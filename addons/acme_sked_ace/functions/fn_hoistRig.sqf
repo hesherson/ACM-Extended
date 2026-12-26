@@ -24,6 +24,10 @@ if (_rig) then {
     {deleteVehicle _x} forEach _parts;
     _litter setVariable ["acme_hoistParts",[]];
     _litter setVariable ["acme_hoistVisual","",true];
+    // v1.4.1.2: the SKED's own straps are either-or with the hoist slings ("make sure the sked straps are always
+    // accessible except when the hoist straps are out", mavis 2026-12-14): with the slings put away the tow web comes
+    // off the waist at once (it stayed stowed there, and the tow handle, handles and side lift were gone, until
+    // "Release tow handle from waist" was found).
+    [_litter,false] call acme_sked_fnc_skedWaist;
 };
 _litter setVariable ["acme_hoistRigged",_rig,true];
-

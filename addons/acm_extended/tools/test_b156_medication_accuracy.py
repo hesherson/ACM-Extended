@@ -9,6 +9,7 @@ import pytest
 from test_menu_death_lifecycle import execute, adapt
 from test_historical_medication_preparation import commit_setup, transaction_setup, prep_code, ui_setup, ui_code
 from test_historical_vial_execution import F, source, setup as vial_setup
+from test_b209_syringe_preparation import inventory_setup, prepare_finish_code
 
 
 def setup():
@@ -115,16 +116,26 @@ def test_container_race_rolls_back_exact_source_volume():
     ''')
 
 
+# B446: a medic without room gets the drawn syringe in the last worn container, not on the ground (what
+# ace_common_fnc_addToInventory does with an item that does not fit). It stays the only way when nothing is worn.
+ROOM={'room':('',True),
+      'full':('_drawnFits=false; _wornUniform=missionNamespace; _wornBackpack=parsingNamespace;',False),
+      'full, nothing worn':('_drawnFits=false;',True)}
+
+
+@pytest.mark.parametrize('room',ROOM)
 @pytest.mark.parametrize('dose,ammo',[(1.237,124),(1.231,123),(0.004,0)])
-def test_native_preparation_debits_the_exact_stored_magazine_volume(dose,ammo):
-    native=(F.parents[1]/'circulation/functions/fnc_Syringe_PrepareFinish.sqf').read_text()
-    execute(transaction_setup()+'private _prepare={'+prep_code(native)+'};'+'''
+def test_native_preparation_debits_the_exact_stored_magazine_volume(dose,ammo,room):
+    state,pockets=ROOM[room]
+    execute(transaction_setup()+inventory_setup()+'private _prepare={'+prepare_finish_code()+'};'+'''
         private _magazines=[];
         ace_common_fnc_addToInventory={_magazines pushBack _this;};
-    '''+f'[_medic,"Ketamine",{dose},10] call _prepare;'+f'''
-        [count _magazines=={int(ammo>0)},"wrong filled magazine count"] call _check;
+    '''+state+f'[_medic,"Ketamine",{dose},10] call _prepare;'+f'''
+        [count _magazines=={int(ammo>0 and pockets)} && {{count _containerCargo=={int(ammo>0 and not pockets)}}},"wrong filled magazine count or place"] call _check;
         [abs (([_medic,"Ketamine"] call ACME_fnc_infusionVialVolume)-(20-{ammo}/100))<0.000001,"vial debit differs from stored volume"] call _check;
-    '''+(f'[((_magazines select 0) select 3)=={ammo},"wrong stored magazine volume"] call _check;' if ammo else ''))
+    '''+(('[(_magazines select 0) isEqualTo [_medic,"ACME_Syringe_10_Ketamine","",'+str(ammo)+'],"wrong stored magazine volume"] call _check;' if pockets else
+          '[(_containerCargo select 0) isEqualTo [parsingNamespace,"ACME_Syringe_10_Ketamine",1,'+str(ammo)+'],"wrong container or stored volume"] call _check;')
+         if ammo else ''))
 
 
 @pytest.mark.parametrize('opened_size,current_size',[(10,1),(1,10),(10,3),(3,5)])

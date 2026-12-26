@@ -90,7 +90,7 @@ def test_settings_are_client_preferences_under_performance():
 def test_off_draws_no_tubing_and_does_no_work():
     cord = read("fn_pinnedCord.sqf")
     handler = cord.split('[{\n    params ["_state","_id"];', 1)[1]
-    off = 'if (_pinnedTube && {(missionNamespace getVariable ["ACME_perf_tubePhysics",2]) < 0}) exitWith {'
+    off = 'if ((_pinnedTube || {_state param [37,false]}) && {(missionNamespace getVariable ["ACME_perf_tubePhysics",2]) < 0}) exitWith {'
     start = "private _a = _from modelToWorldVisualWorld _aOffset;"
     assert handler.index("[_id] call CBA_fnc_removePerFrameHandler;") < handler.index(off) < handler.index(start)
     block = handler[handler.index(off):handler.index(start)]
@@ -110,7 +110,9 @@ def test_links_are_moved_as_attached_link_class_objects():
     assert "class ACME_TubeLink_Parent: ACME_TubeLink_Base {};" in links
     import re
     pairs = re.findall(r'\["(acm_extended\\models\\[a-z0-9_]+\.p3d)","(ACME_TubeLink_[A-Za-z0-9_]+)"\]', cord)
-    assert len(pairs) == 12
+    # The same handler also drives the dedicated B441 cable link.
+    assert len(pairs) == 13
+    assert (r"acm_extended\models\acme_cable_link.p3d", "ACME_TubeLink_Cable") in pairs
     for model, cls in pairs:
         assert f'class {cls}: ACME_TubeLink_Base {{model = "\\{model}";}};' in links
         assert (FN.parent / "models" / model.split("\\")[-1]).is_file()

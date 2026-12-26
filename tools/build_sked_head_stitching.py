@@ -114,4 +114,3 @@ if __name__ == "__main__":
     thread_texture()
     for name in ("sked_open", "sked_wrapped", "sked_hoist_shell"):
         rebuild(ROOT/(name+".p3d"))
-

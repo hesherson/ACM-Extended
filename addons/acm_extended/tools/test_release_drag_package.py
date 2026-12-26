@@ -1,7 +1,8 @@
 """Inspect real HEMTT output: release must not expose the experimental drag handle.
 
-Run `hemtt release` before these checks. A dev package is optional and verifies
-that development testing remains available. The checks also accept --no-bin output.
+Run `python tools/qa/build.py` before these checks: they read its build folder (M:/ACME-build, or %ACME_BUILD%), else
+.hemttout here. Only the checks on GitHub build by themselves: on a PC, .hemttout is the mod the Arma launcher loads.
+A dev package is optional and verifies that development testing remains available. --no-bin output is accepted too.
 """
 import json
 import os
@@ -23,12 +24,16 @@ def run(hemtt, *args):
 
 def package(mode, destination):
     hemtt = os.environ.get("HEMTT") or shutil.which("hemtt")
-    output = ROOT / ".hemttout" / mode / "addons"
+    places = [Path(os.environ.get("ACME_BUILD", "M:/ACME-build")), ROOT]
+    output = next((p / ".hemttout" / mode / "addons" for p in places
+                   if (p / ".hemttout" / mode / "addons/ACM_acm_extended.pbo").exists()), ROOT / ".hemttout" / mode / "addons")
     extended = output / "ACM_acm_extended.pbo"
     gui = output / "ACM_gui.pbo"
     if not hemtt:
         pytest.fail(f"HEMTT is required to inspect the {mode} package")
     if not extended.exists() or not gui.exists():
+        if not os.environ.get("CI"):
+            pytest.fail(f"no {mode} package to inspect: run python tools/qa/build.py first")
         run(hemtt, mode)
     assert extended.exists() and gui.exists(), f"{mode} package did not contain required PBOs"
     destination.mkdir()

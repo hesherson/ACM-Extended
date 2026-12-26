@@ -63,6 +63,7 @@ _led ctrlCommit 0;
 private _tgt = missionNamespace getVariable ["ACM_circulation_AED_Monitor_Target", objNull];
 private _initialArmed = !isNull _tgt && {_tgt getVariable ["ACME_sync_armed", false]};
 uiNamespace setVariable ["ACME_sync_localArmed", _initialArmed];
+_display setVariable ["ACME_sync_seen", _initialArmed];
 _led ctrlShow _initialArmed;
 
 // the flag pool. each QRS carrot is a small downward triangle generated from stacked procedural-fill rows, with the

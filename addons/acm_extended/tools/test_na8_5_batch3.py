@@ -129,7 +129,7 @@ class CustodySource(unittest.TestCase):
     def test_vehicle_requires_nonnull_common_vehicle(self):
         s=source('ventRecoveryNear');self.assertIn('!isNull _vehicle',s);self.assertIn('(objectParent _medic) isEqualTo _vehicle',s)
     def test_body_deletion_retains_location(self):
-        s=source('ventCustodyInit');self.assertIn('"EntityDeleted"',s);self.assertIn('getPosASL _unit',s);self.assertIn('objectParent _unit',s)
+        s=source('ventCustodyInit');self.assertIn('"EntityDeleted"',s);self.assertIn('getPosASL _unit',s);self.assertIn('[_unit] call ACME_fnc_patientVehicle',s)
     def test_duplicate_inventory_receipt_precedes_mutation(self):
         s=source('ventInventoryLocal');self.assertLess(s.index('if !(_receipt isEqualTo []) exitWith'),s.index('_medic addItem'))
     def test_full_inventory_uses_worn_container(self):

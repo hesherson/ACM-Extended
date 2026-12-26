@@ -6,7 +6,7 @@ private _escrow = _owner getVariable ["ACME_inventoryEscrow",createHashMap];
 private _old = _escrow getOrDefault [_request,[]];
 if !(_old isEqualTo []) exitWith {[_old select 0,+(_old select 1)]};
 if (_owner getVariable ["ACME_persistenceFrozen",false]) exitWith {[]};
-private _token = (missionNamespace getVariable ["ACME_inventoryLedgerIndex",createHashMap]) getOrDefault [_kind + ":" + _sid,0];
+private _token = missionNamespace getVariable ["ACME_inventoryId_" + _kind + ":" + _sid,0]; // 0: not here yet, no receipt
 if (!_adopting && {str _token in (_owner getVariable ["ACME_inventoryIncoming",createHashMap]) || {_kind in (_owner getVariable ["ACME_inventoryIncomingKinds",[]])}}) exitWith {[]};
 private _record = missionNamespace getVariable [format ["ACME_inventoryToken_%1",_token],[]];
 if (count _record < 7 || {!_adopting && {(_record select 3) isNotEqualTo _owner}} || {(_record select 5) != "held"} || {(_record select 0) != _kind}

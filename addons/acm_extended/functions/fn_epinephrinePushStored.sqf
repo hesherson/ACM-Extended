@@ -3,7 +3,7 @@ params ["_medic", "_patient", "_bodyPart", "_index", "_pushMl", ["_siteIdx", -2]
 if !(_pushSec isEqualType 0 && {finite _pushSec} && {_pushSec > 0}) then {_pushSec = 3;};
 _pushSec = (_pushSec max 1) min 300;
 if (isNull _medic || {!local _medic} || {isNull _patient}) exitWith {false};
-if (_medic distance _patient > 5 && {isNull objectParent _medic || {objectParent _medic != objectParent _patient}}) exitWith {false};
+if (([_medic, _patient] call ACME_fnc_patientInteractionDistance) > 5) exitWith {false};
 if (!finite _pushMl || {_pushMl <= 0}) exitWith {false};
 if (!([_patient, _bodyPart, 0] call ACM_circulation_fnc_hasIV) && {!([_patient, _bodyPart, 0] call ACM_circulation_fnc_hasIO)}) exitWith {false};
 private _selectedPresent = if (_siteIdx >= 0) then {[_patient, _bodyPart, 0, _siteIdx] call ACM_circulation_fnc_hasIV} else {
@@ -27,8 +27,6 @@ _refundRow set [4,_nsMl * _fraction];
 _refundRow set [3,format ["Push-dose epinephrine 10 mcg/mL (%1 mL)",_pushMl toFixed 1]];
 private _remaining = (_total - _pushMl) max 0;
 if ((_entry param [13,"",[""]]) == "inventoryB279") exitWith {
-    private _request = [_medic,_entry] call ACME_fnc_skInventoryReserve;
-    if (_request == "") exitWith {false};
     private _remainingRow = [];
     if (_remaining >= 0.001) then {
         _remainingRow = +_entry;
@@ -36,8 +34,11 @@ if ((_entry param [13,"",[""]]) == "inventoryB279") exitWith {
         _remainingRow set [4,_nsMl * (1 - _fraction)];
         _remainingRow set [3,format ["Push-dose epinephrine 10 mcg/mL (%1 mL = %2 mcg left)",_remaining toFixed 1,(_remaining*10) toFixed 0]];
     };
-    [_medic,_request,ACME_fnc_skInventoryInjectClaim,[_medic,_patient,_bodyPart,[["Epinephrine_IV",_doseMg,true,"B13_MEASURED_EPI",_pushSec]],_siteIdx,_entry,_remainingRow,_refundRow,_request],true] call ACME_fnc_inventoryLedgerClaim;
-    true
+    [_medic,_entry,{
+        params ["_args","_request"];
+        _args params ["_medic","_patient","_bodyPart","_doses","_siteIdx","_entry","_remainingRow","_refundRow"];
+        [_medic,_request,ACME_fnc_skInventoryInjectClaim,[_medic,_patient,_bodyPart,_doses,_siteIdx,_entry,_remainingRow,_refundRow,_request],true] call ACME_fnc_inventoryLedgerClaim;
+    },[_medic,_patient,_bodyPart,[["Epinephrine_IV",_doseMg,true,"B13_MEASURED_EPI",_pushSec]],_siteIdx,_entry,_remainingRow,_refundRow]] call ACME_fnc_skInventoryReserveSoon
 };
 if (_remaining < 0.001) then {_store deleteAt _index;} else {
     _entry set [2, _drugMl * (1 - _fraction)];

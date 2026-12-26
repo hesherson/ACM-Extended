@@ -35,15 +35,8 @@
 ];
 
 ["ace_medical_gui_updateBodyImage", {_this call ACME_fnc_updateETTubeImage}] call CBA_fnc_addEventHandler;
-ACME_ejBodyMarkX = 0.500;  // ej neck marker. horizontal center, 0 to 1 of the body-image rect width.
-ACME_ejBodyMarkY = 0.140;  // ej neck marker. height down the figure, 0 to 1 of the rect height, just below the head.
-ACME_ejBodyMarkW = 0.075;  // ej neck marker: width  (fraction of rect width)
-ACME_ejBodyMarkH = 0.045;  // ej neck marker. height as a fraction of the rect height. w and h split so it can read square.
-// acme_ejbodymarktex = "\acm_extended\ui\items\establish_iv_ca.paa"; swap the marker texture here if you
-// want a different one.
 
 // head injuries into TBI.
-ACME_tbi_headTriggerDamage = 0.25;  // head body-part damage that arms a TBI
 ACME_tbi_icpEarlyTell      = 18;  // ICP at which pupils start reading "sluggish"
 // any wound fires this. the handler reads the head damage and inits or escalates the TBI cascade.
 // NA3: headInjuryTBI receives only new wound records from the native wounds handler.

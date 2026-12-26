@@ -15,6 +15,7 @@ Native loadout/cargo arrays contain item classes and opaque magazine IDs. They d
 | `ACME_equipment_v1` | Partial vials, used bags, carried ventilator state, removed vest and nested cargo |
 | `ACME_blood_v1` | Ordinary loose-blood class/count records and warm exposure |
 | `ACME_checkpoint_v1` | `[1,true]` for a complete local capture, `[1,false]` if busy or invalid |
+| `ACME_freshBloodSession_v1` | Only beside `[1,false]`: the kit holds fresh whole blood and is complete for this one mission. ACME takes it back in the mission named here and refuses it in any other. Treat it as an incomplete capture |
 
 An empty metadata array is a failed capture, not an empty inventory. The hook cannot cancel an arbitrary external file writer. An unattended adapter must honor readiness and retry; never replace a good saved checkpoint with failed metadata.
 

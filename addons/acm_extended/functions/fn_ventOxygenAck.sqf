@@ -18,12 +18,14 @@ private _tankName=_receipt select 5;
 private _types=call ACME_fnc_oxygenTankTypes;
 (_types select ((_types findIf {(_x select 4)==_tankName}) max 0)) params ["","","_fullUnits","_fullLitres"];
 if (_ok && {_kind=="draw"}) then {
-    _patient setVariable ["ACME_vent_o2Credit",(_patient getVariable ["ACME_vent_o2Credit",0])+(_fullLitres/_fullUnits),true];
+    [_patient,"ACME_vent_o2Credit",(_patient getVariable ["ACME_vent_o2Credit",0])+(_fullLitres/_fullUnits)] call ACME_fnc_setVarNet;
 };
-_patient setVariable ["ACME_vent_o2ReserveUnits",_remaining,true];
-_patient setVariable ["ACME_vent_o2ReserveL",_receipt select 6,true];
-_patient setVariable ["ACME_vent_o2Tank",_tankName,true];
+{[_patient,_x select 0,_x select 1] call ACME_fnc_setVarNet;} forEach [
+    ["ACME_vent_o2ReserveUnits",_remaining],["ACME_vent_o2ReserveL",_receipt select 6],["ACME_vent_o2Tank",_tankName]
+];
 _patient setVariable ["ACME_vent_o2Pending",[],true];
-_patient setVariable ["ACME_vent_o2VerifiedUntil",if (_ok) then {serverTime+3} else {-1},true];
-_patient setVariable ["ACME_vent_o2NextProbe",serverTime+1,false];
-_patient setVariable ["ACME_vent_o2Status",if (_ok) then {"READY"} else {if (_remaining==0) then {"EMPTY"} else {"UNAVAILABLE"}},true];
+// Asked again after 4 s (every second, this was most of a ventilator's traffic). The answer holds for longer than that
+// and a retry together, or he would be on room air between two questions. Distance is read live (fn_ventOxygenState.sqf).
+_patient setVariable ["ACME_vent_o2VerifiedUntil",if (_ok) then {serverTime+7} else {-1},true];
+_patient setVariable ["ACME_vent_o2NextProbe",serverTime+4,false];
+[_patient,"ACME_vent_o2Status",if (_ok) then {"READY"} else {if (_remaining==0) then {"EMPTY"} else {"UNAVAILABLE"}}] call ACME_fnc_setVarNet;

@@ -27,12 +27,29 @@ private _finish = {
     if (!isNull _provider && {local _provider}) then {
         ["Unable to reposition patient for auscultation.", 2, _provider] call ace_common_fnc_displayTextStructured;
         ["ace_treatmentFailed", [_provider, _patient, _bodyPart, "ACM_ContinuousAction", "", "", false]] call CBA_fnc_localEvent;
-        if (!isNull _patient) then {["ACM_core_openMedicalMenu", _patient] call CBA_fnc_localEvent;};
+        if (!isNull _patient && {!(_provider getVariable ["ACE_isUnconscious", false])}) then {["ACM_core_openMedicalMenu", _patient] call CBA_fnc_localEvent;};
     };
 };
 
 if (isNull _provider || {isNull _patient} || {!local _provider}
     || {!alive _provider} || {!alive _patient}) exitWith {[false] call _finish;};
+
+// A later turn has taken over. One for the stethoscope (he chose it again while this one was still going on) opens the
+// scope itself: this one only ends. It said that it had failed and brought the medical menu back, which ended the later
+// one as well. Any other turn (recovery position, the turn before his carrier comes off) opens no scope, so this one
+// ends the auscultation, or his chest stayed taken. No medical menu then either: the other turn goes on.
+private _tokenNow = _provider getVariable ["ACME_rollProviderToken", ""];
+if (_tokenNow != "" && {_tokenNow != _rollToken}) exitWith {
+    [_handle] call CBA_fnc_removePerFrameHandler;
+    if ((_provider getVariable ["ACME_rollProviderSource", ""]) != "stethoscopeEntry") then {
+        ["Unable to reposition patient for auscultation.", 2, _provider] call ace_common_fnc_displayTextStructured;
+        ["ace_treatmentFailed", [_provider, _patient, _bodyPart, "ACM_ContinuousAction", "", "", false]] call CBA_fnc_localEvent;
+    };
+};
+
+// Out cold, in a vehicle or gone while the casualty turned: no scope for him, and the chest is given back.
+if (_provider getVariable ["ACE_isUnconscious", false] || {!isNull objectParent _provider}
+    || {(_provider distance _patient) > 5}) exitWith {[false] call _finish;};
 
 if (_rollStarted >= 0) exitWith {
     private _poseNow = _provider getVariable ["ACME_treatmentPoseState",[]];

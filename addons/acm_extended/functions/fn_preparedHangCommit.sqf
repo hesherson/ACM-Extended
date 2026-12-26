@@ -41,8 +41,7 @@ if (_patient getVariable ["ACME_persistenceFrozen", false]
 };
 if (isNull _medic || {!alive _medic} || {_medic getVariable ["ACE_isUnconscious",false]}) exitWith {[false, "Provider is no longer available. The prepared set was not consumed."] call _finish;};
 if (_epoch != ([_patient] call ACME_fnc_clinicalEpoch)) exitWith {[false, "Patient state changed. The prepared set was not consumed."] call _finish;};
-private _sameVehicle = !isNull objectParent _medic && {(objectParent _medic) isEqualTo (objectParent _patient)};
-if ((_medic distance _patient) > 5 && {!_sameVehicle}) exitWith {[false, "Move back within treatment range. The prepared set was not consumed."] call _finish;};
+if (([_medic, _patient] call ACME_fnc_patientInteractionDistance) > 5) exitWith {[false, "Move back within treatment range. The prepared set was not consumed."] call _finish;};
 if !([_patient, _part, _iv, _site] call ACME_fnc_transfusionAccessValid) exitWith {[false, "The selected IV/IO is no longer available. The prepared set was not consumed."] call _finish;};
 if (_lineUID != "" && {([_patient, _part, _iv, _site, _lineUID] call ACME_fnc_ivLineSlot) isEqualTo []}) exitWith {
     [false, "The installed line changed or is no longer empty. The bag remains in Prepared IV Sets."] call _finish;

@@ -14,6 +14,7 @@ def source(name):
     text=text.replace('ctrlParent _ctrl','_clickedDisplay')
     # Preserve dynamic locality rather than the general harness's true stand-in.
     text=text.replace('local _medic','_isLocal')
+    text=text.replace('private _medicVehicle = objectParent _medic;','').replace('private _patientVehicle = objectParent _patient;','')   # (the vehicles are the test's own)
     text=text.replace('objectParent _medic','_medicVehicle').replace('objectParent _patient','_patientVehicle')
     text=text.replace('_medicVehicle != _patientVehicle','!(_medicVehicle isEqualTo _patientVehicle)')
     text=text.replace('_medic removeItem "ACM_SalineFlush_10";', '_removedItems pushBack "ACM_SalineFlush_10"; _stock=_stock-1;')
@@ -57,7 +58,7 @@ def setup():
         ace_medical_treatment_fnc_addToLog={_logs pushBack +_this;};
         ACME_fnc_skBuildHotspots={_refreshes=_refreshes+1;};
         ACME_fnc_skBeginInjection={_staged pushBack +_this;};
-    '''+''.join('ACME_fnc_'+n+'={'+source(n)+'};\n' for n in ['itemCount','treatmentSupplyOrder','treatmentSupplyCount','treatmentSupplyTake','salineFlush','skFlushSite','skSiteClick'])
+    '''+''.join('ACME_fnc_'+n+'={'+source(n)+'};\n' for n in ['patientInteractionDistance','itemCount','treatmentSupplyOrder','treatmentSupplyCount','treatmentSupplyTake','salineFlush','skFlushSite','skSiteClick'])
 
 
 @pytest.mark.parametrize('site',[1,-1])
@@ -74,7 +75,7 @@ def test_flush_uses_the_patient_shown_and_checked_by_the_actual_site_click(site,
         [_stock==1 && {{count _removedItems==1}},"flush debit count changed"] call _check;
         [(_requests select 0 select 6) isEqualTo [[],[],[],[[_medic,"ACM_SalineFlush_10",objNull,"7:1"]]],"flush lost its exact stock reservation"] call _check;
         [count (missionNamespace getVariable ["ACME_supplyReceipts",createHashMap])==1,"stock reservation was discarded before owner ACK"] call _check;
-        [count _logs==1 && {{(_logs select 0 select 0) isEqualTo _patient}},"activity log patient differs"] call _check;
+        [count _logs==0,"the medic's machine wrote the log entry that the casualty's machine writes on acceptance"] call _check;
         [(_access findIf {{!((_x select 1 select 0) isEqualTo _patient)}})<0,"access checks changed patient"] call _check;
         [count _staged==0 && {{count _waits==0}},"flush staged medication or a delay"] call _check;
         [(uiNamespace getVariable ["ACME_SK_PendingInjection",[]]) isEqualTo ["leftarm",0,"vascular"],"flush mutated pending medication"] call _check;

@@ -18,6 +18,20 @@ private _reply = {
     params ["_result",["_grant",""],["_count",0]];
     ["ACME_medicalLitterReply",[_unit,_request,_result,_grant,_count],_owner] call CBA_fnc_ownerEvent;
 };
+// B443: never what a casualty is using ("the Collect Medical Litter collects oxygen tanks that the patient is using",
+// mavis 2026-12-13): anything fixed on something (a litter, a casualty, a pole, a monitor's mount), a device linked to
+// a casualty (ACME equipment), and an oxygen cylinder or its tubing that a casualty's oxygen is drawn through.
+private _inUse = {
+    params ["_object"];
+    !isNull attachedTo _object
+    || {!isNull (_object getVariable ["ACME_eq_patient", objNull])}
+    || {((getModelInfo _object) param [0, ""]) in ["acme_o2_dcyl.p3d", "acme_o2_m9.p3d", "acme_o2_tube_segment.p3d", "iv_line_segment_oxygen.p3d"]
+        && {(allPlayers + allUnits) findIf {
+            (_x getVariable ["ACME_nrb_oxygenSource", objNull]) isEqualTo _object
+            || {(_x getVariable ["ACME_vent_o2Session", ""]) != "" && {_x distance _object < 3}}
+            || {(_x getVariable ["ACME_bvmVis", []]) isNotEqualTo [] && {_x distance _object < 3}}
+        } >= 0}}
+};
 private _usable = alive _unit && {!(_unit getVariable ["ACE_isUnconscious",false])} && {isNull objectParent _unit};
 if (_operation == "request") exitWith {
     if (!_usable) exitWith {false};
@@ -35,7 +49,7 @@ if (_operation == "request") exitWith {
         if (_x isEqualType [] && {count _x >= 1}) then {
             private _object = _x select 0;
             if (_object isEqualType objNull && {!isNull _object} && {isSimpleObject _object}
-                && {!(_object in _retired)} && {_unit distance _object <= 2}) then {_objects pushBackUnique _object;};
+                && {!(_object in _retired)} && {_unit distance _object <= 2} && {!([_object] call _inUse)}) then {_objects pushBackUnique _object;};
         };
         if (count _objects >= 25) exitWith {};
     } forEach _registry;
@@ -63,7 +77,7 @@ private _remove = [];
     if (_x isEqualType [] && {count _x >= 1}) then {
         private _object = _x select 0;
         if (_object in (_record select 6) && {_object isEqualType objNull} && {!isNull _object}
-            && {isSimpleObject _object} && {!(_object in _retired)} && {_unit distance _object <= 2}) then {_remove pushBackUnique _object;};
+            && {isSimpleObject _object} && {!(_object in _retired)} && {_unit distance _object <= 2} && {!([_object] call _inUse)}) then {_remove pushBackUnique _object;};
     };
 } forEach _registry;
 // Retire before deletion, so overlapping users and duplicate commits cannot claim an object twice.

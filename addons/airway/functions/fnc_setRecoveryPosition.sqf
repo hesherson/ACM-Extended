@@ -59,7 +59,7 @@ if (_phase == "cancel" || {!_state}) exitWith {
     _patient setVariable [QGVAR(HeadTilt_State), false, true];
     _patient setVariable [QGVAR(RecoveryPosition_Episode), "", true];
     if (!_noLog) then {
-        [LSTRING(RecoveryPosition_Cancelled), 1.5, _medic] call ACEFUNC(common,displayTextStructured);
+        [LSTRING(RecoveryPosition_Cancelled), 1.5, _medic] call ACME_fnc_netNotice;
         [_patient, "quick_view", LSTRING(RecoveryPosition_Cancelled_ActionLog), [[_medic, false, true] call ACEFUNC(common,getName)]] call ACEFUNC(medical_treatment,addToLog);
     };
 };
@@ -115,7 +115,7 @@ if (_phase == "apply") exitWith {
     };
     [_patient, _token] call ACME_fnc_patientAnimRelease;
     if (!_noLog) then {
-        [LSTRING(RecoveryPosition_Established), 1.5, _medic] call ACEFUNC(common,displayTextStructured);
+        [LSTRING(RecoveryPosition_Established), 1.5, _medic] call ACME_fnc_netNotice;
         [_patient, "quick_view", LSTRING(RecoveryPosition_Established_ActionLog), [[_medic, false, true] call ACEFUNC(common,getName)]] call ACEFUNC(medical_treatment,addToLog);
     };
 };

@@ -59,10 +59,11 @@ if (_mode=="pause") exitWith {
     _lease=["closed",_medic,_part,_iv,_site,_epoch,_uid,_issued];
     private _identity=[_patient,_part,[_site,-1] select (!_iv)] call ACME_fnc_medicationLineIdentity;
     private _valid=!isNull _medic && {alive _medic} && {!(_medic getVariable ["ACE_isUnconscious",false])}
-        && {_medic distance _patient<=5 || {!isNull objectParent _medic && {objectParent _medic isEqualTo objectParent _patient}}}
+        && {([_medic,_patient] call ACME_fnc_patientInteractionDistance)<=5}
         && {!(_patient getVariable ["ACME_persistenceFrozen",false])} && {!(_medic getVariable ["ACME_persistenceFrozen",false])}
         && {_kit==(_medic getVariable ["ACME_equipmentKitEpoch",0])}
-        && {_locality==(_medic getVariable ["ACME_providerLocalityEpoch",0])}
+        // (every machine counts this number for itself: only a medic of this one can be compared)
+        && {!local _medic || {_locality==(_medic getVariable ["ACME_providerLocalityEpoch",0])}}
         && {_bagCurrent} && {_flow>=0} && {_identity isNotEqualTo []};
     if (_valid) then {
         private _oldFlow=_flow;
@@ -84,9 +85,13 @@ if (_lease isEqualTo []) exitWith {
     _patient setVariable ["ACME_infusionMixFlowLeases",_leases,true];false
 };
 if ((_lease select 0)!="active" || {(_lease select [1,6]) isNotEqualTo [_medic,_part,_iv,_site,_epoch,_uid]}) exitWith {false};
-if (_mode=="expire" && {!isNull _medic} && {alive _medic} && {owner _medic==(_lease select 11)}
+// Only the server knows who owns a medic, anywhere else it is 0: where one of the two numbers is missing (the casualty
+// changed machines meanwhile), a medic who is still somebody's counts as being here.
+private _ownerNow=if (isNull _medic) then {0} else {owner _medic};
+if (_mode=="expire" && {!isNull _medic} && {alive _medic}
+    && {if (_ownerNow>0 && {(_lease select 11)>0}) then {_ownerNow==(_lease select 11)} else {[_medic] call ace_common_fnc_isPlayer}}
     && {_kit==(_medic getVariable ["ACME_equipmentKitEpoch",0])}
-    && {_locality==(_medic getVariable ["ACME_providerLocalityEpoch",0])}
+    && {!local _medic || {_locality==(_medic getVariable ["ACME_providerLocalityEpoch",0])}}
     && {(_medic getVariable ["ACME_infusionMixFlowInput",[]]) isEqualTo [_request,_patient,_epoch]}) exitWith {
     _this call _schedule;true
 };

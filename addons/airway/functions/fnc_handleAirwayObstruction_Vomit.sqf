@@ -27,6 +27,7 @@ if (!local _patient) exitWith {
 };
 if (_epoch != ([_patient] call ACME_fnc_clinicalEpoch)
     || {_patient getVariable ["ACME_clinicalRestoring", false]}) exitWith {};
+if (_patient getVariable ["ACME_vomitPending", false]) then {_patient setVariable ["ACME_vomitPending", nil, true];};
 private _old = _patient getVariable ["ACM_airway_AirwayObstructionVomit_PFH", -1];
 private _worker = [clientOwner, _epoch];
 if (_old >= 0 && {(_patient getVariable ["ACME_nativeVomitWorker", []]) isEqualTo _worker}) exitWith {};

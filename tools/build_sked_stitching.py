@@ -27,23 +27,34 @@ def convert(image, name):
 def textures():
     y,x = np.mgrid[:2048,:512]
     u, v = x/512, y/2048
-    warp = np.cos(2*np.pi*x/3.2)
-    weft = np.cos(2*np.pi*(v*410+.19*warp))
-    relief = .055*warp + .10*weft
-    colour = np.where((u<.5)[:,:,None], [33,32,33], [137,113,76])*(1+relief[:,:,None])
-    # Narrow lockstitch just inside each edge. A single tile covers 100 stitches.
-    lane = u % .5
-    edge = np.minimum(abs(lane-.046), abs(lane-.454))
-    thread = np.exp(-(edge/.0027)**2) * np.clip((.36-abs((v*100)%1-.5))*14,0,1)
-    colour *= 1-.34*thread[:,:,None]
-    colour += 8*np.exp(-((edge-.002)/.0015)**2)[:,:,None]*thread[:,:,None]
-    convert(Image.fromarray(np.uint8(colour.clip(0,255))), "sked_web_co")
+    from o2_tank_textures import normal_map
+    rng=np.random.default_rng(240)
+    grain=rng.standard_normal(u.shape)
+    warp=np.cos(2*np.pi*(x*82/256+.035*np.sin(v*36*np.pi)))
+    weft=np.cos(2*np.pi*(v*380+.16*warp))
+    pick=warp*np.cos(2*np.pi*v*190)
+    lane=u%.5
+    rim=np.minimum(lane,.5-lane)
+    rib=np.cos(2*np.pi*(x*29/256))
+    edge=np.exp(-((rim-.036)/.012)**2)
+    thread=np.exp(-((rim-.054)/.004)**2)*np.clip((.38-abs((v*96)%1-.5))*16,0,1)
+    burnish=(.5+.5*np.cos(v*6*np.pi+.8*np.sin(32*lane))**3)*edge
+    fleck=(grain>1.5)*edge
+    relief=.052*warp+.079*weft+.044*pick+.022*rib+.019*grain
+    colour=np.where((u<.5)[:,:,None],[9,9,10],[85,79,69])*(1+relief[:,:,None])
+    colour+=(thread*13+edge*3+burnish*5+fleck*12-6*np.exp(-((rim-.054)/.008)**2))[...,None]
+    height=relief*.79+.13*thread+.05*edge+.04*fleck
+    spec=79+22*weft+5*grain+25*burnish+18*thread
+    gloss=102+14*warp+6*grain+28*burnish
+    smdi=np.stack([np.full_like(u,255.),spec,gloss],axis=-1)
+    for suffix,arr in [('co',colour),('nohq',normal_map(height)),('smdi',smdi)]:
+        convert(Image.fromarray(np.uint8(arr.clip(0,255))), 'sked_web_'+suffix)
     # Each existing rectangular patch at a folded tab represents a whole bar tack.
     # Transparent gaps between the needle passes reveal the actual web underneath.
     size = 2048
     im = Image.new("RGBA",(size,size))
     d = ImageDraw.Draw(im)
-    for u0,v0,shade in [(.375,.5,(92,75,53)),(.75,0,(42,42,44))]:
+    for u0,v0,shade in [(.375,.5,(94,87,76)),(.75,0,(26,26,27))]:
         x0,y0 = int(size*u0),int(size*v0)
         for i in range(36):
             left=x0+8+i*6.7
@@ -86,4 +97,3 @@ if __name__=="__main__":
     textures()
     for path in sorted(ROOT.glob("sked*.p3d")):
         replace_tabs(path)
-

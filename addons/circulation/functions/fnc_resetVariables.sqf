@@ -27,6 +27,7 @@ _patient setVariable [QGVAR(LozengeItem_InsertTime), -1, true];
 
 _patient setVariable [QGVAR(PressureCuff_Placement), [false,false], true];
 
+_patient setVariable [QGVAR(bloodLossArrestRoll), nil, true];
 _patient setVariable [QGVAR(ROSC_Time), nil, true];
 _patient setVariable [QGVAR(CardiacArrest_Time), nil, true];
 
@@ -65,13 +66,13 @@ _patient setVariable [QGVAR(HemolyticReaction_Volume), 0, true];
 _patient setVariable [QGVAR(HemolyticReaction_Severity), 0, true];
 
 _patient setVariable [QGVAR(Cardiac_RhythmState), ACM_Rhythm_Sinus, true];
-_patient setVariable [QGVAR(CardiacArrest_TargetRhythm), nil];
+_patient setVariable [QGVAR(CardiacArrest_TargetRhythm), nil, true];
 _patient setVariable [QGVAR(CardiacArrest_DeteriorationTime), nil];
 
 _patient setVariable [QGVAR(CardiacArrest_ShockResistant), false, true];
 _patient setVariable [QGVAR(CardiacArrest_ResistChecked), false, true];
 
-_patient setVariable [QGVAR(ReversibleCardiacArrest_Time), nil];
+_patient setVariable [QGVAR(ReversibleCardiacArrest_Time), nil, true];
 _patient setVariable [QGVAR(ReversibleCardiacArrest_State), false, true];
 
 _patient setVariable [QGVAR(Vasoconstriction_State), 0, true];
@@ -110,6 +111,12 @@ _patient setVariable [QGVAR(AED_PressureCuffBusy), false, true];
 _patient setVariable [QGVAR(AED_NIBP_Display), [0,0], true];
 
 _patient setVariable [QGVAR(AED_Analyze_Busy), false, true];
+_patient setVariable [QGVAR(AED_Charged), false, true];
+_patient setVariable [QGVAR(AED_MotionDetected_Active), false, true];
+_patient setVariable [QGVAR(AED_TrackingCPR), false, true];
+_patient setVariable [QGVAR(AED_TrackedCPR_Time), -1, true];
+_patient setVariable ["ACME_aed_operator", nil, true];
+_patient setVariable ["ACME_aed_medic", nil, true];
 //
 
 _patient setVariable [QGVAR(CPR_StoppedTotal), nil, true];

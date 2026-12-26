@@ -32,4 +32,3 @@ ACME extends ACM and ACE medical workflows with additional treatment, monitoring
 
 - [Existing transfusion UI rules](frontend/medical-ui/design.md) and [renderer integration](frontend/medical-ui/README.md) document the existing hybrid screen and its clinical and input boundaries.
 - [Shared medical UI architecture](docs/design/react-medical-ui-architecture.md) records the embedded-browser contract and distinguishes implemented features from planned device work.
-- [Native transfusion input acceptance](docs/audits/B278-transfusion-input-acceptance.md) provides existing test cases for screen ratios, interface sizes, keyboard and mouse input, and long labels.

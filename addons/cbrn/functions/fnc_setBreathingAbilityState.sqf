@@ -13,6 +13,7 @@ params [
 ];
 if (isNull _patient) exitWith {_ability};
 
+// (an unchanged value is sent all the same: the exit below leaves only its block, and other scripts write this one too)
 if (_public && {local _patient}) then {
     private _ownerKey = QGVAR(BreathingAbility_ForkPublishOwner);
     private _publishedKey = QGVAR(BreathingAbility_ForkPublished);

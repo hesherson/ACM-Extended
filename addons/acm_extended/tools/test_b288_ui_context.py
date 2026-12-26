@@ -22,7 +22,7 @@ INPUTS = (
 def production(name):
     text = read(name).replace("disableSerialization;", "")
     if name == "ventRecoveryNear":
-        text = text.replace("objectParent _medic", "_providerVehicle").replace("objectParent _patient", "_patientVehicle").replace("(_medic distance _patient)", "_reach")
+        text = text.replace("objectParent _medic", "_providerVehicle").replace("[_patient] call ACME_fnc_patientVehicle", "_patientVehicle").replace("([_medic, _patient] call ACME_fnc_patientInteractionDistance)", "_reach")
     text = re.sub(r'^#define[^\n]*$', '', text, flags=re.M)
     # Config constants are compile-time definitions, independent of UI custody.
     for key, value in {
@@ -48,6 +48,7 @@ def setup(self_panel=False):
         ACME_fnc_controlledProvider={_controlled};
         ACME_fnc_clinicalEpoch={(_this select 0) getVariable ["fixtureEpoch",7]};
         ace_common_fnc_getCountOfItem={_nativeCount};
+        ACME_fnc_itemCount={_nativeCount};
         ACME_fnc_ventPanelRefresh={};
         ACME_fnc_ventPanelLiveRefresh={};
         ACME_fnc_ventPanelListRefresh={};
@@ -68,8 +69,8 @@ def setup(self_panel=False):
         };
         call _capture;
     ''' + 'ACME_fnc_ventRecoveryNear={' + production('ventRecoveryNear').replace(
-        'objectParent _medic', '_providerVehicle').replace('objectParent _patient', '_patientVehicle').replace(
-        '(_medic distance _patient)', '_reach') + '};' + \
+        'objectParent _medic', '_providerVehicle').replace('[_patient] call ACME_fnc_patientVehicle', '_patientVehicle').replace(
+        '([_medic, _patient] call ACME_fnc_patientInteractionDistance)', '_reach') + '};' + \
         'ACME_fnc_ventPanelContext={' + production('ventPanelContext') + '};'
 
 

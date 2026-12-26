@@ -166,7 +166,9 @@ def test_the_ventilator_shows_the_tank_its_oxygen_is_drawn_from():
     assert '_o setVariable ["ACME_eq_tankM9",_m9,true];' in vent
     tick = read("addons/acme_equipment/functions/fn_equipmentTick.sqf")
     assert '((_patient getVariable ["ACME_vent_o2Tank",""])=="M9") isNotEqualTo (_o getVariable ["ACME_eq_tankM9",false])' in tick
-    assert '_patient setVariable ["ACME_vent_o2Tank",_tankName,true];' in read("addons/acm_extended/functions/fn_ventOxygenAck.sqf")
+    ack = read("addons/acm_extended/functions/fn_ventOxygenAck.sqf")
+    sent = ack[ack.index("{[_patient,_x select 0,_x select 1] call ACME_fnc_setVarNet;} forEach ["):]
+    assert '["ACME_vent_o2Tank",_tankName]' in sent[:sent.index("];")]
 
 
 # ---- the empty tanks put down ----------------------------------------------------------------------------------------

@@ -55,7 +55,7 @@ private _state=[];
 if (_kind in ["pro","ls"]) then {
     private _source=if (_operation=="pickup") then {_device} else {_actor};
     if (_manual || {_operation=="pickup"}) then {_patient=_source getVariable [_prefix+"_pat",objNull];};
-    {if (!isNil {_source getVariable (_prefix+_x)}) then {_state pushBack [_prefix+_x,_source getVariable (_prefix+_x)];};} forEach ["_pw","_st","_v","_nibp","_sensors","_link","_metro","_pads","_ecg"];
+    {if (!isNil {_source getVariable (_prefix+_x)}) then {_state pushBack [_prefix+_x,_source getVariable (_prefix+_x)];};} forEach ["_pw","_st","_v","_nibp","_nibpStop","_sensors","_link","_metro","_pads","_ecg","_bp","_hist","_trend","_hb","_lsShocks"];
 };
 private _serial=(missionNamespace getVariable ["ACME_eqSerial",0])+1;
 if (!isNull _patient && {_patient getVariable ["ACME_persistenceFrozen",false]}) exitWith {};

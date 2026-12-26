@@ -29,6 +29,8 @@ if (_patient getVariable [QGVAR(SurgicalAirway_InProgress), false]) exitWith {
     // Acquire only after the continuous controller accepts this episode. A rejected
     // startup has no cancellation callback and must not reserve the patient.
     _patient setVariable [QGVAR(SurgicalAirway_InProgress), true, true];
+    // (nobody bags meanwhile; its own label: the action's own mark ends with the action, which only opens this)
+    if (!isNil "ACME_fnc_airwayConflict") then {["mark", _medic, _patient, "surgical airway", 1800] call ACME_fnc_airwayConflict;};
 
     GVAR(SurgicalAirway_Target) = _patient;
 
@@ -112,6 +114,7 @@ if (_patient getVariable [QGVAR(SurgicalAirway_InProgress), false]) exitWith {
     GVAR(SurgicalAirway_IncisionStartPos) = nil;
 
     _patient setVariable [QGVAR(SurgicalAirway_InProgress), false, true];
+    if (!isNil "ACME_fnc_airwayConflict") then {["mark", _medic, _patient, "surgical airway", -1] call ACME_fnc_airwayConflict;};
 
     private _incisionCount = _patient getVariable [QGVAR(SurgicalAirway_IncisionCount), 0];
 
@@ -119,10 +122,18 @@ if (_patient getVariable [QGVAR(SurgicalAirway_InProgress), false]) exitWith {
         [LLSTRING(SurgicalAirway_Failed), 1.5, _medic] call ACEFUNC(common,displayTextStructured);
 
         for "_i" from 1 to _incisionCount do {
-            [_patient, 1, "head", "incision", _medic] call ACEFUNC(medical,addDamageToUnit);
+            // On his own machine: ACE adds damage only there, so another player's casualty never got these cuts. They
+            // are small ones, just over what makes a cut (0.1). At 1 each a cut neck counted as a crushed skull.
+            [QACEGVAR(medical,woundReceived), [_patient, [[0.11, "Head", 0.11]], _medic, "incision"], _patient] call CBA_fnc_targetEvent;
         };
 
         [_patient, "activity", LLSTRING(SurgicalAirway_Cancelled_ActionLog), [[_medic, false, true] call ACEFUNC(common,getName)]] call ACEFUNC(medical_treatment,addToLog);
+
+        _patient setVariable [QGVAR(SurgicalAirway_Progress), 0, true];
+        _patient setVariable [QGVAR(SurgicalAirway_Incision), false, true];
+        // the cuts are wounds of their own now, which show and can be bandaged; the unseen bleeding of the procedure ends
+        _patient setVariable [QGVAR(SurgicalAirway_IncisionCount), 0, true];
+        _patient setVariable [QGVAR(SurgicalAirway_IncisionSeverity), 0, true];
     };
 
     if !(_patient getVariable [QGVAR(SurgicalAirway_State), false]) then {
@@ -130,7 +141,7 @@ if (_patient getVariable [QGVAR(SurgicalAirway_InProgress), false]) exitWith {
             [_medic, "ACME_CricKit"] call ACEFUNC(common,addToInventory);
         } else {
             for "_i" from 1 to _incisionCount do {
-                [_patient, 1, "head", "incision", _medic] call ACEFUNC(medical,addDamageToUnit);
+                [QACEGVAR(medical,woundReceived), [_patient, [[0.11, "Head", 0.11]], _medic, "incision"], _patient] call CBA_fnc_targetEvent;
             };
 
             [_patient, "activity", LLSTRING(SurgicalAirway_Cancelled_ActionLog), [[_medic, false, true] call ACEFUNC(common,getName)]] call ACEFUNC(medical_treatment,addToLog);
@@ -138,40 +149,17 @@ if (_patient getVariable [QGVAR(SurgicalAirway_InProgress), false]) exitWith {
 
         _patient setVariable [QGVAR(SurgicalAirway_Progress), 0, true];
         _patient setVariable [QGVAR(SurgicalAirway_Incision), false, true];
+        _patient setVariable [QGVAR(SurgicalAirway_IncisionCount), 0, true];
+        _patient setVariable [QGVAR(SurgicalAirway_IncisionSeverity), 0, true];
 
         [LLSTRING(SurgicalAirway_Cancelled), 1.5, _medic] call ACEFUNC(common,displayTextStructured);
     } else {
         [_patient, "activity", LLSTRING(SurgicalAirway_ActionLog), [[_medic, false, true] call ACEFUNC(common,getName)]] call ACEFUNC(medical_treatment,addToLog);
         [_patient, LLSTRING(SurgicalAirway)] call ACEFUNC(medical_treatment,addToTriageCard);
 
-        if (_patient getVariable [QGVAR(SurgicalAirway_StrapSecure), false]) then {
-            if (_patient getVariable [QGVAR(SurgicalAirway_Strap_PFH), -1] != -1) exitWith {};
-
-            private _PFH = [{
-                params ["_args", "_idPFH"];
-                _args params ["_patient"];
-
-                if (!(alive _patient) || _patient getVariable [QGVAR(SurgicalAirway_StrapSecure), false] || !(_patient getVariable [QGVAR(SurgicalAirway_State), false])) exitWith {
-                    _patient setVariable [QGVAR(SurgicalAirway_Strap_PFH), -1];
-                    [_idPFH] call CBA_fnc_removePerFrameHandler;
-                };
-
-                if (_patient getVariable [QGVAR(SurgicalAirway_Incision), false]) exitWith {};
-
-                if ([_patient] call ACEFUNC(common,isBeingCarried) && {random 1 < 0.7}) then {
-                    _patient setVariable [QGVAR(SurgicalAirway_Incision), true, true];
-                };
-
-                if ([_patient] call ACEFUNC(common,isBeingDragged) && {random 1 < 0.5}) then {
-                    _patient setVariable [QGVAR(SurgicalAirway_Incision), true, true];
-                };
-
-                if !(_patient getVariable [QGVAR(SurgicalAirway_TubeUnSecure), false]) then {
-                    _patient setVariable [QGVAR(SurgicalAirway_TubeUnSecure), true, true];
-                };
-            }, 1, [_patient]] call CBA_fnc_addPerFrameHandler;
-
-            _patient setVariable [QGVAR(SurgicalAirway_Strap_PFH), _PFH];
+        // Without its strap the tube works loose when he is carried or dragged, until somebody straps it (Secure ...).
+        if !(_patient getVariable [QGVAR(SurgicalAirway_StrapSecure), false]) then {
+            [_patient] call FUNC(surgicalAirwayStrapWatch);
         };
     };
 }, { // PerFrame

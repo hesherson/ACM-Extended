@@ -351,7 +351,9 @@ uiNamespace setVariable ["ACME_IV_VeinSet",
                         if (sqrt ((_du * _du) + (_dv * _dv)) <= 0.03) then {_blocked = true; _reason = "used";};
                         private _sameDrainageTrack = (!_isEJc)
                             || {(toLowerANSI _msite) == (toLowerANSI (uiNamespace getVariable ["ACME_IV_EJAnatomicalSide", ""]))};
-                        if (_sameDrainageTrack && {_mkind == "removed"} && {_stickV >= _mv - 0.012}) then {
+                        // A hole leaks for every line whose blood comes past it: below it on a limb, above it on the neck,
+                        // which drains down to the chest (ACME_fnc_ivExtravasationCheck has it the same way).
+                        if (_sameDrainageTrack && {_mkind == "removed"} && {[_stickV >= _mv - 0.012, _stickV <= _mv + 0.012] select _isEJc}) then {
                             _blocked = true;
                             _reason = "above";
                         };
@@ -359,7 +361,11 @@ uiNamespace setVariable ["ACME_IV_VeinSet",
                 } forEach (_patientStick getVariable ["ACME_IV_Marks", []]);
             };
             if (_blocked) then {
-                (_display displayCtrl 86503) ctrlSetText (if (_reason == "above") then {""} else {"That site is already used."});
+                // The needle stays in his hand and no catheter is used. (The prompt line below the screen is hidden unless
+                // ACME_ui_helpText is on.)
+                [if (_reason == "above") then {
+                    ["Below the hole of a removed IV. Go above it.", "Above the hole of a removed IV. Go below it."] select _isEJc
+                } else {"That site is already used."}, 2, uiNamespace getVariable ["ACME_IV_Medic", objNull]] call ace_common_fnc_displayTextStructured;
             } else {
                 // The exact U/V are retained by InsertStart -> StickSuccess -> AddMark. The coarse ACM access-site
                 // index is only the physiological slot; the minigame hub always returns to this exact puncture.

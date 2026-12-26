@@ -24,7 +24,7 @@ ACME_menuGroups = [
         "Use Suction Bag", "Use ACCUVAC", "Drain Fluid (ACCUVAC)", "Drain Fluid (Suction Bag)",
         "Insert OPA", "Insert NPA", "Insert i-gel",
         "Remove OPA", "Remove NPA", "Remove i-gel",
-        "Intubate (Orotracheal)", "Remove Endotracheal Tube",
+        "Intubate (Endotracheal)", "Remove Endotracheal Tube",
         "Establish Surgical Airway", "Stitch Airway Incision",
         "Establish Recovery Position", "Cancel Recovery Position"
     ], {ace_medical_gui_selectedBodyPart in [0, 1]}, [0.53, 0.53, 0.95, 1]],
@@ -39,7 +39,7 @@ ACME_menuGroups = [
     ], {ace_medical_gui_selectedBodyPart in [0, 1]}, [0.19, 0.65, 0.57, 1]],
     ["capno", "Capnography", "airway", [
         "Attach EMMA to My BVM", "Remove EMMA from My BVM",
-        "Attach EMMA to their i-gel", "Remove EMMA from their i-gel",
+        "Attach EMMA to i-gel", "Remove EMMA from i-gel",
         "Attach EMMA to ETT", "Remove EMMA from ETT"
     ], {ace_medical_gui_selectedBodyPart == 0}, [0.95, 0.53, 0.74, 1]],
 
@@ -70,17 +70,17 @@ ACME_menuGroups = [
     ], {true}, [0.85, 0.40, 0.18, 1]],
     ["tempuspro", "Tempus Pro", "advanced", [
         "Set Up Tempus Pro", "View Tempus Pro", "Disconnect Tempus Pro", "Measure NIBP (Tempus Pro)",
-        "Attach ECG leads (Tempus Pro)", "Remove ECG leads (Tempus Pro)",
-        "Attach SpO2 sensor (Tempus Pro)", "Remove SpO2 sensor (Tempus Pro)",
-        "Attach NIBP cuff (Tempus Pro)", "Remove NIBP cuff (Tempus Pro)",
-        "Attach EtCO2 line (Tempus Pro)", "Remove EtCO2 line (Tempus Pro)",
-        "Attach temperature probe (Tempus Pro)", "Remove temperature probe (Tempus Pro)"
+        "Attach ECG Leads (Tempus Pro)", "Remove ECG Leads (Tempus Pro)",
+        "Attach SpO2 Sensor (Tempus Pro)", "Remove SpO2 Sensor (Tempus Pro)",
+        "Attach NIBP Cuff (Tempus Pro)", "Remove NIBP Cuff (Tempus Pro)",
+        "Attach EtCO2 Line (Tempus Pro)", "Remove EtCO2 Line (Tempus Pro)",
+        "Attach Temperature Probe (Tempus Pro)", "Remove Temperature Probe (Tempus Pro)"
     ], {true}, [0.85, 0.40, 0.18, 1]],
     ["tempusls", "Tempus LS", "advanced", [
         "Set Up Tempus LS", "View Tempus LS", "Disconnect Tempus LS",
-        "Attach ECG leads (Tempus LS)", "Remove ECG leads (Tempus LS)",
-        "Attach defibrillator pads (Tempus LS)", "Remove defibrillator pads (Tempus LS)",
-        "Pair Tempus LS with Pro", "Connect Tempus USB cable", "Disconnect Tempus USB cable"
+        "Attach ECG Leads (Tempus LS)", "Remove ECG Leads (Tempus LS)",
+        "Attach Defibrillator Pads (Tempus LS)", "Remove Defibrillator Pads (Tempus LS)",
+        "Pair Tempus LS with Pro", "Connect Tempus USB Cable", "Disconnect Tempus USB Cable"
     ], {true}, [0.85, 0.40, 0.18, 1]],
     // debug is hidden outright unless the setting is on. no empty submenu is shown. with the setting
     // off the group header does not render at all, so a normal session never sees it.
@@ -126,4 +126,3 @@ ACME_menuChildIndent = "        ";
 // per-section palette remains a separate accessibility preference.
 ACME_menuHeaderColorDefault = [1, 0.96, 0.84, 1];
 ACME_menuRowColorDefault = [1, 1, 1, 1];
-ACME_menuRowColorAlternate = [1, 1, 1, 1];

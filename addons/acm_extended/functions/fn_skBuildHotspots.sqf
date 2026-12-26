@@ -44,10 +44,30 @@ if (!isNull _imBtn) then {
     _imBtn ctrlEnable (_flush == "");
     _imBtn ctrlSetTextColor (if (_flush == "") then {[1,1,1,1]} else {[0.6,0.6,0.6,1]});
 };
+private _flushBtn = _display displayCtrl 84159;
+private _flushBack = _display displayCtrl 84158;
+private _showFlush = _body && {!_tagEditMode} && {(_display getVariable ["ACME_SK_Return",[]]) isEqualTo []};
+_flushBtn ctrlShow _showFlush;
+_flushBack ctrlShow _showFlush;
+if (_showFlush) then {
+    _flushBtn ctrlEnable (!_carouselBusy && {_layoutReady} && {!(uiNamespace getVariable ["ACME_SK_InjectionBusy",false])});
+    if ((_flushBtn getVariable ["ACME_SK_FlushShown","?"]) != _flush) then {
+        _flushBtn setVariable ["ACME_SK_FlushShown",_flush];
+        _flushBtn ctrlSetText (if (_flush == "") then {"Flush 10 mL"} else {"Cancel Flush"});
+        _flushBtn ctrlSetTooltip (if (_flush == "") then {
+            "Select a 10 mL saline flush, then click the IV or IO used for the push."
+        } else {
+            "Click an IV or IO to flush that line. Click here to return to syringes."
+        });
+    };
+    _flushBack ctrlSetBackgroundColor (if (_flush == "") then {_gray} else {["selected",0.95] call ACME_fnc_a11yColor});
+};
 [] call ACME_fnc_skEpinephrineDose;
 private _imColor = +(missionNamespace getVariable ["ACME_SK_IMColor", [0.28, 0.60, 1, 0.42]]);
 // Match ACM's circulation/body-map green for selectable vascular access. IM keeps its existing blue aura.
 private _vascularColor = [0.20, 0.65, 0.20, 0.42];
+// A replacement catheter at the same site cannot deliver the previous catheter's dose.
+private _pending = _patient getVariable ["ACME_pendingFlush",[]];
 {
     _x params ["", "_part", "_site", "_imageID", "_inputID", "_uv"];
     private _input = _display displayCtrl _inputID;
@@ -57,9 +77,16 @@ private _vascularColor = [0.20, 0.65, 0.20, 0.42];
     _input ctrlShow _show;
     _input ctrlEnable _show;
     if (!_show) then {_input setVariable ["ACME_SK_Hover", false];};
+    private _needsFlush = false;
     if (_have && {!isNull _image}) then {
-        private _tint = +_vascularColor;
-        _tint set [3, if (_show && {_input getVariable ["ACME_SK_Hover", false]}) then {1} else {0.42}];
+        if !(_pending isEqualTo []) then {
+            private _identity = [_patient,_part,_site] call ACME_fnc_medicationLineIdentity;
+            _needsFlush = !(_identity isEqualTo []) && {(_pending findIf {
+                (_x param [0,""]) == _part && {(_x param [5,-2]) == _site} && {(_x param [6,[]]) isEqualTo _identity}
+            }) >= 0};
+        };
+        private _tint = if (_needsFlush) then {["warning",0.90] call ACME_fnc_a11yColor} else {+_vascularColor};
+        if (_show && {_input getVariable ["ACME_SK_Hover", false]}) then {_tint set [3,1];};
         _image ctrlSetTextColor _tint;
     };
     _uv params ["_u", "_v", "_w", "_h"];
@@ -68,6 +95,8 @@ private _vascularColor = [0.20, 0.65, 0.20, 0.42];
     _input ctrlCommit 0;
     // B405 L5: a tooltip is only re-sent when its text changes (this pass runs about 10 times per second).
     private _tip = [_part, _site max 0, _site < 0] call ACME_fnc_skSiteName;
+    if (_needsFlush) then {_tip = _tip + " - Medication awaiting flush";};
+    if (_flush != "") then {_tip = "Flush 10 mL - " + _tip;};
     if ((_input getVariable ["ACME_SK_Tip", -1]) isNotEqualTo _tip) then {_input setVariable ["ACME_SK_Tip", _tip]; _input ctrlSetTooltip _tip;};
 } forEach (call ACME_fnc_skSiteGeometry);
 {

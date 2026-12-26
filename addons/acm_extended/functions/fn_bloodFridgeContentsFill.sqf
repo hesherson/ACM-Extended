@@ -48,6 +48,10 @@ private _total = 0;
 
 private _restock = if (isNull _fridge) then { false } else { _fridge getVariable ["ACME_bf_restock", false] };
 private _mins = if (isNull _fridge) then { 0 } else { _fridge getVariable ["ACME_bf_regenMins", 1440] };
+// as the restock itself reads it: below 0 is the addon option, 0 is never
+if (_mins < 0) then {
+    _mins = ((missionNamespace getVariable ["ACME_bf_regenHours", 24]) * 60) + (missionNamespace getVariable ["ACME_bf_regenMinutes", 0]);
+};
 private _sub = format ["%1 units on hand, %2 mL total", _total, _total * 500];
 (_dlg displayCtrl 87621) ctrlSetText _sub;
 
@@ -55,7 +59,7 @@ private _foot = if ((["real"] call ACME_fnc_bloodTiming) && {["spoil"] call ACME
     private _remaining = ((["fridge"] call ACME_fnc_bloodTiming) - (([] call ACME_fnc_clinicalClock) - (_fridge getVariable ["ACME_bf_lotStart",([] call ACME_fnc_clinicalClock)]))) max 0;
     format ["<t color='#8a9099' size='0.9'>Refrigerated stock expires in %1 hours. Time outside controlled storage counts against the unit's use window.</t><br/>",ceil (_remaining/3600)]
 } else {""};
-if (_restock) then {
+if (_restock && {_mins > 0}) then {
     private _h = floor (_mins / 60);
     private _m = _mins - (_h * 60);
     _foot = _foot + format ["<t color='#6f9a6f' size='0.9'>Restocks to its configured load every %1 h %2 min.</t>", _h, _m];

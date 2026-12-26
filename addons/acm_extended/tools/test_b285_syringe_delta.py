@@ -119,3 +119,18 @@ def test_restore_rejects_over_capacity_and_cannot_mask_a_corrupt_current_compone
         private _masked=[_row,[0.75,0.5,[[0,"Ketamine",0.35],[1,"Propofol",0.5]]],true] call ACME_fnc_syringeDeliveryDelta;
         [_masked isEqualTo [],"opposite malformed component totals cancelled into valid work"] call _check;
     ''')
+
+
+@pytest.mark.parametrize('excess,accepted', [(0, True), (0.0000016, True), (0.0004, True), (0.002, False), (0.01, False)])
+def test_the_last_part_of_a_slow_push_is_not_refused_for_a_rounding_error(excess, accepted):
+    """B451: the medic's machine takes 0.01 mL steps from the syringe, the journal the sum of about a second of them. In
+    single precision they are up to 0.0000016 mL apart at the end of a 2 mL push, and the last 0.13 mL stayed behind."""
+    execute(setup() + f'private _excess={excess}; private _accepted={str(accepted).lower()};' + r'''
+        private _plain=["Ketamine",3,0.13,"label",0,[],"","",[],"","","plain-id"];
+        private _left=[_plain,[0.13+_excess,0,[]]] call ACME_fnc_syringeDeliveryDelta;
+        [(count _left==12) isEqualTo _accepted,"plain syringe: "+str _left] call _check;
+        if (_accepted) then {[(_left select 2)==0,"below empty or not empty"] call _check;};
+        private _mix=["compound",10,0.1,"label",0.1,[["Ketamine",0.05],["Propofol",0.05]],"compoundB13","",[],"","","mix-id"];
+        private _rest=[_mix,[0.1+_excess,0.1+_excess,[[0,"Ketamine",0.05+_excess/2],[1,"Propofol",0.05+_excess/2]]]] call ACME_fnc_syringeDeliveryDelta;
+        [(count _rest==12) isEqualTo _accepted,"mixture: "+str _rest] call _check;
+    ''')

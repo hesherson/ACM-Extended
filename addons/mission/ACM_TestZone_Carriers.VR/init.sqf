@@ -32,6 +32,11 @@ if (isServer) then {
                 _lifted pushBack _x;
             };
         } forEach _captured;
+        // A scripted re-equip can replace just one proxy. Retire the old
+        // instance without taking capacity away from the other two.
+        {
+            if (!isNull _x && {!(_x in _lifted)}) then {_x setMaxLoad (getNumber (configOf _x >> "maximumLoad"))};
+        } forEach (_unit getVariable ["ACME_testZoneLifted", []]);
         _unit setVariable ["ACME_testZoneLifted", _lifted];
     }] call CBA_fnc_addEventHandler;
     // The unlimited room belongs to the issued kit alone. Once the player wears another kit, what is left of the
@@ -60,36 +65,58 @@ if (hasInterface) then {
         ["ACME_testZoneConfirmedSlots", [_unit, _slots]] call CBA_fnc_serverEvent;
     }] call CBA_fnc_addEventHandler;
 
+    ACME_testZoneWatchKit = compile preprocessFileLineNumbers "\x\ACM\addons\mission\watchKit.sqf";
     ACME_testZoneEquip = {
         params ["_unit"];
         if (!local _unit || {_unit getVariable ["ACME_testZoneKitApplied", false]}) exitWith {};
         private _kit = call compile preprocessFileLineNumbers "defaultLoadout.sqf";
         [_unit, _kit, false] call CBA_fnc_setLoadout;
+        private _classes = [uniform _unit, vest _unit, backpack _unit];
         private _issued = [uniformContainer _unit, vestContainer _unit, backpackContainer _unit];
+        if (isServer) then {{if (!isNull _x) then {_x setMaxLoad 1000000}} forEach _issued};
         _unit setVariable ["ACME_issuedContainers", _issued];
         ["ACME_testZoneIssueCapacity", [_unit, [uniform _unit, vest _unit, backpack _unit]]] call CBA_fnc_serverEvent;
         private _normalCoef = _unit getVariable ["ace_movement_loadCoef", _unit getUnitTrait "loadCoef"];
         _unit setVariable ["ace_movement_loadCoef", 0, true];
         _unit setUnitTrait ["loadCoef", 0];
-        // No weight and unlimited room belong to the issued kit alone. Both end, for all of it, when another uniform,
-        // vest or backpack is worn in place of an issued one: a loaded kit, an arsenal change, one picked up. An
-        // issued piece that is only taken off ends nothing.
+        // setUnitLoadout replaces container objects even for an unchanged kit.
+        // A rebuilt slot only inherits the allowance if the old object is
+        // gone, the class still matches and it still carries training stock.
         [{
-            params ["_unit", "_issued"];
-            !alive _unit || {isNull _unit}
-                || {([uniformContainer _unit, vestContainer _unit, backpackContainer _unit] findIf {!isNull _x && {!(_x in _issued)}}) >= 0}
+            params ["_unit","_issued","_classes"];
+            if (!alive _unit || {!local _unit}) exitWith {true};
+            private _now = [uniformContainer _unit,vestContainer _unit,backpackContainer _unit];
+            private _changed = [0,1,2] findIf {!isNull (_now#_x) && {_now#_x != _issued#_x}};
+            if (_changed < 0) exitWith {false};
+            private _gear = [uniform _unit,vest _unit,backpack _unit];
+            if (([0,1,2] findIf {
+                !isNull (_now#_x) && {_now#_x != _issued#_x} && {
+                    !isNull (_issued#_x) || {_gear#_x != _classes#_x}
+                    || {loadAbs (_now#_x) <= getNumber (configOf (_now#_x) >> "maximumLoad")}
+                }
+            }) >= 0) exitWith {true};
+            {
+                if (!isNull _x) then {
+                    _issued set [_forEachIndex,_x];
+                    if (isServer) then {_x setMaxLoad 1000000};
+                };
+            } forEach _now;
+            _unit setVariable ["ACME_issuedContainers",_issued];
+            ["ACME_testZoneIssueCapacity",[_unit,_gear]] call CBA_fnc_serverEvent;
+            false
         }, {
-            params ["_unit", "", "_normalCoef"];
+            params ["_unit", "", "", "_normalCoef"];
             if (!isNull _unit) then {
                 _unit setVariable ["ace_movement_loadCoef", _normalCoef, true];
                 _unit setUnitTrait ["loadCoef", _normalCoef];
                 _unit setVariable ["ACME_testZoneInfinite", false];
                 ["ACME_testZoneEndCapacity", [_unit]] call CBA_fnc_serverEvent;
             };
-        }, [_unit, _issued, _normalCoef]] call CBA_fnc_waitUntilAndExecute;
+        }, [_unit, _issued, _classes, _normalCoef]] call CBA_fnc_waitUntilAndExecute;
         // (kitTake.sqf: while this kit is worn, what the game refuses to take over its carry limit is moved by script)
         _unit setVariable ["ACME_testZoneInfinite", true];
         _unit setVariable ["ACME_testZoneKitApplied", true, false];
+        [_unit] call ACME_testZoneWatchKit;
     };
     [{!isNull player && {local player}}, {
         [player] call ACME_testZoneEquip;

@@ -151,7 +151,7 @@ def test_circ_coag_and_infusion_hot_workers_do_not_scan_every_healthy_owner():
     assert discovery.count('ACME_clinical_ownedUnits') == 1
     assert 'private _kept = [];' in infusion
     assert 'if !(_updated isEqualTo []) then {_kept pushBack _p;};' in infusion
-    assert 'ACME_infusion_activePatients = _kept;' in infusion
+    assert 'ACME_infusion_activePatients = ACME_infusion_activePatients - (_patients - _kept);' in infusion
 
 
 def test_b201_idle_broadcaster_shapes_cannot_return():

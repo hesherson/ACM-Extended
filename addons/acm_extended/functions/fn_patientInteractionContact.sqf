@@ -26,6 +26,7 @@ private _distance = if (!isNull _medicVehicle && {attachedTo _patient isEqualTo 
     _medic distance _patient
 };
 if (!finite _distance || {_distance > _maxDistance}) exitWith {false};
+if (!isNull _medicVehicle && {attachedTo _patient isEqualTo _medicVehicle}) exitWith {true};
 private _medicAir = [_medic,true] call ACME_fnc_flightAirframe;
 if (isNull _medicAir) exitWith {false};
 private _patientAir = [_patient,true] call ACME_fnc_flightAirframe;

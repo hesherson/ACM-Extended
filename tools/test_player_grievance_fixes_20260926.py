@@ -66,7 +66,13 @@ def test_owner_recovery_sweep_is_throttled_without_slowing_provider_repair():
 def test_release_identity_regressions_match_current_124_branch():
     version = (ROOT / "tools/test_fork_phase105_public_version_gate.py").read_text(encoding="utf-8")
     perf = (ROOT / "tools/test_fork_phase161_medical_ui_performance.py").read_text(encoding="utf-8")
-    assert "EXPECTED = '1.2.4.1'" in version
+    # The version is pinned in tools/current_build_contract.json, no longer as a literal in the phase 105 gate.
+    from build_contract import assert_current_build
+    assert "EXPECTED = json.loads((ROOT / 'tools/current_build_contract.json').read_text())['version']" in version
+    assert version.count("EXPECTED =") == 1
+    assert "assert m.group(1) == EXPECTED, m.group(1)" in version
+    assert "    _assert_current_build()\n" in version
+    assert_current_build(ROOT)
     assert "ACME_buildBatch" in perf and "ACME_debugRevision" in perf
     assert '"B134"' not in perf and '"rc18"' not in perf
 

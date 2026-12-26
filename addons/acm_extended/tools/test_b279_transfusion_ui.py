@@ -87,9 +87,10 @@ def test_actual_y_button_action_keeps_three_steps_with_no_patient_access(reopen)
     ''' + action + ';' + r'''
         [(missionNamespace getVariable "ACME_yPending")=="ACM_BloodBag_ON_500" && {count _waits==0},"first native click skipped or failed the blood stage"]call _check;
     ''' + ('_display=profileNamespace;' if reopen else '') + '_selection=1;' + action + ';' + r'''
-        [(missionNamespace getVariable "ACME_yPendingSaline")=="ACM_SalineBag_500" && {count _waits==0},"saline click skipped or failed the pairing stage"]call _check;
+        // B443: the saline click pairs and builds at once; a further click cannot queue a second assembly.
+        [(missionNamespace getVariable "ACME_yPendingSaline")=="ACM_SalineBag_500" && {count _waits==1},"saline click skipped the pairing or did not schedule the physical Y assembly"]call _check;
     ''' + action + ';' + r'''
-        [count _waits==1,"third click did not schedule the physical Y assembly"]call _check;
+        [count _waits==1,"a click during the build queued another assembly"]call _check;
         (_waits select 0 select 1)call (_waits select 0 select 0);
         [count (_medic getVariable ["ACME_preparedIVSets",[]])==1 && {(_medic getVariable "fixtureStock") isEqualTo []},"three-stage action did not produce exactly one complete set"]call _check;
         [uiNamespace getVariable ["ACME_preparedListMode",false],"completed set stayed invisible in the inventory pane"]call _check;

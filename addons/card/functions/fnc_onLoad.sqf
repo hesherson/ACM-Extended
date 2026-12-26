@@ -8,6 +8,14 @@ if (isNull _patient || {!(_medic isEqualTo ACE_player)}
 _display setVariable ["DD1380_context", _context];
 _display setVariable ["DD1380_page", _page];
 uiNamespace setVariable ["TCCC_Card", _page];
+// The card stays on the casualty. When he is carried off the form closes where the other windows do, which saves what was
+// written: his machine still takes it from farther away (fnc_receiveData). Four looks a second, ending with this page.
+[{
+    params ["_args", "_handle"];
+    _args params ["_display", "_medic", "_patient"];
+    if (isNull _display) exitWith {[_handle] call CBA_fnc_removePerFrameHandler;};
+    if !([_medic, _patient, _display] call ACME_fnc_windowContact) then {_display closeDisplay 0;};
+}, 0.25, [_display, _medic, _patient]] call CBA_fnc_addPerFrameHandler;
 private _draft = _context select 6;
 {
     private _index = _x;

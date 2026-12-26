@@ -4,7 +4,7 @@ if (isNull _patient || {!local _patient} || {isNull _medic} || {!alive _medic}
     || {_medic getVariable ["ACE_isUnconscious",false]}
     || {_epoch!=([_patient] call ACME_fnc_clinicalEpoch)}
     || {([_medic,_patient] call ACME_fnc_patientInteractionDistance)>3}
-    || {(objectParent _medic) isNotEqualTo (objectParent _patient)} || {_uid==""}) exitWith {false};
+    || {!([_medic,_patient] call ACME_fnc_sameCabin)} || {_uid==""}) exitWith {false};
 private _marks=_patient getVariable ["ACME_IV_Marks",[]];
 private _i=_marks findIf {(_x param [14,""])==_uid && {(_x param [4,""])=="hub"}};
 if (_i<0) exitWith {false};

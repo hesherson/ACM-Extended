@@ -8,7 +8,7 @@ def test_chest_prep_wraps_native_treatment_without_owning_a_continuous_session()
     start=treatment.index("// Chest-access preparation is a physical gear transaction")
     end=treatment.index("// Auscultation owns its own modal display",start)
     block=treatment[start:end]
-    assert "ACME_chestAccessPreflightActive" in block and "ACME_chestAccess_readyLease" in block
+    assert "ACME_chestAccessPreflightActive" in block and "ACME_chestAccess_leases" in block
     assert "ACM_core_fnc_treatmentNative" in block and "ace_medical_treatment_fnc_treatment;" not in block
     assert "ACM_core_fnc_beginContinuousAction" not in block
     assert "ACM_core_ContinuousAction_Session" not in block

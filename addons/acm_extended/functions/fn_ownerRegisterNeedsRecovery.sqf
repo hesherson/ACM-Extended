@@ -24,6 +24,7 @@ private _cprNeeds = _cprLive && {!_cprCurrent};
 if (_kind == "cpr") exitWith {_cprNeeds};
 if (_cprNeeds) exitWith {true};
 if ((_patient getVariable ["ACME_ownerRegisterSeen", -999]) != owner _patient) exitWith {true};
+if ([_patient, true] call ACME_fnc_aedAdopt) exitWith {true};
 // Public provider escrow can also arrive after all bounded Local retries.
 // One independent worker settles it even when no panel is open.
 private _escrows = _patient getVariable ["ACME_vent_batterySwapEscrow", createHashMap];
@@ -122,9 +123,14 @@ private _aajt = ([_patient getVariable ["ACME_AAJT_zone3", false],
     _patient getVariable ["ACME_AAJT_axillaleft", false],
     _patient getVariable ["ACME_AAJT_axillaright", false]] findIf {_x isEqualTo true}) >= 0;
 if (_aajt && {["ACME_AAJT_painPFH"] call _missing}) exitWith {true};
-if ((["leftarm", "rightarm", "leftleg", "rightleg"] findIf {
+if ((missionNamespace getVariable ["ACME_sys_junc", true]) && {(["leftarm", "rightarm", "leftleg", "rightleg"] findIf {
     (_patient getVariable [format ["ACME_Junc_%1", _x], ""]) in ["open", "packed", "xstat"]
-}) >= 0 && {["ACME_juncPFH"] call _missing}) exitWith {true};
+}) >= 0} && {["ACME_juncPFH"] call _missing}) exitWith {true};
+if ((_patient getVariable ["ACM_breathing_PulseOximeter_Placement", [false, false]]) isNotEqualTo [false, false]
+    && {["ACM_breathing_PulseOximeter_PFH"] call _missing}) exitWith {true};
+// Critical vitals were being timed when he changed hands: the flag travels, the countdown does not.
+if (_patient getVariable ["ACM_core_CriticalVitals_State", false]
+    && {["ACM_core_CriticalVitals_PFH"] call _missing}) exitWith {true};
 
 // General maintenance and its final retirement use the same live indication.
 (["ACME_clinical_activePatients"] call _registryMissing)

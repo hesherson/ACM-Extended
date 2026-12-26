@@ -60,7 +60,7 @@ def test_a_seat_is_fixed_and_turned_before_anything_sits_on_it_and_turned_again_
 
 def test_the_carrier_seat_is_its_clamps_turned_half_round():
     seat = code(src("fn_cartSeat.sqf"))
-    assert '[_cart, [0, 0, -0.1226], [0, -1, 0], [0, 0, 1], "rail_seat", "cart"] call acme_sked_fnc_seatMake' in seat
+    assert '[_cart, [0, 0, -0.119], [0, -1, 0], [0, 0, 1], "rail_seat", "cart"] call acme_sked_fnc_seatMake' in seat
     assert '_cart setVariable ["acme_cart_seat", _seat, true];' in seat
     # made again when the carrier is unfolded from its case, never while a Talon sits on it
     assert '_cart animationSourcePhase "folded"' in seat and "(attachedObjects _seat) isNotEqualTo []" in seat

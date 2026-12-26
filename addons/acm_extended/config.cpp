@@ -232,6 +232,9 @@ class ACME_MainMenuHelperDumpDebug: RscDisplayEmpty {
     onLoad = "[] call ACME_fnc_debugDumpToClipboard; (_this select 0) closeDisplay 0;";
 };
 
+// the pages of the field manual.
+#include "CfgHints.hpp"
+
 // the hang bag uses a dedicated copy of the crew-aid loop with forced freelook.
 // ACE uses the same cfgmoves flags for its seated states. the body stays fixed and the head and camera stay
 // free.
@@ -245,6 +248,7 @@ class CfgMovesBasic {
         ACME_SeizureSpasm6[] = {"ACME_SeizureSpasm6", "Gesture"};
         // B395 Hang Bag: the raised-bag arm as right-arm-only gestures (CfgGesturesMale), so the provider keeps
         // standing, crouching, walking and looking around while the arm holds the bag exactly as the crouch hold did.
+        ACME_CarrierReach[] = {"ACME_CarrierReach", "Gesture"};
         ACME_HangBagArmUp[] = {"ACME_HangBagArmUp", "Gesture"};
         ACME_HangBagArmHold[] = {"ACME_HangBagArmHold", "Gesture"};
         ACME_HangBagArmDown[] = {"ACME_HangBagArmDown", "Gesture"};
@@ -275,6 +279,7 @@ class CfgMovesBasic {
 class CfgMovesMaleSdr: CfgMovesBasic {
     class States {
         #include "BvmMoves.hpp"
+        #include "BvmWalkMoves.hpp"
         // B47 provider-treatment theatre. Each wrapper inherits the exact requested BI motion but disables
         // weapon use and adds short interpolation links to the normal empty-handed crouch. The runtime pose
         // controller owns timing, so ACM never needs to raise/holster a weapon to reach these states.
@@ -546,6 +551,11 @@ class CfgMovesMaleSdr: CfgMovesBasic {
 
         class AinvPknlMstpSnonWrflDr_medic3_old;
         class ACME_ResponseCheckWork: AinvPknlMstpSnonWrflDr_medic3_old {
+            // The parent names another movement here (equivalentTo and its variants): every other machine showed
+            // that one instead, starting with a rifle in the hands (measured 2026-12-24).
+            equivalentTo = "";
+            variantsPlayer[] = {};
+            variantsAI[] = {};
             looped = 0;
             disableWeapons = 1;
             disableWeaponsLong = 1;
@@ -562,6 +572,9 @@ class CfgMovesMaleSdr: CfgMovesBasic {
 
         class AinvPknlMstpSnonWrflDr_medic4_old;
         class ACME_AirwayCheckWork: AinvPknlMstpSnonWrflDr_medic4_old {
+            equivalentTo = "";
+            variantsPlayer[] = {};
+            variantsAI[] = {};
             looped = 0;
             disableWeapons = 1;
             disableWeaponsLong = 1;
@@ -814,7 +827,7 @@ class CfgPatches {
         // Public release identity is stored in CfgPatches.version because every debug-overlay page reads this
         // exact value. It lets testers prove which PBO Arma actually loaded instead of guessing from a workshop
         // timestamp or repository state.
-        version = "1.4.1.1";
+        version = "1.4.1.2";
         // Only HEMTT dev/launch output enables experimental development actions.
         acme_developmentBuild = 0;
     };
@@ -1477,7 +1490,7 @@ class CfgWeapons {
         scope = 2;
         displayName = "Ventway Sparrow Robust";
         picture = "\acm_extended\ui\vent\ventway_sparrow_robust_ca.paa";
-        descriptionShort = "Portable transport ventilator. Carry it and use the self-interaction to open the control panel.";
+        descriptionShort = "Portable transport ventilator. Self-interact > ACME Functions > Monitors and Devices: Open Ventilator. Connect it to a casualty in the medical menu, at the head.";
         ACE_isMedicalItem = 1;
         // 2.86 lb, or 1.3 kg. arma mass is pounds times 10, the same scale the rest of the kit in this config uses.
         class ItemInfo: CBA_MiscItem_ItemInfo { mass = 29; };
@@ -1503,7 +1516,7 @@ class CfgWeapons {
         scope = 2;
         displayName = "Laryngoscope";
         picture = "\acm_extended\ui\vent\laryngoscope_ca.paa";
-        descriptionShort = "Rigid laryngoscope for direct-vision orotracheal intubation. Needed with an ET tube to intubate.";
+        descriptionShort = "Rigid laryngoscope for direct-vision endotracheal intubation. Needed with an ET tube to intubate.";
         ACE_isMedicalItem = 1;
         class ItemInfo: CBA_MiscItem_ItemInfo { mass = 7.7; };
     };
@@ -1968,8 +1981,8 @@ class ACME_Vial_Fentanyl: ACME_Vial_Epinephrine {
     // it is a real fluid bag in the same family as saline, plasma and blood. it is not flagged ACM_isVial, so it
     // leaves the infusion draw list and cannot be mixed into another bag, because it is already premixed.
     // ACME_premixedBag marks it for the auto-attach loop, fn_syncpremixedbags, which layers esmolol rate control
-    // on the active bag. the premixed content is declared in ACME_infusion_PremixedBags and premixedbytype, in
-    // fn_postInit.
+    // on the active bag. the premixed content is declared in ACME_infusion_premixedByType, in
+    // fn_initMedicationRegistry.
     class ACME_EsmololBag: ACE_salineIV_250 {
         dlc = "ACM_Extended";
         scope = 2;
@@ -2104,7 +2117,7 @@ class ACME_Vial_Fentanyl: ACME_Vial_Epinephrine {
         scope = 2;
         author = "mavis";
         displayName = "Non-Rebreather Mask";
-        descriptionShort = "High-flow oxygen mask (15 L/min, FiO2 ~0.9). Reusable. Apply on the patient's head.";
+        descriptionShort = "High-flow oxygen mask (15 L/min, FiO2 ~0.9). It is not used up: one mask serves any number of casualties. Needs an oxygen tank. Apply on the patient's head.";
         picture = "\acm_extended\ui\items\nrbmask_ca.paa";
         ACE_isMedicalItem = 1;
         class ItemInfo: CBA_MiscItem_ItemInfo {
@@ -2246,7 +2259,7 @@ class ACME_Vial_Fentanyl: ACME_Vial_Epinephrine {
         scope = 2;
         author = "mavis";
         displayName = "Golden Hour CSWB-1U";
-        descriptionShort = "Single-unit blood cold-chain carrier (1x 500 ml). Keeps one unit of blood cold and transfusable; longest coolant life of the three.";
+        descriptionShort = "Single-unit blood cold-chain carrier (1x 500 ml). Keeps one unit of blood cold and transfusable.";
         picture = "\acm_extended\ui\items\goldenhour_cswb1u_ca.paa";
         ACE_isMedicalItem = 1;
         ACME_coolerCapacityMl = 500;
@@ -2405,6 +2418,9 @@ class CfgGesturesMale {
             "RightHandRing2", 1, "RightHandRing3", 1, "RightHandPinky1", 1, "RightHandPinky2", 1, "RightHandPinky3", 1
         };
         ACME_BvmPatientHead[] = {"Neck", 1, "Neck1", 1, "Head", 1};
+        // B451: the fingers alone of the hand on the bag, for a breath given while walking beside a litter
+        ACME_BvmWalkFingersR[] = {"RightHandRing", 1, "RightHandIndex1", 1, "RightHandIndex2", 1, "RightHandIndex3", 1, "RightHandMiddle1", 1, "RightHandMiddle2", 1, "RightHandMiddle3", 1, "RightHandRing1", 1, "RightHandRing2", 1, "RightHandRing3", 1, "RightHandPinky1", 1, "RightHandPinky2", 1, "RightHandPinky3", 1, "RightHandThumb1", 1, "RightHandThumb2", 1, "RightHandThumb3", 1};
+        ACME_BvmWalkFingersL[] = {"LeftHandRing", 1, "LeftHandIndex1", 1, "LeftHandIndex2", 1, "LeftHandIndex3", 1, "LeftHandMiddle1", 1, "LeftHandMiddle2", 1, "LeftHandMiddle3", 1, "LeftHandRing1", 1, "LeftHandRing2", 1, "LeftHandRing3", 1, "LeftHandPinky1", 1, "LeftHandPinky2", 1, "LeftHandPinky3", 1, "LeftHandThumb1", 1, "LeftHandThumb2", 1, "LeftHandThumb3", 1};
         ACME_HangBagArm[] = {
             "RightShoulder", 1, "RightArm", 1, "RightArmRoll", 1, "RightForeArm", 1, "RightForeArmRoll", 1, "RightHand", 1,
             "RightHandRing", 1, "RightHandPinky1", 1, "RightHandPinky2", 1, "RightHandPinky3", 1,
@@ -2454,6 +2470,22 @@ class CfgGesturesMale {
         class ACME_BvmLitterSeal: ACME_BvmPatientSeal {
             file = "\acme_sked_ace\anim\acme_litter_side.rtm";
         };
+        // B451: the bagger who walks beside a moving litter presses the bag (fn_bvmVisualTick.sqf plays it on every machine
+        // at the breath's own time); the walk below his hands goes on.
+        class ACME_BvmWalkSqueezeR: GestureFreezeStand {
+            mask = "ACME_BvmWalkFingersR";
+            looped = 0;
+            speed = -1.2;
+            leftHandIKCurve[] = {0};
+            rightHandIKCurve[] = {0};
+            disableWeapons = 1;
+            enableOptics = 0;
+            canPullTrigger = 0;
+            connectTo[] = {"GestureEmpty", 0.1};
+            interpolateTo[] = {"GestureEmpty", 0.1};
+        };
+        class ACME_BvmWalkSqueezeL: ACME_BvmWalkSqueezeR { mask = "ACME_BvmWalkFingersL"; };
+        #include "BvmWalkGestures.hpp"
         class GestureSpasm0;
         class GestureSpasm4;
         class GestureSpasm5;
@@ -2463,6 +2495,17 @@ class CfgGesturesMale {
         // _in/_loop/_out) re-made so the arm points where it pointed there, measured in the man's own axes, from an
         // upright shoulder (tools/build_hangbag_arm_gesture.py). The script (fn_hangBagGesture.sqf) also forces the
         // state where the gesture graph does not lead there by itself.
+        class ACME_CarrierReach: GestureFreezeStand {
+            file = "\acm_extended\animations\acme_carrier_reach.rtm";
+            mask = "ACME_HangBagArms";
+            looped = 0;
+            speed = -1.55;
+            disableWeapons = 1;
+            enableOptics = 0;
+            canPullTrigger = 0;
+            connectTo[] = {"GestureEmpty", 0.12};
+            interpolateTo[] = {"GestureEmpty", 0.1};
+        };
         class ACME_HangBagArmUp: GestureFreezeStand {
             file = "\acm_extended\animations\acme_hangbag_arm_in.rtm";
             mask = "ACME_HangBagArm";
@@ -2726,6 +2769,7 @@ class CfgFunctions {
             class bvmPose {};
             class bvmVisualTick {};
             class bvmReservoirDeficit {};
+            class bvmWalk {};
             class bvmWatch {};
             class bvmTubeDraw {};
             class registerBvmVisualRuntime {};
@@ -2738,6 +2782,9 @@ class CfgFunctions {
             class registerProviderStanceReleaseRuntime {};
             class providerAnimSpeedOwned {};
             class registerHeadElevationTransportRuntime {};
+            class registerDirectPressureTransportRuntime {};
+            class airwayConflict {};
+            class registerAirwayConflictRuntime {};
             class registerRhythmLifecycleRuntime {};
             class registerInfusionProcessingRuntime {};
             class initEmmaRuntime {};
@@ -2768,6 +2815,7 @@ class CfgFunctions {
             class carrierInventoryWorld {};
             class carrierSupplyTake {};
             class manualPlateCarrierCanToggle {};
+            class manualPlateCarrierRecover {};
             class manualPlateCarrierCommit {};
             class manualPlateCarrierCompleteRemoval {};
             class manualPlateCarrierAbortRemoval {};
@@ -2901,6 +2949,7 @@ class CfgFunctions {
             class ownerDispatch {};
             class controlledProvider {};
             class ownerRegisterNeedsRecovery {};
+            class ownerResumeWorkers {};
             class respawnClinicalReset {};
             class resusRequest {};
             class resusCommit {};
@@ -2913,6 +2962,8 @@ class CfgFunctions {
             class ventBatteryCharge {};
             class flightDeliveredFiO2 {};
             class patientInteractionContact {};
+            class windowContact {};
+            class windowsDown {};
             class aspirationEventKey {};
             class aspirationState {};
             class aspirationRestore {};
@@ -2972,7 +3023,10 @@ class CfgFunctions {
             class oxygenTankTypes {};
             class oxygenTankFamily {};
             class oxygenTankCarried {};
+            class oxygenStored {};
             class registerPoseFreeRuntime {};
+            class downedNoPush {};
+            class registerDownedNoPushRuntime {};
             class clinicalNeedsTick {};
             class bpCompute {};
             class clinicalBindings {};
@@ -3040,6 +3094,11 @@ class CfgFunctions {
             class transfusionSpikeOrAdd {};
             class bloodThermalStateCommit {};
             class transfusionYTubing {};
+            class yAutoBuild {};
+            class transfusionBuildCancel {};
+            class preparedDismantle {};
+            class preparedDismantleParts {};
+            class providerStoreItem {};
             class transfusionFlushLine {};
             class transfusionPullBag {};
             class transfusionPullCommit {};
@@ -3099,6 +3158,7 @@ class CfgFunctions {
             class respirationTick {};
             class respirationStop {};
             class respirationRate {};
+            class breathingQuality {};
             class airwayInjuryRelabel {};
             class animQueue {};
             class headElevMedicSeq {};
@@ -3220,6 +3280,7 @@ class CfgFunctions {
             class ivMagnetGeometry {};
             class ivFinishSyringeHit {};
             class ivCatheterPull {};
+            class ivLineSnap {};
             class transfusionUiSet {};
             class layoutTransfusionMenu {};
             class transfusionRoundedFrame {};
@@ -3319,6 +3380,9 @@ class CfgFunctions {
             class coolerDraw {};
             class coolerDrawDone {};
             class coolerYDrawDone {};
+            class coolerPropCue {};
+            class coolerPropShow {};
+            class registerCoolerPropRuntime {};
             class coolerFind4U {};
             class coolerTake4UBroker {};
             class coolerSnapshot {};
@@ -3415,16 +3479,6 @@ class CfgFunctions {
             class scrollClamp {};
             class placeClampWheel {};
             class playClampSfx {};
-            class syringeKitOpen {};
-            class syringeKitOnLoad {};
-            class syringeKitRender {};
-            class syringeKitTick {};
-            class syringeKitGrab {};
-            class syringeKitInfo {};
-            class syringeKitSize {};
-            class syringeKitSource {};
-            class syringeKitWaste {};
-            class syringeKitDraw {};
             class skOpenDraw {};
             class uiCanvas {};
             class skInject {};
@@ -3448,6 +3502,7 @@ class CfgFunctions {
             class skSiteClick {};
             class skSiteGeometry {};
             class skUiTick {};
+            class skTitle {};
 
             class skPickSize {};
             class skApplySize {};
@@ -3505,6 +3560,7 @@ class CfgFunctions {
             class skCarouselPick {};
             class skSyringeSelfMenu {};
             class skOpenStoredSyringe {};
+            class skOpenGive {};
             class skPickDrawn {};
             class skToggleView {};
             class skSiteName {};
@@ -3532,6 +3588,7 @@ class CfgFunctions {
             class skBodyActionClick {};
             class skDiscardSelected {};
             class skFlushSite {};
+            class skToggleFlush {};
             class skToggleRoute {};
             class actionClaimValidate {};
             class actionClaimLedger {};
@@ -3579,6 +3636,8 @@ class CfgFunctions {
             class directPressureExitSpeedRelease {};
             class directPressurePoseExitSync {};
             class directPressurePoseBusy {};
+            class providerManeuver {};
+            class bothHandsCare {};
             class patientAnimRequest {};
             class patientAnimRelease {};
             class patientAnimHeld {};
@@ -3674,8 +3733,10 @@ class CfgFunctions {
             class thoraPassiveDrain {};
             class thoraSutureTube {};
             class surgicalCasualtyCommit {};
+            class cprQuality {};
             class thoraBloodStain {};
             class breathSoundsStart {};
+            class fastBreathingEffect {};
             class chestSealRoll {};
             class chestSealRefreshSlot {};
             class chestSealToggleHeld {};
@@ -3688,13 +3749,18 @@ class CfgFunctions {
             class chestSealApplyNCD {};
             class chestSealClose {};
             class moveInfusionBag {};
+            class naloxoneBlock {};
             class removeInfusionBag {};
             class relinkInfusionBag {};
+            class syringeMixWarning {};
             class tbiInit {};
             class tbiGetMAP {};
             class tbiIsVolumeAdequate {};
+            class tbiVolumeFraction {};
+            class pressorVolumeTell {};
             class tbiHandle {};
             class evacuationRequirementCommit {};
+            class gasZoneSize {};
             class tbiApplyOsmotherapy {};
             class tbiApplyPressorMAP {};
             class tbiApplyVitals {};
@@ -3821,7 +3887,6 @@ class CfgFunctions {
             class isTorsoBandage {};
             class torsoBandageStart {};
             class torsoBandageFinish {};
-            class remoteDeleteVehicle {};
             class forceWalkLocal {};
             class updateHpmkImage {};
             class hpmkUnwrap {};
@@ -3882,6 +3947,8 @@ class CfgFunctions {
             class rhythmSVT {};
             class rhythmDiag {};
             class salineFlush {};
+            class sameCabin {};
+            class patientVehicle {};
             class place18g {};
             class remove18g {};
             class syncPremixedBags {};
@@ -3895,6 +3962,10 @@ class CfgFunctions {
             class autoBPCondition {};
             class toggleAutoBP {};
             class autoBPTick {};
+            class aedAdopt {};
+            class aedWatch {};
+            class tbiReleaseVitals {};
+            class registerSavedClocks {};
             class toggleClamp {};
             class closeClamp {};
             class aedSyncSetup {};
@@ -3977,11 +4048,14 @@ class CfgFunctions {
             class hangBagTuneReport {};
             class inspectChestPoseStart {};
             class inspectChestPoseStop {};
+            class patientOnCarrier {};
+            class carrierReach {};
             class treatmentPoseStart {};
             class treatmentGesture {};
             class treatmentPoseStop {};
             class treatmentPoseSync {};
             class providerStanceOwned {};  // Batch 07
+            class providerStanceFree {};
             class beginStethoscopeAction {};
             class stethoscopeInit {};
             class stethoscopeSetView {};
@@ -4045,6 +4119,7 @@ class CfgFunctions {
             class ventNivEligible {};
             class ventMaskSelected {};
             class ventSyncMask {};
+            class ventDialsSettle {};
             class ventSetMaskCPAP {};
             class ventMaskApplyStart {};
             class ventMaskApplyReply {};
@@ -4071,6 +4146,7 @@ class CfgFunctions {
             class ventOxygenRequest {};
             class ventOxygenCommit {};
             class ventOxygenTick {};
+            class ventOxygenOwnTank {};
             class ventOxygenDraw {};
             class ventOxygenAck {};
             class ventOxygenUse {};
@@ -4130,6 +4206,7 @@ class CfgFunctions {
             class motionShake {};
             class motionSmooth {};
             class animBlocked {};
+            class animSpeedRelease {};
             class uiShakeApply {};
             class lightSelect {};
             class lightExtras {};
@@ -4149,6 +4226,7 @@ class CfgFunctions {
             class networkCompatRetry {};
             class networkCompatPeer {};
             class networkCompatNotice {};
+            class networkCompatAdminLine {};
             class versionWarning {};
             class altitudeTick {};
             class altitudeDatum {};
@@ -4237,7 +4315,9 @@ class CfgFunctions {
             class inventoryLedgerReply {};
             class preparedInventoryCommit {};
             class preparedInventoryRecover {};
+            class syringeEmptyBack {};
             class inventoryLedgerReconcile {};
+            class syringeDeadTick {};
             class inventoryLedgerInit {};
             class syringeDeliveryClaim {};
             class syringeDeliveryBroker {};
@@ -4255,7 +4335,7 @@ class CfgFunctions {
             class skInventoryCommit {};
             class skInventoryReconcile {};
             class skInventoryImportNative {};
-            class skInventoryReserve {};
+            class skInventoryReserve {}; class skInventoryReserveSoon {};
             class skInventorySettle {};
             class skInventoryDiscard {};
             class skInventoryInjectClaim {};
@@ -4318,6 +4398,7 @@ class CfgFunctions {
             class blastLungArdsCommit {};
             class blastLungEpisodeCommit {};
             class blastSolve {};
+            class blastCharge {};
             class ncdAirLeakTick {};
             class blastApply {};
             class blastDetonated {};
@@ -4817,9 +4898,6 @@ class ACME_SK_HotspotButton: ACME_SK_StyledButton {
     sizeEx = "safeZoneH / 52";
 };
 
-// custom syringe kit bench, idd 86300, inlined from the former ui/items/syringekit_dialog.hpp. the build has no
-// #include to drop. the controls are given placeholder geometry here and fully positioned in
-// ACME_fnc_syringeKitOnLoad, through safezone math, which mirrors the roller-clamp dialog.
 // chest-seal mini-game, idd 86400. hold lmb to rake four visible fingertip indicators over the chest, and
 // their color shifts as they approach an occult hole. click the cric-style tray icon to pick up or return a
 // chest seal. while held, the seal follows the cursor and a body click places it. the NAR SPEAR tray beneath
@@ -5554,212 +5632,6 @@ class ACME_IV_CathCursor: ACME_IV_HeldCursor {
     style = 48;
 };
 
-// procedural fills, #(argb,8,8,3)color(1,1,1,1) tinted through ctrlSetTextColor, draw the barrel, the fluid,
-// the plunger and the rod. the lists and buttons are populated and wired at runtime.
-class ACME_SyringeKit_Dialog {
-    idd = 86300;
-    movingEnable = 0;
-    enableSimulation = 1;
-    onLoad = "[_this select 0] call ACME_fnc_minigameInputInstall; call ACME_fnc_syringeKitOnLoad";
-
-    onUnload = "private _h = uiNamespace getVariable ['ACME_SK_PFH', -1]; if (_h >= 0) then {[_h] call CBA_fnc_removePerFrameHandler;}; uiNamespace setVariable ['ACME_SK_PFH', -1]; uiNamespace setVariable ['ACME_SK_DLG', displayNull]; uiNamespace setVariable ['ACME_SK_InitDisplay', displayNull]; uiNamespace setVariable ['ACME_SK_Grab', false]; uiNamespace setVariable ['ACME_SK_Shade', []]; uiNamespace setVariable ['ACME_SK_Shade_dlg', displayNull]; uiNamespace setVariable ['ACME_flashlightMenuActive', false];";
-
-    class ControlsBackground {
-        class ACME_SK_Backdrop: RscText {
-            idc = 86310;
-            text = "";
-            x = "safeZoneX + (safeZoneW / 2) - (safeZoneW / 4.35)";
-            y = "safeZoneY + (safeZoneH / 2) - (safeZoneH / 2.5)";
-            w = "safeZoneW / 2.17";
-            h = "safeZoneH / 1.25";
-            colorBackground[] = ACM_UI_PANEL(0.84);
-            colorText[] = ACM_UI_INK(1);
-        };
-        class ACME_SK_Title: RscText {
-            idc = 86311;
-            text = "Narc Box";
-            x = "safeZoneX + (safeZoneW / 2) - (safeZoneW / 4.35)";
-            y = "safeZoneY + (safeZoneH / 2) - (safeZoneH / 2.5)";
-            w = "safeZoneW / 2.17";
-            h = "safeZoneH / 20";
-            colorText[] = ACM_UI_INK(1);
-            colorBackground[] = {0,0,0,0};
-            font = ACM_UI_FONT;
-            sizeEx = "safeZoneH / 30";
-            style = 2;
-            shadow = 0;
-        };
-        class ACME_SK_BarrelBG: RscPicture {
-            idc = 86312;
-            text = "#(argb,8,8,3)color(1,1,1,1)";
-            colorText[] = {1,1,1,0.1};
-            x = "safeZoneX + (safeZoneW / 2)";
-            y = "safeZoneY + (safeZoneH / 2) - (safeZoneH / 4)";
-            w = "safeZoneW / 22";
-            h = "safeZoneH / 3";
-        };
-    };
-
-    class Controls {
-        class ACME_SK_Fluid: RscPicture {
-            idc = 86313;
-            text = "#(argb,8,8,3)color(1,1,1,1)";
-            colorText[] = {0.55,0.78,1,0.62};
-            x = "safeZoneX + (safeZoneW / 2)";
-            y = "safeZoneY + (safeZoneH / 2) - (safeZoneH / 4)";
-            w = "safeZoneW / 22";
-            h = "safeZoneH / 8";
-        };
-        // the real in-game saline-flush syringe, drawn on top of the blue fluid rect so the fluid reads as liquid
-        // inside the translucent glass barrel. it is fully positioned in onload, and ACME_SK_Geo aligns the fluid
-        // column and the moving plunger line to the barrel glass.
-        class ACME_SK_Syringe: RscPicture {
-            idc = 86326;
-            text = "\acm_extended\ui\items\salineFlush_ca.paa";
-            colorText[] = {1,1,1,1};
-            x = "safeZoneX + (safeZoneW / 2)";
-            y = "safeZoneY + (safeZoneH / 2) - (safeZoneH / 4)";
-            w = "safeZoneW / 10";
-            h = "safeZoneH / 3";
-        };
-        class ACME_SK_Plunger: RscPicture {
-            idc = 86314;
-            text = "#(argb,8,8,3)color(1,1,1,1)";
-            colorText[] = {0.18,0.18,0.2,1};
-            x = "safeZoneX + (safeZoneW / 2)";
-            y = "safeZoneY + (safeZoneH / 2)";
-            w = "safeZoneW / 22";
-            h = "safeZoneH / 80";
-        };
-        class ACME_SK_Rod: RscPicture {
-            idc = 86315;
-            text = "#(argb,8,8,3)color(1,1,1,1)";
-            colorText[] = {0.5,0.5,0.52,1};
-            x = "safeZoneX + (safeZoneW / 2)";
-            y = "safeZoneY + (safeZoneH / 2)";
-            w = "safeZoneW / 90";
-            h = "safeZoneH / 12";
-        };
-        class ACME_SK_Overlay: RscButton {
-            idc = 86316;
-            text = "";
-            colorText[] = {1,1,1,0};
-            colorDisabled[] = {1,1,1,0};
-            colorBackground[] = {1,1,1,0.01};
-            colorBackgroundDisabled[] = {1,1,1,0};
-            colorBackgroundActive[] = {1,1,1,0.01};
-            colorFocused[] = {1,1,1,0.01};
-            colorBorder[] = {0,0,0,0};
-            x = "safeZoneX + (safeZoneW / 2)";
-            y = "safeZoneY + (safeZoneH / 2) - (safeZoneH / 4)";
-            w = "safeZoneW / 22";
-            h = "safeZoneH / 3";
-            shadow = 0;
-            font = "RobotoCondensed";
-            sizeEx = "0";
-            action = "";
-            tooltip = "Click to grab the plunger, move the mouse to draw/expel, click again to set.";
-        };
-        class ACME_SK_SizesLabel: RscText {
-            idc = 86319;
-            text = "Syringe Size";
-            x = "safeZoneX + (safeZoneW / 2) - (safeZoneW / 4.6)";
-            y = "safeZoneY + (safeZoneH / 2) - (safeZoneH / 3)";
-            w = "safeZoneW / 7";
-            h = "safeZoneH / 28";
-            colorText[] = ACM_UI_SECONDARY(1);
-            colorBackground[] = {0,0,0,0};
-            font = ACM_UI_FONT;
-            sizeEx = "safeZoneH / 44";
-            style = 0;
-        };
-        class ACME_SK_SourcesLabel: ACME_SK_SizesLabel {
-            idc = 86320;
-            text = "Source";
-        };
-        class ACME_SK_SizesList: RscListBox {
-            idc = 86317;
-            x = "safeZoneX + (safeZoneW / 2) - (safeZoneW / 4.6)";
-            y = "safeZoneY + (safeZoneH / 2) - (safeZoneH / 4)";
-            w = "safeZoneW / 7";
-            h = "safeZoneH / 4";
-            rowHeight = "safeZoneH / 22";
-            colorText[] = {1,1,1,1};
-            colorSelect[] = {0,0,0,1};
-            colorSelect2[] = {0,0,0,1};
-            colorBackground[] = {0,0,0,0.25};
-            colorSelectBackground[] = {0.7,0.7,0.7,1};
-            colorSelectBackground2[] = {0.7,0.7,0.7,1};
-            sizeEx = "safeZoneH / 40";
-            class Items {};
-        };
-        class ACME_SK_SourcesList: ACME_SK_SizesList {
-            idc = 86318;
-            y = "safeZoneY + (safeZoneH / 2)";
-            h = "safeZoneH / 6";
-        };
-        class ACME_SK_VolText: RscText {
-            idc = 86321;
-            text = "0.0 mL";
-            x = "safeZoneX + (safeZoneW / 2) - (safeZoneW / 30)";
-            y = "safeZoneY + (safeZoneH / 2) - (safeZoneH / 3)";
-            w = "safeZoneW / 8";
-            h = "safeZoneH / 22";
-            colorText[] = ACM_UI_INK(1);
-            colorBackground[] = {0,0,0,0};
-            font = ACM_UI_FONT;
-            sizeEx = "safeZoneH / 28";
-            style = 2;
-            shadow = 0;
-        };
-        class ACME_SK_Info: RscText {
-            idc = 86322;
-            text = "";
-            x = "safeZoneX + (safeZoneW / 2) - (safeZoneW / 4.35)";
-            y = "safeZoneY + (safeZoneH / 2) + (safeZoneH / 3.4)";
-            w = "safeZoneW / 2.17";
-            h = "safeZoneH / 22";
-            colorText[] = ACM_UI_INK(1);
-            colorBackground[] = ACM_UI_PANEL(0.4);
-            font = ACM_UI_FONT;
-            sizeEx = "safeZoneH / 46";
-            style = 2;
-            shadow = 0;
-        };
-        class ACME_SK_Waste: RscButton {
-            idc = 86323;
-            text = "Waste";
-            x = "safeZoneX + (safeZoneW / 2) - (safeZoneW / 4.35)";
-            y = "safeZoneY + (safeZoneH / 2) + (safeZoneH / 2.8)";
-            w = "safeZoneW / 8";
-            h = "safeZoneH / 22";
-            colorText[] = ACM_UI_INK(1);
-            colorDisabled[] = ACM_UI_MUTED(0.25);
-            colorBackground[] = ACM_UI_SURFACE(1);
-            colorBackgroundDisabled[] = ACM_UI_PANEL(0.35);
-            colorBackgroundActive[] = ACM_UI_HOVER(1);
-            colorFocused[] = ACM_UI_ACTIVE(1);
-            colorBorder[] = {0,0,0,0};
-            style = 2;
-            shadow = 0;
-            font = ACM_UI_FONT;
-            sizeEx = "safeZoneH / 46";
-            action = "";
-            tooltip = "Expel down to the plunger and lock that as the saline base.";
-        };
-        class ACME_SK_Draw: ACME_SK_Waste {
-            idc = 86324;
-            text = "Draw";
-            tooltip = "Store the prepared push-dose pressor.";
-        };
-        class ACME_SK_Close: ACME_SK_Waste {
-            idc = 86325;
-            text = "Close";
-            tooltip = "Close the syringe kit.";
-        };
-    };
-};
-
 class ACM_circulation_TransfusionMenu_Dialog {
     class ControlsBackground {
         #include "TransfusionMenu_Chrome.hpp"
@@ -5853,7 +5725,7 @@ class ACM_circulation_TransfusionMenu_Dialog {
             x = "safeZoneX + safeZoneW / 2 + (safeZoneW min (safeZoneH * 1.7777778)) * 0.173";
             y = "safeZoneY + safeZoneH * 0.810";
             w = "(safeZoneW min (safeZoneH * 1.7777778)) * 0.202";
-            action = "call ACME_fnc_givePreparedBag";
+            action = "[] call ACME_fnc_givePreparedBag";
             tooltip = "Start the selected prepared medication saline bag";
         };
         // raise the selected hung bag for gravity-assisted high flow. the bag color matches the fluid, blood, plasma
@@ -5923,7 +5795,7 @@ class ACM_circulation_TransfusionMenu_Dialog {
             text = "Spike Y tubing";
             idc = 86142;
             action = "[] call ACME_fnc_transfusionYTubing";
-            tooltip = "Build a Y-type blood line: consumes a Y tubing set and pairs a saline bag to the blood unit.";
+            tooltip = "Build a Y-type blood line from the selected blood. It builds as soon as you pick the flush saline; Escape cancels. In Prepared IV sets this is Dismantle Set: a set never used on a patient comes apart and every part returns. Press it again at Confirm? to go ahead.";
         };
         // flush line button. it appears above infuse when the selected blood line needs a flush between units.
         class ACME_FlushLineButton: ACME_SpikeBagButton {
@@ -5935,8 +5807,8 @@ class ACM_circulation_TransfusionMenu_Dialog {
         // the prepared iv sets button. it toggles the right-hand fluid list between the normal loose and cooler bags
         // and the stored prepared iv sets of the provider. the updater positions it directly above the fluid list, and
         // it uses the same visual style as the other right-column buttons. a medic builds a set through spike y
-        // tubing, then select flush saline, then build y tubing, and hangs it with the spike button, which is
-        // relabeled "Hang Set" while this mode is on.
+        // tubing, then picks the flush saline, which builds it, and hangs it with the spike button, which is
+        // relabeled "Hang Set" while this mode is on. the y button becomes "Dismantle Set" in this mode.
         class ACME_PreparedSetsButton: ACME_SpikeBagButton {
             text = "Prepared IV sets";
             idc = 86144;
@@ -5944,7 +5816,7 @@ class ACM_circulation_TransfusionMenu_Dialog {
             colorBackground[] = {0,0,0,0};
             colorBackgroundActive[] = {0,0,0,0};
             colorFocused[] = {0,0,0,0};
-            tooltip = "Show your prepared IV sets. Build one with Spike Y tubing, Select Flush Saline, then Build Y Tubing.";
+            tooltip = "Show your prepared IV sets. Build one with Spike Y tubing, then pick the flush saline.";
         };
         // overlay listbox for the prepared iv sets. it shows in place of the native bag list, 86005, while the prepared
         // iv sets mode is on. the updater hides 86005 and shows this, positioned over the same rectangle. it is a
@@ -6321,7 +6193,7 @@ class ACME_HeadElev_Tuner {
 // a small centered popup, opened when a curator drops the "Place IV" module on a casualty. three listboxes, limb,
 // access site and gauge, then apply or cancel. the module function stashes the target in uiNamespace
 // ACME_IVModule_target and ACME_fnc_zeusIVDialogConfirm reads the controls and applies it.
-// idd 87900 was free. the taken set is 71500, 71510, 86200, 86300, 86400, 86500, 86600, 87100, 87200, 87300,
+// idd 87900 was free. the taken set is 71500, 71510, 86200, 86400, 86500, 86600, 87100, 87200, 87300,
 // 87310, 87400, 87500, 87600, 87620, 87700 and 87800.
 class ACME_IVModule_Dialog {
     idd = 87900;
@@ -8202,7 +8074,7 @@ class CfgSFX {
     };
 };
 
-// Self-interaction medical equipment is defined under CAManBase > ACE_SelfActions > ACM_Equipment.
+// Every ACME self action is defined under CAManBase > ACE_SelfActions > ACM_Equipment, shown in game as "ACME Functions".
 // The obsolete ACM "Syringes" radial and the legacy ACME saline-flush/push-dose branch have been removed;
 // Narc Box is the supported medication-preparation entry point. The curator, or zeus, category below is what
 // the spawn megacode kelly module is filed under in the modules list.
@@ -8400,7 +8272,7 @@ class CfgVehicles {
     // blood cooler boxes, as real containers.
     // blood lives as real ACM blood bags in the box cargo, so it travels with the box when a player drags it,
     // drops it, stashes it in a vehicle or hands it to a teammate, and it is shared natively. the box opens like
-    // any container and carries through ACE drag, and an ACE "Pick Up Cooler" action folds it back into the
+    // any container and carries through ACE drag, and an ACE "Take Cooler" action folds it back into the
     // carried item. maximumload is sized to the rated unit count, where a 500 ml blood bag is mass 5.
     // the models are placeholders inherited from vanilla boxes: 1u is land_ammobox_rounds_f, 2u is Box_NATO_Ammo_F
     // and 4u is Box_NATO_Wps_F. each is tinted red through the "camo" hidden selection of the model when the model
@@ -8435,7 +8307,7 @@ class CfgVehicles {
                 distance = 4;
                 condition = "true";
                 class ACME_PackUpCooler {
-                    displayName = "Pick Up Cooler";
+                    displayName = "Take Cooler";
                     icon = "\acm_extended\ui\actions\pickup_ca.paa";
                     distance = 4;
                     condition = "!(_target getVariable ['ACME_coolerRetired',false])";
@@ -8470,7 +8342,7 @@ class CfgVehicles {
                 distance = 4;
                 condition = "true";
                 class ACME_PackUpCooler {
-                    displayName = "Pick Up Cooler";
+                    displayName = "Take Cooler";
                     icon = "\acm_extended\ui\actions\pickup_ca.paa";
                     distance = 4;
                     condition = "!(_target getVariable ['ACME_coolerRetired',false])";
@@ -8505,7 +8377,7 @@ class CfgVehicles {
                 distance = 4;
                 condition = "true";
                 class ACME_PackUpCooler {
-                    displayName = "Pick Up Cooler";
+                    displayName = "Take Cooler";
                     icon = "\acm_extended\ui\actions\pickup_ca.paa";
                     distance = 4;
                     condition = "!(_target getVariable ['ACME_coolerRetired',false])";
@@ -8566,117 +8438,114 @@ class CfgVehicles {
                 // the airway screen and the syringe kit were missing from this list. the airway screen is also the
                 // standalone suction screen, so neither of those could offer a light except through the flag, which is
                 // only up during the ctrl+win handoff. that is why the flashlight worked on most minigames and not all.
-                condition = "(missionNamespace getVariable ['ACME_flashlightMenuActive', false]) || (!isNull (uiNamespace getVariable ['ACME_IV_DLG', displayNull])) || (!isNull (uiNamespace getVariable ['ACME_CS_DLG', displayNull])) || (!isNull (uiNamespace getVariable ['ACME_Thora_DLG', displayNull])) || (!isNull (uiNamespace getVariable ['ACME_laryngo_dlg', displayNull])) || (!isNull (uiNamespace getVariable ['ACME_SK_DLG', displayNull]))";
+                condition = "(missionNamespace getVariable ['ACME_flashlightMenuActive', false]) || (!isNull (uiNamespace getVariable ['ACME_IV_DLG', displayNull])) || (!isNull (uiNamespace getVariable ['ACME_CS_DLG', displayNull])) || (!isNull (uiNamespace getVariable ['ACME_Thora_DLG', displayNull])) || (!isNull (uiNamespace getVariable ['ACME_laryngo_dlg', displayNull]))";
                 exceptions[] = {"isNotDragging", "notOnMap", "isNotInside", "isNotSitting"};
                 // ACE's own list, plus anything else on the medic that emits light. see fn_lightextras.
                 insertChildren = "(call ace_map_fnc_compileFlashlightMenu) + ([] call ACME_fnc_lightExtras)";
             };
 
-            // block the patient's own "Get Up" while obtunded. ACM exposes this self-action in the lying state through the
-            // isnotinlyingstate exception. with that removed, the self-menu of an obtunded patient has nothing left that
-            // bypasses the lying gate, so they have no usable personal menu while obtunded. the re-open keeps ACM's
-            // statement and exceptions and overrides the condition only.
-            // HEAD ELEVATION COUNTS AS DOWN. a conscious casualty can be placed in semi-Fowler's since r-58, and the
-            // person in that position needs a way out of it that does not require a second player. ACM tests the lying
-            // state alone, so a casualty whose lying state was cleared underneath them while the pose still held had no
-            // Get Up at all. either flag now offers it.
-            // the statement is ACM's, which routes to the getUp override. that override already tears the elevation
-            // down, re-vests the plate carrier, deletes the bolster and then stands the casualty up, so there is
-            // nothing to add here.
-            class ACM_Action_GetUp {
-                condition = "((_player getVariable ['ACM_core_Lying_State', false]) || {_player getVariable ['ACME_headElevated', false]})";
-                statement = "[_player, true] call ACM_core_fnc_getUp";
-            };
+            // v1.4.1.2: ACM_Equipment is the "ACME" self-interaction category (renamed from "Medical Equipment"), and it holds
+            // every ACME self action, Get Up included. The root and its exceptions are defined in the core addon.
             class ACM_Equipment {
-                                // custom syringe kit. it is always accessible. it draws any medication through ACM's own syringe-draw dialog,
-                // with the same drug list as "Use Syringe", plus a one-tap push-dose epi at 10 mcg/ml. the self side draws
-                // into your own syringe with no patient inject.
-                class ACME_SyringeKit {
-                    displayName = "Narc Box";
-                    icon = "\acm_extended\ui\items\narc_box_ca.paa";
-                    condition = "true";
-                    statement = "";
-                    exceptions[] = {"isNotInside", "isNotSitting"};
-                    showDisabled = 0;
-                    class ACME_SyringeKit_Draw {
+                class ACME_Cat_General {
+                    // block the patient's own "Get Up" while obtunded. ACM exposes this self-action in the lying state through the
+                    // isnotinlyingstate exception. with that removed, the self-menu of an obtunded patient has nothing left that
+                    // bypasses the lying gate, so they have no usable personal menu while obtunded. the re-open keeps ACM's
+                    // statement and exceptions and overrides the condition only.
+                    // HEAD ELEVATION COUNTS AS DOWN. a conscious casualty can be placed in semi-Fowler's since r-58, and the
+                    // person in that position needs a way out of it that does not require a second player. ACM tests the lying
+                    // state alone, so a casualty whose lying state was cleared underneath them while the pose still held had no
+                    // Get Up at all. either flag now offers it.
+                    // the statement is ACM's, which routes to the getUp override. that override already tears the elevation
+                    // down, re-vests the plate carrier, deletes the bolster and then stands the casualty up, so there is
+                    // nothing to add here.
+                    // STRAPPED ON A LITTER, AWAKE: he unstraps himself first, through the server (selfGetUp), as core's own
+                    // entry has done since B411. this copy hid that: he hangs on the litter, so Get Up only told him to be
+                    // put down first and he could never leave a SKED or Talon by himself.
+                    class ACM_Action_GetUp {
+                        condition = "alive _player && {!(_player getVariable ['ACE_isUnconscious',false])} && {!(_player getVariable ['acme_sked_stowed',false])} && {isNull (_player getVariable ['acme_sked_placing',objNull])} && {if (isNull (_player getVariable ['acme_sked_litter',objNull])) then {(_player getVariable ['ACM_core_Lying_State', false]) || {_player getVariable ['ACME_headElevated', false]}} else {[_player,_player] call acme_sked_fnc_canUnstrap}}";
+                        statement = "private _litter = _player getVariable ['acme_sked_litter',objNull]; if (isNull _litter) then {[_player, true] call ACM_core_fnc_getUp} else {[_player,'selfGetUp',_litter] call acme_sked_fnc_request}";
+                    };
+                };
+                class ACME_Cat_Medications {
+                                    // custom syringe kit. it is always accessible. it draws any medication through ACM's own syringe-draw dialog,
+                    // with the same drug list as "Use Syringe", plus a one-tap push-dose epi at 10 mcg/ml. the self side draws
+                    // into your own syringe with no patient inject. the entry itself opens it (it used to be a list of one).
+                    class ACME_SyringeKit {
                         displayName = "Open Narc Box";
                         icon = "\acm_extended\ui\items\narc_box_ca.paa";
                         condition = "!isNil ""ACM_circulation_fnc_Syringe_Draw""";
                         statement = "ACME_infusion_pendingContext = nil; [10] call ACME_fnc_skOpenDraw";
                         exceptions[] = {"isNotInside", "isNotSitting"};
-                        showDisabled = 1;
+                        showDisabled = 0;
+                        class ACME_SyringeKit_PushEpi {
+                            displayName = "Draw Push-Dose Epi (10 mcg/mL)";
+                            icon = "\acm_extended\ui\actions\syringe_ca.paa";
+                            condition = "(([_player, 'ACME_SalineFlush_10'] call ACME_fnc_itemCount) > 0) && {([_player, 'EpinephrineCardiac'] call ACME_fnc_infusionVialVolume) >= 1}";
+                            statement = "[_player, _player, '', ['pushDoseOneShot']] call ACME_fnc_salineFlush";
+                            exceptions[] = {"isNotInside", "isNotSitting"};
+                            showDisabled = 1;
+                        };
                     };
-                    class ACME_SyringeKit_PushEpi {
-                        displayName = "Draw Push-Dose Epi (10 mcg/mL)";
-                        icon = "\acm_extended\ui\actions\syringe_ca.paa";
-                        condition = "(([_player, 'ACME_SalineFlush_10'] call ACME_fnc_itemCount) > 0) && {([_player, 'EpinephrineCardiac'] call ACME_fnc_infusionVialVolume) >= 1}";
-                        statement = "[_player, _player, '', ['pushDoseOneShot']] call ACME_fnc_salineFlush";
+                    // B59: prepared syringes are first-class personal medical equipment for this life; their stable IDs are shared by Syringe Menu and Body Map.
+                    class ACME_DrawnSyringes {
+                        displayName = "Drawn Syringes";
+                        icon = "\x\ACM\addons\circulation\ui\syringe_10_ca.paa";
+                        condition = "!((_player getVariable ['ACME_narcStore', []]) isEqualTo [])";
+                        statement = "";
+                        insertChildren = "_this call ACME_fnc_skSyringeSelfMenu";
                         exceptions[] = {"isNotInside", "isNotSitting"};
-                        showDisabled = 1;
+                        showDisabled = 0;
                     };
                 };
-                // B59: prepared syringes are first-class personal medical equipment for this life; their stable IDs are shared by Syringe Menu and Body Map.
-                class ACME_DrawnSyringes {
-                    displayName = "Drawn Syringes";
-                    icon = "\x\ACM\addons\circulation\ui\syringe_10_ca.paa";
-                    condition = "!((_player getVariable ['ACME_narcStore', []]) isEqualTo [])";
-                    statement = "";
-                    insertChildren = "_this call ACME_fnc_skSyringeSelfMenu";
-                    exceptions[] = {"isNotInside", "isNotSitting"};
-                    showDisabled = 0;
-                };
-                // pull a golden hour 4u out of a nearby vehicle or container into the kit, which overloads the inventory. the
-                // 4u is too heavy to take the normal way, and this is the deliberate carry-it-anyway path. it shows only when
-                // a nearby source actually holds a 4u.
-                class ACME_Take4U {
-                    displayName = "Take Golden Hour 4U (overload)";
-                    icon = "\acm_extended\ui\items\goldenhour_cswb4u_ca.paa";
-                    condition = "!(([_player] call ACME_fnc_coolerFind4U) isEqualTo [])";
-                    statement = "call ACME_fnc_take4U";
-                    exceptions[] = {"isNotInside", "isNotSitting"};
-                    showDisabled = 0;
-                };
-                // blood cooler manager. it opens the cold-chain carrier you are holding. it is a reliable self-menu entry
-                // alongside the inventory double-click, which can miss depending on the filter and list state. it is visible
-                // only while a cooler is in the kit.
-                class ACME_BloodCooler {
-                    displayName = "Blood Cooler";
-                    icon = "\acm_extended\ui\actions\box_ca.paa";
-                    condition = "count ([_player] call ACME_fnc_coolerRows) > 0";
-                    statement = "";
-                    exceptions[] = {"isNotInside", "isNotSitting"};
-                    showDisabled = 0;
-                    class ACME_BloodCooler_Open {
+                class ACME_Cat_BloodIV {
+                    // pull a golden hour 4u out of a nearby vehicle or container into the kit, which overloads the inventory. the
+                    // 4u is too heavy to take the normal way, and this is the deliberate carry-it-anyway path. it shows only when
+                    // a nearby source actually holds a 4u.
+                    class ACME_Take4U {
+                        displayName = "Take Golden Hour 4U (Overload)";
+                        icon = "\acm_extended\ui\items\goldenhour_cswb4u_ca.paa";
+                        condition = "!(([_player] call ACME_fnc_coolerFind4U) isEqualTo [])";
+                        statement = "call ACME_fnc_take4U";
+                        exceptions[] = {"isNotInside", "isNotSitting"};
+                        showDisabled = 0;
+                    };
+                    // blood cooler manager. it opens the cold-chain carrier you are holding. it is a reliable self-menu entry
+                    // alongside the inventory double-click, which can miss depending on the filter and list state. it is visible
+                    // only while a cooler is in the kit. the entry itself opens it; setting it down is inside.
+                    class ACME_BloodCooler {
                         displayName = "Open Blood Cooler";
                         icon = "\acm_extended\ui\actions\box_ca.paa";
                         condition = "count ([_player] call ACME_fnc_coolerRows) > 0";
                         statement = "call ACME_fnc_coolerOpenCarried";
                         exceptions[] = {"isNotInside", "isNotSitting"};
                         showDisabled = 0;
+                        // prototype. set the carried cooler down as a real, openable container box. the blood becomes real bags in the
+                        // box cargo and travels with the box when a player drags, drops, stashes or hands it off.
+                        class ACME_BloodCooler_SetDown {
+                            displayName = "Set Down Blood Cooler";
+                            icon = "\acm_extended\ui\actions\set_down_ca.paa";
+                            condition = "count ([_player] call ACME_fnc_coolerRows) > 0";
+                            statement = "";
+                            insertChildren = "_this call ACME_fnc_equipmentCoolerMenu";
+                            exceptions[] = {"isNotInside", "isNotSitting"};
+                            showDisabled = 0;
+                        };
                     };
-                    // prototype. set the carried cooler down as a real, openable container box. the blood becomes real bags in the
-                    // box cargo and travels with the box when a player drags, drops, stashes or hands it off.
-                    class ACME_BloodCooler_SetDown {
-                        displayName = "Set Down Blood Cooler";
-                        icon = "\acm_extended\ui\actions\set_down_ca.paa";
-                        condition = "count ([_player] call ACME_fnc_coolerRows) > 0";
-                        statement = "";
-                        insertChildren = "_this call ACME_fnc_equipmentCoolerMenu";
+                };
+                class ACME_Cat_Monitors {
+                    class ACME_VentilatorOpen {
+                        // the same ventilator as the one on the patient menu. it is one machine. if it is already on a casualty it
+                        // opens on them. if it is not, you are presetting the machine itself, which is a real workflow. presetting
+                        // configures it and never connects it. that distinction is what stops the medic becoming their own second
+                        // ventilated patient. see fn_ventpanelopen.
+                        displayName = "Open Ventilator";
+                        icon = "\acm_extended\ui\vent\ventway_sparrow_robust_ca.paa";
+                        condition = "([_player, 'ACME_Ventilator', false] call ACME_fnc_itemCount) > 0";
+                        statement = "[] call ACME_fnc_ventPanelOpen";
                         exceptions[] = {"isNotInside", "isNotSitting"};
                         showDisabled = 0;
                     };
-                };
-                class ACME_VentilatorOpen {
-                    // the same ventilator as the one on the patient menu. it is one machine. if it is already on a casualty it
-                    // opens on them. if it is not, you are presetting the machine itself, which is a real workflow. presetting
-                    // configures it and never connects it. that distinction is what stops the medic becoming their own second
-                    // ventilated patient. see fn_ventpanelopen.
-                    displayName = "Open Ventilator";
-                    icon = "\acm_extended\ui\vent\ventway_sparrow_robust_ca.paa";
-                    condition = "([_player, 'ACME_Ventilator'] call ace_common_fnc_getCountOfItem) > 0";
-                    statement = "[] call ACME_fnc_ventPanelOpen";
-                    exceptions[] = {"isNotInside", "isNotSitting"};
-                    showDisabled = 0;
                 };
             };
         };
@@ -8778,8 +8647,9 @@ class CfgVehicles {
     };
 
     // drop-on-unit inflict modules. curatorCanAttach is 1, so the module attaches to the casualty it is placed on,
-    // and the function resolves that unit through attachedto. isglobal is 0, so the function runs on the placing
-    // machine and routes the state to the owner of the unit itself.
+    // and the function resolves that unit through attachedto. isglobal is 1: with 0 the game runs it on the server
+    // only, where a zeus on a dedicated server saw no dialog and no message. the function itself goes on only where the
+    // module is local, on the machine of the zeus, and routes the state to the owner of the unit.
     class ACME_ModuleInflictEdema: Module_F {
         scope = 2;
         scopeCurator = 2;
@@ -8787,7 +8657,7 @@ class CfgVehicles {
         category = "ACME_Curator_Category";
         function = "ACME_fnc_zeusInflictEdema";
         functionPriority = 1;
-        isGlobal = 0;
+        isGlobal = 1;
         isTriggerActivated = 0;
         isDisposable = 1;
         curatorCanAttach = 1;
@@ -8803,7 +8673,7 @@ class CfgVehicles {
         category = "ACME_Curator_Category";
         function = "ACME_fnc_zeusClearEdema";
         functionPriority = 1;
-        isGlobal = 0;
+        isGlobal = 1;
         isTriggerActivated = 0;
         isDisposable = 1;
         curatorCanAttach = 1;
@@ -8819,7 +8689,7 @@ class CfgVehicles {
         category = "ACME_Curator_Category";
         function = "ACME_fnc_zeusInflictBlastLung";
         functionPriority = 1;
-        isGlobal = 0;
+        isGlobal = 1;
         isTriggerActivated = 0;
         is3DEN = 0;
         curatorCanAttach = 1;
@@ -8838,7 +8708,7 @@ class CfgVehicles {
         category = "ACME_Curator_Category";
         function = "ACME_fnc_zeusInflictJunctional";
         functionPriority = 1;
-        isGlobal = 0;
+        isGlobal = 1;
         isTriggerActivated = 0;
         is3DEN = 0;
         curatorCanAttach = 1;
@@ -8857,7 +8727,7 @@ class CfgVehicles {
         category = "ACME_Curator_Category";
         function = "ACME_fnc_zeusInduceObtundation";
         functionPriority = 1;
-        isGlobal = 0;
+        isGlobal = 1;
         isTriggerActivated = 0;
         is3DEN = 0;
         curatorCanAttach = 1;
@@ -8883,7 +8753,7 @@ class CfgVehicles {
         category = "ACME_Curator_Category";
         function = "ACME_fnc_zeusInflictTBI";
         functionPriority = 1;
-        isGlobal = 0;
+        isGlobal = 1;
         isTriggerActivated = 0;
         is3DEN = 0;
         curatorCanAttach = 1;
@@ -8908,7 +8778,7 @@ class CfgVehicles {
         category = "ACME_Curator_Category";
         function = "ACME_fnc_zeusInsertIV";
         functionPriority = 1;
-        isGlobal = 0;
+        isGlobal = 1;
         isTriggerActivated = 0;
         is3DEN = 0;
         curatorCanAttach = 1;
@@ -8927,7 +8797,7 @@ class CfgVehicles {
         category = "ACME_Curator_Category";
         function = "ACME_fnc_zeusClearTBI";
         functionPriority = 1;
-        isGlobal = 0;
+        isGlobal = 1;
         isTriggerActivated = 0;
         is3DEN = 0;
         curatorCanAttach = 1;
@@ -8999,7 +8869,7 @@ class CfgVehicles {
         category = "ACME_Curator_Category";
         function = "ACME_fnc_bloodFridgeModuleInit";
         functionPriority = 1;
-        isGlobal = 0;
+        isGlobal = 1;
         isTriggerActivated = 0;
         is3DEN = 0;
         curatorCanAttach = 1;
@@ -9155,6 +9025,55 @@ class ACM_MedicalMenu_ActionButton_ACME_NarcBox: ACM_MedicalMenu_ActionButton_No
 // establish iv, the iv mini-game start action. the user supplied the icon.
 class ACM_MedicalMenu_ActionButton_ACME_EstablishIV: ACM_MedicalMenu_ActionButton_None {
     textureNoShortcut = "\acm_extended\ui\items\establish_iv_ca.paa";
+};
+// assessment action icons (2026-12-15, mavis). one distinct white pictogram per bedside assessment. the
+// actions themselves do NOT set ACM_menuIcon: most of them are parents (CheckPulse, CheckAirway, CheckResponse,
+// CheckBloodPressure) and every descendant would inherit the icon. gui/overrides/fnc_collectActions.sqf looks the
+// exact action class up in ACME_AssessmentIcons below instead, so only the named action gets its picture.
+class ACM_MedicalMenu_ActionButton_ACME_Assess_CheckAirway: ACM_MedicalMenu_ActionButton_None {
+    textureNoShortcut = "\acm_extended\ui\assess\check_airway_ca.paa";
+};
+class ACM_MedicalMenu_ActionButton_ACME_Assess_HeadTurning: ACM_MedicalMenu_ActionButton_None {
+    textureNoShortcut = "\acm_extended\ui\assess\head_turning_ca.paa";
+};
+class ACM_MedicalMenu_ActionButton_ACME_Assess_HeadTiltChinLift: ACM_MedicalMenu_ActionButton_None {
+    textureNoShortcut = "\acm_extended\ui\assess\head_tilt_chin_lift_ca.paa";
+};
+class ACM_MedicalMenu_ActionButton_ACME_Assess_RecoveryPosition: ACM_MedicalMenu_ActionButton_None {
+    textureNoShortcut = "\acm_extended\ui\assess\recovery_position_ca.paa";
+};
+class ACM_MedicalMenu_ActionButton_ACME_Assess_Intubate: ACM_MedicalMenu_ActionButton_None {
+    textureNoShortcut = "\acm_extended\ui\assess\intubate_ca.paa";
+};
+class ACM_MedicalMenu_ActionButton_ACME_Assess_InspectChest: ACM_MedicalMenu_ActionButton_None {
+    textureNoShortcut = "\acm_extended\ui\assess\inspect_chest_ca.paa";
+};
+class ACM_MedicalMenu_ActionButton_ACME_Assess_MeasureRespirations: ACM_MedicalMenu_ActionButton_None {
+    textureNoShortcut = "\acm_extended\ui\assess\measure_respirations_ca.paa";
+};
+class ACM_MedicalMenu_ActionButton_ACME_Assess_ShakeAwake: ACM_MedicalMenu_ActionButton_None {
+    textureNoShortcut = "\acm_extended\ui\assess\shake_awake_ca.paa";
+};
+class ACM_MedicalMenu_ActionButton_ACME_Assess_CapillaryRefill: ACM_MedicalMenu_ActionButton_None {
+    textureNoShortcut = "\acm_extended\ui\assess\capillary_refill_ca.paa";
+};
+class ACM_MedicalMenu_ActionButton_ACME_Assess_CoreTemperature: ACM_MedicalMenu_ActionButton_None {
+    textureNoShortcut = "\acm_extended\ui\assess\core_temperature_ca.paa";
+};
+class ACM_MedicalMenu_ActionButton_ACME_Assess_FeelSkin: ACM_MedicalMenu_ActionButton_None {
+    textureNoShortcut = "\acm_extended\ui\assess\feel_skin_ca.paa";
+};
+class ACM_MedicalMenu_ActionButton_ACME_Assess_FeelPulse: ACM_MedicalMenu_ActionButton_None {
+    textureNoShortcut = "\acm_extended\ui\assess\feel_pulse_ca.paa";
+};
+class ACM_MedicalMenu_ActionButton_ACME_Assess_Response: ACM_MedicalMenu_ActionButton_None {
+    textureNoShortcut = "\acm_extended\ui\assess\response_ca.paa";
+};
+class ACM_MedicalMenu_ActionButton_ACME_Assess_AssessPupils: ACM_MedicalMenu_ActionButton_None {
+    textureNoShortcut = "\acm_extended\ui\assess\assess_pupils_ca.paa";
+};
+class ACM_MedicalMenu_ActionButton_ACME_Assess_CheckWound: ACM_MedicalMenu_ActionButton_None {
+    textureNoShortcut = "\acm_extended\ui\assess\check_wound_ca.paa";
 };
 
 
@@ -9325,7 +9244,47 @@ ACME_LBTN(ACME_EstablishIV);
 // left alignment is on, so without this the ventilator actions had no left variant to swap to and stayed
 // centerd while every other entry moved.
 ACME_LBTN(ACME_Ventilator);
+// assessment action icons, see ACME_AssessmentIcons.
+ACME_LBTN(ACME_Assess_CheckAirway);
+ACME_LBTN(ACME_Assess_HeadTurning);
+ACME_LBTN(ACME_Assess_HeadTiltChinLift);
+ACME_LBTN(ACME_Assess_RecoveryPosition);
+ACME_LBTN(ACME_Assess_Intubate);
+ACME_LBTN(ACME_Assess_InspectChest);
+ACME_LBTN(ACME_Assess_MeasureRespirations);
+ACME_LBTN(ACME_Assess_ShakeAwake);
+ACME_LBTN(ACME_Assess_CapillaryRefill);
+ACME_LBTN(ACME_Assess_CoreTemperature);
+ACME_LBTN(ACME_Assess_FeelSkin);
+ACME_LBTN(ACME_Assess_FeelPulse);
+ACME_LBTN(ACME_Assess_Response);
+ACME_LBTN(ACME_Assess_AssessPupils);
+ACME_LBTN(ACME_Assess_CheckWound);
 #undef ACME_LBTN
+
+// exact treatment action class -> medical menu icon button suffix (ACM_MedicalMenu_ActionButton_<value>).
+// read by gui/overrides/fnc_collectActions.sqf for the named class only, never inherited by child actions.
+// CheckBloodPressure is ACM's "Check Capillary Refill Time"; CheckPulse is "Feel Pulse". CheckBreathing is hidden
+// from the menu (merged into Measure Respirations) and keeps the same icon in case another addon shows it.
+class ACME_AssessmentIcons {
+    CheckAirway = "ACME_Assess_CheckAirway";
+    HeadTurn = "ACME_Assess_HeadTurning";
+    BeginHeadTiltChinLift = "ACME_Assess_HeadTiltChinLift";
+    RecoveryPosition = "ACME_Assess_RecoveryPosition";
+    ACME_IntubateStart = "ACME_Assess_Intubate";
+    InspectChest = "ACME_Assess_InspectChest";
+    ACME_InspectChest = "ACME_Assess_InspectChest";
+    ACME_MeasureRespirations = "ACME_Assess_MeasureRespirations";
+    CheckBreathing = "ACME_Assess_MeasureRespirations";
+    ShakeAwake = "ACME_Assess_ShakeAwake";
+    CheckBloodPressure = "ACME_Assess_CapillaryRefill";
+    ACME_ReadCoreTemp = "ACME_Assess_CoreTemperature";
+    ACME_FeelSkin = "ACME_Assess_FeelSkin";
+    CheckPulse = "ACME_Assess_FeelPulse";
+    CheckResponse = "ACME_Assess_Response";
+    ACME_AssessPupils = "ACME_Assess_AssessPupils";
+    CheckWound = "ACME_Assess_CheckWound";
+};
 
 class ace_medical_treatment_actions {
     // CheckPulse and BasicBandage are forward declared here because they are parents below and are never
@@ -9424,7 +9383,7 @@ class ace_medical_treatment_actions {
         allowSelfTreatment = 0;
         treatmentTime = 5;
         condition = "true";
-        callbackStart = "if (toLower (_this param [3, '']) == 'checkresponse') then {[(_this param [0, objNull]), 'response', 5] call ACME_fnc_treatmentPoseStart}";
+        callbackStart = "if (toLower (_this param [3, '']) == 'checkresponse') then {[(_this param [0, objNull]), 'response', 5, (_this select 1)] call ACME_fnc_treatmentPoseStart}";
         callbackSuccess = "_this call ace_medical_treatment_fnc_checkResponse; [_medic, 'response'] call ACME_fnc_treatmentPoseStop";
         callbackFailure = "[_medic, 'response'] call ACME_fnc_treatmentPoseStop";
         animationMedic = "";
@@ -9679,6 +9638,9 @@ class ace_medical_treatment_actions {
         callbackStart = "_medic setVariable ['ACME_ioSupplySource', [_patient, _bodyPart, _itemUser, _usedItem, if (_createLitter) then {objNull} else {objectParent _itemUser}, _createLitter || {!(_medic isEqualTo player && {_isInZeus}) && {!isNull objectParent _itemUser}}]];";
         callbackFailure = "private _source = _medic getVariable ['ACME_ioSupplySource', []]; if ((_source select [0,4]) isEqualTo [_patient, _bodyPart, _itemUser, _usedItem]) then {_medic setVariable ['ACME_ioSupplySource', nil];};";
         callbackSuccess = "[_medic, _patient, _bodyPart, 4, true, false, -1, [_itemUser, _usedItem]] call ACM_circulation_fnc_setIV;";
+        // v1.4.1.2: a FAST1 IO goes in within 3 s, whatever a saved or server setting still says. EZ-IO keeps its own
+        // drill-sound length (3.12 s, core/ACE_Medical_Treatment_Actions.hpp), which overrides this inherited entry.
+        treatmentTime = "((missionNamespace getVariable ['ACM_circulation_treatmentTimeIO_FAST1',3]) min 3) max 1";
     };
     class InsertIO_EZ: InsertIO_FAST1 {
         callbackSuccess = "[_medic, _patient, _bodyPart, 3, true, false, -1, [_itemUser, _usedItem]] call ACM_circulation_fnc_setIV;";
@@ -9736,6 +9698,8 @@ class ace_medical_treatment_actions {
     };
     class ACME_ManualReplacePlateCarrier: ACME_ManualRemovePlateCarrier {
         displayName = "Replace Plate Carrier";
+        // The menu can still have the head or a limb selected after unloading a casualty.
+        allowedSelections[] = {"Head", "Body", "LeftArm", "RightArm", "LeftLeg", "RightLeg"};
         condition = "[_medic, _patient, true] call ACME_fnc_manualPlateCarrierCanToggle";
         callbackSuccess = "[_patient, 'manualPlateCarrier', [_medic, _patient, true, [_medic getVariable ['ACME_treatmentPoseEpoch', 0], _medic getVariable ['ACME_providerLocalityEpoch', 0], serverTime + 3, _medic getVariable ['ACME_providerTreatmentEpoch',0], _medic getVariable ['ACME_headElev_medicAnimToken',0]]]] call ACME_fnc_ownerDispatch";
     };
@@ -10179,7 +10143,7 @@ class ace_medical_treatment_actions {
         // and gauze tamponade it, and starts the packing loop. the flag and the sound both clear on success, in
         // junctionalPackDone, and on failure below. the flag is set on the patient and synced, so the
         // patient-owned pfh sees it.
-        callbackStart = "_this call ACME_fnc_junctionalPackSfxStart; [_medic, 'junctional'] call ACME_fnc_treatmentPoseStart";
+        callbackStart = "_this call ACME_fnc_junctionalPackSfxStart; [_medic, 'junctional', -1, _patient] call ACME_fnc_treatmentPoseStart";
         callbackSuccess = "_this call ACME_fnc_junctionalPackDone; [_medic, 'junctional'] call ACME_fnc_treatmentPoseStop";
         callbackFailure = "params ['_medic','_patient','_bodyPart']; [_medic] call ACME_fnc_junctionalPackSfxStop; if (!isNull _patient) then {_patient setVariable [format ['ACME_Junc_Packing_%1', toLower _bodyPart], false, true]}; [_medic, 'junctional'] call ACME_fnc_treatmentPoseStop";
         callbackProgress = "";
@@ -10201,7 +10165,7 @@ class ace_medical_treatment_actions {
         treatmentTime = 10;
         allowedSelections[] = {"LeftArm","RightArm","LeftLeg","RightLeg"};
         condition = "(_patient getVariable [format ['ACME_Junc_%1', toLower _bodyPart], '']) == 'packed'";
-        callbackStart = "_this call ACME_fnc_junctionalWrapSfxStart; [_medic, 'junctional'] call ACME_fnc_treatmentPoseStart";
+        callbackStart = "_this call ACME_fnc_junctionalWrapSfxStart; [_medic, 'junctional', -1, _patient] call ACME_fnc_treatmentPoseStart";
         callbackSuccess = "_this call ACME_fnc_junctionalWrapDone; [_medic, 'junctional'] call ACME_fnc_treatmentPoseStop";
         callbackFailure = "(_this select 0) call ACME_fnc_junctionalWrapSfxStop; [_medic, 'junctional'] call ACME_fnc_treatmentPoseStop";
         callbackProgress = "";
@@ -10304,7 +10268,7 @@ class ace_medical_treatment_actions {
         items[] = {"ACME_VentBattery"};
         condition = "[_patient] call ACME_fnc_canSwapVentBattery";
         callbackSuccess = "[_this select 0, _this select 1] call ACME_fnc_swapVentBattery";
-        itemConsumed = 1;
+        consumeItem = 1;
         allowedSelections[] = {"Body"};
     };
     class ACME_IntubateStart: CheckAirway {
@@ -10314,7 +10278,7 @@ class ace_medical_treatment_actions {
         // and it keeps the animation it inherited before CheckAirway moved to the rifle carrying variant.
         animationMedic = "AinvPknlMstpSnonWnonDr_medic4";
         animationMedicProne = "AinvPknlMstpSnonWnonDr_medic4";
-        displayName = "Intubate (Orotracheal)";
+        displayName = "Intubate (Endotracheal)";
         displayNameProgress = "Intubating...";
         category = "airway";  // moved from advanced. intubation is an airway decision and belongs with the other adjuncts.
         treatmentLocations[] = {"All"};
@@ -10636,7 +10600,7 @@ class ace_medical_treatment_actions {
     // that requires surgical removal, so a pak, which represents definitive care at a ccp, can be used on an XStat
     // casualty even when they are not otherwise stable. the heal clears the XStat, through ace_medical_FullHeal.
     class PersonalAidKit: BasicBandage {
-        condition = "((_patient call ace_medical_status_fnc_isInStableCondition) || {_patient getVariable ['ACME_XStat_needsSurgery', false]}) && {!(_patient getVariable ['ACME_requiresEvac', false]) || {(_patient getVariable ['ACME_evacuated', false]) || {!isNull objectParent _patient}}}";
+        condition = "((_patient call ace_medical_status_fnc_isInStableCondition) || {_patient getVariable ['ACME_XStat_needsSurgery', false]}) && {!(_patient getVariable ['ACME_requiresEvac', false]) || {(_patient getVariable ['ACME_evacuated', false]) || {!isNull ([_patient] call ACME_fnc_patientVehicle)}}}";
     };
 
     // we do not override removetourniquet. modifying it in place, as a bare class removetourniquet { ... } with no
@@ -10731,7 +10695,7 @@ class ace_medical_treatment_actions {
         ACM_menuIcon = "ACME_NRBMask";
     };
     class ACME_GiveNRBBottle: ACME_RemoveNRB {
-        displayName = "Give oxygen bottle to patient";
+        displayName = "Give Oxygen Bottle to Patient";
         displayNameProgress = "Handing over oxygen bottle...";
         treatmentTime = 1;
         condition = "['can', _medic, _patient] call ACME_fnc_nrbGiveBottle";
@@ -10903,7 +10867,7 @@ class ace_medical_treatment_actions {
         allowedSelections[] = {"Head"};
     };
     class ACME_AttachEMMAIGel: CheckPulse {
-        displayName = "Attach EMMA to their i-gel";
+        displayName = "Attach EMMA to i-gel";
         displayNameProgress = "Attaching EMMA...";
         category = "airway";
         treatmentLocations[] = {"All"};
@@ -10921,7 +10885,7 @@ class ace_medical_treatment_actions {
         ACM_menuIcon = "ACME_EMMA";
     };
     class ACME_RemoveEMMAIGel: CheckPulse {
-        displayName = "Remove EMMA from their i-gel";
+        displayName = "Remove EMMA from i-gel";
         displayNameProgress = "Removing EMMA...";
         category = "airway";
         treatmentLocations[] = {"All"};
@@ -11145,6 +11109,13 @@ class ace_medical_treatment_actions {
         callbackProgress = "";
         items[] = {};
         ACM_menuIcon = "ACME_NarcBox";
+    };
+    // B452: straight to the body map with the syringes that are drawn already. It is there only while the medic has one.
+    class ACME_GiveDrawnSyringe: ACME_SyringeKit_DrawPatient {
+        displayName = "Give Drawn Syringe";
+        displayNameProgress = "Opening the body map...";
+        condition = "((_medic getVariable ['ACME_narcStore', []]) isNotEqualTo []) && {[_medic, 'ACME_GiveDrawnSyringe'] call ACME_fnc_procedureActionAllowed}";
+        callbackSuccess = "if ([_medic, 'medicationPreparation'] call ACME_fnc_procedureAllowed) then {[_this select 1, _this select 2] call ACME_fnc_skOpenGive;};";
     };
     // scenario hook. it induces and clears fluid-refractory peri-arrest shock on a patient.
     class ACME_ToggleShock: CheckPulse {
@@ -12035,7 +12006,6 @@ class CfgRemoteExec {
         class ACME_fnc_megacodePanelRetarget { allowedTargets = 0; };
         class ACME_fnc_megacodeResetUnit { allowedTargets = 0; };
         class ACME_fnc_megacodeScenario { allowedTargets = 0; };
-        class ACME_fnc_remoteDeleteVehicle { allowedTargets = 2; };
         class ACME_fnc_remoteSay3D { allowedTargets = 0; };
         class ACME_fnc_zeusClearTBILocal { allowedTargets = 0; };
         class ACME_fnc_zeusInflictJunctionalLocal { allowedTargets = 0; };

@@ -30,6 +30,7 @@ if (_restore) exitWith {
         _patient setVariable ["ACME_chestAccess_readyLease", "", true];
     };
 
+    _patient setVariable ["ACME_manualPlateCarrierStartedAt", serverTime, true];
     _patient setVariable ["ACME_manualPlateCarrierState", "restoring", true];
     ["ACME_manualPlateCarrierTrack", [_patient]] call CBA_fnc_localEvent;
     _patient setVariable ["ACME_manualPlateCarrierProvider", _medic, true];
@@ -42,7 +43,9 @@ if (_restore) exitWith {
             _medic getVariable ["ACME_providerTreatmentEpoch", 0],
             _medic getVariable ["ACME_headElev_medicAnimToken", 0]];
     };
-    [_medic, "lower", "", _presentation] call ACME_fnc_headElevMedicSeq;
+    if !(!isNil "ACME_fnc_patientOnCarrier" && {([_patient] call ACME_fnc_patientOnCarrier)}) then {
+        [_medic, "lower", "", _presentation] call ACME_fnc_headElevMedicSeq;
+    };
     // B441: on a litter, SKED or Talon (or in a seat) it goes straight back on, without the lift that would take
     // him out of the litter pose.
     private _inPlace = !isNull objectParent _patient || {!isNull attachedTo _patient}

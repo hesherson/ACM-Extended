@@ -148,12 +148,13 @@ def test_line_flow_service_and_details_have_distinct_rows(has_service):
 def test_spike_and_y_setup_keep_inventory_list_and_prepared_list_selectable(mode):
     candidates = re.findall(r"\[86141,(\d+),(\d+),(\d+),(\d+)\] call _place", LAYOUT)
     spike = fraction(next(tuple(map(int, row)) for row in candidates
-                          if (int(row[2]) == {"prepared":200,"blood":368,"loose":408}[mode])))
+                          if (int(row[2]) == {"prepared":128,"blood":368,"loose":408}[mode])))
     assert not overlap(spike, fixed_layout()[86005])
     assert not overlap(spike, fixed_layout()[86130])
     assert not overlap(spike, fixed_layout()[86127])
     if mode == "blood":
-        y_setup = authored_place(86142)
+        # Occurrence 0 is Dismantle Set, the same control's row in Prepared IV sets (B443).
+        y_setup = authored_place(86142, 1)
         dropdown = authored_place(86212)
         # The dropdown substitutes Spike Bag for Y setup in the same action slot.
         assert spike == y_setup
@@ -162,9 +163,24 @@ def test_spike_and_y_setup_keep_inventory_list_and_prepared_list_selectable(mode
         assert not overlap(dropdown, spike)
         assert dropdown[1] == y_setup[1]
     elif mode == "prepared":
-        prep = authored_place(86121)
-        assert not overlap(spike, prep)
-        assert spike[1] == prep[1]
+        # v1.4.1.2: Hang Set, Prep Infusion and Dismantle Set share one row, Dismantle Set on the right, with the set
+        # list at full height above them. Without a Dismantle Set the two buttons split the row as before.
+        prep = authored_place(86121, 0)
+        dismantle = authored_place(86142, 0)
+        sets = fixed_layout()[86145]
+        row_px = [authored_place_px(86141, [int(r[2]) for r in candidates].index(128)),
+                  authored_place_px(86121, 0), authored_place_px(86142, 0)]
+        assert [r[1] for r in row_px] == [528] * 3 and [r[3] for r in row_px] == [32] * 3
+        assert row_px[0][0] == 1272 and row_px[2][0] + row_px[2][2] == 1680
+        assert row_px[0][0] + row_px[0][2] + 8 == row_px[1][0] and row_px[1][0] + row_px[1][2] + 8 == row_px[2][0]
+        assert all(v % 8 == 0 for r in row_px for v in r)
+        for a, b in ((spike, prep), (spike, dismantle), (prep, dismantle)):
+            assert not overlap(a, b)
+        for button in (spike, prep, dismantle):
+            assert not overlap(button, sets)
+        assert "[86145,1272,240,408,240] call _place;" not in LAYOUT
+        plain = fraction(next(tuple(map(int, row)) for row in candidates if int(row[2]) == 200))
+        assert not overlap(plain, authored_place(86121, 1)) and plain[1] == authored_place(86121, 1)[1]
 
 
 def menu_slots_source():

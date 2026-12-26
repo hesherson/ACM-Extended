@@ -52,7 +52,7 @@ private _timer = 15 + (random 15);
 [{
     params ["_patient", "_fnc_setIVPain", "_fnc_setIVFlow", "_timer"];
 
-    if (_patient getVariable [QGVAR(IV_Complication_PFH), -1] != -1) exitWith {};
+    if (!local _patient || {_patient getVariable [QGVAR(IV_Complication_PFH), -1] != -1}) exitWith {};
 
     private _PFH = [{
         params ["_args", "_idPFH"];
@@ -63,7 +63,8 @@ private _timer = 15 + (random 15);
         private _IVComplicationsFlow = GET_IV_COMPLICATIONS_FLOW(_patient);
         private _IVComplicationsBlock = GET_IV_COMPLICATIONS_BLOCK(_patient);
 
-        if (_IVPlacementCondition || ((_IVComplicationsPain isEqualTo ACM_IV_PLACEMENT_DEFAULT_0) && (_IVComplicationsFlow isEqualTo ACM_IV_PLACEMENT_DEFAULT_0) && (_IVComplicationsBlock isEqualTo ACM_IV_PLACEMENT_DEFAULT_0))) exitWith {
+        // (on another machine now: it goes on there, ACME_fnc_ownerResumeWorkers)
+        if (!local _patient || {!alive _patient} || _IVPlacementCondition || ((_IVComplicationsPain isEqualTo ACM_IV_PLACEMENT_DEFAULT_0) && (_IVComplicationsFlow isEqualTo ACM_IV_PLACEMENT_DEFAULT_0) && (_IVComplicationsBlock isEqualTo ACM_IV_PLACEMENT_DEFAULT_0))) exitWith {
             _patient setVariable [QGVAR(IV_Complication_PFH), -1];
             [_idPFH] call CBA_fnc_removePerFrameHandler;
         };

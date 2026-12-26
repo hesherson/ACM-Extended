@@ -11,6 +11,12 @@ call FUNC(registerCPRRuntime);
     params ["_patient"];
 
     _patient setVariable [QGVAR(Cardiac_RhythmState), ACM_Rhythm_Sinus, true];
+    // (this arrest is over, however it ended: its start does not stand for a later one, ACM_core_fnc_onCardiacArrest)
+    if (!isNil {_patient getVariable QGVAR(CardiacArrest_Time)}) then {_patient setVariable [QGVAR(CardiacArrest_Time), nil, true];};
+    // (nor does the start of its PEA: ACM_circulation_fnc_handleCardiacArrest can have ended that worker without clearing it)
+    if (!isNil {_patient getVariable QGVAR(ReversibleCardiacArrest_Time)}) then {_patient setVariable [QGVAR(ReversibleCardiacArrest_Time), nil, true];};
+    // (nor does the rhythm it was asked for)
+    if ((_patient getVariable [QGVAR(CardiacArrest_TargetRhythm), ACM_Rhythm_Sinus]) != ACM_Rhythm_Sinus) then {_patient setVariable [QGVAR(CardiacArrest_TargetRhythm), nil, true];};
 
     if (([_patient, "Adenosine_IV", false] call ACEFUNC(medical_status,getMedicationCount) > 0.1)) exitWith {};
 

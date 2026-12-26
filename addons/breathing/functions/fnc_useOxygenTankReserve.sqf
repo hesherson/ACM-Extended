@@ -27,6 +27,8 @@ private _return = false;
 private _tank = [_unit, true] call ACME_fnc_oxygenTankCarried;
 if (count _tank == 0) exitWith {false};
 _tank params ["", "_fullClass", "_emptyClass", "_containerIndex", "_charge"];
+// In the kit that is put away while he lies on a litter or in the HPMK-I: written down, and taken off the tank later.
+if (_containerIndex == 4) exitWith {[_unit, "draw", _fullClass, _charge] call ACME_fnc_oxygenStored};
 
 if (_containerIndex >= 0) then {
     private _container = [uniformContainer _unit, vestContainer _unit, backpackContainer _unit, _unit getVariable ["ACME_nrb_handBottle",objNull]] select _containerIndex;

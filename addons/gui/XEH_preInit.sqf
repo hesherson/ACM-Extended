@@ -53,7 +53,7 @@ PREP_RECOMPILE_END;
 [
     QGVAR(overlayBodyPart),
     "CHECKBOX",
-    LLSTRING(SETTING_OverlayBodyPart),
+    [LLSTRING(SETTING_OverlayBodyPart), "Outlines the selected body part on the body picture of the medical menu, in the outline color set for ACE."],
     ["ACME: Interface", "Medical menu"],
     [false],
     false

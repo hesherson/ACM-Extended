@@ -8,6 +8,8 @@ if (_now >= ACME_tempusls_scanAt) then {
 	private _cam = positionCameraToWorld [0, 0, 0];
 	private _all = (nearestObjects [_cam, ["ACME_TempusLS"], 40]) select { _x isNotEqualTo _mine };
 	ACME_tempusls_near = _all;
+	// A medic can carry one that is switched on: its voice comes from him.
+	ACME_tempusls_worn = allPlayers select { _x distance _cam < 20 && {(_x getVariable ["acme_tempusls_pw", [false]]) select 0} };
 	{ [_x] call ACME_fnc_tempusLsLights } forEach _all;
 	if (!isNull _mine) then {
 		[_mine, ACME_tempusls_cObj] call ACME_fnc_tempusLsLights;
@@ -94,6 +96,13 @@ if (_now >= ACME_tempusls_scanAt) then {
 	};
 } forEach ACME_tempusls_pool;
 call ACME_fnc_tempusLsMetro;
+if (_now >= (missionNamespace getVariable ["ACME_tempusls_hearAt", 0])) then {
+	ACME_tempusls_hearAt = _now + 0.1;
+	private _hear = ACME_tempusls_near + ACME_tempusls_worn;
+	if (!isNull ACME_tempusls_cObj) then { _hear pushBackUnique ACME_tempusls_cObj };
+	private _ear = positionCameraToWorld [0, 0, 0];
+	{ if (_x distance _ear < 20) then { [_x] call ACME_fnc_tempusLsHear } } forEach _hear;
+};
 if (!isNull _dlg) then {
 	[_dlg] call ACME_fnc_tempusLsView;
 	private _o = ACME_tempusls_cObj;
@@ -101,6 +110,20 @@ if (!isNull _dlg) then {
 	if (_now - (_b getVariable ["acme_tempusls_pushAt", 0]) > 0.25) then {
 		_b setVariable ["acme_tempusls_pushAt", _now];
 		[_b, _o] call ACME_fnc_tempusLsPush;
+		// The one who lost it in the same moment may have taken the name away with him.
+		if (!isNull _o && {isNull (_o getVariable ["acme_tempusls_openBy", objNull])}) then { _o setVariable ["acme_tempusls_openBy", player, true] };
+		// Two opened it in the same moment: both machines pick the same one of them.
+		private _by = [_o] call ACME_fnc_tempusLsUser;
+		if (!isNull _by) then {
+			private _ids = [netId player, netId _by];
+			_ids sort true;
+			if ((_ids select 0) isEqualTo (netId player)) then {
+				_o setVariable ["acme_tempusls_openBy", player, true];
+			} else {
+				[format ["In use by %1", [_by, false, true] call ace_common_fnc_getName], 2] call ace_common_fnc_displayTextStructured;
+				closeDialog 2;
+			};
+		};
 	};
-	if (isNull _o || {!alive player} || {player distance _o > 4}) then { closeDialog 2 };
+	if (isNull _o || {!alive player} || {player getVariable ["ACE_isUnconscious", false]} || {player distance _o > 3.2}) then { closeDialog 2 };
 };

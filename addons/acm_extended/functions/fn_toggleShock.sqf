@@ -8,6 +8,8 @@
 // _this is the ACE callback [_medic, _patient, _bodyPart].
 params ["_medic", "_patient", "_bodyPart"];
 if (isNull _patient) exitWith {};
+// (on his own machine: the state map elsewhere can be ten seconds old, and here it is written back whole)
+if (!local _patient) exitWith {["ACME_ownerCommand", [_patient, "toggleShock", _this], _patient] call CBA_fnc_targetEvent;};
 
 private _state = _patient getVariable ["ACME_circ_State", createHashMap];
 private _active = _state getOrDefault ["shockActive", false];
@@ -18,7 +20,7 @@ if (_active) then {
     [_patient, _state] call ACME_fnc_circStateCommit;
     _patient setVariable ["ACME_circ_bpOffset", 0, true];
     _patient setVariable ["ACME_hrTarget_circ", -1, true];  // release hr back to ACM immediately
-    ["Peri-arrest shock cleared.", 2, _medic] call ace_common_fnc_displayTextStructured;
+    ["Peri-arrest shock cleared.", 2, _medic] call ACME_fnc_netNotice;
 } else {
     _state set ["shockActive", true];
     _state set ["shockSeverity", 1];  // full immediately -> instant crash
@@ -32,9 +34,9 @@ if (_active) then {
     private _nativeBP = [_patient] call _origBP;
     _nativeBP params [["_nd", 80], ["_ns", 120]];
     private _nativeMAP = _nd + ((_ns - _nd) / 3);
-    private _floorMAP = missionNamespace getVariable ["ACME_circ_shockFloorMAP", 38];
+    private _floorMAP = (missionNamespace getVariable ["ACME_circ_shockFloorMAP", 38]) + (missionNamespace getVariable ["ACME_hcAdj_shockFloor", 0]);
     _patient setVariable ["ACME_circ_bpOffset", (-((_nativeMAP - _floorMAP) max 0)), true];
 
-    ["Peri-arrest shock induced: immediate fluid-refractory crash.", 2.5, _medic] call ace_common_fnc_displayTextStructured;
+    ["Peri-arrest shock induced: immediate fluid-refractory crash.", 2.5, _medic] call ACME_fnc_netNotice;
     // the activity-log line is removed, because it revealed the condition of the patient.
 };

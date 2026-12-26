@@ -27,7 +27,12 @@ if (isNull _patient) exitWith {uiNamespace setVariable ["ACME_SK_PendingInjectio
 private _iv = _route != "im";
 private _present = true;
 if (_iv) then {_present = if (_siteIdx >= 0) then {[_patient,_bodyPart,0,_siteIdx] call ACM_circulation_fnc_hasIV} else {[_patient,_bodyPart,0] call ACM_circulation_fnc_hasIO};};
-if (!_present) exitWith {uiNamespace setVariable ["ACME_SK_PendingInjection",[]]; call ACME_fnc_skBodyActionRender; false};
+if (!_present) exitWith {
+    ["That line is gone. Nothing was given.",3,ACE_player] call ace_common_fnc_displayTextStructured;
+    uiNamespace setVariable ["ACME_SK_PendingInjection",[]];
+    call ACME_fnc_skBodyActionRender;
+    false
+};
 
 if (_iv && {[_patient,_bodyPart,_siteIdx] call ACME_fnc_medicationLineBloodBusy}) exitWith {
     ["Blood is present in that line. Finish or remove the blood bag before pushing medication.",3,ACE_player,13] call ace_common_fnc_displayTextStructured;
@@ -36,7 +41,7 @@ if (_iv && {[_patient,_bodyPart,_siteIdx] call ACME_fnc_medicationLineBloodBusy}
 };
 
 // The persistent Hardcore worker starts only after the same exact-access validation used by a normal push.
-if ((missionNamespace getVariable ["ACME_hcEff_medications",false]) && {_route != "im"}) exitWith {call ACME_fnc_hardcorePushStart};
+if ((missionNamespace getVariable ["ACME_hcEff_medications",false]) && {_route != "im"}) exitWith {[] call ACME_fnc_hardcorePushStart};
 
 private _store = [ACE_player] call ACME_fnc_skStoreEnsureIds;
 private _idx = [_store] call ACME_fnc_skSelectedIndex;

@@ -1,7 +1,7 @@
 // start the visible raise sequence for both entry paths, the medical action and the transfusion-menu button.
 // the ACE treatment system can skip unknown or long animations when the treatment is short, so the
 // ACM_GenericContinuous phase is played here explicitly instead of through animationmedic.
-params ["_medic"];
+params ["_medic", ["_patient", objNull]];
 if (isNull _medic || {!local _medic}) exitWith {};
 // B265: a duplicate preparation is not another equipment transaction. An
 // unresolved earlier snapshot must be recovered BEFORE touching new weapons.
@@ -22,7 +22,7 @@ _medic setVariable ["ACME_hang_PrepToken", _prepToken];
 _medic setVariable ["ACME_hang_Prone", _prone];
 // B395: standing or crouching, the bag is held by a right-arm gesture and the body stays free (see
 // fn_initHangBagRuntime.sqf). Prone keeps the old full-body prone hold.
-_medic setVariable ["ACME_hang_GestureMode", !_prone && {missionNamespace getVariable ["ACME_hang_useGesture", true]}];
+_medic setVariable ["ACME_hang_GestureMode", !_prone && {(missionNamespace getVariable ["ACME_hang_useGesture", true]) || {!isNil "ACME_fnc_patientOnCarrier" && {([_patient] call ACME_fnc_patientOnCarrier)}}}];
 _medic setVariable ["ACME_hang_Raising", true];
 _medic setVariable ["ACME_hang_PrepPoseEntered", false];
 _medic setVariable ["ACME_hang_PrepComplete", false];

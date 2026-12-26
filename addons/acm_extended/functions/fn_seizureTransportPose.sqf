@@ -9,3 +9,5 @@ private _bagger = _patient getVariable ["ACM_breathing_BVM_Medic",objNull];
     || {alive (_patient getVariable ["ACM_circulation_CPR_Medic",objNull])}
     || {alive (_patient getVariable ["ace_medical_CPR_provider",objNull])}
     || {_bagger isNotEqualTo _patient && {alive _bagger}}
+    // v1.4.1.2: wrapped in the HPMK he keeps the shell's pose; the seizure plays no motion on him (fn_hpmkPose.sqf)
+    || {(_patient getVariable ["ACME_hpmk_state", ""]) in ["wrapped", "exposed"]}

@@ -264,6 +264,7 @@ class ACEGVAR(medical_treatment,actions) {
     };
     class SurgicalKit: FieldDressing {
         ACM_menuIcon = "ACE_surgicalKit";
+        callbackProgress = QUOTE([ARR_4(_args,_elapsedTime,_totalTime,0)] call EFUNC(damage,surgicalKitProgress));
         callbackFailure = QUOTE([ARR_2(_medic,_patient)] call EFUNC(damage,surgicalKitCancel));
     };
     class SurgicalKit_Suture: SurgicalKit {

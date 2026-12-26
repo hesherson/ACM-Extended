@@ -9,7 +9,6 @@
 // guarantees the requested moderate insertion-pain floor even when native lidocaine suppression would reduce it.
 // Any subsequent IO fluid flow is max-severity pain and schedules syncope about three seconds later.
 ACME_ioInsertionMinPain = 0.35;
-ACME_ioFluidPain = 1.0;
 ACME_ioFluidSyncopeDelay = 3;
 ACME_procLocalLidocaineThreshold = 0.5;
 ACME_procKetamineAnalgesiaThreshold = 0.08;

@@ -73,12 +73,13 @@ if (isServer) then {
     },0.15] call CBA_fnc_addPerFrameHandler;
 };
 if (!hasInterface) exitWith {};
-private _place = ["ACME_IVCordPlace","Set up 550 cord","\acm_extended\ui\actions\rig_setup_ca.paa",{
+private _place = ["ACME_IVCordPlace","Set Up 550 Cord","\acm_extended\ui\actions\rig_setup_ca.paa",{
     [_player] call ACME_fnc_ivRigControls;
 },{
-    isNil "ACME_ivRigControl" && {isNull objectParent _player} && {missionNamespace getVariable ["ACME_sys_hang",true]}
+    isNil "ACME_ivRigControl" && {isNull objectParent _player} && {missionNamespace getVariable ["ACME_sys_hang",true]} && {[_player, _target, ["isNotInside", "notOnMap", "isNotSitting"]] call ace_common_fnc_canInteractWith}
 }] call ace_interact_menu_fnc_createAction;
-["CAManBase",1,["ACE_SelfActions","ACE_Equipment"],_place,true] call ace_interact_menu_fnc_addActionToClass;
+// v1.4.1.2: under the ACME self category; the canInteractWith check keeps ACE_Equipment's old exceptions.
+["CAManBase",1,["ACE_SelfActions","ACM_Equipment","ACME_Cat_BloodIV"],_place,true] call ace_interact_menu_fnc_addActionToClass;
 
 // Every position on a span has its own hook ledger. Choose the centre first,
 // then the closest free clip within reach of the medic.
@@ -149,7 +150,7 @@ private _quantum = ["ACME_IVCordQuantum","LifeWarmer Quantum","\acm_extended\ui\
 }] call ace_interact_menu_fnc_createAction;
 ACME_ivStand_quantumAction = _quantum;
 {[_x,0,["ACE_MainActions"],_quantum] call ace_interact_menu_fnc_addActionToClass;} forEach ["ACME_IVRigAnchor","ACME_IVCarabiner"];
-private _remove = ["ACME_IVRigRemove","Take down hanging rig","\acm_extended\ui\actions\rig_remove_ca.paa",{
+private _remove = ["ACME_IVRigRemove","Take Down 550 Cord","\acm_extended\ui\actions\rig_remove_ca.paa",{
     ["ACME_ivRigCommand",["remove",_player,[],[],_target]] call CBA_fnc_serverEvent;
 },{!isNull (_target getVariable ["ACME_ivRigRoot",objNull])}] call ace_interact_menu_fnc_createAction;
 ["ACME_IVRigAnchor",0] call ace_interact_menu_fnc_addMainAction;

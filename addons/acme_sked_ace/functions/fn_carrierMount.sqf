@@ -8,6 +8,17 @@ _cart setVariable ["ace_cargo_canLoad",false,true];
 _litter setVariable ["ace_cargo_canLoad",false,true];
 // and not carried off with ACE's Carry while in the clamps ("Release clamps and lift Talon" does that)
 _litter setVariable ["ace_dragging_canCarry",false,true];
+// v1.4.1.2: the carrier deleted under it (Zeus, cleanup): the Talon is carried and loaded by itself again, as after cartLift
+if !(_cart getVariable ["acme_cart_litterFree",false]) then {
+    _cart setVariable ["acme_cart_litterFree",true];
+    _cart addEventHandler ["Deleted",{
+        params ["_old"];
+        private _left = _old getVariable ["acme_cartLitter",objNull];
+        if (isNull _left) exitWith {};
+        _left setVariable ["ace_cargo_canLoad",nil,true];
+        _left setVariable ["ace_dragging_canCarry",true,true];
+    }];
+};
 // B439: it sits on the carrier's seat point (fn_cartSeat.sqf), which was turned half round long before: fixed on it at its
 // middle, it is not turned at all, so there is no turn to reach the other machines apart from the attachment. (B437
 // fixed it on the carrier and turned it there in the same frame, where it is local; the turn still reached the others

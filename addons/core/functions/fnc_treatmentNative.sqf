@@ -20,6 +20,7 @@
 
 params ["_medic", "_patient", "_bodyPart", "_classname"];
 private _animationsEnabled = missionNamespace getVariable ["ACME_interventionAnimations", true];
+private _onCarrier = !isNil "ACME_fnc_patientOnCarrier" && {([_patient] call ACME_fnc_patientOnCarrier)};
 if (_classname in ["ACME_FeelSkin", "ACME_ReadCoreTemp"]) exitWith {_this call ACME_fnc_feelSkinStart;};
 
 // Delay by a frame if cursor menu is open to prevent progress bar failing
@@ -48,6 +49,12 @@ private _treatmentTime = if (isText (_config >> "treatmentTime")) then {
 };
 
 if (_treatmentTime == 0) exitWith {false};
+
+// One start per provider and frame. A double click that the game handles in one frame (it does when it runs slowly) started
+// the treatment twice: two dressings were used up, and the second progress bar closed the window the first had just opened.
+private _startedNow = _medic getVariable [QGVAR(treatmentStart), []];
+if ((_startedNow param [0, -1]) == diag_frameNo) exitWith {(_startedNow select 1) isEqualTo _this};
+_medic setVariable [QGVAR(treatmentStart), [diag_frameNo, +_this]];
 
 // Consume one of the treatment items if needed
 // Store item user so that used item can be returned on failure
@@ -162,7 +169,7 @@ if (_medic isNotEqualTo player || {!_isInZeus}) then {
     // breathing-check motions a frame after ACME started them.
     private _suppressNativeAnim = _torsoDressing || {(_medic getVariable ["ACME_suppressNativeTreatmentAnim", false])}
         || {(isNumber (_config >> "ACME_suppressNativeTreatmentAnim")) && {(getNumber (_config >> "ACME_suppressNativeTreatmentAnim")) > 0}};
-    if (_suppressNativeAnim || {!_animationsEnabled}) then {
+    if (_onCarrier || {_suppressNativeAnim} || {!_animationsEnabled}) then {
         _medicAnim = "";
     };
 
@@ -339,6 +346,12 @@ if (_callbackProgress isEqualTo {}) then {
     _callbackProgress = {true};
 };
 
+
+// CPR and BVM have their own continuous standing animations. Short dispatchers hand off to their actual action.
+if (_onCarrier && {_animationsEnabled} && {_treatmentTime >= 1}
+    && {!(toLowerANSI _classname in ["cpr","usebvm","usebvm_oxygen","usebvm_vehicleoxygen","usebvm_portableoxygen"])}) then {
+    [_medic, _patient] call ACME_fnc_carrierReach;
+};
 private _callbackArgs = [_medic, _patient, _bodyPart, _classname, _itemUser, _usedItem, _createLitter];
 // The assessment controller starts before this native progress bar. Bind its callbacks to
 // that exact episode so delayed completion/progress from an earlier same-class action cannot
@@ -382,7 +395,10 @@ if (_torsoDressing) then {_callbackArgs pushBack ([_medic, _patient, _bodyPart, 
     }} else {ACEFUNC(medical_treatment,treatmentFailure)}),
     getText (_config >> "displayNameProgress"),
     _callbackProgress,
-    ["isNotInside", "isNotSwimming", "isNotInZeus"]
+    ["isNotInside", "isNotSwimming", "isNotInZeus"],
+    true,
+    // twice the reach of the medical menu at its usual 3 m; a curator treats from anywhere
+    [[_patient, (ACEGVAR(medical_gui,maxDistance) max 3) + 3], []] select (_isSelf || _isInZeus)
 ] call (if ((toLowerANSI _classname) in ["checkairway", "checkbreathing"]) then {
     ACME_fnc_assessmentProgressBar
 } else {

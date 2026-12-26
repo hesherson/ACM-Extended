@@ -7,15 +7,15 @@
 //
 // The medic's ACME_examGloves_state, while gloved (on the medic's machine):
 //   0 own facewear, 1 own uniform ("" when not changed), 2 the uniform worn instead, 3 color (0..4),
-//   4 blood (0..1), 5 stage (0..3), 6 the casualty, 7 when last treating (CBA_missionTime),
+//   4 blood (0..1), 5 stage (0..6), 6 the casualty, 7 when last treating (CBA_missionTime),
 //   8 whether the medic chose this pair in the arsenal (then its color is kept, and a clean pair stays on after),
-//   9 tearing (0 whole, 1 nicked, 2 split, 3 torn), 10 wear from treatments on the present casualty with this pair (ACME_fnc_examGlovesWear),
+//   9 tearing (0 whole, 1 nicked, 2 split, 3 torn, 4..6 stripped), 10 wear from treatments on the present casualty with this pair (ACME_fnc_examGlovesWear),
 //   11 the uniform's own gloves selections hidden for the time, [[index, texture], ...], 12 the uniform they are on
 // and, public, ACME_examGloves_facewear: the own facewear, which ACM's eye protection and CBRN checks read instead of
 // the gloves while they are on.
 params ["_unit", ["_patient", objNull]];
 if (!local _unit || {!alive _unit} || {!(missionNamespace getVariable ["ACME_examGloves_enabled", true])}) exitWith {false};
-if (!isNull objectParent _unit && {!isNull _patient} && {objectParent _unit isNotEqualTo objectParent _patient}) exitWith {false};
+if (!isNull objectParent _unit && {!isNull _patient} && {!([_unit, _patient] call ACME_fnc_sameCabin)}) exitWith {false};
 
 private _pickColor = {
     private _c = missionNamespace getVariable ["ACME_examGloves_color", 0];

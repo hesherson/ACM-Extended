@@ -23,7 +23,7 @@ if (count _cache<128 && {_deadline>=serverTime} && {_deadline<=serverTime+12}
     && {_epoch==([_p] call ACME_fnc_clinicalEpoch)} && {alive _m}
     && {!(_m getVariable ["ACE_isUnconscious",false])}
     && {([_m,_p] call ACME_fnc_patientInteractionDistance)<=3}
-    && {(objectParent _m) isEqualTo (objectParent _p)}) then {
+    && {[_m,_p] call ACME_fnc_sameCabin}) then {
     private _reason=[_p,_part,true,_site] call ACME_fnc_preparedAttachBlockReason;
     _message=if (_reason=="line-occupied") then {"There is already a bag on this line."} else {"Select a free IV line."};
     if (_reason=="") then {isNil {

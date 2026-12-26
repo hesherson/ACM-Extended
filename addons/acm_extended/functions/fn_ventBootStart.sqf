@@ -18,7 +18,7 @@ disableSerialization;
 // on the reverse face, a battery swap, which leaves the machine dark and needs a power press since r-56, and any
 // other route that boots it. it does NOT run when the panel is merely reopened on a machine that was already on,
 // because that is not a restart and the operator's setting should survive it.
-// ACME_vent_brightSteps is [0.055, 0.055, 0.45, 0.72, 1.0], indexed 1 to 4 by the dial. level 3 is 0.72, which is
+// the brightness levels are indexed 1 to 4 by the dial. level 3 is 0.72 of full output, which is
 // three quarters up the ladder: bright enough to read in daylight and not so bright it wrecks night vision.
 // level 1 is the robust night setting and is unreadable to the naked eye on purpose, which is exactly the state a
 // machine must never boot into by accident.

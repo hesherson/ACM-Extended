@@ -141,7 +141,10 @@ private _providerPeriod = if (local _medic) then {[clientOwner,_medic getVariabl
     else {_medic getVariable ["ACME_vent_batterySwapOwnerPeriod",[]]};
 // The counter itself is machine-local. A provider's public period can also lag its
 // newly published binding, so wait for that generation instead of guessing failure.
-if (_mode == "apply" && {_funded} && {owner _medic == _source}
+// (Only the server can ask who owns a medic, on a player's machine it is 0 for everybody, and no eye shield went onto a
+// casualty of such a machine: there his published owner period alone says it.)
+private _atSource = !isServer || {owner _medic == _source};
+if (_mode == "apply" && {_funded} && {_atSource}
     && {count _providerPeriod != 2 || {(_providerPeriod select 0) != _source}
         || {(_providerPeriod select 1) < _locality}}) exitWith {};
 // This patient-owned custody fence survives loss of the provider object/roster.
@@ -154,7 +157,7 @@ private _accepted = _mode == "apply" && {_funded} && {alive _patient} && {alive 
     && {_epoch == (_patient getVariable ["ACME_clinicalEpoch",0])}
     && {_kit == (_patient getVariable ["ACME_equipmentKitEpoch",0])}
     && {_medicKit == (_medic getVariable ["ACME_equipmentKitEpoch",0])}
-    && {owner _medic == _source} && {_providerPeriod isEqualTo [_source,_locality]}
+    && {_atSource} && {_providerPeriod isEqualTo [_source,_locality]}
     && {serverTime <= _deadline}
     && {!(_patient getVariable ["ACME_persistenceFrozen",false])}
     && {!(_medic getVariable ["ACME_persistenceFrozen",false])}

@@ -70,6 +70,14 @@ def test_blast_callback_rejects_previous_clinical_episode(new_fall):
     ''' + ('1 call _deliver; [_positions isEqualTo ["AUTO"],"new blast callback failed to release stance"] call _check;' if new_fall else ''))
 
 
+@pytest.mark.parametrize('stance,falls', [("STAND", True), ("CROUCH", True), ("UNDEFINED", False), ("PRONE", False)])
+def test_blast_puts_a_player_on_the_ground_with_an_action_the_game_has(stance, falls):
+    execute(setup() + f'''
+        _stance = "{stance}"; _moves = []; call _blast;
+        [_moves isEqualTo {'["PlayerProne"]' if falls else '[]'}, "wrong fall from a blast"] call _check;
+    ''')
+
+
 def test_blast_callback_cannot_release_new_fall_in_same_clinical_episode():
     execute(setup() + '''
         call _blast; call _blast;

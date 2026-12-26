@@ -27,7 +27,7 @@
 params ["_unit"];
 
 // Inside a closed vehicle (not turned out) the cabin protects the eyes.
-private _veh = objectParent _unit;
+private _veh = [_unit] call ACME_fnc_patientVehicle;
 private _inCabin = false;
 if (!isNull _veh && {!isTurnedOut _unit}) then {
     private _attenuation = toLowerANSI getText (configOf _veh >> "attenuationEffectType");

@@ -148,6 +148,13 @@ switch (true) do {
         private _cardiacEffect = 1;
 
         private _MAP = GET_MAP_PATIENT(_patient);
+        // B444: the part of MAP that the TBI Cushing response is adding is the brain defending its own perfusion,
+        // not systemic hypertension, so it does not count toward the hypertensive penalty below. without this,
+        // SpO2 fell and rose with every Cushing pressure swing. owner-local, written by ACME_fnc_tbiApplyVitals.
+        (_patient getVariable ["ACME_tbi_mapLift", [0, -1e9]]) params [["_tbiLift", 0, [0]], ["_tbiLiftAt", -1e9, [0]]];
+        if (_tbiLift > 0 && {(CBA_missionTime - _tbiLiftAt) < 5} && {_MAP > 90}) then {
+            _MAP = (_MAP - _tbiLift) max 90;
+        };
 
         if (_MAP > 90) then {
             _cardiacEffect = _cardiacEffect * ([(linearConversion [95, 120, _MAP, 1, 1.15, true]), (linearConversion [120, 150, _MAP, 1.15, 0.85, true])] select (_MAP > 120));
@@ -180,7 +187,11 @@ switch (true) do {
         private _respirationEffect = 1;
 
         if (_respirationRate > ACM_TARGETVITALS_RR(_patient)) then {
-            [(1 max (_respirationRate / ACM_TARGETVITALS_RR(_patient)) min 1.3), (0.9 max (34 / _respirationRate) min 1.3)] select (_respirationRate > 30);
+            // B452: very fast breathing of his own loses oxygen. ACM worked a factor out here and never assigned it:
+            //   [(1 max (_respirationRate / ACM_TARGETVITALS_RR(_patient)) min 1.3), (0.9 max (34 / _respirationRate) min 1.3)] select (_respirationRate > 30)
+            // Only its loss is used, tuned: ACME_fnc_fastBreathingEffect says why and by how much.
+            // (with the rate that exertion alone asks for: a player who is only out of breath loses nothing)
+            _respirationEffect = [_patient, _respirationRate, _activeBVM, (_negativeChange - BASE_OXYGEN_USE) * -500] call ACME_fnc_fastBreathingEffect;
         } else {
             _respirationEffect = 0.8 max (_respirationRate / 12) min 1;
         };

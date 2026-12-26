@@ -87,6 +87,7 @@ def setup():
         ACM_circulation_fnc_getAccessType={1};
         ACME_fnc_clinicalEpoch={(_this select 0) getVariable ["ACME_clinicalEpoch",7]};
         ACME_fnc_clinicalNotice={_notices pushBack _this;};
+        ACME_fnc_syringeEmptyBack={};  // B452: only a syringe pushed from the Narc Box comes back; none here
         ACME_fnc_updateTransfusionControls={};
         ACME_fnc_controlledProvider={_medic};
         ACME_fnc_carrierSupplyTake={[objNull,"",false,objNull]};

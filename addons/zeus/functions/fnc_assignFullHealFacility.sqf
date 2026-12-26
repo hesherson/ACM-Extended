@@ -43,6 +43,8 @@ switch (true) do {
     };
 };
 
-[QEGVAR(mission,initFullHealFacility), [_object]] call CBA_fnc_globalEvent;
+// (also for whoever joins later, as long as the object stands)
+private _jipID = [QEGVAR(mission,initFullHealFacility), [_object]] call CBA_fnc_globalEventJIP;
+[_jipID, _object] call CBA_fnc_removeGlobalEventJIP;
 
 deleteVehicle _logic;

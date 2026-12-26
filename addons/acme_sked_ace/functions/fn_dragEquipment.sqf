@@ -1,6 +1,7 @@
 // A worn armored torso carrier supplies its own handle. Loose webbing can come from either inventory.
 params ["_rescuer","_patient"];
-if ("ACME_DragStraps" in items _rescuer || {"ACME_DragStraps" in items _patient}) exitWith {true};
+if (([_rescuer, "ACME_DragStraps", false] call ACME_fnc_itemCount) > 0
+    || {([_patient, "ACME_DragStraps", false] call ACME_fnc_itemCount) > 0}) exitWith {true};
 private _vest = vest _patient;
 if (_vest == "") exitWith {false};
 private _cfg = configFile >> "CfgWeapons" >> _vest;

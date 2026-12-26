@@ -113,8 +113,10 @@ def test_too_steep_or_all_in_one_line_it_lies_level_on_the_highest():
 def test_fn_srv_set_down_lays_it_so():
     src = flat(read("fn_srvSetDown.sqf"))
     assert "_high = _high max _here; _under pushBack [_from select 0, _from select 1, _here]; } forEach _points;" in src
-    floor = src.index("if (_onObject) then { private _cx = (_pos select 0) + _east; private _cy = (_pos select 1) + _north; _litter setPosASL [_cx, _cy, _high];")
-    assert src.index("detach _litter;") < floor
+    floor = src.index("if (_onObject) then { private _cx = (_pos select 0) + _east; private _cy = (_pos select 1) + _north; if (!_glide) then {_litter setPosASL [_cx, _cy, _high];};")
+    assert src.index('if (!_glide) then {detach _litter; _litter setVariable ["acme_glideStop", diag_tickTime];};') < floor
+    assert 'if (_glide) then {[_at, _ahead, _up] call _goTo;} else {' in src
+    assert '[_lead, _litter, ["world", _at, _ahead, _up], _time, _patient] call acme_sked_fnc_glideServer' in src
     for line in (
             "private _det = _sxx * _syy - _sxy * _sxy;",
             "if (_det > 0.01) then { _gx = (_sxz * _syy - _syz * _sxy) / _det; _gy = (_syz * _sxx - _sxz * _sxy) / _det; };",

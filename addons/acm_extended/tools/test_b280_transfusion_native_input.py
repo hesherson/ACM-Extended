@@ -231,9 +231,10 @@ def test_native_blood_and_saline_cards_feed_all_three_config_y_actions(io):
         [_hit]call _cardClick;
         [_yEnabled && {_yVisible} && {_yText=="Select Flush Saline"},"saline card failed to enable the second config action"]call _check;
     ''' + action + ';' + r'''
-        [count _waits==0 && {_yEnabled} && {_yText=="Build Y Tubing"},"second action did not admit the explicit third build stage"]call _check;
+        // B443: the saline action builds at once; a further press cannot queue a second assembly.
+        [count _waits==1,"saline action failed to queue exactly one assembly"]call _check;
     ''' + action + ';' + r'''
-        [count _waits==1,"third config action failed to queue exactly one assembly"]call _check;
+        [count _waits==1,"a press during the build queued another assembly"]call _check;
         (_waits select 0 select 1)call (_waits select 0 select 0);
         [count (_medic getVariable["ACME_preparedIVSets",[]])==1 && {(_medic getVariable "fixtureStock")isEqualTo []},"native admitted actions lost a funded Y component"]call _check;
         [uiNamespace getVariable["ACME_preparedListMode",false],"finished Y assembly stayed outside prepared view"]call _check;
@@ -283,9 +284,8 @@ def assert_startup_identity_log_is_outside_callbacks():
     emitters = [i for i, token in enumerate(tokens) if token.kind == 'ident' and token.value == 'diag_log']
     assert len(emitters) == 1
     emitter = emitters[0]
-    # The line is gated by the debug option (`if (call ACME_fnc_debugEnabled) then {diag_log ...}`); that
-    # `then` block is not a callback, so only other brace groups count as runtime callbacks.
-    assert any(tokens[i].value == 'debugEnabled' or tokens[i].value == 'ACME_fnc_debugEnabled' for i in range(max(0, emitter - 12), emitter))
+    # B451: written at every start, with or without the debug option: a player's log then always says which build ran.
+    assert not any(token.value in ('debugEnabled', 'ACME_fnc_debugEnabled') for token in tokens[max(0, emitter - 12):emitter])
     assert not any(start < emitter < end for start, end in pairs.items()
                    if tokens[start].value == '{' and not (start > 0 and tokens[start - 1].value == 'then'))
     assert '"[ACME BUILD] version=%1 batch=%2 revision=%3"' in source

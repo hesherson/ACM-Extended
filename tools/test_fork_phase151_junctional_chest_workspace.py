@@ -24,7 +24,7 @@ def test_chest_access_and_workspace_choreography_is_current():
     assert '(_p getVariable ["ACME_equipmentKitEpoch", 0]) != (_authority select 0)' in begin
     assert '(_p getVariable ["ACME_providerLocalityEpoch", 0]) != (_authority select 1)' in begin
     start=treatment.index("// Chest-access preparation is a physical gear transaction"); end=treatment.index("// Auscultation owns its own modal display",start); chest=treatment[start:end]
-    assert "ACME_chestAccessPreflightActive" in chest and "ACME_chestAccess_readyServer" in chest and "ACME_chestAccess_readyLease" in chest
+    assert "ACME_chestAccessPreflightActive" in chest and "ACME_chestAccess_readyServer" in chest and "ACME_chestAccess_leases" in chest
     assert "ACM_core_fnc_treatmentNative" in chest and "ace_medical_treatment_fnc_treatment;" not in chest
     assert 'class ACME_ChestSealWorkspace' in cfg and 'class chestSealProviderHoldStart {};' in cfg
     assert 'case "chestSealWorkspace": {"ACME_ChestSealWorkspace"};' in pose_start

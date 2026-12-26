@@ -1,4 +1,6 @@
-"""Geometry and capacity of a wall-to-wall IV span, executed from production SQF."""
+"""Geometry and capacity of a wall-to-wall IV span, executed from production SQF.
+
+B445: the 550 cord reaches 11.7 m (was 5.85 m) and keeps at most 13 clips."""
 from pathlib import Path
 import pytest
 from b281_flight_fixture import execute
@@ -8,7 +10,7 @@ FUNCTIONS = Path(__file__).resolve().parents[1] / "functions"
 
 @pytest.mark.parametrize("width,rise,slots", [
     (0.79, 0, 0), (0.8, 0, 3), (1.5, 0, 5), (2, 0, 7),
-    (4.81, 0, 13), (5.85, 0, 13), (5.86, 0, 0), (5.7, 2, 0), (3, 1.5, 9)
+    (4.81, 0, 13), (5.85, 0, 13), (8, 1.5, 13), (11.7, 0, 13), (11.71, 0, 0), (11.6, 2, 0), (3, 1.5, 9)
 ])
 def test_drawn_span(width, rise, slots):
     layout = (FUNCTIONS / "fn_ivRigLayout.sqf").read_text()
@@ -31,7 +33,7 @@ def test_drawn_span(width, rise, slots):
             for "_i" from 1 to (count _nodes - 1) do {
                 _deployed=_deployed+1.006*((_nodes select _i) vectorDistance (_nodes select (_i-1)))+0.005;
             };
-            [_deployed<=6 && {_deployed>vectorMagnitude _end},"payout or slack"] call _check;
+            [_deployed<=12 && {_deployed>vectorMagnitude _end},"payout or slack"] call _check;
         };
     """)
 

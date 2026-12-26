@@ -20,6 +20,7 @@ if (_what isEqualTo "ready") exitWith {
     if (_st isEqualTo []) exitWith {
         !isNull _patient && {(_medic getVariable ["ACME_bvmPoseBypass", objNull]) isEqualTo _patient}
     };
+    if (((_st select 3) select 3) == "walk") exitWith {(_st select 0) isEqualTo _patient && {[_medic, _patient, "ready"] call ACME_fnc_bvmWalk}};
     (_st select 0) isEqualTo _patient && {((_st select 3) select 3) in ["hold", "loop"]}
 };
 // (A deleted casualty - a body bag, a disconnect, a clean-up - still needs the "stop": before, it returned here, the
@@ -64,7 +65,7 @@ if (isNull _medic || {!local _medic} || {isNull _patient && {_what isNotEqualTo 
 
 // The provider's height at the head and prone places (complaint: "my arms could be misplaced on the BVM"
 // "sometimes depending on the terrain"). The poses are authored for a mask seat this high over his feet:
-// 0.235 (ACM's flat pose), 0.177 (_LO, ACE's unconscious pose), 0.383 (_T, Talon II), tools/build_bvm_poses.py
+// 0.235 (ACM's flat pose), 0.177 (_LO, ACE's unconscious pose), 0.359 (_T, Talon II, bed 0.124), tools/build_bvm_poses.py
 // HEIGHTS. The seat is FACE_PILOT over the casualty's "pilot" eye point; FACE_SPLIT (between 0.177 and 0.235) picks
 // the set from the face's height over the ground under the face. His feet go to the face minus the set's seat height,
 // at most LIFT_MAX from the ground at the place; within LIFT_DEADBAND of it (flat ground) exactly on the ground.
@@ -75,17 +76,21 @@ if (isNull _medic || {!local _medic} || {isNull _patient && {_what isNotEqualTo 
 // B439: standing ("_ST" sets) at a Talon II docked on the wheeled carrier: a face more than FACE_STAND over the ground
 // under it ("ensure that there is a CPR animation for when the litter is on a litter carrier so that it does not make
 // the provider go to the floor CPR animation", 2026-12-12; the bag the same). The standing sets are the _T sets
-// raised 0.7714 m (tools/build_standing_poses.py), so their seat is 0.383 + 0.7714. They start from and end in the
+// raised 0.775 m (tools/build_standing_poses.py RISE), so their seat is 0.359 + 0.775. They start from and end in the
 // stand (REST_OF) instead of the kneel.
 #define FACE_STAND 0.8
-#define SEAT_ST 1.154
+#define SEAT_ST 1.134
 #define REST_OF(B) ([["AmovPknlMstpSnonWnonDnon", "AmovPercMstpSnonWnonDnon"] select ("_ST" in (B)), "AmovPpneMstpSnonWnonDnon"] select ("PRONE" in (B)))
 
 private _animated = (missionNamespace getVariable ["ACME_interventionAnimations", true])
     && {isNull objectParent _medic} && {isNull objectParent _patient};
+// (r3 smoothing, 2026-12-14: blended, not cut. The swap from compressions starts the reach from wherever the CPR loop
+// is, up to 6 cm off its first frame, and a stop or pause can come mid-squeeze; a plain switchMove popped the hands
+// there. ACME_pose_blend semantics, fn_registerPoseFreeRuntime.sqf: 0.2 is about 0.19 s.)
+#define MOVE_BLEND 0.2
 private _move = {
     params ["_unit", "_state"];
-    ["ace_common_switchMove", [_unit, _state]] call CBA_fnc_globalEvent;
+    ["ACME_poseMove", [_unit, _state, MOVE_BLEND]] call CBA_fnc_globalEvent;
 };
 private _state = _medic getVariable ["ACME_bvmPose", []];
 // The walkable surface's height (ASL) under the point _p, looked for from _top down to _bottom, skipping the people
@@ -103,7 +108,7 @@ private _groundAt = {
 private _placeH = {
     params ["_patient", "_gFace", "_gPlace", "_raised"];
     private _face = ((_patient modelToWorldVisualWorld (_patient selectionPosition ["pilot", "Memory"])) select 2) + FACE_PILOT;
-    private _seat = if (_raised) then {[0.383, SEAT_ST] select ((_face - _gFace) > FACE_STAND)} else {[0.235, 0.177] select ((_face - _gFace) < FACE_SPLIT)};
+    private _seat = if (_raised) then {[0.359, SEAT_ST] select ((_face - _gFace) > FACE_STAND)} else {[0.235, 0.177] select ((_face - _gFace) < FACE_SPLIT)};
     private _off = _face - _seat - _gPlace;
     if ((abs _off) <= LIFT_DEADBAND) then {_off = 0;};
     _gPlace + ((_off max (-LIFT_MAX)) min LIFT_MAX)
@@ -118,6 +123,18 @@ switch (_what) do {
     case "start": {
         private _t0 = _a;
         private _oxygen = _b;
+        // B451: beside a litter that is on its way he walks along (ACME_fnc_bvmWalk); already on it: nothing to start
+        if (_state isNotEqualTo [] && {((_state select 3) select 3) == "walk"}) then {
+            if ((_state select 0) isEqualTo _patient) exitWith {};
+            [_medic, _state select 0, "end"] call ACME_fnc_bvmWalk;
+            _state = [];
+        };
+        if (_state isNotEqualTo [] && {((_state select 3) select 3) == "walk"}) exitWith {true};
+        if (_animated && {missionNamespace getVariable ["ACME_bvm_walkBeside", true]}
+            && {!(((_medic getVariable ["ACME_bvmFromCPR", []]) param [0, objNull]) isEqualTo _patient)}
+            && {[_medic, _patient, "held"] call ACME_fnc_bvmWalk}) exitWith {
+            [_medic, _patient, "begin", [_t0, _oxygen]] call ACME_fnc_bvmWalk
+        };
         if (_state isNotEqualTo []) then {
             [_state select 2] call CBA_fnc_removePerFrameHandler;
             // started again while still walking there: let go and kneel (or lie) first, so that whatever this start
@@ -147,7 +164,8 @@ switch (_what) do {
         // (his machine names the litter a moment after it attaches him to the anchor: go by what he hangs on too)
         if (isNull _anchor && {(attachedTo _patient) isKindOf "Logic"}) then {_anchor = _litter;};
         if (isNull _anchor) then {_anchor = _patient;};
-        while {!isNull attachedTo _anchor} do {_anchor = attachedTo _anchor;};
+        // (never the helper that a litter glides down on: it is deleted a few seconds later, fn_glide.sqf)
+        while {!isNull attachedTo _anchor && {!((attachedTo _anchor) isKindOf "ACME_GlideCarrier")}} do {_anchor = attachedTo _anchor;};
         private _base = "";
         // which set: the face's height over where he kneels (ACE's unconscious pose has it 6 cm lower than ACM's)
         private _pilotH = ((_patient modelToWorldVisualWorld (_patient selectionPosition ["pilot", "Memory"])) select 2) - ((getPosASL _medic) select 2);
@@ -335,12 +353,19 @@ switch (_what) do {
                                         if ((_base select [(count _base)-2]) == "_L") then {_across = -_across;};
                                         _w = (getPosASLVisual _mask) vectorAdd (_medic vectorModelToWorld [_across, -0.7175, 0]);
                                     };
-                                    private _seat = if ("_ST" in _base) then {SEAT_ST} else {if ("_T" in _base) then {0.383} else {[0.235, 0.177] select ("_LO" in _base)}};
+                                    private _seat = if ("_ST" in _base) then {SEAT_ST} else {if ("_T" in _base) then {0.359} else {[0.235, 0.177] select ("_LO" in _base)}};
                                     private _pilot = _patient modelToWorldVisualWorld (_patient selectionPosition ["pilot", "Memory"]);
                                     private _ground = ([_w, (_pilot select 2) + 0.6, (_pilot select 2) - 1.5,
                                         [_patient, _medic, _anchor] select {!isNull _x}] call (_args select 9)) param [0, _here select 2];
                                     private _lift = ((_pilot select 2) + FACE_PILOT - _seat - _ground) max (-LIFT_MAX) min LIFT_MAX;
                                     _w set [2, _ground + _lift];
+                                    // (r3 smoothing, 2026-12-14: held free, ACME_fnc_poseFreeWatch, the game stands him on the
+                                    // ground and that watch only lets him go where that is within 3 cm of his place. Fitting
+                                    // the height then fought it: a ground head BVM with the face 2.7 cm low was attached
+                                    // down, let go up, attached down again, a 2.7 cm bob about once a second, and every
+                                    // attach and detach went over the network, where a second player saw the hands jump
+                                    // off the bag and the bag tip down. Held free, only his place across the ground is fitted.)
+                                    if ((_medic getVariable ["ACME_poseFree", []]) isNotEqualTo []) then {_w set [2, _here select 2];};
                                     private _off = _w distance _here;
                                     private _turn = (((((_axis select 0) * -1) atan2 ((_axis select 1) * -1)) - (getDir _medic)) mod 360 + 540) mod 360 - 180;
                                     if (_side) then {_turn = 0;};
@@ -486,7 +511,7 @@ switch (_what) do {
                                 if (_log isNotEqualTo []) then {_log set [0, _base]; _log set [3, _h];};
                             };
                         };
-                        (_base + "_IN") call _switch;
+                        ["ACME_poseMove", [_medic, _base + "_IN", MOVE_BLEND]] call CBA_fnc_globalEvent;
                         _args set [3, "in"];
                         _args set [4, _now + IN_TIME];
                     };
@@ -586,6 +611,11 @@ switch (_what) do {
         };
         if (_state isEqualTo []) exitWith {};
         private _args = _state select 3;
+        // (B451: walking beside a moving litter his steps go on; who joined meanwhile is told which with each breath)
+        if ((_args select 3) == "walk") exitWith {
+            private _steps = (_medic getVariable ["ACME_bvmWalk", createHashMap]) getOrDefault ["state", ""];
+            if (_steps != "") then {["ACME_poseMove", [_medic, _steps, 0.1, true]] call CBA_fnc_globalEvent;};
+        };
         if ((_args select 3) in ["hold", "loop", "paused"]) then {
             // An i-gel or ET tube put in or taken out since the start: the mask is drawn or gone at once
             // (ACME_fnc_bvmVisualTick), and the hands take the matching grip from this breath on (the "_AW" sets).
@@ -638,6 +668,11 @@ switch (_what) do {
             };
         };
         if (_state isEqualTo []) exitWith {};
+        if (((_state select 3) select 3) == "walk") exitWith {
+            // (he stands beside the litter already: compressions, on a parked carrier, may begin at once)
+            missionNamespace setVariable ["ACME_bvmSwapDelay", 0.3];
+            [_medic, _patient, "end"] call ACME_fnc_bvmWalk;
+        };
         _medic setVariable ["ACME_bvmPose", [], false];
         _state params ["", "_base", "_pfh", "_args"];
         [_pfh] call CBA_fnc_removePerFrameHandler;

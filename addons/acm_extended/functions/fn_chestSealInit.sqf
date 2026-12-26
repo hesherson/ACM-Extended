@@ -251,8 +251,11 @@ uiNamespace setVariable ["ACME_CS_HoleW", (_bodyH * 0.023) * _af];
 uiNamespace setVariable ["ACME_CS_ClickR", _bodyH * 0.05];
 // the hole find radius. it is measured against the actual hole icon footprint, then clamped again in the tick
 // loop, so a finger has to pass directly over the wound instead of sweeping nearby chest space.
-private _findRadiusCfg = missionNamespace getVariable ["ACME_CS_findRadius", if (missionNamespace getVariable ["ACME_hcEff_cs", false]) then {0.006} else {0.0075}];
+private _findRadiusCfg = missionNamespace getVariable ["ACME_CS_findRadius", 0.0075];
 if !(([_findRadiusCfg] call _isFiniteNumber) && {_findRadiusCfg > 0}) then {_findRadiusCfg = 0.0075;};
+// B452 ([HARDCORE] Chest Seal): a hole is harder to find. The smaller radius stood in the default of a value that is
+// always set, so it never counted.
+_findRadiusCfg = _findRadiusCfg * (((missionNamespace getVariable ["ACME_hcAdj_csFindRadius", 1]) max 0.3) min 1);
 uiNamespace setVariable ["ACME_CS_FindRadius", _bodyH * _findRadiusCfg];
 // the rake drag weight: deliberately slow and less distance-scaled.
 uiNamespace setVariable ["ACME_CS_DragBaseRate", missionNamespace getVariable ["ACME_CS_dragBaseRate", 0.55]];

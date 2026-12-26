@@ -15,6 +15,7 @@ def function(name):
     source = read(name).replace('disableSerialization;', '')
     source = source.replace('local _medic', '_localMedic')
     source = source.replace('objectParent _medic', '_currentVehicle').replace('objectParent _patient', '_patientVehicle')
+    source = source.replace('([_medic, _patient] call ACME_fnc_sameCabin)', '(_currentVehicle isEqualTo _patientVehicle)')
     source = source.replace('_medic distance2D _patient', '_distance')
     source = source.replace('findDisplay 46', '_mainDisplay')
     for command, value in [('safezoneX', '0'), ('safezoneY', '0'), ('safezoneW', '1'), ('safezoneH', '1')]:
@@ -57,6 +58,7 @@ def setup():
         private _poseEpoch=0; private _startAllowed=true;
         safezoneX=0; safezoneY=0; safezoneW=1; safezoneH=1;
         _patient setVariable ["ACM_breathing_RespirationRate", 16];
+        _patient setVariable ["ACM_airway_AirwayReflex_State", true]; // a casualty who protects his airway
         private _displayAddEH={_inputEH=_this select 1; 17};
         ACME_fnc_a11yColor={[0.30,0.55,1,_this select 1]};
         private _airway=1; private _breathing=1; private _bagging=false;
@@ -113,7 +115,8 @@ def test_day_night_acceleration_and_clock_jumps_do_not_change_watch_or_estimate(
         }};
         _nowTime=27; call _frame;
         [count _reports==1,"no single completed measurement"] call _check;
-        [((_reports select 0) select 0)=="Respirations: 16~ /min (4 breaths in 15 seconds)","daytime changed observed result"] call _check;
+        [((_reports select 0) select 0)=="Respirations: 16~ /min (4 breaths in 15 seconds)<br/>STR_ACM_Breathing_CheckBreathing_Normal",
+            "daytime changed observed result"] call _check;
         [count _starts==0 && {{count _stops==0}},"seated watch changed occupant animations"] call _check;
     ''')
 
@@ -300,6 +303,24 @@ def test_measured_mechanical_ventilation_uses_delivered_breaths_even_with_no_spo
     ''')
 
 
+# The words beside the number follow the same rate. CPR raises the raw rate of an arrested casualty (25 here): without a
+# bag nobody breathes; with a bag the breaths that are given are seen, although his heart does not beat.
+@pytest.mark.parametrize('bagging,rate,heart,key', [
+    ('false', 25, 110, 'None'), ('true', 25, 110, 'Rapid'), ('true', 12, 0, 'Slow'), ('true', 18, 0, 'Normal'),
+    ('false', 18, 0, 'None'),
+])
+def test_breathing_words_agree_with_the_counted_rate_in_cardiac_arrest(bagging, rate, heart, key):
+    execute(setup() + f'''
+        _patient setVariable ["ace_medical_inCardiacArrest",true];
+        _patient setVariable ["ace_medical_heartRate",{heart}];
+        _patient setVariable ["ACM_breathing_RespirationRate",{rate}]; _bagging={bagging};
+        private _counted=[_patient] call ACME_fnc_respirationRate;
+        private _words=([_patient] call ACME_fnc_breathingQuality) select 0;
+        [_words=="STR_ACM_Breathing_CheckBreathing_{key}",format ["%1 at %2",_words,_counted]] call _check;
+        [(_counted==0)==(_words=="STR_ACM_Breathing_CheckBreathing_None"),"number and words contradict each other"] call _check;
+    ''')
+
+
 def test_bagging_can_deliver_observable_breaths_during_paralysis():
     execute(setup() + r'''
         _patient setVariable ["ACME_roc_paralyzed",true];
@@ -315,7 +336,40 @@ def test_apneic_observation_reports_zero_only_after_full_watch_window():
         _nowTime=24.9; call _frame;
         [count _reports==0 && {(_circleColor select 3)==0},"apnea completed early or generated a breath cue"] call _check;
         _nowTime=25; call _frame;
-        [((_reports select 0) select 0)=="Respirations: 0~ /min (0 breaths in 15 seconds)","zero observation wrong"] call _check;
+        [((_reports select 0) select 0)=="Respirations: 0~ /min (0 breaths in 15 seconds)<br/>STR_ACM_Breathing_CheckBreathing_None",
+            "zero observation wrong"] call _check;
+    ''')
+
+
+# Check Breathing is merged into this action: its reading appears on the overlay during the watch.
+@pytest.mark.parametrize('rate,early,due,key', [
+    (60, 12.9, 13, 'Rapid'),   # third counted breath
+    (16, 15.9, 16, 'Normal'),  # one breath in six seconds
+    (0, 15.9, 16, 'None'),     # nothing to count: six seconds
+])
+def test_breathing_quality_is_shown_once_after_three_breaths_or_six_seconds(rate, early, due, key):
+    execute(setup() + f'''
+        _patient setVariable ["ACM_breathing_RespirationRate",{rate}];
+        [_medic,_patient] call ACME_fnc_respirationStart; call _ready;
+        private _shown={{(_texts select {{(_x select 0)==71598}}) apply {{_x select 1}}}};
+        private _before=count (call _shown);
+        _nowTime={early}; call _frame;
+        [count (call _shown)==_before,"quality shown before it could be judged"] call _check;
+        _nowTime={due}; call _frame;
+        _nowTime=20; call _frame; _nowTime=22; call _frame;
+        [((call _shown) select [_before,10]) isEqualTo ["STR_ACM_Breathing_CheckBreathing_{key}"],"quality missing, wrong or repeated"] call _check;
+        [count _reports==0 && {{count _logs==0}},"quality reported before the watch ended"] call _check;
+    ''')
+
+
+def test_canceled_watch_keeps_only_a_quality_reading_already_shown():
+    execute(setup() + r'''
+        [_medic,_patient] call ACME_fnc_respirationStart; call _ready;
+        _nowTime=17; call _frame;
+        [[_mainDisplay,1] call _inputEH,"Escape was not consumed"] call _check;
+        [count _reports==0,"canceled watch reported a rate"] call _check;
+        [_logs isEqualTo [[_patient,"quick_view","%1 checked breathing: %2",["Provider","STR_ACM_Breathing_CheckBreathing_Normal_Short"]]],
+            "canceled watch lost the reading or logged a rate"] call _check;
     ''')
 
 

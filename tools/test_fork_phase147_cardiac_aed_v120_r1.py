@@ -65,7 +65,7 @@ def test_current_contract():
 
     # The numeric AED rate is sampled, never animated through intermediate numbers.
     need('_lastSync + 5.25 < CBA_missionTime' in handle, "AED: stock ACM 5.25 s HR sample cadence missing")
-    need('setVariable [QGVAR(AED_Pads_Display), round (_ekgHR max 0), true]' in handle,
+    need('[_patient, QGVAR(AED_Pads_Display), round (_ekgHR max 0)] call ACME_fnc_setVarNet;' in handle,
          "AED: numeric HR sample is not a single assignment")
     need('call FUNC(updateEKGHeartRate)' in handle, "AED: controlled electrical-rate writer not called")
 

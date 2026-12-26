@@ -68,16 +68,20 @@ if (_leak > (missionNamespace getVariable ["ACME_ncd_evacAt", 0.25])
     && {!(_patient getVariable ["ACME_ncd_evacFlagged", false])}) then {
     _patient setVariable ["ACME_ncd_evacFlagged", true, true];
     _patient setVariable ["ACME_evacSoft", true, true];
-    // the steady breath sounds start here and run until it is drained. this is the finding that arrives before
-    // the numbers do.
-    if (isNil {_patient getVariable "ACME_bs_pfh"}) then {
-        [_patient, "steady"] call ACME_fnc_breathSoundsStart;
-    };
+};
+// the steady breath sounds run until it is drained, also after another sound and on a new owner. this is the finding
+// that arrives before the numbers do.
+if (_leak > (missionNamespace getVariable ["ACME_ncd_evacAt", 0.25])
+    && {(_patient getVariable ["ACME_bs_pfh", -1]) == -1}
+    && {!(_patient getVariable ["ACME_cs_active", false])}
+    && {(_patient getVariable ["ACM_breathing_RespirationRate", 1]) > 0}
+    && {!(_patient getVariable ["ace_medical_inCardiacArrest", false])}) then {
+    [_patient, "steady"] call ACME_fnc_breathSoundsStart;
 };
 
 // the effect itself. it is a breathing penalty rather than a pneumothorax state, so it stacks under whatever else
 // is wrong with the chest and it cannot be mistaken for a fresh traumatic pneumo by anything downstream.
 // it never tensions. the ceiling is a casualty who is short of breath and hypoxic on exertion, not one who is
 // about to arrest.
-private _pen = _leak * (missionNamespace getVariable ["ACME_ncd_leakMaxPenalty", 0.45]);
-[_patient, "ACME_ncd_breathPenalty", _pen, 0.005, 5] call ACME_fnc_setVarNetApprox;
+// B452: the penalty is taken from ACME_ncd_leak where the breathing is worked out (fnc_getBreathingState.sqf of the
+// breathing addon, ACME_ncd_leakMaxPenalty). Before, it was written here into a value that nobody read.

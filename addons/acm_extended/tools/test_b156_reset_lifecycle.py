@@ -46,6 +46,7 @@ def test_old_airway_delays_do_not_reenter_after_heal_and_new_unconscious_episode
         [count _waits == 3,"airway callback setup missing"] call _check;
         _patient setVariable ["ACME_clinicalEpoch",1];
         _patient setVariable ["ACM_airway_AirwayReflex_State",true];
+        _patient setVariable ["ACME_vomitDrawn",false]; // airway resetVariables, with the heal
         for "_i" from 0 to 2 do {_i call _deliver;};
         [_patient getVariable ["ACM_airway_AirwayReflex_State",false],"old reflex loss affected healed episode"] call _check;
         [count _events == 0,"old airway delay scheduled a new-episode injury"] call _check;

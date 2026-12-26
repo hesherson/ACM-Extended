@@ -284,6 +284,9 @@ def test_native_button_tab_focus_keeps_visible_frame_and_no_treatment_action():
     skin = source[source.index('        private _selectedFrame ='):source.index('        private _enabled =')]
     skin = skin.replace('ctrlIDC _button', '_idc').replace('ctrlPosition _button', '[0,0,.2,.034]').replace('ctrlShown _button', 'true')
     skin = skin.replace('ctrlEnabled _button', 'true').replace('ctrlText _button', '"Other"')
+    # v1.4.1.2: the skin also colors Dismantle Set and its label; the label color is a control write.
+    assert skin.count('_button ctrlSetTextColor _label;') == 1
+    skin = skin.replace('_button ctrlSetTextColor _label;', '_labelShown = _label;')
     focus = focus.replace('ctrlParent (_this select 0)', 'missionNamespace')
     blur = blur.replace('ctrlParent (_this select 0)', 'missionNamespace')
     # The handlers paint through the production frame function, at once and without a layout refresh.
@@ -295,7 +298,8 @@ def test_native_button_tab_focus_keeps_visible_frame_and_no_treatment_action():
         private _button=profileNamespace;private _frame=missionNamespace;
         private _refreshes=0;private _profile="";private _treatments=0;
         ACME_fnc_layoutTransfusionMenu={_refreshes=_refreshes+1;};
-        ACME_fnc_transfusionRoundedFrame={_profile=_this select 2;};
+        private _display=uiNamespace;private _preparedMode=false;private _labelShown=[];private _tintShown=[];
+        ACME_fnc_transfusionRoundedFrame={_profile=_this select 2;_tintShown=_this select 5;};
         ACME_fnc_transfusionYTubing={_treatments=_treatments+1;};
     ''' + 'private _skin={' + adapt(skin) + '};' + r'''
         {
@@ -312,6 +316,19 @@ def test_native_button_tab_focus_keeps_visible_frame_and_no_treatment_action():
                 [_profile=="tab_selected","selected tab lost its frame when keyboard focus left"]call _check;
             };
         }forEach[86142,86144,86214];
+        // Dismantle Set: red, strong red with a white label while it asks "Confirm?". Focus and blur repaint
+        // the frame without losing that color.
+        private _idc=86142;_preparedMode=true;_button setVariable ["ACME_txTabSelected",false];
+        {
+            _x params ["_arm","_red","_text"];
+            _display setVariable ["ACME_txDismantleArm",_arm];_labelShown=[];_button setVariable ["ACME_txLabelShown",[]];
+            call _skin;
+            [_tintShown isEqualTo _red&&{_labelShown isEqualTo _text},"Dismantle Set color does not show whether it asks for confirmation"]call _check;
+            _tintShown=[];
+    ''' + '[_button]call ' + focus + ';[_profile=="selected"&&{_tintShown isEqualTo _red},"focus dropped the Dismantle Set color"]call _check;'
+        + '[_button]call ' + blur + ';[_profile=="button"&&{_tintShown isEqualTo _red},"blur dropped the Dismantle Set color"]call _check;' + r'''
+        }forEach[["",[0.86,0.30,0.28,1],[1,0.62,0.6,1]],["set:one",[1,0.10,0.08,1],[1,1,1,1]]];
+        [_treatments==0,"Dismantle Set focus/blur activated a treatment"]call _check;
     ''')
 
 

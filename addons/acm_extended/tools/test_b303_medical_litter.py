@@ -19,6 +19,11 @@ def function(name):
     s=s.replace('isSimpleObject _object','(_object in _simple)')
     s=s.replace('_object isEqualType objNull','_object isEqualType 0')
     s=s.replace('_unit distance _object','(_position vectorDistance (_positions get _object))')
+    # B443: what a casualty is using is never litter (what it is fixed on, its link, model and who breathes from it).
+    s=s.replace('!isNull attachedTo _object','(_object in _fixed)')
+    s=s.replace('!isNull (_object getVariable ["ACME_eq_patient", objNull])','(_object in _linked)')
+    s=s.replace('getModelInfo _object','([_object] call _modelOf)').replace('(allPlayers + allUnits)','_people')
+    s=s.replace('_x distance _object','((_x getVariable ["position",[0,0,0]]) vectorDistance (_positions get _object))')
     s=s.replace('deleteVehicle _x','_deleted pushBack _x')
     s=s.replace('animationState _unit','_animation').replace('currentWeapon _unit','_weapon')
     s=s.replace('inputAction _x','_input')
@@ -36,6 +41,8 @@ def setup(*extra):
       private _position=[0,0,0];private _animation="AmovPknlMstpSnonWnonDnon";private _weapon="";private _input=0;
       private _positions=createHashMap;private _simple=[];private _deleted=[];private _replies=[];
       private _stances=[];private _removedKeys=[];private _sent=[];private _busy=false;private _prep=0;
+      private _fixed=[];private _linked=[];private _models=createHashMap;private _people=[_medic,_patient];
+      private _modelOf={params["_o"];if(_o in _models)then{[_models get _o,"",true]}else{["glove.p3d","",true]}};
       private _mapDefault={params["_m","_a"];_a params["_k","_d"];if(_k in _m)then{_m get _k}else{_d}};
       private _keyCreate={99};
       _medic setVariable ["net","unit-a"];_medic setVariable ["owner",7];
@@ -80,6 +87,35 @@ def test_any_player_can_collect_only_registered_litter_preserving_other_entries_
       [_deleted isEqualTo [1,2],"collection touched unregistered or distant equipment"] call _check;
       [(missionNamespace getVariable "ace_medical_treatment_litterObjects") isEqualTo [[1,11],[2,22],[3,33]],"ACE registry ownership/order/timestamps changed"] call _check;
       [!(_deleted isEqualTo [4]),"usable supply was treated as litter"] call _check;
+    ''')
+
+
+OXYGEN='_models set [1,"acme_o2_dcyl.p3d"];'
+
+
+@pytest.mark.parametrize('use,free',[
+ ('_fixed=[1];','_fixed=[];'),
+ ('_linked=[1];','_linked=[];'),
+ (OXYGEN+'_patient setVariable ["ACME_nrb_oxygenSource",1];','_patient setVariable ["ACME_nrb_oxygenSource",objNull];'),
+ (OXYGEN+'_patient setVariable ["ACME_vent_o2Session","s"];_patient setVariable ["position",[0,0,0]];','_patient setVariable ["position",[9,0,0]];'),
+ (OXYGEN+'_patient setVariable ["ACME_bvmVis",[1]];','_patient setVariable ["ACME_bvmVis",[]];'),
+])
+def test_equipment_a_casualty_is_using_is_never_collected_as_litter(use,free):
+    # B443: refused when the grant is given, and again when the pickup is done; collected once nobody uses it.
+    execute(setup()+registry()+use+claim()+r'''
+      [(((_replies select 0) select 1) select 4)==1,"equipment in use was offered as litter"] call _check;
+      _clock=13;["commit",_medic,7,"request-a",_grant] call ACME_fnc_medicalLitterServer;
+      [_deleted isEqualTo [2],"equipment in use was deleted as litter"] call _check;
+      _deleted=[];'''+free+r'''
+      ["request",_medic,7,"request-b",""] call ACME_fnc_medicalLitterServer;
+      _grant=((_replies select ((count _replies)-1)) select 1) select 3;'''+use+r'''
+      _clock=16;["commit",_medic,7,"request-b",_grant] call ACME_fnc_medicalLitterServer;
+      [count _deleted==0,"equipment taken into use after the grant was deleted"] call _check;
+      '''+free+r'''
+      ["request",_medic,7,"request-c",""] call ACME_fnc_medicalLitterServer;
+      _grant=((_replies select ((count _replies)-1)) select 1) select 3;
+      _clock=19;["commit",_medic,7,"request-c",_grant] call ACME_fnc_medicalLitterServer;
+      [_deleted isEqualTo [1],"litter nobody uses any more stayed on the ground"] call _check;
     ''')
 
 
@@ -263,7 +299,7 @@ def test_runtime_registers_one_equipment_self_action_for_every_player_and_no_idl
       ace_interact_menu_fnc_addActionToClass={_installed pushBack _this;};
       call ACME_fnc_registerMedicalLitterRuntime;call ACME_fnc_registerMedicalLitterRuntime;
       [count _registrations==2 && {count _created==1} && {count _installed==1} && {count _handlers==0},"runtime duplicated action/events or installed idle polling"] call _check;
-      [((_installed select 0) select[0,3]) isEqualTo ["CAManBase",1,["ACE_SelfActions","ACE_Equipment"]],"pickup not available to ordinary player self equipment"] call _check;
+      [((_installed select 0) select[0,3]) isEqualTo ["CAManBase",1,["ACE_SelfActions","ACM_Equipment","ACME_Cat_General"]],"pickup not available in the ACME self menu"] call _check;
     ''')
 
 

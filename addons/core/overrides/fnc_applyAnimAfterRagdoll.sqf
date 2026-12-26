@@ -6,6 +6,7 @@
  * Arguments:
  * 0: Unit <OBJECT>
  * 1: Animation <STRING>
+ * 2: The pose he was seen in on this machine while he fell, for a player who joined later (acme_sked_fnc_joinCasualties; default: "") <STRING>
  *
  * Return Value:
  * None
@@ -16,7 +17,7 @@
  * Public: No
  */
 
-params ["_unit", "_anim"];
+params ["_unit", "_anim", ["_synced", ""]];
 TRACE_2("applyAnimAfterRagdoll",_unit,_anim);
 
 if !(IS_UNCONSCIOUS(_unit) &&                   // do not run if unit is conscious
@@ -33,15 +34,21 @@ private _unconsciousAnimation = _animsArray select _index;
 // lying sprawl on one machine only: show the pose he is in everywhere else.
 private _secured = if (isNil "acme_sked_fnc_securedPose") then {""} else {[_unit] call acme_sked_fnc_securedPose};
 if (_secured != "") exitWith {_unit switchMove _secured;};
+// (B443c: not while he hangs on anything or is being laid on a litter: that pose is the litter's)
 if ((_unit getVariable ["ACME_headElevated", false]) && {!(_unit getVariable ["ACME_headElev_Suspended", false])}
-    && {!(_unit getVariable ["ACME_headElev_noAnimation", false])}) exitWith {
+    && {!(_unit getVariable ["ACME_headElev_noAnimation", false])}
+    && {isNull attachedTo _unit} && {isNull (_unit getVariable ["acme_sked_placing", objNull])}) exitWith {
     _unit switchMove "ACME_HeadElevPatientHold";
 };
 if ((_unit getVariable ["ACME_hpmk_state", ""]) in ["wrapped", "exposed"]) exitWith {_unit switchMove "ACME_Litter_Side";};
 if (!isNull attachedTo _unit || {!isNull (_unit getVariable ["acme_sked_litter", objNull])}) exitWith {};
+if (_synced != "") exitWith {_unit switchMove _synced;};
 if (!isNil "ACME_fnc_patientAnimHeld" && {[_unit] call ACME_fnc_patientAnimHeld}) exitWith {};
 
-if (_unit getVariable [QGVAR(Lying_State), false]) exitWith {
+// (or his raised head was laid flat for a treatment: the others see him in this pose too)
+if (_unit getVariable [QGVAR(Lying_State), false]
+    || {(_unit getVariable ["ACME_headElevated", false]) && {_unit getVariable ["ACME_headElev_Suspended", false]}
+        && {!(_unit getVariable ["ACME_headElev_noAnimation", false])}}) exitWith {
     _unit switchMove "ACM_LyingState";
 };
 

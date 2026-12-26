@@ -22,7 +22,9 @@ if (_index >= 0 && {_sequence <= _highest}) then {
     private _pending = _patient getVariable ["ACME_nrb_drawPending", []];
     if ((_patient getVariable ["ACME_nrb_session", ""]) == _session
         && {_patient getVariable ["ACME_nrb_on", false]}
-        && {(_patient getVariable ["ACME_nrb_medic", objNull]) == _medic}
+        // (isEqualTo: the medic who put the mask on may have left the game, and objNull == objNull is false. The oxygen from
+        // the casualty's own cylinder stopped for good then)
+        && {(_patient getVariable ["ACME_nrb_medic", objNull]) isEqualTo _medic}
         && {(_patient getVariable ["ACME_nrb_oxygenSource", _medic]) isEqualTo _source}
         && {count _pending >= 3} && {(_pending select 0) == _session}
         && {(_pending select 1) == _sequence}) then {

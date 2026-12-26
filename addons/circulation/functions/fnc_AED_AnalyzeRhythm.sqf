@@ -6,7 +6,14 @@
 // _this is [_medic, _patient, _retry].
 params ["_medic", "_patient", ["_retry", false]];
 
-if ((_patient getVariable ["ACM_circulation_AED_TrackingCPR", false]) || ((_patient getVariable ["ACM_circulation_AED_Analyze_Busy", false]) && !_retry)) exitWith {};
+if (_patient getVariable ["ACM_circulation_AED_TrackingCPR", false]) exitWith {
+    private _left = ceil ((_patient getVariable ["ACM_circulation_AED_TrackedCPR_Time", 0]) + 120 - CBA_missionTime);
+    if (_left > 0) then {
+        [_medic, format ["The LifePak is timing 2 minutes of CPR. Analyze again in %1 s.", _left]] call ACME_fnc_clinicalNotice;
+    };
+};
+if (((_patient getVariable ["ACM_circulation_AED_Analyze_Busy", false]) && !_retry)) exitWith {};
+_patient setVariable ["ACME_aed_operator", getPlayerUID player, true];
 
 _patient setVariable ["ACM_circulation_AED_AnalyzeRhythm_State", false, true];
 

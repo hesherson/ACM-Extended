@@ -3,7 +3,7 @@ ROOT=Path(__file__).resolve().parents[1]
 POST=(ROOT/'addons/acm_extended/functions/fn_postInit.sqf').read_text()
 CFG=(ROOT/'addons/acm_extended/config.cpp').read_text()
 helpers={
- 'initCirculationConfig':('fn_initCirculationConfig.sqf','ACME_circ_shockInitialSeverity'),
+ 'initCirculationConfig':('fn_initCirculationConfig.sqf','ACME_circ_shockProgressPerSec'),
  'initConsciousnessConfig':('fn_initConsciousnessConfig.sqf','ACME_obtunded_fixedAnim'),
  'initIVProcedureConfig':('fn_initIVProcedureConfig.sqf','ACME_iv_armEdgeStart'),
  'initPatientPositioningConfig':('fn_initPatientPositioningConfig.sqf','ACME_headElev_icpDropPerSec'),

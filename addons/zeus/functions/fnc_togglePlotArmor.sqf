@@ -48,7 +48,11 @@ private _immune = _unit getVariable [QEGVAR(damage,InstantDeathImmune), false];
 _immune = !_immune;
 
 _unit setVariable [QEGVAR(damage,InstantDeathImmune), _immune, true];
-_unit setVariable [QACEGVAR(medical_statemachine,AIUnconsciousness), _immune, true];
+if (_immune) then {
+    _unit setVariable [QACEGVAR(medical_statemachine,AIUnconsciousness), true, true];
+} else {
+    _unit setVariable [QACEGVAR(medical_statemachine,AIUnconsciousness), nil, true]; // the mission's setting again, not "dies at once"
+};
 
 [([LLSTRING(Module_PlotArmor_Disabled), LLSTRING(Module_PlotArmor_Enabled)] select _immune)] call ACEFUNC(zeus,showMessage);
 

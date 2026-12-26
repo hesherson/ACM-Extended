@@ -43,7 +43,12 @@ private _vol = _patient getVariable ["ace_medical_bloodVolume", 6];
 private _deficit = ((6 - _vol) / 6) max 0;
 
 // a pressor on a full tank is fine. on an empty one it is doing damage in proportion to how empty it is.
-if (_deficit < (missionNamespace getVariable ["ACME_hcCirc_safeDeficit", 0.15])) exitWith {};
+// (B452: once the blood is back, what the empty tank cost clears as it does with the pressor off. Nothing is sent
+// while there is no debt.)
+if (_deficit < (missionNamespace getVariable ["ACME_hcCirc_safeDeficit", 0.15])) exitWith {
+    private _d = _patient getVariable ["ACME_hc_pressorDebt", 0];
+    if (_d > 0) then {[_patient, "ACME_hc_pressorDebt", ((_d - (0.15 * _dt)) max 0), 0.05, 2] call ACME_fnc_setVarNetApprox;};
+};
 
 private _rate = (missionNamespace getVariable ["ACME_hcCirc_debtRate", 0.9]) * _deficit;
 private _debt = ((_patient getVariable ["ACME_hc_pressorDebt", 0]) + (_rate * _dt))
@@ -53,4 +58,5 @@ private _debt = ((_patient getVariable ["ACME_hc_pressorDebt", 0]) + (_rate * _d
 // the debt is the tissue damage, and it surfaces where tissue damage surfaces: acidosis. it is fed into the
 // existing acidosis model rather than being a separate hidden number, so everything downstream of acidosis, the
 // coagulopathy, the rhythm and the pressor response itself, degrades the way it already knows how to.
-[_patient, "ACME_acidosis_pressorDebt", (_debt / 100), 0.002, 2] call ACME_fnc_setVarNetApprox;
+// B452: fn_circHandle.sqf takes it from ACME_hc_pressorDebt above. The second copy that was sent from here was read
+// by nothing, so the debt never became acid; it is no longer sent.

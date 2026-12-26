@@ -16,6 +16,18 @@ private _handles = (getArray (configOf _litter >> "acmeLitterHandles")) apply {_
 if (count _handles != 4 || {(_handles findIf {_x isEqualTo [0, 0, 0]}) >= 0}) exitWith {
     (_litter selectionPosition ["center", "Memory"]) vectorAdd [0, 0, 0.5]
 };
+if (_which == "pole") exitWith {[.353,0,.245]};
+if (_which == "grip") exitWith {
+    private _taken = _litter getVariable ["acme_sked_bearers",[]];
+    private _near = _litter worldToModel (getPosATL ACE_player);
+    private _best = 1e9;
+    private _grip = _handles#0;
+    {
+        private _d = _near distance _x;
+        if (_d < _best && {isNull (_taken param [_forEachIndex,objNull])}) then {_best = _d; _grip = _x};
+    } forEach _handles;
+    _grip vectorAdd [0,0,.11]
+};
 _handles params ["_hl", "_hr", "_fl", "_fr"];
 if (_which == "headGrip") exitWith {((_hl vectorAdd _hr) vectorMultiply 0.5) vectorAdd [0, 0, 0.04]};
 if (_which == "footGrip") exitWith {((_fl vectorAdd _fr) vectorMultiply 0.5) vectorAdd [0, 0, 0.04]};
@@ -26,13 +38,15 @@ if (_which in ["side0", "side1"]) exitWith {
 if (_which == "head") exitWith {((_hl vectorAdd _hr) vectorMultiply 0.5) vectorAdd [0, 0, 0.3]};
 if (_which == "foot") exitWith {((_fl vectorAdd _fr) vectorMultiply 0.5) vectorAdd [0, 0, 0.3]};
 private _patient = _litter getVariable ["acme_sked_patient", objNull];
-// B423: in a wheeled carrier's clamps the menu floats a little over the casualty's chest, not high over the litter
-// ("the other should be raised above the casualty but not too high", 2026-12-08): 0.42 m over his spine3 bone, which
-// is about 0.30 m over the top of his torso as he lies on the Talon (measured in game, qa/b423-carrier).
+// B423: in a wheeled carrier's clamps the menu floats a little over the casualty, not high over the litter ("the
+// other should be raised above the casualty but not too high", 2026-12-08): as high as 0.42 m over his spine3 bone,
+// which is about 0.30 m over the top of his torso as he lies on the Talon (measured in game, qa/b423-carrier).
+// v1.4.1.2: over the middle of the litter, between its handles, not over his chest: "Release clamps and lift Talon"
+// is in this menu and belongs in the middle (mavis 2026-12-13; the chest is 0.77 m toward the head end).
 if (!isNull _patient && {typeOf ([_litter] call acme_sked_fnc_holder) == "ACME_WheeledLitterCarrier"}) exitWith {
     private _mid = (_hl vectorAdd _hr vectorAdd _fl vectorAdd _fr) vectorMultiply 0.25;
     private _chest = _litter worldToModelVisual (_patient modelToWorldVisual (_patient selectionPosition "spine3"));
-    [_mid select 0, _chest select 1, (_chest select 2) + 0.42]
+    [_mid select 0, _mid select 1, (_chest select 2) + 0.42]
 };
 // (a litter that is laid out has no casualty on it: its menu need not be as high)
 private _up = [0.3, 0.55] select (!isNull _patient);

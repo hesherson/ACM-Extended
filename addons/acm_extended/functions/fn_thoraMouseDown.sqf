@@ -203,12 +203,8 @@ if (_held in ["seal", "tube"]) exitWith {
     if (!isNull _medic && {(_patient getVariable ["ACM_breathing_Thoracostomy_State", 0]) != 2}) then {
         [_medic, _patient] call ACM_breathing_fnc_Thoracostomy_insertChestTube;
     };
-    // start the passive heimlich drainage, and flag a surgical casualty once both sides have a tube, meaning
-    // bilateral.
+    // start the passive heimlich drainage. (A tube on both sides makes a surgical casualty: fn_thoraSideStateCommit.sqf.)
     [_patient] call ACME_fnc_thoraPassiveDrain;
-    if ((_patient getVariable ["ACME_thora_tube_left", false]) && {_patient getVariable ["ACME_thora_tube_right", false]}) then {
-        [_patient, true] call ACME_fnc_surgicalCasualtyCommit;
-    };
     [] call ACME_fnc_thoraRenderTube;
     ["tube"] call ACME_fnc_thoraSelectTool;
     false

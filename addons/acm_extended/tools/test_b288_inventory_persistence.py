@@ -164,13 +164,14 @@ def test_malformed_metadata_is_rejected_before_any_native_mutation(bad):
 def test_profile_blocks_are_reserved_before_issuance_and_skipped_after_restart():
     execute(setup() + r'''
     private _one=call ACME_fnc_inventoryLedgerNextToken;
-    [_one==1 && {_profileWrites==1} && {(profileNamespace getVariable "ACME_inventoryTokenHighWater_v1")==256},"first block was not flushed"] call _check;
+    [_one==1 && {_profileWrites==1} && {(profileNamespace getVariable "ACME_inventoryTokenHighWater_v1")==16},"first block was not flushed"] call _check;
     private _two=call ACME_fnc_inventoryLedgerNextToken;
     [_two==2 && {_profileWrites==1},"allocation flushed per item or repeated ID"] call _check;
     missionNamespace setVariable ["ACME_inventoryTokenReservedThrough",nil];
+    missionNamespace setVariable ["ACME_inventoryTokenBlock",8];
     missionNamespace setVariable ["ACME_inventoryTokenSequence",0];
     private _after=call ACME_fnc_inventoryLedgerNextToken;
-    [_after==257 && {_profileWrites==2} && {(profileNamespace getVariable "ACME_inventoryTokenHighWater_v1")==512},"restart recycled abandoned block"] call _check;
+    [_after==17 && {_profileWrites==2} && {(profileNamespace getVariable "ACME_inventoryTokenHighWater_v1")==32},"restart recycled abandoned block"] call _check;
     ''')
 
 

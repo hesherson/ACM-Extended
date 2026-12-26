@@ -24,12 +24,16 @@
 //    hoses' links), so the links' own moving was most of a line's cost, and it grew with every line. The links are
 //    now local objects of a link class (CfgVehicles_tubeLinks.hpp), attached to one hidden local parent per line and
 //    moved by attachTo: the same 120 links take 0.17 ms with 1,800 others about. Same models, same number of links.
+//  - B445: the 550 cord's sections are local line records too (fn_ivRigPreview.sqf, no engine rope). A fixed section
+//    (_sectionSag) is its sag curve, checked ten times a second instead of thirty.
 //  - the collision check skips hidden objects (the lines' invisible end helpers) and tube links (its own and other
 //    lines'): measured in game, points of a hose lying on the ground were snapped onto the hose's own links, which
 //    stretched links past the limit and hid whole hoses while the bag moved. Hoses rest on the ground, people and
 //    gear, and pass through each other.
 params ["_rope","_from","_to","_length","_oxygen",["_aOffset",[0,0,0]],["_bOffset",[0,0,0]],["_sectionSag",-1],["_tubeMesh",""],["_aAxis",[]],["_bAxis",[]],["_linkMesh",""]];
-private _count = (ceil (_length / 0.15) max 3) min 40;
+// B445: the 550 cord reaches 11.7 m, and the cord being walked out is made for up to 11.85 m (fn_ivRigPreview.sqf):
+// up to 80 of its 15 cm links, so they are never scaled (and thickened) past their size. Other lines keep 40.
+private _count = (ceil (_length / 0.15) max 3) min ([40,80] select (!_oxygen && {_tubeMesh == ""} && {_linkMesh == ""}));
 // Uniformly scaled links also change diameter. Fixed spans already have sag
 // samples at each hook, so fit the nearest number of nominal-length links.
 if (_sectionSag >= 0 && {!_oxygen} && {_tubeMesh == ""}) then {
@@ -208,8 +212,44 @@ private _b = call _outletWorld;
         };
     };
     private _span = _a vectorDistance _b;
-    private _inPlace = _span <= 1.5 * (_length max _made max ([0.5,3] select _pinnedTube)) + 0.5
-        && {(_a vectorDistance _lastA) <= 1.5} && {(_b vectorDistance _lastB) <= 1.5};
+    // A litter carries the spare line at the bag. Draw the deployed span
+    // plus a hand of slack. Leave the line record intact for reach and
+    // tension, including when the casualty is taken off the frame.
+    private _litterLine = _pinnedTube && {!_oxygen} && {_to getVariable ["ACME_litterLine",false]};
+    // When both ends ride one frame, draw in hook coordinates. The engine
+    // then moves the whole curve, including during turns and cabin transfers.
+    private _mast = if (_litterLine) then {_to getVariable ["ACME_ivPoleHead",attachedTo _to]} else {objNull};
+    private _frame = if (isNull _mast) then {objNull} else {(_mast getVariable ["acme_talon_mount",[]]) param [0,attachedTo _mast]};
+    private _root = if (_litterLine) then {attachedTo _to} else {objNull};
+    private _rider = if (isNull _frame) then {objNull} else {attachedTo _from};
+    private _fixed = !isNull _root && {!isNull _frame} && {!isNull _rider}
+        && {(_frame getVariable ["acme_sked_patient",objNull]) isEqualTo _rider}
+        && {(_rider getVariable ["acme_sked_litter",objNull]) isEqualTo _frame};
+    if (_fixed) then {
+        // An animated anchor is one level deeper than the bag. The simulation
+        // transforms are synchronous even at speed. Render transforms are not.
+        _a = _from modelToWorldWorld _aOffset;
+        _b = _to modelToWorldWorld (_to getVariable ["ACME_ivFlexibleOutlet",_bOffset]);
+        _span = _a vectorDistance _b;
+    };
+    if (_litterLine) then {
+        _length = _length min (_span + .12);
+        if (abs (_length-_oldLength) > .10 || {abs (_length-.15*_count) > .21 && {_count > 3 || {_length > .66}}}) then {
+            _placed = 0;
+        };
+    };
+    private _cache = _state param [38,[]];
+    if (!_fixed && {_cache isNotEqualTo []}) then {
+        _state set [38,[]];
+        _placed = 0;
+        _quiet = 0;
+        _luer attachTo [_state#36,[0,0,0]];
+    };
+    // Keep the last seated curve during the short patient reparenting
+    // interval. Never stretch it across the map to a stale attachment.
+    if (_fixed && {_span > 1.65 || {_span < .04}}) exitWith {};
+    private _inPlace = _fixed || {_span <= 1.5 * (_length max _made max ([0.5,3] select _pinnedTube)) + 0.5
+        && {(_a vectorDistance _lastA) <= 1.5} && {(_b vectorDistance _lastB) <= 1.5}};
     if (!_inPlace) exitWith {
         _state set [8,0]; _state set [9,_a]; _state set [10,_b]; _state set [21,0];
         if (_shown) then {
@@ -222,6 +262,16 @@ private _b = call _outletWorld;
         // A line made before its length or its ends were known can have too few links for this span:
         // add links (to the nominal 15 cm a point) instead of stretching the few.
         private _want = (ceil ((_length max _span) / 0.15) max 3) min 40;
+        if (_litterLine) then {
+            _made = _length; // use the paid-out length for this lay only
+            // Link scale also controls tube diameter. Resize only on a
+            // new lay, keeping the same three links per solver interval.
+            while {count _links > 3*_want} do {deleteVehicle (_links deleteAt (count _links - 1))};
+            while {count _links < 3*_want} do {
+                _links pushBack ([_renderMesh,_state select 36,_a] call ACME_tubeLinkMake);
+            };
+            _count = _want;
+        };
         if (_pinnedTube && {_want > 2 * _count}) then {
             for "_i" from 1 to ((_want - _count) * 3) do {
                 _links pushBack ([_renderMesh,_state select 36,_a] call ACME_tubeLinkMake);
@@ -263,6 +313,39 @@ private _b = call _outletWorld;
         _segments = ropeSegments _rope;
         {_x hideObject true;} forEach _segments;
         _state set [6,_segments];
+    };
+    if (_fixed) exitWith {
+        private _start = _root worldToModel (ASLToAGL _a);
+        private _end = _root worldToModel (ASLToAGL _b);
+        if (_shown && {count _cache == 3} && {_cache#0 == _root}
+            && {_start vectorDistance (_cache#1) < .004} && {_end vectorDistance (_cache#2) < .002}) exitWith {};
+        private _delta = _end vectorDiff _start;
+        private _side = [-1,1] select ((_to getVariable ["ACME_ivPoleSlot",0]) == 0);
+        private _heading = (_frame getVariable ["acme_sked_vehicleFrame",[]]) param [1,0];
+        private _bow = [sin _heading,cos _heading,0] vectorMultiply ((.085 min (_span*.24)) * _side);
+        _bow set [2,-.04];
+        private _n = count _links;
+        private _p = _start;
+        {
+            private _t = (_forEachIndex+1)/_n;
+            private _q = (_start vectorAdd (_delta vectorMultiply _t)) vectorAdd (_bow vectorMultiply sin(180*_t));
+            private _axis = vectorNormalized (_q vectorDiff _p);
+            private _right = _axis vectorCrossProduct [0,1,0];
+            if (vectorMagnitude _right < .01) then {_right = _axis vectorCrossProduct [1,0,0]};
+            private _face = vectorNormalized (_right vectorCrossProduct _axis);
+            if (_forEachIndex == 0 && {!isNull _luer}) then {
+                _luer attachTo [_root,_start];
+                _luer setVectorDirAndUp [_face,_axis vectorMultiply -1];
+                _luer hideObject false;
+            };
+            _x attachTo [_root,_p];
+            _x setVectorDirAndUp [_face,_axis];
+            _x setObjectScale (((_q vectorDistance _p)/.05) min 2); // never thicker than twice its size, like below
+            _x hideObject false;
+            _p = _q;
+        } forEach _links;
+        _state set [9,_a]; _state set [10,_b]; _state set [11,_length];
+        _state set [21,3]; _state set [22,true]; _state set [38,[_root,_start,_end]];
     };
     private _moving = _a vectorDistance _lastA > ([0.002,0.0002] select _pinnedTube) || {_b vectorDistance _lastB > ([0.002,0.0002] select _pinnedTube)} || {abs (_length-_oldLength)>0.003};
     private _now = diag_tickTime;
@@ -560,5 +643,5 @@ private _b = call _outletWorld;
     private _spent = 1000 * (diag_tickTime - _tick);
     ACME_tubeMsUsed = ACME_tubeMsUsed + _spent;
     ACME_perf_tubeMs = (missionNamespace getVariable ["ACME_perf_tubeMs",0]) + _spent;
-},[0.033,0] select _pinnedTube,[_rope,_from,_to,_links,_points,_prev,_segments,diag_tickTime,0,_a,_b,_length,_oxygen,_aOffset,_bOffset,_sectionSag,_pinnedTube,_tubeMesh,_tubeMesh,_outletWorld,_luer,0,false,_length,_lay,_ends,
+},[[0.033,0.1] select (_sectionSag >= 0),0] select _pinnedTube,[_rope,_from,_to,_links,_points,_prev,_segments,diag_tickTime,0,_a,_b,_length,_oxygen,_aOffset,_bOffset,_sectionSag,_pinnedTube,_tubeMesh,_tubeMesh,_outletWorld,_luer,0,false,_length,_lay,_ends,
     _virtual,diag_tickTime,_points apply {+_x},_points apply {[]},0,[],0,missionNamespace getVariable ["ACME_perf_tubePhysics",2],0,diag_tickTime,_parent,_linkMesh != ""]] call CBA_fnc_addPerFrameHandler;

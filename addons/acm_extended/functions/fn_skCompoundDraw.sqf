@@ -42,6 +42,11 @@ uiNamespace setVariable ["ACME_SK_CompoundVials", _vials];
 uiNamespace setVariable ["ACME_SK_WasteFloorMl", _fill];
 uiNamespace setVariable ["ACME_SK_WasteMoving", false];  // release the grab so the next pull is deliberate
 
+// B452: a warning when this drug must not go into one syringe with what is already in it. A warning only: the draw
+// stays, nothing is used up before the syringe is saved, and the mixture acts as before.
+private _mixWarning = [(_components select [0, (count _components) - 1]) apply {_x select 0}, _med] call ACME_fnc_syringeMixWarning;
+if (_mixWarning != "") then {[_mixWarning, 3.5, ACE_player, 16] call ace_common_fnc_displayTextStructured;};
+
 // re-enable the drug menu so the next drug can be picked. the own per-frame loop of ACM disables it once drawnamount
 // is above 0, so force it back on for the compound flow.
 private _medList = _dlg displayCtrl 84006;

@@ -17,4 +17,3 @@ private _row = _other select 0;
 private _type = _row select 0;
 private _fluid = if (_type in _saline) then {"fluid"} else {"blood"};
 [_fluid,_row param [9,_row param [6,500]],_row param [8,""]]
-

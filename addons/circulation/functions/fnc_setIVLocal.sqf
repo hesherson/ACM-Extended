@@ -3,7 +3,7 @@
    The native source's return-volume typo is corrected. A medicated/special bag
    cannot be converted into an unmedicated inventory item without losing its dose
    or donor identity; keep that exact disconnected bag and its ledger instead. */
-params ["_medic", "_patient", "_bodyPart", "_type", "_iv", "_accessSite", ["_epoch", -1]];
+params ["_medic", "_patient", "_bodyPart", "_type", "_iv", "_accessSite", ["_epoch", -1], ["_refund", [], [[]]], ["_log", [], [[]]]];
 private _acmeBinding = "NA4:setIVLocal";
 if (isNull _patient) exitWith {};
 if (!local _patient) exitWith {[QGVAR(setIVLocal), _this, _patient] call CBA_fnc_targetEvent;};
@@ -11,6 +11,14 @@ if (_epoch >= 0 && {_epoch != ([_patient] call ACME_fnc_clinicalEpoch)}) exitWit
 _bodyPart = toLowerANSI _bodyPart;
 private _part = ALL_BODY_PARTS find _bodyPart;
 if (_part < 0 || {_iv && {!(_accessSite in [0,1,2])}}) exitWith {};
+// A second medic finished on the same site a moment after the first. The first line stays as it is; the second
+// medic gets his item back and is told (ACME_fnc_ivPlacementLocal, on his own machine).
+if (_type > 0 && {(if (_iv) then {(GET_IV(_patient) select _part) select _accessSite} else {GET_IO(_patient) select _part}) > 0}) exitWith {
+    if (_refund isNotEqualTo []) then {
+        [_medic, "ivSite", [_medic, _patient, _bodyPart, _type, _accessSite, -1, [], _refund]] call ACME_fnc_ownerDispatch;
+    };
+};
+private _was = if (_iv) then {(GET_IV(_patient) select _part) select _accessSite} else {GET_IO(_patient) select _part};
 // Every placement/removal changes the physical line. Pending drug belongs to the old line,
 // not whichever catheter later occupies the same menu slot. Generic legacy queues are discarded too.
 private _generations = _patient getVariable ["ACME_medicationLineGenerations", createHashMap];
@@ -37,6 +45,8 @@ if (_iv) then {
     _state set [_part, _type];
     _patient setVariable [QGVAR(IO_Placement), _state, true];
 };
+// (two medics take the same needle out: only the first one took it)
+if (_log isNotEqualTo [] && {_type > 0 || {_was > 0}}) then {_log call ACEFUNC(medical_treatment,addToLog);};
 if (_type != 0) exitWith {};
 private _map = _patient getVariable [QGVAR(IV_Bags), createHashMap];
 private _bags = _map getOrDefault [_bodyPart, []];

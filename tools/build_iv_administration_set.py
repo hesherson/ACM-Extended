@@ -349,4 +349,3 @@ if __name__ == "__main__":
     staged_tubes(True, warmed_single=True)
     write_luer()
     iv_tubing()
-

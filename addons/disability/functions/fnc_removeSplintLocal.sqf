@@ -24,6 +24,9 @@ private _partIndex = GET_BODYPART_INDEX(_bodyPart);
 
 private _splintStatus = GET_SPLINTS(_patient);
 
+// (another medic took it off a moment ago: until 2026-12-24 both got a splint, however often they did it)
+if ((_splintStatus select _partIndex) == 0) exitWith {};
+
 _splintStatus set [_partIndex, 0];
 _patient setVariable [VAR_SPLINTS, _splintStatus, true];
 
@@ -45,5 +48,5 @@ if (_reFracture && ((_patient getVariable [QGVAR(Fracture_State), [0,0,0,0,0,0]]
 if (_medic isEqualTo objNull) then {
     [_patient, "ACME_SAMsplint"] call ACEFUNC(common,addToInventory);
 } else {
-    [_medic, "ACME_SAMsplint"] call ACEFUNC(common,addToInventory);
+    ["ACME_itemReturn", [_medic, "ACME_SAMsplint"], _medic] call CBA_fnc_targetEvent;
 };

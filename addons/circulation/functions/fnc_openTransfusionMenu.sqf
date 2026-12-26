@@ -318,11 +318,13 @@ private _pfh = [{
     private _dialogCondition = isNull _display;
     private _patientCondition = isNull _patient;
     private _medicCondition = isNull _medic || {!alive _medic} || {IS_UNCONSCIOUS(_medic)}
+        || {_medic getVariable [QACEGVAR(captives,isHandcuffed), false]} || {_medic getVariable [QACEGVAR(captives,isSurrendering), false]}
         || {hasInterface && {_medic isNotEqualTo (call ACME_fnc_controlledProvider)}};
     private _vehicleCondition = false;
     private _distanceCondition = false;
     if (!_patientCondition && {!_medicCondition}) then {
-        _vehicleCondition = objectParent _medic isNotEqualTo objectParent _patient;
+        // (one strapped on a litter on the cabin floor sits in no seat: the rule every window on a casualty has)
+        _vehicleCondition = _inVehicle && {!([_medic, _patient, _display] call ACME_fnc_windowContact)};
         _distanceCondition = (_patient distance2D _medic) > ACEGVAR(medical_gui,maxDistance);
     };
 
@@ -506,8 +508,15 @@ _display displayAddEventHandler ["Unload", {
         if ((missionNamespace getVariable [QGVAR(TransfusionMenu_CloseID), -1]) isEqualTo _closeID) then {
             GVAR(TransfusionMenu_CloseID) = -1;
         };
+        // A bag he was about to move and has not placed: closed with Escape, by the menu key or for another page, the
+        // window left it "already being moved" for everybody.
+        if (GVAR(TransfusionMenu_Move_Active) && {!GVAR(TransfusionMenu_Move_Active_Moving)} && {!isNull GVAR(TransfusionMenu_Target)}) then {
+            [GVAR(TransfusionMenu_Target)] call FUNC(TransfusionMenu_MoveBag_Cancel);
+            GVAR(TransfusionMenu_Move_Active) = false;
+        };
         GVAR(TransfusionMenu_Target) = objNull;
     };
+    false
 }];
 
 [_display,_navigation] call ACME_fnc_restorePageCursor;

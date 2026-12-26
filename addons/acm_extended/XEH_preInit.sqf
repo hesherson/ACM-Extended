@@ -23,7 +23,6 @@
 // a category is display only: CBA stores values by setting name, so moving a setting never resets it. never rename
 // a setting variable to tidy the menu; that is what silently drops saved server values.
 
-
 // Keep ACME's patient-state dump next to ACE's own pause-menu diagnostics. This is intentionally client-only.
 if (hasInterface) then {
     [["ACME DEBUG TO CLIPBOARD", "Copies the current ACME/ACM patient state, physiology, and raw medical variables to the clipboard and RPT."], "ACME_MainMenuHelperDumpDebug"] call CBA_fnc_addPauseMenuOption;
@@ -94,27 +93,26 @@ private _settings = [
     ["ACME_sys_hang",      "CHECKBOX", ["Hang Bag", "Raise an IV/blood bag for gravity-assisted flow. OFF: the bag cannot be raised, and a bag being held is lowered. Takes effect immediately."], ["ACME: Systems", "Systems"], true, 1, {}],
     ["ACME_sys_tbi",       "CHECKBOX", ["TBI model", "ICP / herniation / osmotherapy. OFF: no TBI or ICP is tracked or applied. Takes effect immediately."], ["ACME: Systems", "Systems"], true, 1, {}],
     // the per-system hardcore: harsher pathology with less margin.
-    ["ACME_hc_junc",     "CHECKBOX", ["[HARDCORE] Junctional Wounds", "Faster, heavier bleed; pressure controls less. Takes effect immediately."], ["ACME: Systems", "Hardcore"], false, 1, { call ACME_fnc_applyHardcore; }],
-    ["ACME_hc_dp",       "CHECKBOX", ["[HARDCORE] Direct Pressure", "Longer hold to clot; less control while held. Takes effect immediately."], ["ACME: Systems", "Hardcore"], false, 1, { call ACME_fnc_applyHardcore; }],
-    ["ACME_hc_chestSeal","CHECKBOX", ["[HARDCORE] Chest Seal Mini-game", "More holes, smaller find radius, exits more likely. Takes effect immediately; seals already placed keep their current hole count."], ["ACME: Systems", "Hardcore"], false, 1, { call ACME_fnc_applyHardcore; }],
-    ["ACME_hc_hpmk",     "CHECKBOX", ["[HARDCORE] Rewarming", "Slower rewarming; hypothermia bites harder. Takes effect immediately."], ["ACME: Systems", "Hardcore"], false, 1, { call ACME_fnc_applyHardcore; }],
-    ["ACME_hc_tbi",      "CHECKBOX", ["[HARDCORE] TBI", "Shorter compensation, faster herniation, tighter osmo ceiling. Takes effect immediately; a casualty already carrying a TBI keeps the severity they were given."], ["ACME: Systems", "Hardcore"], false, 1, { call ACME_fnc_applyHardcore; }],
-    ["ACME_hc_circ",     "CHECKBOX", ["[HARDCORE] Shock", "Lower shock floor, shorter push-dose, more distal surges. Takes effect immediately."], ["ACME: Systems", "Hardcore"], false, 1, { call ACME_fnc_applyHardcore; }],
+    ["ACME_hc_junc",     "CHECKBOX", ["[HARDCORE] Junctional Wounds", "Groin and armpit wounds are more likely and bleed about half again as fast. Hand pressure and packed gauze hold back less of the bleeding; a finished wrap still stops it. Takes effect immediately."], ["ACME: Systems", "Hardcore"], false, 1, { call ACME_fnc_applyHardcore; }],
+    ["ACME_hc_dp",       "CHECKBOX", ["[HARDCORE] Direct Pressure", "Pressure has to be held 25 seconds instead of 15 before the wound starts to clot. While you hold pressure, everything else you do takes 2 times as long instead of 1.6 times, and the pressure slows a bleeding arm or leg a little less. Takes effect immediately."], ["ACME: Systems", "Hardcore"], false, 1, { call ACME_fnc_applyHardcore; }],
+    ["ACME_hc_chestSeal","CHECKBOX", ["[HARDCORE] Chest Seal Mini-game", "A chest wound can leave a second hole, an exit wound in the back is more likely, a hole is harder to find under your fingers, and a seal over a bleeding wound clogs almost three times as fast. Takes effect immediately; wounds a casualty already has stay as they are."], ["ACME: Systems", "Hardcore"], false, 1, { call ACME_fnc_applyHardcore; }],
+    ["ACME_hc_hpmk",     "CHECKBOX", ["[HARDCORE] Rewarming", "An HPMK rewarms at 60% of the usual speed, and the medical log does not say when it has brought the casualty back to normal temperature, so you have to measure it. How hard the cold itself hits is [HARDCORE] Hypothermia. Takes effect immediately."], ["ACME: Systems", "Hardcore"], false, 1, { call ACME_fnc_applyHardcore; }],
+    ["ACME_hc_tbi",      "CHECKBOX", ["[HARDCORE] TBI", "An injured brain under pressure holds out for 8 minutes instead of 10 before the casualty gets worse, each step of herniation then takes a quarter less time, and osmotherapy stops working 5 mEq/L below the sodium ceiling set in ACME: Neuro. Takes effect immediately; a casualty who already has a TBI keeps the severity they were given."], ["ACME: Systems", "Hardcore"], false, 1, { call ACME_fnc_applyHardcore; }],
+    ["ACME_hc_circ",     "CHECKBOX", ["[HARDCORE] Shock", "A casualty in shock sinks 6 mmHg lower than the shock floor set in ACME: Circulation, a push dose of epinephrine wears off in 60% of the time, and a pressor given to a casualty who is low on blood builds up acid until the blood is replaced or the pressor is stopped. Takes effect immediately."], ["ACME: Systems", "Hardcore"], false, 1, { call ACME_fnc_applyHardcore; }],
     ["ACME_hc_medications", "CHECKBOX", ["[HARDCORE] Medications", "Enable rate-sensitive IV/IO syringe pushes, resumable one-handed pushes, and rapid-administration consequences. Closing or reopening medical menus does not interrupt an active push."], ["ACME: Systems", "Hardcore"], false, 1, { call ACME_fnc_applyHardcore; }],
-
 
     // These existing modes had no individual setting before the master switch was removed.
     ["ACME_hc_rhythm", "CHECKBOX",
         ["[HARDCORE] Cardiac Rhythms", "During cardiac arrest, require Extended's reversible-cause conditions for ROSC. Native circulation checks still apply. Takes effect immediately."],
         ["ACME: Systems", "Hardcore"], false, 1, { call ACME_fnc_applyHardcore; }],
     ["ACME_hc_nrb", "CHECKBOX",
-        ["[HARDCORE] NRB Oxygen", "Allow mask placement without an oxygen-source warning. A mask without supplied oxygen provides no oxygen support. Sets the existing hardcore oxygen demand to 25 L/min. Takes effect immediately."],
+        ["[HARDCORE] NRB Oxygen", "The mask can be put on without an oxygen tank, and nothing warns you: without a tank it does not help the casualty. With a tank it uses 25 L/min instead of 15. Takes effect immediately."],
         ["ACME: Systems", "Hardcore"], false, 1, { call ACME_fnc_applyHardcore; }],
     ["ACME_hc_blastLung", "CHECKBOX",
-        ["[HARDCORE] Blast Lung / ARDS", "Use the existing lower severity threshold and shorter exposure time for progression to ARDS. Requires the blast-lung system to be enabled. Takes effect immediately."],
+        ["[HARDCORE] Blast Lung / ARDS", "Blast lung turns into ARDS at a lower severity (70% instead of 85%) and after 40 seconds instead of 60. Requires the blast-lung system to be enabled. Takes effect immediately."],
         ["ACME: Systems", "Hardcore"], false, 1, { call ACME_fnc_applyHardcore; }],
     ["ACME_hc_vent", "CHECKBOX",
-        ["[HARDCORE] Ventilation", "Enable the existing ventilator-induced lung-injury model for excessive tidal volumes. Disabling this stops additional injury from this mode; it does not heal injury already present. Takes effect immediately."],
+        ["[HARDCORE] Ventilation", "Breaths set larger than 8 ml per kg injure the lungs: they get stiffer and hold less oxygen, more so the longer it goes on. Turning this off stops further injury but does not heal the injury already there. Takes effect immediately."],
         ["ACME: Systems", "Hardcore"], false, 1, { call ACME_fnc_applyHardcore; }],
 
     ["ACME_hc_burns", "CHECKBOX",
@@ -156,12 +154,6 @@ private _settings = [
         ["IV panel: panel size", "1.0 is now the former 1.10 panel size. Minimum preserves the previous absolute minimum; maximum remains 50% larger than the new default. Use Up/Down arrows to pan an enlarged limb. Targets and placed items scale together; tray controls remain on screen. Takes effect the next time the panel opens."],
         ["ACME: IV & Blood", "IV mini-game"],
         [0.6486486486, 1.5, 1, 2], 2, {}
-    ],
-    [
-        "ACME_iv_trayIconBias", "SLIDER",
-        ["IV panel: tray icon height", "Moves the catheter toward the top (0) or bottom (1) of its tray box. Position is bounded to keep the full upward stock fan inside the box."],
-        ["ACME: IV & Blood", "IV mini-game"],
-        [0, 1, 0.66, 2], 2, {}
     ],
     [
         "ACME_iv_bruiseMaxAlpha", "SLIDER",
@@ -276,9 +268,15 @@ private _settings = [
     ],
     [
         "ACME_tbi_volumeAdequateFloor", "SLIDER",
-        ["Volume-adequate floor (L)", "Blood volume at/above which a pressor does real work. Below this, blood comes first."],
+        ["Volume-adequate floor (L)", "Volume in the vessels (blood, plasma and saline) at or above which a pressor does all of its work. Below it the effect fades."],
         ["ACME: Neuro", "TBI"],
         [3, 6, 5.1, 1], 1, {}
+    ],
+    [
+        "ACME_tbi_volumeEmptyFloor", "SLIDER",
+        ["Volume-empty floor (L)", "Volume in the vessels at or below which a pressor does nothing. Between this and the volume-adequate floor its effect fades."],
+        ["ACME: Neuro", "TBI"],
+        [2, 5, 3.6, 1], 1, {}
     ],
     [
         "ACME_tbi_cushingICP", "SLIDER",
@@ -299,12 +297,6 @@ private _settings = [
         [60, 600, 240, 0], 1, {}
     ],
     [
-        "ACME_tbi_hypoxiaThreshold", "SLIDER",
-        ["Hypoxia threshold (SpO2 %)", "SpO2 below which hypoxic secondary insult accrues."],
-        ["ACME: Neuro", "TBI"],
-        [80, 95, 90, 0], 1, {}
-    ],
-    [
         "ACME_tbi_pressorMAPcap", "SLIDER",
         ["Pressor MAP cap (mmHg)", "Maximum MAP a pressor infusion may add on top of native pressure."],
         ["ACME: Neuro", "TBI"],
@@ -322,12 +314,11 @@ private _settings = [
         ["ACME: Neuro", "TBI"],
         [150, 170, 160, 0], 1, {}
     ],
-
     [
-        "ACME_infusion_dirtyEpiMargin", "SLIDER",
-        ["Dirty epi margin (+/-)", "Per-tick delivered-dose jitter for improvised 1 mg/1 L epi drips. 0 = perfectly accurate."],
-        ["ACME: IV & Blood", "Infusion"],
-        [0, 0.5, 0.25, 2], 1, {}
+        "ACME_tbi_progressThreshold", "SLIDER",
+        ["TBI progression threshold", "Head injuries graded below this give a concussion-level TBI that never worsens on its own and heals with good care. At or above it, the full ICP, Cushing and herniation course runs. 0.50 = a medium or large penetrating head wound, or a hard blunt hit (about 0.55 head damage). 0 = every TBI can progress."],
+        ["ACME: Neuro", "TBI"],
+        [0, 1, 0.5, 2], 1, {}
     ],
 
     // circulation, shock and push-dose epi, which are global.
@@ -348,18 +339,6 @@ private _settings = [
         ["ICH overshoot MAP (mmHg)", "MAP above which epi-driven overshoot accrues intracranial hemorrhage risk (worse on a TBI brain)."],
         ["ACME: Circulation", "Shock & pressors"],
         [110, 160, 130, 0], 1, {}
-    ],
-    [
-        "ACME_circ_distalPressorHazardPerMin", "SLIDER",
-        ["Distal pressor surge chance / min", "Per-minute chance a vasopressor running through a MID/LOWER arm or leg IV throws a severe hypertensive surge."],
-        ["ACME: Circulation", "Shock & pressors"],
-        [0, 1, 0.6, 2], 1, {}
-    ],
-    [
-        "ACME_circ_hyperSpikeMAP", "SLIDER",
-        ["Hypertensive surge size (mmHg)", "MAP spike from a distal-peripheral drip/pressor surge. Feeds ICH like any overshoot."],
-        ["ACME: Circulation", "Shock & pressors"],
-        [25, 90, 55, 0], 1, {}
     ],
     [
         "ACME_iv18gFlowFactor", "SLIDER",
@@ -458,49 +437,25 @@ private _settings = [
     ],
     [
         "ACME_ko_systemEnable", "CHECKBOX",
-        ["8. Two-posture cascade and black-screen cap", "Requires 1. Obtundation. Adds two things on top of the state: a second posture, where a better perfused casualty can slow-crawl prone instead of being stuck on their back, and a hard cap on how long a single black screen can last. OFF: one posture, stuck on the back, and no time cap, which is the original simple behavior. The six settings below tune this."],
+        ["8. Black-screen cap", "Requires 1. Obtundation. A hard cap on how long a single black screen can last. OFF: no time cap. The three settings below tune this."],
         ["ACME: Neuro", "Obtundation"],
         true, 1, {}
-    ],
-    [
-        "ACME_obtunded_proneEnable", "CHECKBOX",
-        ["9. Prone-crawl posture", "Requires 8. Two-posture cascade. Two awake-but-down states: prone and able to slow-crawl when better perfused, stuck on the back when worse. OFF: always stuck on the back."],
-        ["ACME: Neuro", "Obtundation"],
-        true, 1, {}
-    ],
-    [
-        "ACME_obtunded_crawlSpeedCoef", "SLIDER",
-        ["10. Crawl speed", "Requires 9. Prone-crawl posture. Movement speed while prone-crawling. 1 is a normal prone crawl and lower is a slower drag."],
-        ["ACME: Neuro", "Obtundation"],
-        [0.3, 1.0, 0.65, 2], 1, {}
-    ],
-    [
-        "ACME_obtunded_backSpO2", "SLIDER",
-        ["11. Prone or back split: SpO2", "Requires 9. Prone-crawl posture. At or above this saturation, and the MAP below, a casualty can prone-crawl. Below it they are stuck on their back."],
-        ["ACME: Neuro", "Obtundation"],
-        [80, 92, 86, 0], 1, {}
-    ],
-    [
-        "ACME_obtunded_backMAP", "SLIDER",
-        ["12. Prone or back split: MAP", "Requires 9. Prone-crawl posture. The MAP half of the prone-crawl versus stuck-on-back split."],
-        ["ACME: Neuro", "Obtundation"],
-        [50, 75, 62, 0], 1, {}
     ],
     [
         "ACME_ko_mercySeconds", "SLIDER",
-        ["13. Black-screen cap (s)", "Requires 8. Two-posture cascade. A hard cap on one continuous true knockout, meaning a black screen. At the cap the casualty is stabilised just enough to drop into the awake-but-down state instead. Worst case is one black window rather than a void."],
+        ["9. Longest black screen (s)", "Requires 8. Black-screen cap. A hard cap on one continuous true knockout, meaning a black screen. At the cap the casualty is stabilised just enough to drop into the awake-but-down state instead. Worst case is one black window rather than a void."],
         ["ACME: Neuro", "Obtundation"],
         [60, 600, 300, 0], 1, {}
     ],
     [
         "ACME_ko_mercyHoldSeconds", "SLIDER",
-        ["14. Mercy hold (s)", "Requires 8. Two-posture cascade. After the black-screen cap, how long the casualty is held awake-but-down regardless of vitals before the normal rules resume."],
+        ["10. Mercy hold (s)", "Requires 8. Black-screen cap. After the black-screen cap, how long the casualty is held awake-but-down regardless of vitals before the normal rules resume."],
         ["ACME: Neuro", "Obtundation"],
         [10, 120, 45, 0], 1, {}
     ],
     [
         "ACME_ko_wakeFloorSpO2", "SLIDER",
-        ["15. Wake-floor SpO2", "Requires 8. Two-posture cascade. The saturation the mercy backstop stabilises a casualty to, so consciousness sticks and ACE does not knock them straight back out. It sits above ACE's own knockout floor."],
+        ["11. Wake-floor SpO2", "Requires 8. Black-screen cap. The saturation the mercy backstop stabilises a casualty to, so consciousness sticks and ACE does not knock them straight back out. It sits above ACE's own knockout floor."],
         ["ACME: Neuro", "Obtundation"],
         [80, 92, 85, 0], 1, {}
     ],
@@ -536,7 +491,7 @@ private _settings = [
         ["Blood cold chain", "Blood aging, the cooler and fridge, warmed/cold unit states and the flow penalty for cold blood. OFF: blood never ages or changes temperature state and coolers stop simulating. Restart the mission after editing. Units already in a cold or warm state keep that state until used."],
         ["ACME: Systems", "Systems"], true, 1, {},true],
     ["ACME_sys_permHypo", "CHECKBOX",
-        ["Permissive hypotension", "Bleeding scales with the pressure driving it, so resuscitating an uncontrolled hemorrhage to a normal pressure costs blood and pops fresh clots. Also enables the hypotension secondary insult in TBI, where a LOW pressure is the harmful one. The two pull opposite ways on a casualty who has both. OFF: bleeding ignores blood pressure entirely and TBI takes no penalty for hypotension. Takes effect immediately."],
+        ["Permissive hypotension", "Bleeding scales with the pressure driving it, so resuscitating an uncontrolled hemorrhage to a normal pressure costs blood and pops fresh clots. Also enables the hypotension secondary insult in TBI, where a LOW pressure is the harmful one. The two pull opposite ways on a casualty who has both. OFF: bleeding rate and clot loss no longer depend on blood pressure, and TBI takes no direct penalty for hypotension. Large wounds still need a low pressure, packing or a tourniquet to seal. Takes effect immediately."],
         ["ACME: Systems", "Systems"], true, 1, {}],
     ["ACME_sys_flight", "CHECKBOX",
         ["Flight physiology", "Altitude gas expansion and hypobaric hypoxia, G-loading, airframe chill and cabin noise. OFF: altitude and flight forces stop affecting casualties. Takes effect immediately."],
@@ -553,12 +508,12 @@ private _settings = [
         ["[HARDCORE] Hypothermia", "Passive self-rewarming is much weaker and active rewarming becomes mandatory below 32C instead of 30C. An HPMK stops being optional. Applies immediately."],
         ["ACME: Systems", "Hardcore"], false, 1, { call ACME_fnc_applyHardcore; }],
     ["ACME_hc_flight", "CHECKBOX",
-        ["[HARDCORE] Flight Physiology", "Trapped gas expands faster on the climb and G-loading bites a hypovolemic casualty harder. Applies immediately."],
+        ["[HARDCORE] Flight Physiology", "Climbs and banked turns lower the blood pressure of a casualty who is low on blood about 40% more. Trapped gas in the chest behaves as without this option. Applies immediately."],
         ["ACME: Systems", "Hardcore"], false, 1, { call ACME_fnc_applyHardcore; }],
 
     [
         "ACME_hang_useRope", "CHECKBOX",
-        ["IV line: draw the line", "ON (default): the IV line is drawn between the bag and the patient (how it moves is set by ACME: Systems > Performance > Tubing physics). OFF: no IV line is drawn at all."],
+        ["IV line: draw the line", "ON (default): the IV line is drawn between the bag and the patient (how it moves is set by ACME: Systems > Performance > Tubing physics). OFF: no IV line is drawn at all. Only on your screen, for every bag: held up or on a pole, yours or another medic's. Takes effect with the next bag."],
         ["ACME: IV & Blood", "Infusion"],
         true, 2, {}
     ],
@@ -585,15 +540,15 @@ private _settings = [
 } forEach _settings;
 
 // Procedure access controls gate new starts while preserving existing aftercare.
-["ACME_allowThoracostomy", "CHECKBOX", ["Allow Thoracostomy", "Allow new incisions and finger sweeps. Existing wounds remain accessible for sealing, drainage and closure. Required training uses ACM Breathing: Thoracostomy."], ["ACME: Airway & Breathing", "Chest procedures"], true, 1, {}] call CBA_fnc_addSetting;
+["ACME_allowThoracostomy", "CHECKBOX", ["Allow New Thoracostomies", "Allow new incisions and finger sweeps. Existing wounds remain accessible for sealing, drainage and closure. Who may do it is set by Thoracostomy: Required Training."], ["ACME: Airway & Breathing", "Chest procedures"], true, 1, {}] call CBA_fnc_addSetting;
 
 ["ACME_allowChestTubes", "CHECKBOX", ["Allow Chest Tubes", "Allow new chest tubes. Existing tubes retain drainage, suturing and removal."], ["ACME: Airway & Breathing", "Chest procedures"], true, 1, {}] call CBA_fnc_addSetting;
 
 ["ACME_thora_allowSurgicalKit", "CHECKBOX", ["Allow Surgical Kit use for Thoracostomy", "Accept a reusable ACE Surgical Kit for the thoracostomy minigame. A disposable Thoracostomy Kit is used first if available, and is consumed once per completed side."], ["ACME: Airway & Breathing", "Chest procedures"], false, 1, {}] call CBA_fnc_addSetting;
 
-["ACME_allowNCD", "CHECKBOX", ["Allow Needle Decompression", "Allow new NAR SPEAR placements, including in the chest-seal minigame. Existing decompressions and their consequences persist. Required training uses ACM Breathing: Needle Decompression."], ["ACME: Airway & Breathing", "Chest procedures"], true, 1, {}] call CBA_fnc_addSetting;
+["ACME_allowNCD", "CHECKBOX", ["Allow Needle Decompression", "Allow new NAR SPEAR placements, including in the chest-seal minigame. Existing decompressions and their consequences persist. Who may do it is set by Needle Decompression: Required Training."], ["ACME: Airway & Breathing", "Chest procedures"], true, 1, {}] call CBA_fnc_addSetting;
 
-["ACME_allowIntubation", "CHECKBOX", ["Allow Orotracheal Intubation", "Allow new tube passage. Existing tubes remain accessible for cuff management, suction and extubation."], ["ACME: Airway & Breathing", "Intubation & RSI"], true, 1, {}] call CBA_fnc_addSetting;
+["ACME_allowIntubation", "CHECKBOX", ["Allow Endotracheal Intubation", "Allow new tube passage. Existing tubes remain accessible for cuff management, suction and extubation."], ["ACME: Airway & Breathing", "Intubation & RSI"], true, 1, {}] call CBA_fnc_addSetting;
 
 ["ACME_allowVentilator", "CHECKBOX", ["Allow Ventilator Connections", "Allow a new ventilator connection. Existing devices keep running and can be adjusted or disconnected."], ["ACME: Airway & Breathing", "Ventilator"], true, 1, {}] call CBA_fnc_addSetting;
 
@@ -605,16 +560,13 @@ private _settings = [
 
 ["ACME_skillThoracostomySeal", "LIST", ["Seal Thoracostomy: Required Training", "Minimum ACE medical trait to cover an existing thoracostomy with a chest seal. This is independent of permission to place a tube or make a new incision."], ["ACME: Airway & Breathing", "Chest procedures"], [[0, 1, 2], ["Everyone", "Medic", "Doctor"], 1], 1, {}] call CBA_fnc_addSetting;
 
-["ACME_skillIntubation", "LIST", ["Orotracheal Intubation: Required Training", "Minimum ACE medical trait for intubation and existing endotracheal-tube care."], ["ACME: Airway & Breathing", "Intubation & RSI"], [[0, 1, 2], ["Everyone", "Medic", "Doctor"], 1], 1, {}] call CBA_fnc_addSetting;
+["ACME_skillIntubation", "LIST", ["Endotracheal Intubation: Required Training", "Minimum ACE medical trait for intubation and existing endotracheal-tube care."], ["ACME: Airway & Breathing", "Intubation & RSI"], [[0, 1, 2], ["Everyone", "Medic", "Doctor"], 1], 1, {}] call CBA_fnc_addSetting;
 
 ["ACME_skillVentilator", "LIST", ["Ventilator: Required Training", "Minimum ACE medical trait for connecting and controlling a ventilator."], ["ACME: Airway & Breathing", "Ventilator"], [[0, 1, 2], ["Everyone", "Medic", "Doctor"], 1], 1, {}] call CBA_fnc_addSetting;
 
 ["ACME_skillMedicationPreparation", "LIST", ["Patient Narc Box: Required Training", "Minimum ACE medical trait for the previously Medic-gated patient Draw Medication action. Self preparation and native ACM medication permissions retain their own rules."], ["ACME: Circulation", "Medications"], [[0, 1, 2], ["Everyone", "Medic", "Doctor"], 1], 1, {}] call CBA_fnc_addSetting;
 
 ["ACME_skillMedicationBolus", "LIST", ["Dedicated Bolus Actions: Required Training", "Minimum ACE medical trait for dedicated push-dose epinephrine and osmotherapy bolus actions."], ["ACME: Circulation", "Medications"], [[0, 1, 2], ["Everyone", "Medic", "Doctor"], 1], 1, {}] call CBA_fnc_addSetting;
-
-
-
 
 // the blood, medications, hold bag, TBI tuning, debug and accessibility settings live in this file as standalone
 // "[...] call CBA_fnc_addSetting;" statements. it was never #included, so none of them registered, which is why

@@ -4,7 +4,23 @@
  * Native ACM/ACE remains authoritative for treatment timing, inventory, callbacks, cancellation and patient state.
  */
 params ["_medic", "_patient", "_bodyPart", "_classname"];
-private _animationsEnabled = missionNamespace getVariable ["ACME_interventionAnimations", true];
+// The second click of a double click that the game handles in one frame: the first has started this treatment already
+// (fnc_treatmentNative.sqf). Left here, before the pose, the speed or the pressure of the running one is touched.
+private _startedNow = if (isNull _medic) then {[]} else {_medic getVariable [QGVAR(treatmentStart), []]};
+if (_startedNow isNotEqualTo [] && {(_startedNow select 0) == diag_frameNo} && {(_startedNow select 1) isEqualTo _this}) exitWith {true};
+// Both arms round a litter or a chest he carries in front of him, he treats nobody (as with ACE's own Carry). With any other
+// litter, casualty or carrier in his hands he does not compress, bag or press on a wound: he was fixed at one casualty and
+// still held the other. (Letting go of a wound is never refused.)
+if (!isNull _medic && {local _medic} && {!isNil "acme_sked_fnc_holding"} && {
+    (!isNull (_medic getVariable ["acme_frontObject", objNull]) && {_classname != "ACME_StopDirectPressure"})
+    || {((toLowerANSI _classname) in ["cpr", "acme_directpressure"] || {((toLowerANSI _classname) find "usebvm") == 0})
+        && {[_medic, "moves"] call acme_sked_fnc_holding}}
+}) exitWith {
+    ["Your hands are full. Let go of what you are holding first.", 2.5, _medic] call ACEFUNC(common,displayTextStructured);
+    false
+};
+private _animationsEnabled = (missionNamespace getVariable ["ACME_interventionAnimations", true])
+    && {!(!isNil "ACME_fnc_patientOnCarrier" && {([_patient] call ACME_fnc_patientOnCarrier)})};
 // B263 legacy-action compatibility: some large modpacks re-expose ACM's
 // original action names or call them from a cached menu. Always route those
 // *launcher* clicks through ACME's current clinical/permission checks and
@@ -45,7 +61,20 @@ private _sameVehicleTreatment = !isNull _medicVehicle && {(objectParent _patient
 // permits another passenger but rejects self while seated; removing its exception blocks otherwise valid self care.
 // Treatment-specific config, ownership, proximity and physical-position requirements remain authoritative.
 private _interactionChecks = ["isNotInside", "isNotSwimming", "isNotInZeus"];
-private _rangeOkay = _sameVehicleTreatment || {(_medic distance _patient) <= ace_medical_gui_maxDistance};
+private _rangeOkay = _sameVehicleTreatment || {([_medic, _patient] call ACME_fnc_patientInteractionDistance) <= ace_medical_gui_maxDistance};
+
+// A medic on foot beside a vehicle can open the menu on the casualty in its seat, but hands-on care does not reach in there
+// (ACME_fnc_patientInteractionContact). Most of these ended without a word: say it here, before anything starts.
+if (!isNull _medic && {local _medic} && {!isNull _patient} && {isNull _medicVehicle} && {!isNull objectParent _patient}
+    && {(toLowerANSI _classname) in ["cpr", "usebvm", "usebvm_oxygen", "usebvm_vehicleoxygen", "usebvm_portableoxygen",
+        "beginheadtiltchinlift", "establishsurgicalairway", "measurebloodpressure", "measurebloodpressurestethoscope",
+        "acme_syringekit_drawpatient", "acme_givedrawnsyringe", "acme_applychestseal", "acme_performnarspear", "acme_performthoracostomy",
+        "acme_adjustthoracostomy", "acme_insertchesttube", "acme_directpressure", "acme_measurerespirations",
+        "acme_feelskin", "acme_readcoretemp"]}
+    && {!([_medic, _patient] call ACME_fnc_patientInteractionContact)}) exitWith {
+    ["The casualty sits in a vehicle. Get in, or take the casualty out first.", 2.5, _medic] call ace_common_fnc_displayTextStructured;
+    false
+};
 
 // Head positioning is provider theatre, never a global treatment lock. Any newly accepted medical click preempts
 // a leftover/current Semi-Fowler provider sequence before normal treatment gating runs. Manual unsupported
@@ -130,6 +159,21 @@ if (_classname == "OpenTransfusionMenu") exitWith {
 };
 
 if !([_medic, _classname] call ACME_fnc_procedureActionAllowed) exitWith {false};
+
+// v1.4.1.2: bagging and every other airway procedure never run at the same time ("you cannot bag while you tube, and
+// same goes to any other airway maneuver", mavis 2026-12-13). Choosing one while the other is going on starts
+// nothing (no progress bar, no animation) and says why (ACME_fnc_airwayConflict). An airway action that does start
+// marks the airway as worked on for its duration (ace_treatmentStarted), so a medic on another machine cannot start
+// bagging meanwhile.
+private _airwayWhy = "";
+if (!isNull _medic && {local _medic} && {!isNull _patient} && {!isNil "ACME_fnc_airwayConflict"}
+    && {(["isAirway", _classname] call ACME_fnc_airwayConflict) || {["isBVM", _classname] call ACME_fnc_airwayConflict}}) then {
+    _airwayWhy = ["check", _medic, _patient, _classname] call ACME_fnc_airwayConflict;
+};
+if (_airwayWhy != "") exitWith {
+    [_airwayWhy, 2.5, _medic] call ace_common_fnc_displayTextStructured;
+    false
+};
 
 // B409 ("ensure that recovery position and semi fowler's cannot be done if the patient is in an HPMK. make it say a
 // small short and concise dialog of why", 2026-11-28): wrapped, or with the chest opened, he lies in the one pose
@@ -277,9 +321,16 @@ if !(_classname in ["ACME_ConnectETVent", "ACME_ConnectNIVVent"]) exitWith {
     // clinical maneuver underneath that patient animation merely because the carrier is temporarily still off.
     private _chestBusy = _patient getVariable ["ACME_chestAccess_vestBusy", ""];
     private _restoreInFlight = (_chestBusy find "restore:access:") == 0;
+    // (That mark stays on the casualty's owner. Everybody else sees the same episode in the animation lock, which is
+    // sent: CPR started under it left the medic standing frozen in the carrier's lifting pose.)
+    if (!_restoreInFlight) then {
+        private _restoreLock = _patient getVariable ["ACME_patientAnimLock", []];
+        _restoreInFlight = ((_restoreLock param [0, ""]) find "restore:access:") == 0 && {(_restoreLock param [4, -1]) > serverTime};
+    };
     private _needsPhysicalPrep = _restoreInFlight
         || {_needsFrontNormalize}
-        || {((vest _patient) != "" && {(count _chestSaved) != 2})}
+        // (the HPMK shell is worn as a vest, and is no carrier)
+        || {((vest _patient) != "" && {(count _chestSaved) != 2} && {((vest _patient) find "ACME_HPMK_Worn") != 0})}
         // B393: listening to, inspecting and checking the chest and AED pads are done with him sitting up
         || {!_bvmChestClass
             && {!(_nativeContinuousClass in ["usestethoscope","checkbreathing","acme_inspectchest","aed_applypads"])}
@@ -467,10 +518,11 @@ if !(_classname in ["ACME_ConnectETVent", "ACME_ConnectNIVVent"]) exitWith {
                 true
             };
 
-            private _readyLease = _p getVariable ["ACME_chestAccess_readyLease", ""];
             private _ready = _p getVariable ["ACME_chestAccess_readyServer", -1];
             private _lease = _m getVariable ["ACME_chestAccess_treatment", []];
-            private _patientReady = (_readyLease == (_lease param [2,""]))
+            // All medics at this chest share one preparation. The name of the last one who asked stood in readyLease, so the
+            // first one waited for the 12 s limit although the chest was bare.
+            private _patientReady = ((_lease param [2,""]) in keys (_p getVariable ["ACME_chestAccess_leases", createHashMap]))
                 && {_ready isEqualType 0} && {_ready >= 0} && {serverTime >= _ready};
             _patientReady
         }, {
@@ -692,7 +744,9 @@ if !(_classname in ["ACME_ConnectETVent", "ACME_ConnectNIVVent"]) exitWith {
         && {(_medic getVariable ["ACME_nativeTreatmentRate", []]) isEqualTo _nativeRateRecord}) then {
         _medic setVariable ["ACME_nativeTreatmentRate", [], true];
     };
-    if (!_started && {local _medic} && {!([_medic] call ACME_fnc_providerStanceOwned)}) then {
+    // (a stance held by somebody else, direct pressure for one, does not end the speed that was raised just above)
+    if (!_started && {local _medic} && {!([_medic] call ACME_fnc_providerAnimSpeedOwned)}
+        && {_nativeRateRecord isNotEqualTo [] || {!([_medic] call ACME_fnc_providerStanceOwned)}}) then {
         _medic setAnimSpeedCoef 1;
         ["ace_common_setAnimSpeedCoef", [_medic, 1]] call CBA_fnc_globalEvent;
     };

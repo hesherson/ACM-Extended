@@ -5,6 +5,7 @@
  *
  * Arguments:
  * 0: Patient <OBJECT>
+ * 1: The countdown ran on another machine until now: its mark is taken over, or cleared if he is in arrest <BOOL> (default: false)
  *
  * Return Value:
  * None
@@ -15,8 +16,10 @@
  * Public: No
  */
 
-params ["_patient"];
+params ["_patient", ["_takeOver", false]];
 
+if (_takeOver) then {_patient setVariable [QGVAR(CriticalVitals_State), false, true];};
+if (_takeOver && {IN_CRDC_ARRST(_patient)}) exitWith {};
 if ((_patient getVariable [QEGVAR(circulation,CardiacArrest_TargetRhythm), ACM_Rhythm_Sinus]) == ACM_Rhythm_Asystole) exitWith {};
 
 private _gracePeriod = 15 + (random 15);
@@ -33,7 +36,7 @@ private _PFH = [{
 
     ([_patient] call ACEFUNC(medical_status,getBloodPressure)) params ["_BPDiastolic", "_BPSystolic"];
 
-    private _MAP = GET_MAP(_BPSystolic,_BPDiastolic);
+    private _MAP = [_patient,GET_MAP(_BPSystolic,_BPDiastolic)] call EFUNC(circulation,arrestMAP);
 
     private _timeUntil = _patient getVariable [QGVAR(CriticalVitals_Time), -1];
 
@@ -58,18 +61,7 @@ private _PFH = [{
             };
 
             _patient setVariable [QGVAR(CriticalVitals_Passed), true, true];
-
-            [{
-                params ["_patient", "_time"];
-
-                !(IN_CRITICAL_STATE(_patient)) && !(IN_CRDC_ARRST(_patient)) && _time < CBA_missionTime;
-            }, {
-                params ["_patient"];
-
-                if (alive _patient && (_patient getVariable [QGVAR(CriticalVitals_Passed), false])) then {
-                    _patient setVariable [QGVAR(CriticalVitals_Passed), false, true];
-                };
-            }, [_patient, (CBA_missionTime + (15 + (random 15)))], 3600] call CBA_fnc_waitUntilAndExecute;
+            [_patient] call FUNC(clearCriticalPassed);
         };
 
         _patient setVariable [QGVAR(CriticalVitals_State), false, true];

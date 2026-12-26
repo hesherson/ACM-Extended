@@ -51,10 +51,31 @@ if ((_patient getVariable ["ACME_AAJT_inguinal", false]) && {(_patient getVariab
 private _headState = (_patient getVariable ["ACME_headElevated", false])
     || {_patient getVariable ["ACME_headElev_vestRemoved", false]}
     || {(_patient getVariable ["ACME_headElev_propVest", ""]) != ""};
+[_patient] call ACME_fnc_aedAdopt;
+// the finger probe goes on reading here too (nothing happens when it already does)
+if ((_patient getVariable ["ACM_breathing_PulseOximeter_Placement", [false, false]]) isNotEqualTo [false, false]) then {
+    [objNull, _patient] call ACM_breathing_fnc_handlePulseOximeter;
+};
 if (!alive _patient) exitWith {
     [_patient] call ACME_fnc_deadPhysiologyFreeze;
     if (_headState) then {[_patient] call ACME_fnc_headElevDeathRelease;};
 };
+// The countdown for critical vitals ran on his old machine and ended there. Left up, its public flag kept every later
+// failure of his heart from being seen (ACM_core_fnc_handleFatalVitals). It is started again here: it ends by itself
+// when he is well, and only it turns a ventricular tachycardia with a pulse back into a normal rhythm then.
+// Not at once: it looks in the next frame already, and judged him by the pulse this machine had, up to 20 s old, before
+// the old owner's last numbers (ACM_core_fnc_sendVitals) were here.
+if (_patient getVariable ["ACM_core_CriticalVitals_State", false]
+    && {(_patient getVariable ["ACM_core_CriticalVitals_PFH", -1]) < 0}) then {
+    [{
+        params ["_patient"];
+        if (isNull _patient || {!local _patient} || {!alive _patient}
+            || {!(_patient getVariable ["ACM_core_CriticalVitals_State", false])}
+            || {(_patient getVariable ["ACM_core_CriticalVitals_PFH", -1]) >= 0}) exitWith {};
+        [_patient, true] call ACM_core_fnc_handleCriticalVitals;
+    }, [_patient], 1.5] call CBA_fnc_waitAndExecute;
+};
+if (_patient getVariable ["ACM_core_CriticalVitals_Passed", false]) then {[_patient] call ACM_core_fnc_clearCriticalPassed;};
 // Rebuild newly integrated durable disease state before deriving shared circulation/coagulation.
 if (!isNil "ACME_fnc_medmashReconcile") then {[_patient] call ACME_fnc_medmashReconcile;};
 // Populate idle-capable physiology registries from this exact owner event.

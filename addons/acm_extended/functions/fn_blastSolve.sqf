@@ -47,11 +47,12 @@ if !(missionNamespace getVariable ["ACME_sys_blastOverpressure", false]) exitWit
 private _P0 = 101.3;  // atmospheric pressure at sea level, in kPa. it is the reference for the reflection term.
 
 // 1. the charge.
-// arma does not tell us how much explosive was in the thing that went off, so it is estimated from the two config
-// entries that describe the blast: indirecthit, the damage at the center, and indirecthitrange, how far it
-// carries. the coefficient is tuned so a fragmentation grenade lands near 0.18 kg, which is what an M67 holds.
+// arma does not tell us how much explosive was in the thing that went off. B452: ACE's fragmentation data holds
+// the real weight of the filler for most weapons, and that is used (fn_blastCharge.sqf): a fragmentation grenade is
+// 0.185 kg, which is what an M67 holds. where ACE has nothing it is still estimated from indirecthit, the damage at
+// the center, which gave 0.04 kg for that grenade.
 // a mission or a mod can override any ammo directly through ACME_blast_tntOverride, a hashmap of classname to kg,
-// which is the escape hatch for anything the estimate gets badly wrong.
+// which is the escape hatch for anything that comes out badly wrong.
 private _wKg = 0;
 private _iHit = 0;
 private _iRange = 0;
@@ -60,11 +61,7 @@ if (_ammo != "") then {
     if (isClass _cfg) then {
         _iHit   = getNumber (_cfg >> "indirectHit");
         _iRange = getNumber (_cfg >> "indirectHitRange");
-        private _ovr = missionNamespace getVariable ["ACME_blast_tntOverride", createHashMap];
-        _wKg = _ovr getOrDefault [_ammo, 0];
-        if (_wKg <= 0) then {
-            _wKg = _iHit * (missionNamespace getVariable ["ACME_blast_tntPerIndirectHit", 0.005]);
-        };
+        _wKg = [_ammo] call ACME_fnc_blastCharge;
     };
 };
 // nothing usable in config, so fall back to a hand grenade rather than returning nothing. a blast we cannot

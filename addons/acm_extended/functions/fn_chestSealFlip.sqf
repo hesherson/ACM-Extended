@@ -37,7 +37,8 @@ private _dead = (!alive _patient) || {(lifeState _patient) isEqualTo "DEAD"};
 private _self = _patient isEqualTo (uiNamespace getVariable ["ACME_CS_Medic", objNull]);
 // Physical control belongs only to a genuinely unconscious casualty or an awake casualty that
 // is still inside ACM's authored Lying State. Ordinary prone/obtunded/mobile players are view-only.
-private _willAnimate = (!_dead) && {!_self} && {[_patient] call ACME_fnc_chestSealCanPhysicalRoll};
+// (B451: nor for a medic in an aircraft seat beside a cabin litter: he cannot roll anybody, and Flip did nothing)
+private _willAnimate = (!_dead) && {!_self} && {!([_provider] call ACME_fnc_animBlocked)} && {[_patient] call ACME_fnc_chestSealCanPhysicalRoll};
 
 // When the body cannot be physically controlled (including ANY ordinary conscious prone/mobile state),
 // Flip remains only a procedural view change. It never forces the casualty into a new animation.

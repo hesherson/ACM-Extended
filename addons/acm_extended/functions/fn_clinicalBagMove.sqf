@@ -12,8 +12,18 @@ if (_mode == "cancel") exitWith {
     };
 };
 if (isNull _medic || {!alive _medic} || {!([_medic] call ace_common_fnc_isAwake)}
-    || {_medic distance _p > 5 && {isNull objectParent _medic || {objectParent _medic != objectParent _p}}}) exitWith {};
+    || {([_medic, _p] call ACME_fnc_patientInteractionDistance) > 5}) exitWith {
+    // The bag stays where it hung. Its reservation goes too, or nobody could move it again ("already being moved").
+    private _move = _moves getOrDefault [_id,[]];
+    if (_mode == "place" && {_move isNotEqualTo []} && {(_move select 2) isEqualTo _medic} && {(_move param [5,""]) == _token}) then {
+        _moves deleteAt _id; [_p,"ACME_bagMoves",_moves] call ACME_fnc_setVarNet;
+        if (!isNull _medic) then {[_medic,"The bag was not moved. It still hangs at its old site."] call ACME_fnc_clinicalNotice;};
+    };
+};
 if (_mode == "reserve") exitWith {
+    // A medic whose game crashed between Move and Place never ends his claim: it would keep the bag for everybody.
+    [_p] call ACME_fnc_clinicalBagRecover;
+    _moves = _p getVariable ["ACME_bagMoves",createHashMap];
     if (_id == "" || {_token == ""} || {_id in _moves}) exitWith {[_medic,"That bag is already being moved."] call ACME_fnc_clinicalNotice;};
     private _arr = _map getOrDefault [_part,[]];
     private _idx = _arr findIf {(_x param [8,""]) == _id};
@@ -35,17 +45,24 @@ if (_mode == "reserve") exitWith {
 };
 if (_mode != "place") exitWith {};
 private _move = _moves getOrDefault [_id,[]];
-if (_move isEqualTo [] || {!((_move select 2) isEqualTo _medic)} || {(_move param [5,""]) != _token}) exitWith {};
+if (_move isEqualTo [] || {!((_move select 2) isEqualTo _medic)} || {(_move param [5,""]) != _token}) exitWith {
+    // (somebody else is moving it, or this medic's own claim was refused: his button said Place all the same)
+    [_medic,"The bag was not moved. It hangs where it was."] call ACME_fnc_clinicalNotice;
+};
 _move params ["_origin","_snapshot"];
+// Whatever comes of it, the claim ends here: the medic's window has forgotten this move by now. Until 2026-12-24 a refused
+// one (another line on that access, a line being flushed) kept the bag "already being moved" for everybody.
+_moves deleteAt _id; [_p,"ACME_bagMoves",_moves] call ACME_fnc_setVarNet;
 private _originIV = _snapshot param [4,true]; private _originSite = _snapshot param [3,-1];
 private _source = +(_map getOrDefault [_origin,[]]);
+private _source0 = _source;
 private _sourceIndex = _source findIf {(_x param [8,""]) == _id && {(_x param [3,-1]) == _originSite} && {(_x param [4,true]) == _originIV}};
-if (_sourceIndex < 0) exitWith {_moves deleteAt _id; [_p,"ACME_bagMoves",_moves] call ACME_fnc_setVarNet; [_medic,"That bag moved or was removed. Nothing was detached."] call ACME_fnc_clinicalNotice;};
+if (_sourceIndex < 0) exitWith {[_medic,"That bag moved or was removed. Nothing was detached."] call ACME_fnc_clinicalNotice;};
 if !([_p,_part,_iv,_site] call ACME_fnc_transfusionAccessValid) exitWith {[_medic,"Select an established IV/IO. The bag remains at its original site."] call ACME_fnc_clinicalNotice;};
 private _fromServiceKey = toLowerANSI format["%1#%2#%3",_origin,_originIV,_originSite];
 if (_fromServiceKey in (_p getVariable ["ACME_yFlushJobs",createHashMap])) exitWith {[_medic,"Finish priming/flushing before moving this line. It remains attached."] call ACME_fnc_clinicalNotice;};
 private _sameAccess = _origin == _part && {_originIV == _iv} && {_originSite == _site};
-if (_sameAccess) exitWith {_moves deleteAt _id; [_p,"ACME_bagMoves",_moves] call ACME_fnc_setVarNet;};
+if (_sameAccess) exitWith {};
 private _dest = +(_map getOrDefault [_part,[]]);
 if ((_dest findIf {(_x param [3,-1]) == _site && {(_x param [4,true]) == _iv}}) >= 0
     || {[_p,_part,_iv,_site] call ACME_fnc_isYLineAccess}
@@ -56,8 +73,6 @@ private _onY = [_p,_origin,_originIV,_originSite] call ACME_fnc_isYLineAccess;
 private _pib = [_p,_origin,_originIV,_originSite] call ACME_fnc_piggybackLine;
 private _group = if (_onY || {!(_pib isEqualTo [])}) then {_source select {(_x param [3,-1]) == _originSite && {(_x param [4,true]) == _originIV}}} else {[_source select _sourceIndex]};
 if ((_group findIf {(_x param [11, ""]) isEqualTo "bagOnly"}) >= 0) exitWith {
-    _moves deleteAt _id;
-    [_p,"ACME_bagMoves",_moves] call ACME_fnc_setVarNet;
     [_medic,"Pull the bag and reconnect it to an installed IV line. The original apparatus remains attached."] call ACME_fnc_clinicalNotice;
 };
 private _ids = _group apply {_x param [8,""]};
@@ -96,7 +111,13 @@ if !(_pib isEqualTo []) then {
     _lines deleteAt _fromKey; _lines set [_toKey,_pib]; [_p,_lines] call ACME_fnc_piggybackLinesCommit;
 };
 [_p,_map,true] call ACME_fnc_ivBagsCommit;
-_moves deleteAt _id; [_p,"ACME_bagMoves",_moves] call ACME_fnc_setVarNet;
+// (written here, once it hangs there: the medic's window wrote it before it knew)
+(_source0 select _sourceIndex) params ["_type","","","","","_bloodType","_volume"];
+// (named by what the bag held new: a drug in it raises its volume, and no bag of 260 mL is known, which read as blood)
+_volume = (_source0 select _sourceIndex) param [9,_volume];
+private _name = [([_type,_volume,_bloodType,true] call ACM_circulation_fnc_formatFluidBagName),
+    (_source0 select _sourceIndex) param [10,[]],_bloodType,(_source0 select _sourceIndex) param [7,-1]] call ACM_circulation_fnc_getFluidBagString;
+[_p,"activity","STR_ACM_Circulation_GUI_MovedTransfusing",[[_medic,false,true] call ace_common_fnc_getName,_name,([_part] call ACM_core_fnc_getBodyPartString)]] call ace_medical_treatment_fnc_addToLog;
 private _entries = _p getVariable ["ACME_infusion_BagMedications",[]];
 {
     if ((_x param [23,""]) in _ids) then {

@@ -44,7 +44,7 @@ def setup():
     _medic setVariable ["ACME_inventoryPending",createHashMap];
     _medic setVariable ["ACME_inventoryEscrow",createHashMap];
     _medic setVariable ["ACME_coolerRestoreJournal",[]];
-    missionNamespace setVariable ["ACME_inventoryLedgerIndex",createHashMapFromArray [["cooler:save1",37]]];
+    missionNamespace setVariable ["ACME_inventoryId_cooler:save1",37];
     missionNamespace setVariable ["ACME_clinicalTiming",[1,false,true,true]];
     private _issueCount=0;private _issued=[];private _issueAllowed=true;
     private _removeAllowed=true;private _lyingRemove=false;
@@ -280,3 +280,15 @@ def test_default_or_zero_ammo_cooler_is_not_saved_as_empty_inventory(invalid_tok
     _medic setVariable ["rows",[]];
     [([_medic] call ACME_fnc_coolerSnapshot) isEqualTo [],"unbound native cooler disappeared from save metadata"] call _check;
     ''')
+
+
+def test_a_cooler_in_somebodys_carrier_is_saved_with_it_whoever_it_is_written_down_to():
+    """B451: a plate carrier beside its owner is saved as it lies there (ACME_fnc_coolerRows, second argument)."""
+    execute(setup() + r"""
+    private _row=+(_medic getVariable "rows");_medic setVariable ["rows",[]];
+    ACME_fnc_coolerRows={params ["_o",["_anybody",false]];if (_anybody) then {_row} else {_o getVariable ["rows",[]]}};
+    [([_medic,"holder"] call ACME_fnc_coolerSnapshot) isEqualTo [],"an unknown cooler was saved as nothing"] call _check;
+    [([_medic,"holder",true] call ACME_fnc_coolerSnapshot) isEqualTo _saved,"the cooler is missing"] call _check;
+    """)
+    rows = (F / 'fn_coolerRows.sqf').read_text()
+    assert '[_owner,"cooler",_anybody] call ACME_fnc_inventoryLedgerRows' in rows

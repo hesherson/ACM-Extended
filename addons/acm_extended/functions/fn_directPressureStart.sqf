@@ -4,6 +4,8 @@
 params ["_medic", "_patient", ["_bodyPart", ""]];
 _bodyPart = toLower _bodyPart;
 if (isNull _medic || {isNull _patient} || {!local _medic}) exitWith {false};
+// (B451: not in handcuffs or with his hands up)
+if (_medic getVariable ["ace_captives_isHandcuffed", false] || {_medic getVariable ["ace_captives_isSurrendering", false]}) exitWith {false};
 
 // Every region needs this provider's hands. Reject before cleanup can touch the input hints or animation of
 // BVM, CPR or another continuous maneuver. CPR is native and does not use ContinuousAction_Active.

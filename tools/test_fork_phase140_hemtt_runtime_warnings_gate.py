@@ -99,19 +99,7 @@ def test_current_phase140_hemtt_runtime_warnings_gate():
     assert 'LINKFUNC(handleMed_AmiodaroneLocal)' not in post
     assert '//PREP(handleMed_AmiodaroneLocal);' in prep
 
-    onload = text("addons/acm_extended/functions/fn_syringeKitOnLoad.sqf")
-    size = text("addons/acm_extended/functions/fn_syringeKitSize.sqf")
-    draw = text("addons/acm_extended/functions/fn_syringeKitDraw.sqf")
-    for bad in (
-        'lbSetCurSel [_sizes,',
-        'lbSetCurSel [_sources,',
-        'lbSetCurSel [(_display displayCtrl 86318),',
-    ):
-        assert bad not in onload + size + draw
-    assert '_sizes lbSetCurSel 3;' in onload
-    assert '_sources lbSetCurSel 0;' in onload
-    assert '(_display displayCtrl 86318) lbSetCurSel -1;' in size
-    assert '(_display displayCtrl 86318) lbSetCurSel -1;' in draw
+    # B452: the old syringe window, whose list calls were checked here, is removed.
 
     print("PASS phase140: runtime-risk HEMTT warnings closed before first binary build")
 

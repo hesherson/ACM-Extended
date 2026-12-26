@@ -23,7 +23,7 @@ if (!(_patient getVariable ["ACME_vent_connected", false])
     && {!(_patient getVariable ["ACME_vent_configured", false])}) exitWith {};
 
 // where the machine physically is. it is null when the casualty is on foot.
-[_patient, "ACME_vent_mountVeh", (objectParent _patient)] call ACME_fnc_setVarNet;
+[_patient, "ACME_vent_mountVeh", [_patient] call ACME_fnc_patientVehicle] call ACME_fnc_setVarNet;
 
 // keep the operator link pointing at someone real. if whoever set the machine up is dead or gone, hand it to a
 // conscious person nearby rather than dropping the casualty off the ventilator, because a machine does not stop

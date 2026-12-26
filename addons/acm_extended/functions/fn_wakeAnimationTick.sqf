@@ -17,7 +17,9 @@ private _otherPose = ((_patient getVariable ["ACME_patientAnimLock",[]]) param [
     || {_patient getVariable ["ACME_headElevated",false]}
     || {_patient getVariable ["ACM_airway_RecoveryPosition_State",false]}
     || {_patient getVariable ["ACME_roc_paralyzed",false]}
-    || {(_patient getVariable ["ACME_lido_seizureState",""]) == "active"};
+    || {(_patient getVariable ["ACME_lido_seizureState",""]) == "active"}
+    // v1.4.1.2: no waking clip inside the HPMK; he keeps the shell's pose (fn_hpmkPose.sqf)
+    || {(_patient getVariable ["ACME_hpmk_state",""]) in ["wrapped","exposed"]};
 private _moveInput = false;
 if (hasInterface && {_patient isEqualTo ACE_player}) then {
     _moveInput = ["MoveForward","MoveBack","MoveLeft","MoveRight","MoveFastForward","MoveSlowForward","Evasive"]
@@ -55,5 +57,8 @@ if (_current == toLowerANSI _move) then {
         && {_current == toLowerANSI (_record select 2)}) then {
         _record set [11,true];
         _patient switchMove [_move,0,0.25,false];
+        // switchMove shows on this machine only, and the lying pose has no way out the engine could follow: without
+        // this everyone else saw him lie still while he came round (measured 2026-12-24).
+        ["ACME_wakeShow",[_patient,_move,_serial]] call CBA_fnc_remoteEvent;
     };
 };

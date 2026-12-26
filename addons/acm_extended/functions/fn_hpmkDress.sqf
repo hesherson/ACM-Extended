@@ -16,6 +16,17 @@ params [["_patient", objNull, [objNull]]];
 if (isNull _patient || {!local _patient}) exitWith {};
 if !(isClass (configFile >> "CfgWeapons" >> "ACME_HPMK_Worn")) exitWith {};
 private _shells = ["ACME_HPMK_Worn", "ACME_HPMK_Worn_Sked", "ACME_HPMK_Worn_Open", "ACME_HPMK_Worn_Open_Sked"];
+// (and the closed shell with the TCCC card's tape in a triage color, _T1 to _T4)
+{_shells append [_x + "_T1", _x + "_T2", _x + "_T3", _x + "_T4"];} forEach ["ACME_HPMK_Worn", "ACME_HPMK_Worn_Sked"];
+// The card's tape shows his triage, ACE's triage level that the medical menu sets (public, so it is here wherever
+// it was set): the closed shell has a class for each color. ACME_fnc_hpmkTick dresses him every 5 s, so a new triage
+// shows within 5 s, by one change of vest, and nothing is done while it stays the same.
+private _tri = _patient getVariable ["ace_medical_triageLevel", 0];
+_tri = if (_tri isEqualType 0 && {_tri >= 1} && {_tri <= 4}) then {format ["_T%1", floor _tri]} else {""};
+private _tint = {
+    params ["_class"];
+    if (_class != "" && {_tri != ""} && {isClass (configFile >> "CfgWeapons" >> (_class + _tri))}) then {_class + _tri} else {_class}
+};
 private _want = switch (_patient getVariable ["ACME_hpmk_state", ""]) do {
     case "wrapped": {"ACME_HPMK_Worn"};
     case "exposed": {["ACME_HPMK_Worn", "ACME_HPMK_Worn_Open"] select (isClass (configFile >> "CfgWeapons" >> "ACME_HPMK_Worn_Open"))};
@@ -25,9 +36,11 @@ private _want = switch (_patient getVariable ["ACME_hpmk_state", ""]) do {
 if (_want != "" && {(typeOf (_patient getVariable ["acme_sked_litter", objNull])) == "ACME_SKED_Wrapped"}
     && {missionNamespace getVariable ["acme_sked_hpmkSqueeze", true]}
     && {isClass (configFile >> "CfgWeapons" >> (_want + "_Sked"))}) then {_want = _want + "_Sked";};
+private _base = _want;
+_want = [_base] call _tint;
 private _has = vest _patient;
 private _same = if (_want == "") then {!(_has in _shells)} else {
-    _has == _want || {_has == (_want + "_Sked")}
+    _has == _want || {_has == ([_base + "_Sked"] call _tint)}
 };
 if (_same) exitWith {[_patient] call ACME_fnc_hpmkPose;};
 
@@ -35,6 +48,7 @@ private _stowed = _patient getVariable ["ACME_hpmk_stowed", []];
 _stowed params [["_vestWas", ""], ["_helmetWas", ""], ["_nvgWas", ""]];
 private _beside = [];
 private _dressAgain = false;
+private _toPocket = "";
 if (alive _patient) then {
     if (_want != "" && {!isNil "acme_sked_fnc_gearHide"}) then {
         [_patient, objNull] call acme_sked_fnc_gearHide;
@@ -43,12 +57,21 @@ if (alive _patient) then {
     private _lo = getUnitLoadout _patient;
     private _vest = _lo select 4;
     private _items = if (_vest isEqualTo []) then {[]} else {+(_vest select 1)};
+    // an eye shield is worn in the night vision slot: it stays on his face, wrapped or not
+    private _nvgNow = (_lo select 9) param [5, ""];
+    private _shielded = (_nvgNow find "ACME_EyeCover") == 0;
+    if (_shielded) then {_nvgNow = "";};
     if (_want != "") then {
         if !(_has in _shells) then {
-            // the shell goes on: remember what it takes the place of
-            _patient setVariable ["ACME_hpmk_stowed", [_has, _lo select 6, (_lo select 9) param [5, ""]], true];
+            // the shell goes on: remember what it takes the place of (an empty slot forgets nothing: put on a second
+            // time, it lost the vest, helmet and night vision that were remembered the first time)
+            _patient setVariable ["ACME_hpmk_stowed", [
+                [_has, _vestWas] select (_has == ""),
+                [_lo select 6, _helmetWas] select ((_lo select 6) == ""),
+                [_nvgNow, _nvgWas] select (_nvgNow == "")
+            ], true];
             _lo set [6, ""];
-            (_lo select 9) set [5, ""];
+            if (!_shielded) then {(_lo select 9) set [5, ""];};
         };
         _lo set [4, [_want, _items]];
     } else {
@@ -59,7 +82,9 @@ if (alive _patient) then {
                 if (_items isNotEqualTo []) then {_beside = _items;};
             };
             if ((_lo select 6) == "") then {_lo set [6, _helmetWas];};
-            if (((_lo select 9) param [5, ""]) == "") then {(_lo select 9) set [5, _nvgWas];};
+            if (((_lo select 9) param [5, ""]) == "") then {(_lo select 9) set [5, _nvgWas];} else {
+                if (_shielded) then {_toPocket = _nvgWas;};
+            };
         } else {
             // a litter has undressed him and keeps his loadout: it goes there
             private _saved = _kept select 0;
@@ -83,6 +108,7 @@ if (alive _patient) then {
         _patient setVariable ["ACME_hpmk_stowed", nil, true];
     };
     _patient setUnitLoadout [_lo, false];
+    if (_toPocket != "") then {[_patient, _toPocket] call ACM_ophthalmology_fnc_shieldStowNvg;};
     // no litter holds him: the shell is off, and he gets back what was taken off him for it
     if (_dressAgain && {!isNil "acme_sked_fnc_gearShow"}) then {[_patient] call acme_sked_fnc_gearShow;};
 } else {
@@ -122,6 +148,7 @@ if (alive _patient) then {
                     // (with how the clothes look: texture options and insignia are not in a loadout)
                     _kept = [getUnitLoadout _patient, [], "", if (isNil "acme_sked_fnc_gearLook") then {[]} else {[_patient] call acme_sked_fnc_gearLook}];
                     _patient setVariable ["acme_sked_gear", _kept, true];
+                    if (!isNil {_patient getVariable "acme_sked_gearOxygen"}) then {_patient setVariable ["acme_sked_gearOxygen", nil, true];};
                     ["acme_sked_gearKeep", [_patient, _kept]] call CBA_fnc_serverEvent;
                 };
                 removeAllWeapons _patient;
@@ -134,7 +161,11 @@ if (alive _patient) then {
                 _patient addVest _want;
             } else {
                 // not undressed (the setting): the shell takes the place of his vest, helmet and night vision
-                _patient setVariable ["ACME_hpmk_stowed", [_has, headgear _patient, hmd _patient], true];
+                _patient setVariable ["ACME_hpmk_stowed", [
+                    [_has, _vestWas] select (_has == ""),
+                    [headgear _patient, _helmetWas] select ((headgear _patient) == ""),
+                    [hmd _patient, _nvgWas] select ((hmd _patient) == "")
+                ], true];
                 removeHeadgear _patient;
                 if ((hmd _patient) != "") then {_patient unlinkItem (hmd _patient);};
                 removeVest _patient;
@@ -145,7 +176,8 @@ if (alive _patient) then {
     } else {
         removeVest _patient;
         if (_kept isNotEqualTo []) then {
-            (_kept select 0) params ["_w0", "_w1", "_w2", "_uniWas", "_ownVest", "_packWas", ["_helmet", ""], ["_glasses", ""], "_w8", ["_linked", []]];
+            // (the oxygen he breathed out of the kept kit comes off his tanks)
+            ([_patient,"settle",_kept select 0] call ACME_fnc_oxygenStored) params ["_w0", "_w1", "_w2", "_uniWas", "_ownVest", "_packWas", ["_helmet", ""], ["_glasses", ""], "_w8", ["_linked", []]];
             _uniWas params [["_uni", ""], ["_uniItems", []]];
             _ownVest params [["_vestClass", ""], ["_vestItems", []]];
             _packWas params [["_pack", ""], ["_packItems", []]];
@@ -193,6 +225,7 @@ if (alive _patient) then {
                 [_patient, _left] call acme_sked_fnc_gearDrop;
             };
             _patient setVariable ["acme_sked_gear", nil, true];
+            if (!isNil {_patient getVariable "acme_sked_gearOxygen"}) then {_patient setVariable ["acme_sked_gearOxygen", nil, true];};
             ["acme_sked_gearGone", [_patient]] call CBA_fnc_serverEvent;
         } else {
             if (_vestWas != "") then {_patient addVest _vestWas;};

@@ -6,6 +6,7 @@
  * Arguments:
  * 0: Medic <OBJECT>
  * 1: Patient <OBJECT>
+ * 2: The readings go on after another machine that owned the casualty left <BOOL>
  *
  * Return Value:
  * None
@@ -16,54 +17,68 @@
  * Public: No
  */
 
-params ["_medic", "_patient"];
+params ["_medic", "_patient", ["_takeOver", false]];
 
 if ((_patient getVariable [QGVAR(AED_PFH), -1]) != -1) exitWith {};
 
 private _inVehicle = !(isNull (objectParent _medic));
 
 _patient setVariable [QGVAR(AED_Provider), _patient, true];
+_patient setVariable ["ACME_aed_medic", _medic, true]; // whose LifePak it is, for the next owner (ACME_fnc_aedAdopt)
 _medic setVariable [QGVAR(AED_Target_Patient), _patient, true];
-_medic setVariable [QGVAR(AED_Medic_InUse), false, true];
-
-_patient setVariable [QGVAR(AED_StartTime), CBA_missionTime, true];
-_patient setVariable [QGVAR(AED_UpdateStep), 1, true];
-_patient setVariable [QGVAR(AED_MuteAlarm), true, true];
-_patient setVariable [QGVAR(AED_InUse), false, true];
-
-_patient setVariable [QGVAR(AED_EKGRhythm), -2, true];
-_patient setVariable [QGVAR(AED_PORhythm), -2, true];
-_patient setVariable [QGVAR(AED_CORhythm), -2, true];
-
-private _initialTorsadesPulseless = (_patient getVariable ["ACME_rhythm_active",0]) == 102
-    && {_patient getVariable ["ACME_rhythm_torsadesNonPerfusing",false]};
-if ((_patient getVariable [QGVAR(Cardiac_RhythmState), ACM_Rhythm_Sinus] in [ACM_Rhythm_Asystole,ACM_Rhythm_VF,ACM_Rhythm_PVT,ACM_Rhythm_VT]) || {_initialTorsadesPulseless}) then {
-    _patient setVariable [QGVAR(AED_Alarm_CardiacArrest_State), true];
-    _patient setVariable [QGVAR(AED_Alarm_State), true];
-
-    [{
-        params ["_patient"];
-
-        !([_patient] call FUNC(hasAED)) || (_patient getVariable [QGVAR(AED_InUse), false]);
-    }, {}, [_patient], 5, {
-        params ["_patient"];
-
-        playSound3D [QPATHTO_R(sound\aed_pushanalyze.wav), _patient, false, getPosASL _patient, 15, 1, 15]; // 1.715s
-    }] call CBA_fnc_waitUntilAndExecute;
-} else {
+if (_takeOver) then {
+    // an analysis or a charge under way goes on; the alarm finds out again by itself
     _patient setVariable [QGVAR(AED_Alarm_CardiacArrest_State), false];
     _patient setVariable [QGVAR(AED_Alarm_State), false];
+} else {
+    _medic setVariable [QGVAR(AED_Medic_InUse), false, true];
 
-    [{
-        params ["_patient"];
+    _patient setVariable [QGVAR(AED_StartTime), CBA_missionTime, true];
+    _patient setVariable [QGVAR(AED_UpdateStep), 1, true];
+    _patient setVariable [QGVAR(AED_MuteAlarm), true, true];
+    _patient setVariable [QGVAR(AED_InUse), false, true];
+    // what a LifePak that was here before had under way (its medic left the game, and the sensors came off with him)
+    {
+        if (_patient getVariable [_x, false]) then {_patient setVariable [_x, false, true];};
+    } forEach [QGVAR(AED_Charged), QGVAR(AED_Analyze_Busy), QGVAR(AED_MotionDetected_Active), QGVAR(AED_AnalyzeRhythm_State)];
+    if ((_patient getVariable ["ACME_aed_operator", ""]) != "") then {_patient setVariable ["ACME_aed_operator", nil, true];};
 
-        _patient setVariable [QGVAR(AED_MuteAlarm), false, true];
-    }, [_patient], 5] call CBA_fnc_waitAndExecute;
+    _patient setVariable [QGVAR(AED_EKGRhythm), -2, true];
+    _patient setVariable [QGVAR(AED_PORhythm), -2, true];
+    _patient setVariable [QGVAR(AED_CORhythm), -2, true];
+
+    private _initialTorsadesPulseless = (_patient getVariable ["ACME_rhythm_active",0]) == 102
+        && {_patient getVariable ["ACME_rhythm_torsadesNonPerfusing",false]};
+    if ((_patient getVariable [QGVAR(Cardiac_RhythmState), ACM_Rhythm_Sinus] in [ACM_Rhythm_Asystole,ACM_Rhythm_VF,ACM_Rhythm_PVT,ACM_Rhythm_VT]) || {_initialTorsadesPulseless}) then {
+        _patient setVariable [QGVAR(AED_Alarm_CardiacArrest_State), true];
+        _patient setVariable [QGVAR(AED_Alarm_State), true];
+
+        [{
+            params ["_patient"];
+
+            !([_patient] call FUNC(hasAED)) || (_patient getVariable [QGVAR(AED_InUse), false]);
+        }, {}, [_patient], 5, {
+            params ["_patient"];
+
+            playSound3D [QPATHTO_R(sound\aed_pushanalyze.wav), _patient, false, getPosASL _patient, 15, 1, 15]; // 1.715s
+        }] call CBA_fnc_waitUntilAndExecute;
+    } else {
+        _patient setVariable [QGVAR(AED_Alarm_CardiacArrest_State), false];
+        _patient setVariable [QGVAR(AED_Alarm_State), false];
+
+        [{
+            params ["_patient"];
+
+            _patient setVariable [QGVAR(AED_MuteAlarm), false, true];
+        }, [_patient], 5] call CBA_fnc_waitAndExecute;
+    };
 };
 
 private _PFH = [{
     params ["_args", "_idPFH"];
     _args params ["_patient", "_medic"];
+
+    [_patient] call ACME_fnc_aedWatch;
 
     private _padsStatus = _patient getVariable [QGVAR(AED_Placement_Pads), false];
     private _pulseOximeterPlacement = _patient getVariable [QGVAR(AED_Placement_PulseOximeter), -1];
@@ -108,7 +123,7 @@ private _PFH = [{
         // visually racing through every intermediate value while the physiologic HR is moving.
         if (_lastSync + 5.25 < CBA_missionTime) then {
             _patient setVariable [QGVAR(AED_Pads_LastSync), CBA_missionTime];
-            _patient setVariable [QGVAR(AED_Pads_Display), round (_ekgHR max 0), true];
+            [_patient, QGVAR(AED_Pads_Display), round (_ekgHR max 0)] call ACME_fnc_setVarNet;
         };
 
         if ([_patient] call FUNC(AED_IsSilent)) then {
@@ -228,14 +243,14 @@ private _PFH = [{
             private _torsadesPulselessPO = ([_patient] call ACME_fnc_rhythmGet) == 102
                 && {_patient getVariable ["ACME_rhythm_torsadesNonPerfusing",false]};
             if (!(HAS_TOURNIQUET_APPLIED_ON(_patient,_pulseOximeterPlacement)) && _BPSystolic >= 80 && HAS_PULSE_P(_patient) && {!_torsadesPulselessPO}) then {
-                _patient setVariable [QGVAR(AED_PulseOximeter_Display), round([_patient] call EFUNC(breathing,getSpO2)), true];
+                [_patient, QGVAR(AED_PulseOximeter_Display), round([_patient] call EFUNC(breathing,getSpO2))] call ACME_fnc_setVarNet;
                 if !(_padsStatus) then {
-                    _patient setVariable [QGVAR(AED_Pads_Display), round(GET_HEART_RATE(_patient)), true];
+                    [_patient, QGVAR(AED_Pads_Display), round(GET_HEART_RATE(_patient))] call ACME_fnc_setVarNet;
                 };
             } else {
-                _patient setVariable [QGVAR(AED_PulseOximeter_Display), 0, true];
+                [_patient, QGVAR(AED_PulseOximeter_Display), 0] call ACME_fnc_setVarNet;
                 if !(_padsStatus) then {
-                    _patient setVariable [QGVAR(AED_Pads_Display), 0, true];
+                    [_patient, QGVAR(AED_Pads_Display), 0] call ACME_fnc_setVarNet;
                 };
             };
         };
@@ -244,47 +259,40 @@ private _PFH = [{
     if (_capnographStatus) then {
         private _lastSync = _patient getVariable [QGVAR(AED_Capnograph_LastSync), -1];
 
+        // (the time was never written down: from the fifth second on both values went to every machine in every frame)
         if (_lastSync + 4 < CBA_missionTime) then {
-            _patient setVariable [QGVAR(AED_RR_Display), round(GET_RESPIRATION_RATE(_patient)), true];
-            _patient setVariable [QGVAR(AED_CO2_Display), round([_patient] call EFUNC(breathing,getEtCO2)), true];
+            _patient setVariable [QGVAR(AED_Capnograph_LastSync), CBA_missionTime];
+            [_patient, QGVAR(AED_RR_Display), round(GET_RESPIRATION_RATE(_patient))] call ACME_fnc_setVarNet;
+            [_patient, QGVAR(AED_CO2_Display), round([_patient] call EFUNC(breathing,getEtCO2))] call ACME_fnc_setVarNet;
         };
     };
 }, 0, [_patient, _medic]] call CBA_fnc_addPerFrameHandler;
 
 _patient setVariable [QGVAR(AED_PFH), _PFH];
 
-if (_inVehicle) then {
-    [{
-        params ["_patient", "_medic"];
+// The leash of these readings only: with the sensors off (or the casualty with another machine) it ends. It used to wait
+// on, and took off the LifePak that another medic had connected in the meantime as soon as the first one walked away.
+// It has no time limit: it had one of an hour, and after that the sensors stayed on at any distance.
+[{
+    params ["_patient", "_medic", "", "_PFH"];
 
-        (objectParent _medic) isNotEqualTo (objectParent _patient);
-    }, {
-        params ["_patient", "_medic"];
+    // (nothing between two seats of one vehicle. Connected in a vehicle, the pads used to stay on at any distance once
+    // both had got out)
+    isNull _patient
+        || {(_patient getVariable [QGVAR(AED_PFH), -1]) != _PFH}
+        || {!([_medic, _patient] call ACME_fnc_sameCabin)}
+        || {([_medic, _patient] call ACME_fnc_patientInteractionDistance) > GVAR(AEDDistanceLimit)};
+}, {
+    params ["_patient", "_medic", "", "_PFH"];
 
-        if !(isNull _patient) then {
-            [_medic, _patient, "body", 0, false, true] call FUNC(setAED);
-            [_medic, _patient, "body", 1, false, true] call FUNC(setAED);
-            [_medic, _patient, "body", 2, false, true] call FUNC(setAED);
-            [_medic, _patient, "body", 3, false, true] call FUNC(setAED);
-            [_patient, "activity", LLSTRING(AED_%1_Disconnected), [[_medic, false, true] call ACEFUNC(common,getName)]] call ACEFUNC(medical_treatment,addToLog);
-            [QACEGVAR(common,displayTextStructured), [LLSTRING(AED_PatientDisconnected), 1.5, _medic], _medic] call CBA_fnc_targetEvent;
-        };
-    }, [_patient, _medic], 3600] call CBA_fnc_waitUntilAndExecute;
-} else {
-    [{
-        params ["_patient", "_medic"];
+    if (isNull _patient || {(_patient getVariable [QGVAR(AED_PFH), -1]) != _PFH}) exitWith {};
+    // B452: a medic beside him with a LifePak of his own takes the sensors over
+    if ([_patient, _medic] call FUNC(handOverAED)) exitWith {};
 
-        (((objectParent _medic) isNotEqualTo (objectParent _patient)) || ((_patient distance _medic) > GVAR(AEDDistanceLimit)));
-    }, {
-        params ["_patient", "_medic"];
-
-        if !(isNull _patient) then {
-            [_medic, _patient, "body", 0, false, true] call FUNC(setAED);
-            [_medic, _patient, "body", 1, false, true] call FUNC(setAED);
-            [_medic, _patient, "body", 2, false, true] call FUNC(setAED);
-            [_medic, _patient, "body", 3, false, true] call FUNC(setAED);
-            [_patient, "activity", LLSTRING(AED_%1_Disconnected), [[_medic, false, true] call ACEFUNC(common,getName)]] call ACEFUNC(medical_treatment,addToLog);
-            [QACEGVAR(common,displayTextStructured), [LLSTRING(AED_PatientDisconnected), 1.5, _medic], _medic] call CBA_fnc_targetEvent;
-        };
-    }, [_patient, _medic], 3600] call CBA_fnc_waitUntilAndExecute;
-};
+    [_medic, _patient, "body", 0, false, true] call FUNC(setAED);
+    [_medic, _patient, "body", 1, false, true] call FUNC(setAED);
+    [_medic, _patient, "body", 2, false, true] call FUNC(setAED);
+    [_medic, _patient, "body", 3, false, true] call FUNC(setAED);
+    [_patient, "activity", LLSTRING(AED_%1_Disconnected), [[_medic, false, true] call ACEFUNC(common,getName)]] call ACEFUNC(medical_treatment,addToLog);
+    [QACEGVAR(common,displayTextStructured), [LLSTRING(AED_PatientDisconnected), 1.5, _medic], _medic] call CBA_fnc_targetEvent;
+}, [_patient, _medic, _inVehicle, _PFH]] call CBA_fnc_waitUntilAndExecute;

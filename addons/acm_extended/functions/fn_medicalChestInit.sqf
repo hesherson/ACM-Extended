@@ -28,6 +28,11 @@ if (isNil "ACME_medicalChests") then {
             private _chest = _x;
             if !(_chest getVariable ["ACME_medicalChestTransition", false]) then {
                 private _cabinet = _chest getVariable ["ACME_medicalChestCabinet", objNull];
+                // The cabinet is all that is seen of an open chest. Deleted by Zeus or a clean-up script it left the lid and a
+                // stocked container nobody sees. Gone twice in a row, the chest goes too, and takes them with it (below).
+                private _gone = isNull _cabinet && {(_chest getVariable ["ACME_medicalChestState", []]) param [1, false]} && {isNull attachedTo _chest};
+                if (_gone && {_chest getVariable ["ACME_medicalChestGone", false]}) exitWith {deleteVehicle _chest;};
+                _chest setVariable ["ACME_medicalChestGone", _gone];
                 // what Zeus or a script would have moved: the cabinet of an open chest, else the chest
                 private _thing = [_chest, _cabinet] select (!isNull _cabinet);
                 private _seated = _chest getVariable [["ACME_medicalChestSeated", "ACME_medicalChestCabinetSeated"] select (!isNull _cabinet), []];

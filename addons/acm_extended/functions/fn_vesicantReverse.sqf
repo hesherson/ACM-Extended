@@ -1,12 +1,12 @@
 // apply an extravasation antidote to the exposures on a body part.
-// call it as [_patient, _bodyPart, _antidoteKind, _dose] call ACME_fnc_vesicantReverse.
+// call it as [_patient, _bodyPart, _antidoteKind, _dose, _medic] call ACME_fnc_vesicantReverse. The medic is told what it did.
 // _antidoteKind is "phentolamine", which reverses the catecholamine vasopressors, norepinephrine and epinephrine,
 // or "hyaluronidase", which reverses the hyperosmolar and irritant agents: calcium, HTS, mannitol, amiodarone,
 // magnesium and esmolol.
 // the correct antidote for the agent of an exposure stamps a strong reversal boost that the vesicant tick reads to
 // accelerate recovery, further sped by elevation and a wrapped bruise. the wrong antidote does almost nothing.
 // there is no other treatment for the injury itself: time, elevation, compression and the matching antidote.
-params ["_patient", "_bodyPart", ["_antidoteKind", "hyaluronidase"], ["_dose", 0]];
+params ["_patient", "_bodyPart", ["_antidoteKind", "hyaluronidase"], ["_dose", 0], ["_medic", objNull, [objNull]]];
 // the system toggle, read live, so unticking extravasation in addon options stops this system immediately and
 // completely with no mission restart.
 if !(missionNamespace getVariable ["ACME_sys_vesicant", true]) exitWith {};
@@ -52,12 +52,12 @@ if (_matched) then {
     if (isNil "ACME_vesicant_patients") then { ACME_vesicant_patients = []; };
     ACME_vesicant_patients pushBackUnique _patient;
     private _label = if (_antidoteKind == "phentolamine") then { "Phentolamine" } else { "Hyaluronidase" };
-    [format ["%1 given: reversing extravasation (%2).", _label, _bodyPart], 2, ACE_player] call ace_common_fnc_displayTextStructured;
+    [format ["%1 given: reversing extravasation (%2).", _label, [_bp, "display"] call ACME_fnc_bodyPartName], 2, _medic] call ACME_fnc_netNotice;
 } else {
     if (_wrongOnly) then {
         // the wrong antidote for the agent present: it does essentially nothing, leaving only the slow baseline recovery of
         // the tick as a teaching moment. give quiet feedback so the medic learns the agent and antidote pairing.
         private _label = if (_antidoteKind == "phentolamine") then { "Phentolamine" } else { "Hyaluronidase" };
-        [format ["%1 given, but it is not the antidote for this agent.", _label], 2, ACE_player] call ace_common_fnc_displayTextStructured;
+        [format ["%1 given, but it is not the antidote for this agent.", _label], 2, _medic] call ACME_fnc_netNotice;
     };
 };

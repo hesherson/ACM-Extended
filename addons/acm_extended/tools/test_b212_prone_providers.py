@@ -177,7 +177,7 @@ def test_manual_support_adopts_prone_and_advances_already_published_pose_episode
         private _oldEpoch=_medic getVariable "ACME_headElev_manualPoseEpoch";
     ''' + ('''
         [_id] call _poseTick;
-        _animation="ainvpknlmstpsnonwnondnon_putdown"; [_id] call _poseTick;
+        _animation="amovpknlmstpsnonwnondnon_ainvpknlmstpsnonwnondnon_putdown"; [_id] call _poseTick;
         [_speed==0,"initial manual sample did not freeze"] call _check;
     ''' if after_freeze else '') + '''
         _stance="PRONE"; _positions=[];

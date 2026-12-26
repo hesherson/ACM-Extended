@@ -202,7 +202,14 @@ if (_nestEnabled) then {
     {
         _x params ['_key', '_label', '_cat', '_names', ['_vis', {true}], ['_colr', []]];
         private _live = _buckets get _key;
-        if (_live isNotEqualTo []) then {
+        // B452: a group that holds a single row is that row itself, in the group's place. With a second row it is a
+        // group again, open or closed as the medic left it.
+        if (count _live == 1) then {
+            private _only = +(_live select 0);
+            _only set [2, {true}];
+            _out pushBack _only;
+        };
+        if (count _live > 1) then {
             // Internal route keys remain stable when the descriptor setting changes live.
             switch (_key) do {
                 case 'route_po': {_label = ['By Mouth', 'PO'] select _clinicalDescriptors;};

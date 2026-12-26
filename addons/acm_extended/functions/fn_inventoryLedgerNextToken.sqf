@@ -1,6 +1,7 @@
 /* Server-profile monotonic native ID allocator. Reserve a block on disk before
  * issuing its first ID. Retain this profile with mission saves. IDs from abandoned
- * blocks are intentionally lost after a crash; they are never recycled. */
+ * blocks are intentionally lost after a crash; they are never recycled. What is left
+ * of the last block at the end of a mission goes back (fn_inventoryLedgerInit.sqf). */
 if (!isServer) exitWith {0};
 private _avoid = [];
 if (!isNil "_this" && {_this isEqualType []} && {count _this == 1} && {(_this select 0) isEqualType []}) then {_avoid = _this select 0;};
@@ -31,7 +32,11 @@ if (_sequence >= 65534) exitWith {
     0
 };
 if (_sequence >= (missionNamespace getVariable ["ACME_inventoryTokenReservedThrough",0])) then {
-    private _through = (_sequence + 256) min 65534;
+    // The first block of a mission is small and each one after it twice as big: a server that is killed instead of
+    // ended loses a few numbers, and a long, busy mission still writes its profile only now and then.
+    private _block = ((missionNamespace getVariable ["ACME_inventoryTokenBlock",8]) * 2) min 256;
+    missionNamespace setVariable ["ACME_inventoryTokenBlock",_block];
+    private _through = (_sequence + _block) min 65534;
     profileNamespace setVariable ["ACME_inventoryTokenHighWater_v1",_through];
     saveProfileNamespace;
     missionNamespace setVariable ["ACME_inventoryTokenReservedThrough",_through];

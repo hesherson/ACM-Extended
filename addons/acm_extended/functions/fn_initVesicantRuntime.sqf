@@ -3,7 +3,6 @@
 // the mod ignores upper iv sites and io access, so the medication works normally. calcium gluconate is not a
 // vesicant.
 ACME_vesicant_enabled = true;
-ACME_vesicant_windowSec = 900;
 ACME_vesicant_activeWindowSec = 20;
 ACME_vesicant_stopResetSec = 30;
 ACME_vesicant_extensiveDoseMult = 2.0;

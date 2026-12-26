@@ -28,7 +28,7 @@ if (isNull _medic || {!local _medic} || {!alive _medic} || {isNull _patient}) ex
 if !([_routeClass, _iv, true] call ACME_fnc_medicationRouteAllowed) exitWith {
     ["This drug is not supported through the selected route. Syringe retained.", 3, _medic] call ace_common_fnc_displayTextStructured;
 };
-if (_medic distance _patient > 5 && {isNull objectParent _medic || {objectParent _medic != objectParent _patient}}) exitWith {};
+if (([_medic, _patient] call ACME_fnc_patientInteractionDistance) > 5) exitWith {};
 if (getNumber (configFile >> "ACM_Medication" >> "Concentration" >> _classname >> "concentration") <= 0) exitWith {};
 
 
@@ -52,14 +52,17 @@ private _nativePresent = false;
 {
     if (!isNull _x && {((magazinesAmmoCargo _x) findIf {(_x select 0) == _nativeClass && {_capturedAmmo < 0 || {(_x select 1) == _capturedAmmo}}}) >= 0}) exitWith {_nativePresent = true;};
 } forEach [uniformContainer _medic,vestContainer _medic,backpackContainer _medic];
-private _inventoryIdx = _inventoryRows findIf {
-    (_x param [13,"",[""]]) == "inventoryB279" && {(_x param [0,""]) == _classname}
-    && {(_x param [1,0]) == _size} && {(_x param [6,""]) == ""}
-};
+// (B451: the action is offered for a loose syringe. When the Narc Box has taken that one in meanwhile, it is the last of its
+// kind there. The first one was pushed: with two syringes of one drug and size, that was the older one with another dose.
+// A syringe that lies in the casualty's kit or a vehicle was never taken in: no other one is pushed in its place.)
+private _justTakenIn = ((_medic getVariable ["ACME_syringeTakenIn",[]]) select {diag_tickTime - (_x select 1) < 10}) apply {_x select 0};
+private _inventoryIdx = -1;
+{
+    if ((_x param [13,"",[""]]) == "inventoryB279" && {(_x param [0,""]) == _classname}
+        && {(_x param [1,0]) == _size} && {(_x param [6,""]) == ""} && {(_x param [11,""]) in _justTakenIn}) then {_inventoryIdx = _forEachIndex;};
+} forEach _inventoryRows;
 if (!_nativePresent && {_capturedAmmo < 0} && {_inventoryIdx >= 0}) exitWith {
     private _row = +(_inventoryRows select _inventoryIdx);
-    private _request = [_medic,_row] call ACME_fnc_skInventoryReserve;
-    if (_request == "") exitWith {};
     private _ml = _row param [2,0];
     private _conc = getNumber (configFile >> "ACM_Medication" >> "Concentration" >> _classname >> "concentration");
     private _seconds = if (_iv) then {
@@ -71,7 +74,15 @@ if (!_nativePresent && {_capturedAmmo < 0} && {_inventoryIdx >= 0}) exitWith {
     private _label = localize (format ["STR_ACM_Circulation_Medication_%1",_classname]);
     // (B390: claimed as a delivery, as the other syringe pushes are. Without it the server opened no delivery journal
     // and silently dropped the BEGIN: a syringe moved into the narc box was reserved for ever and never given.)
-    [_medic,_request,ACME_fnc_skInventoryInjectClaim,[_medic,_patient,_bodyPart,[[_routeClass,_conc*_ml,_iv,_label,_seconds]],-2,_row,[],_row,_request,_emptyItems],true] call ACME_fnc_inventoryLedgerClaim;
+    private _doseRow = [_routeClass,_conc*_ml,_iv,_label,_seconds];
+    if (!_iv) then {_doseRow append [false, ["needle", _ml max 0.01]];}; // as below: the needle hurts once the dose is accepted
+    // (B451: a syringe just taken in cannot be reserved until the server has registered it. The push then gave nothing. It
+    // now waits for it, as the pushes from the Narc Box do.)
+    [_medic,_row,{
+        params ["_args","_request"];
+        _args params ["_medic","_patient","_bodyPart","_doses","_row","_emptyItems"];
+        [_medic,_request,ACME_fnc_skInventoryInjectClaim,[_medic,_patient,_bodyPart,_doses,-2,_row,[],_row,_request,_emptyItems],true] call ACME_fnc_inventoryLedgerClaim;
+    },[_medic,_patient,_bodyPart,[_doseRow],_row,_emptyItems]] call ACME_fnc_skInventoryReserveSoon;
 };
 
 private _itemClassname = "";
@@ -108,7 +119,9 @@ private _dose = 0;
     _x addMagazineAmmoCargo [_itemClassname, -1, _count];
 } forEach [uniformContainer _medic, vestContainer _medic, backpackContainer _medic];
 
-if (_dose < 1) exitWith {};
+if (_dose < 1) exitWith {
+    ["That syringe is not in your own inventory. Nothing was given.", 3, _medic, 13] call ACEFUNC(common,displayTextStructured);
+};
 
 private _medicationConcentration = getNumber (configFile >> "ACM_Medication" >> "Concentration" >> _classname >> "concentration");
 
@@ -149,11 +162,11 @@ private _pushSec = if (_iv) then {
         max (missionNamespace getVariable ["ACME_syringe_pushMinSec",1.5]))
         min (missionNamespace getVariable ["ACME_syringe_pushMaxSec",10])
 } else {missionNamespace getVariable ["ACME_syringe_imDeliverySec",3]};
-[_medic, _patient, _bodyPart, [[_medicationClassname, _concentrationDose, _iv, _medicationName, _pushSec]], "administer", -2, [[[_itemClassname,_dose]],_refundRows,_empty]] call ACME_fnc_medicationRequest;
-
-if (alive _patient && {!_iv} && {([_patient, "Lidocaine", false, GET_BODYPART_INDEX(_bodyPart)] call ACEFUNC(medical_status,getMedicationCount)) < 0.5}) then {
-    [_patient, (linearConversion [1, 10, (_dose / 100), 0.1, 0.4])] call ACEFUNC(medical,adjustPainLevel);
-    [_patient, "hit"] call ACEFUNC(medical_feedback,playInjuredSound);
+private _doseRow = [_medicationClassname, _concentrationDose, _iv, _medicationName, _pushSec];
+// An injection into muscle carries its volume along: medicationLocal lets the needle hurt once the dose is accepted.
+if (!_iv) then {_doseRow append [false, ["needle", _pushMl]];};
+if (([_medic, _patient, _bodyPart, [_doseRow], "administer", -2, [[[_itemClassname,_dose]],_refundRows,_empty]] call ACME_fnc_medicationRequest) isEqualTo false) then {
+    [["Nothing was given. The syringe was returned.", "Nothing was given: blood is in that line, or the line is gone. The syringe was returned."] select _iv, 3, _medic, 13] call ACEFUNC(common,displayTextStructured);
 };
 
 [QEGVAR(core,openMedicalMenu), _patient] call CBA_fnc_localEvent;

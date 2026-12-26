@@ -55,11 +55,9 @@ def test_thoracostomy_entry_scrubs_stale_generic_provider_preflight():
 def test_walkaway_or_lost_provider_contact_aborts_entry_and_open_panel():
     thora = read("addons/acm_extended/functions/fn_thoraOpen.sqf")
     tick = read("addons/acm_extended/functions/fn_thoraTick.sqf")
-    assert '(_m distance _p) > ace_medical_gui_maxDistance' in thora
-    assert 'objectParent _m isNotEqualTo objectParent _p' in thora
+    assert thora.count('!([_m, _p] call ACME_fnc_patientInteractionContact)') == 2
     assert '_m getVariable ["ACE_isUnconscious", false]' in thora
-    assert '(_thMedic distance _thPatient) > ace_medical_gui_maxDistance' in tick
-    assert 'objectParent _thMedic isNotEqualTo objectParent _thPatient' in tick
+    assert '!([_thMedic, _thPatient, _display] call ACME_fnc_windowContact)' in tick
     assert '[86600] call ACME_fnc_minigameClose;' in tick
 
 def test_abort_and_close_restore_free_provider_input_state_without_normal_provider_pose():

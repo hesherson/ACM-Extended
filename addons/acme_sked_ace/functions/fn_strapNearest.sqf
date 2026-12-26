@@ -6,10 +6,14 @@ params ["_player", "_litter", ["_patient", objNull]];
 if (uiNamespace getVariable ["ace_interact_menu_cursorMenuOpened", false]) exitWith {
     [acme_sked_fnc_strapNearest, _this] call CBA_fnc_execNextFrame;
 };
-if (isNull _litter || {!([_player, _litter,true] call acme_sked_fnc_canHandleEmpty)}) exitWith {};
+if (isNull _litter || {!([_player, _litter,true] call acme_sked_fnc_canHandleEmpty)}) exitWith {
+    ["This litter is not free or too far away.", 3] call ace_common_fnc_displayTextStructured;
+};
 if (isNull _patient) then {_patient = [_litter, _player] call acme_sked_fnc_findCasualty;};
 if (isNull _patient || {_player distance _patient > 3.5} || {_patient distance _litter > 3.5}
-    || {!([_patient] call acme_sked_fnc_validCasualty)}) exitWith {};
+    || {!([_patient] call acme_sked_fnc_validCasualty)}) exitWith {
+    ["No casualty within reach of the litter.", 3] call ace_common_fnc_displayTextStructured;
+};
 private _move = "";
 if (missionNamespace getVariable ["ACME_interventionAnimations", true]) then {
     private _pose = ["knl", "pne"] select (stance _player == "PRONE");

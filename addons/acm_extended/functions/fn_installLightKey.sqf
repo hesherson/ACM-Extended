@@ -90,20 +90,6 @@ _display displayAddEventHandler ["KeyDown", {
         if (!isNull (uiNamespace getVariable ["ACME_IV_DLG", displayNull]))    then { _reopen = "ACME_IVMinigame_Dialog"; };
         if (!isNull (uiNamespace getVariable ["ACME_CS_DLG", displayNull]))    then { _reopen = "ACME_ChestSeal_Dialog"; };
         if (!isNull (uiNamespace getVariable ["ACME_Thora_DLG", displayNull])) then { _reopen = "ACME_Thoracostomy_Dialog"; };
-        // the syringe kit rebuilds like the airway screen rather than the other three: its onload repopulates the
-        // size and source lists and resets the barrel, so a bare rebuild would bin a part-drawn syringe. snapshot
-        // the syringe itself and put it back after the rebuild, in fn_minigamereopen.
-        if (!isNull (uiNamespace getVariable ["ACME_SK_DLG", displayNull])) then {
-            _reopen = "ACME_SyringeKit_Dialog";
-            uiNamespace setVariable ["ACME_SK_snap", [
-                uiNamespace getVariable ["ACME_SK_Size", 10],
-                uiNamespace getVariable ["ACME_SK_Vol", 0],
-                uiNamespace getVariable ["ACME_SK_Source", ""],
-                uiNamespace getVariable ["ACME_SK_Med", ""],
-                uiNamespace getVariable ["ACME_SK_SalineBase", -1],
-                uiNamespace getVariable ["ACME_SK_EpiMl", 0]
-            ]];
-        };
         // the airway screen was added to this system in a later build and never added to this list, so ACE closed it and
         // nothing ever asked for it back. that is why the flashlight worked and the minigame did not return.
         if (!isNull (uiNamespace getVariable ["ACME_laryngo_dlg", displayNull])) then {

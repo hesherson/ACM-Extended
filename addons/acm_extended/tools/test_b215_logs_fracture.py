@@ -80,15 +80,18 @@ def test_pending_or_remote_provider_does_not_create_application_log():
     ''')
 
 
-@pytest.mark.parametrize('count', [0, 1, 7, 20])
-def test_completed_respiration_activity_has_rr_units_and_exact_watch_count(count):
+# The merged Check Breathing reading ends the same line (string table keys stand for their text here).
+@pytest.mark.parametrize('count,quality', [(0, 'None'), (1, 'Slow'), (4, 'Normal'), (7, 'Rapid'), (20, 'Rapid')])
+def test_completed_respiration_activity_has_rr_units_and_exact_watch_count(count, quality):
+    entry = (f'Provider measured respirations @ {count * 4} RR/min~ ({count} breaths in 15 seconds), '
+             f'breathing: STR_ACM_Breathing_CheckBreathing_{quality}_Short')
     execute(respiration_setup() + logging() + f'''
         _patient setVariable ["ACM_breathing_RespirationRate",{count * 4}];
         [_medic,_patient] call ACME_fnc_respirationStart; call _ready;
         _nowTime=25; call _frame; _nowTime=27; call _frame;
         [_activity isEqualTo [
-            [_patient,"activity","Provider measured respirations @ {count * 4} RR/min~ ({count} breaths in 15 seconds)"],
-            [_patient,"quick_view","Provider measured respirations @ {count * 4} RR/min~ ({count} breaths in 15 seconds)"]],
+            [_patient,"activity","{entry}"],
+            [_patient,"quick_view","{entry}"]],
             "completed watch activity has wrong units, count or duplication"] call _check;
         [true,false] call ACME_fnc_respirationStop;
         [count _activity==2,"repeated completion logged twice"] call _check;

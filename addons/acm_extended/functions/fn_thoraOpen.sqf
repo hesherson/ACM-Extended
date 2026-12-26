@@ -131,12 +131,12 @@ private _abort = {
         || {(uiNamespace getVariable ["ACME_Thora_EntryCancelToken", ""]) == _lease}
         || {!alive _m}
         || {_m getVariable ["ACE_isUnconscious", false]}
-        || {isNull objectParent _m && {(_m distance _p) > ace_medical_gui_maxDistance}}
-        || {objectParent _m isNotEqualTo objectParent _p}) exitWith {true};
+        // (also beside a litter fixed in the cabin he rides in: the casualty on it sits in no seat)
+        || {!([_m, _p] call ACME_fnc_patientInteractionContact)}) exitWith {true};
 
-    private _readyLease = _p getVariable ["ACME_chestAccess_readyLease", ""];
     private _ready = _p getVariable ["ACME_chestAccess_readyServer", -1];
-    (_readyLease == _lease) && {_ready isEqualType 0} && {_ready >= 0} && {serverTime >= _ready}
+    // (all medics at this chest share one preparation, see fnc_treatment.sqf)
+    (_lease in keys (_p getVariable ["ACME_chestAccess_leases", createHashMap])) && {_ready isEqualType 0} && {_ready >= 0} && {serverTime >= _ready}
 }, {
     params ["_p", "_m", "_lease", "_finish", "_release", "_abort"];
     private _cancelled = isNull _p || {isNull _m}
@@ -146,8 +146,7 @@ private _abort = {
         || {(uiNamespace getVariable ["ACME_Thora_ChestAccessLease", ""]) != _lease}
         || {!alive _m}
         || {_m getVariable ["ACE_isUnconscious", false]}
-        || {isNull objectParent _m && {(_m distance _p) > ace_medical_gui_maxDistance}}
-        || {objectParent _m isNotEqualTo objectParent _p};
+        || {!([_m, _p] call ACME_fnc_patientInteractionContact)};
     if (_cancelled) exitWith {
         [_p, _m, _lease, _finish, _release, true] call _abort;
     };

@@ -8,7 +8,7 @@ def test_source_contract():
     helpers={
      'initHangBagRuntime':('fn_initHangBagRuntime.sqf','ACME_treatmentPoseSync'),
      'initHpmkCoreRuntime':('fn_initHpmkCoreRuntime.sqf','ACME_fnc_hpmkTick'),
-     'initProcedureEnvironmentConfig':('fn_initProcedureEnvironmentConfig.sqf','ACME_darkness_bleachByColor'),
+     'initProcedureEnvironmentConfig':('fn_initProcedureEnvironmentConfig.sqf','ACME_cyanosis_spo2Floor'),
      'registerHpmkVisualRuntime':('fn_registerHpmkVisualRuntime.sqf','ACME_hpmk_visuals'),
     }
     for fn,(file,token) in helpers.items():
@@ -18,7 +18,7 @@ def test_source_contract():
         assert token in s,(fn,token)
         assert f'class {fn} {{}};' in CFG,fn
         assert f'call ACME_fnc_{fn};' in POST,fn
-    for token in ['["ACME_treatmentPoseSync"','[{call ACME_fnc_hpmkTick}','ACME_acre_babblePulseMildMin','ACME_darkness_bleachByColor','ACME_hpmk_wrappedVisuals']:
+    for token in ['["ACME_treatmentPoseSync"','[{call ACME_fnc_hpmkTick}','ACME_acre_babblePulseMildMin','ACME_cyanosis_spo2Floor','ACME_hpmk_wrappedVisuals']:
         assert token not in POST,token
     positions=[POST.index(f'call ACME_fnc_{fn};') for fn in helpers]
     assert positions == sorted(positions),positions

@@ -107,4 +107,3 @@ def rubber_surface():
     noise=rng.normal(0,1,(512,256))
     pores=Image.fromarray(np.uint8(np.clip(130+noise*32,0,255))).filter(ImageFilter.GaussianBlur(.85))
     return grained((48,47,42),(np.asarray(pores,dtype=float)-130)*.27,2.1,70)
-

@@ -68,15 +68,15 @@
             <Ukrainian>Рівень підготовки, необхідний для огляду грудної клітки</Ukrainian>
         </Key>
         <Key ID="STR_ACM_Breathing_SETTING_Allow_NCD">
-            <English>Allow NCD Kit</English>
-            <French>Autoriser le kit NCD</French>
-            <Spanish>Permitir uso de kit de descompresión con aguja</Spanish>
-            <Polish>Pozwól na użycie zestawu NCD</Polish>
-            <Portuguese>Permtir agulha de descompressão torácica</Portuguese>
-            <Russian>Разрешить набор NCD Kit</Russian>
-            <German>Erlaube Brust-Nadel-Dekompression</German>
-            <Korean>NCD Kit 허용</Korean>
-            <Ukrainian>Дозволити набір NCD Kit</Ukrainian>
+            <English>Needle Decompression: Required Training</English>
+            <French>Décompression à l'aiguille : formation requise</French>
+            <Spanish>Descompresión con aguja: entrenamiento requerido</Spanish>
+            <Polish>Odbarczenie igłą: wymagane wyszkolenie</Polish>
+            <Portuguese>Descompressão com agulha: treinamento necessário</Portuguese>
+            <Russian>Игольная декомпрессия: требуемая подготовка</Russian>
+            <German>Nadeldekompression: benötigte Qualifikation</German>
+            <Korean>NCD Kit: 필요한 훈련 수준</Korean>
+            <Ukrainian>Голкова декомпресія: необхідна підготовка</Ukrainian>
         </Key>
         <Key ID="STR_ACM_Breathing_SETTING_Allow_NCD_Desc">
             <English>Training level required to use an NCD Kit</English>
@@ -90,15 +90,15 @@
             <Ukrainian>Рівень підготовки, необхідний для використання набору NCD Kit</Ukrainian>
         </Key>
         <Key ID="STR_ACM_Breathing_SETTING_Allow_Thoracostomy">
-            <English>Allow Thoracostomy</English>
-            <French>Autoriser la thoracostomie</French>
-            <Spanish>Permitir toracostomía</Spanish>
-            <Polish>Pozwól na wykonanie torakotomii</Polish>
-            <Portuguese>Permitir toracostomia</Portuguese>
-            <Russian>Разрешить торакоcтомию</Russian>
-            <German>Erlaube Thorakotomie</German>
-            <Korean>흉강 천자 (Thoracostomy) 허용</Korean>
-            <Ukrainian>Дозволити торакостомію</Ukrainian>
+            <English>Thoracostomy: Required Training</English>
+            <French>Thoracostomie : formation requise</French>
+            <Spanish>Toracostomía: entrenamiento requerido</Spanish>
+            <Polish>Torakotomia: wymagane wyszkolenie</Polish>
+            <Portuguese>Toracostomia: treinamento necessário</Portuguese>
+            <Russian>Торакостомия: требуемая подготовка</Russian>
+            <German>Thorakotomie: benötigte Qualifikation</German>
+            <Korean>흉강 천자 (Thoracostomy): 필요한 훈련 수준</Korean>
+            <Ukrainian>Торакостомія: необхідна підготовка</Ukrainian>
         </Key>
         <Key ID="STR_ACM_Breathing_SETTING_Allow_Thoracostomy_Desc">
             <English>Training level required to perform Thoracostomy</English>
@@ -107,7 +107,7 @@
             <Polish>Poziom wyszkolenia potrzebny do wykonania torakotomii</Polish>
             <Portuguese>Nível de treinamento para toracostomia</Portuguese>
             <Russian>Уровень подготовки для выполнения торакостомии</Russian>
-            <German>Benötigtes Qualifikationslevel, um eine Nadledekompressierung durchzuführen</German>
+            <German>Benötigtes Qualifikationslevel, um eine Thorakotomie durchzuführen</German>
             <Korean>Thoracostomy 수행에 필요한 훈련 수준</Korean>
             <Ukrainian>Рівень підготовки для виконання торакостомії</Ukrainian>
         </Key>

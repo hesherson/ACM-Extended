@@ -67,7 +67,7 @@ if (uiNamespace getVariable ["ACME_Thora_Cutting", false]) exitWith {
             private _ket = _pc select 1;
             private _frac = linearConversion [0,(missionNamespace getVariable ["ACME_procKetamineAnalgesiaThreshold",0.08]),_ket,0,0.65,true];
             private _pain = (missionNamespace getVariable ["ACME_thora_incisionPain",0.70]) * (1 - _frac);
-            if (_pain > 0.02) then {[_patient,_pain] call ace_medical_fnc_adjustPainLevel;[_patient,"hit"] call ace_medical_feedback_fnc_playInjuredSound;};
+            if (_pain > 0.02) then {[_patient,"procedurePain",[_pain,true]] call ACME_fnc_ownerDispatch;};
         };
     };
     // the score: the angle against the rib-transverse target plus the length band. it is stored for later stages and

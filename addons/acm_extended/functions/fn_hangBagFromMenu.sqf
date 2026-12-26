@@ -42,6 +42,12 @@ if (!isNull objectParent _medic) exitWith {
 if ((toLowerANSI _bodyPart) in (_patient getVariable ["ACME_hang_StandParts", []])) exitWith {
     ["This bag is hanging on an IV stand.", 2, _medic] call ace_common_fnc_displayTextStructured;
 };
+if (!isNil "acme_sked_fnc_holding" && {[_medic, "moves"] call acme_sked_fnc_holding}) exitWith {
+    ["Your hands are full. Let go of what you are holding first.", 2.5, _medic] call ace_common_fnc_displayTextStructured;
+};
+if ([_medic] call ACME_fnc_bothHandsCare) exitWith {
+    ["Both hands are needed for what you are doing.", 2.5, _medic] call ace_common_fnc_displayTextStructured;
+};
 // there must be a bag to raise.
 if (!([_medic, _patient] call ACME_fnc_hangBagCanStart)) exitWith {
     ["No hung IV bag on this patient to raise.", 2, _medic] call ace_common_fnc_displayTextStructured;
@@ -52,7 +58,7 @@ private _fluidType = [_patient, _bodyPart, _accessSite, _bag] call ACME_fnc_hang
 closeDialog 0;
 
 // a smooth weapon stow up front, then a short raise countdown, then the bag goes up with the right color.
-[_medic] call ACME_fnc_hangBagPrep;
+[_medic, _patient] call ACME_fnc_hangBagPrep;
 [
     (missionNamespace getVariable ["ACME_hang_raiseTime", 1.5]),
     [_medic, _patient, _bodyPart, _fluidType, [_accessSite, _bag select 4, _id]],

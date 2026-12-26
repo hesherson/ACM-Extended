@@ -302,6 +302,12 @@ for "_recordIndex" from _processed to ((count _tracked) - 1) do {
         _holes pushBack (([_entryFace, _coveredRecord, _entryAt] call _fnc_mkHole) + [controlNull, controlNull]);
         if (_entryFace == "back") then {_backCount = _backCount + 1;} else {_frontCount = _frontCount + 1;};
     };
+    // B452 ([HARDCORE] Chest Seal, "more holes"): a new wound can leave a second hole in the front. Not for wounds
+    // that were found on the casualty afterwards, which have no hit of their own.
+    if (!_historical && {_frontCount < _maxPerSide} && {random 1 < (missionNamespace getVariable ["ACME_hcAdj_csSecondHole", 0])}) then {
+        _holes pushBack ((["front", _coveredRecord] call _fnc_mkHole) + [controlNull, controlNull]);
+        _frontCount = _frontCount + 1;
+    };
 
     private _exitChance = (_injuryChance * _exitFactor) max 0 min 1;
     if (([_frontCount, _backCount] select (_exitFace == "back")) < _maxPerSide && {random 1 < _exitChance}) then {

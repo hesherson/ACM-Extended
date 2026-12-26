@@ -6,8 +6,8 @@
     [_object] call FUNC(initFullHealFacility);
 }] call CBA_fnc_addEventHandler;
 
+// (the casualties' own group is made with the first of them: before, every machine that joined left an empty one behind)
 ["CBA_settingsInitialized", {
-    GVAR(TrainingCasualtyGroup) = createGroup [civilian, false];
     if (isServer) then {GVAR(TrainingBluforGroup) = createGroup [west, false];};
 }] call CBA_fnc_addEventHandler;
 

@@ -54,23 +54,31 @@ def test_current_phase112_ace_override_target_contract():
     added = {
         # Strapped casualties can be incapacitated before their native fall is allowed.
         ('ace_common','isAwake','core','overrides/fnc_isAwake.sqf'),
+        # (the same casualties: "Inventory" is offered on them as on any other unconscious one)
+        ('ace_medical_status','addInventoryActions','core','overrides/fnc_addInventoryActions.sqf'),
+        # v1.4.1.2: ACE's cachedCall throws when a caller gives no clear events.
+        ('ace_common','cachedCall','core','overrides/fnc_cachedCall.sqf'),
         ('ace_medical_treatment','hasItem','core','overrides/fnc_hasItem.sqf'),
+        # Same rules as ACE's; each treatment's config is read and its condition compiled once (menu stutter).
+        ('ace_medical_treatment','canTreat','core','overrides/fnc_canTreat.sqf'),
         ('ace_medical_treatment','useItem','core','overrides/fnc_useItem.sqf'),
         ('ace_medical_gui','onMenuClose','gui','overrides/fnc_onMenuClose.sqf'),
     }
     retired = {('ace_medical_treatment','handleBandageOpening','core','overrides/fnc_handleBandageOpening.sqf')}
     assert set(actual)-set(expected)==added, 'unreviewed ACE override addition or missing current target'
     assert set(expected)-set(actual)==retired, 'unreviewed ACE override removal or retired target restored'
-    assert len(actual)==len(set(actual))==73, 'duplicate/missing ACE override target'
+    assert len(actual)==len(set(actual))==76, 'duplicate/missing ACE override target'
     from current_source_contracts import _has
     assert _has((ROOT/'addons/core/overrides/fnc_hasItem.sqf').read_text(), 'call ACME_fnc_carrierInventoryGet')
     assert _has((ROOT/'addons/core/overrides/fnc_useItem.sqf').read_text(), 'call ACME_fnc_carrierSupplyTake')
+    assert _has((ROOT/'addons/core/overrides/fnc_cachedCall.sqf').read_text(),
+                'params ["_params", "_function", "_namespace", "_uid", "_duration", ["_events", []]];')
     for tag,fn,owner,local in actual:
         assert (ROOT/'addons'/owner/local).is_file(), f'missing local override source: {owner}/{local}'
     missing=[(x['tag'],x['function']) for x in manifest if not x['upstream_present']]
     assert missing==[('ace_medical_status','getBloodVolumeChange')], f'unexpected ACE source exceptions: {missing}'
     assert len(manifest)==70
-    print('PASS phase112: 73 current ACE targets, original 70-entry manifest plus explicit reviewed delta')
+    print('PASS phase112: 76 current ACE targets, original 70-entry manifest plus explicit reviewed delta')
 
 
 if __name__ == "__main__":

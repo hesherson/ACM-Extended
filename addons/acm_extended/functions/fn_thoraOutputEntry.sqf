@@ -13,10 +13,6 @@ private _total = _target getVariable ["ACME_thora_outputMl", 0];
 if (_total <= 0) exitWith {};
 
 private _perHour = _target getVariable ["ACME_thora_outputPerHour", 0];
-// bilateral tubes, which is what actually makes this casualty surgical. the output figure is information and
-// carries no verdict of its own.
-private _bilateral = (_target getVariable ["ACME_thora_tube_left", false])
-    && {_target getVariable ["ACME_thora_tube_right", false]};
 
 // white while the numbers are unremarkable, amber once the casualty is bleeding back into the chest faster than
 // a provider would want to see. it is a trend indicator, not a verdict.
@@ -30,7 +26,5 @@ private _txt = if (_perHour >= 1) then {
     format ["Chest tube output: %1 ml", round _total]
 };
 _woundEntries pushBack [_txt, _col];
-
-if (_bilateral) then {
-    _woundEntries pushBack ["Bilateral chest tubes. Surgical casualty", [0.85, 0.15, 0.15, 1]];
-};
+// (v1.4.1.2: the red "Bilateral chest tubes. Surgical casualty" row is gone, mavis 2026-12-13: the blue thoracostomy
+// rows already say that a chest tube is in on each side.)

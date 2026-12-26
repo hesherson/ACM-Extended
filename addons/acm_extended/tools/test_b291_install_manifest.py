@@ -43,7 +43,7 @@ def test_mixed_imported_component_is_detected(component, stale):
 def test_dd1380_foreign_namespaces_keep_their_actual_component_stamps():
     execute(setup(initialize=False, protocol=2, batch="B291") + '''
         private _m = [] call ACME_fnc_networkCompatManifest;
-        [count (_m select 5) == 19, "incomplete integrated installation"] call _check;
+        [count (_m select 5) == 31, "incomplete integrated installation"] call _check;
         {
             _x params ["_patch", "_stamp"];
             private _rows = (_m select 5) select {(_x select 0) == _patch};

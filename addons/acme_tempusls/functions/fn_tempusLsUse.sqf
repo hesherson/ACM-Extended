@@ -1,5 +1,9 @@
 params ["_o"];
+// 3 m, because the shock and the pacer ask for it too: from further off the screen opened and its keys did nothing.
+if (!isNull _o && {_o isNotEqualTo player} && {player distance _o > 3}) exitWith {["Stand closer to the Tempus LS", 1.5] call ace_common_fnc_displayTextStructured;};
 if !([_o] call ACME_fnc_tempusLsCanUse) exitWith {};
+private _by = [_o] call ACME_fnc_tempusLsUser;
+if (!isNull _by) exitWith {[format ["In use by %1", [_by, false, true] call ace_common_fnc_getName], 2] call ace_common_fnc_displayTextStructured;};
 private _r = _o;
 if (_o isEqualTo player) then {
 	private _d = getDir player;

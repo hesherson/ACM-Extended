@@ -38,11 +38,14 @@ params [
     ["_reopenOnEnd", false, [false]]
 ];
 _args params ["_medic", "_patient", "_bodyPart", ["_extraArgs", []]];
-_suppressProviderAnim = _suppressProviderAnim || {!(missionNamespace getVariable ["ACME_interventionAnimations", true])};
+private _onCarrier = !isNil "ACME_fnc_patientOnCarrier" && {([_patient] call ACME_fnc_patientOnCarrier)};
+_suppressProviderAnim = _suppressProviderAnim || {_onCarrier} || {!(missionNamespace getVariable ["ACME_interventionAnimations", true])};
 
 // Preserve native exclusivity. An incoming provider's absent heartbeat says nothing about the current owner.
 // The existing reconciliation pass recovers the recorded controller through its own cancellation callback.
+// (B451: and no start by a provider in handcuffs or with his hands up, ACE captives)
 if (isNull _medic || {isNull _patient} || {!local _medic} || {!alive _medic}
+    || {_medic getVariable [QACEGVAR(captives,isHandcuffed), false]} || {_medic getVariable [QACEGVAR(captives,isSurrendering), false]}
     || {IS_UNCONSCIOUS(_medic)} || {missionNamespace getVariable [QGVAR(ContinuousAction_Active), false]}
     || {!([_medic,_patient] call ACME_fnc_patientInteractionContact)}) exitWith {false};
 
@@ -119,6 +122,14 @@ private _choreographyRate = if (isNil "ACME_fnc_choreographyRate") then {1.5} el
 if (!_suppressProviderAnim) then {
     _medic setAnimSpeedCoef _choreographyRate;
     [QACEGVAR(common,setAnimSpeedCoef), [_medic, _choreographyRate]] call CBA_fnc_globalEvent;
+    // Only for the way into the pose. It stayed for the whole action, and ACE's fatigue ended it on the provider's own
+    // machine alone: everyone else saw him squeeze the bag 1.5 times too fast, out of step with it (2026-12-24).
+    [{
+        params ["_medic", "_epoch", "_localityEpoch", "_rate"];
+        if (GVAR(ContinuousAction_Epoch) != _epoch || {!GVAR(ContinuousAction_Active)}) exitWith {};
+        if (isNull _medic || {(_medic getVariable ["ACME_providerLocalityEpoch", 0]) != _localityEpoch}) exitWith {};
+        [_medic, _rate] call ACME_fnc_animSpeedRelease;
+    }, [_medic, _epoch, _localityEpoch, _choreographyRate], 0.85 / _choreographyRate] call CBA_fnc_waitAndExecute;
 };
 
 private _notInVehicle = isNull objectParent _medic;
@@ -190,8 +201,13 @@ private _worker = {
     private _patientCondition = (isNull _patient);
     private _identityChanged = _playerBound && {!(_medic isEqualTo (call ACME_fnc_controlledProvider))};
     private _localityChanged = (_medic getVariable ["ACME_providerLocalityEpoch", 0]) != _localityEpoch;
-    private _medicCondition = (isNull _medic || {!local _medic} || {_localityChanged} || {!(alive _medic)} || {IS_UNCONSCIOUS(_medic)});
-    private _vehicleCondition = !([_medic,_patient] call ACME_fnc_patientInteractionContact);
+    // (B451: handcuffed, or with his hands up, he stops as one who is knocked out does: no way out of the pose is played,
+    // ACE has put him into its own, and no menu comes back)
+    private _medicCondition = (isNull _medic || {!local _medic} || {_localityChanged} || {!(alive _medic)} || {IS_UNCONSCIOUS(_medic)}
+        || {_medic getVariable [QACEGVAR(captives,isHandcuffed), false]} || {_medic getVariable [QACEGVAR(captives,isSurrendering), false]});
+    // (B451: beside a litter on its way he has his own watch, ACME_fnc_bvmWalk: put back beside the face after a hang, and
+    // stopped beyond 8 m or when the casualty gets into a vehicle. After such a hang this one saw him left behind first.)
+    private _vehicleCondition = (_medic getVariable ["ACME_bvmWalkMark", ""]) == "" && {!([_medic,_patient] call ACME_fnc_patientInteractionContact)};
     private _enteredVehicle = _notInVehicle && {!isNull objectParent _medic};
     private _distanceCondition = _vehicleCondition;
 
@@ -241,11 +257,19 @@ private _worker = {
 
         if (!(_keyID isEqualTo -1) && {!(_keyID isEqualTo "")}) then {[_keyID, "keydown"] call CBA_fnc_removeKeyHandler;};
 
+        // A window that ends because the casualty is out of reach says so, in the words of ACME_fnc_windowContact, on the
+        // next frame: over what the cancel callback says.
+        if (_isDialog && {_startupComplete} && {!_dialogCondition} && {!_medicCondition} && {!_identityChanged} && {_vehicleCondition}) then {
+            [{_this call ACEFUNC(common,displayTextStructured);}, [format ["Closed: the casualty is %1.", ["out of reach", "gone"] select _patientCondition], 2, _medic]] call CBA_fnc_execNextFrame;
+        };
         [_medic, _patient, _bodyPart, _extraArgs, _notInVehicle] call _onCancel;
 
         // (not while a pose that the cancel callback just ended plays its own way out: ACME_fnc_bvmPose "stop")
+        // (nor as he picks something up with ACE's Carry, which ends such a hold: ACE has just asked him to stand up, waits
+        // 5 s for it before it puts a crate into his arms, and this kneel came in between, 2026-12-24)
         if (_notInVehicle && {!_medicCondition} && {isNull objectParent _medic} && {!_suppressProviderAnim}
             && {CBA_missionTime >= (_medic getVariable ["ACME_poseOwnsExitUntil", -1])}
+            && {!(_medic getVariable [QACEGVAR(dragging,isCarrying), false])}
             && {GVAR(ContinuousAction_Epoch) == _epoch} && {!GVAR(ContinuousAction_Active)}) then {
             private _rate = if (isNil "ACME_fnc_choreographyRate") then {1.5} else {call ACME_fnc_choreographyRate};
             _medic setAnimSpeedCoef _rate;
@@ -257,15 +281,17 @@ private _worker = {
             private _animation = ["AmovPknlMstpSnonWnonDnon", "AmovPpneMstpSnonWnonDnon"] select _proneNow;
             [_medic, _animation, 1] call ACEFUNC(common,doAnimation);
             [{
-                params ["_medic", "_epoch", "_poseEpoch", "_localityEpoch"];
+                params ["_medic", "_epoch", "_poseEpoch", "_localityEpoch", "_rate"];
                 if (isNull _medic || {!local _medic}) exitWith {};
                 if ((_medic getVariable ["ACME_providerLocalityEpoch", 0]) != _localityEpoch) exitWith {};
                 if (GVAR(ContinuousAction_Epoch) != _epoch || {GVAR(ContinuousAction_Active)}) exitWith {};
                 if ((_medic getVariable ["ACME_treatmentPoseEpoch", -1]) != _poseEpoch) exitWith {};
-                if (!isNil "ACME_fnc_providerStanceOwned" && {[_medic] call ACME_fnc_providerStanceOwned}) exitWith {};
-                _medic setAnimSpeedCoef 1;
-                [QACEGVAR(common,setAnimSpeedCoef), [_medic, 1]] call CBA_fnc_globalEvent;
-            }, [_medic, _epoch, _medic getVariable ["ACME_treatmentPoseEpoch", -1], _localityEpoch], 0.85 / _rate] call CBA_fnc_waitAndExecute;
+                // (a medical menu that opened again in its own crouch ends the speed itself; any other holder of his
+                // stance never touches it)
+                private _menuPose = _medic getVariable ["ACME_menuPose", []];
+                if (_menuPose isNotEqualTo [] && {(_menuPose select 0) == (_medic getVariable ["ACME_menuPoseGenericEpoch", -1])}) exitWith {};
+                [_medic, _rate] call ACME_fnc_animSpeedRelease;
+            }, [_medic, _epoch, _medic getVariable ["ACME_treatmentPoseEpoch", -1], _localityEpoch, _rate], 0.85 / _rate] call CBA_fnc_waitAndExecute;
         } else {
             if (!_suppressProviderAnim && {local _medic} && {GVAR(ContinuousAction_Epoch) == _epoch}
                 && {!GVAR(ContinuousAction_Active)}) then {
@@ -307,6 +333,9 @@ GVAR(ContinuousAction_PFH) = _pfh;
 // Machine-local only: record the actual actor and the existing worker, including before OnStart can fail.
 GVAR(ContinuousAction_Controller) = [_medic, _patient, _epoch, _worker, _workerArgs, _pfh];
 _args call _onStart;
+if (_onCarrier && {!_standEntry} && {GVAR(ContinuousAction_Active)}) then {
+    [_medic, _patient] call ACME_fnc_carrierReach;
+};
 // A surviving PFH must cancel an interrupted OnStart, even if later per-frame callbacks would succeed.
 _workerArgs set [16, true];
 true

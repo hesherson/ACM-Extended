@@ -42,7 +42,8 @@ private _inhalationRate = getNumber (_hazardClass >> "inhalation_rate");
 private _absorptionRate = getNumber (_hazardClass >> "absorption_rate");
 private _eliminationRate = getNumber (_hazardClass >> "elimination_rate");
 
-(GVAR(HazardType_ThresholdList) get _hazardType) params ["_thresholdList", "_thresholdPositiveRateList", "_thresholdNegativeRateList"];
+// (the table is kept in small letters; "Chemical_CS" from a grenade was not found, and its slower build-up and clearing were skipped)
+(GVAR(HazardType_ThresholdList) get (toLower _hazardType)) params ["_thresholdList", "_thresholdPositiveRateList", "_thresholdNegativeRateList"];
 
 private _useThreshold = ((count _thresholdList) > 1) && (((count _thresholdPositiveRateList) > 1) || ((count _thresholdNegativeRateList) > 1));
 
@@ -59,6 +60,12 @@ private _PFH = [{
     _args params ["_patient", "_PFHVarString", "_buildupVarString", "_hazardType", "_configArgs", "_fnc_inArea"];
     _configArgs params ["_inhalationRate", "_absorptionRate", "_eliminationRate", "_thresholdFunction", "_useThreshold", "_canInhale", "_canAbsorb", "_canAbsorbThroughEyes"];
 
+    // He is on another machine now, which goes on by itself (resumeHazards), or a newer handler has taken over.
+    if (!local _patient || {(_patient getVariable [_PFHVarString, -1]) != _idPFH}) exitWith {
+        _patient setVariable [QGVAR(LocalHandlers), (_patient getVariable [QGVAR(LocalHandlers), []]) - [_idPFH]];
+        [_idPFH] call CBA_fnc_removePerFrameHandler;
+    };
+
     private _buildup = _patient getVariable [_buildupVarString, 0];
     private _inArea = [_patient, _hazardType] call _fnc_inArea;
 
@@ -67,6 +74,15 @@ private _PFH = [{
 
     _patient setVariable [(format ["ACM_CBRN_%1_Contaminated_State", toLower _hazardType]), _inArea];
 
+    private _vehicle = [_patient] call ACME_fnc_patientVehicle;
+
+    // Out of the gas, all of it: a door of a sealed vehicle lets nothing in any more. (Before the end below: behind shut doors his
+    // build-up stays 0, so he is done in the same pass, and the vehicle was contaminated by the next door, however far away.)
+    if (!_inArea && {!isNull _vehicle} && {_vehicle getVariable [QGVAR(Vehicle_Exposed_State), false]}
+        && {(GVAR(HazardType_Array) findIf {_patient getVariable [(format ["ACM_CBRN_%1_Contaminated_State", toLower _x]), false]}) < 0}) then {
+        _vehicle setVariable [QGVAR(Vehicle_Exposed_State), false, true];
+    };
+
     if (!_inArea && _buildup <= 0 || !(alive _patient)) exitWith {
         _patient setVariable [_PFHVarString, -1, true];
 
@@ -74,6 +90,25 @@ private _PFH = [{
         _patient setVariable [(format ["ACM_CBRN_%1_Exposed_External_State", toLower _hazardType]), false];
         [_patient, true] call FUNC(updateExposureEffects);
 
+        // The last agent has left an AI: he gets his skill and his nerve back. (handleAIEffects looks every 5 s: after a short whiff
+        // it never came to that, and nothing took the fleeing back.)
+        if (alive _patient && {(GVAR(HazardType_Array) findIf {(_patient getVariable [(format ["ACM_CBRN_%1_PFH", toLower _x]), -1]) != -1}) < 0}) then {
+            private _skill = _patient getVariable QGVAR(AISkill_BeforeGas);
+            if (!isNil "_skill") then {
+                _patient setSkill _skill;
+                _patient setVariable [QGVAR(AISkill_BeforeGas), nil, true];
+            };
+            if (_patient getVariable [QGVAR(AIFlees), false]) then {
+                _patient setVariable [QGVAR(AIFlees), nil, true];
+                // (the engine does not tell what it was: this is what he has without the command, his leader's courage, and a leader
+                // who is still in the gas has none for now)
+                private _leader = leader _patient;
+                private _courage = _leader getVariable [QGVAR(AISkill_BeforeGas), _leader skill "courage"];
+                [QACEGVAR(ai,allowFleeing), [_patient, 1 - _courage], _patient] call CBA_fnc_targetEvent;
+            };
+        };
+
+        _patient setVariable [QGVAR(LocalHandlers), (_patient getVariable [QGVAR(LocalHandlers), []]) - [_idPFH]];
         [_idPFH] call CBA_fnc_removePerFrameHandler;
     };
 
@@ -95,8 +130,6 @@ private _PFH = [{
 
     private _filterDepletionRate = 1;
 
-    private _vehicle = objectParent _patient;
-
     if (_inArea) then {
         if !(isNull _vehicle) then {
             private _isTurnedOut = isTurnedOut _patient;
@@ -107,7 +140,8 @@ private _PFH = [{
             if !(_blocked) then {
                 private _sealedVehicle = (typeOf _vehicle) in (GVAR(Vehicle_List) get "sealed");
 
-                if !(_vehicle getVariable [QGVAR(Vehicle_Exposed_State), false]) then {
+                // (only a sealed vehicle's doors are asked about it: handleVehicleDoorOpen)
+                if (_sealedVehicle && {!(_vehicle getVariable [QGVAR(Vehicle_Exposed_State), false])}) then {
                     _vehicle setVariable [QGVAR(Vehicle_Exposed_State), true, true];
                 };
 
@@ -141,7 +175,9 @@ private _PFH = [{
             _blocked = _protectedBody && _filtered;
 
             if (_filtered) then {
-                _patient setVariable [QGVAR(Filter_State), (_filterCondition - _filterDepletionRate) max 0];
+                // (the others hear of it every 30 s, and when it is used up: a new owner goes on with a used filter)
+                private _filterLeft = (_filterCondition - _filterDepletionRate) max 0;
+                [_patient, QGVAR(Filter_State), _filterLeft, [30, 0] select (_filterLeft == 0), 0] call ACME_fnc_setVarNetApprox;
             };
         };
 
@@ -169,18 +205,10 @@ private _PFH = [{
                 };
             };
         };
-    } else {
-        if !(isNull _vehicle) then {
-            if (_vehicle getVariable [QGVAR(Vehicle_Exposed_State), false]) then {
-                if ((typeOf _vehicle) in (GVAR(Vehicle_List) get "sealed")) then {
-                    _vehicle setVariable [QGVAR(Vehicle_Exposed_State), false, true];
-                };
-            };
-        };
     };
 
     if (_useThreshold) then {
-        (GVAR(HazardType_ThresholdList) get _hazardType) params ["_thresholdList", "_thresholdPositiveRateList", "_thresholdNegativeRateList"];
+        (GVAR(HazardType_ThresholdList) get (toLower _hazardType)) params ["_thresholdList", "_thresholdPositiveRateList", "_thresholdNegativeRateList"];
 
         private _lastThresholdIndex = _thresholdList findIf {_x > _buildup};
         if (_lastThresholdIndex > -1) then {
@@ -204,7 +232,8 @@ private _PFH = [{
         };
     };
 
-    _patient setVariable [_buildupVarString, _buildup, true];
+    // (exact on his own machine; the others need it to a percent)
+    [_patient, _buildupVarString, _buildup, [1, 0] select (_buildup == 0), 5] call ACME_fnc_setVarNetApprox;
 
     if (_buildup > 0) then {
         [_patient, _buildup, _exposed, _exposedExternal, [_filtered, _protectedBody, _protectedEyes, _filterLevel]] call _thresholdFunction;
@@ -212,6 +241,14 @@ private _PFH = [{
         if !(isPlayer _patient) then {
             [_patient, _buildup, _hazardType, _exposed, _exposedExternal, [_filtered, _protectedBody, _protectedEyes, _filterLevel]] call FUNC(handleAIEffects);
         };
+    };
+
+    // What the effects send in steps: the rest goes out as soon as it stops rising.
+    if (!_exposed) then {
+        {
+            private _held = _patient getVariable _x;
+            if (!isNil "_held") then {[_patient, _x, _held] call ACME_fnc_setVarNet;};
+        } forEach ([QGVAR(AirwayInflammation), QGVAR(LungTissueDamage)] + ([[QGVAR(SkinIrritation)], []] select _exposedExternal));
     };
 
     if (_exposed != _wasExposed) then {
@@ -230,19 +267,29 @@ private _PFH = [{
         _patient setVariable [(format ["ACM_CBRN_%1_WasExposed", toLower _hazardType]), true, true];
     };
 
+    // Washed eyes that get gas in them can be washed again.
+    if (!_protectedEyes && {_exposed || _exposedExternal} && {_patient getVariable [QGVAR(EyesWashed), false]}) then {
+        _patient setVariable [QGVAR(EyesWashed), false, true];
+    };
+
     [_patient] call FUNC(updateExposureEffects);
 }, 1, [_patient, _PFHVarString, _buildupVarString, _hazardType, _configArgs, _fnc_inArea]] call CBA_fnc_addPerFrameHandler;
 
 _patient setVariable [_PFHVarString, _PFH, true];
+_patient setVariable [QGVAR(LocalHandlers), (_patient getVariable [QGVAR(LocalHandlers), []]) + [_PFH]];
 
-if (_patient getVariable [QGVAR(CoughPFH), -1] > -1) exitWith {};
+// (only one of this machine's own counts: the number is public, and the last owner's stays in it)
+if ((_patient getVariable [QGVAR(CoughPFH), -1]) in (_patient getVariable [QGVAR(LocalHandlers), []])) exitWith {};
 
 private _coughPFH = [{
     params ["_args", "_idPFH"];
     _args params ["_patient"];
 
-    if (!(alive _patient) || ((_patient getVariable [QGVAR(CoughPFH), -1]) == -1)) then {
-        _patient setVariable [QGVAR(CoughPFH), -1, true];
+    // (alone in the list: the last agent has left him, and the next one starts a new one)
+    if (!local _patient || {!alive _patient} || {(_patient getVariable [QGVAR(CoughPFH), -1]) != _idPFH}
+        || {(_patient getVariable [QGVAR(LocalHandlers), []]) isEqualTo [_idPFH]}) exitWith {
+        if (local _patient && {(_patient getVariable [QGVAR(CoughPFH), -1]) == _idPFH}) then {_patient setVariable [QGVAR(CoughPFH), -1, true];};
+        _patient setVariable [QGVAR(LocalHandlers), (_patient getVariable [QGVAR(LocalHandlers), []]) - [_idPFH]];
         [_idPFH] call CBA_fnc_removePerFrameHandler;
     };
 
@@ -286,6 +333,7 @@ private _coughPFH = [{
     }, [_patient, _randomInhale, _distance], (_coughTime + _addTime)] call CBA_fnc_waitAndExecute;
 
     _patient setVariable [QGVAR(ExposureEffects_NextCough), (CBA_missionTime + _coughTime + _inhaleTime + _addTime)];
-}, 0, [_patient]] call CBA_fnc_addPerFrameHandler;
+}, 0.25, [_patient]] call CBA_fnc_addPerFrameHandler;
 
 _patient setVariable [QGVAR(CoughPFH), _coughPFH, true];
+_patient setVariable [QGVAR(LocalHandlers), (_patient getVariable [QGVAR(LocalHandlers), []]) + [_coughPFH]];

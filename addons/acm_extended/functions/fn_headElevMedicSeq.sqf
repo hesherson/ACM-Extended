@@ -10,7 +10,9 @@ params [
     ["_exitSession", "", [""]],
     ["_presentation", [], [[]]]
 ];
-if (isNull _medic || {!alive _medic} || {_medic getVariable ["ACE_isUnconscious", false]}) exitWith {};
+// (in handcuffs or with his hands up ACE holds him in its own pose)
+if (isNull _medic || {!alive _medic} || {_medic getVariable ["ACE_isUnconscious", false]}
+    || {_medic getVariable ["ace_captives_isHandcuffed", false]} || {_medic getVariable ["ace_captives_isSurrendering", false]}) exitWith {};
 _mode = toLowerANSI _mode;
 if !(_mode in ["elevate", "lower", "contactexit", "chestsealexit", "mask"]) exitWith {};
 if (!local _medic) exitWith {
@@ -199,6 +201,7 @@ private _providerPFH = [{
     };
     if !(missionNamespace getVariable ["ACME_interventionAnimations", true]) exitWith {
         [_u, _pfh, _rest, _token, true, _prone] call _finalize;
+        [_u] call ACME_fnc_providerStanceFree;
     };
     if (!alive _u || {!local _u} || {_u getVariable ["ACE_isUnconscious", false]}
         || {[_u] call ACME_fnc_animBlocked}) exitWith {

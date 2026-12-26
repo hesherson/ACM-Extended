@@ -16,7 +16,7 @@ switch (_state) do {
     case 3: {  // herniating: armed cascade
         _tbi set ["icp", _hernICP + 5];
         _tbi set ["herniating", true];
-        _tbi set ["herniationClock", missionNamespace getVariable ["ACME_tbi_herniationStageSeconds", 360]];
+        _tbi set ["herniationClock", (missionNamespace getVariable ["ACME_tbi_herniationStageSeconds", 240]) * (missionNamespace getVariable ["ACME_hcAdj_herniation", 1])];
         _tbi set ["herniationStage", 1];
         _tbi set ["pupils", 1];
     };

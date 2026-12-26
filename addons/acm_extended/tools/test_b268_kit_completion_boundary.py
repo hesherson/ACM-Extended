@@ -264,6 +264,8 @@ def test_raw_setter_requires_its_explicit_completion_notification():
 @pytest.mark.parametrize('local', [True, False])
 def test_native_respawn_uses_new_unit_and_preserves_viewers_kit(local):
     execute(setup() + f'_localUnit={str(local).lower()};' + r'''
+        // the new body carries the variables of the old one, its kit number included
+        _medic setVariable ["ACME_equipmentKitEpoch",_patient getVariable ["ACME_equipmentKitEpoch",0]]; _viewerBefore=[_medic] call _snapshot;
         ["Respawn",[_patient,_medic]] call _native;
     ''' + ('[] call _retiredOnce;' if local else 'call _unchanged;'))
 

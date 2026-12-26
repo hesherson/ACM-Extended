@@ -11,6 +11,7 @@ if (missionNamespace getVariable ["ACM_core_ContinuousAction_Active", false]) ex
     ["Another active maneuver is already in progress.", 2, _medic] call ace_common_fnc_displayTextStructured;
 };
 
+if (!isNil "ACME_fnc_patientOnCarrier" && {([_patient] call ACME_fnc_patientOnCarrier)}) then {[_medic, _patient] call ACME_fnc_carrierReach;};
 _medic setVariable ["ACME_DP_Active", true, true];
 _medic setVariable ["ACME_DP_Patient", _patient, true];
 _medic setVariable ["ACME_DP_Part", _bodyPart, true];

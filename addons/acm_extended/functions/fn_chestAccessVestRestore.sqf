@@ -53,14 +53,14 @@ if (_context == "chestseal" && {alive _patient} && {isNull objectParent _patient
                 if (!local _p) exitWith {
                     [_p, "chestSealPatientEnd", [_p, "", _medic, [], _generation]] call ACME_fnc_ownerDispatch;
                 };
-                if ((_p getVariable ["ACME_CS_ProcedureGeneration", -1]) != _generation
+                if ((_p getVariable ["ACME_CS_ProcedureGeneration", 0]) != _generation
                     || {!((_p getVariable ["ACME_CS_ProcedureTokens", []]) isEqualTo [])}) exitWith {};
                 [_p, _force, _medic, _ctx, _frontNormalized] call ACME_fnc_chestAccessVestRestore;
             };
             [{
                 params ["_p", "", "", "", "", "_generation", "_serial", "_sharedBusy"];
                 isNull _p || {!local _p} || {!alive _p} || {!isNull objectParent _p}
-                    || {(_p getVariable ["ACME_CS_ProcedureGeneration", -1]) != _generation}
+                    || {(_p getVariable ["ACME_CS_ProcedureGeneration", 0]) != _generation}
                     || {!((_p getVariable ["ACME_CS_ProcedureTokens", []]) isEqualTo [])}
                     || {(_p getVariable ["ACME_CS_SharedRestorePending", []]) isNotEqualTo [_serial, _generation]}
                     || {!([_p] call _sharedBusy)}
@@ -89,6 +89,11 @@ if (!_force) then {
                 _restoreBlocked = true;
                 // A final lease can disappear during provider cleanup, but active CPR/BVM or an owner-authoritative
                 // swap window still owns an open chest. Defer restoration until every owner is genuinely gone.
+                // One wait for each casualty and kit is enough: the watcher in ACME_fnc_chestAccessVestAcquire asks five times
+                // a second, and each of its questions used to leave another wait behind (4,500 of them on a ventilator).
+                private _wait = _patient getVariable ["ACME_chestAccess_restoreWait", [-1, -1]];
+                if ((_wait select 0) == _kitEpoch && {CBA_missionTime < (_wait select 1)}) exitWith {};
+                _patient setVariable ["ACME_chestAccess_restoreWait", [_kitEpoch, CBA_missionTime + 900], false];
                 [{
                     params ["_p"];
                     private _until = _p getVariable ["ACME_chestAccess_maneuverHandoffUntil", -1];
@@ -98,6 +103,11 @@ if (!_force) then {
                         && {!((_until isEqualType 0) && {serverTime < _until})}
                         && {(count (_p getVariable ["ACME_chestAccess_leases", createHashMap])) == 0}
                 }, {
+                    params ["_p", "", "", "", "", "_kitEpoch"];
+                    if (isNull _p) exitWith {};
+                    if (((_p getVariable ["ACME_chestAccess_restoreWait", [-1, -1]]) select 0) == _kitEpoch) then {
+                        _p setVariable ["ACME_chestAccess_restoreWait", [-1, -1], false];
+                    };
                     _this call ACME_fnc_chestAccessVestRestore;
                 }, [_patient,false,_medic,"access",_frontNormalized,_kitEpoch], 900] call CBA_fnc_waitUntilAndExecute;
             };
@@ -155,7 +165,10 @@ if (_needFrontNormalize) exitWith {
     true
 };
 
-_patient setVariable ["ACME_CS_facing","front",true];
+// (only when it changes: the watcher asks again and again while the carrier cannot go back on)
+if ((_patient getVariable ["ACME_CS_facing",""]) != "front") then {
+    _patient setVariable ["ACME_CS_facing","front",true];
+};
 
 private _saved = +(_patient getVariable [_savedVar, []]);
 private _prop = _patient getVariable [_propVar, objNull];
@@ -191,6 +204,10 @@ if ((count _saved) != 2) exitWith {
     true
 };
 
+// Undressed (strapped on a litter, or in the HPMK-I): his kit is kept as it was without this carrier. Put on him now, he
+// had two when he was dressed again. It stays beside him, and goes on after that (acme_sked_fnc_gearShow asks again).
+if ((_patient getVariable ["acme_sked_gear", []]) isNotEqualTo []) exitWith {false};
+
 // Never run two reverse lifts for one custody record.
 private _busy = _patient getVariable [_busyVar, ""];
 if (_busy != "") exitWith {(_busy find "restore:") == 0};
@@ -198,6 +215,7 @@ if (_busy != "") exitWith {(_busy find "restore:") == 0};
 // Animate only a stable, legitimately controllable casualty. Front/supine was guaranteed above.
 private _canAnimate = (missionNamespace getVariable ["ACME_interventionAnimations", true])
     && {!_force}
+    && {!((_patient getVariable ["ACME_hpmk_state", ""]) in ["wrapped", "exposed"])}
     && {alive _patient}
     && {isNull objectParent _patient}
     && {!([_patient] call ACME_fnc_animBlocked)}
@@ -238,6 +256,7 @@ private _beginRestore = {
     // Re-evaluate after a competing lease/provider delay. The outer restore path
     // handles dead, seated and mobile casualties without requesting a lift.
     if (!alive _p || {!isNull objectParent _p}
+        || {(_p getVariable ["ACME_hpmk_state", ""]) in ["wrapped", "exposed"]}
         || {!([_p] call ACME_fnc_chestSealCanPhysicalRoll)}) exitWith {
         _p setVariable [_busyVar,"",false];
         [_p,false,_medic,_ctx,true] call ACME_fnc_chestAccessVestRestore;
@@ -280,7 +299,9 @@ private _beginRestore = {
         else {[_p] call ACME_fnc_chestAccessVestPark};
 
         private _savedVar = ["ACME_chestAccess_vestLoadout", "ACME_CS_vestLoadout"] select (_ctx == "chestseal");
-        if !([_p, _saved, _savedVar] call ACME_fnc_carrierInventoryRestore) exitWith {
+        // (strapped and undressed during the lift: later, as above)
+        if ((_p getVariable ["acme_sked_gear", []]) isNotEqualTo []
+            || {!([_p, _saved, _savedVar] call ACME_fnc_carrierInventoryRestore)}) exitWith {
             _p setVariable [_busyVar, "", false];
         };
 

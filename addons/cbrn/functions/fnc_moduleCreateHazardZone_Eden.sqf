@@ -19,7 +19,8 @@
 
 params ["_logic", "_syncedObjects", "_activated"];
 
-if (!_activated || !(GVAR(enable))) exitWith {};
+// The game runs this module on every machine: the server makes the one zone.
+if (!isServer || {!_activated} || {!(GVAR(enable))}) exitWith {};
 
 [{
     params ["_logic", "_syncedObjects"];

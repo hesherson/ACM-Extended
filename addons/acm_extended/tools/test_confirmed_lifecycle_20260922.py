@@ -201,7 +201,7 @@ def test_renewal_is_exact_episode_and_cannot_resurrect_expired_lease():
 
 def tick_prefix():
     # Run the validity/claim/renewal portion, stopping before unchanged fluid/rendering code.
-    return hang_source('hangBagTick').split('// auto-lower when',1)[0]
+    return hang_source('hangBagTick').replace('animationState _medic','"amovpercmstpsnonwnondnon"').split('// auto-lower when',1)[0]
 
 
 def test_pending_claim_timeout_unwinds_prep_without_needing_an_ack():

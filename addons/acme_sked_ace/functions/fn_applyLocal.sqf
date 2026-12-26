@@ -6,22 +6,31 @@ switch (_action) do {
     case "frontControls": {
         if (!hasInterface || {_unit != player}) exitWith {};
         _args params ["_actor","_load"];
+        [_actor] call acme_sked_fnc_handsTaken;
+        [_actor, true] call acme_sked_fnc_onFeet;
         private _previous = _actor getVariable ["acme_frontAction",-1];
         if (_previous >= 0) then {
-            _actor removeAction _previous;
             [_actor,"acme_frontCarry",true] call acme_sked_fnc_dragPace;
         };
-        private _id = _actor addAction ["Set down here", {
-            params ["_actor","","","_load"];
-            [_actor,"frontPlace",_load] call acme_sked_fnc_request;
-        },_load,5,true,true,"","!isNull (_this getVariable ['acme_frontObject',objNull])"];
+        // B445: set down with the right mouse button (XEH_postInit.sqf), shown as ACE shows its own controls, as for a
+        // drag ("Let go"). Until now a scroll menu action and an ACE self action "Set down here" did it.
+        private _id = (_actor getVariable ["acme_frontActionSeq",0]) + 1;
+        _actor setVariable ["acme_frontActionSeq",_id];
         _actor setVariable ["acme_frontAction",_id];
+        _actor setVariable ["acme_frontPlaceSent",nil];
+        ["", "Set down"] call ace_interaction_fnc_showMouseHint;
         [{
             params ["_actor","_load","_id","_grace"];
             if (!isNull _load && {(_actor getVariable ["acme_frontAction",-1]) == _id}
                 && {(_actor getVariable ["acme_frontObject",objNull]) == _load}
                 && {getText (configOf _load >> "acmeLitterOpen") != ""}) then {
                 [_actor,"acme_frontCarry"] call acme_sked_fnc_dragPace;
+            };
+            // (who lies down with it sets it down, as with his right click: it would hang 1 m over him)
+            if (!isNull _load && {(_actor getVariable ["acme_frontAction",-1]) == _id} && {(_actor getVariable ["acme_frontObject",objNull]) == _load}
+                && {!([_actor] call acme_sked_fnc_onFeet)} && {time - (_actor getVariable ["acme_frontPlaceSent",-10]) > 1}) then {
+                _actor setVariable ["acme_frontPlaceSent",time];
+                [_actor,"frontPlace",_load] call acme_sked_fnc_request;
             };
             isNull _actor || {!alive _actor} || {isNull _load} || {time > _grace && {(_actor getVariable ["acme_frontObject",objNull]) != _load}}
             || {(_actor getVariable ["acme_frontAction",-1]) != _id}
@@ -30,8 +39,9 @@ switch (_action) do {
             if (!isNull _actor && {(_actor getVariable ["acme_frontAction",-1]) == _id}) then {
                 [_actor,"acme_frontCarry",true] call acme_sked_fnc_dragPace;
                 [_actor,"blockSprint","acme_frontCarry",false] call ace_common_fnc_statusEffect_set;
-                _actor removeAction _id;
+                [] call ace_interaction_fnc_hideMouseHint;
                 _actor setVariable ["acme_frontAction",nil];
+                _actor setVariable ["acme_frontPlaceSent",nil];
             };
         },[_actor,_load,_id,time+1]] call CBA_fnc_waitUntilAndExecute;
     };
@@ -88,13 +98,16 @@ switch (_action) do {
         if (attachedTo _litter isEqualTo _cart) then {_litter setVectorDirAndUp [_dir,[0,0,1]]};
     };
     case "cotSeatGear": {
-        if (!isNull objectParent _unit && {!((_unit getVariable ["ACME_hpmk_state",""]) in ["wrapped","exposed"])}) then {[_unit] call acme_sked_fnc_gearShow;};
+        // (seated off a field cot, or put down by the medic who carried him out of a vehicle: fn_srvRestore.sqf)
+        if ((!isNull objectParent _unit || {isNull (_unit getVariable ["acme_sked_litter", objNull])}) && {!((_unit getVariable ["ACME_hpmk_state",""]) in ["wrapped","exposed"])}) then {[_unit] call acme_sked_fnc_gearShow;};
     };
     case "attachLocal": {_args call acme_sked_fnc_attachLocal;};
     case "placeLocal": {_args call acme_sked_fnc_placeLocal;};
     case "dragLocal": {_args call acme_sked_fnc_dragLocal;};
     case "carryRearLocal": {_args call acme_sked_fnc_carryRearLocal;};
     case "carryRearStop": {_args call acme_sked_fnc_carryRearStop;};
+    // (a frame later: fn_request.sqf sends nothing from inside a remote call, so the server never heard that it was over)
+    case "dragStop": {[{_this call acme_sked_fnc_dragStop}, _args] call CBA_fnc_execNextFrame;};
     case "placeAbort": {_args call acme_sked_fnc_placeAbort;};
     case "reattach": {_args call acme_sked_fnc_reattach;};
     case "freeRelease": {_args call acme_sked_fnc_freeRelease;};

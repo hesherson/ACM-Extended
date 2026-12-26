@@ -100,15 +100,23 @@ if (abs (_componentMl - _amt) > 0.001) then {_valid = false;};
 // B115: use the provider-selected IV/IO push duration for rate-sensitive pharmacology. IM callers retain the
 // original 3-second default because the duration box is only exposed after selecting a vascular access site.
 {_x pushBack _pushSec; _x pushBack _virtual;} forEach _doses;
+// B451: one needle, as with a syringe used from the medical menu (fnc_Syringe_Inject.sqf): it did not hurt from here
+if (!_iv && {_doses isNotEqualTo []}) then {(_doses select 0) pushBack ["needle", _amt];};
 if (!_valid) exitWith {
     ["This syringe has an unsupported component or route. Nothing was administered or consumed.", 4, ACE_player] call ace_common_fnc_displayTextStructured;
 };
 private _selectedPresent = !_iv || {if (_siteIdx >= 0) then {[_patient, _bodyPart, 0, _siteIdx] call ACM_circulation_fnc_hasIV} else {[_patient, _bodyPart, 0] call ACM_circulation_fnc_hasIO}};
-if (!_selectedPresent || {ACE_player distance _patient > 5 && {isNull objectParent ACE_player || {objectParent ACE_player != objectParent _patient}}}) exitWith {};
+// B451: the push has played by now, so it is said when nothing was given. The syringe is still as it was.
+if (!_selectedPresent) exitWith {["That line is gone. Nothing was given.", 3, ACE_player] call ace_common_fnc_displayTextStructured;};
+if (([ACE_player, _patient] call ACME_fnc_patientInteractionDistance) > 5) exitWith {
+    ["You are too far from the casualty. Nothing was given.", 3, ACE_player] call ace_common_fnc_displayTextStructured;
+};
 if ((_refundRow param [13,"",[""]]) == "inventoryB279") exitWith {
-    private _request = [ACE_player,_refundRow] call ACME_fnc_skInventoryReserve;
-    if (_request == "") exitWith {};
-    [ACE_player,_request,ACME_fnc_skInventoryInjectClaim,[ACE_player,_patient,_bodyPart,_doses,_siteIdx,_refundRow,[],_refundRow,_request],true] call ACME_fnc_inventoryLedgerClaim;
+    [ACE_player,_refundRow,{
+        params ["_args","_request"];
+        _args params ["_medic","_patient","_bodyPart","_doses","_siteIdx","_refundRow"];
+        [_medic,_request,ACME_fnc_skInventoryInjectClaim,[_medic,_patient,_bodyPart,_doses,_siteIdx,_refundRow,[],_refundRow,_request],true] call ACME_fnc_inventoryLedgerClaim;
+    },[ACE_player,_patient,_bodyPart,_doses,_siteIdx,_refundRow]] call ACME_fnc_skInventoryReserveSoon;
 };
 // Compounds are virtual entries whose vial inventory was consumed at commit. Single drugs are physical magazines.
 if (!_virtual) then {

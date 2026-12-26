@@ -41,6 +41,14 @@ if (_ownsMedic || {_ownsLocal && {!isNull _medic} && {local _medic}
 [_medic, _patient, _epoch, _capturedGrant] call FUNC(cprRelease);
 if (!_ownsLocal) exitWith {false};
 GVAR(CPR_LocalSession) = [];
+// What says on his unit that he compresses goes with his session here, as after bagging (fnc_bvmCleanupLocal.sqf): cprRelease
+// clears it only when the tokens match, and a full heal of the medic himself had taken his token. Left set, it kept every
+// ACE action from him until he respawned.
+if (!isNull _medic && {local _medic} && {(_medic getVariable [QGVAR(CPR_Patient), objNull]) isEqualTo _patient}) then {
+    _medic setVariable [QGVAR(isPerformingCPR), false, true];
+    _medic setVariable [QGVAR(CPR_Patient), objNull, true];
+    _medic setVariable [QGVAR(CPR_Epoch), -1, true];
+};
 if (isNull (missionNamespace getVariable ["ACM_breathing_BVMTarget", objNull])) then {[false] call ACME_fnc_bvmWatch;};
 GVAR(CPR_LocalGrant) = [];
 GVAR(loopCPR) = false;

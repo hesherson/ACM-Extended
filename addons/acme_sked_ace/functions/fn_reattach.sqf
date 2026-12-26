@@ -22,8 +22,13 @@ if (!isNull _bag && {attachedTo _bag != _bagRoot}) then {
 };
 // B437: already lying there on the litter itself: not attached anew. (Attaching him again where he lay drew him 14 cm
 // off the litter for a tenth of a second on the other machines, at the end of every lift: measured on a dedicated server.)
-if (_root isEqualTo _litter && {isNull _hoistRoot} && {(attachedTo _patient) isEqualTo _litter}
-    && {((_litter worldToModelVisual (ASLToAGL getPosWorldVisual _patient)) distance _off) < 0.02}) exitWith {
+// B443: the same on a litter that is itself on something (a Talon docked on the wheeled carrier: there he is attached
+// to the carrier, and each check of his pose attached him anew, a jut forward for a frame every four to five seconds
+// on the other machines), as long as he also lies turned as he should.
+if ((_root isEqualTo _litter || {!(_root isEqualTo (_litter getVariable ["acme_sked_inVehicle",objNull]))})
+    && {isNull _hoistRoot} && {(attachedTo _patient) isEqualTo _root}
+    && {((_litter worldToModelVisual (ASLToAGL getPosWorldVisual _patient)) distance _off) < 0.02}
+    && {((_litter vectorWorldToModel (vectorDirVisual _patient)) vectorDotProduct _dir) > 0.998}) exitWith {
     if (!_quiet) then {["acme_sked_laidTurn", [_patient, _litter, _dir, _up]] call CBA_fnc_globalEvent;};
 };
 if (_root isEqualTo _litter || {_root isEqualTo _hoistRoot}) exitWith {

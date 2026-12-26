@@ -863,7 +863,7 @@ def bar_hits(geos, an):
 
 if __name__ == "__main__":
     import shape_preview as sp
-    out = Path("F:/ACM-Extended/_review/talon-b435/work/parts/shoulder")
+    out = L.WORK / "parts" / "shoulder"
     out.mkdir(parents=True, exist_ok=True)
     tones = {"web_strap": (86, 86, 92), "plastic": (30, 30, 32), "cordura": (62, 62, 66)}
     for label, pose in (("studio", L.studio()), ("worn", L.worn()), ("pack", L.worn("talon_carry_bag_pack"))):

@@ -45,6 +45,7 @@ if (!_stitched) exitWith {
 // Consume a suture for the next wound if one exists, stop stitching if none are left
 if ((ACEGVAR(medical_treatment,consumeSurgicalKit) == 2 || _useSuture) && {_targetWoundsOnPart isNotEqualTo []}) then {
     ([_medic, _patient, ["ACE_suture"]] call ACEFUNC(medical_treatment,useItem)) params ["_user"];
+    _medic setVariable [QGVAR(sutureSpent), isNull _user]; // the last one is in a wound now (FUNC(surgicalKitCancel))
     !isNull _user;
 } else {
     true;

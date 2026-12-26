@@ -18,14 +18,6 @@ ACME_rhythm_bpDropTorsades     = -30;  // torsades: near-arrest perfusion
 ACME_rhythm_bpDropAFib         = 0;  // controlled AFib: rate-controlled, perfuses fine
 ACME_rhythm_bpDropSVT          = -18;  // SVT: symptomatic / cardiovertible
 
-// Custom rhythms that are perfusing for their full lifetime. Torsades (102) is transitional: it perfuses only
-// while its entry morphology converts, then deliberately enters native PVT arrest while retaining the 102 waveform.
-ACME_rhythm_perfusingCustom = [100, 101, 103, 104];
-
-// Custom rhythms no longer masquerade as a native arrest rhythm while they still perfuse. Native ACM takes over
-// only after a real critical/arrest transition, at which point the custom overlay is released.
-ACME_rhythm_acmProxy = [];
-
 // Electrical monitor-rate contract. PEA is an unstable organized electrical rhythm from 60-100 BPM. One seed and
 // one start timestamp are networked on entry; every machine derives the same low-frequency variation from mission
 // time, so PEA moves continuously without broadcasting a new HR every second. Legacy brady/normal keys remain for
@@ -37,6 +29,3 @@ ACME_peaNormalMaxHR        = 100;
 ACME_peaBradyMinHR         = 60;
 ACME_peaBradyModeHR        = 72;
 ACME_peaBradyMaxHR         = 86;
-ACME_peaVariationHz        = 4;
-ACME_rhythm_vfElectricalHR  = 170;
-ACME_rhythm_pvtElectricalHR = 220;

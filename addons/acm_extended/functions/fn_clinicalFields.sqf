@@ -2,6 +2,7 @@
    Supplier transaction ledgers and runtime handler ownership are not saved patient state. */
 [
   // B291: durable anatomy/timelines are saved; source-separated endpoint drives rebuild locally.
+  ["ACM_circulation_bloodLossArrestRoll", "", true, true],
   ["ACM_burns_AirwayBurned", "", true, true],
   ["ACM_burns_AirwayBurnOnset", "cba", true, true],
   ["ACM_burns_AirwayInflammation", "", true, true],
@@ -213,6 +214,8 @@
   ["ACME_airwaySecretionRefillAt", "cba", true],
   ["ACME_laryngo_secretions", "", true],
   ["ACME_nativeVomitActive", "", true],
+  ["ACME_vomitDrawn", "", true],
+  ["ACME_vomitPending", "", true],
   ["ACME_nativeCollapseActive", "", true],
   ["ACME_nativeBloodObstructionActive", "", true],
   ["ACME_nativeHemolysisActive", "", true],
@@ -772,26 +775,6 @@
   ],
   [
     "ACME_circ_distalDripHazardPerMin",
-    "",
-    true
-  ],
-  [
-    "ACME_circ_distalPressorHazardPerMin",
-    "",
-    true
-  ],
-  [
-    "ACME_circ_distalPressorSpike",
-    "",
-    true
-  ],
-  [
-    "ACME_circ_hyperSpikeHalfLife",
-    "",
-    true
-  ],
-  [
-    "ACME_circ_hyperSpikeMAP",
     "",
     true
   ],
@@ -2683,11 +2666,6 @@
   ],
   [
     "ACME_midaz_sedRamp",
-    "",
-    true
-  ],
-  [
-    "ACME_ncd_breathPenalty",
     "",
     true
   ],
@@ -6416,5 +6394,7 @@
   ["ACME_IV_BandState_2", "", true],
   ["ACME_IV_BandState_3", "", true],
   ["ACME_IV_BandState_4", "", true],
-  ["ACME_IV_BandState_5", "", true]
+  ["ACME_IV_BandState_5", "", true],
+  // v1.4.1.2: the ecchymosis rows kept in the medical menu (gui fnc_updateInjuryList.sqf); a full heal clears them.
+  ["ACME_bruiseLatch", "", true, false]
 ]

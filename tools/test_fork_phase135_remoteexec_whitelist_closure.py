@@ -20,7 +20,9 @@ for p in (R/'addons').rglob('*.sqf'):
 whitelisted=set(re.findall(r'class\s+((?:ACME|ACM)_\w+_fnc_\w+|ACME_fnc_\w+|ACM_airway_fnc_\w+)\s*\{', remote_cfg))
 missing=sorted(refs-whitelisted)
 assert not missing, missing
-for server_only in ['ACME_fnc_bloodColdChainNudge','ACME_fnc_bloodFridgeSpawn','ACME_fnc_megacodeCableApply','ACME_fnc_remoteDeleteVehicle']:
+for server_only in ['ACME_fnc_bloodColdChainNudge','ACME_fnc_bloodFridgeSpawn','ACME_fnc_megacodeCableApply']:
     assert re.search(r'class\s+'+re.escape(server_only)+r'\s*\{[^}]*allowedTargets\s*=\s*2\s*;', remote_cfg, re.S), server_only
+# No client may ask the server to delete an object of its choice (the HPMK pick-up asks for the blanket by its own event).
+assert 'remoteDeleteVehicle' not in remote_cfg
 assert re.search(r'class\s+ACME_fnc_coolerBoxApplyScale\s*\{[^}]*jip\s*=\s*1\s*;', remote_cfg, re.S)
 print(f'PASS phase135: {len(refs)} fork-owned remoteExec targets covered by named CfgRemoteExec entries')

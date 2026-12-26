@@ -1,3 +1,0 @@
-Unresolved original source-contract outcomes after bounded BB: 0
-Base: 8df66dfb5f9701c960bf352ba1f41d16dcd77fc8
-Not a waiver, skip list, or expected-failure list. Every original H identity has now been individually reconciled or fixed.

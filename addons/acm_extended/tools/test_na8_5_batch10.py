@@ -176,7 +176,7 @@ class SourceTests(unittest.TestCase):
     def test_hint_refresh_is_throttled(self):self.assertIn('diag_tickTime + 0.5',src('ventFlipKeyHint'));self.assertIn('call ACME_fnc_ventFlipKeyHint',src('ventPanelTick'))
     def test_all_ten_primary_procedures_have_input_hook(self):
         t=read_source(ROOT/'config.cpp')
-        for name in ('RollerClamp','ChestSeal','Thoracostomy','IVMinigame','SyringeKit','Ventilator','Laryngoscopy','BloodFridgeContents','BloodFridge'):
+        for name in ('RollerClamp','ChestSeal','Thoracostomy','IVMinigame','Ventilator','Laryngoscopy','BloodFridgeContents','BloodFridge'):
             m=re.search(r'class ACME_'+name+r'_Dialog\b[^\{]*\{(.*?)(?=\n\s*class )',t,re.S);self.assertIsNotNone(m,name);self.assertIn('ACME_fnc_minigameInputInstall',m[1])
         self.assertIn('ACME_fnc_minigameInputInstall',re.search(r'class ACME_CoolerManager_Dialog\b[^\{]*\{(.*?)(?=\n\s*class )',t,re.S)[1])
     def test_local_state_and_no_hints(self):

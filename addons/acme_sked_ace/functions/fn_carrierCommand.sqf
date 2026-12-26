@@ -44,7 +44,7 @@ if (_action == "carryDock") exitWith {
     _target setPosWorld (_from select 0);
     _target setVectorDirAndUp [_from select 1, _from select 2];
     _target setVelocity [0, 0, 0];
-    private _seat = (_cart selectionPosition ["rail_seat","Memory"]) vectorAdd [0,0,-.1226];
+    private _seat = (_cart selectionPosition ["rail_seat","Memory"]) vectorAdd [0,0,-.119];
     private _ok = [_target, ["attach", _cart, _seat, [0,-1,0], [0,0,1]], 0.5, {true}, objNull, {
         params ["_target", "_end"];
         private _cart = _end select 1;
@@ -83,7 +83,7 @@ if (_action == "cartMount") exitWith {
         private _patient = _litter getVariable ["acme_sked_patient",objNull];
         if (!isNull _patient) then {[_patient,"reattach",[_patient,_litter]] call acme_sked_fnc_sendLocal};
     };
-    private _seat = (_cart selectionPosition ["rail_seat","Memory"]) vectorAdd [0,0,-.1226];
+    private _seat = (_cart selectionPosition ["rail_seat","Memory"]) vectorAdd [0,0,-.119];
     private _ok = [_litter, ["attach", _cart, _seat, [0,-1,0], [0,0,1]], missionNamespace getVariable ["acme_mountTime", 0.7], {true}, objNull, _done] call acme_sked_fnc_glide;
     if (!_ok) then {[_litter, ["attach", _cart]] call _done;};
     ["ground mounted", _litter, _actor, [_cart]] call acme_sked_fnc_traceTransport;
@@ -91,7 +91,7 @@ if (_action == "cartMount") exitWith {
 if (!isServer || {!([_actor,_action,_target] call acme_sked_fnc_carrierCan)}) exitWith {};
 if (typeOf _target == "ACME_WheelCase") exitWith {
     private _cart = _target getVariable ["acme_caseCarrier",objNull];
-    private _stage = _target getVariable ["acme_caseStage",0];
+    private _stage = if (isNull _cart) then {0} else {_target getVariable ["acme_caseStage",0]};
     if (_action in ["caseOpen","caseClose"]) exitWith {
         private _opening = _action == "caseOpen";
         _target setVariable ["acme_caseOpen",_opening,true];

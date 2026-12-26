@@ -14,6 +14,7 @@
  * 5: Code to check each frame <CODE> (default: {true})
  * 6: Exceptions for checking ace_common_fnc_canInteractWith (works like a permission system, if there is an exception, it will return true; e.g. "isNotSwimming" in the exceptions, the progress bar will work while swimming) <ARRAY> (default: [])
  * 7: Create progress bar as dialog, this blocks user input <BOOL> (default: true)
+ * 8: Who must stay within reach, and how far that is in meters <ARRAY> (default: [], nobody)
  *
  * Return Value:
  * None
@@ -24,7 +25,7 @@
  * Public: Yes
  */
 
-params ["_totalTime", "_args", "_onFinish", "_onFail", ["_localizedTitle", ""], ["_condition", {true}], ["_exceptions", []], ["_dialog", true]];
+params ["_totalTime", "_args", "_onFinish", "_onFail", ["_localizedTitle", ""], ["_condition", {true}], ["_exceptions", []], ["_dialog", true], ["_reach", []]];
 
 private _acmeDPPlayer = call ACME_fnc_controlledProvider;
 if (!isNull _acmeDPPlayer
@@ -75,19 +76,30 @@ _ctrlPos set [1, ((0 + 29 * ACEGVAR(common,settingProgressBarLocation)) * ((((sa
 (uiNamespace getVariable QACEGVAR(common,ctrlProgressBarTitle)) ctrlCommit 0;
 
 [{
-    (_this select 0) params ["_args", "_onFinish", "_onFail", "_condition", "_player", "_startTime", "_totalTime", "_exceptions", "_title", "_dialog"];
+    (_this select 0) params ["_args", "_onFinish", "_onFail", "_condition", "_player", "_startTime", "_totalTime", "_exceptions", "_title", "_dialog", "_reach"];
 
     private _elapsedTime = CBA_missionTime - _startTime;
     private _errorCode = -1;
 
-    // this does not check: target fell unconscious, target died, target moved inside vehicle / left vehicle, target moved outside of players range, target moves at all.
+    // A treatment: the casualty has to stay within reach. Until 2026-12-24 a dose or a dressing went in although he had been
+    // driven or dragged off meanwhile. (Half a second of grace: a unit that is attached or moved jumps for a frame or two.)
+    private _far = false; private _gone = false;
+    if (_reach isNotEqualTo []) then {
+        _reach params ["_target", "_most", ["_since", -1]];
+        _far = isNull _target || {([_player, _target] call ACME_fnc_patientInteractionDistance) > _most};
+        if (!_far) then {_reach set [2, -1];} else {
+            if (_since < 0) then {_reach set [2, _elapsedTime];} else {_gone = (_elapsedTime - _since) > 0.5;};
+        };
+    };
+
+    // this does not check: target fell unconscious, target died, target moved inside vehicle / left vehicle, target moves at all.
     if (isNull (uiNamespace getVariable [QACEGVAR(common,ctrlProgressBar), controlNull])) then {
         _errorCode = 1;
     } else {
         if ((call ACME_fnc_controlledProvider) != _player || !alive _player) then {
             _errorCode = 2;
         } else {
-            if !([_args, _elapsedTime, _totalTime, _errorCode] call _condition) then {
+            if (_gone || {!([_args, _elapsedTime, _totalTime, _errorCode] call _condition)}) then {
                 _errorCode = 3;
             } else {
                 if !([_player, objNull, _exceptions] call ACEFUNC(common,canInteractWith)) then {
@@ -96,7 +108,7 @@ _ctrlPos set [1, ((0 + 29 * ACEGVAR(common,settingProgressBarLocation)) * ((((sa
                     if (!_dialog && {dialog}) then {
                         _errorCode = 5;
                     } else {
-                        if (_elapsedTime >= _totalTime) then {
+                        if (_elapsedTime >= _totalTime && {!_far}) then {
                             _errorCode = 0;
                         };
                     };
@@ -120,6 +132,7 @@ _ctrlPos set [1, ((0 + 29 * ACEGVAR(common,settingProgressBarLocation)) * ((((sa
         };
 
         [_this select 1] call CBA_fnc_removePerFrameHandler;
+        if (_gone) then {["The casualty is out of reach. Treatment stopped.", 2.5, _player] call ACEFUNC(common,displayTextStructured);};
 
         if (_errorCode == 0) then {
             if (_onFinish isEqualType "") then {
@@ -148,4 +161,4 @@ _ctrlPos set [1, ((0 + 29 * ACEGVAR(common,settingProgressBarLocation)) * ((((sa
             };
         };
     };
-}, 0, [_args, _onFinish, _onFail, _condition, _player, CBA_missionTime, _totalTime, _exceptions, _localizedTitle, _dialog]] call CBA_fnc_addPerFrameHandler;
+}, 0, [_args, _onFinish, _onFail, _condition, _player, CBA_missionTime, _totalTime, _exceptions, _localizedTitle, _dialog, +_reach]] call CBA_fnc_addPerFrameHandler;

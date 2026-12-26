@@ -53,18 +53,13 @@ def test_shadow_volume_is_one_closed_sharp_triangulated_solid(name):
 
 
 @pytest.mark.parametrize("name", BAGS)
-def test_geometry_blocks_closed_and_outward(name):
+def test_worn_models_have_no_geometry(name):
+    """2026-12-13: the models are drawn as local objects (fn_talonWorn.sqf), never in the launcher slot: no geometry,
+    fire or view geometry level, which would stop that machine's own bullets; visual, shadow and memory levels stay."""
     _, lods = read(ADDON / (name + ".p3d"))
-    for res in (1e13, 6e15, 7e15):
-        g = level(lods, res)
-        assert open_edges(g) == 0 and volume(g) < 0
-        c1 = {i for i, x in enumerate(selection(g, "Component01")[0]) if x}
-        c2 = {i for i, x in enumerate(selection(g, "Component02")[0]) if x}
-        assert len(c1) == 24 and len(c2) == 8 and not c1 & c2
-        # v6b: each hanging belt half's free end is a slim box of its own
-        c3 = {i for i, x in enumerate(selection(g, "Component03")[0]) if x}
-        c4 = {i for i, x in enumerate(selection(g, "Component04")[0]) if x}
-        assert len(c3) == 8 and len(c4) == 8 and not (c3 | c4) & (c1 | c2) and not c3 & c4
+    res = [L["res"] for L in lods]
+    assert not any(1e13 <= r < 1e14 or 6e15 <= r < 8e15 for r in res)
+    assert any(abs(r - 1.0) < 1e-6 for r in res) and any(abs(r - 1e4) < 1 for r in res) and any(abs(r - 1e15) < 1e10 for r in res)
 
 
 @pytest.mark.parametrize("name", BAGS)
@@ -103,7 +98,7 @@ def test_handle_buttons_face_inboard():
                     f = [i for i, x in enumerate(selection(L, bone)[1]) if x]
                     pts = P[[v[0] for i in f for v in L["faces"][i][0]]]
                     # off the pole's middle line toward the litter's middle, not up
-                    assert np.all(-side * (pts[:, 0] - side * 0.2473) > 0.017), (name, res, bone)
+                    assert np.all(-side * (pts[:, 0] - side * 0.257) > 0.017), (name, res, bone)
                     assert np.all(np.abs(pts[:, 1] - 0.1226) < 0.012), (name, res, bone)
     _, lods = read(ADDON / "talon_open.p3d")
     mem = next(L for L in lods if L["res"] > 9e14 and selection(L, "ax_bfl_in"))

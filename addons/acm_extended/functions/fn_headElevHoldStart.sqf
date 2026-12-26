@@ -2,7 +2,8 @@
  *
  * The casualty still uses the normal ACME_HeadElevPatientGrab -> Hold animation. The provider uses the authored
  * Putdown family that normally returns a casualty to supine:
- *   crouch -> ..._Putdown -> frozen Putdown end pose while support is maintained
+ *   crouch -> ..._Putdown -> its last frames, frozen, while support is maintained (B451: the game has no resting pose at
+ *   the end of that reach. The one asked for here does not exist, so the provider stood up with his arms down.)
  *   release -> Putdown_...crouch -> normal movable crouch
  *
  * This is a real continuous maneuver: Escape/F0, distance/vehicle loss, provider invalidation, movement or a
@@ -85,7 +86,7 @@ private _started = [[ _medic, _patient, _bodyPart, [_token] ], {
     private _entry = [_medic, "AmovPknlMstpSnonWnonDnon_AinvPknlMstpSnonWnonDnon_Putdown", _prone] call ACME_fnc_providerAnimation;
     _prone = _prone || {_entry == "ACM_ProneContinuous"};
     _medic setVariable ["ACME_headElev_manualProne", _prone, false];
-    private _holdState = [_medic, "AinvPknlMstpSnonWnonDnon_Putdown", _prone] call ACME_fnc_providerAnimation;
+    private _holdState = _entry;
     private _entryLC = toLowerANSI _entry;
     private _holdLC = toLowerANSI _holdState;
 
@@ -186,18 +187,25 @@ private _started = [[ _medic, _patient, _bodyPart, [_token] ], {
         if (_stage == 0) exitWith {
             // Patient lift already started with the Semi-Fowler episode. Manual provider support owns only the
             // provider entry/hold/exit and never gates or replays the patient animation.
-            // The transition normally lands in the static Putdown state. If another move graph masks that target,
-            // force the authored end state once after a bounded entry window instead of replaying the transition.
+            // The reach is frozen just before it ends (0.77 s long), with his hand at the casualty's shoulder. It slows down
+            // on the way there, so that a slow computer does not step over that moment. If he never gets there, the reach
+            // is played once more after a bounded entry window.
             if (_state == _holdLC) then {
+                private _at = if (_prone) then {0} else {_m getUnitMovesInfo 1};
+                if (!_prone && {_at < 0.68}) exitWith {
+                    if (_at > 0.4 && {getAnimSpeedCoef _m > 0.5}) then {_m setAnimSpeedCoef 0.5;};
+                };
                 _m setAnimSpeedCoef 0;
+                private _phase = if (_prone) then {0} else {_m getUnitMovesInfo 0};
                 private _jip = format ["ACME_treatmentPose_%1_%2", netId _m, _poseEpoch];
-                ["ACME_treatmentPoseSync", [_m, _poseEpoch, "hold", _holdState, 0, clientOwner], _jip] call CBA_fnc_globalEventJIP;
+                ["ACME_treatmentPoseSync", [_m, _poseEpoch, "hold", _holdState, _phase, clientOwner], _jip] call CBA_fnc_globalEventJIP;
                 [_jip, _m] call CBA_fnc_removeGlobalEventJIP;
                 _args set [9,1];
                 _args set [10,_now];
                 _args set [11,_now];
             } else {
                 if (_now - _stageAt > 2.75) then {
+                    _m setAnimSpeedCoef (call ACME_fnc_choreographyRate);
                     [_m, _holdState, 2] call ACME_fnc_doAnim;
                     _args set [10,_now];
                 };
@@ -209,8 +217,14 @@ private _started = [[ _medic, _patient, _bodyPart, [_token] ], {
             // on real state/speed drift; flattening interventions cancel the maneuver through the clinical PFH below.
             private _stateDrift = _state != _holdLC;
             private _speedDrift = getAnimSpeedCoef _m != 0;
-            if (_stateDrift || {_speedDrift}) then {
-                if (_stateDrift) then {[_m, _holdState, 2] call ACME_fnc_doAnim;};
+            // (taken out of the pose, he reaches again and is frozen again at the same moment)
+            if (_stateDrift) exitWith {
+                _m setAnimSpeedCoef (call ACME_fnc_choreographyRate);
+                [_m, _holdState, 2] call ACME_fnc_doAnim;
+                _args set [9,0];
+                _args set [10,_now];
+            };
+            if (_speedDrift) then {
                 _m setAnimSpeedCoef 0;
                 _args set [11,_now];
             };

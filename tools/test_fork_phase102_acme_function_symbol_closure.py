@@ -73,7 +73,13 @@ def strip_comments_keep_strings(text: str) -> str:
 def main() -> None:
     cfg = CFG.read_text(encoding="utf-8", errors="replace")
     area = class_block(class_block(class_block(cfg, "class CfgFunctions"), "class ACME"), "class infusion")
-    names = re.findall(r"\bclass\s+([A-Za-z_][A-Za-z0-9_]*)\s*\{\s*\}\s*;", area)
+    pattern = r"\bclass\s+([A-Za-z_][A-Za-z0-9_]*)\s*\{\s*\}\s*;"
+    names = re.findall(pattern, area)
+    # The device addons (Tempus Pro and LS, ...) register their own functions under the same tag.
+    for other in sorted(ROOT.glob("addons/*/config.cpp")):
+        text = other.read_text(encoding="utf-8", errors="replace")
+        if other != CFG and re.search(r"class CfgFunctions\s*\{\s*class ACME\s*\{", text):
+            names += re.findall(pattern, class_block(class_block(text, "class CfgFunctions"), "class ACME"))
     registered = {f"acme_fnc_{name}".casefold() for name in names}
     assert len(registered) == len(names), "duplicate ACME CfgFunctions registration names"
 

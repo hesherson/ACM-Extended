@@ -1,5 +1,9 @@
+from collections import Counter
+from functools import lru_cache
 from pathlib import Path
 import re
+
+from test_b451_options_have_readers import KNOWN
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -161,7 +165,6 @@ def test_true_client_preferences_are_local_only_and_non_overridable():
     pre_client = [
         "ACME_hc_descriptors",
         "ACME_iv_uiScaleV3",
-        "ACME_iv_trayIconBias",
         "ACME_iv_bruiseMaxAlpha",
         "ACME_iv_bruiseBoost14",
         "ACME_iv_palpModel",
@@ -225,3 +228,53 @@ def test_no_acme_setting_uses_ambiguous_overridable_scope_zero():
         assert names
         for name in names:
             assert setting_scope(text, name) in (1, 2), name
+
+
+REPO = ROOT.parents[1]
+REGISTERED = re.compile(r'(?:"(\w+)"|QGVAR\((\w+)\))\s*,\s*"(?:SLIDER|CHECKBOX|LIST|EDITBOX|TIME|COLOR)"')
+NAMES = re.compile(r"\bQ?(?:(EGVAR)\((\w+),(\w+)\)|(GVAR)\((\w+)\))|\b(ACM\w+)", re.I)
+
+
+@lru_cache(maxsize=1)
+def _sources() -> dict[str, str]:
+    """Every script and header of the mod, by its path under addons, without comments."""
+    out = {}
+    addons = REPO / "addons"
+    for path in addons.glob("*/**/*"):
+        if path.suffix in (".sqf", ".hpp", ".cpp", ".h"):
+            text = path.read_text(encoding="utf-8-sig", errors="replace")
+            text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+            out[path.relative_to(addons).as_posix()] = re.sub(r"(?m)(^|\s)//.*$", "", text)
+    return out
+
+
+@lru_cache(maxsize=1)
+def _registered() -> frozenset[str]:
+    """The full variable name of every setting the mod adds to the addon options."""
+    return frozenset(plain or f"ACM_{path.split('/')[0]}_{macro}"
+                     for path, text in _sources().items() if '"SLIDER"' in text or '"CHECKBOX"' in text or '"LIST"' in text
+                     for plain, macro in REGISTERED.findall(text))
+
+
+def test_every_setting_does_something():
+    # 2026-12-24: 15 sliders and boxes stood in the addon options that nothing read any more.
+    uses: Counter[str] = Counter()
+    for path, text in _sources().items():
+        addon = path.split("/")[0]
+        for far, far_addon, far_name, near, near_name, plain in NAMES.findall(text):
+            uses[(f"ACM_{far_addon}_{far_name}" if far else f"ACM_{addon}_{near_name}" if near else plain).lower()] += 1
+    settings = _registered()
+    assert len(settings) > 300
+    # (KNOWN: the few whose value goes on through their own script, with the reason)
+    unread = sorted(name for name in settings if uses[name.lower()] < 2 and name not in KNOWN)  # 1 is its own registration
+    assert not unread, unread
+
+
+def test_start_up_code_does_not_write_a_second_value_for_a_setting():
+    # CBA sets every setting again one frame after postInit, so a number in the start-up code never counts and only
+    # misleads (herniation stages read 360 s there and played with 240 s). The setting's default is the one number.
+    settings = _registered()
+    settings = {name.lower() for name in settings}
+    twice = [(path, name) for path, text in _sources().items() if "/functions/" in path
+             for name in re.findall(r"(?mi)^[ \t]*(ACME_\w+)[ \t]*=[^=]", text) if name.lower() in settings]
+    assert not twice, twice

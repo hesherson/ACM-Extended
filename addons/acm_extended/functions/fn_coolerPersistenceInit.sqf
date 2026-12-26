@@ -5,10 +5,16 @@ if (missionNamespace getVariable ["ACME_coolerPersistenceInstalled",false]) exit
 missionNamespace setVariable ["ACME_coolerPersistenceInstalled",true];
 ["CBA_loadoutGet",{
     params ["_unit","_native","_extendedInfo"];
-    private _snapshot = [_unit] call ACME_fnc_persistenceSnapshot;
+    private _snapshot = [_unit,true] call ACME_fnc_persistenceSnapshot;
     private _ok = _snapshot isNotEqualTo [] && {(_snapshot select 0) isEqualTo _native};
-    _extendedInfo set ["ACME_checkpoint_v1",[1,_ok]];
-    _extendedInfo set ["ACME_checkpointLease_v1",if (_ok) then {(_snapshot select 1) get "ACME_checkpointLease_v1"} else {""}];
+    // With a fresh whole blood bag in it the kit is whole for this mission only. For everybody else it stays "not a
+    // complete save"; the parts are in it, and the mission it belongs to. (Without them one such bag cost a medic his
+    // opened vials and prepared drugs at his next respawn.)
+    private _session = if (_ok) then {(_snapshot select 1) getOrDefault ["ACME_freshBloodSession_v1",""]} else {""};
+    private _complete = _ok && {_session == ""};
+    _extendedInfo set ["ACME_checkpoint_v1",[1,_complete]];
+    _extendedInfo set ["ACME_checkpointLease_v1",if (_complete) then {(_snapshot select 1) get "ACME_checkpointLease_v1"} else {""}];
+    if (_session != "") then {_extendedInfo set ["ACME_freshBloodSession_v1",_session];};
     {
         _extendedInfo set [_x,if (_ok) then {(_snapshot select 1) get _x} else {[]}];
     } forEach ["ACME_coolers_v1","ACME_inventory_v1","ACME_equipment_v1","ACME_blood_v1"];
@@ -28,8 +34,10 @@ missionNamespace setVariable ["ACME_coolerPersistenceInstalled",true];
         || {(_request select 0) isNotEqualTo _machine}
         || {!((_request select 1) isEqualType 0)} || {!finite (_request select 1)}
         || {(_request select 1) < 1} || {(_request select 1) != floor (_request select 1)}
-        || {_kit != (_holder getVariable ["ACME_equipmentKitEpoch",0])}
-        || {_locality != (_holder getVariable ["ACME_providerLocalityEpoch",0])}) exitWith {};
+        || {_kit != (_holder getVariable ["ACME_equipmentKitEpoch",0])}) exitWith {};
+    // The locality number is not compared here: every machine keeps its own count of it, and the server's is one ahead of a
+    // player's from the start. No kit restored to a player on a dedicated server was ever confirmed, and so none of his was
+    // saved whole again (opened vials, used blood bags). The owner compares it when the answer reaches him.
     if ([_holder,_snapshot] call ACME_fnc_bloodExposureRestore) then {
         ["ACME_bloodPersistenceImported",[_holder,_request],_holder] call CBA_fnc_targetEvent;
     };

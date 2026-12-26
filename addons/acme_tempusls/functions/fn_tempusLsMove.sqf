@@ -9,7 +9,7 @@ _from setVariable ["acme_tempusls_pat", objNull, true];
 {
 	_to setVariable [_x, _from getVariable _x, true];
 	_from setVariable [_x, nil, true];
-} forEach ["acme_tempusls_pw", "acme_tempusls_st", "acme_tempusls_v", "acme_tempusls_link", "acme_tempusls_metro", "acme_tempusls_pace"];
+} forEach ["acme_tempusls_pw", "acme_tempusls_stAt", "acme_tempusls_st", "acme_tempusls_v", "acme_tempusls_link", "acme_tempusls_metro", "acme_tempusls_pace"];
 if (isNull _pat) exitWith {};
 _to setVariable ["acme_tempusls_pat", _pat, true];
 [_to, _pat] remoteExecCall ["ACME_fnc_tempusLsFeed", _pat];

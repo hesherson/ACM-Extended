@@ -5,6 +5,7 @@ if (isNull _medic || {isNull _patient} || {!alive _medic} || {!alive _patient}
 if (!local _medic) exitWith {[_medic, "headElevMedicStart", [_medic, _patient]] call ACME_fnc_ownerDispatch;};
 missionNamespace setVariable ["ACME_headElev_TunePatient", _patient];
 // the forced medic positioning sequence, which is cancellable.
+if !(!isNil "ACME_fnc_patientOnCarrier" && {([_patient] call ACME_fnc_patientOnCarrier)}) then {
     private _token = diag_tickTime;
     _medic setVariable ["ACME_headElev_seqToken", _token];
     _medic setVariable ["ACME_headElev_seqActive", true];
@@ -15,6 +16,7 @@ missionNamespace setVariable ["ACME_headElev_TunePatient", _patient];
     [_medic, "elevate"] call ACME_fnc_headElevMedicSeq;
 
     // fn_headElevMedicSeq clears seqActive after the provider sequence completes.
+};
 
     private _placementMsg = if (missionNamespace getVariable ["ACME_hc_descriptors", false]) then {
         format ["%1 was placed in Semi-Fowler's position", [_patient, false, true] call ace_common_fnc_getName]

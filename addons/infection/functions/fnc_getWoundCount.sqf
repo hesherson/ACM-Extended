@@ -30,5 +30,9 @@ private _stitched = 0;
     {_wrapped  = _wrapped  + (_x select 1)} forEach (GET_WRAPPED_WOUNDS(_patient)  getOrDefault [_part, []]);
     {_stitched = _stitched + (_x select 1)} forEach (GET_STITCHED_WOUNDS(_patient) getOrDefault [_part, []]);
 } forEach ALL_BODY_PARTS;
+// a chest cut open without antiseptic (thoracostomy) is one more dirty wound
+{
+    if (_patient getVariable [format ["ACME_thora_infection_%1", _x], false]) then {_clotted = _clotted + 1;};
+} forEach ["left", "right"];
 
 [_clotted, _bandaged, _wrapped, _stitched]

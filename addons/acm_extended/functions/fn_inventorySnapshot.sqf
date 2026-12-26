@@ -1,7 +1,8 @@
 /* [holder] -> [1,rows], or [] while any preparation has unsettled custody.
  * Native cargo and this metadata belong to the SAME coordinated checkpoint.
- * Coolers have a separate clock-normalized snapshot. */
-params ["_holder"];
+ * Coolers have a separate clock-normalized snapshot.
+ * _anybody: also what is still written down to somebody else (ACME_fnc_equipmentCargoSnapshot has looked at it). */
+params ["_holder",["_anybody",false]];
 if (isNull _holder) exitWith {[]};
 private _shieldPending = missionNamespace getVariable ["ACM_ophthalmology_shieldPending", createHashMap];
 if (!(_shieldPending isEqualType createHashMap) || {count _shieldPending > 0}) exitWith {[]};
@@ -22,14 +23,14 @@ private _tuples = [];
 {if (!isNull _x) then {_tuples append (magazinesAmmoCargo _x);};} forEach _containers;
 private _carriers = _tuples select {(getText (configFile >> "CfgMagazines" >> (_x select 0) >> "ACME_inventoryKind")) in ["prepared","syringe"]};
 if (count _carriers != count _native) exitWith {[]}; // includes invalid/default ammo IDs, never silently omitted.
-private _savedTies = _holder getVariable ["ACME_inventoryPersistenceTies",createHashMap];
 private _rows = [];
 private _valid = true;
 {
     _x params ["_token","_kind"];
     private _record = missionNamespace getVariable [format ["ACME_inventoryToken_%1",_token],[]];
-    if (count _record < 9 || {(_record select 0) != _kind} || {(_record select 3) isNotEqualTo _holder}
-        || {(_record select 5) != "held"}) exitWith {_valid = false;};
+    if (count _record < 9 || {(_record select 0) != _kind} || {(_record select 5) != "held"}
+        || {!_anybody && {(_record select 3) isNotEqualTo _holder}}) exitWith {_valid = false;};
+    private _heldBy = [_record select 3,_holder] select ((_record select 3) isEqualTo objNull);
     private _class = _record select 8;
     if (({_x isEqualTo [_class,_token]} count _tuples) != 1) exitWith {_valid = false;};
     private _raw = _record select 2;
@@ -38,13 +39,13 @@ private _valid = true;
     if (_kind == "prepared" && {count (_raw select 1) < 9 || {!((_raw select 2) isEqualType [])}
         || {([1,2,5] findIf {!(((_raw select 1) select _x) isEqualType "")}) >= 0}}) exitWith {_valid = false;};
     private _payload = +_raw;
-    private _cache = (_holder getVariable ["ACME_inventoryPayloadCache",createHashMap]) getOrDefault [_kind + ":" + (_record select 1),[]];
+    private _cache = (_heldBy getVariable ["ACME_inventoryPayloadCache",createHashMap]) getOrDefault [_kind + ":" + (_record select 1),[]];
     if (_cache isNotEqualTo [] && {(_cache select 1) > (_record select 6)}) exitWith {_valid = false;};
     private _tie = [];
     if (_kind == "prepared") then {
         private _set = [_payload select 1,"prepared","snapshot"] call ACME_fnc_bloodUseRow;
         if ((_set param [5,""]) != "") then {
-            _tie = _savedTies getOrDefault [_payload select 0,[]];
+            _tie = (_heldBy getVariable ["ACME_inventoryPersistenceTies",createHashMap]) getOrDefault [_payload select 0,[]];
             if (_tie isEqualTo []) then {
                 private _patient = objectFromNetId (_set select 5);
                 _tie = if (isNull _patient) then {[_set select 5,"",""]} else {["encode",_patient] call ACME_fnc_clinicalObjectRef};

@@ -25,7 +25,8 @@ private _elapsed = (CBA_missionTime - _lastTimeUpdated) max 0;
 private _deltaT = _elapsed min 5;
 if (_deltaT < 1) exitWith { false }; // state machines could be calling this very rapidly depending on number of local units
 
-if (_elapsed > 7 && (GVAR(NextWarningTime) < CBA_missionTime)) then {
+// (a unit seen for the first time has no last time: that is no delay)
+if (_elapsed > 7 && {_lastTimeUpdated > 0} && (GVAR(NextWarningTime) < CBA_missionTime)) then {
     GVAR(NextWarningTime) = CBA_missionTime + 600;
     WARNING_1("VITALS TIME BETWEEN SYNC IS LONG (%1s)",_elapsed);
 };
@@ -46,8 +47,8 @@ if (_syncValues) then {
 private _bloodVolume = ([_unit, _deltaT, _syncValues] call EFUNC(circulation,getBloodVolumeChange));
 _bloodVolume = 0 max _bloodVolume min DEFAULT_BLOOD_VOLUME;
 
-// @todo: replace this and the rest of the setVariable with EFUNC(common,setApproximateVariablePublic)
-_unit setVariable [VAR_BLOOD_VOL, _bloodVolume, _syncValues];
+// (this and the other vital signs are kept here only; what changed goes out below, FUNC(syncVitals))
+_unit setVariable [VAR_BLOOD_VOL, _bloodVolume];
 
 // Set variables for synchronizing information across the net
 private _hemorrhage = switch (true) do {
@@ -60,6 +61,11 @@ private _hemorrhage = switch (true) do {
 
 if (_hemorrhage != GET_HEMORRHAGE(_unit)) then {
     _unit setVariable [VAR_HEMORRHAGE, _hemorrhage, true];
+};
+
+// Rearm after recovery out of class III, not on small swings at the slider threshold.
+if (_bloodVolume >= BLOOD_VOLUME_CLASS_3_HEMORRHAGE && {!isNil {_unit getVariable QEGVAR(circulation,bloodLossArrestRoll)}}) then {
+    _unit setVariable [QEGVAR(circulation,bloodLossArrestRoll),nil,true];
 };
 
 private _woundBloodLoss = GET_WOUND_BLEEDING(_unit);
@@ -104,11 +110,13 @@ if (_adjustments isNotEqualTo []) then {
     private _RRAdjustmentMap = +GVAR(MedicationTypes_MaxRRAdjust);
     private _painSuppressAdjustmentMap = +GVAR(MedicationTypes_MaxPainAdjust);
     private _deleted = false;
+    private _deletedDose = false;
     {
         _x params ["", "_timeAdded", "", "", "_hrAdjust", "_painAdjust", "_flowAdjust", "", "", "_rrAdjust", "_coSensitivityAdjust", "_breathingEffectivenessAdjust", "", "_medicationType"];
         private _timeInSystem = ([true] call ACME_fnc_clinicalClock) - _timeAdded;
         if !([_x,_timeInSystem,"active"] call ACME_fnc_medicationKineticEffect) then {
             _deleted = true;
+            if ((_x param [16, ""]) != "ACME_infusionPulse") then {_deletedDose = true;};
             _adjustments deleteAt _forEachIndex;
         } else {
             private _effectRatio = ([_x,_timeInSystem] call ACME_fnc_medicationKineticEffect) * ([_unit, _x] call ACME_fnc_medicationAvailability);
@@ -180,9 +188,16 @@ if (_adjustments isNotEqualTo []) then {
         _painSuppressAdjustment = _painSuppressAdjustment + _medPainAdjust;
     } forEach ((toArray _painSuppressAdjustmentMap) select 1);
 
-    if (_deleted) then {
+    if (_deletedDose) then {
         _unit setVariable [VAR_MEDICATIONS, _adjustments, true];
         _syncValues = true;
+    } else {
+        // Only samples of a drip have run out: every few seconds one, for as long as the drip had run. The list goes out
+        // with what waits, and the vital signs at their own time.
+        if (_deleted) then {
+            _unit setVariable [VAR_MEDICATIONS, _adjustments];
+            [_unit, "", true] call FUNC(sendMedications);
+        };
     };
 };
 
@@ -209,7 +224,7 @@ if (_reactionSeverity > 0) then {
 };
 
 // Update SPO2 intake and usage since last update
-private _oxygenSaturation = [_unit, _respirationRateAdjustment, _coSensitivityAdjustment, _breathingEffectivenessAdjustment, _deltaT, _syncValues] call ACEFUNC(medical_vitals,updateOxygen);
+private _oxygenSaturation = [_unit, _respirationRateAdjustment, _coSensitivityAdjustment, _breathingEffectivenessAdjustment, _deltaT, false] call ACEFUNC(medical_vitals,updateOxygen);
 
 if (_oxygenSaturation < ACM_OXYGEN_HYPOXIA) then { // Severe hypoxia causes heart to give out
     _hrTargetAdjustment = _hrTargetAdjustment - 10 * abs (ACM_OXYGEN_HYPOXIA - _oxygenSaturation);
@@ -231,8 +246,8 @@ if (EGVAR(CBRN,enable)) then {
     _hrTargetAdjustment = _hrTargetAdjustment - (linearConversion [15, 100, (_unit getVariable [QGVAR_BUILDUP(Chemical_Sarin), 0]), 0, 35, true]) - (linearConversion [15, 100, (_unit getVariable [QGVAR_BUILDUP(Chemical_Lewisite), 0]), 0, 35, true]);
 };
 
-private _heartRate = [_unit, _hrTargetAdjustment, _deltaT, _syncValues] call ACEFUNC(medical_vitals,updateHeartRate);
-[_unit, _painSuppressAdjustment, _deltaT, _syncValues] call ACEFUNC(medical_vitals,updatePainSuppress);
+private _heartRate = [_unit, _hrTargetAdjustment, _deltaT, false] call ACEFUNC(medical_vitals,updateHeartRate);
+[_unit, _painSuppressAdjustment, _deltaT, false] call ACEFUNC(medical_vitals,updatePainSuppress);
 
 private _vasoconstriction = GET_VASOCONSTRICTION(_unit);
 private _targetVasoconstriction = 0;
@@ -268,14 +283,17 @@ if (_targetVasoconstriction > _vasoconstriction) then {
     _vasoconstriction = (_vasoconstriction + _vasoconstrictionChange * (_deltaT min 1.2)) max _targetVasoconstriction;
 };
 
-[_unit, QEGVAR(circulation,Vasoconstriction_State), _vasoconstriction, 0.25, 2] call ACME_fnc_setVarNetApprox;
+// (0 to 50. The others need it only for the debug page and for a take-over, where it settles again within seconds)
+[_unit, QEGVAR(circulation,Vasoconstriction_State), _vasoconstriction, 5, 10] call ACME_fnc_setVarNetApprox;
 
 _peripheralResistanceAdjustment = _peripheralResistanceAdjustment + _vasoconstriction;
 
-[_unit, _peripheralResistanceAdjustment, _deltaT, _syncValues] call ACEFUNC(medical_vitals,updatePeripheralResistance);
+[_unit, _peripheralResistanceAdjustment, _deltaT, false] call ACEFUNC(medical_vitals,updatePeripheralResistance);
 
 private _bloodPressure = [_unit] call ACEFUNC(medical_status,getBloodPressure);
-_unit setVariable [VAR_BLOOD_PRESS, _bloodPressure, _syncValues];
+_unit setVariable [VAR_BLOOD_PRESS, _bloodPressure];
+
+if (_syncValues) then {[_unit] call FUNC(syncVitals);};
 
 _bloodPressure params ["_BPDiastolic", "_BPSystolic"];
 
@@ -296,8 +314,8 @@ switch (true) do {
     };
     case (IN_CRDC_ARRST(_unit)): {}; // if in cardiac arrest just break now to avoid throwing unneeded events
     case ([_unit] call EFUNC(circulation,recentAEDShock)): {};
-    case (_hemorrhage == 4): {
-        TRACE_3("Class IV Hemorrhage",_unit,_hemorrhage,_bloodVolume);
+    case (_hemorrhage >= 3 && {[_unit,_bloodVolume] call EFUNC(circulation,bloodLossArrest)}): {
+        TRACE_3("Blood loss arrest",_unit,_hemorrhage,_bloodVolume);
         [QACEGVAR(medical,FatalVitals), _unit] call CBA_fnc_localEvent;
         [_unit] call EFUNC(circulation,updateCirculationState);
     };
@@ -335,7 +353,11 @@ switch (true) do {
         [QGVAR(handleFatalVitals), _unit] call CBA_fnc_localEvent;
     };
     case (GET_MAP(_BPSystolic,_BPDiastolic) < 55): {
-        [QGVAR(handleFatalVitals), _unit] call CBA_fnc_localEvent;
+        if (([_unit,GET_MAP(_BPSystolic,_BPDiastolic)] call EFUNC(circulation,arrestMAP)) < 55) then {
+            [QGVAR(handleFatalVitals), _unit] call CBA_fnc_localEvent;
+        } else {
+            if !(IS_UNCONSCIOUS(_unit)) then {[QACEGVAR(medical,CriticalVitals), _unit] call CBA_fnc_localEvent;};
+        };
     };
     case (GET_MAP(_BPSystolic,_BPDiastolic) > 200): {
         [QGVAR(handleFatalVitals), _unit] call CBA_fnc_localEvent;

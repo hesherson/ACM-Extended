@@ -172,7 +172,7 @@ class SourceContracts(unittest.TestCase):
         self.assertIn('getVariable ["ACME_NV_OverlayControl", false]',t)
         self.assertIn('(_x select 0) in _all',t)
     def test_darkness_runs_after_procedure_for_all_views(self):
-        for n in ("ivMinigameTick","chestSealTick","thoraTick","laryngoTick","syringeKitTick","skUiTick","ivMinigameFlip"):
+        for n in ("ivMinigameTick","chestSealTick","thoraTick","laryngoTick","skUiTick","ivMinigameFlip"):
             lines=src(n).rstrip().splitlines()
             self.assertIn("call ACME_fnc_darknessShade",lines[-2])
             self.assertIn("call ACME_fnc_minigameVisionTick",lines[-1])

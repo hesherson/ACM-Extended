@@ -70,8 +70,8 @@ private _open = {
     };
     if (isNull _p || {isNull _m} || {!alive _m} || {!local _m}
         || {_m getVariable ["ACE_isUnconscious", false]}
-        || {objectParent _m isNotEqualTo objectParent _p}
-        || {([_m, _p] call ACME_fnc_patientInteractionDistance) > (missionNamespace getVariable ["ace_medical_gui_maxDistance", 3])}) exitWith {
+        // (also beside a litter fixed in the cabin he rides in: the casualty on it sits in no seat)
+        || {!([_m, _p] call ACME_fnc_patientInteractionContact)}) exitWith {
         [] call ACME_fnc_chestSealClose;
     };
 
@@ -105,7 +105,7 @@ private _open = {
             && {(uiNamespace getVariable ["ACME_CS_Patient", objNull]) isEqualTo _patient}
             && {(uiNamespace getVariable ["ACME_CS_Medic", objNull]) isEqualTo _medic}
             && {(_patient getVariable ["ACME_equipmentKitEpoch", 0]) == _kitEpoch}
-            && {owner _patient == _patientOwner}
+            && {_patientOwner isEqualTo [] || {(_patient getVariable ["ACME_vent_batterySwapOwnerPeriod", []]) isEqualTo _patientOwner}}
             && {(_medic getVariable ["ACME_providerLocalityEpoch", 0]) == _providerLocalityEpoch}
             && {isNull _menu || {_menu isEqualTo _sourceMenu}}
     };
@@ -141,8 +141,7 @@ private _entryPFH = [{
     private _member = _tok in (_p getVariable ["ACME_CS_ProcedureTokens", []]);
     if (isNull _p || {isNull _m} || {!alive _m} || {!local _m} || {!([_m] call ace_common_fnc_isPlayer)}
         || {_m getVariable ["ACE_isUnconscious", false]}
-        || {objectParent _m isNotEqualTo objectParent _p}
-        || {([_m, _p] call ACME_fnc_patientInteractionDistance) > (missionNamespace getVariable ["ace_medical_gui_maxDistance", 3])}
+        || {!([_m, _p] call ACME_fnc_patientInteractionContact)}
         || {_joined && {!_member}}
         || {(uiNamespace getVariable ["ACME_CS_EntryCancelToken", ""]) == _tok}) exitWith {
         [] call ACME_fnc_chestSealClose;
@@ -151,15 +150,17 @@ private _entryPFH = [{
     // worker. Retire this token instead of opening an unprepared shared UI.
     // The medic can retry after the owner has settled; never mutate a stale
     // machine's vest/roll state or leave an infinite "Preparing..." banner.
-    if (owner _p != _patientOwner) exitWith {
+    // owner is always 0 on a client. The owner publishes his own period, [machine, count], with every change.
+    private _ownerNow = _p getVariable ["ACME_vent_batterySwapOwnerPeriod", []];
+    if (_patientOwner isNotEqualTo [] && {_ownerNow isNotEqualTo _patientOwner}) exitWith {
         diag_log format ["[ACME MODAL B263] chest seal owner changed; patient=%1 old=%2 new=%3 token=%4",
-            netId _p, _patientOwner, owner _p, _tok];
+            netId _p, _patientOwner, _ownerNow, _tok];
         ["Chest procedure interrupted by patient locality change. Please retry.", 4, _m] call ACME_fnc_netNotice;
         [] call ACME_fnc_chestSealClose;
     };
     if (CBA_missionTime >= _deadline) exitWith {
         diag_log format ["[ACME MODAL B263] chest seal preparation timeout; patient=%1 owner=%2 token=%3 joined=%4 ready=%5",
-            netId _p, owner _p, _tok, _member, _p getVariable ["ACME_CS_ProcedureReadyAt", -1]];
+            netId _p, _ownerNow, _tok, _member, _p getVariable ["ACME_CS_ProcedureReadyAt", -1]];
         ["Chest procedure preparation timed out; no patient-owner readiness received. Please retry.", 4, _m] call ACME_fnc_netNotice;
         [] call ACME_fnc_chestSealClose;
     };
@@ -202,6 +203,6 @@ private _entryPFH = [{
     if (_mode == "chestAccess" && {_stage < 3} && {CBA_missionTime < _presentationUntil}) exitWith {};
     [_pfh] call CBA_fnc_removePerFrameHandler;
     [_p, _tok, _m, _sourceMedicalMenu, _generation, _sourceMedicalEpoch, _patientOwner] call _open;
-}, 0, [_patient, _sessionToken, _medic, _open, owner _patient, false, -1,
+}, 0, [_patient, _sessionToken, _medic, _open, _patient getVariable ["ACME_vent_batterySwapOwnerPeriod", []], false, -1,
     CBA_missionTime + 30, CBA_missionTime + 3, 0, _oldMedicalMenu, _serial, _sourceMedicalEpoch]] call CBA_fnc_addPerFrameHandler;
 uiNamespace setVariable ["ACME_CS_EntryPFH", _entryPFH];

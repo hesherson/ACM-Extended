@@ -16,7 +16,7 @@ def setup():
         private _display=missionNamespace;
         ace_common_fnc_isSwimming={false};
     '''
-    for name in ('menuPoseStart', 'menuPoseStop'):
+    for name in ('menuPoseStart', 'menuPoseStop', 'animSpeedRelease'):
         code = pose_source(name)
         for command, value in [('primaryWeapon','rifle'), ('secondaryWeapon','launcher'),
                                ('handgunWeapon','pistol'), ('binocular','binocular')]:

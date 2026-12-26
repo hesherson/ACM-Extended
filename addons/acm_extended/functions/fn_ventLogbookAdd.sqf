@@ -25,13 +25,13 @@ private _clock = format ["%1:%2", _hs, _ms];
 
 private _log = ACE_player getVariable ["ACME_vent_logbook", []];
 
-// de-dupe consecutive identical events: an alarm that stays active for a minute should log once when it starts
-// rather than once per tick. only the newest entry is checked, so the same alarm recurring later still logs
-// again.
-if (count _log > 0) then {
-    (_log select 0) params ["_lastClock", "_lastCat", "_lastText"];
-    if (_lastCat isEqualTo _category && {_lastText isEqualTo _text}) exitWith {};
-};
+// An alarm that comes and goes at its limit is one line: the same one again within a minute of the last time it was
+// reported is not written once more. After a quiet minute, or after another event, it is. What the medic did is written
+// each time (twice within 5 s is one press).
+private _event = [_category, _text];
+(ACE_player getVariable ["ACME_vent_logbookSeen", [[], -1000]]) params ["_lastEvent", "_lastSeen"];
+ACE_player setVariable ["ACME_vent_logbookSeen", [_event, CBA_missionTime]];
+if (_lastEvent isEqualTo _event && {(CBA_missionTime - _lastSeen) < ([5, 60] select (_category == "ALARM"))}) exitWith {};
 
 // newest first, at index 0, so the screen shows the most recent at the top without reversing on every open.
 _log = [[_clock, _category, _text]] + _log;

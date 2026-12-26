@@ -27,7 +27,10 @@
     // (neck extension), or any action whose config sets ACME_needsFlat = 1. (CPR and recovery position replace the
     // posture above; a back-of-chest seal rolls the casualty through its own chest-seal roll.)
     private _cfg = configFile >> "ace_medical_treatment_actions" >> _classname;
-    private _needsFlat = (_classLC in ["establishsurgicalairway"]) || {(getNumber (_cfg >> "ACME_needsFlat")) > 0};
+    // v1.4.1.2 ("the only times they should be moved around is when doing specific chest injury treatments like chest
+    // seals, CPR or BVM. otherwise i want them to stay in semi fowler's", mavis 2026-12-13): the surgical airway no
+    // longer lays him flat either; only an action whose config sets ACME_needsFlat = 1 does (none at present).
+    private _needsFlat = (getNumber (_cfg >> "ACME_needsFlat")) > 0;
     if (!_needsFlat) exitWith {};
 
     // Unsupported/manual Semi-Fowler has no physical prop. Once the supporting provider must yield to ANY

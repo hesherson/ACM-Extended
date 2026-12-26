@@ -225,10 +225,15 @@ call ACME_fnc_registerHpmkVisualRuntime;
 // What is seen on and under the casualties near the camera (airway adjuncts on faces, the HPMK under the prepped).
 call ACME_fnc_registerCasualtyVisualRuntime;
 call ACME_fnc_registerBvmVisualRuntime;
+call ACME_fnc_registerSavedClocks;
 
 // Head look during CPR and the BVM (2026-11-27): a posed provider is held in place without attachTo, which is what
 // takes a player's look away (ACME_fnc_poseFreeWatch).
 call ACME_fnc_registerPoseFreeRuntime;
+
+// v1.4.1.2: downed casualties lying on the ground can't be pushed around by the people walking into them
+// (ACME_fnc_downedNoPush, 4 times a second on every machine, nothing sent over the network).
+call ACME_fnc_registerDownedNoPushRuntime;
 
 // Phase 25: Chest-seal collaborative cursor/tool presence events.
 call ACME_fnc_registerChestSealPresenceRuntime;
@@ -301,6 +306,11 @@ call ACME_fnc_registerProviderStanceReleaseRuntime;
 // Phase 31: head-elevation drag/carry teardown and automatic ground-setdown restoration.
 call ACME_fnc_registerHeadElevationTransportRuntime;
 
+// v1.4.1.2: Direct Pressure ends when its casualty is moved or its provider drags or carries.
+call ACME_fnc_registerDirectPressureTransportRuntime;
+// v1.4.1.2: bagging and other airway procedures never at the same time (marks the airway while one runs).
+call ACME_fnc_registerAirwayConflictRuntime;
+
 // Phase 32: custom-rhythm tick, obtunded-apply event, per-life respawn scrub and post-ROSC rhythm release.
 call ACME_fnc_registerRhythmLifecycleRuntime;
 
@@ -362,3 +372,6 @@ call ACME_fnc_registerEcgJostleRuntime;
 
 // Phase 36: per-life Narc Box syringe/tag selection cleanup on player death/respawn.
 call ACME_fnc_registerSyringeLifecycleRuntime;
+
+// v1.4.1.2: cosmetic carried-cooler prop beside a medic setting up blood (local simple objects, fn_coolerPropShow).
+call ACME_fnc_registerCoolerPropRuntime;

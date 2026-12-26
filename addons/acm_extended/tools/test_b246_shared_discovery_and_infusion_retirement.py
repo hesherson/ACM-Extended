@@ -77,7 +77,7 @@ def test_empty_medicated_infusion_publishes_final_clear_then_retires():
     assert 'private _kept = [];' in worker
     assert '[_p, _updated] call ACME_fnc_infusionMedicationStateCommit;' in worker
     assert 'if !(_updated isEqualTo []) then {_kept pushBack _p;};' in worker
-    assert 'ACME_infusion_activePatients = _kept;' in worker
+    assert 'ACME_infusion_activePatients = ACME_infusion_activePatients - (_patients - _kept);' in worker
     # A transition from a non-empty signature to [] forces the final clear immediately.
     assert '_sig isNotEqualTo _lastSig' in commit
     assert '[_patient, "ACME_infusion_BagMedications", _entries] call ACME_fnc_setVarNet;' in commit
@@ -86,3 +86,22 @@ def test_empty_medicated_infusion_publishes_final_clear_then_retires():
 def test_infusion_move_reservation_is_not_mistaken_for_completion():
     worker = src("handleInfusions")
     assert 'if (_id in keys (_p getVariable ["ACME_bagMoves", createHashMap])) then {_e set [17, 0]; _updated pushBack _e;};' in worker
+
+
+def test_only_a_patient_handled_in_this_frame_can_end():
+    """B451: the worker takes the patients that are due. One whose turn comes later, or who is enrolled meanwhile, stays."""
+    from test_menu_death_lifecycle import adapt, execute
+    worker = src("handleInfusions").replace("alive _x", "true").replace("local _x", "true").replace("!isNull _x", "true")
+    execute("""
+        // namespaces stand in for the patients: the drip of the first ended, the second's runs, the third is not due
+        private _ended = missionNamespace; private _runs = parsingNamespace; private _later = uiNamespace; private _new = profileNamespace;
+        ACME_infusion_activePatients = [_ended, _runs, _later];
+        ACME_infusion_bodyParts = []; CBA_missionTime = 10;
+        _runs setVariable ["ACME_infusion_BagMedications", [["Drug","leftarm",0,0,1,true,0,0,0,0,0,"Drug",0,0,0,0,0,0,10,0,20,60,-1,"bag:1"]]];
+        ACME_fnc_sliceDue = {[_ended, _runs]};
+        ACME_fnc_findTrackedBag = {["leftarm", 0, ["Saline", 500, 0, 1, true]]};
+        ACME_fnc_infusionFlow = {ACME_infusion_activePatients pushBackUnique _new;};
+        ACME_fnc_infusionDeliver = {}; ACME_fnc_infusionMedicationStateCommit = {};
+        call {""" + adapt(worker) + """};
+        [ACME_infusion_activePatients isEqualTo [_runs, _later, _new], "registry: " + str count ACME_infusion_activePatients] call _check;
+    """)

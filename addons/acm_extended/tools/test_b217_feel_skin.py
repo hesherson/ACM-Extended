@@ -8,7 +8,7 @@ def source(name):
     s=read(name)
     for a,b in {
         'local _medic':'_localMedic', 'objectParent _medic':'_vehicle',
-        'objectParent _patient':'_patientVehicle', 'animationState _medic':'_animation',
+        '([_medic, _patient] call ACME_fnc_sameCabin)':'(_vehicle isEqualTo _patientVehicle)', 'animationState _medic':'_animation',
         'inputAction _x':'([_x] call _input)',
         '_menu displayAddEventHandler [':'[',
         '_display displayRemoveEventHandler _x;':'_removedDisplay pushBack _x;',

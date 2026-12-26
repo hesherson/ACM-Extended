@@ -3,6 +3,7 @@ PREP(canInspectForFracture);
 PREP(canPerformFractureRealignment);
 PREP(canRemoveSplint);
 PREP(canWrapSplint);
+PREP(fractureWorker);
 PREP(getSplintWrapTime);
 PREP(handleFracture);
 PREP(handleTourniquetEffects);

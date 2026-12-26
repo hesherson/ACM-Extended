@@ -21,15 +21,18 @@ class CfgFunctions {
             class tempusCanUse {
 
             };
+            class tempusClock {};
             class tempusConnect {
 
             };
             class tempusFeed {
 
             };
+            class tempusFill {};
             class tempusFront {
 
             };
+            class tempusHemoglobin {};
             class tempusHtml {
 
             };
@@ -43,6 +46,7 @@ class CfgFunctions {
             class tempusMove {
 
             };
+            class tempusNibpAuto {};
             class tempusPick {
 
             };
@@ -59,9 +63,11 @@ class CfgFunctions {
             class tempusScreen {
 
             };
+            class tempusSend {};
             class tempusSpot {
 
             };
+            class tempusTrend {};
             class tempusUiMessage {
 
             };
@@ -77,6 +83,7 @@ class CfgFunctions {
             class tempusView {
 
             };
+            class tempusViewClear {};
             class tempusWaveforms {};
             class tempusProjectLead {};
             class tempusBeatPlan {};
@@ -97,7 +104,7 @@ class CfgWeapons {
         author = "mavis";
         displayName = "Tempus Pro Monitor";
         ACE_isMedicalItem = 1;
-        descriptionShort = "Patient monitor";
+        descriptionShort = "Patient monitor. Self-interact > ACME Functions > Monitors and Devices > Tempus Pro.";
         picture = "\acme_tempus\data\tempus_icon_ca.paa";
         model = "\acme_tempus\data\tempus_pro.p3d";
         class ItemInfo : CBA_MiscItem_ItemInfo {

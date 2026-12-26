@@ -5,7 +5,7 @@ CFG=(ROOT/"addons/acm_extended/config.cpp").read_text()
 P=ROOT/"addons/acm_extended/functions/fn_initBlastOverpressureRuntime.sqf"
 assert P.exists()
 text=P.read_text()
-for token in ["ACME_tbi_blastTriggerDamage", "ProjectileCreated", "ACME_blastDetonated", "ACME_bloodTypeLock", "CBA_fnc_addClassEventHandler"]:
+for token in ["ProjectileCreated", "ACME_blastDetonated", "ACME_bloodTypeLock", "CBA_fnc_addClassEventHandler"]:
     assert token in text, token
     assert token not in POST, token
 assert "class initBlastOverpressureRuntime {};" in CFG

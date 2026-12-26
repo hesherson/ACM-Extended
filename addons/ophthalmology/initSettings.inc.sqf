@@ -2,7 +2,7 @@
 [
     QGVAR(enable),
     "CHECKBOX",
-    LLSTRING(setting_enable),
+    [LLSTRING(setting_enable), "Dust and close blasts can irritate or injure the eyes of anyone without eye protection."],
     ["ACME: Systems", "Systems"],
     [true],
     true
@@ -12,7 +12,7 @@
 [
     QGVAR(goggles_name_fallback),
     "CHECKBOX",
-    LLSTRING(setting_goggles_name_fallback),
+    [LLSTRING(setting_goggles_name_fallback), "When off, eyewear without ACE protection data only gives the small protection of any facewear."],
     ["ACME: Trauma", "Eye injuries"],
     [true],
     true
@@ -22,7 +22,7 @@
 [
     QGVAR(probability_dust),
     "SLIDER",
-    [LLSTRING(setting_probability_dust)],
+    [LLSTRING(setting_probability_dust), "Percent. Rolled at most every 10 seconds while unprotected eyes are in blowing dust or rotor wash."],
     ["ACME: Trauma", "Eye injuries"],
     [1, 100, 3, 0],
     true
@@ -32,7 +32,7 @@
 [
     QGVAR(probability_dust_heavy),
     "SLIDER",
-    [LLSTRING(setting_probability_dust_heavy)],
+    [LLSTRING(setting_probability_dust_heavy), "Percent. How many of these rolls leave a heavy foreign body, which blinking does not clear. Also scales the chance that a close blast injures the eye."],
     ["ACME: Trauma", "Eye injuries"],
     [1, 100, 1, 0],
     true
@@ -42,7 +42,7 @@
 [
     QGVAR(probability_treatment_dust),
     "SLIDER",
-    [LLSTRING(setting_probability_treatment_dust)],
+    [LLSTRING(setting_probability_treatment_dust), "Percent. A blink always clears some light irritation. With this chance it clears about twice as much."],
     ["ACME: Trauma", "Eye injuries"],
     [1, 100, 20, 0],
     true
@@ -62,7 +62,7 @@
 [
     QGVAR(eyewash_treatment_time),
     "SLIDER",
-    [LLSTRING(setting_eyewash_treatment_time)],
+    [LLSTRING(setting_eyewash_treatment_time), "Seconds it takes to wash the eyes."],
     ["ACME: Trauma", "Eye injuries"],
     [1, 10, 2, 0],
     true
@@ -72,7 +72,7 @@
 [
     QGVAR(eyewash_medic_required),
     "LIST",
-    [LLSTRING(setting_eyewash_medic_required)],
+    [LLSTRING(setting_eyewash_medic_required), "Who can wash a casualty's eyes."],
     ["ACME: Trauma", "Eye injuries"],
     [[0, 1, 2], ["STR_ACE_Medical_Treatment_Anyone", "STR_ACE_Medical_Treatment_Medics", "STR_ACE_Medical_Treatment_Doctors"], 0],
     true
@@ -82,7 +82,7 @@
 [
     QGVAR(eyeshield_treatment_time),
     "SLIDER",
-    [LLSTRING(setting_eyeShield_treatment_time)],
+    [LLSTRING(setting_eyeShield_treatment_time), "Seconds it takes to put an eye shield on."],
     ["ACME: Trauma", "Eye injuries"],
     [1, 10, 2, 0],
     true
@@ -93,7 +93,7 @@
 [
     QGVAR(eyeshield_medic_required),
     "LIST",
-    [LLSTRING(setting_eyeShield_medic_required)],
+    [LLSTRING(setting_eyeShield_medic_required), "Who can put an eye shield on a casualty."],
     ["ACME: Trauma", "Eye injuries"],
     [[0, 1, 2], ["STR_ACE_Medical_Treatment_Anyone", "STR_ACE_Medical_Treatment_Medics", "STR_ACE_Medical_Treatment_Doctors"], 0],
     true
@@ -106,7 +106,7 @@
 [
     QGVAR(structuralRecoveryMinutes),
     "SLIDER",
-    ["Structural eye recovery time", "Minutes for structural eye trauma to recover in normal mode while protected by an eye shield. Unshielded recovery is slower. Has no field-healing effect when Persistent Ocular Trauma is enabled."],
+    ["Structural eye recovery time", "Minutes for structural eye trauma to recover in normal mode while protected by an eye shield. Unshielded recovery is slower. Not used while [HARDCORE] Ocular Trauma is on (ACME: Systems)."],
     ["ACME: Trauma", "Eye injuries"],
     [5, 30, 12, 0],
     true

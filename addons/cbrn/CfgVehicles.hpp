@@ -225,65 +225,68 @@ class CfgVehicles {
                 class ACM_Action_ReplaceGasMaskFilter_Other: ACM_Action_PutOnGasMask_Other {
                     displayName = CSTRING(GasMask_ReplaceFilter);
                     condition = QUOTE([_target] call FUNC(isWearingGasMask) && {([_target] call FUNC(hasFilter) || [_player] call FUNC(hasFilter))});
-                    statement = QUOTE([_player] call FUNC(replaceFilter));
+                    statement = QUOTE([ARR_2(_target,_player)] call FUNC(replaceFilter));
                 };
             };
         };
         class ACE_SelfActions {
-            class ACE_Equipment {
-                class ACM_Action_GasMask {
-                    displayName = CSTRING(GasMask);
-                    icon = QPATHTOF(ui\Icon_Gasmask_ca.paa);
-                    exceptions[] = {"isNotInside","isNotSitting"};
-                    class ACM_Action_PutOnGasMask {
-                        displayName = CSTRING(GasMask_PutOn);
-                        condition = QUOTE([_player] call FUNC(canPutOnGasMask));
-                        statement = QUOTE([_player] call FUNC(putOnGasMask));
-                        showDisabled = 0;
+            // v1.4.1.2: gas mask and chemical detector live in the ACME self-interaction category.
+            class ACM_Equipment {
+                class ACME_Cat_CBRN {
+                    class ACM_Action_GasMask {
+                        displayName = CSTRING(GasMask);
+                        icon = QPATHTOF(ui\Icon_Gasmask_ca.paa);
                         exceptions[] = {"isNotInside","isNotSitting"};
+                        class ACM_Action_PutOnGasMask {
+                            displayName = CSTRING(GasMask_PutOn);
+                            condition = QUOTE([_player] call FUNC(canPutOnGasMask));
+                            statement = QUOTE([_player] call FUNC(putOnGasMask));
+                            showDisabled = 0;
+                            exceptions[] = {"isNotInside","isNotSitting"};
+                        };
+                        class ACM_Action_TakeOffGasMask: ACM_Action_PutOnGasMask {
+                            displayName = CSTRING(GasMask_TakeOff);
+                            condition = QUOTE([_player] call FUNC(canTakeOffGasMask));
+                            statement = QUOTE([_player] call FUNC(takeOffGasMask));
+                        };
+                        class ACM_Action_ReplaceGasMaskFilter: ACM_Action_PutOnGasMask {
+                            displayName = CSTRING(GasMask_ReplaceFilter);
+                            condition = QUOTE([_player] call FUNC(canReplaceFilter));
+                            statement = QUOTE([_player] call FUNC(replaceFilter));
+                        };
                     };
-                    class ACM_Action_TakeOffGasMask: ACM_Action_PutOnGasMask {
-                        displayName = CSTRING(GasMask_TakeOff);
-                        condition = QUOTE([_player] call FUNC(canTakeOffGasMask));
-                        statement = QUOTE([_player] call FUNC(takeOffGasMask));
-                    };
-                    class ACM_Action_ReplaceGasMaskFilter: ACM_Action_PutOnGasMask {
-                        displayName = CSTRING(GasMask_ReplaceFilter);
-                        condition = QUOTE([_player] call FUNC(canReplaceFilter));
-                        statement = QUOTE([_player] call FUNC(replaceFilter));
-                    };
-                };
-                class ACM_Action_ChemicalDetector {
-                    displayName = CSTRING(ChemicalDetector);
-                    condition = QUOTE((_player getSlotItemName 610) == 'ChemicalDetector_01_watch_F');
-                    exceptions[] = {"isNotInside","isNotSitting"};
-                    icon = "";
-                    class ACM_Action_TurnOnDetector {
-                        displayName = CSTRING(ChemicalDetector_TurnOn);
-                        condition = QUOTE(!(_player getVariable [ARR_2(QQGVAR(Detector_State),false)]));
-                        statement = QUOTE([ARR_2(_player,true)] call FUNC(detector_toggle));
-                        showDisabled = 0;
+                    class ACM_Action_ChemicalDetector {
+                        displayName = CSTRING(ChemicalDetector);
+                        condition = QUOTE((_player getSlotItemName 610) == 'ChemicalDetector_01_watch_F');
                         exceptions[] = {"isNotInside","isNotSitting"};
-                    };
-                    class ACM_Action_TurnOffDetector: ACM_Action_TurnOnDetector {
-                        displayName = CSTRING(ChemicalDetector_TurnOff);
-                        condition = QUOTE(_player getVariable [ARR_2(QQGVAR(Detector_State),false)]);
-                        statement = QUOTE([ARR_2(_player,false)] call FUNC(detector_toggle));
-                    };
-                    class ACM_Action_EnableDetectorAlarm: ACM_Action_TurnOnDetector {
-                        displayName = CSTRING(ChemicalDetector_EnableAlarm);
-                        condition = QUOTE(!(_player getVariable [ARR_2(QQGVAR(Detector_Alarm_State),false)]));
-                        statement = QUOTE([ARR_2(_player,true)] call FUNC(detector_setAlarm));
-                    };
-                    class ACM_Action_DisableDetectorAlarm: ACM_Action_TurnOnDetector {
-                        displayName = CSTRING(ChemicalDetector_DisableAlarm);
-                        condition = QUOTE(_player getVariable [ARR_2(QQGVAR(Detector_Alarm_State),false)]);
-                        statement = QUOTE([ARR_2(_player,false)] call FUNC(detector_setAlarm));
-                    };
-                    class ACM_Action_ResetDetector: ACM_Action_TurnOnDetector {
-                        displayName = CSTRING(ChemicalDetector_Reset);
-                        condition = QUOTE(_player getVariable [ARR_2(QQGVAR(Detector_State),false)]);
-                        statement = QUOTE([_player] call FUNC(detector_reset));
+                        icon = "";
+                        class ACM_Action_TurnOnDetector {
+                            displayName = CSTRING(ChemicalDetector_TurnOn);
+                            condition = QUOTE(!(_player getVariable [ARR_2(QQGVAR(Detector_State),false)]));
+                            statement = QUOTE([ARR_2(_player,true)] call FUNC(detector_toggle));
+                            showDisabled = 0;
+                            exceptions[] = {"isNotInside","isNotSitting"};
+                        };
+                        class ACM_Action_TurnOffDetector: ACM_Action_TurnOnDetector {
+                            displayName = CSTRING(ChemicalDetector_TurnOff);
+                            condition = QUOTE(_player getVariable [ARR_2(QQGVAR(Detector_State),false)]);
+                            statement = QUOTE([ARR_2(_player,false)] call FUNC(detector_toggle));
+                        };
+                        class ACM_Action_EnableDetectorAlarm: ACM_Action_TurnOnDetector {
+                            displayName = CSTRING(ChemicalDetector_EnableAlarm);
+                            condition = QUOTE(!(_player getVariable [ARR_2(QQGVAR(Detector_Alarm_State),false)]));
+                            statement = QUOTE([ARR_2(_player,true)] call FUNC(detector_setAlarm));
+                        };
+                        class ACM_Action_DisableDetectorAlarm: ACM_Action_TurnOnDetector {
+                            displayName = CSTRING(ChemicalDetector_DisableAlarm);
+                            condition = QUOTE(_player getVariable [ARR_2(QQGVAR(Detector_Alarm_State),false)]);
+                            statement = QUOTE([ARR_2(_player,false)] call FUNC(detector_setAlarm));
+                        };
+                        class ACM_Action_ResetDetector: ACM_Action_TurnOnDetector {
+                            displayName = CSTRING(ChemicalDetector_Reset);
+                            condition = QUOTE(_player getVariable [ARR_2(QQGVAR(Detector_State),false)]);
+                            statement = QUOTE([_player] call FUNC(detector_reset));
+                        };
                     };
                 };
             };

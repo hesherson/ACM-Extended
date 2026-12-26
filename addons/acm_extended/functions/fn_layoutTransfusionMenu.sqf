@@ -144,7 +144,15 @@ if !(_display getVariable ["ACME_txLayoutHooks", false]) then {
             }];
         };
     } forEach [86007,86146,86120,86147,86134,86132,86133];
-    _display displayAddEventHandler ["Unload",{uiNamespace setVariable ["ACME_lineWarmerConfirm",[]];}];
+    // (false: a close handler that answers true ends the event before the window's older handlers)
+    _display displayAddEventHandler ["Unload",{uiNamespace setVariable ["ACME_lineWarmerConfirm",[]]; [ACE_player,"close"] call ACME_fnc_coolerPropCue; false}];
+    // v1.4.1.2: Dismantle Set asks "Confirm?" first (fn_preparedDismantle). Any other button, tab or body part press in
+    // the menu drops that question; picking another set does too (fn_updateTransfusionControls).
+    {
+        if ((ctrlType _x) in [1,11,16] && {ctrlIDC _x != 86142}) then {
+            _x ctrlAddEventHandler ["ButtonClick",{(ctrlParent (_this select 0)) setVariable ["ACME_txDismantleArm",""]; false}];
+        };
+    } forEach (allControls _display);
     // Glass without baked images: the engine blurs the 3D scene behind the menu while it is open.
     [_display] call ACME_fnc_transfusionGlass;
     _display displayAddEventHandler ["KeyDown",{
@@ -153,8 +161,27 @@ if !(_display getVariable ["ACME_txLayoutHooks", false]) then {
             uiNamespace setVariable ["ACME_lineWarmerConfirm",[]];
             ["cancel"] call ACME_fnc_piggybackWorkflow;
         };
+        // (B443: Escape canceling a bag build lives in the dialog's own key handler, which closes the menu.)
         false
     }];
+    // B443: picking the flush saline for a pending Y set builds it at once. Only the medic's own click or key on
+    // the bag list counts, never a selection the list makes for itself while it rebuilds. The time of that pick also
+    // tells a cooler draw (fn_coolerDrawDone) whether the medic chose something else while the unit came out.
+    // v1.4.1.2: picking a cooled unit from a carried cooler sets that cooler down open beside the medic (cosmetic).
+    private _bagList = _display displayCtrl 86005;
+    if (!isNull _bagList) then {
+        _bagList ctrlAddEventHandler ["MouseButtonUp",{
+            params ["_ctrl","_button"];
+            if (_button == 0) then {uiNamespace setVariable ["ACME_txUserPickAt",diag_tickTime]; [{[ACE_player,"pick"] call ACME_fnc_coolerPropCue; call ACME_fnc_yAutoBuild;}] call CBA_fnc_execNextFrame;};
+            false
+        }];
+        _bagList ctrlAddEventHandler ["KeyUp",{
+            params ["_ctrl","_key"];
+            if (_key in [28,156,200,208]) then {uiNamespace setVariable ["ACME_txUserPickAt",diag_tickTime]; [{[ACE_player,"pick"] call ACME_fnc_coolerPropCue; call ACME_fnc_yAutoBuild;}] call CBA_fnc_execNextFrame;};
+            false
+        }];
+        _bagList ctrlAddEventHandler ["LBDblClick",{uiNamespace setVariable ["ACME_txUserPickAt",diag_tickTime]; [{[ACE_player,"pick"] call ACME_fnc_coolerPropCue; call ACME_fnc_yAutoBuild;}] call CBA_fnc_execNextFrame; false}];
+    };
     // An unrelated treatment cancels intent only; the staged bag stays in provider custody.
     {
         private _ctrl = _display displayCtrl _x;
@@ -251,7 +278,9 @@ private _place = {
 private _yButton = _display displayCtrl 86142;
 private _preparedMode = uiNamespace getVariable ["ACME_preparedListMode", false];
 private _showY = !_preparedMode && {_display getVariable ["ACME_txShowY",false]};
-[_yButton,"show",_showY] call ACME_fnc_transfusionUiSet;
+// B443: in Prepared IV sets the same control is Dismantle Set. v1.4.1.2: it sits in the action row, on the right, in red.
+private _showDismantle = _preparedMode && {_display getVariable ["ACME_txShowY",false]};
+[_yButton,"show",_showY || {_showDismantle}] call ACME_fnc_transfusionUiSet;
 {
     _x params ["_tab","_selected"];
     // The rounded frame owns the fill; an opaque native rectangle covers its corners.
@@ -260,8 +289,15 @@ private _showY = !_preparedMode && {_display getVariable ["ACME_txShowY",false]}
     [_tab,"color",if (_selected) then {[1,1,1,1]} else {[0.75,0.75,0.75,1]}] call ACME_fnc_transfusionUiSet;
 } forEach [[_inventoryTab,!_preparedMode],[_display displayCtrl 86144,_preparedMode]];
 if (_preparedMode) then {
-    [86141,1272,528,200,32] call _place;
-    [86121,1480,528,200,32] call _place;
+    if (_showDismantle) then {
+        // Hang Set, Prep Infusion, Dismantle Set: 128 + 8 + 128 + 8 + 136 px across the 408 px column.
+        [86141,1272,528,128,32] call _place;
+        [86121,1408,528,128,32] call _place;
+        [86142,1544,528,136,32] call _place;
+    } else {
+        [86141,1272,528,200,32] call _place;
+        [86121,1480,528,200,32] call _place;
+    };
     [_spikeDropdown,"show",false] call ACME_fnc_transfusionUiSet;
 } else {
     if (_showY) then {
@@ -476,6 +512,16 @@ private _roundButtons = [86006,86007,86146,86120,86147,86121,86122,86131,86132,8
         private _tint = _button getVariable ["ACME_txSkinTint",[1,1,1,1]];
         if (ctrlIDC _button == 86142 && {ctrlEnabled _button} && {ctrlText _button == "Build Y Tubing"}) then {
             _tint = [[0.55,1,0.62,1],[0.18,1,0.29,1]] select ((floor (diag_tickTime / 0.75) mod 2) == 0);
+        };
+        // v1.4.1.2: Dismantle Set is red, and turns a strong red with a white label while it asks "Confirm?".
+        if (ctrlIDC _button == 86142) then {
+            private _armed = (_display getVariable ["ACME_txDismantleArm",""]) != "";
+            if (_preparedMode) then {_tint = [[0.86,0.30,0.28,1],[1,0.10,0.08,1]] select _armed;};
+            private _label = if (_preparedMode && {!_armed}) then {[1,0.62,0.6,1]} else {[1,1,1,1]};
+            if ((_button getVariable ["ACME_txLabelShown",[]]) isNotEqualTo _label) then {
+                _button setVariable ["ACME_txLabelShown",_label];
+                _button ctrlSetTextColor _label;
+            };
         };
         // Rows of a card's dropdown are flat: no box of their own, only a plain highlight under the
         // pointer, which reaches 8 px past the label on both sides.

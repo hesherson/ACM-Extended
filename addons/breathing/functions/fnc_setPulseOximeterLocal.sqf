@@ -24,6 +24,13 @@ private _partIndex = ALL_BODY_PARTS find _bodyPart;
 private _pulseOxIndex = _partIndex - 2;
 private _placementState = GET_PULSEOX(_patient);
 
+// (two medics at the same arm: the second one takes off nothing, or gets back the one he brought for nothing. Until
+// 2026-12-24 both got one, however often they did it)
+if ((_placementState select _pulseOxIndex) isEqualTo _state) exitWith {
+    if (_state) then {["ACME_itemReturn", [_medic, "ACME_PulseOximeter"], _medic] call CBA_fnc_targetEvent;};
+};
+if !(_state) then {["ACME_itemReturn", [_medic, "ACME_PulseOximeter"], _medic] call CBA_fnc_targetEvent;};
+
 _placementState set [_pulseOxIndex, _state];
 
 _patient setVariable [QGVAR(PulseOximeter_Placement), _placementState, true];

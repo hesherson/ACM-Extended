@@ -19,10 +19,9 @@ private _escrow = (values (_owner getVariable ["ACME_inventoryEscrow",createHash
 private _pending = (values (_owner getVariable ["ACME_inventoryPending",createHashMap])) select {(_x select 3) == (_owner getVariable ["ACME_equipmentKitEpoch",0])};
 private _cache = _owner getVariable ["ACME_inventoryPayloadCache",createHashMap];
 private _native = [_owner] call ACME_fnc_inventoryLedgerNative;
-private _index = missionNamespace getVariable ["ACME_inventoryLedgerIndex",createHashMap];
 {
     private _key = _x;
-    private _token = _index getOrDefault [_x,0];
+    private _token = missionNamespace getVariable ["ACME_inventoryId_" + _x,0];
     private _held = (_native findIf {(_x select 0) == _token}) >= 0;
     private _reserved = (_escrow findIf {(_x select 0) == _token}) >= 0;
     private _funded = (_pending findIf {((_x select 0) + ":" + (_x select 1)) == _key}) >= 0;

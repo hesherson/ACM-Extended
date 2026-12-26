@@ -16,4 +16,3 @@ if (!isNull _pro && {(_pro getVariable ["ACME_eq_usbLs",objNull]) isEqualTo _ls}
 if (isNull _pro) exitWith {};
 _ls setVariable ["ACME_eq_usb",objNull,true];
 _ls setVariable ["ACME_eq_usbEpoch",(_ls getVariable ["ACME_eq_usbEpoch",0])+1,true];
-

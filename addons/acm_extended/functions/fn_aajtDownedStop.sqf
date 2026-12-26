@@ -23,3 +23,8 @@ if (local _patient && {alive _patient} && {_patient getVariable ["ACME_AAJT_coll
     };
 };
 _patient setVariable ["ACME_AAJT_collapseOwned", false, false];
+// He was held prone for it (fn_aajtForceProne.sqf): with the tourniquet off or a full heal he may get up again.
+if (_patient getVariable ["ACME_AAJT_proneOurs", false]) then {
+    _patient setVariable ["ACME_AAJT_proneOurs", false, false];
+    if (local _patient && {alive _patient}) then {_patient setUnitPos "AUTO";};
+};

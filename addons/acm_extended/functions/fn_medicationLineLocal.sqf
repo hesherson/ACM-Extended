@@ -21,8 +21,10 @@ private _remember = {
 private _reply = {
     params ["_accepted","_reason"];
     [_accepted,_reason] call _remember;
-    _receipts set [_id,[_accepted,_reason]];
-    _patient setVariable ["ACME_medicationReceiptsB14",_receipts,true];
+    if ((_receipts getOrDefault [_id,[]]) isNotEqualTo [_accepted,_reason]) then { // (it was sent before the dose already)
+        _receipts set [_id,[_accepted,_reason]];
+        _patient setVariable ["ACME_medicationReceiptsB14",_receipts,true];
+    };
     if (_journal) then {
         ["ACME_syringeDelivery",["receipt",_medic,_meta select 1,clientOwner,[_meta select 2,_meta select 3,_id,_patient,_accepted,_reason]]] call CBA_fnc_serverEvent;
     } else {["ACME_medicationAck",[_medic,_id,_accepted,_reason],_medic] call CBA_fnc_targetEvent;};
@@ -49,7 +51,7 @@ if (_journal && {(_meta param [5,-1]) != clientOwner
     || {(_meta param [6,""]) != (missionNamespace getVariable ["ACME_syringeDeliveryMachineNonce",""])}}) exitWith {};
 if ((!_hcPush && {!alive _medic || {_medic getVariable ["ACE_isUnconscious",false]}})
     || {_epoch != ([_patient] call ACME_fnc_clinicalEpoch)}) exitWith {[false,"patient/provider state changed"] call _reply};
-if (!_hcPush && {_medic distance _patient > 5 && {isNull objectParent _medic || {objectParent _medic != objectParent _patient}}}) exitWith {[false,"out of treatment range"] call _reply};
+if (!_hcPush && {([_medic, _patient] call ACME_fnc_patientInteractionDistance) > 5}) exitWith {[false,"out of treatment range"] call _reply};
 if !(_bodyPart in ["head","body","leftarm","rightarm","leftleg","rightleg"]
     && {_operation in ["administer","flush"]} && {_doses isEqualType []} && {_site in [-2,-1,0,1,2]}) exitWith {[false,"invalid route"] call _reply};
 if (_operation == "administer" && {_doses isEqualTo []}) exitWith {[false,"empty dose"] call _reply};
@@ -178,7 +180,7 @@ if (_operation == "flush") then {
     private _systemic = _dose * _fraction;
     if (_viaIV) then {[_patient,_bodyPart,_site,_class,_dose - _systemic,false] call ACME_fnc_medicationLeak;};
     if (_systemic > 0) then {
-        [_patient,_bodyPart,_class,_systemic,_viaIV,false,[_site,_identity,_seconds,"bolus",_preparedMixture,_rateMeta]] call ace_medical_treatment_fnc_medicationLocal;
+        [_patient,_bodyPart,_class,_systemic,_viaIV,false,[_site,_identity,_seconds,"bolus",_preparedMixture,_rateMeta],[],_medic] call ace_medical_treatment_fnc_medicationLocal;
     };
 } forEach _deliver;
 if (!_hcPush) then {

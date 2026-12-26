@@ -36,7 +36,7 @@ if (_button == 0) then { // Left
         private _incisionCount = GVAR(SurgicalAirway_Target) getVariable [QGVAR(SurgicalAirway_IncisionCount), 0];
 
         GVAR(SurgicalAirway_Target) setVariable [QGVAR(SurgicalAirway_IncisionCount), (_incisionCount + 1), true];
-        [GVAR(SurgicalAirway_Target), 0.9] call ACEFUNC(medical,adjustPainLevel);
+        [GVAR(SurgicalAirway_Target), "procedurePain", [0.9]] call ACME_fnc_ownerDispatch;
 
         if (GVAR(SurgicalAirway_IncisionAngleVertical)) then {
             GVAR(SurgicalAirway_ActiveIncision_VisualCtrl) = [(_display ctrlCreate ["ACM_SurgicalAirway_VisualIncision", -1, (_display displayCtrl IDC_SURGICAL_AIRWAY_VISUAL_INCISIONGROUP)])];

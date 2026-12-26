@@ -32,15 +32,19 @@ private _colLeft = if (uiNamespace getVariable ["ACME_laryngo_collarUsed", false
 // Read the actual patient on reopen; these are visual reads, never treatment writes.
 private _tubePlaced = !isNull _patient && {_patient getVariable ["ACME_ETT_Inserted", false]};
 private _collarPlaced = !isNull _patient && {_patient getVariable ["ACME_ETT_Secured", false]};
+// B452: an instrument that is out of the tray keeps its outline there. The outline was black and so are the slots of
+// this tray, so the slot looked empty (the laryngoscope's, while its blade is in the mouth and another tool is in
+// the hand). The outline is dark grey on a dark slot, and stays black on the blue slot of the tool in the hand.
+private _outline = {[[0.34, 0.34, 0.34, 1], [0, 0, 0, 1]] select (_held == _this)};
 [_dlg displayCtrl 87861, _held == "scope" || {uiNamespace getVariable ["ACME_laryngo_bladeLocked", false]},
-    _scopeN, _trayVisible] call ACME_fnc_traySlotState;
+    _scopeN, _trayVisible, 1, "scope" call _outline] call ACME_fnc_traySlotState;
 [_dlg displayCtrl 87865, _held == "tube" || {_tubePlaced}
     || {uiNamespace getVariable ["ACME_laryngo_tubeIn", false]}
     || {(uiNamespace getVariable ["ACME_laryngo_tubeDepth", 0]) > 0.001},
-    _tubeN, _trayVisible] call ACME_fnc_traySlotState;
-[_dlg displayCtrl 87871, _held == "syringe" || {_syrLeft == 0}, _syrLeft, _trayVisible] call ACME_fnc_traySlotState;
+    _tubeN, _trayVisible, 1, "tube" call _outline] call ACME_fnc_traySlotState;
+[_dlg displayCtrl 87871, _held == "syringe" || {_syrLeft == 0}, _syrLeft, _trayVisible, 1, "syringe" call _outline] call ACME_fnc_traySlotState;
 [_dlg displayCtrl 87875, _held == "collar" || {_colLeft == 0} || {_collarPlaced},
-    _colLeft, _trayVisible] call ACME_fnc_traySlotState;
+    _colLeft, _trayVisible, 1, "collar" call _outline] call ACME_fnc_traySlotState;
 
 // the held-tool highlight, a blue box like the vent selection model, and otherwise the plain dark slot.
 (_dlg displayCtrl 87860) ctrlSetBackgroundColor (if (_held == "scope") then {[0.16, 0.42, 0.58, 0.90]} else {[0, 0, 0, 0.85]});

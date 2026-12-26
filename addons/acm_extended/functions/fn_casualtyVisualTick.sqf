@@ -33,6 +33,22 @@ private _releaseFace = {
         _unit setVariable ["ACME_faceLinks", nil];
     };
 };
+// The game ends a fall on each machine by itself, in one of four bare poses. ACE puts the casualty's own pose on after
+// that only within twenty seconds of his passing out, so on a machine that saw a fall later (a player who joined in
+// progress, one who was unstrapped) he stayed in the bare pose: the HPMK torn open round him, a raised head lying flat,
+// for that player only (measured 2026-12-24, tools/qa/missions/mp/late_joiner.VR). At any distance, and only for these
+// two: one who just lies there is shown the bare pose, or one like it, by everybody. Every two seconds, as it goes
+// through all units.
+if (diag_tickTime >= (missionNamespace getVariable ["ACME_barePoseNext", 0])) then {
+    ACME_barePoseNext = diag_tickTime + 2;
+    {
+        [_x, animationState _x] call ace_medical_engine_fnc_applyAnimAfterRagdoll;
+    } forEach (allUnits select {
+        _x getVariable ["ACE_isUnconscious", false]
+            && {(_x getVariable ["ACME_hpmk_state", ""]) in ["wrapped", "exposed"] || {_x getVariable ["ACME_headElevated", false]}}
+            && {((toLowerANSI animationState _x) find "ace_medical_engine_uncon_anim_face") == 0}
+    });
+};
 private _nearby = if (missionNamespace getVariable ["ACME_sys_casualtyVisuals", true]) then {
     private _camera = positionCameraToWorld [0, 0, 0];
     private _men = _camera nearObjects ["CAManBase", 40];

@@ -36,6 +36,9 @@ def carrier():
 
 @pytest.fixture(scope="module")
 def case():
+    # (the chests' own handles and latches come from their source package, which is not in the repository)
+    if not W.HARDIGG_SOURCE:
+        pytest.skip("ACME_HARDIGG_SOURCE is not set: the unpacked acme_medchest_b2.zip is needed")
     m = PModel()
     W.carrying_case(m, False)
     return m
@@ -48,8 +51,9 @@ def spread(m):
 def test_deployed_size_is_the_published_one(carrier):
     p = spread(carrier)
     size = p.max(0) - p.min(0)
-    assert abs(size[2] - 56.29 * INCH) < 0.006, size            # length (the grip end plugs stand 6.8 mm proud)
-    assert abs(size[0] - 27.5 * INCH) < 0.004, size             # width over the axles' ends
+    assert 0.006 < size[2] - 56.29 * INCH < 0.008, size         # length, and the grip end plugs stand 7 mm proud
+    low = p[p[:, 1] < 0.6]                                      # (the pulled-out handles, higher up, reach past the wheels)
+    assert abs(low[:, 0].max() - low[:, 0].min() - 27.5 * INCH) < 0.004, size     # width over the axles' ends
     assert abs(size[1] - 36.2 * INCH) < 0.012, size             # height to the clamps' tops
     assert abs(p[:, 1].min()) < 0.002                           # it stands on the ground
 
@@ -127,7 +131,7 @@ def test_memory_points_the_game_uses():
     assert 'acmeDragPoint = "handle_actions";' in hpp
     # pushing and parking are offered at the handles, not in the middle of the frame (B422: "move the ace options
     # for the carrier handles closer to the actual handles", 2026-12-07: a fixed spot just over the bar ends)
-    # (B425: one node there, "Wheeled carrier", with wheel, mount and park inside it as a list)
+    # (B425: one node there, "Wheeled Carrier", with wheel, mount and park inside it as a list)
     for action in ("cartHandles",):
         block = hpp[hpp.index("class " + action):]
         block = block[:block.index("};")]
@@ -317,7 +321,7 @@ def test_b423_carrier_options_only_on_an_empty_carrier_and_at_the_grips():
     """B423 (2026-12-08): "the interaction should be right between the handles and the other should be raised above
     the casualty but not too high. the litter carrier options should only become available when the litter is off"."""
     hpp = (SKED / "WheelCarrier.hpp").read_text(encoding="utf-8")
-    carrier = hpp[hpp.index("class ACME_WheeledLitterCarrier"):hpp.index("class ACME_WheelCase")]
+    carrier = hpp[hpp.index("class ACME_WheeledLitterCarrier"):hpp.index("class ACME_WheeledLitterCarrier_Shown")]
     actions = carrier[carrier.index("class ACE_Actions"):]
     # every action of the carrier, and each one hidden while a litter is on it
     names = re.findall(r"class (\w+)(?:: \w+)? \{", actions)[1:]
@@ -345,10 +349,11 @@ def test_b423_carrier_options_only_on_an_empty_carrier_and_at_the_grips():
     assert talon.count("class acme_talon_cartPark: acme_talon_cartPull {") == 2
     assert talon.count("typeOf _cart == 'ACME_WheeledLitterCarrier' && {(_cart getVariable ['acme_cartLitter',objNull]) isEqualTo _target}") == 2
     # the docked Talon's own menu floats 0.30 m over the casualty's torso, found by a ray down through his chest
+    # (v1.4.1.2: over the litter's middle at that height, where "Release Clamps and Lift Talon" belongs, not over the chest)
     menu = (SKED / "functions/fn_menuPos.sqf").read_text(encoding="utf-8")
     # (B439: the Talon sits on the carrier's seat point: its carrier is found through it, fn_holder.sqf)
     assert 'typeOf ([_litter] call acme_sked_fnc_holder) == "ACME_WheeledLitterCarrier"' in menu
-    assert "[_mid select 0, _chest select 1, (_chest select 2) + 0.42]" in menu
+    assert "[_mid select 0, _mid select 1, (_chest select 2) + 0.42]" in menu
 
 
 def test_b425_the_push_is_gone_and_the_pull_is_b423s():
@@ -369,7 +374,7 @@ def test_b425_the_push_is_gone_and_the_pull_is_b423s():
                     "Push (wheels ahead)", "Pull behind you"):
             assert old not in text, old
     # one way to wheel it, plainly named, on the empty carrier and in the docked Talon's node
-    assert hpp.count('displayName = "Wheel carrier";') == 1 and talon.count('displayName = "Wheel carrier";') == 2
+    assert hpp.count('displayName = "Wheel Carrier";') == 1 and talon.count('displayName = "Wheel Carrier";') == 2
     # pulling: B424's (test_b426_pivot_hold.py: the same path with the stand-off off)
     assert 'private _pivotHold = _unit getVariable ["acme_pivotHold", []];' in drag
     assert "_rearAt set [0, (_towAt select 0) - _hx * _axle];" in drag

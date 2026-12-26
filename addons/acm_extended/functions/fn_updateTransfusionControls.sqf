@@ -368,7 +368,9 @@ private _selCls0 = if (_selRow0 >= 0) then { ((_ctrlRightList lbData _selRow0) s
 // y-set building. it is a single collection bag handled natively. exclude it, so the "Spike Y tubing" button
 // never shows for it.
 private _selIsBlood0 = ((_selCls0 find "FieldBloodTransfusionKit") < 0) && {((toLowerANSI _selCls0) find "blood") >= 0};
-private _showY0 = !_preparedMode && {!_selectingPiggyback} && {_selIsBlood0 || {(missionNamespace getVariable ["ACME_yPending", ""]) != ""} || {_yBusyUi}};
+// B443: in prepared iv sets mode the y button becomes "Dismantle Set", beside Hang Set.
+private _dismantleMode = _preparedMode && {!(_display getVariable ["ACME_cordPrep",false])} && {!_selectingPiggyback};
+private _showY0 = _dismantleMode || {!_preparedMode && {!_selectingPiggyback} && {_selIsBlood0 || {(missionNamespace getVariable ["ACME_yPending", ""]) != ""} || {_yBusyUi}}};
 _display setVariable ["ACME_txShowY",_showY0];
 private _ctrlSpikeBtn = _display displayCtrl 86141;
 private _ctrlYBtn = _display displayCtrl 86142;
@@ -1031,7 +1033,26 @@ private _yPendingSaline = missionNamespace getVariable ["ACME_yPendingSaline", "
 private _yTubingCount = if (_selIsBlood || {_yPending != ""}) then {
     [ACE_player,_targetPatient,"ACME_YTubing"] call ACME_fnc_treatmentSupplyCount
 } else {0};
-if (!isNull _ctrlY) then {
+private _dismantleY = (uiNamespace getVariable ["ACME_preparedListMode", false]) && {!(_display getVariable ["ACME_cordPrep",false])}
+    && {count (missionNamespace getVariable ["ACME_piggybackPending", []]) < 6};
+if (!isNull _ctrlY && {_dismantleY}) then {
+    // Dismantle Set: only a set that has never been on a patient comes apart, returning every part.
+    private _dSel = if (!isNull _ctrlSetsList) then {lbCurSel _ctrlSetsList} else {-1};
+    private _dId = if (_dSel >= 0) then {_ctrlSetsList lbData _dSel} else {""};
+    private _dSets = ACE_player getVariable ["ACME_preparedIVSets", []];
+    private _dIdx = if (_dId == "") then {-1} else {_dSets findIf {(_x param [0, ""]) isEqualTo _dId}};
+    private _dMeds = ACE_player getVariable ["ACME_infusion_PreparedBags", []];
+    private _dMedIdx = if (_dIdx < 0) then {-1} else {_dMeds findIf {(_x param [0, ""]) isEqualTo _dId}};
+    private _dOk = _dIdx >= 0 && {([_dSets select _dIdx, if (_dMedIdx >= 0) then {_dMeds select _dMedIdx} else {[]}] call ACME_fnc_preparedDismantleParts) isNotEqualTo []}
+        && {(ACE_player getVariable ["ACME_preparedDismantlePending",""]) == "" || {diag_tickTime >= (ACE_player getVariable ["ACME_preparedDismantleUntil",1e10])}};
+    // v1.4.1.2: an armed "Confirm?" belongs to one set. Another set, or one that can no longer come apart, drops it.
+    private _dArm = _display getVariable ["ACME_txDismantleArm",""];
+    if (_dArm != "" && {!_dOk || {_dArm != _dId}}) then {_dArm = ""; _display setVariable ["ACME_txDismantleArm",""];};
+    _ctrlY ctrlSetText (["Dismantle Set","Confirm?"] select (_dArm != ""));
+    [_ctrlY,"enable",_dOk] call ACME_fnc_transfusionUiSet;
+};
+if (!_dismantleY) then {_display setVariable ["ACME_txDismantleArm",""];};
+if (!isNull _ctrlY && {!_dismantleY}) then {
     if (_yBuildingUi) then {
         _ctrlY ctrlSetText "Building...";
         [_ctrlY,"enable",false] call ACME_fnc_transfusionUiSet;
@@ -1287,6 +1308,17 @@ if (!isNull _ctrlSetsList) then {
             } forEach _shown;
             private _restore = _shown findIf {(_x param [0,""]) == _oldSetId};
             if (_oldSetId == "") then {_restore = 0;};
+            // A set that was just spiked or built is marked once and its card brought into view. One this list does
+            // not show yet waits for the next rebuild; a click by the medic drops it (fn_transfusionCardSelect).
+            private _newSetId = _display getVariable ["ACME_txSelectSetId",""];
+            private _newRow = if (_newSetId == "") then {-1} else {_shown findIf {(_x param [0,""]) == _newSetId}};
+            if (_newRow >= 0) then {
+                _restore = _newRow;
+                _display setVariable ["ACME_txSelectSetId",""];
+                // 5 cards: the size of this pane in fn_updateTransfusionCards.
+                _display setVariable ["ACME_txCardOffset_86145",
+                    ([count _shown,5,_display getVariable ["ACME_txCardOffset_86145",0],_newRow,true] call ACME_fnc_transfusionCardWindow) select 0];
+            };
             _ctrlSetsList lbSetCurSel _restore;
         };
         uiNamespace setVariable ["ACME_preparedRowSig", _wantSig];

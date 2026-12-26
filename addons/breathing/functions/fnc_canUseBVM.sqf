@@ -21,7 +21,14 @@ params ["_medic", "_patient", ["_inProgress", false]];
 // Mechanical ventilation owns this native channel; disconnect it before switching to a hand bag.
 if ((_patient getVariable [QGVAR(BVM_provider),objNull]) isEqualTo _patient) exitWith {false};
 
-if (!_inProgress && {[_patient getVariable [QGVAR(BVM_Medic), objNull], _patient] call FUNC(bvmSessionValid)}) exitWith {
+// B443c: his own reservation, where he is not bagging (his session here has ended), does not hold him back: a stop
+// whose release did not reach the casualty's machine left him unable to start the BVM again ("sometimes i cannot
+// initiate the BVM", 2026-12-13). The casualty's machine retires it when he asks again (ACME_fnc_resusCommit).
+private _reservedBy = _patient getVariable [QGVAR(BVM_Medic), objNull];
+private _ownStale = _reservedBy isEqualTo _medic && {local _medic}
+    && {(missionNamespace getVariable [QGVAR(BVM_LocalSession), []]) isEqualTo []}
+    && {!(missionNamespace getVariable [QEGVAR(core,ContinuousAction_Active), false])};
+if (!_inProgress && {!_ownStale} && {[_reservedBy, _patient] call FUNC(bvmSessionValid)}) exitWith {
     false;
 };
 

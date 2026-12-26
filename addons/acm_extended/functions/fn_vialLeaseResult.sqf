@@ -22,6 +22,9 @@ if (_accepted) then {
     missionNamespace setVariable ["ACME_vialLeaseRenewAt", diag_tickTime + 1.5];
 } else {
     missionNamespace setVariable ["ACME_vialLeaseAccepted", []];
+    // Refused, so another provider has it. The list filled again below would ask anew at once and be refused at once: without
+    // end when the casualty belongs to this machine, once per round trip when not.
+    missionNamespace setVariable ["ACME_vialLeaseRefused", [_holder, diag_tickTime + 1.5]];
     private _last = missionNamespace getVariable ["ACME_vialLeaseLastNotice", -100];
     if (_reason != "" && {diag_tickTime - _last > 1.5}) then {
         missionNamespace setVariable ["ACME_vialLeaseLastNotice", diag_tickTime];

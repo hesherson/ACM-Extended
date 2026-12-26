@@ -35,7 +35,8 @@ private _resumePreparation = _wasActive && {!(_tokens isEqualTo [])}
     && {(_patient getVariable ["ACME_CS_PreparationOwner", []]) isNotEqualTo _preparationOwner};
 if (_token in _tokens && {!_resumePreparation}) exitWith {};
 private _first = (_tokens isEqualTo []) || {!_wasActive} || {_resumePreparation};
-_patient setVariable ["ACME_CS_ProcedureGeneration", 1 + (_patient getVariable ["ACME_CS_ProcedureGeneration", 0])];
+// (sent: the casualty's next owner has to end this procedure when the window closes on the change)
+_patient setVariable ["ACME_CS_ProcedureGeneration", 1 + (_patient getVariable ["ACME_CS_ProcedureGeneration", 0]), true];
 _tokens pushBackUnique _token;
 _patient setVariable ["ACME_CS_ProcedureTokens", _tokens, true];
 _patient setVariable ["ACME_CS_ProcedureActive", true, true];

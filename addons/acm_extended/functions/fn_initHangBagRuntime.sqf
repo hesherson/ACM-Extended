@@ -32,23 +32,27 @@ if (isNil "ACME_hang_gestureEH") then {
     ACME_hang_gestureEH = ["ACME_hangBagGesture", {
         params [["_unit", objNull], ["_state", ""]];
         if (isNull _unit || {local _unit} || {_state == ""}) exitWith {};
-        if ((toLowerANSI gestureState _unit) != toLowerANSI _state) then {_unit switchGesture [_state, 0, 1, false];};
+        private _now = toLowerANSI gestureState _unit;
+        if (_now == toLowerANSI _state) exitWith {};
+        private _ours = _now find "acme_hangbag" == 0;
+        if (_state == "GestureEmpty") exitWith {
+            if (_ours) then {_unit switchGesture ["GestureEmpty",0,1,false]};
+        };
+        if (!alive _unit || {!isNull objectParent _unit} || {_unit getVariable ["ACE_isUnconscious",false]}
+            || {lifeState _unit == "INCAPACITATED"}) exitWith {
+            if (_ours) then {_unit switchGesture ["GestureEmpty",0,1,false]};
+        };
+        if (_ours || {_now in ["","<none>","gestureempty"]} || {_now find "aidl" == 0}) then {
+            _unit switchGesture [_state, 0, 1, false];
+        };
     }] call CBA_fnc_addEventHandler;
 };
-ACME_hang_stowWeapon = true;  // sling the rifle to the back smoothly before the hold, which frees the hands so the gesture reads. it re-arms on lower.
 ACME_coolerAutoStore = true;  // auto-move received loose blood into a carried cooler that has room, filling empty coolers first. false disables it.
 ACME_coolerAutoUse = true;  // surface cooler blood as [cooled] rows in the transfusion add-bag list, and pull from the cooler when a medic hangs one, so it can be used with no manual unload. false disables it.
 ACME_hang_raiseTime  = 1.5;  // raise countdown in s when hung from the menu button. the weapon stows during it.
-// bag tint by fluid type. the colors are approximated and anchored to the average of ACE's bag textures. they
-// apply to hidden selection 0 of the bag model, and do nothing if the model exposes no selection.
-ACME_hang_tintBlood  = "#(argb,8,8,3)color(0.46,0.06,0.09,1,co)";  // maroon red (whole blood / packed cells)
-ACME_hang_tintPlasma = "#(argb,8,8,3)color(0.94,0.72,0.28,1,co)";  // orange-tinted yellow (plasma)
-ACME_hang_tintFluid  = "#(argb,8,8,3)color(0.84,0.90,0.97,1,co)";  // very slightly pale blue (saline / crystalloid)
 ACME_hang_bagClass  = "ACME_IVBagObject";  // iv bag model (CfgVehicles)
 ACME_hang_handSel   = "RightHand";  // bag is physically parented to the medic's right hand
 ACME_hang_handOffset = [-0.186979, -0.0842273, -0.0190512];  // final right-hand placement reported from the live tuner
-ACME_hang_bagDir    = [0, 0, -1];  // bag model-space direction vector (hangs downward)
-ACME_hang_bagUp     = [0, 1, 0];  // bag model-space up vector
 // the iv line is the engine default rope, a plain ropecreate in ACE's fastroping form. it is binarized into
 // the engine, always renders, and collides with terrain. it needs no custom segment .p3d, no binarization and
 // no Draw3D.
@@ -65,12 +69,9 @@ ACME_hang_lineSagSegs   = 48;  // B395: rope segments (fn_ivLineCreate passes it
 // "ace_refuel_fuelHose"  ACE's stock black hose.
 ACME_hang_ropeClass = "ACME_IVLine_Rope";
 ACME_hang_anchorClass = "ace_fastroping_helper";  // PhysX rope endpoint, used at both the patient anchor and the bag outlet. ropecreate needs rope-capable physics objects, and a plain ThingX or soldier returns objnull.
-// The old cinematic _in state is retained as a compatibility/tuning name but is intentionally not used by
-// fn_hangBagStart: its RTM translates the provider root. Entry now blends directly into the stationary hold.
-ACME_hang_inAnim  = "ACME_Acts_JetsCrewaidFCrouchThumbup_in";
+// There is no _in state: the old cinematic RTM translated the provider root. Entry blends directly into the
+// stationary hold.
 ACME_hang_outAnim = "ACME_Acts_JetsCrewaidFCrouchThumbup_out";  // authored lower-the-bag motion on cancel
-ACME_hang_inTime  = 1.10;  // legacy compatibility knob; Hang Bag entry no longer waits on the cinematic _in RTM
-ACME_hang_outTime = 1.00;  // legacy compatibility knob; stop now waits for the actual out state to finish
 ACME_hang_handSel = "RightHand";
 ACME_hang_handOffset = [-0.186979, -0.0842273, -0.0190512];  // legacy single offset (= 500 ml)
 // per-volume right-hand placement, taken from the live tuner. the hung bag picks by the real volume of the
@@ -121,8 +122,21 @@ if (isServer) then {
         };
         private _patient = _unit getVariable ["ACME_hang_Patient", objNull];
         private _episodeStart = _unit getVariable ["ACME_hang_Start", -1];
+        // The bag is let go under the number the casualty has for it: the medic's own (ACME_hang_Start) stays on his machine,
+        // and the lines went on running at the raised rate with nobody there.
         if (!isNull _patient) then {
-            [_patient, "hangBagRelease", [_unit, _episodeStart]] call ACME_fnc_ownerDispatch;
+            private _heldEpisode = if ((_patient getVariable ["ACME_hang_Medic", objNull]) isEqualTo _unit) then {_patient getVariable ["ACME_hang_Episode", -1]} else {_episodeStart};
+            [_patient, "hangBagRelease", [_unit, _heldEpisode]] call ACME_fnc_ownerDispatch;
+            // (a casualty of the leaving player's own group is on his machine, and the message goes with it: once more when
+            // somebody else has him. The same bag only: whoever raises one meanwhile has a new number)
+            if (_heldEpisode >= 0) then {
+                [{
+                    params ["_patient", "_heldEpisode"];
+                    if (!isNull _patient && {(_patient getVariable ["ACME_hang_Episode", -1]) == _heldEpisode}) then {
+                        [_patient, "hangBagRelease", [_patient getVariable ["ACME_hang_Medic", objNull], _heldEpisode]] call ACME_fnc_ownerDispatch;
+                    };
+                }, [_patient, _heldEpisode], 5] call CBA_fnc_waitAndExecute;
+            };
         };
         _unit setVariable ["ACME_hang_Active", false, true];
 

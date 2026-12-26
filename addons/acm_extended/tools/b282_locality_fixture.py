@@ -46,6 +46,9 @@ def definitions(engine, *, predicate_only=False):
         private _localityFinite={_this isEqualType 0 && {_this > -1e30} && {_this < 1e30}};
         private _localityMapDefault={params ["_map","_args"];_args params ["_key","_default"];
             if (_key in _map) then {_map get _key} else {_default}};
+        if (isNil "ACM_core_fnc_sendVitals") then {ACM_core_fnc_sendVitals={};};
+        if (isNil "ace_common_fnc_isAwake") then {ace_common_fnc_isAwake={true};};
+        if (isNil "ACM_core_fnc_setAceMedicalState") then {ACM_core_fnc_setAceMedicalState={};};
     '''
     names = ('ownerRegisterNeedsRecovery',) if predicate_only else (
         'ownerRegisterNeedsRecovery', 'ventBatteryRequest', 'piggybackRecover',
@@ -64,5 +67,8 @@ def definitions(engine, *, predicate_only=False):
             ('circulation', 'cprRetireAnimLocal'),
         ):
             text = (ROOT / 'addons' / component / 'functions' / f'fnc_{name}.sqf').read_text()
+            if name == 'cprRetireAnimLocal':
+                # Objects are namespaces here: he is on foot and plays no walk of a bagger (test_b451_bvm_walk.py has those).
+                text = text.replace('isNull objectParent _unit', 'true').replace('animationState _unit', '""')
             result += f'ACM_{component}_fnc_{name}={{' + engine(vm_primitives(native_macros(text, component))) + '};\n'
     return result

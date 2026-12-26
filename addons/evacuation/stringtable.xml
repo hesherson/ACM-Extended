@@ -282,6 +282,37 @@
                 <Korean>증원군 제어권을 획득했습니다</Korean>
                 <Ukrainian>Ви взяли під контроль нове підкріплення</Ukrainian>
             </Key>
+            <Key ID="STR_ACM_Evacuation_EvacuateCasualties">
+                <English>Evacuate Casualties</English>
+                <French>Évacuer les patients</French>
+                <Spanish>Evacuar Bajas</Spanish>
+                <Polish>Ewakuuj poszkodowanych</Polish>
+                <Portuguese>Evacuar pacientes</Portuguese>
+                <Russian>Эвакуировать пациентов</Russian>
+                <German>Patienten evakuieren</German>
+            </Key>
+            <Key ID="STR_ACM_Evacuation_EvacuateCasualties_Count">
+                <English>Evacuate Casualties (%1)</English>
+                <French>Évacuer les patients (%1)</French>
+                <Spanish>Evacuar Bajas (%1)</Spanish>
+                <Polish>Ewakuuj poszkodowanych (%1)</Polish>
+                <Portuguese>Evacuar pacientes (%1)</Portuguese>
+                <Russian>Эвакуировать пациентов (%1)</Russian>
+                <German>Patienten evakuieren (%1)</German>
+            </Key>
+            <Key ID="STR_ACM_Evacuation_EvacuateCasualties_None">
+                <English>Nobody Lies Here to Be Evacuated</English>
+                <German>Hier liegt niemand zum Evakuieren</German>
+            </Key>
+            <Key ID="STR_ACM_Evacuation_EvacuateCasualties_Success">
+                <English>Casualties Evacuated: %1</English>
+                <French>Patients évacués : %1</French>
+                <Spanish>Bajas evacuadas: %1</Spanish>
+                <Polish>Ewakuowani: %1</Polish>
+                <Portuguese>Pacientes evacuados: %1</Portuguese>
+                <Russian>Эвакуировано: %1</Russian>
+                <German>Evakuierte Patienten: %1</German>
+            </Key>
             <Key ID="STR_ACM_Evacuation_EvacuatePatient">
                 <English>Evacuate Patient</English>
                 <French>Évacuer le patient</French>

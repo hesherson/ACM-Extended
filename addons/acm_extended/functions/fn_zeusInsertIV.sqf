@@ -7,7 +7,7 @@
 // resolve their target and clean up their logic the same way, and a second shape would be a second set of
 // failure modes.
 params ["_logic"];
-if (isNull _logic) exitWith {};
+if (isNull _logic || {!local _logic}) exitWith {};
 
 private _unit = effectiveCommander (attachedTo _logic);
 if (isNull _unit) then { _unit = attachedTo _logic; };

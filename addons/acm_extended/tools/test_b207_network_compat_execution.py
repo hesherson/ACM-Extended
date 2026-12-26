@@ -56,6 +56,8 @@ def setup(server=False, interface=True, client=11, initialize=True, protocol=1, 
         CBA_fnc_waitAndExecute = {_jobs pushBack _this;};
         CBA_fnc_serverEvent = {_messages pushBack ["server", _this];};
         CBA_fnc_ownerEvent = {_messages pushBack ["owner", _this];};
+        // B452: the admins' line is its own function with its own tests (test_b452_admin_version_line.py)
+        private _adminLines = []; ACME_fnc_networkCompatAdminLine = {_adminLines pushBack _this;};
         CBA_fnc_addEventHandler = {_registered pushBack _this;};
         ace_common_fnc_displayTextStructured = {_visibleNotices pushBack _this;};
         private _missionEH = {_missionHandlers pushBack _this; count _missionHandlers};
@@ -95,7 +97,7 @@ def test_manifest_reads_all_fourteen_components_and_headless_role():
     execute(setup(interface=False, initialize=False) + r'''
         _staleComponents = ["ACM_core"]; _missingComponents = ["ACM_itemtext"];
         private _m = [] call ACME_fnc_networkCompatManifest;
-        [(_m select 4) == "HC" && {count (_m select 5) == 19}, "HC or component manifest omitted"] call _check;
+        [(_m select 4) == "HC" && {count (_m select 5) == 31}, "HC or component manifest omitted"] call _check;
         private _issues = [_m, _m] call ACME_fnc_networkCompatCompare;
         [count _issues == 2, "partial installation was not identified"] call _check;
         [(_issues findIf {(_x find "ACM_core") >= 0}) >= 0, "stale PBO not identified"] call _check;
@@ -185,7 +187,8 @@ def test_client_accepts_only_current_nonce_and_challenge_then_stops_retrying():
 def test_no_server_has_three_attempts_one_terminal_warning_and_no_recurring_jobs():
     execute(setup() + r'''
         [] call ACME_fnc_networkCompatInit;
-        [count _registered == 3 && {count _jobs == 1}, "init duplicated handlers or retry chain"] call _check;
+        // (four listeners since B452: hello, probe, reply and the admins' line)
+        [count _registered == 4 && {count _jobs == 1}, "init duplicated handlers or retry chain"] call _check;
         call _drain;
         [ACME_networkCompatStatus == "unavailable", "silent server was called compatible"] call _check;
         [count _messages == 3 && {ACME_networkCompatAttempts == 3}, "server retries were not bounded to three"] call _check;

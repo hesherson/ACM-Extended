@@ -1,6 +1,6 @@
 /* B391 Zeus module: toggle the confused state (garbled speech) on a player. */
 params ["_logic"];
-if (isNull _logic) exitWith {};
+if (isNull _logic || {!local _logic}) exitWith {};
 private _unit = effectiveCommander (attachedTo _logic);
 if (isNull _unit) then {_unit = attachedTo _logic;};
 private _cleanup = {if (!isNull _logic) then {deleteVehicle _logic;};};

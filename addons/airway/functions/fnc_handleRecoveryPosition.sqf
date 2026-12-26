@@ -9,10 +9,15 @@ if (!local _patient) exitWith {
 };
 if (_token == "") then {_token = _patient getVariable [QGVAR(RecoveryPosition_Episode), ""];};
 if (_token == "") exitWith {};
+// One watcher for each attempt. It signs in every time it runs, so one that has ended (or was on another machine) is replaced.
+private _watch = _patient getVariable ["ACME_recoveryWatch", ["", -1]];
+if ((_watch select 0) == _token && {CBA_missionTime - (_watch select 1) <= 1}) exitWith {};
+_patient setVariable ["ACME_recoveryWatch", [_token, CBA_missionTime]];
 [{
     params ["_args", "_handle"];
     _args params ["_medic", "_patient", "_token", "_localityEpoch"];
     if (isNull _patient) exitWith {[_handle] call CBA_fnc_removePerFrameHandler;};
+    if (local _patient) then {_patient setVariable ["ACME_recoveryWatch", [_token, CBA_missionTime]];};
     private _pending = _patient getVariable [QGVAR(RecoveryPosition_Pending), []];
     private _isPending = (_pending param [0, ""]) == _token;
     private _isActive = (_patient getVariable [QGVAR(RecoveryPosition_Episode), ""]) == _token
@@ -20,6 +25,7 @@ if (_token == "") exitWith {};
     if (!_isPending && {!_isActive}) exitWith {[_handle] call CBA_fnc_removePerFrameHandler;};
     if (!local _patient) exitWith {
         [_handle] call CBA_fnc_removePerFrameHandler;
+        _patient setVariable ["ACME_recoveryWatch", ["", -1]]; // (he may come straight back)
         // In-flight owner changes cancel the exact transaction; established recovery transfers its watcher.
         if (_isPending) then {
             [_medic, _patient, false, true, "cancel", _token] call FUNC(setRecoveryPosition);

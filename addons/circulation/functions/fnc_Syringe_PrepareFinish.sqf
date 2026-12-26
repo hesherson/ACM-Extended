@@ -29,7 +29,19 @@ if !([_medic, _empty] call ACME_fnc_itemTake) exitWith {
     [_holder, _medication, _dose, _medic] call ACME_fnc_vialRefund;
     false
 };
-[_medic, format ["ACME_Syringe_%1_%2", _size, _medication], "", _ammo] call ace_common_fnc_addToInventory;
+private _drawn = format ["ACME_Syringe_%1_%2", _size, _medication];
+// B446: the empty syringe may come out of a first aid kit, which frees no room. ACE drops an item that does not fit
+// on the ground without a word, so a full medic's drawn syringe seemed to vanish. It goes into a worn container.
+if (_medic canAdd [_drawn, 1, true]) then {
+    [_medic, _drawn, "", _ammo] call ace_common_fnc_addToInventory;
+} else {
+    private _worn = [uniformContainer _medic, vestContainer _medic, backpackContainer _medic] select {!isNull _x};
+    if (_worn isEqualTo []) then {
+        [_medic, _drawn, "", _ammo] call ace_common_fnc_addToInventory;
+    } else {
+        (_worn select (count _worn - 1)) addMagazineAmmoCargo [_drawn, 1, _ammo];
+    };
+};
 private _dlgB25 = findDisplay 84000; if (!isNull _dlgB25) then {["clear", "", 0, _dlgB25] call ACME_fnc_vialSession;};
 
 // A successful draw returns the plunger to an empty-syringe state. Push/inject and infusion prep retain their state.

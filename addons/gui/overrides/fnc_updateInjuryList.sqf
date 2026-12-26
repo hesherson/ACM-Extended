@@ -249,6 +249,10 @@ if (_selectionN == 0) then {
         if (_target getVariable [QEGVAR(airway,SurgicalAirway_State), false]) then {
             if (_target getVariable [QEGVAR(airway,SurgicalAirway_StrapSecure), false]) then {
                 _entry = format ["%1 [%2]", _entry, LELSTRING(airway,GUI_SurgicalAirway_Strapped)];
+            } else {
+                if (_target getVariable [QEGVAR(airway,SurgicalAirway_TubeUnSecure), false]) then {
+                    _entry = format ["%1 [%2]", _entry, LELSTRING(airway,GUI_SurgicalAirway_TubeLoose)];
+                };
             };
             if (_target getVariable [QEGVAR(airway,SurgicalAirway_Incision), false] && !(_target getVariable [QEGVAR(airway,SurgicalAirway_IncisionStitched), false])) then {
                 _entry = format ["%1 [%2]", _entry, LELSTRING(airway,GUI_SurgicalAirway_OpenIncision)];
@@ -564,20 +568,57 @@ if (_bruisingText == "") then {_bruisingText = LELSTRING(breathing,InspectChest_
 private _selectionN_InternalBleeding = [_target, _selectionN] call EFUNC(damage,getBodyPartInternalBleeding);
 private _HTXFluid = _target getVariable [QEGVAR(breathing,Hemothorax_Fluid), 0];
 
+// v1.4.1.2 ("ecchymosis should not magically disappear, it should stay on the chest if it's present", mavis
+// 2026-12-13): a bruise does not fade when the bleeding under it stops or the chest is drained. What this row shows
+// is kept on the casualty, per body part, as [color, region] (region 1: no area named, 2: upper chest, 3: lower and
+// upper chest), and only ever grows: the row stays, at the worst it has been, until a full heal clears it
+// (fn_clinicalFields.sqf). The kept value is sent only when it grows (a few times a casualty at most), never per
+// menu refresh.
+private _bruiseColor = -1;
+private _bruiseRegion = 0;
 switch (true) do {
     case (_selectionN == 1 && _HTXFluid > 0.5): {
-        private _colorAdjustment = linearConversion [0.5, 1.5, _HTXFluid, 0.75, 0.45, true];
+        _bruiseColor = linearConversion [0.5, 1.5, _HTXFluid, 0.75, 0.45, true];
+        _bruiseRegion = 2;
         if (_selectionN_InternalBleeding > 0.15) then {
-            _colorAdjustment = _colorAdjustment max (linearConversion [0.15, 0.5, _selectionN_InternalBleeding, 0.75, 0.45, true]);
-            _entries pushBack [(format ["%1 (%2)", _bruisingText, LELSTRING(breathing,GUI_LowerAndUpperChest)]), [_colorAdjustment, 0.1, 0.6, 1]];
-        } else {
-            _entries pushBack [(format ["%1 (%2)", _bruisingText, LELSTRING(breathing,GUI_UpperChest)]), [_colorAdjustment, 0.1, 0.6, 1]];
+            _bruiseColor = _bruiseColor max (linearConversion [0.15, 0.5, _selectionN_InternalBleeding, 0.75, 0.45, true]);
+            _bruiseRegion = 3;
         };
     };
     case (_selectionN_InternalBleeding > 0.15): {
-        private _colorAdjustment = linearConversion [0.15, 0.5, _selectionN_InternalBleeding, 0.75, 0.45, true];
-        _entries pushBack [_bruisingText, [_colorAdjustment, 0.1, 0.6, 1]];
+        _bruiseColor = linearConversion [0.15, 0.5, _selectionN_InternalBleeding, 0.75, 0.45, true];
+        _bruiseRegion = 1;
     };
+    default {};
+};
+private _bruiseKept = _target getVariable ["ACME_bruiseLatch", []];
+if !(_bruiseKept isEqualType []) then {_bruiseKept = [];};
+(_bruiseKept param [_selectionN, []]) params [["_keptColor", -1, [0]], ["_keptRegion", 0, [0]]];
+// (the color runs 0.75 for a light bruise down to 0.45 for the worst; kept in steps of 0.05 so it is sent rarely)
+// (on the chest the regions add up: bleeding under the lower chest (1) and a hemothorax (2) is both (3))
+private _bruiseMerge = {
+    params ["_a", "_b"];
+    if ((_a min _b) == 1 && {(_a max _b) == 2}) then {3} else {_a max _b}
+};
+if (_bruiseRegion > 0) then {
+    private _darker = _keptRegion > 0 && {(_bruiseColor - _keptColor) < -0.049};
+    private _region = [_bruiseRegion, _keptRegion] call _bruiseMerge;
+    if (_keptRegion == 0 || {_region != _keptRegion} || {_darker}) then {
+        private _store = +_bruiseKept;
+        while {count _store < 6} do {_store pushBack []};
+        private _color = if (_keptRegion == 0) then {_bruiseColor} else {_bruiseColor min _keptColor};
+        _store set [_selectionN, [(round (_color * 20)) / 20, _region]];
+        _target setVariable ["ACME_bruiseLatch", _store, true];
+    };
+};
+if (_keptRegion > 0) then {
+    _bruiseColor = if (_bruiseRegion > 0) then {_bruiseColor min _keptColor} else {_keptColor};
+    _bruiseRegion = [_bruiseRegion, _keptRegion] call _bruiseMerge;
+};
+switch (_bruiseRegion) do {
+    case 3: {_entries pushBack [(format ["%1 (%2)", _bruisingText, LELSTRING(breathing,GUI_LowerAndUpperChest)]), [_bruiseColor, 0.1, 0.6, 1]];};
+    case 2: {_entries pushBack [(format ["%1 (%2)", _bruisingText, LELSTRING(breathing,GUI_UpperChest)]), [_bruiseColor, 0.1, 0.6, 1]];};
+    case 1: {_entries pushBack [_bruisingText, [_bruiseColor, 0.1, 0.6, 1]];};
     default {};
 };
 

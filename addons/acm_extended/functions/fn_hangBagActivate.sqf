@@ -166,12 +166,13 @@ _medic setVariable ["ACME_hang_VisualEpisode", [_visualEpoch, true], true];
 private _visualJip = format ["ACME_hangVisual_%1_%2", netId _medic, _visualEpoch];
 _medic setVariable ["ACME_hang_VisualJip", _visualJip];
 private _deployed = ([_anchor, _bagHelper, _rope] call ACME_fnc_ivLineSpan) select 1;
+// (true: whether a line is drawn is each watching player's own option, and the length above is right without one)
 private _visualData = [_patient, _bagModel, _bagTexture, _handOffset,
     missionNamespace getVariable ["ACME_hang_handSel", "RightHand"],
     missionNamespace getVariable ["ACME_hang_bagEuler", [-106.246,70.3435,179.392]],
     _bone, _lineEnd, _bagOut, _ropeClass, _deployed,
     missionNamespace getVariable ["ACME_hang_lineSagSegs", 24],
-    missionNamespace getVariable ["ACME_hang_useRope", true],_part,_line];
+    true,_part,_line];
 ["ACME_hangBagVisualSync", [_medic, _visualEpoch, "show", _visualData, clientOwner], _visualJip] call CBA_fnc_globalEventJIP;
 [_visualJip, _medic] call CBA_fnc_removeGlobalEventJIP;
 

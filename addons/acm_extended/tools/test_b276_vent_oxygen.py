@@ -13,7 +13,7 @@ from source_scan import lex, matching
 from b281_flight_fixture import ground_exposure_setup
 
 HELPERS = ("oxygenTankTypes", "oxygenTankFamily", "oxygenTankCarried", "ventOxygenReserve", "ventOxygenSource", "ventOxygenState", "ventOxygenFiO2",
-           "ventOxygenClear", "ventOxygenRequest", "ventOxygenCommit", "ventOxygenTick",
+           "ventOxygenClear", "ventOxygenRequest", "ventOxygenCommit", "ventOxygenTick", "ventOxygenOwnTank",
            "ventOxygenDraw", "ventOxygenAck", "ventOxygenUse", "ventEffectiveSettings")
 
 
@@ -63,7 +63,7 @@ def setup():
       ACME_fnc_clinicalEpoch={_liveEpoch};
       ACME_fnc_ventRecoveryNear={params ["_u","_p"];if (_u isEqualTo _medic) then {_sourceNear && {_medicNear}} else {true}};
       ACME_fnc_procedureAllowed={_allowed};ace_common_fnc_isAwake={_awake};
-      ACME_fnc_setVarNet={params ["_p","_key","_value"];_p setVariable [_key,_value];};
+      ACME_fnc_setVarNet={params ["_p","_key","_value"];_p setVariable [_key,_value];};ACME_fnc_setVarNetApprox=ACME_fnc_setVarNet;
       CBA_fnc_targetEvent={_events pushBack _this;};
       ACME_fnc_ownerDispatch={(_this select 2) call ACME_fnc_ventOxygenCommit;};
       ace_medical_treatment_allowSharedEquipment=0;ace_medical_treatment_fnc_isMedic={true};
@@ -266,7 +266,8 @@ def test_stale_control_session_and_provider_order_cannot_touch_replacement_suppl
 def test_expired_verification_stalls_enrichment_without_inventing_depletion():
     execute(setup() + r'''
       call _attach;call _prepay;private _paid=_patient getVariable "ACME_vent_o2Credit";
-      _serverTime=104;[_patient] call ACME_fnc_ventOxygenTick;
+      // (B451: an answer holds for 7 s, the tank is asked about every 4 s)
+      _serverTime=108;[_patient] call ACME_fnc_ventOxygenTick;
       [[_patient,0.5,95] call ACME_fnc_ventOxygenUse==21,"stale source verification delivered enriched gas"] call _check;
       [(_patient getVariable "ACME_vent_o2Credit")==_paid && {(_patient getVariable "ACME_vent_o2Status")=="READY"},"missing reply discarded paid gas or invented depletion"] call _check;
       call _roundtrip;

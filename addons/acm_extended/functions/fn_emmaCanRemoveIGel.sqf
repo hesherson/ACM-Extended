@@ -1,4 +1,4 @@
-// the patient-side condition for "Remove EMMA from their i-gel".
+// the patient-side condition for "Remove EMMA from i-gel".
 // it shows only on another patient with an oral SGA or i-gel and an EMMA attached.
 // _this is [_medic, _patient].
 params [["_medic", objNull], ["_patient", objNull]];

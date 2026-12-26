@@ -22,7 +22,10 @@ if (_mode == "register") exitWith {
     if (_token == 0) then {_token = [(_pending param [7,[]])] call ACME_fnc_inventoryLedgerNextToken;};
     if (_token == 0) exitWith {[false] call _reply;};
     if (count _record < 7) then {
-        _index set [_key,_token]; missionNamespace setVariable ["ACME_inventoryLedgerIndex",_index,true];
+        // The whole list stays here. Everybody gets the number of this one item, before its record. (The list grows with
+        // every item ever made, and went out to every player with each new syringe.)
+        _index set [_key,_token]; missionNamespace setVariable ["ACME_inventoryLedgerIndex",_index];
+        missionNamespace setVariable ["ACME_inventoryId_" + _key,_token,true];
         _record = [_kind,_sid,+_payload,_owner,"","held",0,createHashMap,[_kind,_payload,_token] call ACME_fnc_inventoryLedgerClass];
         missionNamespace setVariable [format ["ACME_inventoryToken_%1",_token],_record,true];
     };
@@ -118,7 +121,7 @@ if (_mode in ["return","consume"]) exitWith {
     if (count _delivery > 0) then {
         _delivery set ["state","settled"];
         private _public = _owner getVariable ["ACME_syringeDeliverySessions",createHashMap];
-        _public set [_request,[_delivery get "kit",_delivery get "session","settled",_token,_record select 6]];
+        _public deleteAt _request; // (a finished syringe stayed in the list, and the list goes to everybody at every step of the next one)
         _owner setVariable ["ACME_syringeDeliverySessions",_public,true];
     };
     [true] call _reply;

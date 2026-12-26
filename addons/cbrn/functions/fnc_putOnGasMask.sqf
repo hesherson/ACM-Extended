@@ -39,7 +39,10 @@ if (_index < 0) exitWith {
         if (_occupiedClassname != "") then {
             _target unlinkItem _occupiedClassname;
 
-            _added = ([_target, _occupiedClassname] call ACEFUNC(common,addToInventory)) select 0;
+            // (a treatment glove is not his: ACME_fnc_examGlovesTick gives his own eyewear back)
+            if (isNil {_target getVariable "ACME_examGloves_facewear"} || {getNumber (configFile >> "CfgGlasses" >> _occupiedClassname >> "ACME_examGloves") != 1}) then {
+                _added = ([_target, _occupiedClassname] call ACEFUNC(common,addToInventory)) select 0;
+            };
         };
 
         _target linkItem _classname;
@@ -67,7 +70,9 @@ private _added = true;
 if (_occupiedClassname != "") then {
     _target unlinkItem _occupiedClassname;
 
-    _added = ([_target, _occupiedClassname] call ACEFUNC(common,addToInventory)) select 0;
+    if (isNil {_target getVariable "ACME_examGloves_facewear"} || {getNumber (configFile >> "CfgGlasses" >> _occupiedClassname >> "ACME_examGloves") != 1}) then {
+        _added = ([_target, _occupiedClassname] call ACEFUNC(common,addToInventory)) select 0;
+    };
 };
 
 _target linkItem _classname;

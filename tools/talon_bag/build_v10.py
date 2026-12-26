@@ -2,13 +2,19 @@
 
     python tools/talon_bag/build_v10.py <out dir> [atlas size=4096] [--picture] [--models-only] [--install]
 
-Everything runs in plain numpy (no Blender, no game): the worn poses (worn_fit), the parts (assemble), ONE texture
+Use --reuse-bake with baked inputs in bake/ and painted inputs in tex/ to rerun
+the cloth fit and ray tracing only. --models-only uses an existing fitted atlas.
+Use --fit-from-scan only when rebuilding the poses from local character scans (worn_fit.py: ACME_TALON_SCAN); the
+new poses go to <out dir>/poses, never over the tracked ones (tools/assets/talon_poses).
+
+The offline build uses NumPy, Pillow, scipy and embreex: the worn poses (worn_fit), the parts (assemble), ONE texture
 atlas shared by the two models (bake_np, paint), then the two p3d files with their distance levels, shadow and
 geometry levels, the PAA textures and the material. It writes into <out dir>; --install copies the result into
 addons/acme_talon (the addon another thread's build would then ship, so only once it is ready).
 
 The two models differ only in how the loose parts lie (the worn strap, the hanging belt halves): the pieces that
-are the same in both are baked once, the others once per model, side by side in the atlas.
+are the same in both are baked once, the others once per model, side by side in the atlas. Each written model then
+goes through fixbag.py (2026-12-23): the hanging belt wings off, the one without a backpack straightened.
 """
 import shutil
 import subprocess
@@ -23,6 +29,7 @@ sys.path.insert(0, str(HERE))
 import build_talon_carry_bag as B          # noqa: E402
 import assemble                            # noqa: E402
 import bake_np                             # noqa: E402
+import fixbag                              # noqa: E402
 import frame as F                          # noqa: E402
 import game as G                           # noqa: E402
 import layout as L                         # noqa: E402
@@ -120,10 +127,17 @@ def build_model(name, group, car, out_dir):
         levels.append(B.placed(g.level(res, {"autocenter": "0"}, mass), bag))
     levels.append(B.placed(B.memory({"center": [(B.TOP + B.BOTTOM) / 2, bag.yc, bag.zc],
                                      "top": [B.TALON_TOP, bag.yc, bag.zc]}), bag))
+    # Visual, shadow and memory levels only (2026-12-13): the launcher slot's model is blank and every machine draws
+    # the bag itself, a local object on the wearer's upper spine or lying in a weapon holder (fn_talonWorn.sqf), so
+    # it sits right under any animation pack (the 10th SFG ones carry the launcher slot 7 to 10 cm low). A local
+    # object with geometry, fire or view geometry would stop that machine's own bullets and block its walking.
     path = Path(out_dir) / (name + ".p3d")
-    B.write(path, [B.turned(lv) for lv in levels])
+    B.write(path, [B.turned(lv) for lv in levels if lv["res"] < 1e13 or 1e15 <= lv["res"] < 6e15])
     print("wrote %s: visual levels %s faces, shadow %d faces, %.1f MB" % (
         path.name, counts, len(shadow["faces"]), path.stat().st_size / 1e6))
+    # on a backpack the bag keeps its slouch: only the model without one is turned upright and moved in
+    fixbag.main(path, path, name == "talon_carry_bag")
+    print("fixed %s: %.1f MB" % (path.name, path.stat().st_size / 1e6))
 
 
 def main():
@@ -133,22 +147,30 @@ def main():
     (out / "data").mkdir(parents=True, exist_ok=True)
     worn_fit.patch()
     B.TALON_SQUEEZE = LITTER_BLOCK
-    poses = []
-    for name in MODELS:
-        worn_fit.make(name)
-        poses.append(L.worn(name))
-    geos, groups = union(assemble.build(poses[0], quiet=True), assemble.build(poses[1], quiet=True))
-    assemble.check(geos)
-    print("pieces: %d in both models, %d and %d of their own" % (groups.count(0), groups.count(1), groups.count(2)))
+    if "--fit-from-scan" in sys.argv:            # (else the tracked strap paths, layout.POSES: no body scan needed)
+        L.POSES = out / "poses"
+        for name in MODELS:
+            worn_fit.make(name, L.POSES)
+    poses = [L.worn(name) for name in MODELS]
     bake = out / "bake"
-    if "--models-only" not in sys.argv:              # (the bake and the paint are already in <out dir>)
+    fitted = out / "fitted"
+    if "--models-only" not in sys.argv and "--reuse-bake" not in sys.argv:
+        geos, groups = union(assemble.build(poses[0], quiet=True), assemble.build(poses[1], quiet=True))
+        assemble.check(geos)
+        print("pieces: %d in both models, %d and %d of their own" % (groups.count(0), groups.count(1), groups.count(2)))
         bake_np.bake(geos, bake, size, groups=groups)
         subprocess.run([sys.executable, str(HERE / "paint.py"), str(bake), str(out / "tex"), "talon_bag"], check=True)
-    car = G.Carrier(bake / "bag_mesh.npz")
-    car.group = np.load(bake / "bag_mesh.npz")["piece_group"]
+    if "--models-only" not in sys.argv:
+        import cloth_finish
+        cloth_finish.build(bake, out / "tex", fitted)
+        G.install_textures(fitted / "tex", out / "data")
+    mesh = fitted / "bag_mesh.npz"
+    if not mesh.exists():
+        raise FileNotFoundError("Run a full build or use --reuse-bake to fit the original atlas first")
+    car = G.Carrier(mesh)
+    car.group = np.load(mesh)["piece_group"]
     for k, name in enumerate(MODELS):
         build_model(name, k + 1, car, out)
-    G.install_textures(out / "tex", out / "data")
     if "--picture" in sys.argv:                      # the inventory picture (its own small bake of the studio pose)
         subprocess.run([sys.executable, str(HERE / "picture.py"), str(out / "pic"),
                         str(out / "data" / "talon_carry_bag_x_ca.paa")], check=True)

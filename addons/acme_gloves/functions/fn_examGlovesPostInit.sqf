@@ -40,9 +40,15 @@ ACME_examGloves_pfh = -1;
 // textures loaded (seen in game 2026-12-08). Loading the models did not help, nor did a stand-in 30 m underground
 // (never drawn), nor drawing the textures in a tiny picture, nor a stand-in wearing each class for only two frames;
 // wearing each class for 0.3 s where it is drawn did. So on clients, a few seconds in, a stand-in (a local agent with
-// simulation off) stands 60 m behind the player, where the game draws it but the player does not look, and wears
+// simulation off, hidden from everybody else) stands 60 m behind the player, where the game draws it but the player does not look, and wears
 // every class of the color this client uses (all five on Random) in turn; then it is deleted.
 // ACME_examGloves_warmMode ("agent", "none") is for tests.
+["ACME_examGloves_warmStandIn", {
+    params ["_dummy", "_owner"];
+    if (isNull _dummy || {typeOf _dummy != "C_man_1"} || {isPlayer _dummy}) exitWith {};
+    if (_owner != clientOwner) then {_dummy hideObject true;};
+    if (isServer) then {[{if (!isNull _this) then {deleteVehicle _this;};}, _dummy, 90] call CBA_fnc_waitAndExecute;};
+}] call CBA_fnc_addEventHandler;
 if (hasInterface) then {
     [{!isNull player && {alive player}}, {
         [{
@@ -53,7 +59,8 @@ if (hasInterface) then {
             private _classes = [];
             {
                 private _color = _x;
-                for "_tear" from 0 to 3 do {for "_stage" from 0 to 3 do {_classes pushBack ([_color, _stage, _tear] call ACME_fnc_examGlovesClass);};};
+                // (one class for each torn model: every class carries the textures of all the stages of blood)
+                for "_tear" from 0 to 6 do {_classes pushBack ([_color, 0, _tear] call ACME_fnc_examGlovesClass);};
             } forEach _colors;
             private _pos = (getPosATL player) getPos [60, (getDir player) + 180];
             _pos set [2, 0];
@@ -61,6 +68,8 @@ if (hasInterface) then {
             if (isNull _dummy) exitWith {};
             _dummy enableSimulation false;
             _dummy allowDamage false;
+            // (an agent exists on every machine: the others do not draw it, and the server takes it away if we leave)
+            ["ACME_examGloves_warmStandIn", [_dummy, clientOwner]] call CBA_fnc_globalEvent;
             // and asks the game to load everything it needs to draw the stand-in up close (preloadObject), class by
             // class, before the next one goes on (at most 3 s each)
             [{

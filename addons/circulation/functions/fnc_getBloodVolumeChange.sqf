@@ -689,7 +689,7 @@ if (_warmthAdd > 0) then {
 // cold, unwarmed, cooler-stored blood. subtract the accumulated cooling of the tick from the hypothermia temp of
 // the patient. it is floored at a survivable transfusion-hypothermia bound, so a long unwarmed run drives the
 // lethal-triad math and cannot drop the core temp to absurd values on its own.
-if (_coolDrop > 0) then {
+if (_coolDrop > 0 && {missionNamespace getVariable ["ACME_sys_hypothermia", true]}) then {
     private _t = _unit getVariable ["ACME_hypo_temp", 37];
     private _floor = missionNamespace getVariable ["ACME_cooler_tempDropFloor", 30];
     _unit setVariable ["ACME_hypo_temp", ((_t - _coolDrop) max _floor), _syncValues];
@@ -795,7 +795,8 @@ if (_unit getVariable ["ACME_edema_debugForce", false]) then {
     _fluidOverload = missionNamespace getVariable ["ACME_edema_debugInduceVolume", 2.0];
 };
 
-_unit setVariable [QEGVAR(circulation,Overload_Volume), _fluidOverload, _syncValues];
+// (sent when they changed, with the other vital signs: ACM_core_fnc_syncVitals)
+_unit setVariable [QEGVAR(circulation,Overload_Volume), _fluidOverload];
 
 private _calciumCount = _unit getVariable [QEGVAR(circulation,Calcium_Count), 0];
 private _calciumCountChange = 0;
@@ -811,17 +812,17 @@ if (_transfusedBloodVolume > 0) then {
 };
 
 _calciumCount = 0 max _calciumCount + _calciumCountChange min 3;
-_unit setVariable [QEGVAR(circulation,Calcium_Count), _calciumCount, _syncValues];
+_unit setVariable [QEGVAR(circulation,Calcium_Count), _calciumCount];
 
 _transfusedBloodVolume = 0 max _transfusedBloodVolume + _transfusedBloodVolumeChange min DEFAULT_BLOOD_VOLUME;
-_unit setVariable [QEGVAR(circulation,TransfusedBlood_Volume), _transfusedBloodVolume, _syncValues];
+_unit setVariable [QEGVAR(circulation,TransfusedBlood_Volume), _transfusedBloodVolume];
 
 if (_reactionBloodVolume > 0 && {_reactionBloodVolumeChange == 0}) then {
     _reactionBloodVolumeChange = _reactionBloodVolumeChange - ((_deltaT * 0.00125) min _reactionBloodVolume);
 };
 
 _reactionBloodVolume = 0 max _reactionBloodVolume + _reactionBloodVolumeChange min DEFAULT_BLOOD_VOLUME;
-_unit setVariable [QEGVAR(circulation,HemolyticReaction_Volume), _reactionBloodVolume, _syncValues];
+_unit setVariable [QEGVAR(circulation,HemolyticReaction_Volume), _reactionBloodVolume];
 
 // target already computed above; preserve it here.
 
@@ -862,17 +863,17 @@ _plasmaVolume   = [_plasmaVolume, 0, "plasma volume"] call _fnc_finite;
 _salineVolume   = [_salineVolume, 0, "saline volume"] call _fnc_finite;
 _plateletCount  = [_plateletCount, DEFAULT_BLOOD_VOLUME, "platelet count"] call _fnc_finite;
 
-_unit setVariable [QEGVAR(circulation,Platelet_Count), _plateletCount, _syncValues];
+_unit setVariable [QEGVAR(circulation,Platelet_Count), _plateletCount];
 
-_unit setVariable [QEGVAR(circulation,Blood_Volume), _bloodVolume, _syncValues];
-_unit setVariable [QEGVAR(circulation,Plasma_Volume), _plasmaVolume, _syncValues];
-_unit setVariable [QEGVAR(circulation,Saline_Volume), _salineVolume, _syncValues];
+_unit setVariable [QEGVAR(circulation,Blood_Volume), _bloodVolume];
+_unit setVariable [QEGVAR(circulation,Plasma_Volume), _plasmaVolume];
+_unit setVariable [QEGVAR(circulation,Saline_Volume), _salineVolume];
 
 // B103: make the ACE-facing circulating volume explicit. Every admitted milliliter of
 // compatible blood, plasma or crystalloid is represented here immediately. Do not use the
 // slow compartment-conversion rates above as a proxy for resuscitation volume.
 private _circulatingVolume = ((_bloodVolume + _plasmaVolume + _salineVolume) min DEFAULT_BLOOD_VOLUME) max 0;
-_unit setVariable ["ACME_circulatingVolume", _circulatingVolume, _syncValues];
+_unit setVariable ["ACME_circulatingVolume", _circulatingVolume];
 
 // B156: new fluid/platelet changes enter the 5 Hz coagulation set on this owner immediately.
 // Recompute after all compartments commit so no discovery sweep delays treatment response.

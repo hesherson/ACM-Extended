@@ -28,6 +28,11 @@ uiNamespace setVariable ["ACME_SK_CompoundComponents",_components];
 uiNamespace setVariable ["ACME_SK_WasteFloorMl",_fill];
 uiNamespace setVariable ["ACME_SK_WasteMoving",false];
 
+// B452: the same warning as in an empty syringe (fn_skCompoundDraw.sqf) when this drug must not go into one syringe with
+// what was drawn into the flush before it. A warning only: the draw stays and the mixture acts as before.
+private _mixWarning = [_locked apply {_x param [0,""]}, _med] call ACME_fnc_syringeMixWarning;
+if (_mixWarning != "") then {[_mixWarning, 3.5, ACE_player, 16] call ace_common_fnc_displayTextStructured;};
+
 private _medList = _dlg displayCtrl 84006;
 private _medListBtn = _dlg displayCtrl 84007;
 if (!isNull _medList) then {_medList ctrlEnable true;};

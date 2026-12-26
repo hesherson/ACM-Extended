@@ -5,9 +5,9 @@
 // [true] shows it, and it is idempotent, recreating it if missing. [false] hides it.
 params [["_show", false, [false]]];
 if (!hasInterface) exitWith {};
-// no helper text. the prompt is suppressed by forcing the hide path, so every call site stays valid and setting
-// ACME_ui_helpText true brings it back.
-if (!(missionNamespace getVariable ["ACME_ui_helpText", false])) then { _show = false; };
+// no helper text for a player who turned off "Show step hints in procedure windows" (ACME_ui_helpText, on for a
+// new player since B452). the prompt is suppressed by forcing the hide path, so every call site stays valid.
+if (!(missionNamespace getVariable ["ACME_ui_helpText", true])) then { _show = false; };
 disableSerialization;
 
 private _disp = findDisplay 46;

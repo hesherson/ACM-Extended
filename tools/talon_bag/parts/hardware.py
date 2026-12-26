@@ -922,7 +922,7 @@ if __name__ == "__main__":
     import shape_preview as sp
     from PIL import Image
 
-    out = Path("F:/ACM-Extended/_review/talon-b435/work/parts/hardware")
+    out = L.WORK / "parts" / "hardware"
     out.mkdir(parents=True, exist_ok=True)
     cat = catalogue()
     for g, an in cat:

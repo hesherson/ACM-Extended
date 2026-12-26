@@ -106,9 +106,7 @@ def test_life_reset_clears_store_and_stable_selection():
 
 
 def test_no_user_facing_drawn_list_wording_remains():
-    kit = txt('functions/fn_syringeKitDraw.sqf')
+    # B452: the old syringe window, which had this wording too, is removed.
     compound = txt('functions/fn_skCompoundBegin.sqf')
-    assert 'Narc Box Drawn list' not in kit
-    assert 'Stored in the Syringe Menu.' in kit
     assert 'Drawn list' not in compound
     assert 'Syringe Menu' in compound

@@ -40,7 +40,8 @@ def test_left_click_asks_for_a_breath_right_stops_middle_swaps():
     assert "'toggle','bvm'" not in USE
     assert "LLSTRING(BVM_Pause)" not in USE
     assert "if (isNull (_t getVariable ['ACM_circulation_CPR_Medic', objNull])) then {missionNamespace setVariable ['ACM_breathing_SwapToCPR', true];" in USE
-    assert USE.count("LLSTRING(BVM_GiveBreath), LLSTRING(BVM_Stop),") == 2
+    # at the start, while it runs, and as a walk beside a litter begins or ends (B451)
+    assert USE.count("LLSTRING(BVM_GiveBreath), LLSTRING(BVM_Stop),") == 3
     assert '<Key ID="STR_ACM_Breathing_BVM_GiveBreath">' in STRINGS
 
 

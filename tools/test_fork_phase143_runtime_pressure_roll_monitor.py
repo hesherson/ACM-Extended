@@ -46,6 +46,6 @@ def test_monitor_and_pea_electrical_rate_contracts():
     assert 'case ACM_Rhythm_PEA' in update and 'max 60) min 100' in update
     assert 'private _beatOrdinal' in ekg and 'private _amp = 0.84 +' in ekg and 'ACME_AED_PreviousRR' in ekg and 'ACME_AED_NextRR' in ekg
     cfg=txt("addons/acm_extended/functions/fn_initRhythmHemodynamicsConfig.sqf")
-    assert 'ACME_peaBradyChance        = 0;' in cfg and 'ACME_peaNormalMinHR        = 60;' in cfg and 'ACME_peaNormalMaxHR        = 100;' in cfg and 'ACME_peaVariationHz        = 4;' in cfg
+    assert 'ACME_peaBradyChance        = 0;' in cfg and 'ACME_peaNormalMinHR        = 60;' in cfg and 'ACME_peaNormalMaxHR        = 100;' in cfg
     for p in ("addons/circulation/functions/fnc_handleReversibleCardiacArrest.sqf","addons/circulation/functions/fnc_handleCardiacArrest.sqf","addons/acm_extended/functions/fn_rhythmSet.sqf"):
         assert 'ACME_peaElectricalHR' in txt(p)

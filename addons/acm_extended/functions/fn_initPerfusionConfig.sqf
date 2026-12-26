@@ -9,9 +9,6 @@
 ACME_ppv_maxPreloadPenalty      = 0.35;  // the most stroke volume that positive pressure can cost, at an empty tank.
 ACME_ppv_onsetEmptiness         = 0.12;  // a full casualty pays nothing; the penalty starts past this
 ACME_ppv_peepMaxMult            = 1.5;  // PEEP 15 vs 5 makes it half again worse
-ACME_ncd_iatrogenicTension      = true;  // may an unnecessary needle progress to tension
-ACME_ncd_iatrogenicTensionChance = 0.35;  // per unnecessary needle, cumulative
-ACME_ncd_iatrogenicTensionDelay = 90;  // seconds before it declares itself
 
 // oxygen delivery, DO2.
 // saturation is not delivery. SpO2 reports how much of the hemoglobin a casualty still has is loaded. DO2
@@ -51,8 +48,6 @@ ACME_permHypo_multMin    = 0.55;  // floor: even a nearly pulseless casualty sti
 ACME_permHypo_multMax    = 2.0;  // ceiling: the linear model stops being honest past this
 ACME_clotPop_mapCeiling  = 100;  // MAP at which the clot-pop pressure factor is fully engaged
 ACME_clotPop_mapMaxFactor = 1.8;  // and how much it multiplies the pop chance by there
-// B119 uses structural-grade MAP floors from fn_initTbiProgressionConfig. Keep the historical universal
-// MAP-85 value defined for mission/config compatibility, but it is no longer used as the active injury gate.
-ACME_tbi_hypotensionMAPFloor   = 85;
+// B119 uses structural-grade MAP floors from fn_initTbiProgressionConfig.
 ACME_tbi_hypotensionSevereMAP  = 60;
 ACME_tbi_severityPerSecHypotension = 0.012;

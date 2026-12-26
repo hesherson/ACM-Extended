@@ -1,0 +1,5 @@
+briefing=0; debriefing=0; skipLobby=1; joinUnassigned=1; disabledAI=1;
+respawn=3; respawnOnStart=-1; enableDebugConsole=2;
+class Header {gameType="Coop"; minPlayers=1; maxPlayers=4;};
+// cba_settings.sqf: the casualties must not treat themselves or each other (ACE medical AI)
+cba_settings_hasSettingsFile=1;

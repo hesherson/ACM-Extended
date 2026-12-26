@@ -68,7 +68,8 @@ def test_every_way_of_moving_a_casualty_or_his_litter_starts_with_the_event():
     assert '[_litter,"unmount"] call acme_sked_fnc_moveStart;' in command
     assert '[_target,"pull"] call acme_sked_fnc_moveStart;' in command
     request = code(read(SKED / "functions/fn_request.sqf"))
-    assert request.count("call acme_sked_fnc_moveStart;") == 2
+    # (the carrier's Load Patient; the other way into a vehicle went with the old vehicle list)
+    assert request.count("call acme_sked_fnc_moveStart;") == 1
     # ACE's own drag and carry of the body
     post = code(read(SKED / "XEH_postInit.sqf"))
     assert '} forEach ["ace_dragging_setupDrag", "ace_dragging_setupCarry"];' in post
@@ -192,10 +193,13 @@ def test_compressions_stand_rather_than_kneel_for_the_standing_set():
 def test_bagging_stands_at_a_high_litter_and_goes_back_to_standing_compressions():
     raw = read(EXT / "functions/fn_bvmPose.sqf")
     bvm = code(raw)
-    assert "#define FACE_STAND 0.8" in raw and "#define SEAT_ST 1.154" in raw
+    assert "#define FACE_STAND 0.8" in raw and "#define SEAT_ST 1.134" in raw
     assert '["_T", "_ST"] select (((_pilot select 2) + FACE_PILOT - _gFace) > FACE_STAND)' in bvm
     assert 'if ("ACME_CPR_S" in _loop) then {"_ST"}' in bvm
-    assert "[0.383, SEAT_ST] select ((_face - _gFace) > FACE_STAND)" in bvm
+    # Ground Talon bed is 124 mm. The carrier standing set stays at its authored height.
+    assert "acmeLitterBedHeight = 0.124;" in read(SKED / "Talon.hpp")
+    assert "[0.359, SEAT_ST] select ((_face - _gFace) > FACE_STAND)" in bvm
+    assert 'if ("_T" in _base) then {0.359}' in bvm
     assert 'if ("_ST" in _base) then {SEAT_ST}' in bvm
     assert 'private _t = if ("_ST" in _base) then {"_S"}' in bvm
     # no kneel-or-prone choice left that forgets the stand

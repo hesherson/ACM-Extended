@@ -11,6 +11,8 @@ if (_patient getVariable ["ACME_headElev_manualCarrierBorrowed", false]) exitWit
 if (!(_patient getVariable ["ACME_headElev_vestRemoved", false])
     && {(_patient getVariable ["ACME_headElev_propVest", ""]) == ""}
     && {count (_patient getVariable ["ACME_headElev_vestLoadout", []]) == 0}) exitWith {true};
+// Undressed on a litter or in the HPMK-I: when he is dressed again (as in ACME_fnc_chestAccessVestRestore).
+if ((_patient getVariable ["acme_sked_gear", []]) isNotEqualTo []) exitWith {false};
 private _restored = false;
 isNil {
     private _removed = _patient getVariable ["ACME_headElev_vestRemoved", false];

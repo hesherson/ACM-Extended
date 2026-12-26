@@ -346,6 +346,16 @@ if (IS_UNCONSCIOUS(_unit)) then {
 
     if (_state getVariable [QEGVAR(airway,AirwayObstructionVomit_PFH), -1] > -1) then {
         [QEGVAR(airway,handleAirwayObstruction_Vomit), [_unit]] call CBA_fnc_localEvent;
+    } else {
+        // drawn before he was saved and still to come (ACM_airway_fnc_handleAirway): its clock starts again
+        if (_unit getVariable ["ACME_vomitPending", false]) then {
+            [{
+                params ["_unit", "_epoch"];
+                if (isNull _unit || {_epoch != ([_unit] call ACME_fnc_clinicalEpoch)}
+                    || {!(_unit getVariable ["ACME_vomitPending", false])}) exitWith {};
+                [QEGVAR(airway,handleAirwayObstruction_Vomit), [_unit, _epoch], _unit] call CBA_fnc_targetEvent;
+            }, [_unit, [_unit] call ACME_fnc_clinicalEpoch], 60 + random 60] call CBA_fnc_waitAndExecute;
+        };
     };
 };
 

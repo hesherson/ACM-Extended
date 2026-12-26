@@ -21,7 +21,7 @@ private _calcium = linearConversion [1, _caFloor, _ionizedCa, 1, (missionNamespa
 private _hypothermia = linearConversion [
     (missionNamespace getVariable ["ACME_hypo_coagStartTemp", 35]),
     (missionNamespace getVariable ["ACME_hypo_coagFullTemp", 32]),
-    (_patient getVariable ["ACME_hypo_temp", 37]),
+    (if (missionNamespace getVariable ["ACME_sys_hypothermia", true]) then {_patient getVariable ["ACME_hypo_temp", 37]} else {37}),
     1, (missionNamespace getVariable ["ACME_hypo_coagMaxMult", 1.6]), true];
 private _acid = linearConversion [
     (missionNamespace getVariable ["ACME_acidosis_coagThreshold", 0.3]), 1, _acidosis,

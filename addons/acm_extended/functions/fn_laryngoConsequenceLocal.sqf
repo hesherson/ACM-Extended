@@ -4,7 +4,7 @@
 params ["_patient", "_medic", "_epoch", "_id", "_reason"];
 if (!local _patient) exitWith {[_patient, "laryngoConsequence", _this] call ACME_fnc_ownerDispatch;};
 if (isNull _patient || {isNull _medic} || {!alive _medic} || {_epoch != ([_patient] call ACME_fnc_clinicalEpoch)}) exitWith {};
-if (_medic distance _patient > 5 && {isNull objectParent _medic || {objectParent _medic != objectParent _patient}}) exitWith {};
+if (([_medic, _patient] call ACME_fnc_patientInteractionDistance) > 5) exitWith {};
 if !(_reason in ["miss", "gag", "trauma", "teeth", "jerk", "blocked", "esophageal", "success", "awakeTube", "tubeManip"]) exitWith {};
 private _receipts = _patient getVariable ["ACME_laryngoEventReceipts", []];
 if (_id in _receipts) exitWith {};

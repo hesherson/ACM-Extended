@@ -46,6 +46,8 @@ private _publish = {
     private _k = toLowerANSI _var;
     private _type = typeName _value;
     private _fingerprint = if (_type in ["ARRAY", "HASHMAP"]) then {str _value} else {_value};
+    // (the exit belongs to the function: inside the block it left only the block, and every unchanged value was sent again)
+    private _known = false;
     if (_public && {local _patient}) then {
         private _old = _patient getVariable _var;
         private _published = _cache get _k;
@@ -53,12 +55,22 @@ private _publish = {
         if (!isNil "_old") then {
             _localSame = if (_type in ["ARRAY", "HASHMAP"]) then {(str _old) isEqualTo _fingerprint} else {_old isEqualTo _value};
         };
-        if (_localSame && {!isNil "_published"} && {_published isEqualTo _fingerprint}) exitWith {false};
+        _known = _localSame && {!isNil "_published"} && {_published isEqualTo _fingerprint};
         _cache set [_k, _fingerprint];
     } else {
         _cache deleteAt _k;
     };
+    if (_known) exitWith {false};
     _patient setVariable [_var, _value, _public];
+    true
+};
+
+private _publishTime = {
+    params ["_var", "_value"];
+    if !(_public && {local _patient} && {_value isEqualType 0}) exitWith {_this call _publish};
+    private _old = _patient getVariable _var;
+    if (!isNil "_old" && {_old isEqualTo _value}) exitWith {false};
+    [_patient, _var, _value, 5, 5] call ACME_fnc_setVarNetApprox;
     true
 };
 
@@ -77,8 +89,10 @@ private _applied = 0;
             case "bvmPatient": { _accepted = [QGVAR(BVM_patient), _value] call _publish; };
             case "bvmEpoch": { _accepted = [QGVAR(BVM_epoch), _value] call _publish; };
             case "bvmConnectedOxygen": { _accepted = [QGVAR(BVM_ConnectedOxygen), _value] call _publish; };
-            case "bvmLastBreath": { _accepted = [QGVAR(BVM_lastBreath), _value] call _publish; };
-            case "bvmLastBreathOxygen": { _accepted = [QGVAR(BVM_lastBreathOxygen), _value] call _publish; };
+            // (the running time of the last breath, four times a second under a ventilator: exact where it is read, on the
+            // casualty's own machine, and sent every 5 s)
+            case "bvmLastBreath": { _accepted = [QGVAR(BVM_lastBreath), _value] call _publishTime; };
+            case "bvmLastBreathOxygen": { _accepted = [QGVAR(BVM_lastBreathOxygen), _value] call _publishTime; };
             case "thoracostomyUsedKit": { _accepted = [QGVAR(Thoracostomy_UsedKit), _value] call _publish; };
             case "thoracostomyState": { _accepted = [QGVAR(Thoracostomy_State), _value] call _publish; };
             case "hemothoraxFluid": { _accepted = [QGVAR(Hemothorax_Fluid), _value] call _publish; };

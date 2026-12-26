@@ -18,6 +18,7 @@ class CfgFunctions {
     class ACME {
         class tempusls {
             file = "\acme_tempusls\functions";
+            class tempusLsArmed {};
             class tempusLsCharge {};
             class tempusLsChargeClear {};
             class tempusLsCanUse {
@@ -35,6 +36,7 @@ class CfgFunctions {
             class tempusLsFront {
 
             };
+            class tempusLsHear {};
             class tempusLsHtml {
 
             };
@@ -47,6 +49,7 @@ class CfgFunctions {
             class tempusLsLights {
 
             };
+            class tempusLsLoud {};
             class tempusLsMetro {
 
             };
@@ -75,6 +78,7 @@ class CfgFunctions {
             class tempusLsPush {
 
             };
+            class tempusLsSay {};
             class tempusLsScreen {
 
             };
@@ -99,6 +103,7 @@ class CfgFunctions {
             class tempusLsUse {
 
             };
+            class tempusLsUser {};
             class tempusLsView {
 
             };
@@ -119,7 +124,7 @@ class CfgWeapons {
         author = "mavis";
         displayName = "Tempus LS Defibrillator";
         ACE_isMedicalItem = 1;
-        descriptionShort = "Defibrillator, pacer and ECG monitor";
+        descriptionShort = "Defibrillator, pacer and ECG monitor. Self-interact > ACME Functions > Monitors and Devices > Tempus LS.";
         picture = "\acme_tempusls\data\tempusls_icon_ca.paa";
         model = "\acme_tempusls\data\tempus_ls.p3d";
         class ItemInfo : CBA_MiscItem_ItemInfo {

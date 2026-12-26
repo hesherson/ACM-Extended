@@ -1,5 +1,6 @@
 // B204 network publication gate.
 // Usage: [_object, _variableName, _value] call ACME_fnc_setVarNet.
+// A fourth argument true sends it whether it changed or not.
 //
 // Owner-local callers suppress a publication only after THIS helper has already published the same value.
 // Scalars and identity types are compared directly. Arrays and HashMaps use a serialized fingerprint so mutable
@@ -7,7 +8,7 @@
 // suppressed here: those call sites must be owner-dispatched or explicitly rate-limited by their subsystem.
 //
 // Counters measure helper publication requests, not bytes or delivery acknowledgements.
-params [["_obj", objNull, [objNull]], ["_name", "", [""]], "_value"];
+params [["_obj", objNull, [objNull]], ["_name", "", [""]], "_value", ["_force", false, [false]]];
 if (isNull _obj || {_name isEqualTo ""}) exitWith {};
 
 private _counting = missionNamespace getVariable ["ACME_net_count", false];
@@ -53,7 +54,7 @@ if (local _obj) then {
     };
 };
 
-if (_same) exitWith {
+if (_same && {!_force}) exitWith {
     if (_counting) then {
         private _m = missionNamespace getVariable ["ACME_net_saved", createHashMap];
         _m set [_name, (_m getOrDefault [_name, 0]) + 1];

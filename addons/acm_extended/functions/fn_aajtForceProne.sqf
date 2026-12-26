@@ -24,5 +24,6 @@ if (!isNil "ace_medical_engine_fnc_setUnconsciousAnim") then {
     if (!isNil "ace_medical_engine_fnc_setUnconsciousAnim") then {[_patient, false] call ace_medical_engine_fnc_setUnconsciousAnim;};
     _patient setVariable ["ACME_AAJT_collapseOwned", false, false];
     _patient setUnitPos "DOWN";
+    _patient setVariable ["ACME_AAJT_proneOurs", true, false];
     [_patient, "AmovPpneMstpSnonWnonDnon", 2] call ACME_fnc_doAnim;
 }, [_patient, [_patient] call ACME_fnc_clinicalEpoch], missionNamespace getVariable ["ACME_aajt_collapseTime", 0.45]] call CBA_fnc_waitAndExecute;

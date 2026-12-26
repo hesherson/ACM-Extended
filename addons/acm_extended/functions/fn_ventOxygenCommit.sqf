@@ -35,7 +35,7 @@ _patient setVariable ["ACME_vent_o2Medic",_medic,true];
 _patient setVariable ["ACME_vent_o2Custody",_custody,true];
 _patient setVariable ["ACME_vent_o2Epoch",_epoch,true];
 _patient setVariable ["ACME_vent_o2Sequence",0,true];
-_patient setVariable ["ACME_vent_o2Credit",0,true];
+[_patient,"ACME_vent_o2Credit",0] call ACME_fnc_setVarNet;
 _patient setVariable ["ACME_vent_o2Status","VERIFYING",true];
 _patient setVariable ["ACME_vent_o2VerifiedUntil",-1,true];
 _patient setVariable ["ACME_vent_o2ReserveUnits",0,true];

@@ -3,7 +3,7 @@ ROOT=Path(__file__).resolve().parents[1]
 POST=(ROOT/'addons/acm_extended/functions/fn_postInit.sqf').read_text()
 CFG=(ROOT/'addons/acm_extended/config.cpp').read_text()
 checks={
- 'initResuscitationConfig':('fn_initResuscitationConfig.sqf',['ACME_ca_citrateThreshold','ACME_edema_threshold','ACME_circ_pushDoseMAPcap']),
+ 'initResuscitationConfig':('fn_initResuscitationConfig.sqf',['ACME_ca_citrateThreshold','ACME_edema_threshold','ACME_circ_ichSeverityPerSec']),
  'initTbiProgressionConfig':('fn_initTbiProgressionConfig.sqf',['ACME_tbi_vitalsCushICP','ACME_tbi_recoverMAPmin','ACME_tbi_globalRiseCapPerSec']),
 }
 for fn,(file,tokens) in checks.items():

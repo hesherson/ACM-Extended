@@ -40,7 +40,7 @@ private _pct = _pat getVariable ["ACME_vent_battery", 100];
 
 // external power. in a vehicle with the engine running, the vent is on ship power, so there is no drain and a slow
 // recharge.
-private _veh = objectParent _pat;
+private _veh = [_pat] call ACME_fnc_patientVehicle;
 private _onShipPower = !isNull _veh && {isEngineOn _veh};
 if (_onShipPower) then {
     private _rechargeMin = missionNamespace getVariable ["ACME_vent_batteryRechargeMinutes", 90];
@@ -84,5 +84,5 @@ if (_pct <= 0) then {
     [_pat, "ACME_vent_connected", false] call ACME_fnc_setVarNet;
     [_pat, "ACME_vent_driving", false] call ACME_fnc_setVarNet;
     [_pat, "ACME_vent_battWarned", 0] call ACME_fnc_setVarNet;
-    ["Ventilator has shut down: battery exhausted. Ventilate manually.", 3, ACE_player] call ace_common_fnc_displayTextStructured;
+    ["Ventilator has shut down: battery exhausted. Ventilate manually.", 3, _pat getVariable ["ACME_vent_operator", objNull]] call ACME_fnc_netNotice;
 };

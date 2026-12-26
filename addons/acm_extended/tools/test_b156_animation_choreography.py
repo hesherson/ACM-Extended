@@ -128,10 +128,11 @@ def manual_support_setup():
         text=re.sub(re.escape(var)+r' setAnimSpeedCoef ([^;]+);',r'_speed=(\1);',text)
         text=re.sub(re.escape(var)+r' setUnitPos ([^;]+);',r'_positions pushBack (\1);',text)
         text=text.replace(var+' selectWeapon "";','_weapon="";')
+    text=text.replace('_m getUnitMovesInfo 0','(_reached/0.767)').replace('_m getUnitMovesInfo 1','_reached')
     text=text.replace('isPlayer _medic','true').replace('inputAction _x','0').replace('_medic != ACE_player','_medic isNotEqualTo ACE_player')
     text=text.replace('finite _releaseTime','true')
     return pose_setup()+r'''
-        private _continuous=[]; private _dispatches=[];
+        private _continuous=[]; private _dispatches=[]; private _reached=0.7;
         ACME_fnc_ownerDispatch={_dispatches pushBack _this;};
         ACM_core_fnc_beginContinuousAction={
             _continuous=_this; ACM_core_ContinuousAction_Active=true;
@@ -150,12 +151,22 @@ def test_manual_head_support_publishes_held_sample_and_retires_it_on_cancel():
         private _id=_medic getVariable ["ACME_headElev_manualAnimPFH",-1];
         [_id>=0 && {_speed==1.5},"manual support did not acquire moving presentation"] call _check;
         [_id] call _poseTick;
-        _animation="ainvpknlmstpsnonwnondnon_putdown";
-        [_id] call _poseTick;
+        _animation="amovpknlmstpsnonwnondnon_ainvpknlmstpsnonwnondnon_putdown";
+        _reached=0.2; [_id] call _poseTick;
+        [_speed==1.5,"the reach was slowed down or frozen at its start"] call _check;
+        _reached=0.5; [_id] call _poseTick;
+        [_speed==0.5,"the reach does not slow down before the frozen moment"] call _check;
+        _reached=0.7; [_id] call _poseTick;
         private _holdPackets=_events select {(_x select 0)=="ACME_treatmentPoseSync" && {((_x select 1) select 2)=="hold"}};
         [count _holdPackets==1 && {_speed==0},"manual frozen sample not replicated"] call _check;
         private _packet=(_holdPackets select 0) select 1;
-        [(_packet select 3)=="AinvPknlMstpSnonWnonDnon_Putdown" && {(_packet select 4)==0},"manual sample payload incorrect"] call _check;
+        [(_packet select 3)=="AmovPknlMstpSnonWnonDnon_AinvPknlMstpSnonWnonDnon_Putdown" && {(_packet select 4) > 0.9},"manual sample payload incorrect"] call _check;
+        // Taken out of the pose (a weapon key), he reaches again and is frozen again.
+        _animation="amovpknlmstpsnonwnondnon"; private _movesBefore=count _moves;
+        [_id] call _poseTick;
+        [_speed==1.5 && {count _moves==_movesBefore+1},"a lost hold was frozen in the wrong pose"] call _check;
+        _animation="amovpknlmstpsnonwnondnon_ainvpknlmstpsnonwnondnon_putdown"; [_id] call _poseTick;
+        [_speed==0,"a lost hold was not taken up again"] call _check;
         private _epoch=_packet select 1;
         ACM_core_ContinuousAction_Active=false;
         (_continuous select 0) call (_continuous select 2);

@@ -11,6 +11,7 @@ if (isNull _medic || {!local _medic}) exitWith {};
 if (_type == 1 && {!([_medic,_patient] call ACME_fnc_equipmentAvailable)}) exitWith {};
 private _item = ["ACME_SuctionBag", "ACME_ACCUVAC"] select _type;
 if (([_medic, _patient, _item] call ACME_fnc_treatmentSupplyCount) < 1) exitWith {["No suction device carried.", 2] call ace_common_fnc_displayTextStructured;};
+if (!isNil "ACME_fnc_patientOnCarrier" && {([_patient] call ACME_fnc_patientOnCarrier)}) then {[_medic, _patient] call ACME_fnc_carrierReach;};
 uiNamespace setVariable ["ACME_suction_bagOwner", []];
 uiNamespace setVariable ["ACME_suction_resume", []];
 uiNamespace setVariable ["ACME_laryngo_patient", _patient];

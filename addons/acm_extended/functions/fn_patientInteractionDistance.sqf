@@ -11,6 +11,12 @@ private _medicVehicle = objectParent _medic;
 private _patientVehicle = objectParent _patient;
 if (!isNull _medicVehicle && {_medicVehicle isEqualTo _patientVehicle}) exitWith {0};
 
+// On a litter on the floor of the medic's vehicle: at speed the seat and what hangs on the vehicle are not taken at the same
+// moment, so both are read on the same frame (as ACME_fnc_patientInteractionContact does).
+if (!isNull _medicVehicle && {(attachedTo _patient) isEqualTo _medicVehicle}) exitWith {
+    (_medic modelToWorldVisualWorld [0,0,0]) vectorDistance (_patient modelToWorldVisualWorld [0,0,0])
+};
+
 private _distance = _medic distance _patient;
 if (!isNull _medicVehicle || {!isNull _patientVehicle}) exitWith {_distance};
 

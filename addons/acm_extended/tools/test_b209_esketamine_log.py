@@ -62,6 +62,7 @@ def test_esketamine_success_logs_actual_product_once_per_administration(donor, a
         {{[_x isEqualTo [_patient,"activity","STR_ACE_medical_treatment_Activity_usedItem",["Provider name",{display_name}]],
             "activity entry lost patient, provider, product name, route or dose"] call _check;}} forEach _logs;
         {{[_x isEqualTo [_patient,{display_name}],"triage entry used wrong product"] call _check;}} forEach _triage;
-        {{[_x isEqualTo ["ace_medical_treatment_medicationLocal",[_patient,"Head","Esketamine",1,false],_patient],
+        // (B452: the giver goes along as the ninth value, behind three that keep their defaults)
+        {{[_x isEqualTo ["ace_medical_treatment_medicationLocal",[_patient,"Head","Esketamine",1,false,false,[],[],_medic],_patient],
             "effect class, product-unit dose, route, body part or patient owner changed"] call _check;}} forEach _events;
     ''')

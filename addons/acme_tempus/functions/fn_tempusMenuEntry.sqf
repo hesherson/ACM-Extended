@@ -31,7 +31,7 @@ if (!isNull _o && {(_o getVariable ["acme_tempus_pat", objNull]) isEqualTo _targ
     private _entry = if (_ecg) then {
         format ["Tempus [%1: %2", _labelHR, _ehr call _show]
     } else {
-        format ["Tempus [%1: %2", localize "STR_ACM_Circulation_AED_Monitor_PR", ([-1, _hr] select _ox) call _show]
+        format ["Tempus [%1: %2", localize "STR_ACM_Circulation_AED_Monitor_PR", ([-1, _hr] select (_ox && {_spo2 >= 0})) call _show]
     };
     _entry = _entry + format [" %1: %2", localize "STR_ACM_Circulation_AED_Monitor_SpO2", ([-1, _spo2] select _ox) call _show];
 

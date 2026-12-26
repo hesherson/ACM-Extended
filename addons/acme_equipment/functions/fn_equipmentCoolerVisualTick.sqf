@@ -65,6 +65,11 @@ private _boxes=missionNamespace getVariable ["ACME_eqCoolerVisuals",[]];
 } forEach _boxes;
 missionNamespace setVariable ["ACME_eqCoolerVisuals",_boxes select {!isNull _x}];
 private _box=uiNamespace getVariable ["ACME_CLR_Box",objNull];
+private _window=uiNamespace getVariable ["ACME_CLR_DLG",displayNull];
+if (isNull _box && {!isNull _window} && {_window getVariable ["ACME_CLR_World",false]}) then {
+    _window closeDisplay 2;
+    ["Closed: the cooler is gone.",2,ACE_player] call ace_common_fnc_displayTextStructured;
+};
 if (!isNull _box && {!isNull (uiNamespace getVariable ["ACME_CLR_DLG",displayNull])}) then {
     if (!alive ACE_player || {ACE_player distance _box>4.5} || {_box getVariable ["ACME_coolerRetired",false]} || {_box getVariable ["ACME_coolerPacking",false]}) then {closeDialog 0;} else {
         if (diag_tickTime>=(_box getVariable ["ACME_eqHeartbeat",0])) then {_box setVariable ["ACME_eqHeartbeat",diag_tickTime+2];[ACE_player,_box,true] remoteExecCall ["ACME_fnc_equipmentCoolerLease",2];};

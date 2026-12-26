@@ -15,7 +15,8 @@
 
 // B407: this worker runs every frame and ticks only the patients ACME_fnc_sliceDue says are due (see there).
 // The registry is rebuilt by the scheduler at most every 0.25 s, not here every frame.
-private _patients = ["circ", 0.25, missionNamespace getVariable ["ACME_perf_coldPeriodCirc", 1], {
+// Players and ventilated casualties four times a second, an AI casualty a player is near twice (B451).
+private _patients = ["circ", [0.25, missionNamespace getVariable ["ACME_perf_hotPeriodCircAI", 0.5]], missionNamespace getVariable ["ACME_perf_coldPeriodCirc", 1], {
     ACME_circ_activePatients = ACME_circ_activePatients select {!isNull _x && {local _x} && {alive _x}};
     private _all = ACME_circ_activePatients + ACME_tbi_activePatients + (missionNamespace getVariable ["ACME_clinical_activePatients", []]);
     {
@@ -237,7 +238,7 @@ private _completed = [];
         // cardiac-arrest trigger, so an unsupported patient actually crashes. the target is absolute, which makes it
         // fluid-refractory: raising the native MAP with fluids or blood only grows the drop to the same target. only
         // pressor and push-dose support, added back below, lifts it.
-        private _floorMAP = missionNamespace getVariable ["ACME_circ_shockFloorMAP", 38];
+        private _floorMAP = (missionNamespace getVariable ["ACME_circ_shockFloorMAP", 38]) + (missionNamespace getVariable ["ACME_hcAdj_shockFloor", 0]);  // B452: lower under [HARDCORE] Shock
         private _targetMAP = linearConversion [0, 1, _shockSeverity, _nativeMAPforAcid, _floorMAP, true];
         _shockDrop = (_nativeMAPforAcid - _targetMAP) max 0;
     };
@@ -289,7 +290,8 @@ private _completed = [];
     // multiplied onto the calcium one. it blunts the response to catecholamines, because the myocardium is cold,
     // and that is folded into the support calc below. it also slows the sa node, which gives a bradycardia applied
     // after the shock hr arc. the core temp is in degrees c.
-    private _temp = _patient getVariable ["ACME_hypo_temp", 37];
+    // (the model switched off mid-mission leaves the last temperature standing: it counts for nothing then)
+    private _temp = if (missionNamespace getVariable ["ACME_sys_hypothermia", true]) then {_patient getVariable ["ACME_hypo_temp", 37]} else {37};
     _state set ["temp", _temp];
     private _hypoBlunt = linearConversion [
         (missionNamespace getVariable ["ACME_hypo_bluntStartTemp", 34]),
@@ -510,7 +512,9 @@ private _completed = [];
             private _pkSteady = _pkDrive * _pkRateScale / (_pkClear max 0.001);
             _lvl = (_pkSteady + (_lvl - _pkSteady) * (0.5 ^ (_pkDt / (_pkHalf*_pkScale)))) max 0;
             if (_lvl < 0.00005 && {_pkDrive <= 0}) then { _lvl = 0; };
-            [_patient, _lvlKey, _lvl, 0.005, 2] call ACME_fnc_setVarNetApprox;
+            // Every ten seconds whatever the step: TXA and ceftriaxone rise by hundreds of units, and any small step went out
+            // several times a second. Nobody else counts with it. (Washed out: sent exactly, he is not looked at again.)
+            [_patient, _lvlKey, _lvl, [1e9, 0] select (_lvl <= 0), 10] call ACME_fnc_setVarNetApprox;
         };
     } forEach _hoistPkRows;
 
@@ -662,7 +666,7 @@ private _completed = [];
         private _amioCeil    = missionNamespace getVariable ["ACME_rhythm_amioCeilingMg", 2200];
         private _icpThresh  = missionNamespace getVariable ["ACME_rhythm_torsadesICPThresh", 24];
         private _icpSevere  = missionNamespace getVariable ["ACME_rhythm_torsadesICPSevere", 30];
-        private _icp = ([_patient] call ACME_fnc_tbiStateRead) getOrDefault ["icp", 10];
+        private _icp = if (missionNamespace getVariable ["ACME_sys_tbi", true]) then {([_patient] call ACME_fnc_tbiStateRead) getOrDefault ["icp", 10]} else {10};
 
         private _severe   = (_ionizedCa <= _caSevere) || {_icp >= _icpSevere};
         private _moderate = (_ionizedCa <= _caThresh) || {_icp >= _icpThresh} || {_amioCum >= _amioCeil};
@@ -692,9 +696,11 @@ private _completed = [];
     };
 
     private _requestedPressor = (_pressorDrive * 1000) * _coeff * _caPressorGate;  // mcg/min into mmhg, blunted by hypocalcemia.
-    // volume gate. a pressor squeezing an empty tank does little, so give blood first.
+    // volume. a pressor squeezing a tank that is partly empty does less, and at the bottom nothing: volume first.
     private _pres = [_patient, _requestedPressor] call ACME_fnc_tbiApplyPressorMAP;
-    _pres params ["_pressorEff", "_pressorGated"];
+    _pres params ["_pressorEff", "_pressorGated", ["_pressorVolume", 1]];
+    // (B452: the people at him are told once when the volume holds the pressor back)
+    [_patient, _requestedPressor, _pressorVolume] call ACME_fnc_pressorVolumeTell;
 
     // a pure-vasoconstrictor pressor works through real peripheral resistance.
     // bpoffset is dead, because getbloodpressure is final, so the bp effect of a vasopressor has to go through
@@ -713,7 +719,7 @@ private _completed = [];
     private _pushDose = _state getOrDefault ["pushDoseSupport", 0];
     if (_pushDose > 0.01) then {
         // a roughly exponential decay. push-dose epi lasts a few minutes per bolus.
-        private _halfLife = ((["Epinephrine"] call ACME_fnc_medicationHalfLife) select 0) * _hoistTimingScale;
+        private _halfLife = ((["Epinephrine"] call ACME_fnc_medicationHalfLife) select 0) * _hoistTimingScale * (missionNamespace getVariable ["ACME_hcAdj_pushDose", 1]);  // B452: shorter under [HARDCORE] Shock
         _pushDose = _pushDose * (0.5 ^ (_pkDt / (_halfLife max 1)));
         if (_pushDose < 0.05) then {_pushDose = 0};
     };
@@ -981,13 +987,19 @@ private _completed = [];
     if (_acidDt > 0) then {
         _metabolicAcidosis = _metabolicAcidosis max _salineAcidosis;
     };
+    // B452 ([HARDCORE] Shock): a pressor on a casualty who is low on blood starves the tissue behind the squeeze, and
+    // ACME_fnc_hcCircTick keeps that debt. It shows as acid here, as the tick always said it would: nothing read it.
+    // It goes down again as the debt does, once the pressor is off or the blood is back.
+    if (_acidDt > 0 && {missionNamespace getVariable ["ACME_hcEff_circ", false]}) then {
+        _metabolicAcidosis = _metabolicAcidosis max (((((_patient getVariable ["ACME_hc_pressorDebt", 0]) / 100) max 0) min 1) * (missionNamespace getVariable ["ACME_hcCirc_acidMax", 0.5]));
+    };
 
     // a low CPP from TBI or ICP is a secondary metabolic acid source only when cerebral perfusion is genuinely
     // poor. this stops the TBI itself from creating acidosis directly, and still makes low-CPP physiology
     // matter.
     private _tbiCppAcidGain = 0;
     private _tbiCppFrac = 0;
-    if (missionNamespace getVariable ["ACME_tbi_cppAcidosisEnabled", true]) then {
+    if ((missionNamespace getVariable ["ACME_tbi_cppAcidosisEnabled", true]) && {missionNamespace getVariable ["ACME_sys_tbi", true]}) then {
         private _tbiState = [_patient] call ACME_fnc_tbiStateRead;
         private _roscAt = _patient getVariable ["ACM_circulation_ROSC_Time", -1e9];
         private _tbiCppReperf = (CBA_missionTime - _roscAt) < (missionNamespace getVariable ["ACME_tbi_cppReperfusionWindow", 45]);
@@ -1184,7 +1196,8 @@ private _completed = [];
     };
 
     // Diagnostic mirror only; the common getter is the source, never a consumer of this cache.
-    [_patient,"ACME_vent_etco2Adj",_etco2Observed,0.10,2] call ACME_fnc_setVarNetApprox;
+    // (kept here: nothing reads it on another machine, and with thirty casualties it was the most frequent message of all)
+    _patient setVariable ["ACME_vent_etco2Adj",_etco2Observed,false];
     _patient setVariable ["ACME_vent_etco2AdjAt",CBA_missionTime,false];
 
     _state set ["paCO2", _paCO2];
@@ -1323,7 +1336,7 @@ private _completed = [];
     private _baroOffsetTarget = 0;
     private _baroMAP = [_patient] call ACME_fnc_tbiGetMAP;  // the wrapped getter, so it already carries our offset and tone.
     private _baroStart = missionNamespace getVariable ["ACME_baro_hrStartMAP", 100];
-    private _baroTbiTarget = _patient getVariable ["ACME_hrTarget_tbi", -1];
+    private _baroTbiTarget = if (missionNamespace getVariable ["ACME_sys_tbi", true]) then {_patient getVariable ["ACME_hrTarget_tbi", -1]} else {-1};
     if (_baroMAP > _baroStart
         && {!_inCardiacArrest}
         && {(_patient getVariable ["ACME_rhythm_active", 0]) < 100}

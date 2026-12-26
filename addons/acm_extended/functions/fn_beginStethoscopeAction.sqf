@@ -69,8 +69,11 @@ private _worker = {
     };
 
     private _patientCondition = isNull _patient;
-    private _medicCondition = isNull _medic || {!local _medic} || {!(alive _medic)} || {_medic getVariable ["ACE_isUnconscious", false]};
-    private _vehicleCondition = (objectParent _medic isNotEqualTo objectParent _patient);
+    private _medicCondition = isNull _medic || {!local _medic} || {!(alive _medic)} || {_medic getVariable ["ACE_isUnconscious", false]}
+        || {_medic getVariable ["ace_captives_isHandcuffed", false]} || {_medic getVariable ["ace_captives_isSurrendering", false]};
+    // (a casualty on a litter that is fixed in the cabin sits in no seat: the medic beside him lost the scope at once)
+    // (and it goes on by distance once he is out of the seat)
+    private _vehicleCondition = !([_medic, _patient] call ACME_fnc_patientInteractionContact);
     private _enteredVehicle = _notInVehicle && {!isNull objectParent _medic};
     private _distanceCondition = (!isNull _patient) && {(_patient distance2D _medic > ace_medical_gui_maxDistance)};
 

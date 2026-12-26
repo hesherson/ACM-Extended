@@ -129,7 +129,6 @@ def pp_adapter(text):
     text=re.sub(r'(_\w+) (ppEffectEnable|ppEffectForceInNVG|ppEffectAdjust|ppEffectCommit) ([^;]+);',
                 lambda m:'_effectOps pushBack ["'+m[2]+'",'+m[1]+','+m[3]+'];',text)
     text=text.replace('ppEffectDestroy _h;','_destroyed pushBack _h;')
-    text=re.sub(r'(\(missionNamespace getVariable \["ACME_obtunded_muffleFade", 1\.0\]\)) fadeSound\s+([^;]+);',r'_fades pushBack [\1,\2];',text)
     text=text.replace('addCamShake [','_sways pushBack [')
     text=text.replace('_p setAnimSpeedCoef 1;','_speedResets=_speedResets+1;')
     text=re.sub(r'(_[pu]) setUnconscious (true|false);',r'_engineStates pushBack [\1,\2];',text)
@@ -140,6 +139,7 @@ def obtunded_setup():
     voice=(F/'fn_obtundedVoice.sqf').read_text().replace('alive _unit','_patientAlive')
     return '''
         private _effectOps=[]; private _destroyed=[]; private _fades=[];
+        ace_common_fnc_setHearingCapability={_fades pushBack [_this select 3,_this select 1,_this select 2];};
         private _sways=[]; private _speedResets=0; private _engineStates=[];
         private _voiceCalls=[]; private _lockCalls=[]; private _nextEffect=100;
         private _createEffect={_nextEffect=_nextEffect+1;_nextEffect};
@@ -174,7 +174,7 @@ def test_obtunded_inactive_cleanup_releases_owned_effects_voice_and_input(reason
         [count _waits==2,"effect cleanup callbacks missing or duplicated"] call _check;
         {(_x select 1) call (_x select 0);} forEach _waits;
         [_cc in _destroyed && {_db in _destroyed} && {count _destroyed==2},"wrong effect handles destroyed"] call _check;
-        [((_fades select ((count _fades)-1)) select 1)==1,"global audio not restored"] call _check;
+        [(_fades select ((count _fades)-1)) select [1,2] isEqualTo [1,false],"global audio not restored"] call _check;
         [count _engineStates==0,"ordinary inactive cleanup changed medical/engine consciousness"] call _check;
         call _tickObtunded;
         [count _waits==2,"inactive cleanup rescheduled effect destruction"] call _check;

@@ -91,7 +91,7 @@ def test_hold_lowers_when_the_selected_bag_finishes_on_a_busy_limb():
     ''')
 
 
-def test_stand_visual_attaches_two_helpers_and_passes_them_to_the_native_rope():
+def test_stand_visual_attaches_two_helpers_and_passes_them_to_the_line_record():
     visual = read("ivStandVisual").split("private _endpoint =", 1)[1].split("ACME_ivStand_local set", 1)[0]
     visual = adapt(visual)
     visual = visual.replace('_helper setVariable ["ACME_ivDeployedLength", _length]', 'true')
@@ -112,8 +112,10 @@ def test_stand_visual_attaches_two_helpers_and_passes_them_to_the_native_rope():
         private _anchors = [];
         private _ropes = [];
         ACME_fnc_ivLineAnchor = {_anchors pushBack (+_this); count _anchors};
-        ACME_fnc_ivLineCreate = {_ropes pushBack (+_this); 3};
-        ACME_fnc_ivSetLine = {''' + read("ivSetLine").replace("ropeLength _rope","_length").replace("isNull _rope","false") + '''};
+        private _record = "Thing" createVehicle [0,0,0];
+        _record setVariable ["ACME_lineLength",3.25];
+        ACME_fnc_ivLineCreate = {_ropes pushBack (+_this); _record};
+        ACME_fnc_ivSetLine = {''' + read("ivSetLine") + '''};
         private _draw = {private _endpoint = ''' + visual + '''};
         call _draw;
         [(_anchors select 0) isEqualTo [_patient,[0,0.06,0.025],"RightFoot"],"stand used wrong site"] call _check;
@@ -122,7 +124,7 @@ def test_stand_visual_attaches_two_helpers_and_passes_them_to_the_native_rope():
         [!(_ropes select 0 select 7) && {count _pins == 1},"ordinary pole tube must be pinned"] call _check;
         _onCord = true; call _draw;
         [!(_ropes select 1 select 7) && {count _pins == 2},"cord has competing endpoint controllers"] call _check;
-        [(_pins select 1 select [0,4]) isEqualTo [3,3,_bag,3],"pinned rope lost patient or bag"] call _check;
+        [(_pins select 1 select [0,4]) isEqualTo [_record,3,_bag,3.25],"pinned rope lost patient or bag"] call _check;
         [(_pins select 0 select 6) isEqualTo [0.016232,0,0.159130] && {((_pins select 0 select 8) find "plasma") >= 0},"wrong bag outlet or tubing tint"] call _check;
         missionNamespace setVariable ["ACME_hang_useRope",false];
         call _draw;

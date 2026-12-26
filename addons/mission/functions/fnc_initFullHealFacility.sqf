@@ -29,8 +29,9 @@ LLSTRING(FullHealFacility_Action),
     private _targetUnits = _object nearEntities ["Man", 5.5];
 
     {
-        if (_x getVariable [QEGVAR(evacuation,casualtyTicketClaimed), false]) exitWith {};
-        [QACEGVAR(medical_treatment,fullHealLocal), [_x], _x] call CBA_fnc_targetEvent;
+        if !(_x getVariable [QEGVAR(evacuation,casualtyTicketClaimed), false]) then {
+            [QACEGVAR(medical_treatment,fullHealLocal), [_x], _x] call CBA_fnc_targetEvent;
+        };
     } forEach _targetUnits;
 },
 {true},

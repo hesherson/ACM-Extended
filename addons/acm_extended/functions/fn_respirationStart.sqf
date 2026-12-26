@@ -8,7 +8,7 @@ if (!hasInterface || {isNull _medic} || {isNull _patient} || {!local _medic}
     || {_medic isNotEqualTo ACE_player} || {!alive _medic}
     || {_medic getVariable ["ACE_isUnconscious", false]}) exitWith {false};
 private _vehicle = objectParent _medic;
-if (_vehicle isNotEqualTo objectParent _patient
+if (!([_medic, _patient] call ACME_fnc_sameCabin)
     || {isNull _vehicle && {_medic distance2D _patient > ace_medical_gui_maxDistance}}) exitWith {false};
 
 // Fully retire a replaced observation before it can touch the successor's display or pose.
@@ -36,7 +36,8 @@ if (!isNull _watchControl) then {_watchControl ctrlShow true;};
 // captured vehicle, main display, Escape EH, final-cue deadline, native treatment generation.
 // Watch stays empty throughout preparation.
 private _session = [_epoch, _medic, _patient, _poseEpoch, -1, [], -1e9, diag_tickTime, _vehicle, displayNull, -1, -1,
-    _medic getVariable ["ACME_providerTreatmentEpoch", 0], _watchControl];
+    _medic getVariable ["ACME_providerTreatmentEpoch", 0], _watchControl, []];
+// Slot 14: breathing quality [hint, log text], filled once by respirationTick after the first few breaths.
 uiNamespace setVariable ["ACME_RespirationSession", _session];
 if (isNull _vehicle && {_poseEpoch < 0}) exitWith {
     [false, true, _epoch] call ACME_fnc_respirationStop;

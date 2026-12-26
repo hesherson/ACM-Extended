@@ -25,23 +25,27 @@ private _angle = ((_actor getDir (_litter modelToWorld _ground))-_startDir+540) 
     private _now = [time,serverTime] select isMultiplayer;
     private _t = _now-_start;
     private _job = _litter getVariable ["acme_slingWork",[]];
-    if (isNull _actor || {!alive _actor} || {(_actor getVariable ["acme_slingGesture",[]]) isNotEqualTo [_litter,_start]} || {_job isNotEqualTo [] && {(_job#2) != _start}}) exitWith {
+    if (isNull _actor || {!alive _actor} || {(_actor getVariable ["acme_slingGesture",[]]) isNotEqualTo [_litter,_start]}) exitWith {
         [_id] call CBA_fnc_removePerFrameHandler;
     };
-    if (isNull _litter || {isNull _hook} || {_t>8.5} || {_t>.40 && {_job isEqualTo []}}) exitWith {
+    // A replacement job on this litter still owes the previous rescuer a release.
+    // A new reach by this actor owns a different token and was excluded above.
+    if (isNull _litter || {isNull _hook} || {_t>8.5} || {_job isNotEqualTo [] && {(_job#2) != _start}} || {_t>.40 && {_job isEqualTo []}}) exitWith {
         if (_baseKey < 0 || {toLowerANSI gestureState _actor != toLowerANSI _gesture}) exitWith {
             [_id] call CBA_fnc_removePerFrameHandler;
         };
         if (_releaseAt < 0) then {_releaseAt = _now; _motion set [2,_now]};
         private _u = linearConversion [0,.55,_now-_releaseAt,0,1,true];
-        private _seat = (_litter getVariable ["acme_hoistVisual",""]) in ["linked","loaded"];
-        private _phase = if (_seat) then {7+2*_u} else {_lastPhase};
-        private _weight = 1 - _u*_u*(3-2*_u);
-        _actor switchGesture [_gesture,(_baseKey+_phase)/_lastKey,_weight,false];
-        if (_u >= 1) then {
-            _actor switchGesture ["ACME_DragGripRelease",0,0,false];
+        // Zero blend can leave a full-body rifle idle on the gesture layer.
+        // Hand off directly to the same release used by tow pickup.
+        if (_u >= 1) exitWith {
+            _actor switchGesture ["ACME_DragGripRelease",0,0.12,false];
             [_id] call CBA_fnc_removePerFrameHandler;
         };
+        private _seat = (_litter getVariable ["acme_hoistVisual",""]) in ["linked","loaded"];
+        private _phase = if (_seat) then {7+2*_u} else {_lastPhase};
+        private _weight = (1 - _u*_u*(3-2*_u)) max 0.01;
+        _actor switchGesture [_gesture,(_baseKey+_phase)/_lastKey,_weight,false];
     };
     // Face the staged clip before shifting weight onto the reaching leg.
     private _turnTime = .055 + .68*(abs _angle/180);
@@ -107,21 +111,25 @@ private _angle = ((_actor getDir (_litter modelToWorld _ground))-_startDir+540) 
     _motion set [3,_phase];
     _motion set [4,_last];
     private _entry = linearConversion [0,.29,_reachTime,0,1,true];
-    _actor switchGesture [_gesture,_key/_last,_entry*_entry*(3-2*_entry),false];
+    _actor switchGesture [_gesture,_key/_last,(_entry*_entry*(3-2*_entry)) max 0.01,false];
     if (!local _actor) exitWith {};
     // Only the animated hands follow the rope. If it moves away, let go.
     private _hookLocal = _actor worldToModelVisual (ASLToAGL _upper);
     if (_rightGap <= .085) then {_args set [18,_hookLocal]};
     // A pose transition can briefly displace the rendered glove while the
     // hook is still. Break away when the hook itself leaves the last grip.
-    if (_braceAt >= 0 && {_rightGap > .14} && {(_args#18) isNotEqualTo []}
-        && {_hookLocal distance (_args#18) > .15}) exitWith {
+    // (B445: only when the hook swings well away, 0.6 m, not 0.15 m)
+    if (_braceAt >= 0 && {_rightGap > .6} && {(_args#18) isNotEqualTo []}
+        && {_hookLocal distance (_args#18) > .6}) exitWith {
         if !(_args#17) then {_args set [17,true]; [_actor,"slingAbort",_litter,_hook] call acme_sked_fnc_request};
     };
-    if (_braceAt < 0 && {_phase >= .99} && {_rightGap < .075} && {!(_args#16)}) then {
+    // B445: each step goes on when the glove is at the hook, or else once its motion has had its time: a hook a little
+    // off the grip, or out of the reach the animation covers, still gets clipped (mavis 2026-12-13: "a much more
+    // lenient window"). Until now the glove had to come within 7.5 cm, then 4 mm on the latch, or it was given up.
+    if (_braceAt < 0 && {_phase >= .99} && {_rightGap < .075 || {_reachTime > .9}} && {!(_args#16)}) then {
         _args set [16,true]; [_actor,"slingBrace",_litter,_hook] call acme_sked_fnc_request;
     };
-    if (!_held && {_phase >= 2.98} && {_rightGap < .085} && {_hand distance _pickup < .065} && {!(_args#14)}) then {
+    if (!_held && {_phase >= 2.98} && {(_rightGap < .085 && {_hand distance _pickup < .065}) || {_braceAt >= 0 && {_now - _braceAt > 1}}} && {!(_args#14)}) then {
         _args set [14,true]; [_actor,"slingGrip",_litter,_hook] call acme_sked_fnc_request;
     };
     if (_held && {_phase >= 6.95} && {!(_args#15)} && {!(_args#17)}) then {
@@ -133,16 +141,11 @@ private _angle = ((_actor getDir (_litter modelToWorld _ground))-_startDir+540) 
         if (_along vectorDotProduct (vectorDirVisual _litter) < 0) then {_along = _along vectorMultiply -1};
         private _bearing = (_hand vectorAdd (_along vectorMultiply .034)) vectorAdd (_up vectorMultiply .055);
         private _seated = [_bearing,_gate,_age] call acme_sked_fnc_seatCarabiner;
-        if (_rightGap <= .125 && {_seated distance _gate <= .004}) then {
+        // (B445: or after 1.8 s with the hook still in reach: the server checks 3.5 m, fn_hoistHandle.sqf; until now
+        // it was given up after 2.1 s unless seated within 4 mm)
+        if ((_rightGap <= .125 && {_seated distance _gate <= .004}) || {_age > 1.8}) then {
             _args set [15,true];
             [_actor,"slingLatch",_litter,_hook] call acme_sked_fnc_request;
-        } else {
-            // A hook outside the finished pose needs repositioning. Release the
-            // reservation promptly so the rescuer can lower it and try again.
-            if (_age > 2.1) then {
-                _args set [17,true];
-                [_actor,"slingAbort",_litter,_hook] call acme_sked_fnc_request;
-            };
         };
     };
 },0,[_actor,_litter,_hook,_start,_ground,_grip,getArray (_paths >> "hookPoint"),

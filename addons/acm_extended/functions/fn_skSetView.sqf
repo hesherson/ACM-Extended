@@ -63,6 +63,7 @@ if (_body) then {
     call ACME_fnc_skCarouselRender;
     call ACME_fnc_skBodyActionRender;
 } else {
+    uiNamespace setVariable ["ACME_SK_SelFlush", ""];
     (_display displayCtrl 84810) ctrlShow false;
     (_display displayCtrl 84819) ctrlShow false;
     (_display displayCtrl 84820) ctrlShow false;
@@ -84,7 +85,7 @@ if (_body) then {
     if (!_infusion) then {
         private _p = _display getVariable ["ACME_SK_ReturnPatient", objNull];
         if (isNull _p) then {_p = uiNamespace getVariable ["ACME_SK_Patient", objNull];};
-        (_display displayCtrl 84001) ctrlSetText "No Medication Selected";
+        [_display] call ACME_fnc_skTitle;
         private _pn = if (isNull _p) then {""} else {name _p};
         (_display displayCtrl 84002) ctrlSetText format ["%1 %2", _pn, uiNamespace getVariable ["ACME_SK_BodyPart",""]];
     };

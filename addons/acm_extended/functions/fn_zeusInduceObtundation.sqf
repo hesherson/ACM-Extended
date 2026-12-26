@@ -1,7 +1,7 @@
 // Zeus module: toggle awake obtundation. The perceptual/motor state is intentionally player-only; B49 removed the
 // former AI-only forced ragdoll/back-pose surrogate because obtundation no longer owns body posture at all.
 params ["_logic"];
-if (isNull _logic) exitWith {};
+if (isNull _logic || {!local _logic}) exitWith {};
 private _unit = effectiveCommander (attachedTo _logic);
 if (isNull _unit) then {_unit = attachedTo _logic;};
 private _cleanup = {if (!isNull _logic) then {deleteVehicle _logic;};};

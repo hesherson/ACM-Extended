@@ -32,6 +32,12 @@ private _originObject = createVehicle ["ACM_HazardObject", [((position _target) 
 if (_radiusDimensions isEqualTo []) then {
     _radiusDimensions = [5,5,0,false,2.5];
 };
+// B452: a zone without a height is as high as it is wide; it reached to any height (ACME_fnc_gasZoneSize).
+// Here, before the trigger, the cloud and the size for joining players are made from it.
+// The middle of a zone that is not fixed to its thing lies on the ground (the zone object above is made at height 0):
+// made on a roof, an upper floor or a deck, the zone is that much higher, or it would end below the place it was made at.
+private _lift = [(((getPosASL _target) select 2) - ((getPosASL _originObject) select 2)) max 0, 0] select _attached;
+_radiusDimensions = [_radiusDimensions, _lift] call ACME_fnc_gasZoneSize;
 
 private _initEffects = !(_hazardType in ["chemical_placebo"]) && GVAR(enable);
 
@@ -46,7 +52,9 @@ private _hazardRadius = [_originObject, "AREA:", _radiusDimensions, "ACT:", ["NO
 
 _hazardRadius = _hazardRadius select 0;
 
-[QGVAR(updateHazardZoneSize), [_hazardRadius, _radiusDimensions]] call CBA_fnc_globalEvent;
+// the size of a trigger is each machine's own: whoever joins later needs it too
+private _sizeJipID = [QGVAR(updateHazardZoneSize), [_hazardRadius, _radiusDimensions]] call CBA_fnc_globalEventJIP;
+[_sizeJipID, _originObject] call CBA_fnc_removeGlobalEventJIP;
 
 private _zoneList = missionNamespace getVariable [(format ["ACM_CBRN_%1_HazardZones", toLower _hazardType]), createHashMap];
 
@@ -62,9 +70,10 @@ _zoneList set [_zoneID, [_originObject, _hazardRadius, _affectAI]];
 
 missionNamespace setVariable [(format ["ACM_CBRN_%1_HazardZones", toLower _hazardType]), _zoneList, true];
 
-_originObject setVariable [QGVAR(zoneID), _zoneID, true];
+// (the others read only the agent: spawnChemicalMist)
+_originObject setVariable [QGVAR(zoneID), _zoneID];
 _originObject setVariable [QGVAR(hazardType), _hazardType, true];
-_originObject setVariable [QGVAR(affectAI), _affectAI, true];
+_originObject setVariable [QGVAR(affectAI), _affectAI];
 
 private _effectTimeOutTime = -1;
 
@@ -72,7 +81,7 @@ if (_effectTime > -1) then {
     _effectTimeOutTime = CBA_missionTime + _effectTime;
 };
 
-_originObject setVariable [QGVAR(effectTimeout), _effectTimeOutTime, true];
+_originObject setVariable [QGVAR(effectTimeout), _effectTimeOutTime];
 
 if (_attached) then {
     _hazardRadius attachTo [_target, [0,0,0]];
@@ -80,16 +89,15 @@ if (_attached) then {
 
 private _PFH = [{
     params ["_args", "_idPFH"];
-    _args params ["_originObject", "_zoneID", "_hazardRadius", "_initEffects", "_attached", "_radiusDimensions"];
+    // (the agent comes along: a zone object that Zeus deleted cannot name it any more, and its zone stayed in the list)
+    _args params ["_originObject", "_zoneID", "_hazardRadius", "_initEffects", "_attached", "_radiusDimensions", "_hazardType"];
 
-    private _hazardType = _originObject getVariable [QGVAR(hazardType), ""];
-    private _affectAI = _originObject getVariable [QGVAR(affectAI), false];
+    private _effectDone = isNull _originObject || {
+        private _effectTimeout = _originObject getVariable [QGVAR(effectTimeout), -1];
+        _effectTimeout > -1 && {_effectTimeout < CBA_missionTime}
+    };
 
-    private _effectTimeout = _originObject getVariable [QGVAR(effectTimeout), -1];
-
-    private _effectDone = _effectTimeout > -1 && {_effectTimeout < CBA_missionTime};
-
-    if (_effectDone || isNull _originObject || _hazardType == "") exitWith {
+    if (_effectDone) exitWith {
         deleteVehicle _hazardRadius;
 
         private _allZones = missionNamespace getVariable [(format ["ACM_CBRN_%1_HazardZones", toLower _hazardType]), createHashMap];
@@ -106,6 +114,8 @@ private _PFH = [{
         [_idPFH] call CBA_fnc_removePerFrameHandler;
     };
 
+    private _affectAI = _originObject getVariable [QGVAR(affectAI), false];
+
     if (_initEffects) then {
         private _unitsInZone = [];
 
@@ -119,14 +129,32 @@ private _PFH = [{
             private _scanRadius = if (_isRect) then {sqrt ((_a * _a) + (_b * _b))} else {_a max _b};
             _scanRadius = (_scanRadius max _h) + 2;
             private _nearHumans = (nearestObjects [getPosATL _hazardRadius, ["CAManBase"], _scanRadius]) select {alive _x};
+
+            // The engine leaves out whoever sits in a vehicle. The crews count from the same distance, measured to the person and not
+            // to the vehicle's middle. What their vehicle keeps out, initHazardUnit decides.
+            {
+                {
+                    if (alive _x && {!unitIsUAV _x} && {(_x distance _hazardRadius) <= _scanRadius}) then {
+                        _nearHumans pushBackUnique _x;
+                    };
+                } forEach (crew _x);
+            } forEach (_hazardRadius nearEntities [["LandVehicle", "Air", "Ship"], _scanRadius + 20]);
+
             _unitsInZone = _nearHumans inAreaArray _hazardRadius;
         } else {
-            _unitsInZone = allPlayers inAreaArray _hazardRadius;
+            // (allPlayers has the dead too, who started and ended their handlers every second until they respawned)
+            _unitsInZone = (allPlayers select {alive _x}) inAreaArray _hazardRadius;
         };
 
         {
             if (_x getVariable [(format ["ACM_CBRN_%1_PFH", toLower _hazardType]), -1] == -1) then {
                 [QGVAR(initHazardUnit), [_x, _hazardType], _x] call CBA_fnc_targetEvent;
+            };
+            // B452: a contaminated vehicle that somebody rides through the gas is not airing out. The look at such vehicles
+            // comes only every 30 s (vehicleAirOut) and missed a zone that was crossed in between. (The count is the server's own.)
+            private _ride = objectParent _x;
+            if (!isNull _ride && {(_ride getVariable [QGVAR(Vehicle_CleanAirSince), -1]) >= 0}) then {
+                _ride setVariable [QGVAR(Vehicle_CleanAirSince), -1];
             };
         } forEach _unitsInZone;
     };
@@ -135,7 +163,7 @@ private _PFH = [{
         (getPosATL _hazardRadius) params ["_radiusPosX", "_radiusPosY", "_radiusPosZ"];
         _originObject setPos [_radiusPosX, _radiusPosY, 0];
     };
-}, 1, [_originObject, _zoneID, _hazardRadius, _initEffects, _attached, +_radiusDimensions]] call CBA_fnc_addPerFrameHandler;
+}, 1, [_originObject, _zoneID, _hazardRadius, _initEffects, _attached, +_radiusDimensions, _hazardType]] call CBA_fnc_addPerFrameHandler;
 
 _originObject setVariable [QGVAR(HazardEmitter_PFH), _PFH];
 

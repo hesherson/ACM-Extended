@@ -64,6 +64,9 @@ def namespace_public_arguments(source):
 
 
 def adapt(s, component='core'):
+    # (the vehicle a casualty is in, seat or cabin floor: here his seat, as the engine answers below. The function itself:
+    # test_cabin_floor_20261224.py)
+    s = re.sub(r'\[(_\w+)\] call ACME_fnc_patientVehicle', r'objectParent \1', s)
     s = re.sub(r'^#include.*$', '', s, flags=re.M)
     # HEMTT consumes this static-analysis annotation before Arma compilation;
     # SQF-VM otherwise warns about the tool-specific pragma. No runtime code changes.
@@ -115,6 +118,8 @@ def adapt(s, component='core'):
     s = s.replace('finite _rate', 'true').replace('finite _visiblePhase', 'true')
     s = re.sub(r'\bdialog\b', '_dialog', s)
     s = s.replace('    false\n}];', '    false\n}] select 1);')
+    # ... and one that is registered inside an `if (isServer)`
+    s = re.sub(r'(_disconnect = \(\["HandleDisconnect",(?:(?!_disconnect = \().)*?\n([ \t]+)[ ]{4}false\n\2\}\]);', r'\1 select 1);', s, flags=re.S)
     return namespace_public_arguments(s)
 
 
@@ -155,6 +160,8 @@ ACME_fnc_ventPanelContext = {true};
 ACME_fnc_ivStartKitStock = {[]};
 ACME_fnc_ivStartKitUnpack = {objNull};
 ACME_fnc_ivInteractionValid = {true};
+// Two in one place as far as vehicles go; test_same_cabin_20261224 runs the real rule.
+ACME_fnc_sameCabin = {true};
 ace_medical_gui_maxDistance = 3;
 ACM_core_ContinuousAction_Active = false;
 private _check = {if !(_this select 0) then {_ok = false; diag_log ("MENU_FIX_FAIL " + (_this select 1));};};
@@ -201,6 +208,8 @@ PREAMBLE += "\nACME_fnc_chestAccessLeaseRetire={" + adapt(read('chestAccessLease
 PREAMBLE += "\nACME_fnc_ventMaskSelected={" + adapt(read('ventMaskSelected')) + "};"
 PREAMBLE += "\nACME_fnc_ventRecoveryNear={" + adapt(read('ventRecoveryNear')) + "};"
 PREAMBLE += "\nACME_fnc_ventSyncMask={" + adapt(read('ventSyncMask')) + "};"
+PREAMBLE += "\nACME_fnc_ventDeviceFields={" + adapt(read('ventDeviceFields')) + "};"
+PREAMBLE += "\nACME_fnc_ventDialsSettle={" + adapt(read('ventDialsSettle')) + "};"
 
 
 PREAMBLE += "\nACME_fnc_stethoscopePressureRelease={" + adapt(read("stethoscopePressureRelease")) + "};"
@@ -259,6 +268,8 @@ def vm_fallbacks(code):
     # written for an AI casualty with nobody near (B407) applies unless a test sets that up itself.
     code = re.sub(r'\b(_\w+|ACE_player|player) isKindOf ("[^"]+")', r'(\2 in ["CAManBase","Man"])', code)
     code = re.sub(r'\bisPlayer\s+_\w+', 'true', code)
+    # A display's control list (v1.4.1.2 Dismantle Set confirm hooks): the stand-in displays have no native controls.
+    code = re.sub(r'\ballControls\s+_\w+', '[]', code)
     return hashmap_defaults(code)
 
 
@@ -301,6 +312,37 @@ def hashmap_defaults(code):
     return code
 
 
+MACRO_HEADERS = ('include/z/ace/addons/medical_engine/script_macros_medical.hpp', 'addons/main/script_macros.hpp')
+
+
+def expand_macros(text, names):
+    """Expand the named #define macros of the shipped headers, so that no fixture keeps its own copy of a threshold.
+
+    Only one-line macros. The second header redefines some of the first one's, as it does in the mod.
+    """
+    defines = {}
+    for header in MACRO_HEADERS:
+        for name, params, body in re.findall(r'^#define[ \t]+(\w+)(?:\(([^)\n]*)\))?[ \t]+([^\n]+?)[ \t]*$',
+                                             re.sub(r'//[^\n]*', '', (ROOT / header).read_text()), re.M):
+            defines[name] = ([p.strip() for p in params.split(',')] if params else [], body)
+    for _ in names:  # a macro can name another one
+        for name in names:
+            params, body = defines[name]
+            call = r'\b' + name + (r'\(' + r',\s*'.join([r'([^(),]+)'] * len(params)) + r'\)' if params else r'\b')
+            text = re.sub(call, lambda m: re.sub(r'\w+', lambda w: m[params.index(w[0]) + 1].strip()
+                                                if w[0] in params else w[0], body), text)
+    assert not re.search(r'\b(?:' + '|'.join(names) + r')\b', text), 'macro left in the fixture'
+    return text
+
+
+def arrest_map():
+    """The real MAP the low-pressure arrest checks compare (blood-loss arrest settings, v1.4.1.2)."""
+    source = (ROOT / 'addons/circulation/functions/fnc_arrestMAP.sqf').read_text()
+    return adapt(expand_macros(source, ('ACM_CUSTOM_BLOOD_LOSS_ARREST', 'ACM_BLOOD_LOSS_CHANCE', 'ACM_BLOOD_LOSS_THRESHOLD',
+                                        'GET_BLOOD_VOLUME', 'VAR_BLOOD_VOL', 'DEFAULT_BLOOD_VOLUME',
+                                        'BLOOD_VOLUME_CLASS_3_HEMORRHAGE', 'GET_MAP')), 'circulation')
+
+
 def execute(code):
     vm = os.environ.get('SQFVM') or shutil.which('sqfvm')
     if not vm:
@@ -320,13 +362,32 @@ def execute(code):
         # (the scheduler has its own tests, test_b407_worker_scheduler).
         # reconcileProviderContinuousPose (B418) recovers a provider stuck in a treatment pose nobody owns; the
         # stand-in providers hold no pose, so there is nothing to recover unless a test supplies its own.
+        # aedAdopt goes on with a LifePak's readings on a new owner (v1.4.1.2): no LifePak on them either.
         for scheduler, passthrough in (("sliceDue", "{call (_this select 3)}"), ("sliceRun", "{call (_this select 1)}"),
-                                       ("reconcileProviderContinuousPose", "{false}")):
+                                       ("reconcileProviderContinuousPose", "{false}"), ("aedAdopt", "{false}")):
             if f"ACME_fnc_{scheduler}" in code and not re.search(rf"ACME_fnc_{scheduler}\s*=", code):
                 resource_dependencies += f"\nACME_fnc_{scheduler}={passthrough};"
-        for helper in ("rememberTransfusionReceipt", "oxygenTankFamily", "oxygenTankTypes", "debugEnabled", "bvmVentilating", "clinicalEpoch"):
-            if f"ACME_fnc_{helper}" in code:
-                resource_dependencies += f"\nACME_fnc_{helper}={{" + adapt(read(helper)) + "};"
+        for helper in ("rememberTransfusionReceipt", "oxygenTankFamily", "oxygenTankTypes", "debugEnabled", "bvmVentilating", "clinicalEpoch",
+                       "providerStoreItem", "preparedDismantleParts", "breathingQuality", "respirationRate", "manualPlateCarrierOnFeet"):
+            # breathingQuality counts with respirationRate, which asks whether he is bagged: a test that uses the words
+            # gets the real rate rules with them.
+            wanted = helper in ("respirationRate", "bvmVentilating") and "ACME_fnc_breathingQuality" in code
+            if f"ACME_fnc_{helper}" in code or wanted:
+                # The VM has no finite command; the fixtures only use ordinary numbers.
+                helper_source = re.sub(r'\bfinite (_\w+)', r'(\1 isEqualType 0)', adapt(read(helper)))
+                resource_dependencies += f"\nACME_fnc_{helper}={{" + helper_source + "};"
+        # What takes the hands of a medic (v1.4.1.2). The stand-in medic is a namespace, on this machine and alive, with no
+        # window open; giving the stance back does nothing here unless a test supplies its own.
+        for helper in ("providerManeuver", "bothHandsCare"):
+            if f"ACME_fnc_{helper}" in code and not re.search(rf"ACME_fnc_{helper}\s*=", code):
+                helper_source = read(helper)
+                for old, new in (("!local _medic", "false"), ("alive _medic", "true"), ("findDisplay (_x select 0)", "displayNull")):
+                    helper_source = helper_source.replace(old, new)
+                resource_dependencies += f"\nACME_fnc_{helper}={{" + adapt(helper_source) + "};"
+        if "ACME_fnc_providerStanceFree" in code and not re.search(r"ACME_fnc_providerStanceFree\s*=", code):
+            resource_dependencies += "\nACME_fnc_providerStanceFree={false};"
+        if "ACM_circulation_fnc_arrestMAP" in code and not re.search(r"ACM_circulation_fnc_arrestMAP\s*=", code):
+            resource_dependencies += "\nACM_circulation_fnc_arrestMAP={" + arrest_map() + "};"
         # ivPreparedContents reads bag pictures from config for the prepared-set list; the VM has no config
         # and the pictures are presentation only, so a set shows no pictures unless a test supplies its own.
         if "ACME_fnc_ivPreparedContents" in code and not re.search(r"ACME_fnc_ivPreparedContents\s*=", code):
@@ -344,12 +405,44 @@ def core(name):
         # Native graph state is an engine boundary; this fixture already fixes stance to CROUCH.
         # The B212 native-provider suite supplies independent prone/UNDEFINED graph-state inputs.
         source = source.replace('animationState _medic', '"amovpknlmstpsnonwnondnon"')
+        # SQF-VM keeps a nil key on the namespace standing in for the medic.
+        # Arma deletes it, so the next hold reads the supplied default. Keep
+        # the real timer comparison and one-shot clear in the code under test.
+        source = source.replace(
+            '_medic getVariable ["ACME_standEntryUntil", -1]',
+            'if (isNil {_medic getVariable "ACME_standEntryUntil"}) then {-1} '
+            'else {_medic getVariable "ACME_standEntryUntil"}',
+        )
     return adapt(source)
 
 
 def test_engine_adapter_does_not_replace_command_suffixes():
     source = '_m distance _p; stance _p; _patient distance2D _medic; mydiag_tickTime; diag_tickTime;'
     assert adapt(source) == '_m distance _p; "PRONE"; _distance; mydiag_tickTime; _nowTime;'
+
+
+def test_shared_arrest_map_is_the_real_one():
+    execute('''
+        private _map = {[_patient,_this] call ACM_circulation_fnc_arrestMAP};
+        ACME_fnc_bpCompute = {if (_this select 4) then {[80,120]} else {[0,0]}};
+        _patient setVariable ["ace_medical_bloodVolume",3];
+        [(14 call _map) == 14,"default settings changed the stock MAP"] call _check;
+        ACM_circulation_bloodLossArrestChance = 0;
+        [(14 call _map) == 55 && {(60 call _map) == 60},"custom settings still count the blood loss"] call _check;
+        _patient setVariable ["ace_medical_bloodVolume",4.2];
+        [(14 call _map) == 14,"another cause of a low pressure hidden"] call _check;
+    ''')
+
+
+def test_shared_breathing_quality_and_carrier_checks_are_the_real_ones():
+    execute('''
+        ACM_airway_fnc_getAirwayState = {1}; ACM_breathing_fnc_getBreathingState = {1};
+        _patient setVariable ["ACM_airway_AirwayReflex_State",true];
+        _patient setVariable ["ACM_breathing_RespirationRate",30];
+        [([_patient] call ACME_fnc_breathingQuality) isEqualTo ["STR_ACM_Breathing_CheckBreathing_Rapid","STR_ACM_Breathing_CheckBreathing_Rapid_Short"],"wrong quality"] call _check;
+        // The stand-in casualty lies prone, so he does not pick his plate carrier up.
+        [([_patient] call ACME_fnc_manualPlateCarrierOnFeet) isEqualTo false,"prone casualty is on his feet"] call _check;
+    ''')
 
 
 def test_three_chest_viewers_join_and_leave_independently():
@@ -438,6 +531,7 @@ def hold_setup(runtime=False):
     s = 'ACM_core_fnc_continuousHoldRelease = {' + core('continuousHoldRelease') + '};\n'
     if runtime:
         s += core('registerContinuousRuntime')
+    s += 'ACME_fnc_animSpeedRelease = {' + adapt(read('animSpeedRelease')) + '};\nif (isNil "CBA_fnc_remoteEvent") then {CBA_fnc_remoteEvent = {};}; if (isNil "ACME_fnc_providerAnimSpeedOwned") then {ACME_fnc_providerAnimSpeedOwned = {false};};\n'
     s += 'ACM_core_fnc_beginContinuousAction = {' + core('beginContinuousAction') + '};\n'
     s += 'private _start = {' + adapt((ROOT / 'addons/airway/functions/fnc_beginHeadTiltChinLift.sqf').read_text(), 'airway') + '};\n'
     return s
@@ -453,6 +547,21 @@ def test_head_tilt_cancels_with_string_handlers_on_stop_death_and_respawn(ending
         [!ACM_core_ContinuousAction_Active,"global gate stranded"] call _check;
         [!(_patient getVariable "ACM_airway_HeadTilt_State"),"patient hold stranded"] call _check;
         [count _removed == 2,"string key cleanup failed"] call _check;
+    ''')
+
+
+def test_standing_entry_is_consumed_once_before_another_hold():
+    execute(hold_setup() + '''
+        _medic setVariable ["ACME_standEntryUntil", CBA_missionTime + 1];
+        [_medic,_patient] call _start;
+        [ACM_core_ContinuousAction_Active && {_moves isEqualTo []},"standing entry knelt"] call _check;
+        [isNil {_medic getVariable "ACME_standEntryUntil"},"entry marker retained"] call _check;
+        ACM_core_ContinuousAction_Active = false; call _tick;
+        _moves = [];
+        [_medic,_patient] call _start;
+        [_moves isEqualTo ["ACM_GenericContinuous"],"next hold lost normal crouch"] call _check;
+        ACM_core_ContinuousAction_Active = false; call _tick;
+        [!(_patient getVariable "ACM_airway_HeadTilt_State"),"second hold stranded"] call _check;
     ''')
 
 

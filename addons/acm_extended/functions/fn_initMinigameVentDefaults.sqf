@@ -13,16 +13,9 @@
 // that is the opposite of a small popup inside the panel.
 ACME_minigame_displayMode = false;
 uiNamespace setVariable ["ACME_minigame_openedAsDisplay", false];
-// ALERTS 2/2 default thresholds, per patient. these are the initial values the screen shows.
-// fn_ventconnectpatient stores them on the player at connect, and these are the fallbacks.
-ACME_vent_alertLowTVeDefault = 85;
-ACME_vent_alertLeakDefault = 100;
-ACME_vent_alertApneaDefault = 30;
 // Absolute alarm limits in L/min. Separate from alveolar physiology adequacy.
 ACME_vent_alertMVlowLpmDefault = missionNamespace getVariable ["ACME_vent_alertMVlowLpmDefault", 3.0];
 ACME_vent_alertMVhighLpmDefault = missionNamespace getVariable ["ACME_vent_alertMVhighLpmDefault", 10.0];
-ACME_vent_alertPEEPDefault = 5.0;
-ACME_vent_pSupportDefault = 18;
 
 ACME_vent_powerHoldSeconds = 4;  // hold MMB this long to power the ventilator down, like the real device.
 ACME_vent_powerHoldArm = 0.45;  // but show nothing below this, because a normal click is on its way to a select.

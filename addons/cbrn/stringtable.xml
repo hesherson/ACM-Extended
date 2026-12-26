@@ -162,7 +162,7 @@
             <Ukrainian>Список протигазів</Ukrainian>
         </Key>
         <Key ID="STR_ACM_CBRN_SETTING_CustomPPEList_GasMask_Desc">
-            <English>List of goggles (facewear)/helmets that are gas masks (or equivalent). Each entry should be a goggles/helmet classname and should be seperated with a comma</English>
+            <English>List of goggles (facewear)/helmets that are gas masks (or equivalent). Each entry should be a goggles/helmet classname and should be separated with a comma</English>
             <Spanish>Lista de gafas (accesorios faciales)/cascos que son máscaras de gas (o equivalentes). Cada entrada debe ser un classname de gafas/casco separada por coma</Spanish>
             <Portuguese>Lista de óculos de proteção (faciais)/capacetes que são máscaras de gás (ou equivalentes). Cada entrada deve ser um nome de classe de óculos/capacete e deve ser separada por uma vírgula</Portuguese>
             <Russian>Список очков (масок)/шлемов, которые являются противогазами (или эквивалентом). Каждый элемент должен быть классом очков/шлема и разделяться запятой</Russian>
@@ -178,7 +178,7 @@
             <Ukrainian>Список костюмів ХБРЯ</Ukrainian>
         </Key>
         <Key ID="STR_ACM_CBRN_SETTING_CustomPPEList_Suit_Desc">
-            <English>List of uniforms that are CBRN suits. Each entry should be a uniform classname and should be seperated with a comma</English>
+            <English>List of uniforms that are CBRN suits. Each entry should be a uniform classname and should be separated with a comma</English>
             <Spanish>Lista de uniformes que son trajes NRBQ. Cada entrada debe ser un classname de uniforme separada por coma</Spanish>
             <Portuguese>Lista de uniformes que são trajes QBRN. Cada entrada deve ser um nome de classe de uniforme e deve ser separada por uma vírgula</Portuguese>
             <Russian>Список униформ, которые являются защитными костюмами ХБРЯ. Каждый элемент должен быть классом униформы и разделяться запятой</Russian>
@@ -194,7 +194,7 @@
             <Ukrainian>Список захищених ХБРЯ машин</Ukrainian>
         </Key>
         <Key ID="STR_ACM_CBRN_SETTING_CustomVehicleList_CBRN_Desc">
-            <English>List of vehicles that are CBRN protected (overpressure capability). Each entry should be a vehicle classname and should be seperated with a comma</English>
+            <English>List of vehicles that are CBRN protected (overpressure capability). Each entry should be a vehicle classname and should be separated with a comma</English>
             <Spanish>Lista de vehículos con protección NRBQ (capacidad de sobrepresión). Cada entrada debe ser un classname de vehículo separada por coma</Spanish>
             <Portuguese>Lista de veículos que são protegidos contra QBRN (capacidade de sobrepressão). Cada entrada deve ser um nome de classe de veículo e deve ser separada por uma vírgula</Portuguese>
             <Russian>Список машин, защищённых от ХБРЯ (с избыточным давлением). Каждый элемент должен быть классом машины и разделяться запятой</Russian>
@@ -210,7 +210,7 @@
             <Ukrainian>Список герметичних машин</Ukrainian>
         </Key>
         <Key ID="STR_ACM_CBRN_SETTING_CustomVehicleList_Sealed_Desc">
-            <English>List of vehicles that are sealed. Each entry should be a vehicle classname and should be seperated with a comma</English>
+            <English>List of vehicles that are sealed. Each entry should be a vehicle classname and should be separated with a comma</English>
             <Spanish>Lista de vehículos que están sellados. Cada entrada debe ser un classname de vehículo separada por coma</Spanish>
             <Portuguese>Lista de veículos que são lacrados. Cada entrada deve ser um nome de classe de veículo e deve ser separada por uma vírgula</Portuguese>
             <Russian>Список машин, которые являются герметичными. Каждый элемент должен быть классом машины и разделяться запятой</Russian>

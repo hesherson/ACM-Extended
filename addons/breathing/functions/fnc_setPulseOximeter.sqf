@@ -27,9 +27,8 @@ if (_state && HAS_PULSEOX(_patient,(_partIndex - 2))) exitWith {
     [_medic, "ACME_PulseOximeter"] call ACEFUNC(common,addToInventory);
 };
 
-if !(_state) then {
-    [_medic, "ACME_PulseOximeter"] call ACEFUNC(common,addToInventory);
-};
+// (taken off: the casualty's machine hands it out, and only when one is still there)
+if (!_state && {!(HAS_PULSEOX(_patient,(_partIndex - 2)))}) exitWith {};
 
 [_patient, "activity", ([LSTRING(PulseOximeter_ActionLog_Removed), LSTRING(PulseOximeter_ActionLog_Placed)] select _state), [[_medic, false, true] call ACEFUNC(common,getName)]] call ACEFUNC(medical_treatment,addToLog);
 

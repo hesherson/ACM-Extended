@@ -99,8 +99,8 @@ def test_removing_tank_during_edit_refuses_wheel_write_and_preserves_setting(scr
         [uiNamespace getVariable "ACME_vent_editingFio2",
             "verified oxygen did not authorize edit"] call _check;
         _cargoMedic = [];
-        // Observe the real source-owner probe, then test the stale UI callback.
-        _serverTime=102;[_patient] call ACME_fnc_ventOxygenTick;call _roundtrip;
+        // Observe the real source-owner probe (every 4 s since B451), then test the stale UI callback.
+        _serverTime=105;[_patient] call ACME_fnc_ventOxygenTick;call _roundtrip;
     ''' + f'''
         uiNamespace setVariable ["ACME_vent_screen", "{screen}"];
         uiNamespace setVariable ["ACME_vent_editingParam",0];

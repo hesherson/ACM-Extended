@@ -15,7 +15,7 @@ if (!local _patient) exitWith {
 };
 if (canSuspend) exitWith {isNil {[_medic, _patient, _bodyPart, _auto, _afterProneRoll] call ACME_fnc_headElevateStart;};};
 if (_patient getVariable ["ACME_headElevated", false]) exitWith {
-    if (!isNull _medic) then { ["Head is already elevated.", 2, _medic] call ace_common_fnc_displayTextStructured; };
+    ["Head is already elevated.", 2, _medic] call ACME_fnc_netNotice;
 };
 
 // B409 ("recovery position and semi fowler's cannot be done if the patient is in an HPMK", 2026-11-28): no path

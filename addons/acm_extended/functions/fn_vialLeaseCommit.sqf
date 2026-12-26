@@ -27,9 +27,8 @@ private _leaseLive = !isNull _leaseMedic && {alive _leaseMedic} && {_leaseToken 
 private _reachable = {
     if (isNull _medic || {!alive _medic}) exitWith {false};
     if (_holder isKindOf "CAManBase") exitWith {
-        private _mv = objectParent _medic;
-        private _hv = objectParent _holder;
-        (!isNull _mv && {_mv isEqualTo _hv}) || {(_medic distance _holder) <= 5}
+        // measured as the medic's own machine does (ACME_fnc_vialHolder), also for a casualty on a litter on the cabin floor
+        ([_medic, _holder] call ACME_fnc_patientInteractionDistance) <= 5
     };
     (objectParent _medic) isEqualTo _holder
 };

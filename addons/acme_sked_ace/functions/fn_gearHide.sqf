@@ -8,7 +8,8 @@
  *   - with CBA's extended loadout, so what other mods keep with a loadout (ACE earplugs and so on) comes back;
  *   - with how the uniform and pack look (fn_gearLook.sqf): textures and materials that scripts put on them,
  *     such as ACE Arsenal Extended texture options, are not in a loadout and are lost with the uniform.
- * fn_gearShow.sqf gives it all back. An HPMK-I worn as a vest stays on. A dead casualty keeps their gear on:
+ * fn_gearShow.sqf gives it all back. An HPMK-I worn as a vest stays on, and so does an eye shield (it is worn in
+ * the night vision slot, but it is a dressing: taken off with the kit, the eye lost its cover on every litter). A dead casualty keeps their gear on:
  * a corpse cannot be dressed again reliably.
  * Arguments: 0: casualty, 1: litter (none: he is undressed for the HPMK-I, and no pack is laid on his legs).
  */
@@ -18,7 +19,13 @@ if (!(missionNamespace getVariable ["acme_sked_strip", true])) exitWith {};
 private _kept = _patient getVariable ["acme_sked_gear", []];
 if (_kept isEqualTo []) then {
     if (!alive _patient) exitWith {};
+    // Treatment gloves come off first, or they are saved as his own eyewear and nothing ever takes them off again.
+    if (!isNil "ACME_fnc_examGlovesOff" && {(_patient getVariable ["ACME_examGloves_state", []]) isNotEqualTo []}) then {
+        [_patient, false, true] call ACME_fnc_examGlovesOff;
+    };
     private _saved = getUnitLoadout _patient;
+    private _shield = (_saved select 9) param [5, ""];
+    if ((_shield find "ACME_EyeCover") == 0) then {(_saved select 9) set [5, ""];} else {_shield = "";};
     private _extended = if (isNil "CBA_fnc_getLoadout") then {[]} else {[_patient] call CBA_fnc_getLoadout};
     // (CBA's extra loadout data is a hash map: kept as plain pairs, which every machine can be sent)
     if (_extended isEqualType [] && {count _extended == 2} && {(_extended select 1) isEqualType createHashMap}) then {
@@ -29,9 +36,11 @@ if (_kept isEqualTo []) then {
     _kept = [_saved, _extended, name _patient, [_patient] call acme_sked_fnc_gearLook];
     _patient setVariable ["acme_sked_gear", _kept, true];
     ["acme_sked_gearKeep", [_patient, _kept]] call CBA_fnc_serverEvent;
-    private _bare = [[], [], [], [], [], [], "", "", [], ["", "", "", "", "", ""]];
+    // (what was used of the oxygen in it is written down from here on: ACME_fnc_oxygenStored)
+    if (!isNil {_patient getVariable "acme_sked_gearOxygen"}) then {_patient setVariable ["acme_sked_gearOxygen", nil, true];};
+    private _bare = [[], [], [], [], [], [], "", "", [], ["", "", "", "", "", _shield]];
     private _vest = _saved select 4;
-    if (_vest isNotEqualTo [] && {(_vest select 0) in ["ACME_HPMK_Worn", "ACME_HPMK_Worn_Sked", "ACME_HPMK_Worn_Open", "ACME_HPMK_Worn_Open_Sked"]}) then {_bare set [4, _vest];};
+    if (_vest isNotEqualTo [] && {((_vest select 0) find "ACME_HPMK_Worn") == 0}) then {_bare set [4, _vest];};
     _patient setUnitLoadout [_bare, false];
     ["gear hidden", _litter, _patient, [(_saved select 3) param [0, ""], (_saved select 4) param [0, ""], (_saved select 5) param [0, ""]]] call acme_sked_fnc_traceTransport;
 };

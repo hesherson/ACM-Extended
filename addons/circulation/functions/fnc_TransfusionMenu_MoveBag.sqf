@@ -58,11 +58,8 @@ if (GVAR(TransfusionMenu_Move_Active)) then {
         if (_token == "" || {_token != (missionNamespace getVariable ["ACME_moveToken", ""])}
             || {_bagUid != ((missionNamespace getVariable ["ACM_circulation_TransfusionMenu_Move_IVBagContents", []]) param [8, ""])}) exitWith {false};
         [_patient, "bagMove", [_patient, _medic, _bagUid, "place", _bodypart, _iv, _site, _epoch, _token]] call ACME_fnc_ownerDispatch;
+        // (the casualty's log: ACME_fnc_clinicalBagMove, once the bag hangs there)
         GVAR(TransfusionMenu_Move_Active_Moving) = false;
-        _contents params ["_type", "", "", "", "", "_bloodType", "_volume"];
-        private _fluidBagString = [([_type, _volume, _bloodType, true] call FUNC(formatFluidBagName)),
-            _contents param [10, []], _bloodType, _contents param [7, -1]] call FUNC(getFluidBagString);
-        [_patient, "activity", LLSTRING(GUI_MovedTransfusing), [[_medic, false, true] call ACEFUNC(common,getName), _fluidBagString, ([_bodypart] call EFUNC(core,getBodyPartString))]] call ACEFUNC(medical_treatment,addToLog);
         true
     };
 

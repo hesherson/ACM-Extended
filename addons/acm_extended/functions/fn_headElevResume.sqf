@@ -41,21 +41,22 @@ private _headProp = _patient getVariable ["ACME_headElev_propObj", objNull];
 if (!isNull _headProp) then {_headProp setVariable ["ACME_chestFixedPark", nil, false];};
 [_patient] call ACME_fnc_headElevPropApply;
 
-// A manually borrowed support carrier came from an explicit provider action. Reproduce the normal supported
-// Semi-Fowler provider lift on resume so the patient and provider return to the elevated posture together.
-if (_patient getVariable ["ACME_headElev_manualCarrierBorrowed", false]) then {
-    private _provider = _patient getVariable ["ACME_manualPlateCarrierProvider", objNull];
-    if (!isNull _provider && {alive _provider}) then {
-        [_provider, "headElevMedicStart", [_provider, _patient]] call ACME_fnc_ownerDispatch;
-    };
-};
-
 private _resumed = [_patient] call ACME_fnc_headElevApplyTilt;
-if !(_resumed isEqualTo true) then {
+if !(_resumed isEqualTo true) exitWith {
     // Keep the logical episode suspended and retry after the competing animation lease retires. Never publish an
     // elevated logical state while the casualty is still visually flat.
     _patient setVariable ["ACME_headElev_Suspended", true, true];
     _patient setVariable ["ACME_headElev_ResumePending", true, true];
     [{_this call ACME_fnc_headElevTryResume;}, [_patient, _patient getVariable ["ACME_headElev_poseToken", ""]], 0.15]
         call CBA_fnc_waitAndExecute;
+};
+
+// A manually borrowed support carrier came from an explicit provider action. Reproduce the normal supported
+// Semi-Fowler provider lift on resume so the patient and provider return to the elevated posture together. (Only once his
+// own lift was accepted: refused, it is asked for again, and the provider would start his over each time.)
+if (_patient getVariable ["ACME_headElev_manualCarrierBorrowed", false]) then {
+    private _provider = _patient getVariable ["ACME_manualPlateCarrierProvider", objNull];
+    if (!isNull _provider && {alive _provider}) then {
+        [_provider, "headElevMedicStart", [_provider, _patient]] call ACME_fnc_ownerDispatch;
+    };
 };

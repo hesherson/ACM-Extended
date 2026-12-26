@@ -184,6 +184,7 @@ if (!_body && {_stage == ""}) then {
 if (!_body && {!_durationEditOwnsFocus} && {_now >= (_d getVariable ["ACME_SK_NextRefresh", 0])}) then {
     _d setVariable ["ACME_SK_NextRefresh", _now + 0.2];
     call ACME_fnc_skListRefresh;
+    [_d] call ACME_fnc_skTitle;
 };
 // B405 L4: hotspots refresh at about 10 Hz in every Body Map state. skUpdateBody's own NextBody throttle is not set
 // while the body is hidden (tag editor), which used to run this full pass at the 25 Hz tick rate.

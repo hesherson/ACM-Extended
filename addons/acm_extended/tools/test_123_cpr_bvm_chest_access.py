@@ -128,11 +128,13 @@ def test_direct_pressure_yields_before_pose_for_native_cpr_bvm_and_chest_prep():
     pose = acme("functions/fn_directPressurePose.sqf")
     busy = acme("functions/fn_directPressurePoseBusy.sqf")
     stance = acme("functions/fn_registerProviderStanceReleaseRuntime.sqf")
-    for source in (start, stop):
+    # A start waits for anybody's maneuver on the casualty; what ends or resumes afterwards asks only for the medic's own.
+    assert 'ACM_core_fnc_cprActive' in start and 'ACM_core_fnc_bvmActive' in start
+    own = acme("functions/fn_providerManeuver.sqf")
+    for source in (start, own):
         assert 'ACM_circulation_isPerformingCPR' in source
         assert 'ACM_breathing_isUsingBVM' in source
-        assert 'ACM_core_fnc_cprActive' in source
-        assert 'ACM_core_fnc_bvmActive' in source
+    assert 'ace_medical_CPR_provider' in own and 'ACM_breathing_BVM_provider' in own
     assert 'private _nativeCpr = [_patient] call ACM_core_fnc_cprActive;' in tick
     assert 'private _nativeBvm = [_patient, false] call ACM_core_fnc_bvmActive;' in tick
     assert 'ACME_chestAccessPreflightActive' in tick
@@ -140,10 +142,9 @@ def test_direct_pressure_yields_before_pose_for_native_cpr_bvm_and_chest_prep():
     assert 'if ([_medic, _patient] call ACME_fnc_directPressurePoseBusy) exitWith {' in pose
     assert '[_medic] call ACME_fnc_directPressurePoseRetire;' in pose
     assert pose.index('call ACME_fnc_directPressurePoseBusy') < pose.index('call ACME_fnc_directPressurePoseEnter')
-    assert '[_patient] call ACM_core_fnc_cprActive' in busy
-    assert '[_patient, false] call ACM_core_fnc_bvmActive' in busy
-    assert '[_patient] call ACM_core_fnc_cprActive' in stance
-    assert '[_patient, false] call ACM_core_fnc_bvmActive' in stance
+    for source in (stop, busy, stance):
+        assert 'call ACME_fnc_providerManeuver' in source
+        assert 'ACM_core_fnc_cprActive' not in source and 'ACM_core_fnc_bvmActive' not in source
 
 
 def test_cpr_and_bvm_yield_direct_pressure_instead_of_destroying_episode():
@@ -221,7 +222,7 @@ def test_carrier_off_choreography_uses_shared_rate_and_matching_callback_windows
     from test_menu_death_lifecycle import execute
     cfg = acme("functions/fn_initPatientPositioningConfig.sqf")
     execute(cfg + r'''
-        [ACME_chestAccess_vestRemoveAnimSpeed==1.5 && {ACME_chestAccess_providerAnimSpeed==1.5},"carrier/provider rates diverged"] call _check;
+        [ACME_choreographyAnimSpeed==1.5,"the shared rate changed"] call _check;
         [abs (ACME_chestAccess_vestLiftTime*1.5-1.2)<0.0001 && {abs (ACME_chestAccess_vestLowerTime*1.5-1.4)<0.0001},"carrier timeline truncated native motion"] call _check;
         [ACME_chestAccess_vestLiftHold==0.04,"carrier placement hold changed"] call _check;
     ''')
@@ -234,7 +235,7 @@ def test_carrier_return_uses_shared_rate_and_token_owned_reset():
     from test_menu_death_lifecycle import execute
     cfg = acme("functions/fn_initPatientPositioningConfig.sqf")
     execute(cfg + r'''
-        [ACME_chestAccess_vestRestoreAnimSpeed==1.5 && {ACME_headElev_providerAnimSpeed==1.5},"return/head rates diverged"] call _check;
+        [ACME_choreographyAnimSpeed==1.5,"the shared rate changed"] call _check;
         [abs (ACME_chestAccess_vestRestoreLiftTime*1.5-1.2)<0.0001 && {abs (ACME_chestAccess_vestRestoreLowerTime*1.5-1.4)<0.0001},"return timeline truncated native motion"] call _check;
         [ACME_chestAccess_vestRestoreHold==0.02,"carrier return hold changed"] call _check;
     ''')

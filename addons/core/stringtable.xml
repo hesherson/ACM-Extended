@@ -107,15 +107,7 @@
         </Key>
         <Container name="// ACE Action //">
             <Key ID="STR_ACM_Core_MedicalEquipment">
-                <English>Medical Equipment</English>
-                <French>Équipement médical</French>
-                <Spanish>Equipo Médico</Spanish>
-                <Polish>Wyposażenie medyczne</Polish>
-                <Portuguese>Equipamento médico</Portuguese>
-                <Russian>Медицинское оборудование</Russian>
-                <German>Medizinische Ausrüstung</German>
-                <Korean>의료 장비</Korean>
-                <Ukrainian>Медичне обладнання</Ukrainian>
+                <English>ACME Functions</English>
             </Key>
         </Container>
         <Container name="// Actions //">

@@ -8,7 +8,7 @@
 //   args      [_medicName, _partName]
 //
 // pass "" as the clinical form for a line that is already written the way a provider would write it. plenty of
-// them are: "Calcium chloride %1 g IV" and "Orotracheal intubation: ET tube placed, cuff inflated, airway
+// them are: "Calcium chloride %1 g IV" and "Endotracheal intubation: ET tube placed, cuff inflated, airway
 // secured" do not get better by being rewritten, and churning them would bury the lines that do.
 //
 // this also swallows the `if (!isNil "ace_medical_treatment_fnc_addToLog") then {` guard that was copy-pasted

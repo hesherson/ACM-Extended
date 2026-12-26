@@ -1,11 +1,13 @@
 #include "script_component.hpp"
 
+if (isServer) then {
+    [QGVAR(evacuateCasualties), {_this call FUNC(evacuatePoint)}] call CBA_fnc_addEventHandler;
+};
+
 if !(isMultiplayer) exitWith {};
 
 ["CBA_settingsInitialized", {
     if !(GVAR(enable)) exitWith {};
-
-    GVAR(CasualtyGroup) = createGroup [civilian, false];
 
     if (isServer) then {
         {
@@ -61,28 +63,64 @@ if !(isMultiplayer) exitWith {};
 
         private _casualtySide = _originalUnit getVariable [QGVAR(CasualtySide), 0];
 
-        private _unit = (createGroup GET_SIDE(_casualtySide)) createUnit [(typeOf _originalUnit), (getPosATL GET_REINFORCE_POINT(_casualtySide)), [], 0, "FORM"];
+        private _unit = (createGroup [GET_SIDE(_casualtySide), true]) createUnit [(typeOf _originalUnit), (getPosATL GET_REINFORCE_POINT(_casualtySide)), [], 0, "FORM"];
 
-        [_unit, ([_originalUnit] call CBA_fnc_getLoadout)] call CBA_fnc_setLoadout;
+        // What he owns, not what he has on: strapped on a litter or wrapped in the HPMK-I he is undressed. Without this
+        // the reinforcement arrived naked. (Where the litter addon is left out nobody is undressed: CBA's loadout is enough.)
+        private _loadout = if (isNil "acme_sked_fnc_ownLoadout") then {[_originalUnit] call CBA_fnc_getLoadout} else {
+            [_originalUnit] call acme_sked_fnc_ownLoadout
+        };
+        private _goggles = (_loadout select 0) select 7;
+
+        [_unit, _loadout] call CBA_fnc_setLoadout;
 
         [{
-            params ["_unit", "_originalUnit"];
+            params ["_unit", "_originalUnit", "_goggles"];
 
             private _saved = (ACE_player getVariable ["ENH_savedLoadout", -1] isNotEqualTo -1);
 
             selectPlayer _unit;
 
             removeGoggles _unit;
-            _unit addGoggles (goggles _originalUnit);
+            if (_goggles != "") then {_unit addGoggles _goggles;};
 
             if (_saved) then { // Prevent restore loadout from breaking
                 _unit setVariable ["ENH_savedLoadout", getUnitLoadout _unit];
+                // (and again once his plate carrier is back on, if it lay beside the casualty: ACME_fnc_persistenceRestoreExtended)
+                [{(_this getVariable ["ACME_persistenceRestorePending", []]) isEqualTo []}, {
+                    _this setVariable ["ENH_savedLoadout", getUnitLoadout _this];
+                }, _unit, 32, {_this setVariable ["ENH_savedLoadout", getUnitLoadout _this];}] call CBA_fnc_waitUntilAndExecute;
             };
 
             _originalUnit setVariable [QGVAR(TreatmentText_Providers), []];
 
             if (GVAR(clearCasualtyLoadout)) then {
                 removeAllWeapons _originalUnit;
+                // (and out of a plate carrier that lies beside him, and what is in there)
+                private _empty = {
+                    params ["_container"];
+                    {[_x select 1] call _empty;} forEach everyContainer _container;
+                    clearWeaponCargoGlobal _container; clearMagazineCargoGlobal _container;
+                };
+                private _carrier = [_originalUnit] call ACME_fnc_carrierInventoryGet;
+                if (!isNull _carrier) then {[_carrier] call _empty;};
+                // the weapons and magazines of the kit that is kept for him go too, or they would come back with it
+                private _kept = +(_originalUnit getVariable ["acme_sked_gear", []]);
+                if (_kept isNotEqualTo []) then {
+                    {
+                        private _loadout = _x;
+                        {_loadout set [_x, []];} forEach [0, 1, 2, 8];
+                        {
+                            private _container = _loadout select _x;
+                            if (count _container > 1) then {
+                                // (a magazine is [class, count, rounds], a weapon [[class, its parts], count])
+                                _container set [1, (_container select 1) select {count _x < 3 && {!((_x select 0) isEqualType [])}}];
+                            };
+                        } forEach [3, 4, 5];
+                    } forEach ([_kept select 0] + ([[], [(_kept param [1, []]) param [0, []]]] select (count (_kept param [1, []]) == 2)));
+                    _originalUnit setVariable ["acme_sked_gear", _kept, true];
+                    ["acme_sked_gearKeep", [_originalUnit, _kept]] call CBA_fnc_serverEvent;
+                };
             };
 
             [{
@@ -132,6 +170,6 @@ if !(isMultiplayer) exitWith {};
 
                 ["ACM_casualtyEvacuated", [_unit, _originalUnit], _unit] call CBA_fnc_targetEvent;
             }, [_unit, _originalUnit], 1] call CBA_fnc_waitAndExecute;
-        }, [_unit, _originalUnit], 1] call CBA_fnc_waitAndExecute;
+        }, [_unit, _originalUnit, _goggles], 1] call CBA_fnc_waitAndExecute;
     }] call CBA_fnc_addEventHandler;
 }] call CBA_fnc_addEventHandler;

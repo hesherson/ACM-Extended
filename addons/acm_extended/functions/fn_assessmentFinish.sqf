@@ -13,7 +13,7 @@ if (_record isEqualTo []) exitWith {
         || {(toLowerANSI (_owned param [3, ""])) != toLowerANSI _class}) exitWith {};
     _medic setVariable ["ACME_assessmentSeated", [], false];
     if (!isNull objectParent _medic && {objectParent _medic isEqualTo (_seated select 2)}
-        && {objectParent _patient isEqualTo (_seated select 2)}) then {
+        && {([_patient] call ACME_fnc_patientVehicle) isEqualTo (_seated select 2)}) then {
         [_medic, _patient, _seated select 0] call ACME_fnc_assessmentReopen;
     };
 };

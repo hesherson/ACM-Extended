@@ -34,16 +34,20 @@ private _dt = (diag_deltaTime max 0.001) min 0.2;
         _cart setVariable ["acme_cartSound", _s];
     };
     _s params ["_axle", "_was", "_speed", "_nextAt", "_grain", "_hard", "_lookedAt"];
-    private _at = _cart modelToWorldVisualWorld _axle;
+    // (B443c: where it is drawn: while it is wheeled that is its stand-in here, fn_cartShown.sqf, and the carrier
+    // itself is hidden; until B443c that hid its sound too)
+    private _shown = _cart getVariable ["acme_cart_shown", objNull];
+    private _at = ([_shown, _cart] select (isNull _shown)) modelToWorldVisualWorld _axle;
     // rolling only while someone wheels it: parked (nothing holds it), in a vehicle or hidden, it is silent
-    private _rolling = !isNull attachedTo _cart && {isNull objectParent _cart} && {!isObjectHidden _cart};
+    private _rolling = !isNull attachedTo _cart && {isNull objectParent _cart} && {!isObjectHidden _cart || {!isNull _shown}};
     private _raw = if (_rolling) then {((_at distance2D _was) / _dt) min 8} else {0};
     // smoothed as the wheels' own spin is, over about a tenth of a second
     _speed = _speed + (_raw - _speed) * (1 - exp (-_dt / 0.1));
     if (!_rolling) then {_speed = 0;};
     if (_now > _lookedAt) then {
         _lookedAt = _now + 0.5;
-        private _under = lineIntersectsSurfaces [_at vectorAdd [0, 0, 0.5], _at vectorAdd [0, 0, -0.4], _cart, attachedTo _cart, true, 1, "GEOM", "NONE"];
+        // (past its stand-in too, while it is drawn: else the ground under it was always its own frame, a hard floor)
+        private _under = lineIntersectsSurfaces [_at vectorAdd [0, 0, 0.5], _at vectorAdd [0, 0, -0.4], _cart, [_shown, attachedTo _cart] select (isNull _shown), true, 1, "GEOM", "NONE"];
         _hard = _under isNotEqualTo [] && {!isNull ((_under select 0) select 2)};
         if (!_hard) then {
             private _surface = (surfaceType _at) select [1];

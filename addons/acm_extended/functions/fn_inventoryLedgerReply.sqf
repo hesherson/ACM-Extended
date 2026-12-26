@@ -40,6 +40,18 @@ private _add = {
     // ACE ignores soldierMaxLoad while retaining each container's actual capacity.
     if (_owner canAdd [_class,1,true]) then {_owner addMagazine [_class,_token];};
     if ([_owner] call _contains) exitWith {[_owner] call _done};
+    // B444: a carried blood cooler leaves the medic only for its own edit, or as a one-for-one swap for the plain
+    // cooler item it replaces. The unit drawn from it can take its room in the meantime, so the game may refuse it
+    // back. It goes into a worn container anyway, never onto the ground, where it looked as if it had vanished.
+    // B446: a drawn syringe gets the same rule. Its empty syringe may come out of a first aid kit, which frees no
+    // room, so a full medic's freshly drawn syringe went to the ground and vanished from the Body Map.
+    if (_kind in ["cooler","syringe"]) then {
+        private _worn = [backpackContainer _owner, vestContainer _owner, uniformContainer _owner] select {!isNull _x};
+        private _room = _worn findIf {_x canAdd _class};
+        private _into = if (_room >= 0) then {_worn select _room} else {_worn param [0, objNull]};
+        if (!isNull _into) then {_into addMagazineAmmoCargo [_class,1,_token];};
+    };
+    if ([_owner] call _contains) exitWith {[_owner] call _done};
     _destination = createVehicle ["GroundWeaponHolder",getPosATL _owner,[],0,"CAN_COLLIDE"];
     _placements set [_key,_destination];
     _owner setVariable ["ACME_inventoryPlacement",_placements,true];
@@ -72,6 +84,13 @@ if (_mode == "register") exitWith {
     if (!_ok) exitWith {
         if ((_row param [6,"pending"]) == "blocked") exitWith {}; // duplicate failure ACK is inert.
         _row set [6,"blocked"]; _pending set [_key,_row]; _owner setVariable ["ACME_inventoryPending",_pending,true];
+        // Once for each item: it stays in his list, and every try to use it only says that it is not ready yet.
+        if (!hasInterface || {_owner isNotEqualTo ACE_player}) exitWith {};
+        private _told = missionNamespace getVariable ["ACME_inventoryBlockedTold",[]];
+        if (_key in _told) exitWith {};
+        _told pushBack _key; missionNamespace setVariable ["ACME_inventoryBlockedTold",_told];
+        private _what = switch (_kind) do {case "syringe": {"syringe"}; case "cooler": {"blood cooler"}; default {"IV set"};};
+        [format ["The server could not register this %1, so it cannot be used. Please tell the server admin.",_what],3,_owner] call ace_common_fnc_displayTextStructured;
     };
     if ((_row select 3) != (_owner getVariable ["ACME_equipmentKitEpoch",0])) exitWith {_pending deleteAt _key; _owner setVariable ["ACME_inventoryPending",_pending,true];};
     if ((_record select 2) isNotEqualTo (_row select 2)) exitWith {}; // pending registration retries retain latest funded payload.
@@ -129,6 +148,7 @@ if (_mode in ["return","consume"] && {_ok}) then {
     if (_request in _adoptions) then {private _incoming = _owner getVariable ["ACME_inventoryIncoming",createHashMap]; _incoming deleteAt (str _token); _owner setVariable ["ACME_inventoryIncoming",_incoming,true];};
     _adoptions deleteAt _request; _owner setVariable ["ACME_inventoryAdoptions",_adoptions,true];
     _escrow deleteAt _request; _owner setVariable ["ACME_inventoryEscrow",_escrow,true];
+    if (_mode == "consume") then {[_owner,_held] call ACME_fnc_syringeEmptyBack;};
     if (_followup) then {
         // Rearm logical custody from the certified return before materializing anything.
         // A kit that filled while waiting cannot spill an intermediate stale payload.

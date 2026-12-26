@@ -51,15 +51,24 @@ private _airwayReflexDelay = 20 + (random 25);
     [QGVAR(handleAirwayCollapse), [_patient, _epoch], _patient] call CBA_fnc_targetEvent;
 }, [_patient, _epoch], (_airwayReflexDelay + (240 + (random 60)))] call CBA_fnc_waitAndExecute;
 
-if (GVAR(airwayObstructionVomitChance) > 0) then {
+// Drawn once for each time he is knocked out: ACE enters the state again on every machine that takes him over, and each
+// of them drew anew, so a casualty who had been spared vomited because he changed hands.
+if (GVAR(airwayObstructionVomitChance) > 0 && {!(_patient getVariable ["ACME_vomitDrawn", false])}) then {
+    _patient setVariable ["ACME_vomitDrawn", true, true];
     private _medicationEffect = [_patient] call EFUNC(circulation,getNauseaMedicationEffects);
 
     if ((((GET_BODYPART_DAMAGE(_patient) select 0) > 1) && (random 1 < (0.8 + _medicationEffect))) || random 1 < (0.3 + _medicationEffect)) then {
-        [{
-            params ["_patient", "_epoch"];
-            if (isNull _patient || {_epoch != ([_patient] call ACME_fnc_clinicalEpoch)}) exitWith {};
-
-            [QGVAR(handleAirwayObstruction_Vomit), [_patient, _epoch], _patient] call CBA_fnc_targetEvent;
-        }, [_patient, _epoch], (_airwayReflexDelay + (60 + (random 60)))] call CBA_fnc_waitAndExecute;
+        _patient setVariable ["ACME_vomitPending", true, true];
     };
+};
+// Drawn and still to come: every machine that takes him over keeps its own clock for it, because the one that drew it may have
+// left the game. The first clock starts it (ACM_airway_fnc_handleAirwayObstruction_Vomit takes the mark away), the others end.
+if (_patient getVariable ["ACME_vomitPending", false]) then {
+    [{
+        params ["_patient", "_epoch"];
+        if (isNull _patient || {_epoch != ([_patient] call ACME_fnc_clinicalEpoch)}
+            || {!(_patient getVariable ["ACME_vomitPending", false])}) exitWith {};
+
+        [QGVAR(handleAirwayObstruction_Vomit), [_patient, _epoch], _patient] call CBA_fnc_targetEvent;
+    }, [_patient, _epoch], (_airwayReflexDelay + (60 + (random 60)))] call CBA_fnc_waitAndExecute;
 };

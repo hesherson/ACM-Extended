@@ -66,10 +66,19 @@ _object setVariable ["acme_glideUntil", serverTime + _time + 1.2 + ([0, 0.2] sel
         [_at, _dir, _up]
     };
     private _quit = isNull _object || {isNull _helper} || {_goal isEqualTo []}
-        || {_phase in [1, 2] && {(attachedTo _object) isNotEqualTo _helper}};
+        || {_phase in [1, 2] && {(attachedTo _object) isNotEqualTo _helper}}
+        || {_phase == 0 && {(_object getVariable ["acme_glideStop", -1]) > _since}};
     if (_quit && {_phase < 3}) exitWith {
         [_handle] call CBA_fnc_removePerFrameHandler;
-        if (!isNull _object) then {_object setVariable ["acme_glideUntil", nil, true];};
+        if (!isNull _object) then {
+            _object setVariable ["acme_glideUntil", nil, true];
+            // (its ending never runs: the mark that ending takes off, fn_carrierCommand.sqf, kept a Talon unusable for good)
+            if (_done isNotEqualTo {}) then {_object setVariable ["acme_talon_busy", nil, true];};
+            // (nor does it sit in the clamps it was on its way to: that carrier is empty again)
+            if ((_end select 0) == "attach" && {((_end select 1) getVariable ["acme_cartLitter", objNull]) isEqualTo _object}) then {
+                (_end select 1) setVariable ["acme_cartLitter", nil, true];
+            };
+        };
         if (!isNull _helper && {(attachedObjects _helper) isEqualTo []}) then {deleteVehicle _helper;};
         if (!isNull _seatPoint && {(attachedObjects _seatPoint) isEqualTo []}) then {deleteVehicle _seatPoint;};
     };

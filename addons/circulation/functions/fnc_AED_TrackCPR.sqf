@@ -20,7 +20,8 @@ params ["_patient"];
 _patient setVariable [QGVAR(AED_TrackingCPR), true, true];
 _patient setVariable [QGVAR(AED_TrackedCPR_Time), (CBA_missionTime + 2), true];
 
-GVAR(loopTime_cpr) = 0;
+// (his own: with one time for the whole machine, two casualties shared one tick)
+_patient setVariable [QGVAR(AED_CPRTickAt), 0];
 
 [{ // Reminder to re-analyze
     params ["_patient"];
@@ -39,8 +40,8 @@ GVAR(loopTime_cpr) = 0;
         [_idPFH] call CBA_fnc_removePerFrameHandler;
     };
 
-    if ((GVAR(loopTime_cpr) + 0.6) > CBA_missionTime || (_patient getVariable [QGVAR(AED_MuteCPR), false])) exitWith {};
+    if (((_patient getVariable [QGVAR(AED_CPRTickAt), 0]) + 0.6) > CBA_missionTime || (_patient getVariable [QGVAR(AED_MuteCPR), false])) exitWith {};
 
-    GVAR(loopTime_cpr) = CBA_missionTime;
+    _patient setVariable [QGVAR(AED_CPRTickAt), CBA_missionTime];
     playSound3D [QPATHTO_R(sound\aed_cprtick.wav), _patient, false, getPosASL _patient, 15, 1, 15]; // 0.058s
 }, 0, [_patient]] call CBA_fnc_addPerFrameHandler;

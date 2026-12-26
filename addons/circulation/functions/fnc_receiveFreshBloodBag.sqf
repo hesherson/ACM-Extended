@@ -73,6 +73,10 @@ if (!_placed) exitWith {
 _private set [_privateKey,[_fingerprint,"delivered"]];missionNamespace setVariable [QGVAR(FreshBloodGrantDecisions),_private];
 _received set [_request,[_volume,_id,+_facts,"delivered"]];_medic setVariable [QGVAR(freshBloodReceived),_received,true];
 call _ack;
+// B444: a filled FBTK now arrives as this real, transferable donor bag; say what came back.
+if (hasInterface && {_medic isEqualTo ACE_player} && {_id>0}) then {
+    [format ["Fresh whole blood %1 (%2 ml) collected.",[_facts select 3,1] call FUNC(convertBloodType),_volume],2.5] call ACEFUNC(common,displayTextStructured);
+};
 if (hasInterface && {_medic isEqualTo ACE_player} && {_id==0}) then {
     ["Donor ID space is full. Fresh blood was retained in the used-bag inventory.",3] call ACEFUNC(common,displayTextStructured);
 };

@@ -124,6 +124,20 @@ if (_driving && {_autoP >= (missionNamespace getVariable ["ACME_vent_alarmAutoPe
     _alarms pushBack "GAS TRAPPING";
 };
 
+// oxygen supply.
+// a tank was attached, more than room air is set, and the tank is empty, out of reach or gone. the machine goes on
+// with room air. never attached or taken off on purpose is not an alarm.
+if ((_patient getVariable ["ACME_vent_fio2", 21]) > 21 && {(_patient getVariable ["ACME_vent_o2Status", "NONE"]) in ["EMPTY", "UNAVAILABLE"]}) then {
+    // (silenced since it came up: like every fresh alarm it ends a silence that was for another one, below)
+    if ((_patient getVariable ["ACME_vent_o2Session", ""]) == "" && {(_patient getVariable ["ACME_vent_alarmSilencedUntil", 0]) > serverTime}
+        && {"O2 SUPPLY" in (_patient getVariable ["ACME_vent_alarmsPrev", []])}) then {
+        // the tank left with its carrier (fn_ventOxygenTick), so there is nothing to disconnect: silencing it ends it.
+        [_patient, "ACME_vent_o2Status", "NONE"] call ACME_fnc_setVarNet;
+    } else {
+        _alarms pushBack "O2 SUPPLY";
+    };
+};
+
 // apnea.
 // nobody is breathing this patient. it is either a spontaneous mode, CPAP, with a casualty who has no drive, or a
 // mandatory mode that is not actually delivering. this is the alarm that should get someone killed if ignored,
@@ -170,7 +184,8 @@ if (_mode == "CPAP PS HF" && {_rrNow < 4} && {!_handBreathing}) then {
 // medium means ventilation is inadequate or going wrong. it is dangerous and not instantly fatal.
 // LOW is informational. it says its piece once and stops.
 private _high = missionNamespace getVariable ["ACME_vent_alarmHigh", ["CIRCUIT DISCONNECT", "APNEA", "HIGH AIRWAY PRESSURE", "GAS TRAPPING", "NO SPONT. EFFORT"]];
-private _med  = missionNamespace getVariable ["ACME_vent_alarmMed", ["LOW MINUTE VOLUME", "HIGH MINUTE VOLUME", "LOW EXHALED VOLUME", "HIGH RESP RATE", "LOW RESP RATE"]];
+private _med  = missionNamespace getVariable ["ACME_vent_alarmMed", ["LOW MINUTE VOLUME", "HIGH MINUTE VOLUME", "LOW EXHALED VOLUME", "HIGH RESP RATE", "LOW RESP RATE", "O2 SUPPLY"]];
+// (B452: O2 SUPPLY too, with the beep this machine already has for its other medium alarms. In B451 it was only shown.)
 private _prio = switch (true) do {
     case (_alarms findIf {_x in _high} >= 0): { 3 };  // HIGH.
     case (_alarms findIf {_x in _med}  >= 0): { 2 };  // medium.

@@ -1,7 +1,8 @@
 /* [holder, optional scope]. JSON-safe state for CBA extended loadouts or a mission adapter.
  * [] means NOT saveable yet (pending custody, mutation, or malformed state), never an empty cooler.
- * Timers are stored as elapsed coolant seconds and accumulated per-bag warm seconds. */
-params ["_holder",["_scope",""]];
+ * Timers are stored as elapsed coolant seconds and accumulated per-bag warm seconds.
+ * _anybody: also a cooler still written down to somebody else (ACME_fnc_equipmentCargoSnapshot has looked at it). */
+params ["_holder",["_scope",""],["_anybody",false]];
 if (isNull _holder) exitWith {[]};
 if ((_holder getVariable ["ACME_coolerTake4UPending",[]]) isNotEqualTo [] || {count (_holder getVariable ["ACME_coolerTake4UClaims",createHashMap])>0}) exitWith {[]};
 private _boxClasses = ["ACME_BloodCoolerBox_CSWB1U","ACME_BloodCoolerBox_CSWB2U","ACME_BloodCoolerBox_CSWB4U"];
@@ -41,15 +42,14 @@ if (_scope == "box") then {
     private _allCarriers = [];
     {if (!isNull _x) then {_allCarriers append ((magazinesAmmoCargo _x) select {(_x select 0) in ["ACME_CoolerCarrier_CSWB1U","ACME_CoolerCarrier_CSWB2U","ACME_CoolerCarrier_CSWB4U"]});};} forEach _containers;
     if (count _allCarriers != count _native) exitWith {};
-    private _rows = [_holder] call ACME_fnc_coolerRows;
+    private _rows = [_holder,_anybody] call ACME_fnc_coolerRows;
     // Unknown, not-yet-adopted, or duplicated native tokens cannot silently become empty metadata.
     if (count _native != count _rows) exitWith {};
-    private _index = missionNamespace getVariable ["ACME_inventoryLedgerIndex",createHashMap];
     private _ok = true;
     {
         _x params ["_sid","_raw"];
         private _state = [_raw,_now] call ACME_fnc_coolerAdvance;
-        private _token = _index getOrDefault ["cooler:" + _sid,0];
+        private _token = missionNamespace getVariable ["ACME_inventoryId_cooler:" + _sid,0];
         if (count _state != 4 || {(_native findIf {(_x select 0) == _token}) < 0}) exitWith {_ok = false;};
         _records pushBack [_sid,_token,_state select 0,(_now - (_state select 1)) max 0,(_state select 2) apply {+_x}];
     } forEach _rows;

@@ -33,11 +33,19 @@ private _id = [{
     // B393: a provider's animation lease on him (a treatment, a roll) owns his body until it ends: never take turns
     if (!isNil "ACME_fnc_patientAnimHeld" && {[_patient] call ACME_fnc_patientAnimHeld}) exitWith {_patient setVariable ["acme_sked_poseMiss", 0]};
     private _anim = [_patient] call acme_sked_fnc_patientPose;
-    if ((toLowerANSI animationState _patient) isEqualTo (toLowerANSI _anim)) exitWith {_patient setVariable ["acme_sked_poseMiss", 0]};
+    if ((toLowerANSI animationState _patient) isEqualTo (toLowerANSI _anim)) exitWith {
+        _patient setVariable ["acme_sked_poseMiss", 0];
+        _patient setVariable ["acme_sked_poseTries", 0];
+    };
     private _miss = (_patient getVariable ["acme_sked_poseMiss", 0]) + 1;
     _patient setVariable ["acme_sked_poseMiss", _miss];
-    if (_miss >= 2 && {CBA_missionTime > (_patient getVariable ["acme_sked_poseAt", -100]) + 4}) then {
+    // B443: put back in his pose again after 4 s, then 8, then every 16 s while something else keeps taking him out
+    // of it (each time is a pose change every machine sees; until B442 also a fresh place on the litter, a stutter
+    // and a jut forward every four seconds for as long as it lasted)
+    private _tries = _patient getVariable ["acme_sked_poseTries", 0];
+    if (_miss >= 2 && {CBA_missionTime > (_patient getVariable ["acme_sked_poseAt", -100]) + (4 * 2 ^ (_tries min 2))}) then {
         _patient setVariable ["acme_sked_poseAt", CBA_missionTime];
+        _patient setVariable ["acme_sked_poseTries", _tries + 1];
         [_patient, _anim, 2] call ace_common_fnc_doAnimation;
         [{
             params ["_patient", "_litter"];

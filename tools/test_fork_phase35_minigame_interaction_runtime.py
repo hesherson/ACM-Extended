@@ -11,7 +11,7 @@ for fn,(file,token) in helpers.items():
     assert token in text,(fn,token)
     assert f"class {fn} {{}};" in CFG
     assert f"call ACME_fnc_{fn};" in POST
-for token in ["ACME_vent_dialPress","ACME_minigameDisplays","ACME_vent_flipDevice","ace_common_fnc_addCanInteractWithCondition","ACME_flashlightMenuActive"]:
+for token in ["ACME_vent_dialPress","ACME_vent_flipDevice","ace_common_fnc_addCanInteractWithCondition","ACME_flashlightMenuActive"]:
     assert token not in POST,token
 assert len(POST.splitlines()) < 850, len(POST.splitlines())
 print("fork phase 35 minigame interaction ownership checks: PASS")

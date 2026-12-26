@@ -57,6 +57,6 @@ def test_second_bag_has_its_own_state_gestures_and_observer_slot():
     sync = read('fn_hangBagVisualSync.sqf')
     assert '["_slot", 0]' in sync and '["ACME_hang_", "ACME_hang2_"] select _slot' in sync
     assert 'call ACME_fnc_hangBagSecondDrop' in read('fn_hangBagStop.sqf')
-    assert read('fn_hangBagTick.sqf').count('call ACME_fnc_hangBagSecondDrop') == 4
+    assert read('fn_hangBagTick.sqf').count('call ACME_fnc_hangBagSecondDrop') == 5
     assert '"ACME_hang2_"' in read('fn_lineTension.sqf')
     assert 'ACME_fnc_hangBagSecond' in read('fn_hangBagFromMenu.sqf')

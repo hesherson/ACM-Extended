@@ -30,6 +30,27 @@ if !(
 
 if !([_unit, _target, []] call ACEFUNC(common,canInteractWith)) exitWith {false};
 
+// One thing at a time: not with a load in front of him or an IV bag held up, nor while he compresses or bags. A tow or a
+// litter's handle he lets go of by himself as this begins (acme_sked_fnc_holding).
+if (!isNil "acme_sked_fnc_holding" && {[_unit, "stays"] call acme_sked_fnc_holding}) exitWith {false};
+
+// A litter in a vehicle comes out with "Unload litter". One that is lifted, held, dragged or on the hoist belongs to
+// those who have it: carried off, it left them holding nothing and its casualty behind.
+if (_target isKindOf "ACME_SKED_Base" && {
+    !isNull (_target getVariable ["acme_sked_inVehicle", objNull])
+    || {_target getVariable ["acme_sked_lifted", false]}
+    || {((_target getVariable ["acme_sked_bearers", []]) findIf {!isNull _x}) >= 0}
+    || {!isNull (_target getVariable ["acme_drag_by", objNull])}
+    || {!isNull (_target getVariable ["acme_hoistHook", objNull])}
+    || {(_target getVariable ["acme_slingWork", []]) isNotEqualTo []}
+    || {_target getVariable ["acme_hoistRigged", false]}
+    // (being mounted on a carrier, folded or unfolded: as fn_dragCan.sqf)
+    || {_target getVariable ["acme_talon_busy", false]}
+    // (somebody is being strapped into it: fn_canHandleEmpty.sqf)
+    || {isNull (_target getVariable ["acme_sked_patient", objNull])
+        && {serverTime - ((_target getVariable ["acme_sked_placer", []]) param [1, -100]) < 30}}
+}) exitWith {false};
+
 // Not while somebody compresses his chest or bags him (review 2026-11-27): the provider is held at the casualty and
 // went along in his pose, kneeling in the air on a carry, with the compressions still counting.
 if (_isPerson && {

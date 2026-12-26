@@ -13,7 +13,7 @@ for fn,(file,token) in helpers.items():
     assert token in text,(fn,token)
     assert f"class {fn} {{}};" in CFG
     assert f"call ACME_fnc_{fn};" in POST
-for token in ["ACME_minigame_displayMode","ACME_vent_alertLowTVeDefault","ACME_sync_ronTvfChance","ACME_fnc_compatCheck","ACME_sync_cardiovertibleRhythms","ACME_sync_ledPx"]:
+for token in ["ACME_minigame_displayMode","ACME_vent_alertMVhighLpmDefault","ACME_sync_ronTvfChance","ACME_fnc_compatCheck","ACME_sync_ledPulsePeriod","ACME_sync_ledPx"]:
     assert token not in POST,token
 pos=[POST.index(f"call ACME_fnc_{fn};") for fn in helpers]
 assert pos==sorted(pos),pos

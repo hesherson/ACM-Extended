@@ -92,7 +92,10 @@ def test_b_free_360_spin(which, rate):
         yaws.append(S.heading(m.h))
         gap = min(gap, float(np.linalg.norm(m.held() - feet)))
     off = wrap(np.array(yaws) - yaw0)
-    limit = {"empty": 10.0, "docked": 7.5, "talon": 5.5}[which]
+    # docked 8.0 (was 7.5): since 2026-12-15 (Talon r8) the docked Talon sits 0.275 m nearer the wheels and he holds
+    # its head handles only 0.08 m past the grips (acmeHoldLean 0.007), so a full spin swung it about 7.6 degrees;
+    # r8b: rail_seat 0.175, handles 0.18 m past the grips (acmeHoldLean -0.093), about 7.1 degrees
+    limit = {"empty": 10.0, "docked": 8.0, "talon": 5.5}[which]
     assert np.abs(off).max() < limit, (which, rate, np.abs(off).max())
     assert abs(off[-1]) < 1.0, off[-1]
     assert worst_slip < 1e-9
@@ -341,8 +344,10 @@ def test_a_spin_on_the_spot_is_near_silent():
 def test_the_sound_is_wired():
     local = flat(read(F / "fn_cartSoundLocal.sqf"))
     for part in ('nearestObjects [positionCameraToWorld [0, 0, 0], ["ACME_WheeledLitterCarrier"], 40]',
-                 "private _at = _cart modelToWorldVisualWorld _axle;",
-                 "private _rolling = !isNull attachedTo _cart && {isNull objectParent _cart} && {!isObjectHidden _cart};",
+                 # (B443c: measured on its stand-in while that is drawn, fn_cartShown.sqf; until then the hidden carrier
+                 # was silent and the stand-in had the drag scrape)
+                 "private _at = ([_shown, _cart] select (isNull _shown)) modelToWorldVisualWorld _axle;",
+                 "private _rolling = !isNull attachedTo _cart && {isNull objectParent _cart} && {!isObjectHidden _cart || {!isNull _shown}};",
                  "([_speed, _hard] call acme_sked_fnc_cartSoundLevel) params",
                  "playSound3D [_file, objNull, false, _at vectorAdd [0, 0, 0.12], _volume, _pitch, 20, 0, true];",
                  "_nextAt = (_nextAt max (_now - 0.05)) + 0.30 / _pitch;"):
@@ -351,6 +356,6 @@ def test_the_sound_is_wired():
     assert "[{call acme_sked_fnc_cartSoundLocal}, 0] call CBA_fnc_addPerFrameHandler;" in post
     cfg = read(SKED / "config.cpp")
     assert "class cartSoundLocal {};" in cfg and "class cartSoundLevel {};" in cfg and "ACME_CartRoll_" not in cfg
-    assert 'if (_thing isKindOf "ACME_WheeledLitterCarrier") exitWith {};' in flat(read(F / "fn_dragSoundLocal.sqf"))
+    assert 'if (_thing isKindOf "ACME_WheeledLitterCarrier" || {_thing isKindOf "ACME_WheeledLitterCarrier_Shown"}) exitWith {};' in flat(read(F / "fn_dragSoundLocal.sqf"))
     sounds = sorted(p.name for p in (SKED / "sounds").glob("cart_*.ogg"))
     assert sounds == ["cart_%s_%02d.ogg" % (s, i) for s in ("hard", "soft") for i in range(1, 11)]

@@ -242,7 +242,16 @@ private _now = serverTime;
         };
         if (!isNull _mask && {!isNull _medic}) then {
             if ((_parts select [0, 2]) isEqualTo ["acme", "bvm"]) then {
-                _y set [8, if ("side" in _parts) then {[[-0.781, -0.625, 0], [0.781, -0.625, 0]] select ("l" in _parts)} else {[0.940, -0.342, 0]}];
+                _y set [8, if ("side" in _parts) then {[[-0.781, -0.625, 0], [0.781, -0.625, 0]] select ("l" in _parts)} else {
+                    // (B451: walking beside a litter, tools/build_bvm_walk_poses.py BAGWAY)
+                    if ("walk" in _parts) then {[[0.722, 0.692, 0], [-0.722, 0.692, 0]] select ("l" in _parts)} else {[0.940, -0.342, 0]}
+                }];
+                // walking he goes on stepping while his hand presses the bag: the fingers alone, once a breath
+                if (!_paused && {"walk" in _parts} && {_now >= _t0} && {_now < _t0 + 1} && {_t0 != (_y param [14, -1])}) then {
+                    _y set [14, _t0];
+                    _medic switchGesture [format ["ACME_BvmWalkSqueeze_%1%2%3", toUpper ((_parts param [3, "a"]) select [0, 1]),
+                        ["", "_AW"] select ("aw" in _parts), ["", "_L"] select ("l" in _parts)], 0, 0.1, false];
+                };
             };
             private _way = _y param [8, []];
             if (_way isNotEqualTo []) then {
@@ -263,7 +272,9 @@ private _now = serverTime;
                     private _near = selectMin (["lefthand", "righthand"] apply {(_medic modelToWorldVisualWorld (_medic selectionPosition _x)) distance _grip});
                     private _k = _y param [10, 1];
                     private _step = (diag_deltaTime / 0.4) min 0.25;
-                    _k = if (_near < 0.28) then {(_k - _step) max 0} else {(_k + _step) min 1};
+                    // (B451: walking beside a moving litter his hands are on it in every pose, and on the others' screens he
+                    // trails the litter by up to a metre at a jog: held, whatever the distance)
+                    _k = if ("walk" in _parts || {_near < 0.28}) then {(_k - _step) max 0} else {(_k + _step) min 1};
                     _y set [10, _k];
                     if (_k > 0.001) then {
                         private _e = 40 * (_k * _k * (3 - 2 * _k));

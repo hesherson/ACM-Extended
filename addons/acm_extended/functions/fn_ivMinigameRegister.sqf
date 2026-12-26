@@ -81,29 +81,31 @@ if (!_funded && {_receipt isEqualTo []}) exitWith {
     ["No catheter available.", 2, _medic] call ace_common_fnc_displayTextStructured;
 };
 
-// Owner/episode-checked single-site commit. No delayed whole-row repair.
-[_patient, "ivSite", [_medic, _patient, _bodyPart, _type, _accessSite,
-    [_patient] call ACME_fnc_clinicalEpoch, _receipt]] call ACME_fnc_ownerDispatch;
-
 // The log uses anatomical shorthand only with Clinical Descriptors enabled. Otherwise it names the limb and site.
+// The casualty's machine writes the line once the catheter is in: a second medic it refuses leaves none.
+private _log = [];
 if (!isNil "ace_medical_treatment_fnc_addToLog") then {
     private _who = "";
     if (!isNull _medic) then { _who = [_medic, false, true] call ace_common_fnc_getName; };
     if (_who isEqualTo "") then {
         // No medic object. The sentence drops the name rather than inventing one.
         if (_siteText isEqualTo "") then {
-            [_patient, "activity", "Established IV", []] call ace_medical_treatment_fnc_addToLog;
+            _log = [_patient, "activity", "Established IV", []];
         } else {
-            [_patient, "activity", "Established IV, %1", [_siteText]] call ace_medical_treatment_fnc_addToLog;
+            _log = [_patient, "activity", "Established IV, %1", [_siteText]];
         };
     } else {
         if (_siteText isEqualTo "") then {
-            [_patient, "activity", "%1 established IV", [_who]] call ace_medical_treatment_fnc_addToLog;
+            _log = [_patient, "activity", "%1 established IV", [_who]];
         } else {
-            [_patient, "activity", "%1 established IV, %2", [_who, _siteText]] call ace_medical_treatment_fnc_addToLog;
+            _log = [_patient, "activity", "%1 established IV, %2", [_who, _siteText]];
         };
     };
 };
+
+// Owner/episode-checked single-site commit. No delayed whole-row repair.
+[_patient, "ivSite", [_medic, _patient, _bodyPart, _type, _accessSite,
+    [_patient] call ACME_fnc_clinicalEpoch, _receipt, [], _log]] call ACME_fnc_ownerDispatch;
 
 uiNamespace setVariable ["ACME_IV_RegOK", true];
 

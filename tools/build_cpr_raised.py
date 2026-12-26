@@ -1,5 +1,5 @@
 """The CPR animations for a casualty who lies higher than the ground the provider kneels on (on the Talon II
-litter, whose bed is 0.148 m up): addons/circulation/anim/acme_cpr_{in,loop,loop_l,out}_t.rtm, made from the
+litter, whose bed is 0.124 m up): addons/circulation/anim/acme_cpr_{in,loop,loop_l,out}_t.rtm, made from the
 ground ones (acme_cpr_{in,loop,loop_l,out}.rtm).
 
 ("there needs to be a small adjusted version for doing CPR on the TALON II litter", 2026-11-21.)
@@ -12,6 +12,9 @@ along so that the hands are where they were over the sternum (fnc_cprSpot.sqf pl
 ground animations). The entry and the exit blend the change in from the kneel and out to it.
 
 Run: python tools/build_cpr_raised.py   (reads and writes addons/circulation/anim)
+The bag's side places start from these compressions and the standing sets are made from both. So after a change here run
+tools/build_bvm_poses.py --only side_t, then tools/build_standing_poses.py (addons/acm_extended/tools/test_bvm_reach_joins.py
+finds it out otherwise).
 
 RTM_0101 as these files have it: per frame and bone a 3x4 matrix, the 3x3 by columns then the translation, taking
 the bind pose to the pose (p' = R p + t), model axes with y up and the provider facing -z.
@@ -23,7 +26,8 @@ import sys
 import numpy as np
 
 ANIM = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "addons", "circulation", "anim")
-RISE = 0.148            # acmeLitterBedHeight of the Talon II
+RISE = 0.1115           # Talon r8b (2026-12-15): 0.124 (acmeLitterBedHeight) less 0.0125 measured in game, where the
+                        # palms stopped 1.25 cm higher over the chest on a Talon than on the ground (r3: 0.148)
 ARM_BACK = 0.6          # share of the turn the arms are turned back
 HEAD_BACK = 0.5         # share of the turn the head is turned back
 

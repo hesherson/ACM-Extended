@@ -170,13 +170,20 @@ def test_unknown_native_outcome_is_held_and_never_speculatively_repeated():
     ''')
 
 
-def test_filled_fbtk_returns_portable_fresh_product_with_owner_frozen_collection_facts():
+def test_filled_fbtk_funds_one_real_transferable_fresh_bag_with_frozen_collection_facts():
+    # B444 (mavis): a filled kit leaves as a real, numbered fresh whole blood item, not a virtual used row.
     execute(fixture()+r'''
         _bag set [0,"FBTK"];_bag set [1,499.9];call _remove;call _deliver;
-        private _used=(_medic getVariable "ACME_usedBags") select 0;
-        [(_used select 1)=="FreshBlood" && {(_used select 2)==500},"filled collection volume/type lost"] call _check;
-        [(_used select 8) isEqualTo ["freshV1",true,10,2],"collection facts recaptured after source removal"] call _check;
-        [_calls==0,"portable collection consumed session-specific native ID"] call _check;
+        [(_medic getVariable "ACME_usedBags") isEqualTo [],"filled collection stayed a virtual used row"] call _check;
+        private _grants=_events select {(_x select 0)=="ACM_circulation_requestFreshBloodBag"};
+        [count _grants==1,"filled collection did not request one fresh bag"] call _check;
+        private _wire=(_grants select 0) select 1;
+        [(_wire select [0,4]) isEqualTo [_medic,_patient,500,"remove"],"fresh bag request lost medic, donor or volume"] call _check;
+        [(_wire select 4) isEqualTo ["freshV1",true,10,2],"collection facts recaptured after source removal"] call _check;
+        [((_patient getVariable ["ACME_txRemoveFunded",createHashMap]) getOrDefault ["remove",[]]) isEqualTo [_medic,500,["freshV1",true,10,2]],"donor did not fund the grant"] call _check;
+        [_calls==0,"collector placed an unnumbered item itself"] call _check;
+        [_patient,_medic,"body","bag",0,[],1,"remove"] call ACME_fnc_transfusionRemoveBagCommit;
+        [count (_events select {(_x select 0)=="ACM_circulation_requestFreshBloodBag"})==2,"replayed removal did not resend the same grant"] call _check;
     ''')
 
 

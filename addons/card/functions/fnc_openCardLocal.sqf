@@ -4,8 +4,7 @@ private _acmeReconcile = "B291:DD1380OwnerSnapshot";
 params ["_medic", "_patient"];
 if (!hasInterface || {isNull _medic} || {isNull _patient}
     || {!local _medic} || {!(_medic isEqualTo ACE_player)} || {!alive _medic}) exitWith {false};
-private _sameVehicle = !isNull objectParent _medic && {objectParent _medic isEqualTo objectParent _patient};
-if (!_sameVehicle && {_medic distance _patient > 6}) exitWith {false};
+if (([_medic, _patient] call ACME_fnc_patientInteractionDistance) > 6) exitWith {false};
 // The medical-menu action calls this from its own progress bar, while ACE is
 // closing that bar and closing or reopening the medical menu. Those two are
 // part of opening the card; any other dialog is unrelated and is left alone.

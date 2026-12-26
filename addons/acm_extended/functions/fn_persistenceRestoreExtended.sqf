@@ -10,7 +10,12 @@ if (!_tick) then {
     _metadata = _metadata call ACME_fnc_itemDataCanonical;
 };
 private _marked = "ACME_checkpoint_v1" in _metadata;
-private _ok = !_marked || {(_metadata get "ACME_checkpoint_v1") isEqualTo [1,true]};
+// A kit with fresh whole blood in it names the mission it was made in, and is taken back in that one only: the number
+// of a donor means nothing in another mission (fn_persistenceSnapshot.sqf).
+private _thisMission = missionNamespace getVariable ["ACME_clinicalPersistenceSession",""];
+private _ok = !_marked || {(_metadata get "ACME_checkpoint_v1") isEqualTo [1,true]}
+    || {(_metadata get "ACME_checkpoint_v1") isEqualTo [1,false] && {_thisMission != ""}
+        && {(_metadata getOrDefault ["ACME_freshBloodSession_v1",""]) isEqualTo _thisMission}};
 if (_marked) then {
     {if !(_x in _metadata) exitWith {_ok = false;};} forEach ["ACME_coolers_v1","ACME_inventory_v1","ACME_equipment_v1","ACME_blood_v1"];
 };
@@ -51,15 +56,18 @@ if (_pending isNotEqualTo [] && {(_pending select 0) != _key}) exitWith {false};
 if (_pending isNotEqualTo [] && {(_pending select 5) >= 0}) exitWith {true};
 private _copy = {if (_this isEqualType []) exitWith {_this apply {_x call _copy}}; _this};
 private _frozen = createHashMap;
-{if (_x in _metadata) then {_frozen set [_x,(_metadata get _x) call _copy];};} forEach ["ACME_checkpoint_v1","ACME_coolers_v1","ACME_inventory_v1","ACME_equipment_v1","ACME_blood_v1"];
+{if (_x in _metadata) then {_frozen set [_x,(_metadata get _x) call _copy];};} forEach ["ACME_checkpoint_v1","ACME_freshBloodSession_v1","ACME_coolers_v1","ACME_inventory_v1","ACME_equipment_v1","ACME_blood_v1"];
 _pending = [_key,_frozen,_kit,_locality,diag_tickTime + _timeout,-1];
 _unit setVariable ["ACME_persistenceRestorePending",_pending,false];
 _unit setVariable ["ACME_persistenceLastRestoreOK",false,false];
 _unit setVariable ["ACME_bloodLastRestoreOK",false,false];
 if ([_unit,_frozen,0,true] call ACME_fnc_persistenceRestoreExtended) exitWith {_unit setVariable ["ACME_persistenceRestorePending",[],false]; true};
+// (a carrier of his own, not one copied from the body of his last life)
+private _cargo = _unit getVariable ["ACME_carrierCargo",objNull];
+private _parked = !isNull _cargo && {(_cargo getVariable ["ACME_carrierPatient",objNull]) isEqualTo _unit};
 private _pfh = [{
     params ["_args","_pfh"];
-    _args params ["_unit","_key","_kit","_locality"];
+    _args params ["_unit","_key","_kit","_locality","_parked"];
     if (isNull _unit) exitWith {[_pfh] call CBA_fnc_removePerFrameHandler;};
     private _pending = _unit getVariable ["ACME_persistenceRestorePending",[]];
     if (_pending isEqualTo [] || {(_pending select 0) != _key}) exitWith {[_pfh] call CBA_fnc_removePerFrameHandler;};
@@ -72,9 +80,26 @@ private _pfh = [{
     if (_done || {diag_tickTime >= (_pending select 4)}) then {
         if (_done) then {_unit setVariable ["ACME_persistenceRestorePending",[],false];} else {
             _pending set [5,-1]; _unit setVariable ["ACME_persistenceRestorePending",_pending,false];
+            // The kit never settled, and he has no vest on because his carrier was off when it was saved: that one goes
+            // on with its plain contents, or it was gone for good.
+            private _off = ((_pending select 1) getOrDefault ["ACME_equipment_v1",[]]) param [4,[]];
+            if (count _off == 3 && {!_parked} && {vest _unit == ""}) then {
+                private _cargo = _unit getVariable ["ACME_carrierCargo",objNull];
+                if (isNull _cargo) then {
+                    _unit addVest (_off select 1);
+                    if (vest _unit == (_off select 1)) then {[vestContainer _unit,(_off select 2) select 0] call ACME_fnc_carrierCargoPopulate;};
+                } else {
+                    // (its contents were laid out, and the server never answered for a syringe or cooler among them)
+                    if ((_cargo getVariable ["ACME_carrierPatient",objNull]) isEqualTo _unit) then {
+                        _cargo setVariable ["ACME_carrierClosing",false,true];
+                        private _record = _off select 0;
+                        if ([_unit,_unit getVariable [_record,[]],_record] call ACME_fnc_carrierInventoryRestore) then {_unit setVariable [_record,[],true];};
+                    };
+                };
+            };
         };
         [_pfh] call CBA_fnc_removePerFrameHandler;
     };
-},0.25,[_unit,_key,_kit,_locality]] call CBA_fnc_addPerFrameHandler;
+},0.25,[_unit,_key,_kit,_locality,_parked]] call CBA_fnc_addPerFrameHandler;
 _pending set [5,_pfh]; _unit setVariable ["ACME_persistenceRestorePending",_pending,false];
 true

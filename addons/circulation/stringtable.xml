@@ -222,6 +222,18 @@
             <Korean>주사기 사용에 필요한 훈련 수준을 설정합니다.</Korean>
             <Ukrainian>Рівень підготовки для використання шприців</Ukrainian>
         </Key>
+        <Key ID="STR_ACM_Circulation_SETTING_BloodLossArrestChance">
+            <English>Blood Loss Cardiac Arrest Chance</English>
+        </Key>
+        <Key ID="STR_ACM_Circulation_SETTING_BloodLossArrestChance_Desc">
+            <English>Chance at the selected blood loss threshold. One roll per episode. Risk rises with further loss up to 50% blood loss. Restoring volume to 4.2 L resets the roll. At 0%, blood loss alone cannot cause arrest. Other causes and fatal bleedout still apply.</English>
+        </Key>
+        <Key ID="STR_ACM_Circulation_SETTING_BloodLossArrestThreshold">
+            <English>Blood Loss Cardiac Arrest Threshold</English>
+        </Key>
+        <Key ID="STR_ACM_Circulation_SETTING_BloodLossArrestThreshold_Desc">
+            <English>Percentage of normal circulating volume lost before checking for arrest. The default is 40% (below 3.6 L). At 50%, enabled ACE bleedout may occur first. Does not change CPR or resuscitation requirements.</English>
+        </Key>
         <Key ID="STR_ACM_Circulation_SETTING_BloodType_Ratio_%1">
             <English>%1 Ratio</English>
             <French>%1 Ratio</French>
@@ -387,14 +399,14 @@
             <Ukrainian>Користувацький список</Ukrainian>
         </Key>
         <Key ID="STR_ACM_Circulation_SETTING_CustomBloodTypeList_Desc">
-            <English>Sets whether blood types should be set based on custom list instead of SteamID</English>
-            <French>Définit si les groupes sanguins doivent être définis sur la base d'une liste personnalisée au lieu de l'identifiant SteamID.</French>
-            <Spanish>Define si los grupos sanguíneos son asignados en base a la lista customizada en vez del SteamID</Spanish>
-            <Portuguese>Define se os tipos de sangue devem ser definidos com base na lista personalizada em vez do SteamID</Portuguese>
-            <Russian>Задаёт, использовать ли пользовательский список групп крови вместо привязки к SteamID</Russian>
-            <German>Stellt ein, ob die Blutgruppen aufgrund einer eigenen Liste gesetzt werden, statt von der SteamID</German>
-            <Korean>혈액형을 SteamID가 아닌 사용자 정의 목록으로 설정할지 여부를 정합니다.</Korean>
-            <Ukrainian>Визначає, чи задавати групи крові за користувацьким списком замість SteamID</Ukrainian>
+            <English>Players get their blood type from a list in your mission instead of from their Steam ID. Multiplayer only. The mission must create the list on every machine before the players' units exist (Extended_PreInit_EventHandlers in description.ext), for example: [["76561190000000001",1]] call ACM_mission_fnc_createCustomBloodTypeList; The number is the blood type: 0 O+, 1 O-, 2 A+, 3 A-, 4 B+, 5 B-, 6 AB+, 7 AB-. A player who is not in the list gets O+.</English>
+            <French>Les joueurs reçoivent leur groupe sanguin d'une liste de votre mission au lieu de leur identifiant SteamID. Multijoueur uniquement. La mission doit créer la liste sur chaque machine avant l'apparition des unités des joueurs (Extended_PreInit_EventHandlers dans description.ext), par exemple : [["76561190000000001",1]] call ACM_mission_fnc_createCustomBloodTypeList; Le nombre est le groupe sanguin : 0 O+, 1 O-, 2 A+, 3 A-, 4 B+, 5 B-, 6 AB+, 7 AB-. Un joueur absent de la liste reçoit O+.</French>
+            <Spanish>Los jugadores reciben su grupo sanguíneo de una lista de tu misión en vez de su SteamID. Solo multijugador. La misión debe crear la lista en cada máquina antes de que existan las unidades de los jugadores (Extended_PreInit_EventHandlers en description.ext), por ejemplo: [["76561190000000001",1]] call ACM_mission_fnc_createCustomBloodTypeList; El número es el grupo sanguíneo: 0 O+, 1 O-, 2 A+, 3 A-, 4 B+, 5 B-, 6 AB+, 7 AB-. Un jugador que no está en la lista recibe O+.</Spanish>
+            <Portuguese>Os jogadores recebem o tipo de sangue de uma lista da sua missão em vez do SteamID. Apenas multijogador. A missão deve criar a lista em cada máquina antes de as unidades dos jogadores existirem (Extended_PreInit_EventHandlers em description.ext), por exemplo: [["76561190000000001",1]] call ACM_mission_fnc_createCustomBloodTypeList; O número é o tipo de sangue: 0 O+, 1 O-, 2 A+, 3 A-, 4 B+, 5 B-, 6 AB+, 7 AB-. Um jogador que não está na lista recebe O+.</Portuguese>
+            <Russian>Группа крови игроков берётся из списка в вашей миссии, а не из SteamID. Только для сетевой игры. Миссия должна создать список на каждой машине до появления юнитов игроков (Extended_PreInit_EventHandlers в description.ext), например: [["76561190000000001",1]] call ACM_mission_fnc_createCustomBloodTypeList; Число означает группу крови: 0 O+, 1 O-, 2 A+, 3 A-, 4 B+, 5 B-, 6 AB+, 7 AB-. Игрок, которого нет в списке, получает O+.</Russian>
+            <German>Spieler bekommen ihre Blutgruppe aus einer Liste in deiner Mission statt aus der SteamID. Nur im Mehrspieler. Die Mission muss die Liste auf jedem Rechner erstellen, bevor die Einheiten der Spieler existieren (Extended_PreInit_EventHandlers in description.ext), zum Beispiel: [["76561190000000001",1]] call ACM_mission_fnc_createCustomBloodTypeList; Die Zahl ist die Blutgruppe: 0 O+, 1 O-, 2 A+, 3 A-, 4 B+, 5 B-, 6 AB+, 7 AB-. Wer nicht in der Liste steht, bekommt O+.</German>
+            <Korean>플레이어의 혈액형을 SteamID 대신 미션의 목록에서 정합니다. 멀티플레이 전용. 플레이어 유닛이 생기기 전에 모든 컴퓨터에서 목록을 만들어야 합니다 (description.ext의 Extended_PreInit_EventHandlers). 예: [["76561190000000001",1]] call ACM_mission_fnc_createCustomBloodTypeList; 숫자는 혈액형입니다: 0 O+, 1 O-, 2 A+, 3 A-, 4 B+, 5 B-, 6 AB+, 7 AB-. 목록에 없는 플레이어는 O+입니다.</Korean>
+            <Ukrainian>Група крові гравців береться зі списку у вашій місії, а не зі SteamID. Лише для мережевої гри. Місія має створити список на кожній машині до появи юнітів гравців (Extended_PreInit_EventHandlers у description.ext), наприклад: [["76561190000000001",1]] call ACM_mission_fnc_createCustomBloodTypeList; Число означає групу крові: 0 O+, 1 O-, 2 A+, 3 A-, 4 B+, 5 B-, 6 AB+, 7 AB-. Гравець, якого немає у списку, отримує O+.</Ukrainian>
         </Key>
         <Key ID="STR_ACM_Circulation_SETTING_Hardcore_PostCardiacArrest">
             <English>[HARDCORE] Post Cardiac Arrest Complications</English>
@@ -1197,7 +1209,7 @@
                 <Ukrainian>Використання спрею налоксону...</Ukrainian>
             </Key>
             <Key ID="STR_ACM_Circulation_UseParacetamol">
-                <English>Use Paracetamol</English>
+                <English>Use Acetaminophen</English>
                 <French>Utiliser du paracétamol</French>
                 <Spanish>Usar Paracetamol</Spanish>
                 <Polish>Użyj paracetamolu</Polish>
@@ -1208,7 +1220,7 @@
                 <Ukrainian>Використати парацетамол</Ukrainian>
             </Key>
             <Key ID="STR_ACM_Circulation_UseParacetamol_Progress">
-                <English>Using Paracetamol...</English>
+                <English>Using Acetaminophen...</English>
                 <French>Utilisation du paracétamol...</French>
                 <Spanish>Usando paracetamol...</Spanish>
                 <Polish>Używanie paracetamolu...</Polish>
@@ -2635,7 +2647,7 @@
                 <Ukrainian>Для усунення гострого сильного болю через слизову рота</Ukrainian>
             </Key>
             <Key ID="STR_ACM_Circulation_Paracetamol">
-                <English>Paracetamol</English>
+                <English>Acetaminophen</English>
                 <French>Paracétamol</French>
                 <Spanish>Paracetamol</Spanish>
                 <Polish>Paracetamol</Polish>
@@ -2657,7 +2669,7 @@
                 <Ukrainian>Для боротьби з легким/помірним болем</Ukrainian>
             </Key>
             <Key ID="STR_ACM_Circulation_Paracetamol_DoublePack">
-                <English>Paracetamol (Double Pack)</English>
+                <English>Acetaminophen (Double Pack)</English>
                 <French>Paracétamol (emballage double)</French>
                 <Spanish>Paracetamol (Paquete Doble)</Spanish>
                 <Portuguese>Paracetamol (embalagem dupla)</Portuguese>
@@ -2666,7 +2678,7 @@
                 <Ukrainian>Парацетамол (подвійна упаковка)</Ukrainian>
             </Key>
             <Key ID="STR_ACM_Circulation_Paracetamol_SinglePack">
-                <English>Paracetamol (Single Pack)</English>
+                <English>Acetaminophen (Single Pack)</English>
                 <French>Paracétamol (paquet individuel)</French>
                 <Spanish>Paracetamol (Paquete Individual)</Spanish>
                 <Portuguese>Paracetamol (embalagem individual)</Portuguese>

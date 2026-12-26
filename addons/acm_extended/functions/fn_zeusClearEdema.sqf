@@ -2,7 +2,7 @@
 // it is the counterpart to inflict pulmonary edema. instructors need to be able to take an injury back off rather
 // than only put it on, or you cannot run the same casualty twice.
 params ["_logic"];
-if (isNull _logic) exitWith {};
+if (isNull _logic || {!local _logic}) exitWith {};
 
 private _unit = effectiveCommander (attachedTo _logic);
 if (isNull _unit) then { _unit = attachedTo _logic; };

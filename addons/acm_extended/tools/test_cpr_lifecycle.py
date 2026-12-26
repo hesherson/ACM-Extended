@@ -361,6 +361,54 @@ def test_old_cleanup_cannot_cancel_replacement_cpr():
     ''')
 
 
+def test_the_end_takes_the_compressing_mark_off_whatever_his_token_says():
+    """A full heal of the medic himself had taken his token: cprRelease then left the mark, and with it no ACE action at all."""
+    text = (ROOT / "addons/circulation/functions/fnc_cprCleanupLocal.sqf").read_text(encoding="utf-8")
+    own = text.index("if (!_ownsLocal) exitWith {false};")
+    assert own < text.index("_medic setVariable [QGVAR(isPerformingCPR), false, true];")
+    execute('''
+        call _start; call _enter;
+        _medic setVariable ["ACM_circulation_isPerformingCPR", true];
+        _medic setVariable ["ACME_resusToken_cpr", []];
+        call _cancel;
+        [!(_medic getVariable ["ACM_circulation_isPerformingCPR", false]), "still marked as compressing"] call _check;
+    ''')
+
+
+def test_a_full_heal_leaves_the_grant_of_a_running_session():
+    text = (ROOT / "addons/acm_extended/functions/fn_clinicalReset.sqf").read_text(encoding="utf-8")
+    keep = text[text.index("} forEach (call ACME_fnc_clinicalFields);"):]
+    for kind, addon, mark in (("cpr", "circulation", "CPR"), ("bvm", "breathing", "BVM")):
+        assert f'["ACM_{addon}_{mark}_LocalSession", "ACM_{addon}_{mark}_LocalGrant", "ACME_resusToken_{kind}"]' in keep
+
+
+def test_no_compressions_after_the_preparation_with_something_in_hand():
+    text = (ROOT / "addons/circulation/functions/fnc_beginCPR.sqf").read_text(encoding="utf-8")
+    refusals = text[text.index("_refusal = switch (true) do {"):text.index('if (_refusal != "") exitWith')]
+    assert '{[_medic, "moves"] call acme_sked_fnc_holding}' in refusals
+
+
+@pytest.mark.parametrize("up", [True, False])
+def test_a_raised_iv_bag_comes_down_as_compressions_start(up):
+    """He compressed with one arm still holding the bag up (measured on a dedicated server, 2026-12-24)."""
+    execute(f'''
+        private _down = [];
+        ACME_fnc_hangBagStop = {{_down pushBack _this; (_this select 1) setVariable ["ACME_hang_Active", false];}};
+        _medic setVariable ["ACME_hang_Active", {str(up).lower()}];
+        call _start;
+        [_down isEqualTo {"[[true, _medic]]" if up else "[]"}, str count _down] call _check;
+        [_medic getVariable ["ACM_circulation_isPerformingCPR", false], "not compressing"] call _check;
+    ''')
+
+
+def test_a_raised_iv_bag_comes_down_as_bagging_starts():
+    """Only once the bagging really begins: after every way out, before the hold is set up."""
+    text = (ROOT / "addons/breathing/functions/fnc_useBVM.sqf").read_text(encoding="utf-8")
+    down = text.index("[true, _medic] call ACME_fnc_hangBagStop;")
+    assert text.index("LLSTRING(BVM_Already)") < down < text.index("{ // On Start")
+    assert "exitWith" not in text[text.index("private _dpSamePatient"):text.index("{ // On Start")]
+
+
 def test_cpr_to_bvm_handoff_releases_cpr_first():
     execute('''
         _hasBVM = true;

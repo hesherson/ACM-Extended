@@ -149,15 +149,14 @@ def test_complete_controller_repaints_every_y_step_and_opens_prepared_sets():
         []call ACME_fnc_updateTransfusionControls;
         _fixtureRightSelection=0;[]call ACME_fnc_transfusionYTubing;
         [_controlValues get "86142:text"=="Select Flush Saline","whole controller missed saline step"]call _check;
+        // B443: picking the saline builds at once; there is no separate Build Y Tubing press.
         _fixtureRightSelection=1;[]call ACME_fnc_transfusionYTubing;
-        [_controlValues get "86142:text"=="Build Y Tubing","whole controller missed build step"]call _check;
-        []call ACME_fnc_transfusionYTubing;
         [count _waits==1&&{_controlValues get "86142:text"=="Building..."},"whole controller did not schedule/show build"]call _check;
         [(_controlValues get "86142:enable")isEqualTo false,"building action remained enabled"]call _check;
         call _finish;
         [uiNamespace getVariable["ACME_preparedListMode",false],"completion did not open prepared mode"]call _check;
         [count(_medic getVariable["ACME_preparedIVSets",[]])==1,"completion did not deliver prepared set"]call _check;
-        [([86142]call _uiNativeShown)isEqualTo false,"prepared mode leaked Y button"]call _check;
+        [([86142]call _uiNativeShown)isEqualTo true&&{_controlValues get "86142:text"=="Dismantle Set"},"prepared mode did not offer Dismantle Set"]call _check;
         [([86145]call _uiNativeSize)==1&&{([86145,"data",0]call _listGet)!=""},"whole controller did not populate prepared rows"]call _check;
     """)
 
@@ -174,7 +173,7 @@ def test_pending_build_remains_busy_when_wall_clock_advances_while_mission_clock
         []call ACME_fnc_transfusionYTubing;
         [count _waits==1,"paused build accepted a duplicate native action"]call _check;
         CBA_missionTime=CBA_missionTime+2.5;call _finish;
-        [count(_medic getVariable["ACME_preparedIVSets",[]])==1&&{([86142]call _uiNativeShown)isEqualTo false},"mission-clock completion did not publish one prepared set"]call _check;
+        [count(_medic getVariable["ACME_preparedIVSets",[]])==1&&{_controlValues get "86142:text"=="Dismantle Set"},"mission-clock completion did not publish one prepared set"]call _check;
     """)
 
 

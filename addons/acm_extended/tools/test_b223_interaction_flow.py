@@ -316,13 +316,3 @@ def test_prepared_chest_launch_enters_actual_native_cpr_and_keeps_lease_until_ca
       (_watch select 2) call (_watch select 1);
       [count _leaseRequests==1 && {!((_leaseRequests select 0) select 3)},"final carrier release was not exactly once"] call _check;
     ''')
-
-
-def test_deploy_script_preserves_normal_source_and_both_launcher_paths():
-    s=(ROOT/'tools/Deploy-ACME-B223.ps1').read_text()
-    assert 'hemtt check' in s and 'hemtt release' in s
-    assert "Join-Path $Repo '.hemttout\\build'" in s
-    assert 'Copy-Item -LiteralPath $File.FullName' in s
-    assert 'Get-FileHash -LiteralPath $Destination' in s
-    assert 'Remove-Item' not in s and '/MIR' not in s and 'git clean' not in s
-    assert 'ACME-B222-Test' not in s

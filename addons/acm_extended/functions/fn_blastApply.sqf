@@ -22,27 +22,16 @@ private _cum   = _unit getVariable ["ACME_blast_cumulative", 0];
 if (_pr <= 0) exitWith {};
 
 // 1. hearing.
-// this is the most common blast injury by a wide margin and the one most often waved away. it is handed to ACE's
-// own hearing system where that is loaded, so it stacks with every other loud thing in the mission and the player
-// gets the deafness they already understand, rather than a second parallel system that fights it.
+// this is the most common blast injury by a wide margin and the one most often waved away. ACE's own hearing system
+// hears the same explosion and deafens the player for it, so nothing is added to that here. (B451: the call that was
+// meant to add to it handed ACE the man instead of a strength, so it only ever wrote an error.)
 // note that ear protection reduces this and only this. the standing rule for the rest of the file is that
 // hearing protection does nothing whatsoever for brain, lung or whole-body injury: it covers the ears and the
 // pressure wave does not care about the ears.
-private _earThresh = missionNamespace getVariable ["ACME_blast_earKpa", 35];
-if (_pr >= _earThresh) then {
-    private _deaf = linearConversion [_earThresh, 200, _pr, 0.1, 1, true];
-    if (!isNil "ace_hearing_fnc_earRinging") then {
-        [_unit, _deaf * 20] call ace_hearing_fnc_earRinging;
-    } else {
-        // no ACE hearing on this build, so keep our own record. it is still exposure history and the medical
-        // menu can still report it.
-        _unit setVariable ["ACME_blast_deaf", ((_unit getVariable ["ACME_blast_deaf", 0]) max _deaf), true];
-    };
-    // tympanic injury is recorded because it is a finding a medic can examine for. it is deliberately NOT used as
-    // a gate on anything below. an intact eardrum does not rule out a lung or brain injury, and treating it as a
-    // triage sieve is a known way to miss the casualty who dies four hours later.
-    if (_pr >= 100) then { _unit setVariable ["ACME_blast_tympanic", true, true]; };
-};
+// tympanic injury is recorded because it is a finding a medic can examine for. it is deliberately NOT used as
+// a gate on anything below. an intact eardrum does not rule out a lung or brain injury, and treating it as a
+// triage sieve is a known way to miss the casualty who dies four hours later.
+if (_pr >= 100) then { _unit setVariable ["ACME_blast_tympanic", true, true]; };
 
 // 2. balance and disorientation.
 // it is short, it is not damage, and it is what makes a blast feel like a blast without taking the screen away
@@ -71,7 +60,12 @@ if (_dose > (missionNamespace getVariable ["ACME_blast_knockdownDose", 0.18]) &&
         private _token = [_epoch, clientOwner, _serial];
         _unit setVariable ["ACME_blast_stanceSerial", _serial, false];
         _unit setVariable ["ACME_blast_stanceToken", _token, true];
-        if !([_unit] call ACME_fnc_animBlocked) then { _unit playActionNow "AdvL"; };
+        // (B451: the action asked for here, "AdvL", is in no pose of the game. An AI still went down by the order below,
+        // which a player does not follow, so no player was ever knocked over. Not one who hangs on something, or who has
+        // no stance: unconscious, on a ladder, swimming, hands on a casualty.)
+        if (!([_unit] call ACME_fnc_animBlocked) && {isNull attachedTo _unit} && {stance _unit in ["STAND", "CROUCH"]}) then {
+            _unit playActionNow "PlayerProne";
+        };
         _unit setUnitPos "DOWN";
         [{
             params ["_u", "_epoch", "_token"];
@@ -131,6 +125,6 @@ if (_dose > 0.08) then {
 // the log line is the medic's record that this casualty was in a blast at all, which is the thing most often lost
 // between the point of injury and the hospital. it carries the pressure rather than a severity word, because a
 // number is what lets a receiving clinician decide what to look for.
-if (_pr >= _earThresh) then {
+if (_pr >= (missionNamespace getVariable ["ACME_blast_earKpa", 35])) then {
     [_unit, "activity", "Blast exposure: %1 kPa%2", [round _pr, (if ((_res getOrDefault ["encl", 1]) > 1.5) then {" (enclosed)"} else {""})]] call ace_medical_treatment_fnc_addToLog;
 };

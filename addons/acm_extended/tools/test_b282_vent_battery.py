@@ -30,6 +30,8 @@ def engine(text):
     text = re.sub(r'\bowner (_\w+)', r'(\1 getVariable ["fixtureOwner",7])', text)
     text = re.sub(r'\blocal (_\w+)', r'(\1 getVariable ["fixtureLocal",true] && {!_isMultiplayer || {(\1 getVariable ["fixtureOwner",7])==_machineID}})', text)
     text = text.replace("clientOwner", "_machineID").replace("serverTime", "_serverNow")
+    # Fixture patients are namespaces, so the journal key is the patient itself here.
+    text = text.replace("_patient call BIS_fnc_netId", "_patient")
     text = re.sub(r'\bisServer\b', '_isServer', text)
     text = re.sub(r'\bisMultiplayer\b', '_isMultiplayer', text)
     text = re.sub(r'objectParent (_\w+)', 'objNull', text)
@@ -94,6 +96,7 @@ def setup(begin=True):
         ace_common_fnc_addToInventory=_addItem;
         ace_common_fnc_isAwake={(_this select 0) getVariable ["fixtureAwake",true]};
         ace_common_fnc_getCountOfItem={(_this select 0) getVariable ["fixtureVentCount",1]};
+        ACME_fnc_itemCount=ace_common_fnc_getCountOfItem;
         ACME_fnc_patientInteractionDistance={_distanceNow};
         ace_medical_treatment_fnc_useItem={
             private _stock=_takeSource getVariable ["fixtureBatteryStock",createHashMap];

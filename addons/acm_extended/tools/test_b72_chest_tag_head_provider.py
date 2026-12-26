@@ -171,7 +171,7 @@ def test_provider_stance_lock_is_released_after_native_and_custom_treatment_end(
     assert '[_medic,_currentEpoch,_localityEpoch,_releaseIfFree], 4.25] call CBA_fnc_waitAndExecute;' in stop
     assert '(_u getVariable ["ACME_providerLocalityEpoch", 0]) != _localityEpoch' in stop
     assert 'if ((_u getVariable ["ACME_treatmentPoseEpoch",0]) != _endedEpoch) exitWith {};' in stop
-    assert 'if ([_u] call ACME_fnc_providerStanceOwned) exitWith {};' in stop
+    assert 'if ([_u, false, false, true] call ACME_fnc_providerStanceOwned) exitWith {};' in stop
 
 
 def test_cursor_menu_defers_before_provider_preflight():

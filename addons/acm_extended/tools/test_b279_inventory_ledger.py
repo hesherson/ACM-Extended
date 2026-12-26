@@ -26,6 +26,9 @@ def adapted(text):
     text = text.replace('_owner addMagazine [_class,_token]', '[_owner,_class,_token] call _addNative')
     text = text.replace('createVehicle ["GroundWeaponHolder",getPosATL _owner,[],0,"CAN_COLLIDE"]','_holder')
     text = text.replace('_destination addMagazineAmmoCargo [_class,1,_token]', '[_destination,_class,_token] call _addNative')
+    text = text.replace('[backpackContainer _owner, vestContainer _owner, uniformContainer _owner] select {!isNull _x}', '_wornFixture')
+    text = text.replace('_x canAdd _class', '(_x getVariable ["capacity",true])')
+    text = text.replace('if (!isNull _into) then {_into addMagazineAmmoCargo [_class,1,_token];};', 'if !(_into isEqualTo objNull) then {_forcedInto pushBack _into; [_owner,_class,_token] call _addNative;};')
     text = re.sub(r'values (\([^;\n]+? getVariable \[[^\n]+?\]\))', r'(\1 call _values)', text)
     text = re.sub(r'values (_\w+)', r'(\1 call _values)', text)
     # HashMap key/value iteration is a VM boundary (Arma supplies _y).
@@ -36,7 +39,7 @@ def adapted(text):
 
 def setup():
     pre = r'''
-    private _receiver=profileNamespace; private _holder=missionNamespace;
+    private _receiver=profileNamespace; private _holder=missionNamespace; private _wornFixture=[]; private _forcedInto=[];
     private _mapDefault={params ["_map","_args"];_args params ["_key","_default"];if (_key in _map) then {_map get _key} else {_default}};
     private _values={private _m=_this; (keys _m) apply {_m get _x}};
     private _queue=[]; private _replies=[]; private _profileWrites=0;
@@ -472,4 +475,26 @@ def test_take_readiness_handles_native_cargo_arriving_after_event_marker():
     [([_medic,"prepared"] call ACME_fnc_inventoryLedgerRows) isEqualTo [],"kind readiness allowed late native tuple before adoption"] call _check;
     [_medic] call ACME_fnc_inventoryLedgerReconcile;call _flush;
     [[_medic,"prepared","set1"] call ACME_fnc_inventoryLedgerPossessed,"late native tuple never completed forced adoption"] call _check;
+    ''')
+
+
+def test_full_kit_takes_a_carried_cooler_back_into_a_worn_container_never_the_ground():
+    # B444: the unit drawn from a cooler can take the room the cooler left during its own edit.
+    execute(setup()+r'''
+    ACME_fnc_inventoryLedgerClass={params ["_kind"]; if (_kind=="cooler") then {"ACME_CoolerCarrier_4U"} else {"ACME_PreparedIVSet"}};
+    _addNative={params ["_o","_class","_token"]; private _n=+(_o getVariable ["native",[]]); _n pushBack [_token,["prepared","cooler"] select ((_class find "ACME_CoolerCarrier")==0)]; _o setVariable ["native",_n];};
+    private _pack=uiNamespace; _pack setVariable ["capacity",false]; _wornFixture=[_pack];
+    _medic setVariable ["capacity",false];
+    [_medic,"cooler",[["c1",["ACME_BloodCooler_CSWB4U",0,[],0]]]] call ACME_fnc_inventoryLedgerCommit;call _flush;
+    [(_medic getVariable "native") isEqualTo [[1,"cooler"]],"full kit did not keep the cooler"] call _check;
+    [(_holder getVariable "native") isEqualTo [],"cooler was dropped on the ground"] call _check;
+    [_forcedInto isEqualTo [_pack],"cooler did not go into the worn pack"] call _check;
+    ''')
+
+
+def test_full_kit_still_spills_a_prepared_set_to_the_ground():
+    execute(setup()+r'''
+    _wornFixture=[uiNamespace];
+    _medic setVariable ["capacity",false];call _issue;
+    [(_holder getVariable "native") isEqualTo [[1,"prepared"]] && {_forcedInto isEqualTo []},"prepared set behavior changed"] call _check;
     ''')

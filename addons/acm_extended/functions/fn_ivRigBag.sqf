@@ -40,4 +40,3 @@ if (!hasInterface) exitWith {};
     [_clip,_bag,_displace,_up] call ACME_ivRigSeat;
     _state set [3,_next]; _state set [4,_speed]; _state set [5,diag_tickTime];
 },0.025,[_clip,_bag,_pivot,0,30,diag_tickTime - 0.025,_radius,_rest,_scale]] call CBA_fnc_addPerFrameHandler;
-

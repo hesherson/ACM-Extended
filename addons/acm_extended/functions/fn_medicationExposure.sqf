@@ -6,22 +6,32 @@ private _source = _context param [3,if (missionNamespace getVariable ["ACME_vesi
 private _hcMed = missionNamespace getVariable ["ACME_hcEff_medications",false];
 private _totals = _patient getVariable ["ACME_medicationAdmitted",createHashMap];
 _totals set [_class,(_totals getOrDefault [_class,0]) + _amount];
-_patient setVariable ["ACME_medicationAdmitted",_totals,true];
+_patient setVariable ["ACME_medicationAdmitted",_totals];
 private _families = _patient getVariable ["ACME_medicationGenerations",createHashMap];
 private _family = switch (true) do {
     case (_class in ["Fentanyl","Fentanyl_IV","Fentanyl_BUC","Morphine","Morphine_IV"]): {"opioid"};
     case (_class in ["Ketamine","Ketamine_IV","Esketamine"]): {"ketamine"};
+    case (_class in ["Midazolam","Midazolam_IV"]): {"midazolam"}; // B452: both ways in fill one limit
     default {_class};
 };
 _families set [_family,(_families getOrDefault [_family,0]) + 1];
-_patient setVariable ["ACME_medicationGenerations",_families,true];
+_patient setVariable ["ACME_medicationGenerations",_families];
+if (_source == "infusion") then {
+    // (a drip comes here every three seconds: both go out with the list of drugs)
+    [_patient,_class,true] call ACM_core_fnc_sendMedications;
+} else {
+    _patient setVariable ["ACME_medicationAdmitted",_totals,true];
+    _patient setVariable ["ACME_medicationGenerations",_families,true];
+};
 if (_class == "Naloxone") then {[_patient,"mark","opioid",_families getOrDefault ["opioid",0],createHashMap,true] call ACME_fnc_medicationToxicityFiredCommit;};
 private _seconds = _context param [2,5];
 if !(_seconds isEqualType 0 && {finite _seconds}) then {_seconds=5;};
 _seconds = _seconds max 0.25;
 private _rateMeta = _context param [5,[]];
 private _hcPushRate = if (_rateMeta isEqualType [] && {(_rateMeta param [0,""]) == "hcPush"}) then {_rateMeta param [3,0,[0]]} else {0};
-if (_class == "Adenosine_IV") then {
+// B452: adenosine reaches the heart only as a fast push into a vein or a bone. Into a muscle it is broken down on the
+// way, so it does nothing for the rhythm (the Narc Box and the old autoinjector give it there under this same class).
+if (_class == "Adenosine_IV" && {_iv}) then {
     private _episodes = _patient getVariable ["ACME_adenosineEpisodes",[]];
     private _speed = 1;
     if (_source == "infusion") then {_speed=0.1;} else {

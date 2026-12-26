@@ -20,10 +20,8 @@ ACME_thora_zoneAlong = 0.045;
 ACME_thora_zonePerp  = 0.011;
 ACME_thora_prepArmMargin = 0.06;  // chlorhexidine prep is cut off this far below the 5th ics rib curve, which keeps it off the arm.
 ACME_thora_fingerPushScale = 0.85;  // the finger sprite shrinks to this while lmb is held, which gives a sense of pushing in.
-// passive heimlich drainage. this is the pleural blood drained per minute while a tube sits in, and the
-// seconds between ground blood pools.
+// passive heimlich drainage. this is the pleural blood drained per minute while a tube sits in.
 ACME_thora_passiveDrainPerMin = 0.12;
-ACME_thora_bloodStainInterval = 6;
 ACME_thora_maxBloodDecals = 16;  // cap on ground blood decals per patient
 ACME_thora_bloodGap = 0.2;  // minimum extra spacing between decal footprints. they glitch when they overlap.
 
@@ -41,12 +39,6 @@ ACME_thora_incisionStartRadius = 0.06;
 // the minimum prep dots within about 0.12 uv of the incision start that mark the site as prepped. below this
 // value an incision seeds infection and the casualty needs antibiotics.
 ACME_thora_prepMinPoints = 8;
-// kelly clamp opening overlay size, in body fraction. the finger uses the incision length instead.
-ACME_thora_kellyOpenW = 0.05;
-ACME_thora_kellyOpenH = 0.09;
-// clean pre-baked hole frames. set this true after you convert thora_hole_00..11_ca.png to .paa into
-// acm_extended\ui. until then the mod uses the procedural dot hole.
-ACME_thora_useHoleFrames = true;
 // hole frame angle trims. the offset shifts the base vertical mapping. the sign flips it if the diagonals come
 // out mirrored.
 ACME_thora_holeFrameOffset = -90;
@@ -59,14 +51,6 @@ ACME_thora_useWideFinger = true;
 // inside it.
 ACME_thora_usePleura = true;
 ACME_thora_pleuraScale = 0.94;
-// rotatable opening, a drawicon on a transparent map. set rotateopening false to fall back to the fixed
-// vertical RscPicture hole. flip openanglesign if the rotation is mirrored. openangleoffset trims the base
-// angle, opendrawscale trims the size, and openaspect is the hole height against width.
-ACME_thora_rotateOpening = true;
-ACME_thora_openAngleOffset = 90;
-ACME_thora_openAngleSign = -1;
-ACME_thora_openDrawScale = 1.0;
-ACME_thora_openAspect = 1.6;
 // chest tube. this holds the snap radius in uv onto the incision center, the seated art size as a body height
 // fraction, and the anchor point within the art as a fraction of w and h. the anchor is the tape and entry
 // corner, and it seats on the incision, per side. all of it is tunable.

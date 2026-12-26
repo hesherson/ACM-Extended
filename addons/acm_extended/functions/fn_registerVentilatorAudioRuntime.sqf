@@ -198,7 +198,10 @@ if (hasInterface) then {
                 };
             } forEach (_plr nearEntities [["CAManBase", "LandVehicle", "Air", "Ship"], 25]);
             {_candidates pushBackUnique _x;} forEach (crew _listenerVehicle);
-            ACME_vent_alarmCandidates = _candidates;
+            // (only those a ventilator can beep for: everyone within 25 m was gone through twenty times a second)
+            ACME_vent_alarmCandidates = _candidates select {
+                (_x getVariable ["ACME_vent_onPatient", false]) || {(_x getVariable ["ACME_vent_alarms", []]) isNotEqualTo []}
+            };
             ACME_vent_alarmDiscoverAt = _now + 0.5;
             ACME_vent_alarmViewer = _plr;
             ACME_vent_alarmVehicle = _listenerVehicle;

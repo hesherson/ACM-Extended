@@ -2,9 +2,59 @@ if (missionNamespace getVariable ["ACME_inventoryLedgerInitialized",false]) exit
 missionNamespace setVariable ["ACME_inventoryLedgerInitialized",true];
 ["ACME_inventoryBroker",{_this call ACME_fnc_inventoryLedgerBroker;}] call CBA_fnc_addEventHandler;
 ["ACME_inventoryReply",{_this call ACME_fnc_inventoryLedgerReply;}] call CBA_fnc_addEventHandler;
+["ACME_syringeDead",{_this call ACME_fnc_syringeDeadTick;}] call CBA_fnc_addEventHandler;
 ["ACME_coolerBoxBroker",{_this call ACME_fnc_coolerBoxBroker;}] call CBA_fnc_addEventHandler;
 ["ACME_coolerBoxReply",{_this call ACME_fnc_coolerBoxReply;}] call CBA_fnc_addEventHandler;
 ["ACME_coolerBoxLock",{params ["_box","_locked"]; if (!isNull _box) then {_box lockInventory _locked;};}] call CBA_fnc_addEventHandler;
+// He dropped out while picking up a cooler: nobody else could finish or call off his pickup, and the box stayed locked
+// with its blood until the mission ended. What he already had in hand is finished, anything else is called off.
+if (isServer) then {
+    addMissionEventHandler ["HandleDisconnect", {
+        params ["_unit"];
+        if (!isNull _unit) then {
+            {
+                private _box = _x;
+                if (!isNull _box && {_box getVariable ["ACME_coolerPacking", false]} && {(_box getVariable ["ACME_coolerPackOwner", objNull]) isEqualTo _unit}) then {
+                    {
+                        private _record = missionNamespace getVariable [format ["ACME_inventoryToken_%1", _box getVariable ["ACME_boxCoolerToken", 0]], []];
+                        if (count _record >= 9 && {_box getVariable ["ACME_coolerPacking", false]}) then {
+                            [_x, _unit, _record select 1, _box, _record select 4] call ACME_fnc_coolerBoxBroker;
+                        };
+                    } forEach ["placed", "cancel"];
+                };
+            } forEach (values (missionNamespace getVariable ["ACME_coolerPackingBoxes", createHashMap]));
+        };
+        false
+    }];
+    // The part of a push that was under way to a machine that has left the game: nobody can answer for it any more
+    // (ACME_fnc_syringeDeliveryServerTick). Its medic could not use another syringe until he respawned.
+    addMissionEventHandler ["PlayerDisconnected", {
+        params ["", "", "", "", "_owner"];
+        private _nonce = (missionNamespace getVariable ["ACME_syringeDeliveryMachines", createHashMap]) getOrDefault [str _owner, ""];
+        if (_nonce != "") then {
+            private _left = missionNamespace getVariable ["ACME_syringeDeliveryLeft", []];
+            _left pushBackUnique _nonce;
+            missionNamespace setVariable ["ACME_syringeDeliveryLeft", _left];
+        };
+    }];
+    // The mission is over: the numbers it reserved and did not use go back. Every mission kept 256 of the 65,534 for
+    // itself, and after about 256 starts the server had none left for a syringe, an IV set or a cooler. The reservation
+    // ends here too, so an item made after this reserves again. (Only while the profile still says what this mission wrote.)
+    {
+        addMissionEventHandler [_x, {
+            private _reached = missionNamespace getVariable ["ACME_inventoryTokenSequence", 0];
+            private _through = missionNamespace getVariable ["ACME_inventoryTokenReservedThrough", 0];
+            if (_reached < _through && {(profileNamespace getVariable ["ACME_inventoryTokenHighWater_v1", 0]) isEqualTo _through}) then {
+                missionNamespace setVariable ["ACME_inventoryTokenReservedThrough", _reached];
+                profileNamespace setVariable ["ACME_inventoryTokenHighWater_v1", _reached];
+                saveProfileNamespace;
+            };
+        }];
+    } forEach ["MPEnded", "Ended"];
+    // A saved game brings back the reservation of the moment it was saved. What was left of it went back when that mission
+    // ended, and other missions may have used those numbers since: it goes on from the number in the profile.
+    addMissionEventHandler ["Loaded", {missionNamespace setVariable ["ACME_inventoryTokenReservedThrough", nil];}];
+};
 ["ACME_syringeDelivery",{if (isServer) then {isNil {_this call ACME_fnc_syringeDeliveryBroker;};};}] call CBA_fnc_addEventHandler;
 ["ACME_syringeDeliveryReply",{isNil {_this call ACME_fnc_syringeDeliveryReply;};}] call CBA_fnc_addEventHandler;
 ["ACME_syringeDeliveryMachine",{_this call ACME_fnc_syringeDeliveryMachine;}] call CBA_fnc_addEventHandler;
@@ -81,6 +131,7 @@ missionNamespace setVariable ["ACME_syringeDeliveryMachineNonce",_machineNonce];
         [_owner] call ACME_fnc_inventoryLedgerReconcile;
         [_owner] call ACME_fnc_coolerRecover;
         [_owner] call ACME_fnc_preparedInventoryRecover;
+        [_owner] call ACME_fnc_syringeDeadTick;
     } forEach _tracked;
 },1] call CBA_fnc_addPerFrameHandler;
 

@@ -13,7 +13,12 @@ if (isNull _display) exitWith {};
 private _flagCount = missionNamespace getVariable ["ACME_sync_flagCount", 16];
 private _flagRows  = missionNamespace getVariable ["ACME_sync_flagRows", 6];
 private _tgt = missionNamespace getVariable ["ACM_circulation_AED_Monitor_Target", objNull];
-private _armed = (!isNull _tgt) && {uiNamespace getVariable ["ACME_sync_localArmed", _tgt getVariable ["ACME_sync_armed", false]]};
+// Two medics can have this monitor open. A press shows at once on the screen where it was made; when the device itself
+// changes, every open screen takes that over. (Each went on with its own state: one of them shocked without SYNC.)
+private _device = !isNull _tgt && {_tgt getVariable ["ACME_sync_armed", false]};
+if ((_display getVariable ["ACME_sync_seen", _device]) isNotEqualTo _device) then {uiNamespace setVariable ["ACME_sync_localArmed", _device];};
+_display setVariable ["ACME_sync_seen", _device];
+private _armed = (!isNull _tgt) && {uiNamespace getVariable ["ACME_sync_localArmed", _device]};
 
 private _fnc_hideAll = {
     for "_i" from 0 to (_flagCount * _flagRows - 1) do {

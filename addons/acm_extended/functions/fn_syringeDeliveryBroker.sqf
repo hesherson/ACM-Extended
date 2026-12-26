@@ -74,11 +74,10 @@ if (_mode == "receipt") exitWith {
     true
 };
 if (_sender != owner _medic) exitWith {false};
+// (a request that is stopping already is only looked at again: asked for every second, it sent the whole list each time)
 if (_mode == "recover") exitWith {
-    if ((_j get "state") != "settled") then {
-        if ((_j get "state") != "ready") then {_j set ["state","stopping"];};
-        call _publish;call _finish;
-    };
+    if ((_j get "state") in ["awaitBegin","active"]) then {_j set ["state","stopping"];call _publish;};
+    if ((_j get "state") != "settled") then {call _finish;};
     true
 };
 if (_mode == "stop") exitWith {
@@ -90,10 +89,8 @@ if (_mode == "stop") exitWith {
             ["batch",_medic,_request,_sender,_x] call ACME_fnc_syringeDeliveryBroker;
         } forEach (_data param [2,[],[[]]]);
     };
-    if ((_j get "state") != "settled") then {
-        if ((_j get "state") != "ready") then {_j set ["state","stopping"];};
-        call _publish;call _finish;
-    };
+    if ((_j get "state") in ["awaitBegin","active"]) then {_j set ["state","stopping"];call _publish;};
+    if ((_j get "state") != "settled") then {call _finish;};
     true
 };
 private _owns = _sender == (_j get "owner")

@@ -95,9 +95,15 @@ class QuietOutput(unittest.TestCase):
             'functions/fn_providerStateReconcile.sqf':3,
             'functions/fn_registerChestAccessVestRuntime.sqf':1,
             'functions/fn_registerMedicalMenuOpenRuntime.sqf':4,
+            # B452: prepared syringes whose record is gone for good are taken out of a player's kit.
+            # He is told, and the server log keeps one line of it for the admin.
+            'functions/fn_syringeDeadTick.sqf':1,
             'functions/fn_thoraOpen.sqf':3,
             'functions/fn_transientStateReconcile.sqf':1,
             'functions/fn_updateTransfusionControls.sqf':1,
+            # B442: the version warning, once when shown and once when the player accepts it.
+            # Its once-per-mission guard is checked below.
+            'functions/fn_versionWarning.sqf':2,
         }
         emitters={}
         for p in source_files(R):
@@ -112,6 +118,21 @@ class QuietOutput(unittest.TestCase):
         from test_b280_transfusion_native_input import assert_native_input_diagnostics_bounded, assert_startup_identity_log_is_outside_callbacks
         assert_native_input_diagnostics_bounded()
         assert_startup_identity_log_is_outside_callbacks()
+        self.assert_version_warning_logs_once()
+    def assert_version_warning_logs_once(self):
+        warning=read('functions/fn_versionWarning.sqf')
+        guard=warning.index('getVariable ["ACME_versionWarningShown", false]}) exitWith {};')
+        self.assertLess(guard,warning.index('ACME_versionWarningShown = true;'))
+        shown=warning.index('diag_log format ["[ACME VERSION WARNING] shown:')
+        self.assertLess(warning.index('ACME_versionWarningShown = true;'),shown)
+        # Logged in the call itself, before anything that can run again (watermark, notice, countdown).
+        self.assertLess(shown,warning.index('ACME_versionWatermarkDraw = {'))
+        click=warning.index('_button ctrlAddEventHandler ["ButtonClick", {')
+        accepted=warning.index('diag_log format ["[ACME VERSION WARNING] accepted by')
+        # Only the click logs the acceptance; closing the notice another way or the countdown does not.
+        self.assertLess(click,accepted)
+        self.assertLess(accepted,warning.index('CBA_fnc_execNextFrame;',click))
+        self.assertLess(warning.index('CBA_fnc_execNextFrame;',click),warning.index('CBA_fnc_addPerFrameHandler;'))
     def test_routine_rpt_lines_sit_behind_the_debug_check(self):
         # Every routine/trace diag_log must sit directly inside `if (<debug check>) then {` so a normal
         # session writes nothing. Failure reports are deliberately absent from this table (they stay on).
@@ -125,7 +146,6 @@ class QuietOutput(unittest.TestCase):
             'acm_extended/functions/fn_reactMedicalOpen.sqf': ['Native fallback'],
             'acm_extended/functions/fn_reactMedicalTick.sqf': ['cards visible'],
             'acm_extended/functions/fn_reconcileProviderContinuousPose.sqf': ['Recovering unowned provider pose'],
-            'acm_extended/functions/fn_initForkStartupRuntime.sqf': ['[ACME BUILD]'],
             'acm_extended/functions/fn_compatCheck.sqf': ['[ACME COMPAT] OK'],
             'acm_extended/functions/fn_expansionRegisterRuntime.sqf': ['Batch 3 registered'],
             'acm_extended/functions/fn_megacodeModuleInit.sqf': ['Spawned %1'],

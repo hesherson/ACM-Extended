@@ -18,13 +18,17 @@ private _pfh = [{
         [_handle] call CBA_fnc_removePerFrameHandler;
         _patient setVariable ["ACME_headElev_pfh", -1];
     };
+    // Loaded straight from the ground (ACE Load Patient, without a drag or a carry): the raise is over, and the plate
+    // carrier under his back goes with him.
+    if (!isNull objectParent _patient) exitWith {[objNull, _patient, true] call ACME_fnc_headElevateStop;};
     // B166 has no provider-ready handshake. Patient lift starts immediately on the patient owner.
     private _hold = _patient getVariable ["ACME_headElev_hold", []];
     private _releaseHold = false;
     if !(_hold isEqualTo []) then {
         _hold params ["_medic", "_token", "_started"];
         _releaseHold = isNull _medic || {!isPlayer _medic} || {!alive _medic} || {_medic getVariable ["ACE_isUnconscious", false]}
-            || {objectParent _medic != objectParent _patient}
+            // (isNotEqualTo: with both on foot, != between two empty seats is true, and the hold ended in its first half second)
+            || {(objectParent _medic) isNotEqualTo (objectParent _patient)}
             || {([_medic, _patient] call ACME_fnc_patientInteractionDistance) > (missionNamespace getVariable ["ace_medical_gui_maxDistance", 3])
                 && {vehicle _medic != vehicle _patient}};
         if (CBA_missionTime - _started > 4) then {

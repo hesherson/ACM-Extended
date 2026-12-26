@@ -3,4 +3,4 @@
  * Arguments: 0: medic, 1: patient. Returns: bool.
  */
 params ["_medic", "_patient"];
-[_patient] call acme_sked_fnc_validCasualty && {!isNull ([_patient] call acme_sked_fnc_findLitter)}
+isNull (_medic getVariable ["acme_frontObject", objNull]) && {[_patient] call acme_sked_fnc_validCasualty} && {!isNull ([_patient] call acme_sked_fnc_findLitter)}

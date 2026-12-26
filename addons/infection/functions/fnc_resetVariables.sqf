@@ -10,9 +10,18 @@ if (_infectionPFH != -1) then {[_infectionPFH] call CBA_fnc_removePerFrameHandle
 private _sepsisPFH = _patient getVariable [QGVAR(Sepsis_PFH), -1];
 if (_sepsisPFH != -1) then {[_sepsisPFH] call CBA_fnc_removePerFrameHandler;};
 
+// Every unit that spawns or respawns comes through here, and everybody who joins later gets what was sent for it. So only what
+// it already holds is put back: whoever reads one of these assumes the same value.
 {
     _x params ["_name","_value","_public"];
-    _patient setVariable [_name,_value,_public];
+    if (!isNil {_patient getVariable _name}) then {
+        if (_public && {_value isEqualType 0}) then {
+            // (the drives go out in steps: this knows what the others hold)
+            [_patient,_name,_value,0,0] call ACME_fnc_setVarNetApprox;
+        } else {
+            if !((_patient getVariable _name) isEqualTo _value) then {_patient setVariable [_name,_value,_public];};
+        };
+    };
 } forEach [
     [QGVAR(Infection_PFH),-1,false],
     [QGVAR(Sepsis_PFH),-1,false],

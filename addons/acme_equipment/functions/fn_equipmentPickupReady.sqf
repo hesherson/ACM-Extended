@@ -9,4 +9,3 @@ private _mount=_device getVariable ["ACME_eq_mount",objNull];
 !isNull _mount && {_parent isEqualTo _mount}
     && {_device getVariable ["ACME_eq_mounted",false]}
     && {(_mount getVariable ["ACME_eq_device",objNull]) isEqualTo _device}
-

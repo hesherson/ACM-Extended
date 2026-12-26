@@ -176,7 +176,7 @@ for "_i" from 1 to 90 do {
 };
 uiNamespace setVariable ["ACME_Thora_OpenSegs", _openSegs];
 
-// a clean pre-baked hole frame, used when ACME_thora_useHoleFrames is true, on top of the procedural pool.
+// a clean pre-baked hole frame, on top of the procedural pool.
 // the pink pleura bed, the split-open incision, is created before the dark hole so the hole draws inside and on
 // top of it.
 private _pleuraCtrl = _display ctrlCreate ["RscPicture", -1];

@@ -20,7 +20,28 @@ if (_past isNotEqualTo []) exitWith {
         if (_owner isEqualTo _originalOwner) then {_mode="pack"; _sid=_oldSid; _token=_oldToken; _box=_oldBox; [false,"The cooler pickup was cancelled; its contents remain in the box."] call _reply;};
     };
     if (_oldMode == "draw") exitWith {
-        if (_owner isNotEqualTo _originalOwner || {!(_mode in ["draw","drawAck"])}) exitWith {};
+        if (_owner isNotEqualTo _originalOwner || {!(_mode in ["draw","drawAck","drawReturn"])}) exitWith {};
+        // The medic had no room for the unit. Return it once to its box, or to the ground beside the medic when
+        // the box is gone, and close the receipt so a late retry cannot deliver it again.
+        if (_mode == "drawReturn") exitWith {
+            if (_past param [7,false]) exitWith {};
+            _past set [7,true]; _receipts set [_request,_past]; missionNamespace setVariable ["ACME_coolerBoxReceipts",_receipts];
+            private _bagClass=_past select 2;
+            if (!isNull _oldBox && {!(_oldBox getVariable ["ACME_coolerRetired",false])} && {!(_oldBox getVariable ["ACME_coolerPacking",false])}) then {
+                private _state=_oldBox getVariable ["ACME_boxCoolerState",[]];
+                _oldBox addItemCargoGlobal [_bagClass,1];
+                if (count _state == 4) then {
+                    private _entry=+(_past select 5);
+                    _entry set [1,(_entry select 1)+((([] call ACME_fnc_clinicalClock)-(_past select 6)) max 0)];
+                    _state=+_state;
+                    private _entries=+(_state select 2); _entries pushBack _entry; _state set [2,_entries];
+                    _oldBox setVariable ["ACME_boxCoolerState",_state,true];
+                };
+            } else {
+                private _holder=createVehicle ["GroundWeaponHolder",getPosATL _owner,[],0,"CAN_COLLIDE"];
+                _holder addItemCargoGlobal [_bagClass,1];
+            };
+        };
         _sid=_oldSid; _token=0; _box=_oldBox;
         if (_mode == "drawAck") then {
             _past set [7,true]; _receipts set [_request,_past]; missionNamespace setVariable ["ACME_coolerBoxReceipts",_receipts];
@@ -44,11 +65,14 @@ if (_mode in ["draw","deploy","pack"] && {_owner getVariable ["ACME_persistenceF
     [false,"Equipment is being saved. Retry after the checkpoint finishes."] call _reply;
 };
 if (_mode == "draw") exitWith {
+    // (Every machine counts the locality number for itself. Compared with a player's, the server's never matched, and
+    // nobody on a dedicated server could set a cooler down, draw from it or pick it up. Only a unit of this machine is
+    // compared here; the player's own machine compares his in fn_coolerBoxReply.sqf.)
     // Input captured in a retired kit/locality period cannot start a new
     // source debit. An already accepted request is handled by its immutable
     // receipt above, so this fence does not discard blood in transit.
     if ((_kit>=0 && {_kit != (_owner getVariable ["ACME_equipmentKitEpoch",0])})
-        || {_locality>=0 && {_locality != (_owner getVariable ["ACME_providerLocalityEpoch",0])}}) exitWith {
+        || {local _owner && {_locality>=0} && {_locality != (_owner getVariable ["ACME_providerLocalityEpoch",0])}}) exitWith {
         [false,"The blood draw was cancelled because control or equipment changed."] call _reply;
     };
     if (isNull _box || {!alive _owner} || {_owner distance _box > 4.5}
@@ -82,7 +106,7 @@ if (_mode == "draw") exitWith {
 };
 if (_mode == "deploy") exitWith {
     if ((_kit>=0 && {_kit != (_owner getVariable ["ACME_equipmentKitEpoch",0])})
-        || {_locality>=0 && {_locality != (_owner getVariable ["ACME_providerLocalityEpoch",0])}}) exitWith {
+        || {local _owner && {_locality>=0} && {_locality != (_owner getVariable ["ACME_providerLocalityEpoch",0])}}) exitWith {
         [false,"The cooler deployment was cancelled because control or equipment changed."] call _reply;
     };
     private _payload=[_owner,"cooler",_sid,_request] call ACME_fnc_inventoryLedgerCertificate;
@@ -208,7 +232,8 @@ private _abort={
         _token=_replacementToken;
         _replacement set [3,_box]; _replacement set [5,"deployed"]; _replacement set [6,0]; _replacement set [7,createHashMap];
         _record=_replacement;
-        _index set ["cooler:"+_sid,_token]; missionNamespace setVariable ["ACME_inventoryLedgerIndex",_index,true];
+        _index set ["cooler:"+_sid,_token]; missionNamespace setVariable ["ACME_inventoryLedgerIndex",_index];
+        missionNamespace setVariable ["ACME_inventoryId_cooler:"+_sid,_token,true];
         missionNamespace setVariable [format ["ACME_inventoryToken_%1",_token],_record,true];
         _box setVariable ["ACME_boxCoolerToken",_token,true];
         call _finishAbort;
@@ -238,7 +263,7 @@ if (_mode == "pack") exitWith {
         else {[false,"Someone is already picking up this cooler."] call _reply;};
     };
     if ((_kit>=0 && {_kit != (_owner getVariable ["ACME_equipmentKitEpoch",0])})
-        || {_locality>=0 && {_locality != (_owner getVariable ["ACME_providerLocalityEpoch",0])}}) exitWith {[false,"The cooler pickup was cancelled because control or equipment changed."] call _reply;};
+        || {local _owner && {_locality>=0} && {_locality != (_owner getVariable ["ACME_providerLocalityEpoch",0])}}) exitWith {[false,"The cooler pickup was cancelled because control or equipment changed."] call _reply;};
     // Leave unrelated cargo untouched. Packing is available after it is removed.
     private _other=(itemCargo _box) select {((_x find "ACME_BloodBag_") != 0) && {(_x find "ACME_FreshBloodBag_") != 0} && {(_x find "ACME_SpoiledBlood")!=0}};
     if (_other isNotEqualTo [] || {weaponCargo _box isNotEqualTo []} || {magazineCargo _box isNotEqualTo []} || {backpackCargo _box isNotEqualTo []}) exitWith {
@@ -256,7 +281,8 @@ if (_mode == "pack") exitWith {
         _token=[(_owner getVariable ["ACME_inventoryImportAvoid",[]])] call ACME_fnc_inventoryLedgerNextToken;
         if (_token>0) then {
             _sid=format ["cooler:box:%1:%2",netId _box,_token];
-            _index set ["cooler:"+_sid,_token]; missionNamespace setVariable ["ACME_inventoryLedgerIndex",_index,true];
+            _index set ["cooler:"+_sid,_token]; missionNamespace setVariable ["ACME_inventoryLedgerIndex",_index];
+            missionNamespace setVariable ["ACME_inventoryId_cooler:"+_sid,_token,true];
             _record=["cooler",_sid,[_sid,_state],_box,"","deployed",0,createHashMap,["cooler",[_sid,_state]] call ACME_fnc_inventoryLedgerClass];
             _box setVariable ["ACME_boxCoolerSID",_sid,true]; _box setVariable ["ACME_boxCoolerId",_sid,true]; _box setVariable ["ACME_boxCoolerToken",_token,true];
         };
@@ -265,7 +291,7 @@ if (_mode == "pack") exitWith {
         [false,"This cooler cannot be claimed; its identity is unavailable."] call _reply;
     };
     _record set [2,[_sid,_state]]; _record set [3,_owner]; _record set [4,_request]; _record set [5,"packing"]; _record set [6,(_record select 6)+1];
-    _record set [9,[_owner getVariable ["ACME_equipmentKitEpoch",0],_owner getVariable ["ACME_providerLocalityEpoch",0]]];
+    _record set [9,[_owner getVariable ["ACME_equipmentKitEpoch",0],if (_locality>=0) then {_locality} else {_owner getVariable ["ACME_providerLocalityEpoch",0]}]];
     missionNamespace setVariable [format ["ACME_inventoryToken_%1",_token],_record,true];
     _box setVariable ["ACME_coolerPacking",true,true];
     _box setVariable ["ACME_coolerPackOwner",_owner,true];

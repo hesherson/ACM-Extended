@@ -70,12 +70,15 @@ private _publish = {
         _send
     };
 
+    // (the exit belongs to the function: inside the block it left only the block, and every unchanged value was sent again)
+    private _known = false;
     if (_public && {local _patient}) then {
         private _old = _patient getVariable _var;
         private _published = _cache get _k;
-        if (!isNil "_old" && {!isNil "_published"} && {_old isEqualTo _value} && {_published isEqualTo _value}) exitWith {false};
+        _known = !isNil "_old" && {!isNil "_published"} && {_old isEqualTo _value} && {_published isEqualTo _value};
         _cache set [_k, _value];
     };
+    if (_known) exitWith {false};
     _patient setVariable [_var, _value, _public];
     true
 };

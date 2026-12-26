@@ -14,7 +14,11 @@
  * moved out of reach, dies, or the bag runs dry. Every machine draws the hung bag and its line itself
  * (fn_ivStandVisual.sqf, a JIP event per hook). Called from fn_postInit on every machine.
  * The poles can be dragged (ACE dragging, held beside the provider); a pole stands itself upright again where it is
- * put down (its weight is in the base), and the lines of its bags follow it. */
+ * put down (its weight is in the base), and the lines of its bags follow it.
+ * v1.4.1.2: a dragged pole could be let go with its base inside a floor or stair (or be turned upright about its
+ * middle, 0.94 m up, which drove the base into the floor); the physics engine then threw it spinning into people and
+ * killed them. Now the server stops the pole's physics the moment it is let go, its owner stands it upright with its
+ * base on the floor under it, and it stays still (no physics) until someone drags it again. */
 if (!isNil "ACME_ivStand_ready") exitWith {};
 ACME_ivStand_ready = true;
 [] call ACME_fnc_ivRigInit;
@@ -57,8 +61,13 @@ if (isServer) then {
     ACME_ivStand_hung = [];
     ACME_ivStand_takes = createHashMap;
     ACME_ivStand_refunds = createHashMap;
-    ["ACME_ivStandRequest", {["request", _this] call ACME_fnc_ivStandServer}] call CBA_fnc_addEventHandler;
-    ["ACME_ivStandStaging", {_this call ACME_fnc_ivStandServer}] call CBA_fnc_addEventHandler;
+    ["ACME_ivStandRequest", {["request", _this select [0,7]] call ACME_fnc_ivStandServer}] call CBA_fnc_addEventHandler;
+    ["acme_patient_moving", {
+        if (ACME_ivStand_hung isNotEqualTo []) then {["moving", _this] call ACME_fnc_ivStandServer;};
+    }] call CBA_fnc_addEventHandler;
+    ["ACME_ivStandStaging", {
+        if ((_this param [0,""]) != "removeMast") then {_this call ACME_fnc_ivStandServer};
+    }] call CBA_fnc_addEventHandler;
     [{if (ACME_ivStand_hung isNotEqualTo []) then {["tension"] call ACME_fnc_ivStandServer;};}, 0.1] call CBA_fnc_addPerFrameHandler;
     [{["watch", []] call ACME_fnc_ivStandServer}, 1] call CBA_fnc_addPerFrameHandler;
 };
@@ -67,22 +76,71 @@ if (isServer) then {
 // moving pole; a pole that is put down tilted (a slope, a drop) stands upright again on the machine that owns it.
 ["Land_IntravenStand_01_base_F", "init", {
     params ["_stand"];
+    if (getNumber (configOf _stand >> "ACME_litterStand") == 1) exitWith {};
     if (isServer) then {
         {_stand animateSource [_x,1,true]} forEach ["Bag1_Hide","Bag2_Hide"];
     };
     [_stand, true, [0.45, 0.75, 0], 0, true] call ace_dragging_fnc_setDraggable;
 }, true, [], true] call CBA_fnc_addClassEventHandler;
+// v1.4.1.2: a pole has physics only while it is dragged (attached, so the engine moves it with the rescuer and never
+// pushes it). Let go, the server stops its physics at once (enableSimulationGlobal is server only, and it reaches
+// players who join later), then the pole's owner stands it on the floor. Two server events per drag, nothing per frame.
+["ace_dragging_startedDrag", {
+    params ["_unit", "_target"];
+    if (_target isKindOf "Land_IntravenStand_01_base_F") then {["ACME_ivStandPhysics", [_target, true]] call CBA_fnc_serverEvent;};
+}] call CBA_fnc_addEventHandler;
 ["ace_dragging_stoppedDrag", {
     params ["_unit", "_target"];
-    if (_target isKindOf "Land_IntravenStand_01_base_F") then {["ACME_ivStandUpright", [_target], _target] call CBA_fnc_targetEvent;};
+    if (_target isKindOf "Land_IntravenStand_01_base_F") then {
+        // the floor the rescuer stands on bounds where the pole may be set (it never lands on a table or wall top)
+        ["ACME_ivStandPhysics", [_target, false, (getPosASL _unit) select 2]] call CBA_fnc_serverEvent;
+    };
 }] call CBA_fnc_addEventHandler;
+if (isServer) then {
+    ["ACME_ivStandPhysics", {
+        params ["_stand", "_on", ["_feetZ", -1e9]];
+        if (isNull _stand) exitWith {};
+        _stand enableSimulationGlobal _on;
+        if (!_on) then {["ACME_ivStandUpright", [_stand, _feetZ], _stand] call CBA_fnc_targetEvent;};
+    }] call CBA_fnc_addEventHandler;
+};
+// The pole's owner stands it upright and puts the bottom of its base on the highest floor under it that is no more
+// than 0.6 m above the rescuer's feet (a stair step ahead of the rescuer), sampled under the middle and four points of the base.
+ACME_ivStand_settle = {
+    params ["_stand", ["_feetZ", -1e9]];
+    _stand setVelocity [0, 0, 0];
+    _stand setVectorUp [0, 0, 1];
+    private _box = boundingBoxReal _stand;
+    private _bottom = (_box select 0) select 2;  // model space, below the middle (about -0.94)
+    private _r = ((((_box select 1) select 0) - ((_box select 0) select 0)) min (((_box select 1) select 1) - ((_box select 0) select 1))) / 2;
+    _r = (_r * 0.8) max 0.05 min 0.3;
+    private _mid = getPosWorld _stand;
+    private _cap = if (_feetZ < -1e8) then {(_mid select 2) + 0.6} else {(_feetZ + 0.6) min ((_mid select 2) + 0.6)};
+    private _floor = -1e9;
+    {
+        private _from = (_stand modelToWorldWorld [_x select 0, _x select 1, 0]) vectorAdd [0, 0, 0.6];
+        private _z = -1e9;
+        {
+            _x params ["_pos", "_normal", "_hit", "_parent"];
+            if ((_pos select 2) <= _cap && {(_normal select 2) > 0.6}
+                && {({!isNull _x && {(_x isKindOf "CAManBase") || {_x isKindOf "Land_IntravenStand_01_base_F"} || {!isNull attachedTo _x}}} count [_hit, _parent]) == 0}) exitWith {
+                _z = _pos select 2;
+            };
+        } forEach (lineIntersectsSurfaces [_from, _from vectorAdd [0, 0, -4], _stand, objNull, true, 10, "GEOM", "ROADWAY", false]);
+        if (_z < -1e8) then {_z = getTerrainHeightASL [_from select 0, _from select 1];};
+        _floor = _floor max _z;
+    } forEach [[0, 0], [_r, 0], [-_r, 0], [0, _r], [0, -_r]];
+    _stand setPosWorld [_mid select 0, _mid select 1, _floor - _bottom + 0.005];
+    _stand setVectorUp [0, 0, 1];
+};
 ["ACME_ivStandUpright", {
-    params ["_stand"];
+    params ["_stand", ["_feetZ", -1e9]];
     [{
-        params ["_stand"];
-        if (isNull _stand || {!isNull attachedTo _stand}) exitWith {};
-        _stand setVectorUp [0, 0, 1];  // (ACE itself puts a dropped object back on the ground)
-    }, [_stand], 0.3] call CBA_fnc_waitAndExecute;
+        params ["_stand", "_feetZ"];
+        // (ACE puts the pole back on the ground first; this runs after it. A pole picked up again is left alone.)
+        if (isNull _stand || {!local _stand} || {!isNull attachedTo _stand}) exitWith {};
+        [_stand, _feetZ] call ACME_ivStand_settle;
+    }, [_stand, _feetZ], 0.2] call CBA_fnc_waitAndExecute;
 }] call CBA_fnc_addEventHandler;
 if (hasInterface) then {
     // B397: a staged set taken down to be connected goes back up on its stand once it runs into the casualty
@@ -158,8 +216,10 @@ private _setLabel = {
 missionNamespace setVariable ["ACME_ivStand_setLabelCode", _setLabel];
 // A pole: Stage IV Bag, Hang IV Bag, Take Down Bag, and the LifeWarmer Quantum of a staged bag. A clip of a 550 cord
 // has its Stage IV Bag and Quantum from fn_ivRigInit.sqf already.
+ACME_litterStandActions = [ACME_ivStand_prepareAction,_hang,_down,ACME_ivStand_quantumAction];
 private _classes = ("configName _x isKindOf ['Land_IntravenStand_01_base_F', configFile >> 'CfgVehicles']" configClasses (configFile >> "CfgVehicles")) apply {configName _x};
 {
+    if (getNumber (configFile >> "CfgVehicles" >> _x >> "ACME_litterStand") == 1) then {continue};
     [_x, 0] call ace_interact_menu_fnc_addMainAction;
     if (_x != "ACME_IVCarabiner") then {
         [_x, 0, ["ACE_MainActions"], ACME_ivStand_prepareAction] call ace_interact_menu_fnc_addActionToClass;

@@ -37,4 +37,4 @@ format ["%1_%2", _classname, _splitSize];
 [_unit, _classname, "", (_currentAmount - _splitSize)] call ACEFUNC(common,addToInventory);
 [_unit, _newItem, ""] call ACEFUNC(common,addToInventory);
 
-[(format [LLSTRING(SplitMedicationPack_Complete), ((_classname splitString "_") select 1)]), 2, _unit] call ACEFUNC(common,displayTextStructured);
+[(format [LLSTRING(SplitMedicationPack_Complete), getText (configFile >> "CfgMagazines" >> _classname >> "displayName")]), 2, _unit] call ACEFUNC(common,displayTextStructured);

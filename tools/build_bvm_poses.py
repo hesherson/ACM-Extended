@@ -24,7 +24,7 @@ on the other, the ring and little fingers tucked (solved at no, half and full sq
 face, the mask, the bag or its reservoir.
 For each place: _in (from the kneel, or for side from the CPR pose), _loop (6 s: the bag hand pinches the bag's upper
 part a third narrower over the first second, once a breath, lets it fill again, the mask hand keeps the seal), _out (back to the kneel / the CPR pose). Files
-with _t are for a casualty on the Talon II (bed 0.148 m up); _l are the side ones mirrored for a casualty whose head
+with _t are for a casualty on the Talon II (bed 0.124 m up); _l are the side ones mirrored for a casualty whose head
 is to the provider's right (the hand nearer the head then holds the mask).
 
 The bag and mask are drawn by ACME_fnc_bvmVisualTick from the same numbers (MASK_PORT, MASK_AXIS, ELBOW_H, ELBOW_Z and the bag ways below must match
@@ -33,7 +33,11 @@ tools/build_pocket_bvm.py), squeezed by the time since the session's first breat
 Axes as in build_litter_poses.py: x the provider's left, y backward (he faces -y), z up, the ground at z = 0, origin
 at the provider's place. (The game turns these half round about the vertical: measure before hard-coding.)
 
-  python tools/build_bvm_poses.py [--preview]
+  python tools/build_bvm_poses.py [--preview] [--jobs 16] [--only side_t]
+
+Order: tools/build_cpr_raised.py, then this, then tools/build_standing_poses.py. A new CPR pose for the Talon II changes
+the side_t files here and the standing side files after them. The grips take long to solve (minutes each); --only
+builds one place at one height.
 """
 import argparse
 import json
@@ -60,13 +64,13 @@ REFILL = 0.9            # then let go: the bag fills again
 FACE_TILT = math.radians(17)   # his face looks up, tipped toward the top of his head by this much (ACM_LyingState)
 MASK_H = 0.235                 # the mask's seat on the face over the ground (after CPR, measured in game B398)
 # measured in game (B398 test 2): the mask's seat is 0.177 m up while the casualty lies in ACE's unconscious pose,
-# 0.235 m once he lies in ACM's flat pose (after CPR); 0.148 m more on the Talon II. A set of files for each:
-HEIGHTS = (("", 0.235), ("_lo", 0.177), ("_t", 0.235 + 0.148))
+# 0.235 m once he lies in ACM's flat pose (after CPR); RAISED more on the Talon II. A set of files for each:
+RAISED = 0.124                 # Talon II bed (acmeLitterBedHeight; r3: 0.148 before the real-size rebuild)
+HEIGHTS = (("", 0.235), ("_lo", 0.177), ("_t", 0.235 + RAISED))
 HEAD_SIT_BACK = 0.44           # head place: the hips this far back from the CPR kneel, onto the heels
 HEAD_D = 0.62                  # head place: the mask this far in front of the provider
 SIDE_ALONG = 0.426             # side place: the mask this far toward the head from the CPR hand point (measured)
 CPR_HANDS = np.array([-0.02, -0.7175])  # where the CPR hands are (the sternum), across: as measured for the mask
-RAISED = 0.148                 # Talon II bed
 
 # ---- the Pocket BVM (tools/build_pocket_bvm.py): in the mask's axes (x across, y toward the top of the head,
 # z out of the face), the connector's top and its axis (straight up as he lies face up); the bag's right-angled elbow
@@ -596,7 +600,7 @@ def head_pose(base, q, raised, breath, airway=False):
     L.limb(p, "rightupleg", "rightleg", "rightfoot", foot_r, knee_r - J(p, "rightupleg"))
     L.limb(p, "leftupleg", "leftleg", "leftfoot", foot_l, knee_l - J(p, "leftupleg"))
     # leaning forward more the lower the face, so the mask hand reaches the jaw's angle with the elbow bent
-    lean = float(np.interp(raised, [0.177, 0.235, 0.383], [4.0, -4.0, -18.0]))
+    lean = float(np.interp(raised, [0.177, 0.235, 0.235 + RAISED], [4.0, -4.0, -18.0]))
     turn_trunk(p, twist=0.0, lean=math.radians(lean + 1.5 * breath), bend=0.0)
     gs = grips(("head", raised), p, face, "left", 1, "right",
                face.way([0.7, 0.5, 0.2]), face.way([-0.8, 0.3, -0.5]))
@@ -714,7 +718,6 @@ def mirror(p):
     # The rifle and the launcher are not a left/right pair ("my gun floats when switching from CPR to BVM",
     # 2026-11-27): their bones carry the weapon from where it is in the rest pose, at the right hand, and reflected
     # they carried it 2.56 m off the body. They ride the mirrored chest as they ride the chest in the pose mirrored.
-    # (tools/fix_bvm_mirrored_weapon.py did this once for the files made before.)
     if "spine3" in p:
         ride = out["spine3"] @ np.linalg.inv(p["spine3"])
         for b in ("weapon", "launcher"):
@@ -842,6 +845,53 @@ def reach(a, m, b, s, **kw):
     return blend(x, b, e2) if e2 > 1e-6 else x
 
 
+REACH_N = int(1.4 * FPS)        # a reach's frames after the first: 1.4 s
+# The Talon reaches: no joint faster than this share of its top speed in the ground reach. (Their way is a little
+# longer: up to 4% faster at the hands without this. The forearms of the standing reaches, which are made from these,
+# go up to 6% faster than here, so this stays under 1.)
+TALON_PACE = 0.94
+
+
+def side_reach(base, held):
+    """The way from the compressions `base` to the hold `held` at the side place: a pose for each time 0..1."""
+    pre = pregrasp(held, {"left": BAG_PRE, "right": (0.05, 0.03, 0.5)})
+    return lambda s: reach(base, pre, held, s, lift=0.07, lift_bones=("leftupleg",), arc=0.12, skew=0.6, hand_lead=1.7)
+
+
+def top_steps(poses):
+    """How far each joint goes at most from one frame to the next."""
+    at = {b: np.array([J(p, b) for p in poses]) for b in poses[0] if b in L.PIV}
+    return {b: float(np.linalg.norm(np.diff(v, axis=0), axis=1).max()) for b, v in at.items()}
+
+
+def pace(way, limit, n=REACH_N, fine=4):
+    """The times of a reach's n + 1 frames at which no joint goes further in a frame than `limit` ({joint: metres}).
+    Where one would, the reach slows down, and it is a little quicker everywhere else. A joint that hardly moves
+    (under 1 mm a frame) sets no pace."""
+    m = n * fine
+    poses = [way(i / m) for i in range(m + 1)]
+    need = np.zeros(m)
+    for b, most in limit.items():
+        if most > 0.001:
+            need = np.maximum(need, np.linalg.norm(np.diff([J(p, b) for p in poses], axis=0), axis=1) * fine / most)
+    lo, hi = 0.0, 1.0
+    for _ in range(60):
+        mid = 0.5 * (lo + hi)
+        lo, hi = (lo, mid) if np.maximum(need, mid).sum() > m else (mid, hi)
+    at = np.concatenate([[0.0], np.cumsum(np.maximum(need, lo))])
+    return np.interp(np.linspace(0, 1, n + 1), at / at[-1], np.linspace(0, 1, m + 1))
+
+
+def talon_limit(aw, left):
+    """The steps a Talon reach keeps to: from the ground reach's file for the same side, for the provider's way round
+    of side_reach()."""
+    name = "acme_bvm_side%s%s_in.rtm" % ("_aw" if aw else "", "_l" if left else "")
+    names, mats = L.read_rtm(OUT / name)
+    ground = [{n.lower(): m for n, m in zip(names, fr)} for fr in mats]
+    steps = top_steps([mirror(p) for p in ground] if left else ground)
+    return {b: TALON_PACE * v for b, v in steps.items()}
+
+
 def frames_loop(build):
     n = int(PERIOD * FPS)
     return [build(squeeze_at(i / FPS), breath_sway(i / FPS))[0] for i in range(n + 1)]
@@ -874,61 +924,74 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--preview", action="store_true")
     ap.add_argument("--jobs", type=int, default=0, help="solve every place's grips first in this many processes")
+    ap.add_argument("--only", choices=[pl + tag for tag, _ in HEIGHTS for pl in ("head", "side", "prone")
+                                       if not (pl == "prone" and tag == "_t")],
+                    help="build this one place at this height (without and with an airway) and leave the other files alone")
     args = ap.parse_args()
+
+    def wanted(place, tag):
+        return not (place == "prone" and tag == "_t") and args.only in (None, place + tag)
+
     if args.jobs:
         from multiprocessing import Pool
         jobs = [(pl, tag, raised, aw) for tag, raised in HEIGHTS for aw in (False, True)
-                for pl in ("head", "side", "prone") if not (pl == "prone" and tag == "_t")]
+                for pl in ("head", "side", "prone") if wanted(pl, tag)]
         with Pool(args.jobs) as pool:
             for job in pool.imap_unordered(_solve_job, jobs):
                 print("solved", job, flush=True)
     names, cpr = load(CPR / "acme_cpr_loop.rtm", 0)
     _, cpr_t = load(CPR / "acme_cpr_loop_t.rtm", 0)
     _, kneel = load(CPR / "acme_cpr_in.rtm", 0)          # the game's kneel, where acme_cpr_in starts
-    pbase = prone_base()
+    # the left side's compressions are their own loop, not this one reflected (4.9 cm apart at the hands): the _l
+    # reach starts from that loop's first frame, reflected to this side, so that CPR_L and the _l sets meet with no
+    # jump (r3 smoothing, 2026-12-14)
+    _, cpr_l = load(CPR / "acme_cpr_loop_l.rtm", 0)
+    _, cpr_l_t = load(CPR / "acme_cpr_loop_l_t.rtm", 0)
     report = {}
+    times = [i / REACH_N for i in range(REACH_N + 1)]
     for tag, raised in HEIGHTS:
         for aw in (False, True):
             t = tag + ("_aw" if aw else "")
-            base_side = cpr_t if tag == "_t" else cpr
-            bn = "cpr" + tag
-            head = frames_loop(lambda q, b: head_pose(cpr, q, raised, b, airway=aw))
-            side = frames_loop(lambda q, b: side_pose(base_side, q, raised, b, airway=aw, base_name=bn))
-            write("acme_bvm_head%s_loop.rtm" % t, names, head)
-            write("acme_bvm_side%s_loop.rtm" % t, names, side)
-            write("acme_bvm_side%s_l_loop.rtm" % t, names, [mirror(x) for x in side])
-            n_in = int(1.4 * FPS)
+            report[t or "ground"] = rep = {}
             # reaching for the mask and the bag: the hands go up and over them, open, and come down on them
             # (measured offline, B405: nothing of either hand in the casualty, the mask or the bag on the way)
-            hpre = pregrasp(head[0], {"right": BAG_PRE, "left": CONN_PRE if aw else MASK_PRE})
-            hin = [reach(kneel, hpre, head[0], i / n_in, arc={"right": (0.0, 0.16, 0.26)}, skew=0.7, hand_lead=2.4)
-                   for i in range(n_in + 1)]
-            write("acme_bvm_head%s_in.rtm" % t, names, hin)
-            write("acme_bvm_head%s_out.rtm" % t, names, hin[::-1])
-            legs = ("leftupleg",)
-            spre = pregrasp(side[0], {"left": BAG_PRE, "right": (0.05, 0.03, 0.5)})
-            sin_ = [reach(base_side, spre, side[0], i / n_in, lift=0.07, lift_bones=legs, arc=0.12, skew=0.6,
-                          hand_lead=1.7) for i in range(n_in + 1)]
-            write("acme_bvm_side%s_in.rtm" % t, names, sin_)
-            write("acme_bvm_side%s_out.rtm" % t, names, sin_[::-1])
-            write("acme_bvm_side%s_l_in.rtm" % t, names, [mirror(x) for x in sin_])
-            write("acme_bvm_side%s_l_out.rtm" % t, names, [mirror(x) for x in sin_[::-1]])
-            if tag != "_t":
+            if wanted("head", tag):
+                head = frames_loop(lambda q, b: head_pose(cpr, q, raised, b, airway=aw))
+                write("acme_bvm_head%s_loop.rtm" % t, names, head)
+                hpre = pregrasp(head[0], {"right": BAG_PRE, "left": CONN_PRE if aw else MASK_PRE})
+                hin = [reach(kneel, hpre, head[0], s, arc={"right": (0.0, 0.16, 0.26)}, skew=0.7, hand_lead=2.4)
+                       for s in times]
+                write("acme_bvm_head%s_in.rtm" % t, names, hin)
+                write("acme_bvm_head%s_out.rtm" % t, names, hin[::-1])
+                hp, hf = head_pose(cpr, 0, raised, 0, airway=aw)
+                rep.update({"head_mask": hf.o.round(4).tolist(), "head_lefthand": J(hp, "lefthand").round(3).tolist(),
+                            "head_righthand": J(hp, "righthand").round(3).tolist()})
+            if wanted("side", tag):
+                base_side = cpr_t if tag == "_t" else cpr
+                bn = "cpr" + tag
+                side = frames_loop(lambda q, b: side_pose(base_side, q, raised, b, airway=aw, base_name=bn))
+                write("acme_bvm_side%s_loop.rtm" % t, names, side)
+                write("acme_bvm_side%s_l_loop.rtm" % t, names, [mirror(x) for x in side])
+                for left, base in ((False, base_side), (True, mirror(cpr_l_t if tag == "_t" else cpr_l))):
+                    way = side_reach(base, side[0])
+                    sin_ = [way(s) for s in (pace(way, talon_limit(aw, left)) if tag == "_t" else times)]
+                    if left:
+                        sin_ = [mirror(x) for x in sin_]
+                    write("acme_bvm_side%s%s_in.rtm" % (t, "_l" if left else ""), names, sin_)
+                    write("acme_bvm_side%s%s_out.rtm" % (t, "_l" if left else ""), names, sin_[::-1])
+                sp, sf = side_pose(base_side, 0, raised, 0, airway=aw, base_name=bn)
+                rep.update({"side_mask": sf.o.round(4).tolist(),
+                            "side_rightknee_moved": float(np.linalg.norm(J(sp, "rightleg") - J(base_side, "rightleg"))),
+                            "side_leftknee_moved": float(np.linalg.norm(J(sp, "leftleg") - J(base_side, "leftleg")))})
+            if wanted("prone", tag):
+                pbase = prone_base()
                 prone = frames_loop(lambda q, b: prone_pose(pbase, q, raised, b, airway=aw))
                 write("acme_bvm_prone%s_loop.rtm" % t, names, prone)
                 ppre = pregrasp(prone[0], {"right": BAG_PRE, "left": MASK_PRE if aw else (0.05, 0.03, 0.5)})
-                pin = [reach(pbase, ppre, prone[0], i / n_in, arc={"right": (0.0, 0.10, 0.26), "left": 0.26},
-                             skew=0.45, hand_lead=1.7) for i in range(n_in + 1)]
+                pin = [reach(pbase, ppre, prone[0], s, arc={"right": (0.0, 0.10, 0.26), "left": 0.26},
+                             skew=0.45, hand_lead=1.7) for s in times]
                 write("acme_bvm_prone%s_in.rtm" % t, names, pin)
                 write("acme_bvm_prone%s_out.rtm" % t, names, pin[::-1])
-            hp, hf = head_pose(cpr, 0, raised, 0, airway=aw)
-            sp, sf = side_pose(base_side, 0, raised, 0, airway=aw, base_name=bn)
-            report[t or "ground"] = {
-                "head_mask": hf.o.round(4).tolist(), "side_mask": sf.o.round(4).tolist(),
-                "head_lefthand": J(hp, "lefthand").round(3).tolist(), "head_righthand": J(hp, "righthand").round(3).tolist(),
-                "side_rightknee_moved": float(np.linalg.norm(J(sp, "rightleg") - J(base_side, "rightleg"))),
-                "side_leftknee_moved": float(np.linalg.norm(J(sp, "leftleg") - J(base_side, "leftleg"))),
-            }
     print(json.dumps(report, indent=1))
     if args.preview:
         preview(names, cpr)

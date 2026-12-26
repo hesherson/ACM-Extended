@@ -21,7 +21,7 @@ private _site = switch (toLowerANSI _bodyPart) do {
 private _medicVehicle = objectParent _medic;
 private _patientVehicle = objectParent _patient;
 if (!isNull _medicVehicle || {!isNull _patientVehicle}) exitWith {
-    if (_medicVehicle isNotEqualTo _patientVehicle || {isNull _medicVehicle}) then {
+    if (isNull _medicVehicle || {!([_medic, _patient] call ACME_fnc_sameCabin)}) then {
         ["Patient is out of reach.", 1.5, _medic] call ace_common_fnc_displayTextStructured;
     } else {
         [_patient,"activity","%1 felt for a %2",[[_medic,false,true] call ace_common_fnc_getName,_site]] call ace_medical_treatment_fnc_addToLog;
@@ -64,7 +64,7 @@ uiNamespace setVariable ["ACME_PulseCheckMedic",_medic];
 uiNamespace setVariable ["ACME_PulseCheckPatient",_patient];
 uiNamespace setVariable ["ACME_PulseCheckStartedAt",CBA_missionTime];
 uiNamespace setVariable ["ACME_PulseVisualNext",0];
-private _poseEpoch = [_medic,"pulse",-1] call ACME_fnc_treatmentPoseStart;
+private _poseEpoch = [_medic,"pulse",-1,_patient] call ACME_fnc_treatmentPoseStart;
 uiNamespace setVariable ["ACME_PulsePoseEpoch",_poseEpoch];
 
 // Consume Escape instead of letting the engine open the pause menu. The RscFeelPulse layer is a cutRsc, not a
@@ -126,6 +126,7 @@ private _pfh = [{
     private _replacementDialog = _uiGuardArmed && {dialog};
     private _quit = isNull _medic || {isNull _patient} || {!alive _medic}
         || {_medic getVariable ["ACE_isUnconscious",false]}
+        || {_medic getVariable ["ace_captives_isHandcuffed", false]} || {_medic getVariable ["ace_captives_isSurrendering", false]}
         || {!(uiNamespace getVariable ["ACME_PulseCheckActive", false])}
         || {uiNamespace getVariable ["ACME_PulseCheckEscape",false]}
         || {uiNamespace getVariable ["ACME_PulseCheckCancel",false]}

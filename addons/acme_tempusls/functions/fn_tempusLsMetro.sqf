@@ -15,7 +15,8 @@ private _seen = [];
 			if (_cycle > 0 && {_n >= _cycle}) then {
 				ACME_tempusls_ticks set [_key, [_now + 4, 0]];
 			} else {
-				playSound3D ["\x\ACM\addons\circulation\sound\aed_cprtick.wav", objNull, false, getPosASL _o, 2, 1, 15, 0, true];
+				([_o] call ACME_fnc_tempusLsLoud) params ["_factor", "_range"];
+				playSound3D ["\x\ACM\addons\circulation\sound\aed_cprtick.wav", objNull, false, getPosASL _o, 2 * _factor, 1, _range, 0, true];
 				ACME_tempusls_ticks set [_key, [(_next + 60 / 110) max (_now + 0.25), _n + 1]];
 			};
 		};

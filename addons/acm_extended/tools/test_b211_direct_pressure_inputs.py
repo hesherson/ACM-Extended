@@ -317,6 +317,7 @@ def test_leaving_patient_range_still_releases_pressure(part):
 ], ids=["dead-provider", "unconscious-provider", "patient-enters-vehicle", "provider-enters-vehicle"])
 def test_provider_incapacity_or_different_vehicle_still_releases_pressure(stop_condition):
     execute(setup() + '''
+        ACME_fnc_patientInteractionContact={false};       // (no cabin they share)
         ["leftarm"] call _start;
     ''' + stop_condition + '''
         call _pressTick;

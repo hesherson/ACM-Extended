@@ -6,6 +6,8 @@ if (_medic getVariable ["ACME_hang_Active", false]) exitWith {
     ["You're already holding a bag up.", 2, _medic] call ace_common_fnc_displayTextStructured;
 };
 if (!alive _medic || {_medic getVariable ["ACE_isUnconscious", false]}
+    // (B451: nor in handcuffs or with his hands up)
+    || {_medic getVariable ["ace_captives_isHandcuffed", false]} || {_medic getVariable ["ace_captives_isSurrendering", false]}
     || {!isNull objectParent _medic} || {!(missionNamespace getVariable ["ACME_sys_hang", true])}) exitWith {
     [_medic] call ACME_fnc_hangBagPrepStop;
 };

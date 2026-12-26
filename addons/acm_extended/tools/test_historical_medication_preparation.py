@@ -119,7 +119,8 @@ def test_preparation_receipt_refunds_original_provider_after_control_switch(reus
 
 
 def commit_setup():
-    return transaction_setup()+''.join(prep_function(n) for n in ('skCompoundCommit','skFlushSave','skWasteDraw'))+'''
+    # (B452: drawing into a flush asks the mixing warning, which is the mod's own function here)
+    return transaction_setup()+''.join(prep_function(n) for n in ('skCompoundCommit','skFlushSave','skWasteDraw','syringeMixWarning'))+'''
         _drawDisplay=missionNamespace;
         private _storeWrites=0; private _specialEpiCalls=0;
         private _limit=20;

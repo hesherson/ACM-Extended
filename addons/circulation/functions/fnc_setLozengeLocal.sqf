@@ -17,7 +17,7 @@
  * Public: No
  */
 
-params ["_medic", "_patient", ["_type", ""]];
+params ["_medic", "_patient", ["_type", ""], ["_resume", false]];
 
 if (isNull _patient || {!local _patient}) exitWith {};
 if (_type == "") exitWith {
@@ -26,14 +26,24 @@ if (_type == "") exitWith {
     _patient setVariable ["ACME_lozengeInsertServer", -1, true];
 };
 
-private _insertTime = CBA_missionTime;
-_patient setVariable [QGVAR(LozengeItem_InsertTime), _insertTime, true];
-_patient setVariable [QGVAR(LozengeItem), _type, true];
-_patient setVariable ["ACME_lozengeInsertServer", serverTime, true];
+// (_resume: the lozenge is in his cheek already, this machine goes on for the one that had the casualty before)
+private _insertTime = if (_resume) then {_patient getVariable [QGVAR(LozengeItem_InsertTime), CBA_missionTime]} else {CBA_missionTime};
+if ((_patient getVariable [QGVAR(Lozenge_Worker), -1]) == _insertTime) exitWith {};
+_patient setVariable [QGVAR(Lozenge_Worker), _insertTime];
+if (!_resume) then {
+    _patient setVariable [QGVAR(LozengeItem_InsertTime), _insertTime, true];
+    _patient setVariable [QGVAR(LozengeItem), _type, true];
+    _patient setVariable ["ACME_lozengeInsertServer", serverTime, true];
+};
 
 [{
     params ["_args", "_idPFH"];
     _args params ["_patient", "_insertTime", "_type"];
+
+    if (!local _patient || {(_patient getVariable [QGVAR(Lozenge_Worker), -1]) != _insertTime}) exitWith {
+        if ((_patient getVariable [QGVAR(Lozenge_Worker), -1]) == _insertTime) then {_patient setVariable [QGVAR(Lozenge_Worker), -1];};
+        [_idPFH] call CBA_fnc_removePerFrameHandler;
+    };
 
     private _woreOff = CBA_missionTime - _insertTime > 180;
     private _inLyingState = _patient getVariable [QEGVAR(core,Lying_State), false];
@@ -65,6 +75,7 @@ _patient setVariable ["ACME_lozengeInsertServer", serverTime, true];
         _patient setVariable [QGVAR(LozengeItem), "", true];
         _patient setVariable [QGVAR(LozengeItem_InsertTime), -1, true];
         _patient setVariable ["ACME_lozengeInsertServer", -1, true];
+        _patient setVariable [QGVAR(Lozenge_Worker), -1];
 
         [_idPFH] call CBA_fnc_removePerFrameHandler;
     };

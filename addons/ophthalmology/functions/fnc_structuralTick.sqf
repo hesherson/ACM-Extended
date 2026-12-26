@@ -66,6 +66,7 @@ if (_permanent) then {
     private _minutes = GVAR(structuralRecoveryMinutes) max 1;
     private _rate = 1 / (_minutes * 60);
 
+    private _healed = false;
     for "_i" from 0 to 1 do {
         private _v = (_eyes select _i) max 0 min 1;
         if (_v < 1) then {
@@ -73,12 +74,19 @@ if (_permanent) then {
             // recover slowly in ordinary gameplay.
             private _mult = if (_shieldActive && {_i == _shieldIndex}) then {1} else {0.5};
             private _next = (_v + (_rate * _mult * _dt)) min 1;
-            if (_next >= 0.999) then {_next = 1;};
+            if (_next >= 0.999) then {_next = 1; _healed = true;};
             _eyes set [_i,_next];
         };
     };
     if !(_eyes isEqualTo (_patient getVariable [QGVAR(eyeInjuries),[1,1]])) then {
-        _patient setVariable [QGVAR(eyeInjuries),_eyes,true];
+        // (an eye takes many minutes to heal: exact on his own machine, sent every 15 s and when an eye is well)
+        private _send = _healed || {_now - (_patient getVariable [QGVAR(structuralSentAt),-1000]) >= 15};
+        if (_send) then {
+            _patient setVariable [QGVAR(structuralSentAt),_now,false];
+            _patient setVariable [QGVAR(eyeInjuries),_eyes,true];
+        } else {
+            _patient setVariable [QGVAR(eyeInjuries),_eyes,false];
+        };
     };
 };
 

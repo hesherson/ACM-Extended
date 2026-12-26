@@ -279,7 +279,8 @@ def test_the_tube_handler_hides_lays_and_limits_as_the_port_does():
     assert "[_a,_b,_length,_count,_oxygen,_pinnedTube,_points,_prev] call _lay;" in made
     assert '"_luer","_placed","_shown","_made","_lay","_ends","_virtual","_movedAt","_verified","_contacts","_cursor","_staticBase","_solvedAt","_lastMode","_settle","_laidAt"];' in handler
     assert "_outletWorld,_luer,0,false,_length,_lay,_ends,\n" in handler
-    assert handler.rstrip().endswith('[],0,missionNamespace getVariable ["ACME_perf_tubePhysics",2],0,diag_tickTime,_parent]] call CBA_fnc_addPerFrameHandler;')
+    assert handler.rstrip().endswith('[],0,missionNamespace getVariable ["ACME_perf_tubePhysics",2],0,diag_tickTime,_parent,_linkMesh != ""]] call CBA_fnc_addPerFrameHandler;')
+    assert "_state param [37,false]" in handler
     # the guard comes before anything is solved or drawn
     guard = handler.index("if (!_inPlace) exitWith {")
     assert handler.index("private _span = _a vectorDistance _b;") < guard < handler.index("if (_placed == 0) then {") \
@@ -295,7 +296,11 @@ def test_the_tube_handler_hides_lays_and_limits_as_the_port_does():
     swap = handler[handler.index("if (_desired != _renderMesh) then {"):handler.index("// The engine may publish rope segments")]
     assert "_links set [_forEachIndex,[_desired,_state select 36,_a] call ACME_tubeLinkMake];" in swap and "_shown = false;" in swap and "_state set [22,false];" in swap
     # no link is scaled without the limit; (B438) placed first (attached to the line's parent), then turned, then scaled
-    assert cord.count("setObjectScale") == 1
+    # (v1.4.1.2: a line riding a litter's frame is drawn by its own branch, bounded by its span and link count:
+    # test_a_line_riding_a_litter_frame_keeps_its_links_within_the_limit)
+    assert cord.count("setObjectScale") == 2
+    assert cord.count("_x setObjectScale ((_stretch max 0.01) min 2);") == 1
+    assert riding_branch(handler).count("setObjectScale") == 1
     draw = handler[handler.index("private _nominal = [.15,.05] select _pinnedTube;"):]
     assert draw.index("if (isNull attachedTo _x) then {_x setPosWorld _p;} else {_x attachTo [_parent,_p vectorDiff _origin];};") \
         < draw.index("_x setVectorDirAndUp [") < draw.index("_x setObjectScale ((_stretch max 0.01) min 2);")
@@ -304,9 +309,64 @@ def test_the_tube_handler_hides_lays_and_limits_as_the_port_does():
     assert "if (_show isNotEqualTo _shown) then {" in draw and "{_x hideObject !_show;} forEach _links;" in draw
     assert "if (!isNull _luer) then {_luer hideObject !_show;};" in draw and "_state set [22,_show];" in draw
     # nothing here divides by a length that can be nothing: the point count has a floor, the solver's guard stays
-    assert "private _count = (ceil (_length / 0.15) max 3) min 40;" in made
+    # (B445: the 550 cord may have 80 links, every other line 40)
+    assert 'private _count = (ceil (_length / 0.15) max 3) min ([40,80] select (!_oxygen && {_tubeMesh == ""} && {_linkMesh == ""}));' in made
     assert "_count = round (_length / 0.15) max 1 min 40;" in made
     assert "if (_r > 0.0001) then {" in handler
+
+
+def riding_branch(handler):
+    """The branch that draws a line whose two ends ride one litter frame."""
+    begin = handler.index("    if (_fixed) exitWith {\n")
+    return handler[begin:handler.index("\n    };\n", begin)]
+
+
+def riding_scales(delta, count, side, heading):
+    """That branch: the scale of each link from the casualty's end to the bag, in the frame's axes."""
+    span, n = mag(delta), 3 * count
+    bow = mul([math.sin(heading), math.cos(heading), 0], min(.085, span * .24) * side)
+    bow[2] = -.04
+    points = [add(mul(delta, i / n), mul(bow, math.sin(math.pi * i / n))) for i in range(n + 1)]
+    return [dist(points[i + 1], points[i]) / .05 for i in range(n)]
+
+
+def test_a_line_riding_a_litter_frame_keeps_its_links_within_the_limit():
+    handler = fn("pinnedCord").split("[{\n    params [\"_state\",\"_id\"];", 1)[1]
+    ride = riding_branch(handler)
+    # the numbers of the port
+    for line in ("private _bow = [sin _heading,cos _heading,0] vectorMultiply ((.085 min (_span*.24)) * _side);",
+                 "_bow set [2,-.04];", "private _n = count _links;", "private _t = (_forEachIndex+1)/_n;",
+                 "private _q = (_start vectorAdd (_delta vectorMultiply _t)) vectorAdd (_bow vectorMultiply sin(180*_t));"):
+        assert line in ride, line
+    # placed, turned, scaled, and only then shown
+    order = ("_x attachTo [_root,_p];", "_x setVectorDirAndUp [_face,_axis];",
+             "_x setObjectScale (((_q vectorDistance _p)/.05) min 2);", "_x hideObject false;", "_p = _q;")
+    assert [ride.index(line) for line in order] == sorted(ride.index(line) for line in order)
+    # only a litter line rides, only within this span, and with links for the length it has now
+    length = "_length = _length min (_span + .12);"
+    relay = ("if (abs (_length-_oldLength) > .10 || {abs (_length-.15*_count) > .21 && {_count > 3 || {_length > .66}}}) then {\n"
+             "            _placed = 0;")
+    seated = "if (_fixed && {_span > 1.65 || {_span < .04}}) exitWith {};"
+    resize = ("while {count _links > 3*_want} do {deleteVehicle (_links deleteAt (count _links - 1))};",
+              "while {count _links < 3*_want} do {")
+    assert "private _root = if (_litterLine) then {attachedTo _to} else {objNull};" in handler
+    assert "private _fixed = !isNull _root && {" in handler
+    steps = [handler.index(s) for s in (length, relay, seated, "if (_placed == 0) then {", *resize)] + [handler.index(ride)]
+    assert steps == sorted(steps)
+    assert "ACME_hang_lineLength    = 3;" in fn("initHangBagRuntime")   # longer than any seated span and its slack
+    # every span and link count that can meet: laid for this length, or kept because the length moved too little
+    limit, worst = guard_numbers()["limit"], 0
+    for millimetres in range(40, 1651, 10):
+        span = millimetres / 1000
+        paid = min(3, span + .12)
+        counts = {point_count(max(paid, span))}
+        counts |= {c for c in range(3, 41) if not (abs(paid - .15 * c) > .21 and (c > 3 or paid > .66))}
+        for count in counts:
+            for tilt in range(-90, 91, 15):
+                for heading in range(0, 360, 30):
+                    delta = [span * math.cos(math.radians(tilt)), 0, span * math.sin(math.radians(tilt))]
+                    worst = max(worst, *(max(riding_scales(delta, count, side, math.radians(heading))) for side in (-1, 1)))
+    assert 1 < worst <= limit, worst
 
 
 def test_the_other_lines_that_use_the_handler_keep_within_its_limits():
@@ -319,10 +379,22 @@ def test_the_other_lines_that_use_the_handler_keep_within_its_limits():
         assert span / links / 0.15 < 1.51 < g["limit"]
         assert span <= g["factor"] * max(length, 0.5) + g["margin"]
     preview = fn("ivRigPreview")
-    assert "private _length = ((_origin vectorDistance _target) * 1.006 + 0.005) max 0.10 min 6;" in preview
-    assert "[_rope,_start,[_end,_b] select _draw,[_length,6] select _draw,false,[0,0,0],[0,0,0],_sectionSag] call ACME_fnc_pinnedCord;" in preview
-    # the cord being walked out (40 links for up to 5.85 m) and the 6 m oxygen hose: under 1 and well in reach
-    assert 5.85 / 40 / 0.15 < 1 and 6 / point_count(6) / 0.15 <= 1
+    assert "private _length = ((_origin vectorDistance _target) * 1.006 + 0.005) max 0.10 min (_reach + 0.15);" in preview
+    assert "private _reach = 11.7;" in preview
+    assert "[_line,_start,_to,_made,false,[0,0,0],[0,0,0],_sag] call ACME_fnc_pinnedCord;" in preview
+    # B445: no engine rope for any section of a cord, nor for the cord being walked out: a local line record
+    assert "ropeCreate" not in code(preview) and "ropeUnwind" not in code(preview)
+    assert 'call ACME_fnc_ivLineCreate;' in preview and "[_rope] call ACME_fnc_ivLineDestroy;" in preview
+    # the cord being walked out is made for 1.5, 3, 6 or 11.85 m, a link per 15 cm (at most 80), and made again for
+    # the next size when the medic walks past it: its links stay between half and full size
+    assert 'private _size = {params ["_wanted","_reach"]; ([1.5,3,6] select {_x >= _wanted}) param [0,_reach + 0.15]};' in preview
+    sizes = [1.5, 3, 6, 11.7 + 0.15]
+    for i, made in enumerate(sizes):
+        links = min(max(math.ceil(made / 0.15), 3), 80)
+        assert made / links / 0.15 <= 1 + 1e-9
+        low = sizes[i - 1] if i else 0.18
+        if i:
+            assert low / links / 0.15 >= 0.5
     hose = fn("bvmTubeDraw")
     # (B431: the hose is drawn as the IV tube is, three 5 cm links a point, less one rigid link at each fitting)
     assert "_length = 6;" in hose and "[_rope,_cylinder,_inlet,_length,true,_barb,_port,-1," in hose
@@ -335,10 +407,9 @@ def test_the_helper_and_the_pole_bag_are_put_by_their_parent_before_they_are_att
     spot = anchor.index("_anchor setPosWorld (_parent modelToWorldVisualWorld _spot);")
     assert anchor.index("private _spot = if (_bone == \"\") then {_offset} else {(_parent selectionPosition _bone) vectorAdd _offset};") < spot
     assert spot < anchor.index("_anchor attachTo [_parent, _offset];") < anchor.index("_anchor attachTo [_parent, _offset, _bone, true];")
-    # the same care another line of the mod already takes, and the note it left
+    # The cable now uses a plug at the port instead of two rope helpers.
     cable = read(FUNCTIONS + "fn_megacodeCableBuild.sqf")
-    assert "each is put on its\n// spot before it is attached, so the rope made in this same frame starts where it belongs." in cable
-    assert cable.index("_lHelper setPosWorld (_laptop modelToWorldWorld _tip);") < cable.index("_lHelper attachTo [_laptop, _tip];")
+    assert cable.index("_plug setPosWorld (_laptop modelToWorldWorld _port);") < cable.index("_plug attachTo [_laptop, _port];")
     visual = fn("ivStandVisual")
     made = visual.index("private _bag = createSimpleObject [_model, [0, 0, 0], true];")
     assert made < visual.index("_bag setPosWorld (getPosWorld _stand);") < visual.index("[_stand,_bag,_model] call ACME_fnc_ivRigBag;") \
@@ -387,7 +458,7 @@ def test_the_y_limbs_and_the_sling_are_never_stretched_to_an_end_that_is_not_the
 def rig_layout(start, end):
     """fn_ivRigLayout.sqf: the pins and the clips between them."""
     span, width = dist(start, end), math.hypot(end[0] - start[0], end[1] - start[1])
-    if span > 5.85 or width < 0.8:
+    if span > 11.7 or width < 0.8:
         return []
     padding = min(max(0.12 * width, 0.14), 0.36)
     half = width / 2 - padding

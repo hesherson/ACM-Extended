@@ -95,20 +95,20 @@ def test_idle_pickup_release_retake_and_late_join(tmp_path):
     # Run the production per-frame handler with a fixed litter transform,
     # a synthetic network attachment and a draw sink that records the grip.
     source = (ADDON / "functions/fn_towWebbingLocal.sqf").read_text()
+    assert '(_carrier getVariable ["acme_drag_unit", objNull]) != _medic' in source
     boundaries = {
         'hasInterface': 'true',
         'isNull _body': '_deleted',
         'isObjectHidden _body': 'false',
         'positionCameraToWorld [0,0,0] distance _body': '0',
         'attachedTo _body': '_holder',
-        'attachedTo _carrier': '_bearer',
         'getArray (configOf _body >> "acmeTowRoot")': '[0,0,0]',
         'getArray (configOf _body >> "acmeTowRest")': '[0,1.45,0]',
         'linearConversion [0,0.18,(_at select 2)-_floor-_radius,1,0,true]': '(1-(((_at select 2)-_floor-_radius)/0.18 max 0 min 1))',
         'getNumber (configOf _body >> "acmeDragStrap")': '1.5',
-        'getPosWorldVisual _body': '[0,0,0]',
+        'getPosWorldVisual _body': '_place',
         'vectorDirVisual _body': '[0,1,0]',
-        'vectorUpVisual _body': '[0,0,1]',
+        'vectorUpVisual _body': '_lean',
         '_body modelToWorldVisualWorld ': '',
         '_body worldToModelVisual ': '',
         '_body vectorModelToWorldVisual ': '',
@@ -116,6 +116,7 @@ def test_idle_pickup_release_retake_and_late_join(tmp_path):
         'velocity _medic': '[0,0,0]',
         'deleteVehicle _x': '_erased = _erased + 1',
         'serverTime': '_clock',
+        'diag_frameNo': '_frameNo',
     }
     for engine, fixture in boundaries.items():
         assert engine in source
@@ -127,8 +128,8 @@ def test_idle_pickup_release_retake_and_late_join(tmp_path):
         private _carrier = "Thing" createVehicle [0,0,0];
         private _medic = "Thing" createVehicle [0,0,0];
         private _holder = objNull;
-        private _bearer = objNull;
         private _clock = 1;
+        private _frameNo = 0;
         private _deleted = false;
         private _removed = false;
         private _erased = 0;
@@ -141,8 +142,10 @@ def test_idle_pickup_release_retake_and_late_join(tmp_path):
         CBA_fnc_removePerFrameHandler = {_removed=true};
         acme_sked_fnc_dragStrapClass = {"hip"};
         acme_sked_fnc_dragHand = {[_fist,[1,0,0]]};
-        acme_sked_fnc_dragSupport = {[0,[0,0,1]]};
+        private _floor = 0; private _draws = 0; private _probes = 0; private _place = [0,0,0]; private _lean = [0,0,1];
+        acme_sked_fnc_dragSupport = {_probes = _probes + 1; [_floor,[0,0,1]]};
         acme_sked_fnc_dragDrawWebbing = {
+            _draws = _draws + 1;
             private _pool = (_this select 6) select 2;
             if (_pool isEqualTo []) then {_parts=_parts+1; _pool pushBack _parts};
             _seen = +(_this select 1);
@@ -152,13 +155,40 @@ def test_idle_pickup_release_retake_and_late_join(tmp_path):
     code += "acme_sked_fnc_towTrajectory = {" + trajectory + "};"
     code += "private _init = {" + source + "};"
     run_sqf(tmp_path, code + r"""
-        private _frame = {_clock = _this; [_args,1] call _tick};
+        private _frame = {_clock = _this; _frameNo = _frameNo + 1; [_args,1] call _tick};
         private _ok = true;
         [_body] call _init;
         1 call _frame;
         if ((abs ((_seen select 2)-.011))>.001 || {_parts!=1}) then {_ok=false};
+        // Lying still: drawn once, and again only when the ground moved or after five seconds.
+        for "_i" from 1 to 20 do {(1+_i*.1) call _frame;};
+        if (_draws!=1) then {_ok=false; diag_log format ["TOW drawn %1 times at rest",_draws]};
+        _floor = -.4;
+        3.3 call _frame;
+        if (_draws!=2 || {abs ((_seen select 2)+.389)>.001}) then {_ok=false; diag_log "TOW the ground went away"};
+        _floor = 0;
+        3.6 call _frame;
+        if (_draws!=3) then {_ok=false; diag_log "TOW the ground came back"};
+        9.7 call _frame;
+        if (_draws!=4) then {_ok=false; diag_log "TOW not drawn again after four to six seconds"};
+        // moved or tilted while it lies still: at once, not at the next probe
+        _place = [.1,0,0]; 9.72 call _frame;
+        if (_draws!=5) then {_ok=false; diag_log "TOW stayed behind when the SKED was moved"};
+        _lean = vectorNormalized [0,.05,1]; 9.74 call _frame;
+        if (_draws!=6) then {_ok=false; diag_log "TOW stayed behind when the SKED was tilted"};
+        // lying still it is five probes a second, not one a frame
+        _probes = 0;
+        for "_i" from 1 to 100 do {(9.74+_i*.01) call _frame;};
+        if (_probes<4 || {_probes>6}) then {_ok=false; diag_log format ["TOW %1 probes in a second",_probes]};
+        _place = [0,0,0]; _lean = [0,0,1];
+        _clock = 1;
+        _body setVariable ["acme_sked_towActive",false];
+        _parts = 0;
+        [_body] call _init;
+        1 call _frame;
         private _idle = +_seen;
-        _holder = _carrier; _bearer = _medic;
+        _holder = _carrier;
+        _carrier setVariable ["acme_drag_unit",_medic];
         _carrier setVariable ["acme_drag_carrier",true];
         _body setVariable ["acme_drag_by",_medic];
         2 call _frame;
@@ -215,4 +245,50 @@ def test_loose_sling_keeps_its_anchors_and_clears_a_planted_boot(tmp_path):
             if (_x distance2D [1,_along,0] < .108) then {_ok = false};
         } forEach _curve;
         if (_ok) then {diag_log "TOW_PASS"};
+    """)
+
+
+def test_hoist_never_sends_zero_blend(tmp_path):
+    """Exercise the actual reach and release curves, including their endpoints."""
+    source = (ADDON / "functions/fn_hoistReach.sqf").read_text()
+    entry = source[source.index("private _entry ="):source.index("if (!local _actor) exitWith")]
+    fade = source[source.index("private _u = linearConversion [0,.55"):source.index("// Face the staged")]
+    fade = fade[:fade.rindex("};")]
+
+    # Record every call in a frame, so a zero-weight reach immediately before
+    # a valid release is caught too. SQF-VM has no engine gesture layer.
+    def capture(code):
+        return code.replace("_actor switchGesture", "_calls pushBack")
+
+    run_sqf(tmp_path, r"""
+        private _gesture = "ACME_HoistReachStand";
+        private _litter = player;
+        private _key = 1;
+        private _last = 10;
+        private _baseKey = 0;
+        private _lastKey = 10;
+        private _lastPhase = 3;
+        private _releaseAt = 0;
+        private _id = 1;
+        private _removed = 0;
+        CBA_fnc_removePerFrameHandler = {_removed = _removed + 1};
+        private _calls = [];
+        private _enter = {""" + capture(entry) + r"""};
+        private _fade = {""" + capture(fade) + r"""};
+        private _ok = true;
+        {
+            private _reachTime = _x;
+            _calls = [];
+            call _enter;
+            if (count _calls != 1 || {(_calls#0#2) <= 0}) then {_ok = false};
+        } forEach [0,.01,.15,.29];
+        {
+            private _now = _x;
+            _calls = [];
+            call _fade;
+            if (count _calls != 1 || {(_calls#0#2) <= 0}) then {_ok = false};
+        } forEach [0,.27,.54999,.55];
+        if (_ok && {_removed == 1} && {_calls isEqualTo [["ACME_DragGripRelease",0,0.12,false]]}) then {
+            diag_log "TOW_PASS";
+        };
     """)

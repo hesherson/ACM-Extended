@@ -20,7 +20,7 @@ if (_ev >= 0) exitWith { [(_events select _ev) select 1] call _event };
 
 if ([_low, ["check", "inspect", "diagnose", "acme_debug", "acme_toggle", "acme_rhythm", "acme_tune", "acme_feel", "acme_assess",
 	"acme_read", "acme_check", "aed_", "measure", "usestethoscope", "opentransfusion", "acme_ivminigame", "acme_openairway",
-	"acme_ventopen", "acme_syringekit", "usesyringe", "acme_flush", "bodybag", "grave", "slapawake", "shakeawake", "cancelrecovery",
+	"acme_ventopen", "acme_syringekit", "acme_givedrawnsyringe", "usesyringe", "acme_flush", "bodybag", "grave", "slapawake", "shakeawake", "cancelrecovery",
 	"headturn", "acme_elevatehead", "acme_lowerhead", "acme_hangbag", "acme_exposechest", "acme_coverchest", "acme_inflict",
 	"acme_stopdirect", "acme_manual", "begin", "recoveryposition", "acme_swap", "acme_disconnect", "acme_burp", "acme_adjust",
 	"pressurecuff_remove", "removepulseoximeter", "acme_drain", "drainfluid", "acme_reseal", "resealchest", "acme_prephpmk",
@@ -58,7 +58,7 @@ if (count _bits == 3 && {parseNumber (_bits select 1) > 0} && {(_bits select 2) 
 
 private _meds = [
 	["morphine", "Morphine", "10", "mg", "IM"], ["epinephrine", "Epinephrine", "1", "mg", "IM"], ["adenosine", "Adenosine", "6", "mg", "IM"],
-	["painkillers", "Painkillers", "1", "tab", "PO"], ["paracetamol", "Paracetamol", "1", "g", "PO"], ["penthrox", "Methoxyflurane", "3", "mL", "Other"],
+	["painkillers", "Painkillers", "1", "tab", "PO"], ["paracetamol", "Acetaminophen", "1", "g", "PO"], ["penthrox", "Methoxyflurane", "3", "mL", "Other"],
 	["naloxone", "Naloxone", "4", "mg", "IN"], ["fentanyllozenge", "Fentanyl", "800", "mcg", "Other"], ["atna", "ATNAA", "1", "dose", "IM"],
 	["midazolam", "Midazolam", "10", "mg", "IM"], ["acme_esketamine", "Esketamine", "28", "mg", "IN"], ["acme_givecalcium", "Calcium gluconate", "1", "g", "IV"],
 	["acme_givemagnesium", "Magnesium sulfate", "2", "g", "IV"], ["acme_pushdoseepi", "Epinephrine", "10", "mcg", "IV"],

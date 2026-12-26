@@ -20,9 +20,11 @@ private _receipts = _patient getVariable ["DD1380_Receipts", []];
 if !(_receipts isEqualType []) then {_receipts = [];};
 private _found = _receipts findIf {_x isEqualType [] && {count _x == 4} && {(_x select 0) isEqualTo _id} && {(_x select 1) isEqualTo _medic} && {(_x select 2) isEqualTo _epoch}};
 if (_found >= 0) exitWith {[(_receipts select _found) select 3, ""] call _ack};
-private _sameVehicle = !isNull objectParent _medic && {objectParent _medic isEqualTo objectParent _patient};
-if (!alive _medic || {_medic getVariable ["ACE_isUnconscious", false]}
-    || {!_sameVehicle && {_medic distance _patient > 6}}) exitWith {[false, "The card could not be saved from this position."] call _ack};
+// The form closes by itself about 5 m from the casualty. Here he is already farther on: what the medic sees lags behind,
+// and the save takes its time. 12 m covers a drag and a vehicle pulling away.
+// A medic who passes out or dies wrote this before: his form closes by itself (fnc_onLoad), and nobody unconscious can
+// open one (fnc_requestDocument). So his state does not matter here, or everything he wrote would be gone.
+if (([_medic, _patient] call ACME_fnc_patientInteractionDistance) > 12) exitWith {[false, "The card could not be saved from this position."] call _ack};
 if !(_revision isEqualType 0 && {finite _revision} && {_revision >= 0} && {_revision == floor _revision}
     && {_revision == (_document select 0)}) exitWith {[false, "The card was changed by another provider. Reopen it to review the latest entries."] call _ack};
 if !(_data isEqualType [] && {count _data == 5}) exitWith {[false, "The card contains invalid data."] call _ack};

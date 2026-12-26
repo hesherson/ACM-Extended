@@ -111,7 +111,7 @@ if (_flush != "") exitWith {
     _d setVariable ["ACME_SK_CarouselGeomLast", []];
     uiNamespace setVariable ["ACME_SK_CarouselAnimUntil", diag_tickTime];
     for "_slot" from 0 to 4 do {{(_d displayCtrl (84400 + _slot*10 + _x)) ctrlShow false;} forEach [0,1,2,3,4,5,6,8];};
-    {(_d displayCtrl _x) ctrlShow false;} forEach [84460,84461,84462,84470,84471,84472,84480,84810,84819,84820];
+    {(_d displayCtrl _x) ctrlShow false;} forEach [84460,84461,84462,84470,84471,84472,84480,84700,84701,84702,84703,84810,84819,84820];
     private _h = safeZoneH * (if (_expanded) then {0.435} else {0.150});
     private _w = _h * _ratio;
     private _x = _rx + _rw/2 - _w/2;

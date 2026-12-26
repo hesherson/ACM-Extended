@@ -2,17 +2,19 @@
 params ["_owner","_bag",["_continuation",[]]];
 if ((_bag find "ACME_SpoiledBlood")==0) exitWith {false};
 private _rows=[_owner] call ACME_fnc_coolerRows;
-private _sid="";private _index=-1;private _oldest=-1;
+private _sid="";private _index=-1;private _oldest=-1;private _base="";
 {
     private _state=[_x select 1] call ACME_fnc_coolerAdvance;
     private _key=_x select 0;
     {
         if ((_x select 0)==_bag && {(_x select 1)>_oldest} && {!((["spoil"] call ACME_fnc_bloodTiming)) || {(_x select 1)<([_bag] call ACME_fnc_bloodWarmLimit)}}) then {
-            _sid=_key;_index=_forEachIndex;_oldest=_x select 1;
+            _sid=_key;_index=_forEachIndex;_oldest=_x select 1;_base=_state select 0;
         };
     } forEach (_state select 2);
 } forEach _rows;
 if (_sid!="") exitWith {
+    // v1.4.1.2: others see the carried cooler set down and a unit lifted out (cosmetic, fn_coolerPropCue).
+    [_owner,"draw",_base] call ACME_fnc_coolerPropCue;
     [_owner,_sid,{
         params ["_owner","_sid","_state","_args"];
         _args params ["_bag","_index"];

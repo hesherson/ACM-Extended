@@ -63,13 +63,15 @@ class CfgWeapons {
         descriptionShort = "Insulated heat reflective shell, closed round a casualty.";
         picture = "\acme_hpmk\data\ui\icon_hpmk_ca.paa";
         model = "\acme_hpmk\hpmk_closed.p3d";
-        hiddenSelections[] = {};
-        hiddenSelectionsTextures[] = {};
+        // The two strips of tape on the TCCC card (model.cfg section "tape", tools/hpmk_tape_selection.py): white
+        // here, with no triage; the _T1 to _T4 classes below color them by triage.
+        hiddenSelections[] = {"tape"};
+        hiddenSelectionsTextures[] = {"#(argb,8,8,3)color(0.9,0.9,0.86,1,co)"};
         class ItemInfo: ItemInfo {
             uniformModel = "\acme_hpmk\hpmk_worn.p3d";
             containerClass = "Supply250";
             mass = 15;
-            hiddenSelections[] = {};
+            hiddenSelections[] = {"tape"};
             class HitpointsProtectionInfo {};
         };
     };
@@ -94,6 +96,17 @@ class CfgWeapons {
             uniformModel = "\acme_hpmk\hpmk_worn_open_sked.p3d";
         };
     };
+    // The closed shell with the TCCC card's tape in the casualty's triage color, by ACE's triage level that the
+    // medical menu sets (ACME_fnc_hpmkDress picks the class, acme_sked_fnc_hpmkSwap keeps it in and out of a SKED):
+    // 1 Routine green, 2 Priority yellow, 3 Immediate red, 4 Expectant black. The opened shell has no card.
+    class ACME_HPMK_Worn_T1: ACME_HPMK_Worn {hiddenSelectionsTextures[] = {"#(argb,8,8,3)color(0.1,0.5,0.16,1,co)"};};
+    class ACME_HPMK_Worn_T2: ACME_HPMK_Worn {hiddenSelectionsTextures[] = {"#(argb,8,8,3)color(0.95,0.78,0.08,1,co)"};};
+    class ACME_HPMK_Worn_T3: ACME_HPMK_Worn {hiddenSelectionsTextures[] = {"#(argb,8,8,3)color(0.75,0.05,0.05,1,co)"};};
+    class ACME_HPMK_Worn_T4: ACME_HPMK_Worn {hiddenSelectionsTextures[] = {"#(argb,8,8,3)color(0.04,0.04,0.04,1,co)"};};
+    class ACME_HPMK_Worn_Sked_T1: ACME_HPMK_Worn_Sked {hiddenSelectionsTextures[] = {"#(argb,8,8,3)color(0.1,0.5,0.16,1,co)"};};
+    class ACME_HPMK_Worn_Sked_T2: ACME_HPMK_Worn_Sked {hiddenSelectionsTextures[] = {"#(argb,8,8,3)color(0.95,0.78,0.08,1,co)"};};
+    class ACME_HPMK_Worn_Sked_T3: ACME_HPMK_Worn_Sked {hiddenSelectionsTextures[] = {"#(argb,8,8,3)color(0.75,0.05,0.05,1,co)"};};
+    class ACME_HPMK_Worn_Sked_T4: ACME_HPMK_Worn_Sked {hiddenSelectionsTextures[] = {"#(argb,8,8,3)color(0.04,0.04,0.04,1,co)"};};
 };
 
 class CfgVehicles {

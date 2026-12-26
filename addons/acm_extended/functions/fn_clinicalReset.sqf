@@ -119,6 +119,17 @@ if (_preserveJunctional && {!alive _patient}) then {
     ])} && {!isNil {_patient getVariable _name}}) then {_patient setVariable [_name, nil, true];};
 } forEach (call ACME_fnc_clinicalFields);
 _patient setVariable ["ACME_tbi_ownerState", nil, false];
+// He may be compressing or bagging somebody himself while he is healed: the grant of a session that goes on stays his.
+// (2026-12-24: without it the click that pauses compressions did nothing, and their end did not take his mark off.)
+{
+    _x params ["_session", "_grant", "_token"];
+    if (((missionNamespace getVariable [_session, []]) param [0, objNull]) isEqualTo _patient) then {
+        _patient setVariable [_token, +(missionNamespace getVariable [_grant, []]), false];
+    };
+} forEach [
+    ["ACM_circulation_CPR_LocalSession", "ACM_circulation_CPR_LocalGrant", "ACME_resusToken_cpr"],
+    ["ACM_breathing_BVM_LocalSession", "ACM_breathing_BVM_LocalGrant", "ACME_resusToken_bvm"]
+];
 
 // B106: never leave the derived XStat impairment/surgery flags or forceWalk state detached from the device state.
 private _preservedAnyXStat = _preserveJunctional && {!alive _patient} && {(["leftarm", "rightarm", "leftleg", "rightleg"] findIf {

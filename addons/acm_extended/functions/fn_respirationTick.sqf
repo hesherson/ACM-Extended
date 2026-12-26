@@ -12,7 +12,8 @@ private _now = diag_tickTime;
 private _quit = isNull _medic || {isNull _patient} || {!local _medic}
     || {_medic isNotEqualTo ACE_player} || {!alive _medic}
     || {_medic getVariable ["ACE_isUnconscious", false]}
-    || {objectParent _medic isNotEqualTo _vehicle} || {objectParent _patient isNotEqualTo _vehicle}
+    || {_medic getVariable ["ace_captives_isHandcuffed", false]} || {_medic getVariable ["ace_captives_isSurrendering", false]}
+    || {objectParent _medic isNotEqualTo _vehicle} || {!([_medic, _patient] call ACME_fnc_sameCabin)}
     || {isNull _vehicle && {_medic distance2D _patient > ace_medical_gui_maxDistance}}
     || {isNull _display}
     || {_now - _created > 0.20 && {dialog || {!isNull (uiNamespace getVariable ["ace_medical_gui_menuDisplay", displayNull])}}};
@@ -46,6 +47,14 @@ if (_watch isEqualTo []) then {
 };
 ([_watch, _now, _rate] call ACME_fnc_respirationStep) params ["_nextWatch", "_breaths", "_elapsed", "_complete"];
 _session set [5, _nextWatch];
+// 2026-12-15: Check Breathing is merged into this action. After the first few breaths (3 counted, or 6 s with
+// fewer, which also covers a casualty who is not breathing) show the breathing quality on the overlay once.
+// fn_respirationStop puts it in the log with the measured rate.
+if ((_session param [14, []]) isEqualTo [] && {(_nextWatch select 3) >= 3 || {_elapsed >= 6}}) then {
+    private _quality = [_patient] call ACME_fnc_breathingQuality;
+    _session set [14, _quality];
+    (_display displayCtrl 71598) ctrlSetText (_quality select 0);
+};
 if (_breaths > 0) then {_breathAt = _now; _session set [6, _breathAt];};
 private _seconds = floor _elapsed;
 private _secondsText = (if (_seconds < 10) then {"0"} else {""}) + str _seconds;

@@ -45,6 +45,7 @@ if ((missionNamespace getVariable ["ACME_sys_vent", true])
 };
 
 [_patient] call ACME_fnc_ventSyncMask;
+[_patient] call ACME_fnc_ventDialsSettle;
 [_patient] call ACME_fnc_ventOxygenTick;
 
 // Owner-published mode episode rejects delayed manual commands across live toggles.
@@ -337,7 +338,8 @@ if (_driving) then {
         private _tau = [_fall, _rise] select (_target > _cur);
         private _f = if (_tau <= 0) then {1} else {(_dt / _tau) min 1};
         private _next = _cur + ((_target - _cur) * _f);
-        [_patient, _key, _next, 0.10, 1] call ACME_fnc_setVarNetApprox;
+        // (only his own machine counts with it. The next owner gets it from the one that loses him: ACM_core_fnc_sendVitals)
+        _patient setVariable [_key, _next];
         _next
     };
     ["ACME_vent_fightHRAdjust", _fightHRTgt, missionNamespace getVariable ["ACME_vent_fightStressRiseSec", 45], missionNamespace getVariable ["ACME_vent_fightStressFallSec", 14]] call _fightEase;
@@ -452,7 +454,7 @@ if (_driving) then {
         private _inj = _patient getVariable ["ACME_vent_baroInjury", 0];
         [_patient, "ACME_vent_baroInjury", ((_inj + (_stretch * 0.010 * _dt)) min 1), 0.005, 2] call ACME_fnc_setVarNetApprox;
     };
-    [_patient, "ACME_vent_mlPerKg", _mlPerKg, 0.05, 1] call ACME_fnc_setVarNetApprox;
+    _patient setVariable ["ACME_vent_mlPerKg", _mlPerKg];
 
     // Exact exhaled and alveolar minute ventilation: mandatory and spontaneous breath volumes are not assumed equal.
     private _mvDelivered = ((_mandatoryBpm * _vteMand) + (_spontBpm * _vteSpont)) / 1000;
@@ -696,8 +698,13 @@ if (_driving) then {
     // No stale fighting response survives a stopped/disconnected circuit.
     private _d0 = _patient getVariable ["ACME_vent_dyssync", 0];
     if (_d0 > 0) then { [_patient, "ACME_vent_dyssync", (_d0 - (_dt / 6)) max 0, 0.01, 1] call ACME_fnc_setVarNetApprox; };
-    private _fh = _patient getVariable ["ACME_vent_fightHRAdjust", 0];
-    if (_fh > 0) then { [_patient, "ACME_vent_fightHRAdjust", (_fh - (_dt * 2)) max 0, 0.10, 1] call ACME_fnc_setVarNetApprox; };
-    private _fr = _patient getVariable ["ACME_vent_fightResistAdjust", 0];
-    if (_fr > 0) then { [_patient, "ACME_vent_fightResistAdjust", (_fr - (_dt * 1.2)) max 0, 0.10, 1] call ACME_fnc_setVarNetApprox; };
+    {
+        _x params ["_key", "_fall"];
+        private _left = _patient getVariable [_key, 0];
+        if (_left > 0) then {
+            _left = (_left - (_dt * _fall)) max 0;
+            // The end of it is sent: a machine that had him during the fight would go on from an old value if he came back.
+            if (_left > 0) then {_patient setVariable [_key, _left];} else {[_patient, _key, 0] call ACME_fnc_setVarNet;};
+        };
+    } forEach [["ACME_vent_fightHRAdjust", 2], ["ACME_vent_fightResistAdjust", 1.2]];
 };

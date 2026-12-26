@@ -4,6 +4,8 @@ private _battery = objNull;
 private _bearing = ACME_ivRigClipOffset vectorAdd [0,0,-0.029948];
 if (_poleSlot >= 0) then {
     _bearing = (ACME_ivStand_hooks#_poleSlot) vectorAdd [0,0,.122698];
+    private _seats = getArray (configOf _slot >> "ACME_hookSeats");
+    if (count _seats > _poleSlot) then {_bearing = _seats#_poleSlot};
 };
 if (!isNull _slot) then {
     _battery = createSimpleObject ["acm_extended\models\qtts_hanging_pack.p3d",getPosWorld _slot,true];

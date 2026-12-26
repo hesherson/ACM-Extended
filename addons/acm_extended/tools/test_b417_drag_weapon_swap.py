@@ -193,6 +193,14 @@ def test_drag_never_sets_a_state_or_a_weapon_on_the_rescuer(name):
     if name == "fn_dragStop.sqf":
         assert '_pickup param [4,false]' in source
         source = source.replace('_unit playActionNow "PlayerStand";', "")
+    # (B443c: the foot end rides on the drag's carrier, locked to his handle, and steps as he is carried; he stands
+    # again when he lets go. The walk is the only move, and only while he rides.)
+    if name == "fn_carryRearLocal.sqf":
+        assert source.count("playMoveNow") == 2 and "_rode" in source
+        source = source.replace("playMoveNow", "")
+    if name == "fn_carryRearStop.sqf":
+        assert source.count('_unit playMoveNow "AmovPercMstpSnonWnonDnon";') == 1 and '"acme_carry_step"' in source
+        source = source.replace('_unit playMoveNow "AmovPercMstpSnonWnonDnon";', "")
     for word in ("switchMove", "playMove", "playMoveNow", "playAction", "playActionNow", "switchAction",
                  "selectWeapon", "SwitchWeapon", "removeWeapon", "addWeapon", "doAnimation", "disableWeapons"):
         assert word not in source, (name, word)
@@ -217,8 +225,23 @@ def test_release_opens_the_hand_from_either_hold(name):
     if name == "fn_carryRearStop.sqf":
         assert 'toLowerANSI gestureState _unit in ["acme_collargrip","acme_dragriflegrip"]' in source
     else:
-        assert '_gesture = toLowerANSI gestureState _unit' in source
-        assert '_gesture in ["acme_collargrip","acme_dragriflegrip"] || {_gesture find "acme_towpickup" == 0}' in source
+        # Told to every machine whatever this one shows (another one can still show the hold, and a dedicated server
+        # shows none): on its own, behind no condition but, on the rescuer's machine, that he was dragging.
+        assert "gestureState" not in source
+        before = source[:re.search(r'(?m)^ *\["acme_drag_grip", \[_unit,false\]\] call CBA_fnc_globalEvent;', source).start()]
+        depth = before.count("{") - before.count("}")
+        assert depth == {"fn_dragStop.sqf": 1, "fn_dragSrvEnd.sqf": 0}[name]
+        if depth:
+            assert before.count("{") > 1 and "if (_state isNotEqualTo []) then {" in before
+        # Each machine opens the hand from the hold it shows itself: either hold, or the pickup.
+        init = code(read(ADDON / "XEH_postInit.sqf"))
+        release = init[init.index('["acme_drag_grip", {'):]
+        release = release[release.index("} else {"):release.index("}] call CBA_fnc_addEventHandler;")]
+        flat = " ".join(release.split())
+        assert ('if (toLowerANSI gestureState _unit in ["acme_collargrip","acme_dragriflegrip"]) then '
+                '{ _unit switchGesture ["ACME_DragHandOpen",0,0.05,false]; };') in flat
+        assert ('if ((toLowerANSI gestureState _unit) find "acme_towpickup" == 0) exitWith '
+                '{ _unit switchGesture ["ACME_DragGripRelease",0,.12,false]; };') in flat
     assert re.search(r'\["acme_drag_grip", ?\[_unit,false\]\] call CBA_fnc_globalEvent;', source)
 
 

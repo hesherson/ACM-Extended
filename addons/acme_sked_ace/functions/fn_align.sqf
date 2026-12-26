@@ -60,6 +60,13 @@ if (alive _patient || {_patient getVariable ["acme_sked_diedSecured",false]}) ex
         _bed
     ];
     if (_only) exitWith {[_off, _dir, [0, 0, 1]]};
+    // B443: where he lies already (within a centimetre and a degree and a half), the place is kept as it is: no new
+    // place sent to every machine, and he is not moved (the pose guard aligns him after each time it puts him back in
+    // his pose: until B442 a fresh place each time, a jut on the litter)
+    (_litter getVariable ["acme_sked_attach", []]) params [["_was", []], ["_wasDir", [0, 1, 0]], ["_wasUp", [0, 0, 1]]];
+    if (_was isNotEqualTo [] && {_wasUp isEqualTo [0, 0, 1]} && {(_was distance _off) < 0.01} && {(_wasDir vectorDotProduct _dir) > 0.9997}) exitWith {
+        [_patient, _litter] call acme_sked_fnc_reattach;
+    };
     _litter setVariable ["acme_sked_attach", [_off, _dir, [0, 0, 1]], true];
     [_patient, _litter] call acme_sked_fnc_reattach;
 };

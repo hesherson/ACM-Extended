@@ -29,7 +29,7 @@ private _live = _sessions select {
     _x params ["_token","_medic","_expires","_mode","_e"];
     private _present = alive _patient && {!isNull _medic} && {alive _medic} && {!(_medic getVariable ["ACE_isUnconscious", false])}
         && {_e == _epoch} && {_expires > _now}
-        && {_medic distance _patient <= 5 || {!isNull objectParent _medic && {objectParent _medic == objectParent _patient}}};
+        && {([_medic, _patient] call ACME_fnc_patientInteractionDistance) <= 5};
     if (_mode in ["hand","salad"]) then {_present = _present && {[_medic,_patient] call ACME_fnc_equipmentAvailable};};
     if (_mode == "manual") then {
         private _proof = _medic getVariable ["ACME_suctionManualSession", []];

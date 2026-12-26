@@ -30,7 +30,7 @@ if (_blend isEqualType 0 && {_blend < 0.99}) then {
 };
 // Do not treat a vehicle's steady world velocity as loose electrodes moving on its occupant.
 // Ground locomotion, dragging and carrying retain proportional motion artifacts.
-if (isNull objectParent _patient) then {
+if (isNull ([_patient] call ACME_fnc_patientVehicle)) then {
     private _speed = vectorMagnitude velocity _patient;
     if (_speed > 0.05) then {_s = _s max (0.15 + ((_speed / 3) min 1) * 0.55);};
     if (_patient getVariable ["ace_dragging_isDragged", false]) then {_s = _s max 0.72;};

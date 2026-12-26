@@ -35,15 +35,27 @@ private _devices=missionNamespace getVariable ["ACME_eqDevices",[]];
             && {(_x getVariable ["ACME_eq_kind",""]) in ["pro","ls"]}
             && {!(_x getVariable ["ACME_eq_mounted",false])}} >= 0
     };
-    if ((_litter isNotEqualTo _old || {_shelf != (!isNull (_o getVariable ["ACME_eq_litterShelf",objNull]))}) && {!(_o getVariable ["ACME_eq_mounted",false])}
+    // (B443: and again when the casualty is wrapped in the HPMK or taken out of it: it stands on the blanket then,
+    // ACME_fnc_litterEquipmentSlot)
+    private _wrap = !isNull _litter && {(_patient getVariable ["ACME_hpmk_state",""]) in ["wrapped","exposed"]};
+    // His litter was put away or taken from under him: both are null then, and it stood in the air where the litter was.
+    private _stranded = isNull _litter && {_o getVariable ["ACME_eq_onLitter",false]};
+    if ((_litter isNotEqualTo _old || {_stranded} || {_shelf != (!isNull (_o getVariable ["ACME_eq_litterShelf",objNull]))} || {!isNull _litter && {_wrap isNotEqualTo (_o getVariable ["ACME_eq_litterWrap",false])}}) && {!(_o getVariable ["ACME_eq_mounted",false])}
         && {isNull attachedTo _o || {attachedTo _o isEqualTo _old}}) then {
         deleteVehicle (_o getVariable ["ACME_eq_litterShelf",objNull]);
         if (isNull _litter) then {
-            private _side = _old modelToWorldWorld [0.65,-0.65,0.3];
             detach _o;
-            private _hit = lineIntersectsSurfaces [_side,_side vectorDiff [0,0,3],_o,_old,true,1,"GEOM","NONE"];
-            private _floor = if (_hit isEqualTo []) then {AGLToASL [_side select 0,_side select 1,0]} else {(_hit select 0) select 0};
-            [_o,[_floor,vectorDir _old]] call ACME_fnc_equipmentSeat;
+            private _pose = if (isNull _old && {!isNull _patient} && {isNull objectParent _patient} && {_patient distance _o < 6}) then {
+                [_patient,_kind] call ACME_fnc_equipmentPose
+            } else {[]};
+            if (_pose isEqualTo []) then {
+                // beside the litter, or straight down when the litter no longer exists
+                private _side = if (isNull _old) then {getPosWorld _o} else {_old modelToWorldWorld [0.65,-0.65,0.3]};
+                private _hit = lineIntersectsSurfaces [_side,_side vectorDiff [0,0,3],_o,_old,true,1,"GEOM","NONE"];
+                private _floor = if (_hit isEqualTo []) then {AGLToASL [_side select 0,_side select 1,0]} else {(_hit select 0) select 0};
+                _pose = [_floor,vectorDir ([_old,_o] select (isNull _old))];
+            };
+            [_o,_pose] call ACME_fnc_equipmentSeat;
         } else {
             private _slot = [_litter,_kind,_o,_shelf] call ACME_fnc_litterEquipmentSlot;
             if (_slot isNotEqualTo []) then {
@@ -62,6 +74,8 @@ private _devices=missionNamespace getVariable ["ACME_eqDevices",[]];
             };
         };
         _o setVariable ["ACME_eq_litterMount",_litter,true];
+        _o setVariable ["ACME_eq_litterWrap",_wrap];
+        _o setVariable ["ACME_eq_onLitter",!isNull _litter && {(attachedTo _o) isEqualTo _litter}];
     };
     if ((_o getVariable ["ACME_eq_kind",""])=="vent") then {
         if (isNull _patient || {!(_patient getVariable ["ACME_vent_onPatient",false])}) then {deleteVehicle _o;} else {

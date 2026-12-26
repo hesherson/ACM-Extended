@@ -24,6 +24,9 @@ def source(name):
     code = code.replace('uniformItems _p', '(_p getVariable ["fixtureCargo",[]])')
     code = code.replace('vestItems _p', '[]').replace('backpackItems _p', '[]')
     code = code.replace('_owner canAdd _class', '_nativeCanAdd')
+    code = code.replace('_owner canAdd [_class,1,true]', '_nativeCanAdd')
+    for slot in ('uniformContainer', 'vestContainer', 'backpackContainer'):
+        code = code.replace(slot + ' _owner', 'objNull')
     code = code.replace('_owner addItem _class;',
                         'if (_nativeAddSucceeds) then {[_owner,_class,1] call _cargoAdjust;};')
     code = code.replace('_owner removeItem _bag;',
@@ -292,6 +295,31 @@ def test_draw_done_does_not_redirect_to_changed_menu_intent(change):
     ''' + change + r'''
         [true,[_bag,"Blood500",_context]] call ACME_fnc_coolerDrawDone;
         [count _resumes==0,"draw resumed a different menu intent"] call _check;
+    ''')
+
+
+@pytest.mark.parametrize('change', [
+    '_selectionFixture=-1;',
+    '_rowDataFixture="ACME_SalineBag_500|Saline500";',
+    '_rowDataFixture="ACME_BloodBag_AN_500|Blood500|COOLER";',
+])
+def test_draw_done_resumes_after_list_rebuild_without_a_new_pick(change):
+    execute(fixture() + r'''
+        private _context=[_box,"leftarm",true,0,0,0];
+        uiNamespace setVariable ["ACME_txUserPickAt",5];
+    ''' + change + r'''
+        [true,[_bag,"Blood500",_context,10]] call ACME_fnc_coolerDrawDone;
+        [_resumes isEqualTo [[[_bag,"Blood500",_context]]],"rebuilt list dropped the drawn unit"] call _check;
+    ''')
+
+
+def test_draw_done_respects_a_pick_made_after_the_draw_started():
+    execute(fixture() + r'''
+        private _context=[_box,"leftarm",true,0,0,0];
+        _rowDataFixture="ACME_SalineBag_500|Saline500";
+        uiNamespace setVariable ["ACME_txUserPickAt",12];
+        [true,[_bag,"Blood500",_context,10]] call ACME_fnc_coolerDrawDone;
+        [count _resumes==0,"draw overrode the medic's new pick"] call _check;
     ''')
 
 

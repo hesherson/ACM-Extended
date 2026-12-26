@@ -33,15 +33,29 @@ if (!_stop && {!isNull _outlet}) then {
     private _span = [_medic getVariable ["ACME_hang_LineAnchor", objNull], _outlet,
         _medic getVariable ["ACME_hang_Rope", objNull]] call ACME_fnc_ivLineSpan;
     if ([_outlet, _span select 0, _span select 1, CBA_missionTime] call ACME_fnc_ivLinePulled) then {
+        // v1.4.1.2: the snapped line pulls out the field IV only, or the whole IV without one (fn_ivLineSnap.sqf)
+        private _snapped = ["send", _patient, _medic getVariable ["ACME_hang_Part", ""], _medic getVariable ["ACME_hang_Line", []], _medic] call ACME_fnc_ivLineSnap;
         // (B430: with a bag in the other hand too, only this one comes down)
-        if ((_medic getVariable ["ACME_hang2_Active", false]) && {[_medic, 0, "IV line pulled free. Bag lowered."] call ACME_fnc_hangBagSecondDrop}) exitWith {};
+        if ((_medic getVariable ["ACME_hang2_Active", false]) && {[_medic, 0, _snapped + " Bag lowered."] call ACME_fnc_hangBagSecondDrop}) exitWith {};
         _stop = true;
-        _why = "IV line pulled free. Bag lowered.";
+        _why = _snapped + " Bag lowered.";
     };
 };
-if (!_stop && {!isNull objectParent _medic || {_medic getVariable ["ACE_isUnconscious", false]}}) then {
+// (B451: handcuffed, or with his hands up, he cannot hold it either)
+if (!_stop && {!isNull objectParent _medic || {_medic getVariable ["ACE_isUnconscious", false]}
+    || {_medic getVariable ["ace_captives_isHandcuffed", false]} || {_medic getVariable ["ace_captives_isSurrendering", false]}}) then {
     _stop = true;
     _why = "Bag lowered.";
+};
+// (climbing takes both hands: on a ladder the bag went up with him, the arm still raised)
+if (!_stop && {"ladder" in (toLowerANSI animationState _medic)}) then {
+    _stop = true;
+    _why = "Both hands on the ladder. Bag lowered.";
+};
+// (nor while he rolls, intubates or listens to somebody: a raised bag needs one hand all the time)
+if (!_stop && {[_medic] call ACME_fnc_bothHandsCare}) then {
+    _stop = true;
+    _why = "Both hands are needed. Bag lowered.";
 };
 if (_stop) exitWith {
     if (_why != "") then { [_why, 2, _medic] call ace_common_fnc_displayTextStructured; };
@@ -54,8 +68,15 @@ if (_medic getVariable ["ACME_hang2_Active", false]) then {
     private _span2 = [_medic getVariable ["ACME_hang2_LineAnchor", objNull], _outlet2,
         _medic getVariable ["ACME_hang2_Rope", objNull]] call ACME_fnc_ivLineSpan;
     if ([_outlet2, _span2 select 0, _span2 select 1, CBA_missionTime] call ACME_fnc_ivLinePulled) then {
-        [_medic, 1, "IV line pulled free. Bag lowered."] call ACME_fnc_hangBagSecondDrop;
+        private _snapped = ["send", _patient, _medic getVariable ["ACME_hang2_Part", ""], _medic getVariable ["ACME_hang2_Line", []], _medic] call ACME_fnc_ivLineSnap;
+        [_medic, 1, _snapped + " Bag lowered."] call ACME_fnc_hangBagSecondDrop;
     };
+};
+// With a bag in each hand there is none left for a treatment: the second one comes down for it, as with one bag up from the
+// start. (Not for the progress bar it was raised with, which is closing as it goes up.)
+if (_medic getVariable ["ACME_hang2_Active", false] && {!isNull (uiNamespace getVariable ["ace_common_dlgProgress", displayNull])}
+    && {(CBA_missionTime - (_medic getVariable ["ACME_hang2_RaisedAt", 0])) > 1}) then {
+    [_medic, 1, "A hand is needed. Second bag lowered."] call ACME_fnc_hangBagSecondDrop;
 };
 
 // The owner reply, not replicated holder writes from another client, determines acceptance.
@@ -130,6 +151,9 @@ if (_medic getVariable ["ACME_hang_GestureMode", false]) exitWith {
     if (CBA_missionTime < (_medic getVariable ["ACME_hang_GestureAssertAt", 0])) exitWith {};
     // (B430: the hold for the hands in use: right arm, left arm or both, fn_hangBagArms.sqf)
     private _hold = [_medic, "hold"] call ACME_fnc_hangBagArms;
+    // Yield to an intervening action (reload, throw, weapon change, etc.).
+    private _layer = toLowerANSI gestureState _medic;
+    if !(_layer in ["","<none>","gestureempty"] || {_layer find "aidl" == 0} || {_layer find "acme_hangbag" == 0}) exitWith {};
     // tell the other machines (late joiners included) every few seconds; they only act if theirs differs
     if (CBA_missionTime >= (_medic getVariable ["ACME_hang_GestureShareAt", 0])) then {
         _medic setVariable ["ACME_hang_GestureShareAt", CBA_missionTime + 5];
@@ -137,7 +161,7 @@ if (_medic getVariable ["ACME_hang_GestureMode", false]) exitWith {
     };
     // (standing or crouching: the stance's own version, so a change of stance swaps it)
     private _want = _hold + (["", "K"] select (stance _medic == "CROUCH"));
-    if ((toLowerANSI gestureState _medic) != toLowerANSI _want) then {
+    if (_layer != toLowerANSI _want) then {
         [_medic, _hold] call ACME_fnc_hangBagGesture;
         _medic setVariable ["ACME_hang_GestureAssertAt", CBA_missionTime + (missionNamespace getVariable ["ACME_hang_gestureReassertSec", 1.5])];
     };

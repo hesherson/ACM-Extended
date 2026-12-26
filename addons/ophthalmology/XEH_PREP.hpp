@@ -26,6 +26,7 @@ PREP(shieldCancel);
 PREP(shieldSource);
 PREP(shieldCommit);
 PREP(shieldRecover);
+PREP(shieldStowNvg);
 PREP(dustTick);
 PREP(irritationHint);
 PREP(removeEyeShield);

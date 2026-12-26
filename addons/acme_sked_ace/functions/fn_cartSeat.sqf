@@ -15,7 +15,7 @@ if (!isNull _seat && {(attachedTo _seat) isEqualTo _cart}
     && {(_seat getVariable ["acme_seat_fold", _fold]) == _fold || {(attachedObjects _seat) isNotEqualTo []}}) exitWith {_seat};
 if (!isServer) exitWith {objNull};
 if (!isNull _seat) then {deleteVehicle _seat;};
-_seat = [_cart, [0, 0, -0.1226], [0, -1, 0], [0, 0, 1], "rail_seat", "cart"] call acme_sked_fnc_seatMake;
+_seat = [_cart, [0, 0, -0.119], [0, -1, 0], [0, 0, 1], "rail_seat", "cart"] call acme_sked_fnc_seatMake;
 _seat setVariable ["acme_seat_fold", _fold];
 _cart setVariable ["acme_cart_seat", _seat, true];
 _seat

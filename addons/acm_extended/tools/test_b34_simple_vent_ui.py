@@ -83,11 +83,11 @@ class SimpleVentUIContracts(unittest.TestCase):
         restart = nav[nav.index('// START VENT.'):nav.index('case 1: {  // NEW PATIENT.')]
         for text in (connect, restart):
             self.assertTrue(has(text, 'if !([_viewer, "ventilator"] call ACME_fnc_procedureAllowed) exitWith {};'))
-            self.assertTrue(has(text, '(objectParent _viewer) isNotEqualTo (objectParent _vTgt)'))
-            self.assertTrue(has(text, '(_viewer distance _vTgt) > _leash'))
+            self.assertTrue(has(text, '!([_viewer,_vTgt] call ACME_fnc_sameCabin)'))
+            self.assertTrue(has(text, '([_viewer,_vTgt] call ACME_fnc_patientInteractionDistance) > _leash'))
             self.assertLess(text.index('ACME_fnc_procedureAllowed'),
                             text.index('setVariable ["ACME_vent_connected", true'))
-            self.assertLess(text.index('(_viewer distance _vTgt)'),
+            self.assertLess(text.index('([_viewer,_vTgt] call ACME_fnc_patientInteractionDistance)'),
                             text.index('setVariable ["ACME_vent_connected", true'))
         self.assertIn('setVariable ["ACME_vent_connected", false', nav)
 
@@ -132,8 +132,8 @@ def test_writer_contract_rejects_retired_global_provider_permission(monkeypatch,
 
 @pytest.mark.parametrize('old,new', [
     ('[_viewer, "ventilator"] call ACME_fnc_procedureAllowed', '[ACE_player, "ventilator"] call ACME_fnc_procedureAllowed'),
-    ('(objectParent _viewer) isNotEqualTo (objectParent _vTgt)', 'false'),
-    ('(_viewer distance _vTgt) > _leash', 'false'),
+    ('!([_viewer,_vTgt] call ACME_fnc_sameCabin)', 'false'),
+    ('([_viewer,_vTgt] call ACME_fnc_patientInteractionDistance) > _leash', 'false'),
 ])
 def test_connect_contract_rejects_wrong_provider_or_missing_reach(monkeypatch, old, new):
     real = source

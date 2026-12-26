@@ -27,6 +27,8 @@ if (_grant isEqualTo [] && {!isNull _medic} && {!isNull _patient} && {local _med
         case (!([_medic, _patient] call ACME_fnc_patientInteractionContact)): {"CPR not started: too far from the patient."};
         // (a litter in somebody's hands: the provider would be fixed to the bearer and walk off with him kneeling)
         case (!isNull attachedTo _patient && {private _top = _patient; while {!isNull attachedTo _top} do {_top = attachedTo _top;}; _top isKindOf "CAManBase" || {_top getVariable ["acme_drag_carrier", false]}}): {"CPR not started: the patient is being carried. Put the litter down first."};
+        // (taken in hand while the carrier came off, or in the change from bagging: fnc_treatment.sqf asked before that)
+        case (!isNil "acme_sked_fnc_holding" && {[_medic, "moves"] call acme_sked_fnc_holding}): {"CPR not started: your hands are full. Let go first."};
         case (isMultiplayer && {_medic getVariable [QGVAR(isPerformingCPR), false]}): {"CPR not started: you are already doing CPR."};
         case (isMultiplayer && {missionNamespace getVariable ["ACM_core_ContinuousAction_Active", false]}): {"CPR not started: finish the current treatment first."};
         case (isMultiplayer && {(_medic getVariable ["ACME_resusPending", []]) isNotEqualTo []}): {"CPR already requested: waiting for confirmation."};
@@ -57,6 +59,7 @@ if (isMultiplayer && {_grant isEqualTo []}) exitWith {
 
 if (isNull _medic || {isNull _patient} || {!local _medic} || {!alive _medic}
     || {!([_medic] call ACEFUNC(common,isAwake))}
+    || {_medic getVariable [QACEGVAR(captives,isHandcuffed), false]} || {_medic getVariable [QACEGVAR(captives,isSurrendering), false]}
     || {_grant isEqualTo [] && {alive _patient && {!IS_UNCONSCIOUS(_patient)}}}
     || {!([_medic,_patient] call ACME_fnc_patientInteractionContact)}) exitWith {};
 // Held in place without the attachment so that he can look around (ACME_fnc_poseFreeWatch, after a swap from the
@@ -136,6 +139,13 @@ GVAR(MedicHasBVM) = false;
 GVAR(MedicHasBVMType) = "";
 GVAR(SwapToBVM) = false;
 
+// Compressions take both hands: an IV bag he holds up comes down by itself, as on a ladder (fn_hangBagTick.sqf). Until
+// 2026-12-24 he compressed with one arm still in the air. (Not refused: with no pulse he need not let go of it first.)
+if (_medic getVariable ["ACME_hang_Active", false]) then {
+    [true, _medic] call ACME_fnc_hangBagStop;
+    ["Both hands on the chest. Bag lowered.", 2, _medic] call ACEFUNC(common,displayTextStructured);
+};
+
 // Native entry is also called directly by the BVM swap, bypassing treatment preflight.
 // Keep the pressure episode and its watchdog, but retire its pose before CPR takes the provider's hands.
 if ((_medic getVariable ["ACME_DP_Active", false])
@@ -176,7 +186,7 @@ private _toggleCode = compile format [
 GVAR(CPRToggle_MouseID) = [0xF1, [false, false, false], _toggleCode, "keydown", "", false, 0] call CBA_fnc_addKeyHandler;
 
 private _swapCode = compile format [
-    "private _m = (call ACME_fnc_controlledProvider); if (isNull _m || {(_m getVariable ['ACM_circulation_CPR_Epoch', -2]) != %1}) exitWith {false}; if ((_m getVariable ['ACM_circulation_CPR_StartedEpoch', -2]) != %1) exitWith {false}; private _p = _m getVariable ['ACM_circulation_CPR_Patient', objNull]; if (isNull _p) exitWith {false}; if (isNull (_p getVariable ['ace_medical_CPR_provider', objNull]) && {isNull (_p getVariable ['ACM_breathing_BVM_Medic', objNull])} && {missionNamespace getVariable ['ACM_circulation_MedicHasBVM', false]}) then {missionNamespace setVariable ['ACM_circulation_SwapToBVM', true];}; false",
+    "private _m = (call ACME_fnc_controlledProvider); if (isNull _m || {(_m getVariable ['ACM_circulation_CPR_Epoch', -2]) != %1}) exitWith {false}; if ((_m getVariable ['ACM_circulation_CPR_StartedEpoch', -2]) != %1) exitWith {false}; private _p = _m getVariable ['ACM_circulation_CPR_Patient', objNull]; if (isNull _p) exitWith {false}; if (isNull (_p getVariable ['ace_medical_CPR_provider', objNull]) && {isNull (_p getVariable ['ACM_breathing_BVM_Medic', objNull])} && {missionNamespace getVariable ['ACM_circulation_MedicHasBVM', false]}) then {private _why = if (isNil 'ACME_fnc_airwayConflict') then {''} else {['check', _m, _p, 'UseBVM'] call ACME_fnc_airwayConflict}; if (_why == '') then {missionNamespace setVariable ['ACM_circulation_SwapToBVM', true];} else {[_why, 2.5, _m] call ace_common_fnc_displayTextStructured;};}; false",
     _epoch
 ];
 GVAR(CPRSwap_MouseID) = [0xF2, [false, false, false], _swapCode, "keydown", "", false, 0] call CBA_fnc_addKeyHandler;
@@ -349,7 +359,8 @@ private _controller = [{
 
     private _patientCondition = isNull _patient || {(!(IS_UNCONSCIOUS(_patient)) && alive _patient)};
     private _medicCondition = isNull _medic || {!(alive _medic)} || {IS_UNCONSCIOUS(_medic)} || {!local _medic}
-        || {(_medic getVariable ["ACME_providerLocalityEpoch", 0]) != _localityEpoch};
+        || {(_medic getVariable ["ACME_providerLocalityEpoch", 0]) != _localityEpoch}
+        || {_medic getVariable [QACEGVAR(captives,isHandcuffed), false]} || {_medic getVariable [QACEGVAR(captives,isSurrendering), false]};
     private _vehicleCondition = !([_medic,_patient] call ACME_fnc_patientInteractionContact);
     private _enteredVehicle = _notInVehicle && {!isNull objectParent _medic};
     private _distanceCondition = _vehicleCondition;
@@ -708,6 +719,16 @@ private _controller = [{
     // validity threshold. A BVM/ventilation-state change is not a CPR pause/resume event: only a real change in
     // cprActive may announce "Continued CPR"/"CPR paused" or restart/stop the compression animation.
     private _cprNow = [_patient] call EFUNC(core,cprActive);
+    // The casualty's owner takes the start and tells everyone who compresses: until that has come back (the way there
+    // and back over the network) nobody seems to, and he was shown "CPR paused", put in the resting pose and then
+    // "Continued CPR" (measured 2026-12-24). For up to 2 s from the start it counts as going on.
+    if (_cprNow) then {
+        if ((_medic getVariable [QGVAR(CPR_SeenEpoch), -1]) != _epoch) then {_medic setVariable [QGVAR(CPR_SeenEpoch), _epoch, false];};
+    } else {
+        if (_grant isNotEqualTo [] && {(_medic getVariable [QGVAR(CPR_StartedEpoch), -1]) == _epoch}
+            && {(_medic getVariable [QGVAR(CPR_SeenEpoch), -1]) != _epoch}
+            && {CBA_missionTime < (_args select 4) + 2}) then {_cprNow = true;};
+    };
     private _bvmNow = [_patient] call EFUNC(core,bvmActive);
     private _cprWasActive = GVAR(CPRActive);
     private _bvmWasActive = GVAR(BVMActive);

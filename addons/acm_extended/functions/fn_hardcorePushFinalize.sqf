@@ -45,6 +45,23 @@ if (!_journal && {_job getOrDefault ["inventoryBacked",false]}) then {
 // A stopped, captured archive settles inventory only. It cannot clear another
 // provider's active job, UI controls or numeric CBA handler.
 if (_detached) exitWith {true};
+// Its slices are not written down one by one, so until now nothing on his card told of a timed push: one entry for all it gave.
+private _logParts = _job getOrDefault ["logParts",[]];
+private _givenMl = _job getOrDefault ["pushedMl",0];
+private _target = _job getOrDefault ["patient",objNull];
+if (!(_logParts isEqualTo []) && {_givenMl > 0.005} && {!isNull _target}) then {
+    private _epi = (_job getOrDefault ["kind",""]) == "epiMixB12";
+    private _doses = _logParts apply {
+        [_x select 0,(getNumber (configFile >> "ACM_Medication" >> "Concentration" >> (_x select 0) >> "concentration")) * (_x select 1) * _givenMl,true,["","B13_MEASURED_EPI"] select _epi]
+    };
+    ([_doses,_job getOrDefault ["bodyPart","body"],_job getOrDefault ["site",-2],true] call ACME_fnc_medicationLogText) params ["_doseText","_siteText"];
+    private _flushMeds = missionNamespace getVariable ["ACME_flushReqMeds",[]];
+    private _flush = !_epi && {missionNamespace getVariable ["ACME_flushReqEnabled",true]}
+        && {(_logParts findIf {(((_x select 0) splitString "_") select 0) in _flushMeds}) >= 0};
+    private _entry = format ["administered %1 to %2%3",_doseText,_siteText,[""," (flush required)"] select _flush];
+    [_target,"activity","%1 %2",[[_medic,false,true] call ace_common_fnc_getName,_entry]] call ace_medical_treatment_fnc_addToLog;
+    [_target,_doseText] call ace_medical_treatment_fnc_addToTriageCard;
+};
 missionNamespace setVariable ["ACME_HCMedPushJob",createHashMap];
 uiNamespace setVariable ["ACME_SK_InjectionBusy",false];
 uiNamespace setVariable ["ACME_SK_CarouselBusy",false];

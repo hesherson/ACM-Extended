@@ -1,21 +1,6 @@
 // Client presentation/input runtime only. Dedicated servers must not register UI PFHs, controls or keybinds.
 if (!hasInterface) exitWith {};
 
-// every dialog in this addon that a medic can stand inside while the world goes dark around them. the night
-// vision toggle below uses this, so the goggles can be worked from inside any of them.
-ACME_minigameDisplays = [
-    86200,  // roller clamp
-    86300,  // syringe kit / narc box
-    86400,  // chest seal
-    86500,  // iv
-    86600,  // thoracostomy
-    87400,  // blood cooler
-    87600,  // blood fridge placement
-    87620,  // blood fridge contents
-    87700,  // ventilator
-    87800  // laryngoscopy / suction
-];
-
 // Dialog input reads the native NightVision action and current CBA flip binding.
 // The old ACME_vent_nvgToggle action is intentionally no longer registered.
 // The flip entry retains its ID so existing user profiles keep their chosen binding.

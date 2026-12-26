@@ -78,7 +78,7 @@ def test_clinical_launch_is_native_and_generation_scoped():
     start = s.index("// Chest-access preparation is a physical gear transaction")
     end = s.index("// Auscultation owns its own modal display", start)
     block = s[start:end]
-    assert "ACME_chestAccess_readyLease" in block
+    assert "ACME_chestAccess_leases" in block
     assert "ACME_chestAccess_readyServer" in block
     assert "ACM_core_fnc_treatmentNative" in block
     assert "ace_medical_treatment_fnc_treatment;" not in block
@@ -114,9 +114,9 @@ def test_stethoscope_rolls_wait_for_medic4_hold_without_touching_dialog_lifetime
 
 def test_thoracostomy_waits_for_same_chest_access_transaction():
     s = read("addons/acm_extended/functions/fn_thoraOpen.sqf")
-    assert "ACME_chestAccess_readyLease" in s
+    assert "ACME_chestAccess_leases" in s
     assert "ACME_chestAccess_readyServer" in s
-    wait = s.split("ACME_chestAccess_readyLease", 1)[1]
+    wait = s.split("ACME_chestAccess_leases", 1)[1]
     assert "CBA_fnc_waitUntilAndExecute" in wait
 
 def test_semi_fowler_resume_cannot_overlap_carrier_restore():

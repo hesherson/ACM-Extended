@@ -80,3 +80,71 @@ def test_missing_or_duplicated_nested_physical_source_is_rejected_before_any_exc
     [(_receiver getVariable "native") isEqualTo _before && {count _queue==0}
         && {_populateCalls==0},"failed complete-child binding mutated native custody"] call _check;
     ''')
+
+
+def test_first_save_takes_the_persons_own_syringe_as_it_lies_in_his_carrier():
+    """B451: his plate carrier is off and beside him, a prepared syringe in it is still written down as his. A save made only
+    once (ACE's "Save Gear" at his death) took it out of the carrier to enroll it there, came back empty and lost the kit."""
+    execute(setup() + r"""
+    private _row=["Lidocaine",3,1.25,"In the carrier",0.75,[["Lidocaine",1.25]],"dilutionB13","red","line1","line2","line3","his-source","flush","inventoryB279"];
+    [_medic,"syringe",[["his-source",_row]]] call ACME_fnc_inventoryLedgerCommit;call _flush;
+    // the same magazine, now in the container (the carrier's cargo, or a pouch)
+    private _tuples=+(_medic getVariable "native");
+    _receiver setVariable ["native",+_tuples];_medic setVariable ["native",[]];
+    private _token=_tuples select 0 select 0;
+    if (_token isEqualType "") then {_token=_tuples select 0 select 1;};
+    private _saved=[_medic] call ACME_fnc_equipmentSnapshot;
+    [count _saved==6 && {count (_saved select 5)==1},"the first save came back empty"] call _check;
+    [count ((((_saved select 5) select 0) select 2) select 1 select 1)==1,"the syringe is not in it"] call _check;
+    [(_receiver getVariable "native") isEqualTo _tuples,"the save took the syringe out of the carrier"] call _check;
+    [count _queue==0 && {count (_receiver getVariable ["ACME_inventoryEscrow",createHashMap])==0},"the save asked the server for it"] call _check;
+    private _record=missionNamespace getVariable [format ["ACME_inventoryToken_%1",_token],[]];
+    [(_record select 3) isEqualTo _medic && {(_record select 5)=="held"},"the save changed whose it is"] call _check;
+    // and it comes back: one syringe, the same dose
+    _receiver setVariable ["native",+_tuples];
+    [_medic,_saved] call ACME_fnc_equipmentRestore;call _flush;
+    [([_medic,_saved] call ACME_fnc_equipmentRestore) && {count (_receiver getVariable "native")==1},"it did not come back"] call _check;
+    """)
+
+
+def test_first_save_counts_another_medics_syringe_in_the_carrier_too():
+    """Another medic put one of his into the carrier beside the casualty: the record still names that medic. It took the
+    casualty's own syringes down with it: enrolled together, the save at his death empty."""
+    execute(setup() + r"""
+    private _row=["Lidocaine",3,1.25,"Another medic's",0.75,[["Lidocaine",1.25]],"dilutionB13","red","line1","line2","line3","other-source","flush","inventoryB279"];
+    private _own=+_row;_own set [3,"His own"];_own set [11,"his-source"];
+    [_medic,"syringe",[["other-source",_row],["his-source",_own]]] call ACME_fnc_inventoryLedgerCommit;call _flush;
+    private _both=+(_medic getVariable "native");
+    [count _both==2,"fixture: two syringes"] call _check;
+    // (the stand-in of the other medic: one of the two is written down to him)
+    parsingNamespace setVariable ["native",[]];
+    (missionNamespace getVariable (format ["ACME_inventoryToken_%1",_both select 0 select 0])) set [3,parsingNamespace];
+    _receiver setVariable ["native",+_both];_medic setVariable ["native",[]];
+    private _saved=[_medic] call ACME_fnc_equipmentSnapshot;
+    [count _saved==6 && {count (((_saved select 5) select 0) select 2 select 1 select 1)==2},"both syringes belong into the save"] call _check;
+    [(_receiver getVariable "native") isEqualTo _both && {count _queue==0},"the save took them out of the carrier"] call _check;
+    """)
+
+
+def test_a_syringe_its_holder_still_has_on_him_too_is_not_saved_twice():
+    execute(setup() + r"""
+    private _row=["Lidocaine",3,1.25,"Twice",0.75,[["Lidocaine",1.25]],"dilutionB13","red","line1","line2","line3","twice","flush","inventoryB279"];
+    [_medic,"syringe",[["twice",_row]]] call ACME_fnc_inventoryLedgerCommit;call _flush;
+    _receiver setVariable ["native",+(_medic getVariable "native")];
+    private _before=+(_receiver getVariable "native");
+    missionNamespace setVariable ["ACME_inventoryTracked",[]];
+    [([_receiver,0,true] call ACME_fnc_equipmentCargoSnapshot) isEqualTo [],"one syringe in two places was saved"] call _check;
+    [(_receiver getVariable "native") isEqualTo _before && {count _queue==0},"taken out at once: the plain kit would lack it"] call _check;
+    [_receiver in (missionNamespace getVariable "ACME_inventoryTracked"),"nobody settles it afterwards"] call _check;
+    """)
+
+
+def test_a_box_or_vehicle_is_enrolled_before_it_is_saved_as_before():
+    execute(setup() + r"""
+    private _row=["Lidocaine",3,1.25,"In a box",0.75,[["Lidocaine",1.25]],"dilutionB13","red","line1","line2","line3","box","flush","inventoryB279"];
+    [_medic,"syringe",[["box",_row]]] call ACME_fnc_inventoryLedgerCommit;call _flush;
+    _receiver setVariable ["native",+(_medic getVariable "native")];_medic setVariable ["native",[]];
+    [([_receiver] call ACME_fnc_equipmentCargoSnapshot) isEqualTo [] && {count (_receiver getVariable ["ACME_inventoryEscrow",createHashMap])==1},"not enrolled"] call _check;
+    call _flush;
+    [([_receiver] call ACME_fnc_equipmentCargoSnapshot) isNotEqualTo [],"not saveable once enrolled"] call _check;
+    """)

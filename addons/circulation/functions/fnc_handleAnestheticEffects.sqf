@@ -31,7 +31,10 @@ switch (_classname) do {
 
             ([_patient, _classname, false] call ACEFUNC(medical_status,getMedicationCount) == 0);
         }, {}, [_patient, _classname], (30 / (0.1 max _dose min 1.2)), {
-            _patient setVariable [QGVAR(AnestheticEffect_Ketamine_Absorbed), true];
+            params ["_patient"];
+
+            // (not after the effect has ended: the next dose would count as absorbed already)
+            if (_patient getVariable [QGVAR(AnestheticEffect_PFH), -1] != -1) then {_patient setVariable [QGVAR(AnestheticEffect_Ketamine_Absorbed), true];};
         }] call CBA_fnc_waitUntilAndExecute;
     };
     case "Ketamine_IV": {
@@ -42,7 +45,9 @@ switch (_classname) do {
 
             ([_patient, _classname, false] call ACEFUNC(medical_status,getMedicationCount) == 0);
         }, {}, [_patient, _classname], (5 / (0.1 max _dose min 1.2)), {
-            _patient setVariable [QGVAR(AnestheticEffect_Ketamine_Absorbed), true];
+            params ["_patient"];
+
+            if (_patient getVariable [QGVAR(AnestheticEffect_PFH), -1] != -1) then {_patient setVariable [QGVAR(AnestheticEffect_Ketamine_Absorbed), true];};
         }] call CBA_fnc_waitUntilAndExecute;
     };
     /*case "Lidocaine": {
@@ -68,7 +73,10 @@ EGVAR(core,ppAnestheticEffect_chrom) ppEffectEnable true;
 
 private _PFH = [{
     params ["_args", "_idPFH"];
-    _args params ["_patient"];
+    _args params ["_patient", "_start"];
+
+    // Between two pulses there is nothing to do: the three counts below ran in every frame for as long as the drug acts.
+    if (GVAR(AnestheticEffect_NextPulse) > CBA_missionTime && {alive _patient} && {!(IS_UNCONSCIOUS(_patient))} && {(_patient getVariable [QGVAR(AnestheticEffect_PFH), -1]) != -1}) exitWith {};
 
     private _lidocaineEffect = [_patient, "Lidocaine", false] call ACEFUNC(medical_status,getMedicationCount);
     private _ketamineIMEffect = [_patient, "Ketamine", false] call ACEFUNC(medical_status,getMedicationCount);
@@ -88,7 +96,7 @@ private _PFH = [{
 
     _anestheticEffect = _anestheticEffect min 4;
 
-    if (((_patient getVariable [QGVAR(AnestheticEffect_PFH), -1]) == -1) || !(alive _patient) || IS_UNCONSCIOUS(_patient) || ((_patient getVariable [QGVAR(AnestheticEffect_Ketamine_Absorbed), false]) && _anestheticEffect < 0.1)) exitWith {
+    if (((_patient getVariable [QGVAR(AnestheticEffect_PFH), -1]) == -1) || !(alive _patient) || IS_UNCONSCIOUS(_patient) || (((_patient getVariable [QGVAR(AnestheticEffect_Ketamine_Absorbed), false]) || {CBA_missionTime - _start > 60}) && _anestheticEffect < 0.1)) exitWith { // (lidocaine alone has no absorption to wait for: a minute to begin acting)
         [_idPFH] call CBA_fnc_removePerFrameHandler;
 
         _patient setVariable [QGVAR(AnestheticEffect_PFH), -1];
@@ -138,6 +146,6 @@ private _PFH = [{
         EGVAR(core,ppAnestheticEffect_chrom) ppEffectAdjust _lowIntensity;
         EGVAR(core,ppAnestheticEffect_chrom) ppEffectCommit _delay;
     }, [_lowIntensity, _delay], (_delay / 3)] call CBA_fnc_waitAndExecute;
-}, 0, [_patient]] call CBA_fnc_addPerFrameHandler;
+}, 0, [_patient, CBA_missionTime]] call CBA_fnc_addPerFrameHandler;
 
 _patient setVariable [QGVAR(AnestheticEffect_PFH), _PFH];

@@ -15,7 +15,7 @@ if (!local _patient) exitWith {
 // A stale panel from an older device/custody episode must never power down the replacement device.
 if (_custody != "" && {(_patient getVariable ["ACME_vent_custodyId", ""]) != _custody}) exitWith {false};
 if (!isNull _medic && {(!alive _medic) || {!([_medic] call ace_common_fnc_isAwake)}
-    || {(_medic distance _patient) > ace_medical_gui_maxDistance}}) exitWith {false};
+    || {([_medic,_patient] call ACME_fnc_patientInteractionDistance) > ace_medical_gui_maxDistance}}) exitWith {false};
 
 private _wasDriving = _patient getVariable ["ACME_vent_driving", false];
 _patient setVariable ["ACME_vent_powerOn", false, true];

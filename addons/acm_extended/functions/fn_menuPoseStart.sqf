@@ -11,6 +11,7 @@ if (isNull _patient || {_patient isEqualTo _medic} || {!(_patient isKindOf "CAMa
 if ([_medic] call ACME_fnc_animBlocked || {!isNull objectParent _patient} || {_medic call ace_common_fnc_isSwimming}) exitWith {false};
 if (isNull _display) then {_display = uiNamespace getVariable ["ace_medical_gui_menuDisplay", displayNull];};
 if (isNull _display) exitWith {false};
+if (!isNil "ACME_fnc_patientOnCarrier" && {([_patient] call ACME_fnc_patientOnCarrier)}) exitWith {[_medic, true] call ACME_fnc_menuPoseStop; false};
 private _oldState = _medic getVariable ["ACME_menuPose", []];
 private _oldGeneric = (_oldState isNotEqualTo [] && {(_oldState select 0) == (_medic getVariable ["ACME_menuPoseGenericEpoch", -1])})
     || {(toLowerANSI animationState _medic) in ["acm_genericcontinuous", "acm_pronecontinuous"]};

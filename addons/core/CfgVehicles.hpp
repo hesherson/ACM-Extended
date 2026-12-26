@@ -198,41 +198,97 @@ class CfgVehicles {
             };
         };
         class ACE_SelfActions {
-            class ACM_Action_GetUp {
-                displayName = CSTRING(LyingState_GetUp);
-                icon = "";
-                condition = "alive _player && {!(_player getVariable ['ACE_isUnconscious',false])} && {!(_player getVariable ['acme_sked_stowed',false])} && {isNull (_player getVariable ['acme_sked_placing',objNull])} && {if (isNull (_player getVariable ['acme_sked_litter',objNull])) then {_player getVariable ['ACM_core_Lying_State',false]} else {[_player,_player] call acme_sked_fnc_canUnstrap}}";
-                statement = "private _litter = _player getVariable ['acme_sked_litter',objNull]; if (isNull _litter) then {[_player] call ACM_core_fnc_getUp} else {[_player,'selfGetUp',_litter] call acme_sked_fnc_request}";
-                exceptions[] = {"isNotInside","isNotInLyingState"};
-                showDisabled = 0;
-            };
+            // v1.4.1.2: "ACME Functions" (was "Medical Equipment") is the one self-interaction category for every ACME self action.
+            // ACE checks each node's own exceptions, so this root excepts the union of what its children need (lying
+            // for Get Up, dragging/carrying/bearing for the litter team rows). Every config child keeps its own
+            // exceptions, and the script-added children (Tempus, 550 cord, medical litter) check ACE_Equipment's set
+            // in their condition, so nothing shows in a state where it did not before.
             class ACM_Equipment {
                 displayName = CSTRING(MedicalEquipment);
                 icon = QPATHTOEF(main,logo_empty.paa);
-                exceptions[] = {"isNotInside", "isNotSitting"};
-                class ACM_AED_Interactions {
-                    displayName = ECSTRING(circulation,AED_Short);
-                    condition = QUOTE(([ARR_2(_player,'ACME_AED')] call ACME_fnc_itemCount) > 0);
-                    statement = "";
-                    exceptions[] = {"isNotInside", "isNotSitting"};
-                    showDisabled = 0;
-                    //icon = QPATHTOF(ui\icon_aed_ca.paa);
-                    class ACM_AED_ViewMonitor {
-                        displayName = ECSTRING(circulation,ViewMonitor);
-                        condition = "true";
-                        statement = QUOTE([ARR_2(_player,_player)] call EFUNC(circulation,displayAEDMonitor));
-                        exceptions[] = {"isNotInside", "isNotSitting"};
-                        showDisabled = 0;
-                    };
-                };
-                                class ACM_Action_SplitMedicationPack {
-                    displayName = CSTRING(SplitMedicationPack);
+                exceptions[] = {"isNotInside", "isNotSitting", "isNotInLyingState", "isNotDragging", "isNotCarrying", "acme_sked_notBearing"};
+                // v1.4.1.2: ACME Functions is split into categories. A category with nothing usable in it hides itself
+                // (ACE drops a parent with no statement and no active children). Each category excepts what its own
+                // entries need; other addons reopen these classes by name to add their entries.
+                class ACME_Cat_Medications {
+                    displayName = "Medications";
+                    icon = "\acm_extended\ui\actions\syringe_ca.paa";
                     condition = "true";
                     statement = "";
-                    showDisabled = 0;
                     exceptions[] = {"isNotInside", "isNotSitting"};
-                    icon = "";
-                    insertChildren = QUOTE([_player] call FUNC(splitMedicationPack_childActions));
+                    showDisabled = 0;
+                    class ACM_Action_SplitMedicationPack {
+                        displayName = CSTRING(SplitMedicationPack);
+                        condition = "true";
+                        statement = "";
+                        showDisabled = 0;
+                        exceptions[] = {"isNotInside", "isNotSitting"};
+                        icon = "";
+                        insertChildren = QUOTE([_player] call FUNC(splitMedicationPack_childActions));
+                    };
+                };
+                class ACME_Cat_BloodIV {
+                    displayName = "Blood and IV";
+                    icon = "\acm_extended\ui\actions\iv_hang_ca.paa";
+                    condition = "true";
+                    statement = "";
+                    exceptions[] = {"isNotInside", "isNotSitting"};
+                    showDisabled = 0;
+                };
+                class ACME_Cat_Monitors {
+                    displayName = "Monitors and Devices";
+                    icon = "\acm_extended\ui\actions\screen_ca.paa";
+                    condition = "true";
+                    statement = "";
+                    exceptions[] = {"isNotInside", "isNotSitting"};
+                    showDisabled = 0;
+                    class ACM_AED_Interactions {
+                        displayName = ECSTRING(circulation,AED_Short);
+                        condition = QUOTE(([ARR_2(_player,'ACME_AED')] call ACME_fnc_itemCount) > 0);
+                        statement = "";
+                        exceptions[] = {"isNotInside", "isNotSitting"};
+                        showDisabled = 0;
+                        //icon = QPATHTOF(ui\icon_aed_ca.paa);
+                        class ACM_AED_ViewMonitor {
+                            displayName = ECSTRING(circulation,ViewMonitor);
+                            condition = "true";
+                            statement = QUOTE([ARR_2(_player,_player)] call EFUNC(circulation,displayAEDMonitor));
+                            exceptions[] = {"isNotInside", "isNotSitting"};
+                            showDisabled = 0;
+                        };
+                    };
+                };
+                class ACME_Cat_Transport {
+                    displayName = "Litters and Transport";
+                    icon = "\acm_extended\ui\actions\litter_ca.paa";
+                    condition = "true";
+                    statement = "";
+                    exceptions[] = {"isNotInside", "isNotSitting", "isNotDragging", "isNotCarrying", "acme_sked_notBearing"};
+                    showDisabled = 0;
+                };
+                class ACME_Cat_CBRN {
+                    displayName = "CBRN";
+                    icon = QPATHTOEF(cbrn,ui\Icon_Gasmask_ca.paa);
+                    condition = "true";
+                    statement = "";
+                    exceptions[] = {"isNotInside", "isNotSitting"};
+                    showDisabled = 0;
+                };
+                class ACME_Cat_General {
+                    displayName = "General";
+                    icon = "\acm_extended\ui\actions\patient_ca.paa";
+                    condition = "true";
+                    statement = "";
+                    exceptions[] = {"isNotInside", "isNotSitting", "isNotInLyingState"};
+                    showDisabled = 0;
+                    class ACM_Action_GetUp {
+                        displayName = CSTRING(LyingState_GetUp);
+                        icon = "";
+                        condition = "alive _player && {!(_player getVariable ['ACE_isUnconscious',false])} && {!(_player getVariable ['acme_sked_stowed',false])} && {isNull (_player getVariable ['acme_sked_placing',objNull])} && {if (isNull (_player getVariable ['acme_sked_litter',objNull])) then {_player getVariable ['ACM_core_Lying_State',false]} else {[_player,_player] call acme_sked_fnc_canUnstrap}}";
+                        statement = "private _litter = _player getVariable ['acme_sked_litter',objNull]; if (isNull _litter) then {[_player] call ACM_core_fnc_getUp} else {[_player,'selfGetUp',_litter] call acme_sked_fnc_request}";
+                        exceptions[] = {"isNotInside","isNotInLyingState"};
+                        showDisabled = 0;
+                    };
                 };
             };
         };

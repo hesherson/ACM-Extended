@@ -361,6 +361,30 @@ def test_loose_import_retries_until_native_replication_and_owner_ack():
     ''')
 
 
+def test_the_server_answers_a_player_whose_locality_it_counted_differently():
+    """every machine counts ACME_providerLocalityEpoch itself; on a dedicated server the two were never the same"""
+    execute(setup() + r'''
+    call ACME_fnc_coolerPersistenceInit;
+    _server=false;
+    [_medic,[1,[]]] call ACME_fnc_bloodPersistenceRequest;
+    private _p=_pfhs select 0;[(_p select 2),1] call (_p select 0);
+    private _message=(_events select 0) select 1;
+    _server=true;
+    _medic setVariable ["ACME_providerLocalityEpoch",1];
+    _message call (_hooks get "ACME_bloodPersistenceImport");
+    [count _events==2,"the server never answers"] call _check;
+    _server=false;
+    ((_events select 1) select 1) call (_hooks get "ACME_bloodPersistenceImported");
+    [!(_medic getVariable "ACME_bloodLastRestoreOK"),"the owner took an answer from another period of ownership"] call _check;
+    _medic setVariable ["ACME_providerLocalityEpoch",0];
+    ((_events select 1) select 1) call (_hooks get "ACME_bloodPersistenceImported");
+    [_medic getVariable "ACME_bloodLastRestoreOK" && {(_medic getVariable "ACME_bloodRestoreOutbox") isEqualTo []},"still waiting"] call _check;
+    _server=true; _medic setVariable ["ACME_equipmentKitEpoch",7];
+    _message call (_hooks get "ACME_bloodPersistenceImport");
+    [count _events==2,"a request for an older kit was answered"] call _check;
+    ''')
+
+
 def test_expired_loose_import_retains_unresolved_metadata_and_no_fresh_fallback():
     execute(setup() + r'''
     _server=false;

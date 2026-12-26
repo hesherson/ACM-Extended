@@ -11,6 +11,7 @@ if (!(_context isEqualType []) || {count _context != 5}) exitWith {false};
 _context params ["_provider", "_target", "_epoch", "_custody", "_kitEpoch"];
 if (isNull _provider || {isNull _target} || {!local _provider} || {!alive _provider}
     || {_provider getVariable ["ACE_isUnconscious", false]}
+    || {_provider getVariable ["ace_captives_isHandcuffed", false]} || {_provider getVariable ["ace_captives_isSurrendering", false]}
     || {_provider getVariable ["ACME_persistenceFrozen", false]}
     || {_target getVariable ["ACME_persistenceFrozen", false]}
     || {_provider isNotEqualTo (call ACME_fnc_controlledProvider)}
@@ -21,7 +22,7 @@ if (isNull _provider || {isNull _target} || {!local _provider} || {!alive _provi
     || {!([_provider, "ventilator", true] call ACME_fnc_procedureAllowed)}) exitWith {false};
 if (_provider isEqualTo _target) exitWith {
     (_provider getVariable ["ACME_equipmentKitEpoch", 0]) == _kitEpoch
-        && {([_provider, "ACME_Ventilator"] call ace_common_fnc_getCountOfItem) > 0}
+        && {([_provider, "ACME_Ventilator", false] call ACME_fnc_itemCount) > 0}
 };
 (_target getVariable ["ACME_vent_onPatient", false])
     && {!(_target getVariable ["ACME_vent_recovering", false])}

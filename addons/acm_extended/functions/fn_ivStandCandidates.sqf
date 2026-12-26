@@ -30,13 +30,21 @@ if (_mode == "down") exitWith {
     } forEach _slots;
     _out
 };
+// A casualty in a vehicle, on a seat or on its cabin floor, cannot be hung on this stand (the server takes the bag down
+// at once, fn_ivStandServer.sqf), except on the pole of the litter he lies on.
+private _aboard = {
+    params ["_patient"];
+    if (!isNull objectParent _patient) exitWith {true};
+    if (isNull ([_patient] call ACME_fnc_patientVehicle)) exitWith {false};
+    ((_patient getVariable ["acme_sked_litter", objNull]) getVariable ["acme_talon_pole", objNull]) isNotEqualTo _stand
+};
 private _free = [_stand] call ACME_fnc_ivStandFreeSlots;
 if (_free isEqualTo []) exitWith {[]};
 private _leash = ((missionNamespace getVariable ["ACME_hang_lineLength", 3]) max 3) + 2;
 if (_mode == "held") exitWith {
     if !(_player getVariable ["ACME_hang_Active", false]) exitWith {[]};
     private _patient = _player getVariable ["ACME_hang_Patient", objNull];
-    if (isNull _patient || {!alive _patient} || {!isNull objectParent _patient}
+    if (isNull _patient || {!alive _patient} || {[_patient] call _aboard}
         || {!(_patient in ([_stand, _leash] call ACME_fnc_ivStandMen))}) exitWith {[]};
     private _pole = _stand isKindOf "Land_IntravenStand_01_base_F";
     private _hooks = count _free;
@@ -70,7 +78,7 @@ private _out = [];
     private _patient = _x;
     private _holder = _patient getVariable ["ACME_hang_Medic", objNull];
     private _heldByOther = !isNull _holder && {_holder isNotEqualTo _player} && {alive _holder} && {_holder getVariable ["ACME_hang_Active", false]};
-    if (_patient isNotEqualTo _player && {alive _patient} && {isNull objectParent _patient} && {!_heldByOther}) then {
+    if (_patient isNotEqualTo _player && {alive _patient} && {!([_patient] call _aboard)} && {!_heldByOther}) then {
         private _hung = _patient getVariable ["ACME_hang_StandParts", []];
         private _mine = (_player getVariable ["ACME_hang_Active", false]) && {(_player getVariable ["ACME_hang_Patient", objNull]) isEqualTo _patient};
         {

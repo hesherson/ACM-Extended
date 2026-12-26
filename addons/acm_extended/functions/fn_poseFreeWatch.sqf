@@ -43,9 +43,11 @@ if !(_prev isEqualTo _medic) then {
 };
 private _free = if (isNull _medic) then {[]} else {_medic getVariable ["ACME_poseFree", []]};
 // Freelook is a client input toggle. Restore the previous setting even on death or a change of controlled unit.
+// (B451: walking beside a litter as he bags he is placed there every frame, attached to nothing: ACME_fnc_bvmWalk)
+private _walking = !isNull _medic && {(_medic getVariable ["ACME_bvmWalkMark", ""]) != ""};
 private _bagging = !isNull _medic && {local _medic} && {alive _medic} && {lifeState _medic != "INCAPACITATED"}
     && {isNull objectParent _medic} && {isNull curatorCamera} && {missionNamespace getVariable ["ACME_pose_freeLook",true]}
-    && {_free isNotEqualTo []} && {isNull attachedTo _medic}
+    && {_walking || {_free isNotEqualTo []}} && {isNull attachedTo _medic}
     && {(_medic getVariable ["ACME_bvmPose",[]]) isNotEqualTo []};
 if (!isNil "ACME_bvmPreviousFreelook" && {!_bagging || {_prev isNotEqualTo _medic}}) then {
     enableFreeLook ACME_bvmPreviousFreelook;
@@ -73,6 +75,10 @@ if (_pair isNotEqualTo [] && {_free isEqualTo []} && {isNull attachedTo _medic})
             ["ACME_poseCollision", [_other, _medic, true], _other] call CBA_fnc_targetEvent;
         };
     };
+};
+
+if (_walking) exitWith {
+    if (_bagging && {isNil "ACME_bvmPreviousFreelook"}) then {ACME_bvmPreviousFreelook = enableFreeLook true;};
 };
 
 // which poses: the compression and bagging loops and their holds, not the ways in and out of them

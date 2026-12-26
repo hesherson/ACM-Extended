@@ -30,6 +30,7 @@ private _state = _unit getVariable ["ACME_examGloves_state", []];
 private _facewear = _unit getVariable ["ACME_examGloves_facewear", ""];
 if (_state isNotEqualTo []) then {_facewear = _state select 0;};
 _unit setVariable ["ACME_examGloves_state", nil];
+_unit setVariable ["ACME_examGloves_holds", nil];
 _unit setVariable ["ACME_examGloves_facewear", nil, true];
 ACME_examGloves_units = (missionNamespace getVariable ["ACME_examGloves_units", []]) - [_unit];
 

@@ -10,5 +10,5 @@ _patient setVariable ["ACME_vent_o2VerifiedUntil",-1,true];
 _patient setVariable ["ACME_vent_o2ReserveUnits",0,true];
 _patient setVariable ["ACME_vent_o2ReserveL",0,true];
 _patient setVariable ["ACME_vent_o2Tank","",true];
-_patient setVariable ["ACME_vent_o2Credit",0,true];
+[_patient,"ACME_vent_o2Credit",0] call ACME_fnc_setVarNet;
 [_patient,"ACME_vent_effectiveFiO2",21] call ACME_fnc_setVarNet;

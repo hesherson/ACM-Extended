@@ -22,6 +22,7 @@ params ["_medic", "_patient", ["_manual", false]];
 if (_manual) then {
     _patient setVariable [QGVAR(AED_InUse), true, true];
     _medic setVariable [QGVAR(AED_Medic_InUse), true, true];
+    _patient setVariable ["ACME_aed_operator", getPlayerUID player, true];
 };
 
 playSound3D [QPATHTO_R(sound\aed_charging.wav), _patient, false, getPosASL _patient, 15, 1, 15]; // 4.002s
@@ -52,6 +53,7 @@ private _fnc_chargedPFH = {
         if !([_patient, "", 1] call FUNC(hasAED)) then {
             _patient setVariable [QGVAR(AED_Charged), false, true];
             _patient setVariable [QGVAR(AED_InUse), false, true];
+            _patient setVariable [QGVAR(AED_Analyze_Busy), false, true];
             _medic setVariable [QGVAR(AED_Medic_InUse), false, true];
             playSound3D [QPATHTO_R(sound\aed_3beep.wav), _patient, false, getPosASL _patient, 15, 1, 15]; // 0.624s
         };
@@ -62,6 +64,7 @@ private _fnc_chargedPFH = {
         if ([_patient, "", 1] call FUNC(hasAED) && (_patient getVariable [QGVAR(AED_Charged), false])) then {
             _patient setVariable [QGVAR(AED_Charged), false, true];
             _patient setVariable [QGVAR(AED_InUse), false, true];
+            _patient setVariable [QGVAR(AED_Analyze_Busy), false, true]; // (else the next analysis did nothing)
             _medic setVariable [QGVAR(AED_Medic_InUse), false, true];
             playSound3D [QPATHTO_R(sound\aed_3beep.wav), _patient, false, getPosASL _patient, 15, 1, 15]; // 0.624s
         };

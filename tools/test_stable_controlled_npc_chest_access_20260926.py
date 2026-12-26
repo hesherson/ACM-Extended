@@ -23,18 +23,29 @@ def test_carrier_is_force_restored_if_patient_wakes_and_stands_or_crouches_durin
     acquire = read("addons/acm_extended/functions/fn_chestAccessVestAcquire.sqf")
     watchdog = acquire.split("// Custody watchdog.", 1)[1].split("// Animation is allowed", 1)[0]
 
-    # B184 computes awake once because the same watchdog now owns both the persistent manual-return path
-    # and the historical temporary standing/crouched safety return.
     assert 'private _awake = alive _patient' in watchdog
     assert 'getVariable ["ACE_isUnconscious", false]' in watchdog
     assert 'getVariable ["ace_medical_unconscious", false]' in watchdog
 
-    # Persistent manual custody returns immediately on wake, before temporary-custody handling.
+    # B441: a carrier taken off with Remove Plate Carrier stays off when the casualty only wakes. It returns once he
+    # is back on his own feet, before temporary-custody handling.
     assert 'private _manualLease = _patient getVariable ["ACME_manualPlateCarrierLease", ""];' in watchdog
-    assert '[_patient, "awake"] call ACME_fnc_manualPlateCarrierAutoReturn;' in watchdog
+    assert 'private _manual = _manualLease != "" && {_manualState != ""};' in watchdog
+    manual_return = """if (_manual && {[_patient] call ACME_fnc_manualPlateCarrierOnFeet}) exitWith {
+            [_patient, "getup"] call ACME_fnc_manualPlateCarrierAutoReturn;
+        };"""
+    assert manual_return in watchdog
+    assert watchdog.count("call ACME_fnc_manualPlateCarrierAutoReturn") == 1
+    assert '"awake"' not in watchdog
+    assert watchdog.index(manual_return) < watchdog.index("private _standingConscious")
+    on_feet = read("addons/acm_extended/functions/fn_manualPlateCarrierOnFeet.sqf")
+    assert "if (isNull _patient || {!alive _patient}) exitWith {false};" in on_feet
+    assert ('if ((_patient getVariable ["ACE_isUnconscious", false]) '
+            '|| {_patient getVariable ["ace_medical_unconscious", false]}) exitWith {false};') in on_feet
+    assert on_feet.rstrip().endswith('(stance _patient) in ["STAND", "CROUCH"]')
 
-    # Ordinary automatic chest-access custody retains the standing/crouched conscious return.
-    assert 'private _standingConscious = _awake' in watchdog
+    # Ordinary automatic chest-access custody retains the standing/crouched conscious return, never under a manual lease.
+    assert 'private _standingConscious = !_manual && {_awake}' in watchdog
     assert '(stance _patient) in ["STAND", "CROUCH"]' in watchdog
     assert '[_patient, true, objNull, _ctx, true] call ACME_fnc_chestAccessVestRestore;' in watchdog
 

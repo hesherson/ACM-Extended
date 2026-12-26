@@ -137,8 +137,9 @@ private _connected = {
 };
 {
     if (!(_x in _tight) && {!(_y call _connected)}) then {
-        // (a held bag says so itself: "Out of line range. Bag lowered.")
-        if ((_y select 2) != "held IV line") then {[format ["The %1 pulled free.", _y select 2], 2] call ace_common_fnc_displayTextStructured;};
+        // (a held bag says so itself: "Out of line range. Bag lowered."; v1.4.1.2: so does a bag on an IV stand or a 550
+        // cord, with what the snap pulled out (fn_ivStandServer.sqf), and this line must not cover that one)
+        if ((_y select 2) != "held IV line" && {((_y select [0,2]) findIf {_x isKindOf "Land_IntravenStand_01_base_F" || {_x isKindOf "ACME_IVCarabiner"}}) < 0}) then {[format ["The %1 pulled free.", _y select 2], 2] call ace_common_fnc_displayTextStructured;};
         // the game's sling-load rope snapping, softer and higher
         playSound3D ["a3\sounds_f\air\sfx\SL_rope_break.wss", _p, false, getPosASL _p, 0.5, 1.6, 20];
     };

@@ -44,12 +44,3 @@ ACME_iv_bruiseFadeOutSec    = 300;   // the last five minutes of that life are t
 ACME_iv_bruiseFadeInSec     = 5.0;   // the larger immediate IV-site haematoma develops over a few seconds instead of popping in.
 ACME_iv_newBruiseFadeInSec  = 2.5;   // newer scattered contusions/track marks are smaller and surface faster.
 ACME_iv_extravasationFadeInSec = 4.0; // first visible infiltration/extravasation is broader, so it develops a little more slowly.
-// THE BRUISE. keep working one patch and the red stops being antiseptic and becomes a mark in the skin. the
-// trigger is the MEAN passes per cell, so a long single-pass scrub over a wide area never bruises and a hard
-// scrub over one small patch does. the SIZE comes from the wiped area, as the cell count times the cell area.
-ACME_iv_prepBruiseMeanOn   = 4;    // mean passes per cell at which the bruise starts to show.
-ACME_iv_prepBruiseMeanFull = 12;   // and at which it reaches its full strength.
-ACME_iv_prepBruiseAlphaMax = 0.30; // full strength. it is a LIGHT bruise and not a haematoma.
-ACME_iv_prepBruiseSpread   = 2.2;  // how far past the exact wiped edge the bruise spreads.
-ACME_iv18gFlowFactor = 0.5;
-ACME_iv20gFlowFactor = 0.35;  // the 20g, smaller again. it is the slowest line on the tray.

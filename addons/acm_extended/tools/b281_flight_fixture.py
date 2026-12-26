@@ -58,6 +58,7 @@ def flight_code(text):
     text = text.replace('velocity _veh', '(_veh getVariable ["fixtureVelocity",[0,0,0]])')
     text = text.replace('vectorUp _veh', '(_veh getVariable ["fixtureUp",[0,0,1]])')
     text = text.replace('vehicle _unit', '(_unit getVariable ["fixtureVehicle",_unit])')
+    text = text.replace('[_unit] call ACME_fnc_patientVehicle', '(_unit getVariable ["fixtureVehicle",objNull])')
     text = text.replace('_veh == _unit', '_veh isEqualTo _unit')
     text = text.replace('isTurnedOut _unit', '(_unit getVariable ["fixtureTurnedOut",false])')
     text = text.replace('speed _veh', '(_veh getVariable ["fixtureSpeed",0])')

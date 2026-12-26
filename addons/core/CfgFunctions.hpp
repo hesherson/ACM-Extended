@@ -22,6 +22,9 @@ class CfgFunctions {
             class progressBar {
                 file = QPATHTOF(overrides\fnc_progressBar.sqf);
             };
+            class cachedCall { // v1.4.1.2: default the clear-events argument (ACE "_events undefined" error)
+                file = QPATHTOF(overrides\fnc_cachedCall.sqf); //ace/addons/common/functions/fnc_cachedCall.sqf
+            };
         };
     };
     class overwrite_medical {
@@ -55,6 +58,9 @@ class CfgFunctions {
     class overwrite_medical_status {
         tag = "ace_medical_status";
         class ace_medical_status {
+            class addInventoryActions { // "Inventory" on an unconscious casualty who is strapped to a litter
+                file = QPATHTOF(overrides\fnc_addInventoryActions.sqf); //ace/addons/medical_status/functions/fnc_addInventoryActions.sqf
+            };
             class getBloodPressure { // Circulation
                 file = QPATHTOF(overrides\fnc_getBloodPressure.sqf); //ace/addons/medical_status/functions/fnc_getBloodPressure.sqf
             };
@@ -106,6 +112,9 @@ class CfgFunctions {
             };
             class canTreatCached { // Extended procedure/dead-patient/HPMK eligibility
                 file = QPATHTOF(overrides\fnc_canTreatCached.sqf); //ace/addons/medical_treatment/functions/fnc_canTreatCached.sqf
+            };
+            class canTreat { // Same rules, each treatment's config read and compiled once
+                file = QPATHTOF(overrides\fnc_canTreat.sqf); //ace/addons/medical_treatment/functions/fnc_canTreat.sqf
             };
             class canTreat_holsterCheck { // Direct Pressure keeps treatment actions usable without weapon-state false negatives
                 file = QPATHTOF(overrides\fnc_canTreat_holsterCheck.sqf); //ace/addons/medical_treatment/functions/fnc_canTreat_holsterCheck.sqf

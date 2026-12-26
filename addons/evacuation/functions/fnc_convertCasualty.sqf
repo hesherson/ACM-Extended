@@ -31,6 +31,8 @@ _patient setVariable [QGVAR(CasualtySide), _casualtySide, true];
 [QGVAR(createReinforcementAndSwitch), [_patient], _patient] call CBA_fnc_targetEvent;
 
 _patient setVariable [QGVAR(casualtyTicketClaimed), true, true];
+// (B452: the evacuation point leaves him alone for some seconds, until his player has moved on, see fnc_pointCasualties.sqf)
+_patient setVariable [QGVAR(convertedAt), CBA_missionTime, true];
 _patient setVariable [QACEGVAR(medical_statemachine,AIUnconsciousness), true, true];
 
 [{
@@ -38,6 +40,10 @@ _patient setVariable [QACEGVAR(medical_statemachine,AIUnconsciousness), true, tr
 
     _patient disableAI "ALL";
 
+    // (made with the first one, gone with the last: before, every machine that joined left an empty group behind)
+    if (isNull (missionNamespace getVariable [QGVAR(CasualtyGroup), grpNull])) then {
+        GVAR(CasualtyGroup) = createGroup [civilian, true];
+    };
     [_patient] joinSilent GVAR(CasualtyGroup);
     [LLSTRING(ConvertCasualty_Complete), 1.5, _medic] call ACEFUNC(common,displayTextStructured);
 }, [_medic, _patient], 2] call CBA_fnc_waitAndExecute;

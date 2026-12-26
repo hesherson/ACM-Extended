@@ -48,6 +48,7 @@ def source(name):
     text = (FUN / f"fn_{name}.sqf").read_text()
     for command, field, default in (
         ("local", "testLocal", "true"), ("objectParent", "testParent", "objNull"),
+        ("attachedTo", "testAttachedTo", "objNull"),
         ("isPlayer", "testPlayer", "true"), ("backpack", "testBackpack", '""'),
         ("vest", "testVest", '""'), ("vestItems", "testVestItems", "[]"),
         ("getUnitLoadout", "testLoadout", "[]"), ("getMass", "testMass", "80"),
@@ -60,6 +61,7 @@ def source(name):
     text = re.sub(r"\bremoveVest\s+(_\w+)", r"[\1] call ACME_test_removeVest", text)
     text = text.replace("hasInterface", "ACME_test_hasInterface").replace("clientOwner", "ACME_test_clientOwner")
     text = text.replace("serverTime", "ACME_test_serverTime").replace("toLowerANSI", "toLower")
+    text = text.replace("_m getUnitMovesInfo 0", "0.9").replace("_m getUnitMovesInfo 1", "0.7")
     text = re.sub(r"\binputAction\s+_x\b", "ACME_test_input", text)
     return f"ACME_fnc_{name} = {{{local_variable_writes(text)}}};\n"
 
@@ -220,6 +222,16 @@ missionNamespace setVariable ["ACME_interventionAnimations",false];
 missionNamespace setVariable ["ACME_interventionAnimations",true];
 private _old=ACME_test_workers select 0; [_old select 2,1] call (_old select 0);
 [(count ACME_test_removed)==1 && {ACME_test_calls isEqualTo []},"old hold resurrected after rapid reenable"] call ACME_test_assert;
+''')
+
+
+def test_attached_casualty_does_not_reassert_elevated_pose(vm):
+    run(vm, ["headElevApplyTilt"], r'''
+private _p=call ACME_test_newPatient;
+_p setVariable ["testAttachedTo","Man" createVehicle [0,0,0]];
+_p setVariable ["ACME_headElevated",true];
+[!([_p] call ACME_fnc_headElevApplyTilt),"attachment owns the pose"] call ACME_test_assert;
+[(count ACME_test_calls)==0,"no animation or release while attached"] call ACME_test_assert;
 ''')
 
 

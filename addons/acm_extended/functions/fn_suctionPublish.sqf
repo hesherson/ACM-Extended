@@ -14,7 +14,7 @@ private _pin = uiNamespace getVariable ["ACME_laryngo_sucPinned", false];
 private _holding = (uiNamespace getVariable ["ACME_laryngo_held", ""]) == "suction";
 private _inMouth = uiNamespace getVariable ["ACME_laryngo_sucInMouth", false];
 private _valid = _sameLife && {!isNull _dlg} && {alive _medic} && {!(_medic getVariable ["ACE_isUnconscious", false])}
-    && {_medic distance _patient <= 5 || {!isNull objectParent _medic && {objectParent _medic == objectParent _patient}}};
+    && {([_medic, _patient] call ACME_fnc_patientInteractionDistance) <= 5};
 if (_valid && {_inMouth}) then {
     if (_type == 1 && {(_pin || _holding)} && {uiNamespace getVariable ["ACME_laryngo_sucOn", false]}) then {_mode = if (_pin) then {"salad"} else {"hand"};};
     if (_type == 0 && {_holding} && {(uiNamespace getVariable ["ACME_suction_sqT0", -1]) >= 0}) then {_mode = "manual";};
@@ -30,6 +30,8 @@ private _changed = _mode != (uiNamespace getVariable ["ACME_suctionLastMode", ""
 if (!_force && {!_changed} && {_now < (uiNamespace getVariable ["ACME_suctionNextPublish", 0])}) exitWith {};
 uiNamespace setVariable ["ACME_suctionNextPublish", _now + 0.25];
 uiNamespace setVariable ["ACME_suctionLastMode", _mode];
+// Nothing is suctioned and nothing changed: nothing to tell. Four times a second it cost ten messages for each open window.
+if (_force || {_changed} || {_mode != "off"}) then {
 private _seq = (uiNamespace getVariable ["ACME_suctionPublishSeq", 0]) + 1;
 uiNamespace setVariable ["ACME_suctionPublishSeq", _seq];
 (uiNamespace getVariable ["ACME_laryngo_frame", [0,0,1,1]]) params ["_fx","_fy","_fw","_fh"];
@@ -37,6 +39,7 @@ uiNamespace setVariable ["ACME_suctionPublishSeq", _seq];
 (uiNamespace getVariable ["ACME_Laryngo_ShakeBase_off", [0,0]]) params ["_dx","_dy"];
 private _position = if (_pin) then {uiNamespace getVariable ["ACME_laryngo_sucPinRel", []]} else {[(_cx - _fx - _dx) / (_fw max 0.00001), (_cy - _fy - _dy) / (_fh max 0.00001)]};
 [_patient, "suctionState", [_patient, _medic, _epoch, _token, _seq, _mode, _position, _type]] call ACME_fnc_ownerDispatch;
+};
 private _totals = (_patient getVariable ["ACME_suctionTotals", []]) select {(_x select 0) == _token};
 if !(_totals isEqualTo []) then {
     uiNamespace setVariable ["ACME_suction_totalMl", (uiNamespace getVariable ["ACME_suctionTotalBase", 0]) + ((_totals select 0) select 1)];

@@ -9,7 +9,6 @@
 // circulation, shock and push-dose epi. see fn_circhandle.
 ACME_circ_activePatients = [];
 // ACME_circ_shockFloorMAP moved to CBA, under circulation.
-ACME_circ_shockInitialSeverity = 0.6;  // severity on induction (immediately peri-arrest)
 ACME_circ_shockProgressPerSec = 0.006;  // untreated crash creep -> arrest in ~1 min
 // shock heart-rate arc
 ACME_circ_shockTachyPeak = 120;  // compensatory tachycardia peak (~severity 0.5)
@@ -28,7 +27,6 @@ ACME_baro_sepsisBlunt = 0.5;  // fraction of the reflex lost at full sepsis
 ACME_norepi_chronoOnsetMgMin = 0.001;
 ACME_norepi_chronoFullMgMin = 0.02;
 ACME_norepi_chronoBoostBpm = 6;
-ACME_circ_hrStepPerCall = 2;  // max bpm change per 0.25s tick (bounded nudge)
 // acidosis into catecholamine refractoriness. this is the sustained-shock death spiral, and it is capped.
 ACME_circ_acidosisMAPThreshold = 55;  // effective MAP below which acidosis accrues
 ACME_circ_acidosisPerSec = 0.004;  // accrual rate while hypoperfused. it was 0.015, and about 4.2 min now reaches the cap, which makes it a slow background threat rather than a fast tick.
@@ -46,8 +44,6 @@ ACME_circ_paCO2Normal = 40;
 ACME_circ_paCO2Max = 95;
 ACME_circ_paCO2RespAcidStart = 45;
 ACME_circ_paCO2RespAcidFull = 80;
-ACME_circ_paCO2RisePerSec = 0.09;  // max hypoventilation rise, mmhg/sec
-ACME_circ_paCO2ApneaBonusPerSec = 0.05;  // extra rise during apnea/no exhalation
 ACME_circ_paCO2ClearPerSec = 0.18;  // clearance toward normal with adequate ventilation
 ACME_circ_paCO2ExhaleMinVentFrac = 0.08;
 // arrest is forced apnea with no perfusion unless a medic is using a BVM. this keeps acidosis and PaCO2
@@ -72,9 +68,6 @@ ACME_salineAcidosis_startMl = 500;
 ACME_salineAcidosis_fullMl = 3000;
 ACME_salineAcidosis_max = 0.65;
 ACME_salineAcidosis_exponent = 2.0;
-// debug and readout names. saline uses a quadratic volume curve. the shock, respiratory and CPP sources are
-// time-integrated.
-ACME_acidosis_debugPrecision = 3;
 // hypothermia, the third leg of the lethal triad. the core temp is in degrees c.
 ACME_hypo_coagStartTemp = 35;  // coagulopathy begins below this temp
 ACME_hypo_coagFullTemp = 32;  // ...and is maximal at/below this temp
@@ -95,22 +88,15 @@ ACME_tbi_cppAcidosisPerSec = 0.0015;  // small secondary metabolic accrual at fu
 ACME_hypo_bradyStartTemp = 33;  // bradycardia begins below this temp
 ACME_hypo_bradyFullTemp = 28;  // ...and reaches the floor hr at/below this temp
 ACME_hypo_bradyFloorHR = 34;  // cold hr floor (drives ACM's hr<40 arrest path)
-ACME_hypo_bradyRatePerSec = 6;  // bpm/s the rate is pulled toward the cold target
-ACME_hypo_debugStages = 1;  // (debug toggle cycles 37->34->31->28->clear)
 // custom cardiac rhythms, the display and the rate. these perfuse and have no hemodynamic coupling yet.
-ACME_rhythm_tickDt = 0.5;  // sustain tick cadence (s). keep == the pfh interval below
-ACME_rhythm_hrRatePerSec = 12;  // bpm/s the rate is driven toward target
 ACME_rhythm_ekgPeriodScale = 2.22;  // ekg beat-period scale, in samples per ACM gap-unit. raise it for a faster QRS.
 ACME_rhythm_afibHR = 165;  // AFib-RVR target rate
 ACME_rhythm_afibControlledHR = 80;  // AFib (controlled ventricular response) target rate
 ACME_rhythm_atHR = 185;  // atrial tachycardia target rate
 ACME_rhythm_torsadesHR = 210;  // torsades target rate (kept < ACM's 220 hr arrest line)
 ACME_rhythm_svtHR = 190;  // SVT target rate (narrow-complex, regular, cardiovertible)
-ACME_rhythm_torsadesTwistDeg = 26;  // (legacy, unused by the spindle rewrite)
 ACME_rhythm_torsadesTwistBeats = 7;  // torsades. complexes per half-twist, node to node. lower gives a faster twist.
 ACME_rhythm_torsadesFloor = 0.12;  // torsades. minimum complex amplitude at a twist node. 0 collapses to baseline.
 ACME_rhythm_torsadesEntryMinSec = 6;  // entry/degeneration window. the actual transition duration is this OR the sweep count below, whichever is longer.
 ACME_rhythm_torsadesEntrySweeps = 3;  // number of monitor sweeps the organized entry rhythm is allowed to degrade across.
-ACME_rhythm_torsadesEntryLeadIn = 0.35;  // fraction of one rendered buffer used to bias later visible beats deeper into torsades.
 ACME_rhythm_torsadesBeatNoise = 5;  // jaggedness/noise applied to the polymorphic complexes.
-ACME_monitorRhythmSwitchMaxWait = 0.18; // B67: rhythm changes may splice into the active sweep; only defer briefly to avoid cutting the middle of a QRS.

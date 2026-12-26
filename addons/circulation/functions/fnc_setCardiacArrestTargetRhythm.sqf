@@ -24,6 +24,7 @@ params [
 ];
 if (isNull _patient) exitWith {_rhythm};
 
+// (an unchanged value is sent all the same: the exit below leaves only its block, and other scripts write this one too)
 if (_public && {local _patient}) then {
     private _ownerStamp = [owner _patient, local _patient];
     private _ownerKey = QGVAR(CardiacArrest_TargetRhythm_ForkPublishOwner);

@@ -41,6 +41,8 @@ if !(_state) then {
 } else {
     [_patient] call ACEFUNC(weaponselect,putWeaponAway);
     [_patient] call FUNC(handleKnockOut);
+    // his own windows close, also the one ACE's blocking window would keep open under it
+    if (!isNil "ACME_fnc_windowsDown") then {[_patient] call ACME_fnc_windowsDown;};
 
     if !(_patient getVariable [QGVAR(WasWounded), false]) then {
         _patient setVariable [QGVAR(WasWounded), true, true];

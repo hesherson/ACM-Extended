@@ -35,10 +35,25 @@ if (!(_job getOrDefault ["standardTimed",false])
     ["hardcore-disabled"] call ACME_fnc_hardcorePushStop;
 };
 if (isNull _patient || {!alive _medic} || {_medic getVariable ["ACE_isUnconscious",false]}) exitWith {["provider"] call ACME_fnc_hardcorePushStop;};
-// Exact ACM AED leash semantics: same objectParent plus configured distance, or the same vehicle.
+// In handcuffs or with his hands up he treats nobody, as with every hold.
+if (_medic getVariable ["ace_captives_isHandcuffed", false] || {_medic getVariable ["ace_captives_isSurrendering", false]}) exitWith {
+    ["manual"] call ACME_fnc_hardcorePushStop;
+};
+// One hand holds the syringe: with a tow or a handle in the other the push goes on, but not while he compresses, bags,
+// drags or carries with ACE, carries a load in front of him, or has both hands in another procedure (the Narc Box, dialog
+// 84000, is a held action too, but that is where the push is started). What has gone in counts, the rest stays in the syringe.
+if (!isNull (_medic getVariable ["acme_frontObject", objNull])
+    || {_medic getVariable ["ACM_circulation_isPerformingCPR", false]} || {_medic getVariable ["ACM_breathing_isUsingBVM", false]}
+    || {_medic getVariable ["ace_dragging_isDragging", false]} || {_medic getVariable ["ace_dragging_isCarrying", false]}
+    || {(((missionNamespace getVariable ["ACM_core_ContinuousAction_Controller", []]) param [4, []]) param [8, -1]) isNotEqualTo 84000
+        && {[_medic] call ACME_fnc_bothHandsCare}}) exitWith {
+    ["manual"] call ACME_fnc_hardcorePushStop;
+    ["Push stopped: both hands are needed.", 2.5, _medic] call ace_common_fnc_displayTextStructured;
+};
+// ACM's AED leash: within its distance, and both on foot, in one vehicle, or one in a seat beside a litter in the cabin
+// (B451: that last one lost the push when he sat down).
 private _leash = missionNamespace getVariable ["ACM_circulation_AEDDistanceLimit",5];
-if (((objectParent _medic) isNotEqualTo (objectParent _patient))
-    || {([_medic, _patient] call ACME_fnc_patientInteractionDistance) > _leash}) exitWith {["leash"] call ACME_fnc_hardcorePushStop;};
+if !([_medic, _patient, _leash] call ACME_fnc_patientInteractionContact) exitWith {["leash"] call ACME_fnc_hardcorePushStop;};
 private _body = _job getOrDefault ["bodyPart","body"];
 private _site = _job getOrDefault ["site",-2];
 private _identity = [_patient,_body,_site] call ACME_fnc_medicationLineIdentity;

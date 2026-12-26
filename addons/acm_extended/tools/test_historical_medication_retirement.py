@@ -44,6 +44,9 @@ def catheter_setup():
 @pytest.mark.parametrize('operation',[0,5])
 def test_catheter_change_invalidates_only_exact_line_and_legacy_queue(iv,site,operation):
     removed=1+(2 if site==-1 else site+2)
+    # B451: a new catheter goes only into an empty site, so the old one is out before the new one is placed
+    emptied='' if operation==0 else (f'((_patient getVariable "ACM_circulation_IV_Placement") select 2) set [{site},0];'
+        if iv else '(_patient getVariable "ACM_circulation_IO_Placement") set [2,0];')
     execute(catheter_setup()+'''
         private _queue=[
             ["leftarm","legacy",1,0,0,-2],
@@ -54,7 +57,7 @@ def test_catheter_change_invalidates_only_exact_line_and_legacy_queue(iv,site,op
             ["rightarm","other",8,0,0,0]];
         _patient setVariable ["ACME_pendingFlush",_queue];
     '''+f'private _old=[_patient,"leftarm",{site}] call ACME_fnc_medicationLineIdentity;'+
-        f'[_medic,_patient,"LeftArm",{operation},{str(iv).lower()},{site},1] call ACM_circulation_fnc_setIVLocal;'+'''
+        emptied+f'[_medic,_patient,"LeftArm",{operation},{str(iv).lower()},{site},1] call ACM_circulation_fnc_setIVLocal;'+'''
         private _kept=_patient getVariable ["ACME_pendingFlush",[]];
         [count _kept==4,"removed another line or retained old queue"] call _check;
         [["rightarm","other",8,0,0,0] in _kept,"other limb lost pending drugs"] call _check;

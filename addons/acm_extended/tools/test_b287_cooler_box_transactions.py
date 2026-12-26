@@ -41,6 +41,7 @@ def function(name):
     text=text.replace('_box addItemCargoGlobal ["ACME_SpoiledBlood",1]','[_box,"ACME_SpoiledBlood"] call _addCargo')
     text=text.replace('forEach _requests;','forEach (keys _requests);').replace('private _args=+_y;','private _args=+(_requests get _x);')
     text = text.replace('_box addItemCargoGlobal [[_bagClass] call ACME_fnc_bloodSpoiledClass,1];','[_box,[_bagClass] call ACME_fnc_bloodSpoiledClass] call _addCargo;')
+    text = text.replace('_oldBox addItemCargoGlobal [_bagClass,1];','[_oldBox,_bagClass] call _addCargo;')
     return f'ACME_fnc_{name}={{'+adapted(iteration_scopes(text))+'};'
 
 
@@ -133,17 +134,24 @@ def test_draw_debits_one_bag_and_duplicate_network_delivery_is_inert():
     ''')
 
 
-def test_full_inventory_keeps_draw_in_durable_receipt_until_placement_succeeds():
+def test_full_inventory_returns_draw_to_the_box_and_ends_the_request():
+    # B443: a medic with no room used to wait forever on a durable draw ("Withdrawing blood..."). The unit now goes
+    # back into the box once, the request ends, and a replay of the old draw cannot deliver it again.
     execute(setup()+r'''
     private _sid=call _issueCooler;call _flush;
     ["deploy",_medic,_sid] call ACME_fnc_coolerBoxRequest;call _flushBoxes;
+    private _cargoBefore=+(_boxFixture getVariable ["cargo",[]]);
     _giveCapacity=false;
     ["draw",_medic,"ACME_BloodBag_ON_500",_boxFixture] call ACME_fnc_coolerBoxRequest;
     private _message=+(_boxQueue select 0);call _flushBoxes;
-    [count _given==0 && {count (_medic getVariable "ACME_coolerBoxRequests")==1},"full inventory lost durable draw"] call _check;
+    [count _given==0 && {count (_medic getVariable "ACME_coolerBoxRequests")==0},"full inventory left the draw waiting"] call _check;
+    [({_x=="ACME_BloodBag_ON_500"} count (_boxFixture getVariable ["cargo",[]]))==({_x=="ACME_BloodBag_ON_500"} count _cargoBefore),"unit was not returned to the box"] call _check;
+    [({(_x select 0)=="ACME_BloodBag_ON_500"} count ((_boxFixture getVariable "ACME_boxCoolerState") select 2))==({_x=="ACME_BloodBag_ON_500"} count _cargoBefore),"returned unit has no cooler record"] call _check;
     CBA_missionTime=110;_giveCapacity=true;
     _message call ACME_fnc_coolerBoxBroker;call _flushBoxes;
-    [_given isEqualTo [["ACME_BloodBag_ON_500",133]] && {count (_medic getVariable "ACME_coolerBoxRequests")==0},"retry reset freshness, lost bag or did not finish"] call _check;
+    [count _given==0,"replayed draw delivered a returned unit"] call _check;
+    ["draw",_medic,"ACME_BloodBag_ON_500",_boxFixture] call ACME_fnc_coolerBoxRequest;call _flushBoxes;
+    [count _given==1 && {count (_medic getVariable "ACME_coolerBoxRequests")==0},"a new draw after making room did not finish"] call _check;
     ''')
 
 

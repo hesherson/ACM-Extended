@@ -16,6 +16,7 @@ if (_flushClass isEqualTo "") then { _flushClass = "ACME_SalineFlush_10"; };
 if (([ACE_player, _patient, _flushClass] call ACME_fnc_treatmentSupplyCount) < 1) exitWith {
     ["No 10 mL saline flush in inventory.", 2, ACE_player, 13] call ace_common_fnc_displayTextStructured;
     uiNamespace setVariable ["ACME_SK_SelFlush", ""];
+    call ACME_fnc_skCarouselRender;
     call ACME_fnc_skBuildHotspots;
 };
 
@@ -32,5 +33,6 @@ playSound "ACME_SyringeDraw";
 // return to normal syringe-selection mode.
 if (([ACE_player, _patient, _flushClass] call ACME_fnc_treatmentSupplyCount) < 1) then {
     uiNamespace setVariable ["ACME_SK_SelFlush", ""];
+    call ACME_fnc_skCarouselRender;
 };
 call ACME_fnc_skBuildHotspots;

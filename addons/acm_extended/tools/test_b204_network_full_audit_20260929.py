@@ -123,7 +123,8 @@ def test_large_hot_state_maps_are_owner_local_and_bounded_on_wire():
 
 def test_network_snapshot_cadences_are_bounded():
     cfg = function("initNetworkSyncConfig")
-    assert "ACME_circ_stateNetInterval = 2.0;" in cfg
+    assert "ACME_circ_stateNetInterval = 10.0;" in cfg
+    assert "ACME_medicationDriveNetInterval = 10.0;" in cfg
     assert "ACME_tbi_stateNetInterval = 1.0;" in cfg
     infusion = function("infusionMedicationStateCommit")
     assert '["ACME_infusion_stateNetInterval", 1.0]' in infusion
@@ -181,6 +182,7 @@ def test_hot_medical_ticks_do_not_world_scan_every_run():
     allowed = {
         "fn_bloodColdChainTick.sqf",  # server cold-chain inventory discovery; registered at 60 s
         "fn_clotPopTick.sqf",         # server rare-clot candidate discovery; registered at 60 s
+        "fn_casualtyVisualTick.sqf",  # each screen: casualties whose fall the game ended in a bare pose; every 2 s
     }
     offenders = []
     for path in (ACME / "functions").glob("fn_*Tick.sqf"):
@@ -406,7 +408,7 @@ def test_native_hot_vitals_publications_are_bounded_or_transition_only():
     circ_state = read("addons/circulation/functions/fnc_updateCirculationState.sqf")
     cbrn = function("medicationCBRNTick")
 
-    assert 'Vasoconstriction_State), _vasoconstriction, 0.25, 2] call ACME_fnc_setVarNetApprox;' in vitals
+    assert 'Vasoconstriction_State), _vasoconstriction, 5, 10] call ACME_fnc_setVarNetApprox;' in vitals
     assert 'private _syncValues = (CBA_missionTime - _lastTimeValuesSynced) >= (10 + floor(random 10));' in vitals
     assert 'if ((_patient getVariable ["ACME_rosc_blockedBy", ""]) != _blocked)' in circ_state
     assert 'isNotEqualTo _circulationState' in circ_state
@@ -428,7 +430,8 @@ def test_medication_drive_queue_is_local_between_bounded_snapshots():
     tick = function("medicationDriveTick")
     assert '[_patient, "ACME_medicationDriveQueue", _queue] call ACME_fnc_setVarNet;' in add
     assert '_patient setVariable ["ACME_medicationDriveQueue", _keep, false];' in tick
-    assert '(_driveNow - _driveLast) >= 1' in tick
+    assert 'missionNamespace getVariable ["ACME_medicationDriveNetInterval", 10]' in tick
+    assert '(_driveNow - _driveLast) >= _driveEvery' in tick
     assert '_patient setVariable ["ACME_medicationDriveQueue",_keep,true];' not in tick
 
 

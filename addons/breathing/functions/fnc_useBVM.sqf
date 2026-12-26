@@ -22,6 +22,13 @@
  */
 
 params ["_medic", "_patient", ["_useOxygen", false], ["_portableOxygen", false], ["_grant", []]];
+// v1.4.1.2: no bagging while anyone works on the airway (intubation, adjuncts, suction, surgical airway, head tilt);
+// says why and starts nothing (ACME_fnc_airwayConflict). Checked where the provider starts, before the server grant.
+private _airwayWhy = "";
+if (_grant isEqualTo [] && {!isNull _medic} && {local _medic} && {!isNull _patient} && {!isNil "ACME_fnc_airwayConflict"}) then {
+    _airwayWhy = ["check", _medic, _patient, "UseBVM"] call ACME_fnc_airwayConflict;
+};
+if (_airwayWhy != "") exitWith {[_airwayWhy, 2.5, _medic] call ACEFUNC(common,displayTextStructured);};
 if (isMultiplayer && {_grant isEqualTo []}) exitWith {["bvm",_medic,_patient,[_useOxygen,_portableOxygen]] call ACME_fnc_resusRequest;};
 
 if (isNull _medic || {isNull _patient} || {!local _medic} || {!alive _medic}
@@ -29,7 +36,9 @@ if (isNull _medic || {isNull _patient} || {!local _medic} || {!alive _medic}
     || {missionNamespace getVariable [QEGVAR(core,ContinuousAction_Active), false]}
     || {_grant isEqualTo [] && {!([_medic, _patient, true] call FUNC(canUseBVM))}}) exitWith {};
 private _reserved = _patient getVariable [QGVAR(BVM_Medic), objNull];
-if (_grant isEqualTo [] && {[_reserved, _patient] call FUNC(bvmSessionValid)}) exitWith {
+// (B443c: his own reservation from a session that has ended here is released below, not refused)
+if (_grant isEqualTo [] && {!(_reserved isEqualTo _medic && {(missionNamespace getVariable [QGVAR(BVM_LocalSession), []]) isEqualTo []})}
+    && {[_reserved, _patient] call FUNC(bvmSessionValid)}) exitWith {
     [LLSTRING(BVM_Already), 1.5, _medic] call ACEFUNC(common,displayTextStructured);
 };
 
@@ -58,10 +67,19 @@ if (_dpSamePatient) then {
     _medic setVariable ["ACME_DP_LastPoseAssert", 0, false];
 };
 
+// Bagging takes both hands too: an IV bag he holds up comes down by itself (as in ACM circulation's beginCPR, 2026-12-24)
+if (_medic getVariable ["ACME_hang_Active", false]) then {
+    [true, _medic] call ACME_fnc_hangBagStop;
+    ["Both hands on the mask. Bag lowered.", 2, _medic] call ACEFUNC(common,displayTextStructured);
+};
+
 // B440: at a Talon docked on the wheeled carrier he bags standing (ACME_fnc_bvmPose): the hold does not kneel him first
 // (ACM core beginContinuousAction; until B439 he knelt, crouch-walked to the head and stood up there)
 private _litterBVM = _patient getVariable ["acme_sked_litter", objNull];
-if (!isNull _litterBVM && {!isNil "acme_sked_fnc_holder"} && {([_litterBVM] call acme_sked_fnc_holder) isKindOf "ACME_WheeledLitterCarrier"}) then {
+// (B451: nor where the litter is in somebody's hands already: he walks along beside it, ACME_fnc_bvmWalk)
+if (!isNull _litterBVM && {!isNil "acme_sked_fnc_holder"} && {([_litterBVM] call acme_sked_fnc_holder) isKindOf "ACME_WheeledLitterCarrier"
+    || {missionNamespace getVariable ["ACME_bvm_walkBeside", true] && {missionNamespace getVariable ["ACME_interventionAnimations", true]}
+        && {[_medic, _patient, "held"] call ACME_fnc_bvmWalk}}}) then {
     _medic setVariable ["ACME_standEntryUntil", CBA_missionTime + 1];
 };
 [[_medic, _patient, "head", [_useOxygen, _portableOxygen, -1, _grant]], { // On Start
@@ -89,6 +107,7 @@ if (!isNull _litterBVM && {!isNil "acme_sked_fnc_holder"} && {([_litterBVM] call
     GVAR(BVM_BreathMisses) = 0;
     GVAR(BVM_NoAirSaidAt) = -100;
     GVAR(BVM_LocalSession) = [_medic, _patient, _epoch];
+    GVAR(BVM_WalkMark) = "";
     GVAR(BVM_LocalGrant) = +(_extraArgs param [3,[]]);
 
     // 1.2.3: a successful BVM start completes any CPR -> BVM chest-access handoff.
@@ -168,7 +187,7 @@ if (!isNull _litterBVM && {!isNil "acme_sked_fnc_holder"} && {([_litterBVM] call
     GVAR(BVMCancel_MouseID) = [0xF1, [false, false, false], _cancelCode, "keydown", "", false, 0] call CBA_fnc_addKeyHandler;
 
     private _swapCode = compile format [
-        "if ((missionNamespace getVariable ['ACM_core_ContinuousAction_Epoch', -2]) != %1) exitWith {false}; private _t = missionNamespace getVariable ['ACM_breathing_BVMTarget', objNull]; if (isNull _t) exitWith {false}; if (isNull (_t getVariable ['ACM_circulation_CPR_Medic', objNull])) then {missionNamespace setVariable ['ACM_breathing_SwapToCPR', true]; missionNamespace setVariable ['ACM_core_ContinuousAction_Active', false];}; false",
+        "if ((missionNamespace getVariable ['ACM_core_ContinuousAction_Epoch', -2]) != %1) exitWith {false}; private _t = missionNamespace getVariable ['ACM_breathing_BVMTarget', objNull]; if (isNull _t) exitWith {false}; if ((missionNamespace getVariable ['ACM_breathing_BVM_WalkMark', '']) == 'held') exitWith {false}; if (isNull (_t getVariable ['ACM_circulation_CPR_Medic', objNull])) then {missionNamespace setVariable ['ACM_breathing_SwapToCPR', true]; missionNamespace setVariable ['ACM_core_ContinuousAction_Active', false];}; false",
         _epoch
     ];
     GVAR(BVMSwap_MouseID) = [0xF2, [false, false, false], _swapCode, "keydown", "", false, 0] call CBA_fnc_addKeyHandler;
@@ -205,7 +224,10 @@ if (!isNull _litterBVM && {!isNil "acme_sked_fnc_holder"} && {([_litterBVM] call
         };
     };
 
-    _medic setVariable [QGVAR(isUsingBVM), ([_patient] call EFUNC(core,bvmActive)), true];
+    // Marked for the whole of this session. (2026-12-24, measured on a dedicated server: it was taken from the casualty's
+    // provider field, which his machine sets a moment later. It then stayed off, ACE's menus opened during bagging as they do
+    // not during compressions, and he could take a litter's handle with the mask still in his hands.)
+    _medic setVariable [QGVAR(isUsingBVM), true, true];
 
     _ctrlText ctrlSetText ([_patient, false, true] call ACEFUNC(common,getName));
 
@@ -284,6 +306,9 @@ if (!isNull _litterBVM && {!isNil "acme_sked_fnc_holder"} && {([_litterBVM] call
         } else {[]}, false];
     };
     [_medic, _patient, "stop", _swapToCPR] call ACME_fnc_bvmPose;
+    // What he did before the bagging may have fixed his stance (an IV bag held up lying down, pressure on another casualty),
+    // and left the release to the bagging. The bagging fixes none itself, nor do compressions after a swap.
+    if (!isNull _medic && {local _medic} && {alive _medic} && {isNull objectParent _medic}) then {_medic setUnitPos "AUTO";};
 
     // Preserve the open-chest lease across the deliberate 0.1 s BVM -> CPR handoff. The bounded token lets the
     // existing lease watchdog restore the carrier if CPR fails to take ownership.
@@ -338,7 +363,11 @@ if (!isNull _litterBVM && {!isNil "acme_sked_fnc_holder"} && {([_litterBVM] call
             };
         }, [_medic, _patient, _epoch, _localityEpoch], missionNamespace getVariable ["ACME_bvmSwapDelay", 0.1]] call CBA_fnc_waitAndExecute;
     } else {
-        [LLSTRING(BVM_Stopped), 1.5, _medic] call ACEFUNC(common,displayTextStructured);
+        // (B451: when the walk beside a litter ended by itself, he has just been told why: that stays)
+        private _told = missionNamespace getVariable ["ACME_bvmWalkWhy", ["", -10]];
+        if ((_told select 0) == "" || {CBA_missionTime - (_told select 1) > 0.5}) then {
+            [LLSTRING(BVM_Stopped), 1.5, _medic] call ACEFUNC(common,displayTextStructured);
+        };
         [QEGVAR(core,openMedicalMenu), _patient] call CBA_fnc_localEvent;
     };
 
@@ -349,6 +378,24 @@ if (!isNull _litterBVM && {!isNil "acme_sked_fnc_holder"} && {([_litterBVM] call
 
     if ((_patient getVariable [QGVAR(BVM_provider),objNull]) isEqualTo _patient
         && {serverTime >= (_extraArgs param [4,-1])}) exitWith {EGVAR(core,ContinuousAction_Active)=false;};
+    // B451: he walks beside the litter that is carried or wheeled away, and goes on (ACME_fnc_bvmWalk watches over it);
+    // no compressions while it is on its way
+    private _walkMark = _medic getVariable ["ACME_bvmWalkMark", ""];
+    if (_walkMark != "") then {_extraArgs set [5, getPosWorld _patient];};
+    if (_walkMark != (missionNamespace getVariable [QGVAR(BVM_WalkMark), ""])) then {
+        GVAR(BVM_WalkMark) = _walkMark;
+        [LLSTRING(BVM_GiveBreath), LLSTRING(BVM_Stop), (["", LLSTRING(BVM_SwapToCPR)] select (_walkMark != "held" && {isNull (_patient getVariable [QEGVAR(circulation,CPR_Medic), objNull])}))] call ACEFUNC(interaction,showMouseHint);
+    };
+    // (taken up on a litter that moves already, and still waiting for the casualty to lie still, or on his way to the
+    // head: he starts beside it instead)
+    if (_walkMark == "" && {(_extraArgs param [6, []]) isEqualTo []} && {(_extraArgs param [5, []]) isNotEqualTo []}
+        && {((getPosWorld _patient) distance (_extraArgs select 5)) > 1}
+        && {missionNamespace getVariable ["ACME_bvm_walkBeside", true]} && {missionNamespace getVariable ["ACME_interventionAnimations", true]}
+        && {[_medic, _patient, "held"] call ACME_fnc_bvmWalk}
+        && {[_medic, _patient, "start", serverTime + 1e6, GVAR(BVM_OxygenActive)] call ACME_fnc_bvmPose}) then {
+        _extraArgs set [5, getPosWorld _patient];
+        _extraArgs set [7, false];
+    };
     // The casualty is dragged, carried or driven away on his litter (review 2026-11-27): the provider is held at
     // him and went along in the pose, the bagging still running. More than 1.5 m from where it began ends it.
     private _station = _extraArgs param [6, []];
@@ -465,8 +512,7 @@ if (!isNull _litterBVM && {!isNil "acme_sked_fnc_holder"} && {([_litterBVM] call
         GVAR(CPRActive) = [_patient] call EFUNC(core,cprActive);
         GVAR(BVMActive) = [_patient] call EFUNC(core,bvmActive);
         // left: a breath, right: stop, middle: swap to compressions while nobody else compresses
-        [LLSTRING(BVM_GiveBreath), LLSTRING(BVM_Stop), (["", LLSTRING(BVM_SwapToCPR)] select (isNull (_patient getVariable [QEGVAR(circulation,CPR_Medic), objNull])))] call ACEFUNC(interaction,showMouseHint);
-        _medic setVariable [QGVAR(isUsingBVM), ([_patient] call EFUNC(core,bvmActive)), true];
+        [LLSTRING(BVM_GiveBreath), LLSTRING(BVM_Stop), (["", LLSTRING(BVM_SwapToCPR)] select (_walkMark != "held" && {isNull (_patient getVariable [QEGVAR(circulation,CPR_Medic), objNull])}))] call ACEFUNC(interaction,showMouseHint);
     };
 
     if (_updateText) then {
@@ -499,7 +545,8 @@ if (!isNull _litterBVM && {!isNil "acme_sked_fnc_holder"} && {([_litterBVM] call
         GVAR(BVM_BreathRequest) = false;
         if (_asked && {CBA_missionTime >= GVAR(BVM_NextBreath)} && {[_medic, _patient, "ready"] call ACME_fnc_bvmPose}) then {
             private _holder = _extraArgs param [9, objNull];
-            private _groundBag = !isNull _holder && {_medic distance _holder <= 2}
+            // (B451: a bag that lay beside him because his kit was full is in his hands as he walks along)
+            private _groundBag = !isNull _holder && {_medic distance _holder <= 2 || {_walkMark != ""}}
                 && {"ACME_PocketBVM" in itemCargo _holder};
             if (!_groundBag && {!([_medic, _patient, ["ACME_PocketBVM","ACME_BVM"]] call ACEFUNC(medical_treatment,hasItem))}) exitWith {
                 EGVAR(core,ContinuousAction_Active) = false;

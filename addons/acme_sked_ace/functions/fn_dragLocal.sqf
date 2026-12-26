@@ -14,9 +14,10 @@
 params ["_unit", "_target"];
 if (!local _unit || {isNull _target}) exitWith {};
 if ((_unit getVariable ["acme_drag_target", objNull]) isNotEqualTo _target || {!alive _unit}) exitWith {
-    [_unit, "dragEnd"] call acme_sked_fnc_request;
+    // (a frame later: fn_request.sqf sends nothing from inside a remote call)
+    [{_this call acme_sked_fnc_request}, [_unit, "dragEnd"]] call CBA_fnc_execNextFrame;
 };
-if (!isNil {_unit getVariable "acme_drag_state"}) then {[_unit, false] call acme_sked_fnc_dragStop;};
+if (isNil {_unit getVariable "acme_drag_state"}) then {[_unit] call acme_sked_fnc_handsTaken;} else {[_unit, false] call acme_sked_fnc_dragStop;};
 
 _target setVariable ["acme_drag_liftLevel",nil];
 _target setVariable ["acme_drag_soloBalanced",false];
@@ -36,7 +37,7 @@ if (_target isKindOf "CAManBase" && {!alive _target}) then {
         ["ace_common_switchMove", [_body, _lying]] call CBA_fnc_globalEvent;
     };
 };
-if (isNull _body) exitWith {[_unit, "dragEnd"] call acme_sked_fnc_request;};
+if (isNull _body) exitWith {[{_this call acme_sked_fnc_request}, [_unit, "dragEnd"]] call CBA_fnc_execNextFrame;};
 
 // The end that is pulled and the end that trails, in the target's own axes, on the ground.
 private _tow = [0, 0, 0];
@@ -211,11 +212,18 @@ private _state = [false, -1, 0, false, getDir _unit, -1, 0, 0, 999, 1e9, 1e9, 0,
 // frame (29), since when it has lain still (30)].
 _state append [[], 0, [], false, [], [], 0, [], -1];
 private _carrierGroup = createGroup [sideLogic, true];
-private _carrier = _carrierGroup createUnit ["ACME_DragCarrier", ASLToAGL getPosASL _unit, [], 0, "CAN_COLLIDE"];
-_carrier setPosWorld getPosWorld _unit;
+private _carrier = _carrierGroup createUnit ["ACME_DragCarrier", ASLToAGL getPosASL _body, [], 0, "CAN_COLLIDE"];
+_carrier setPosWorld getPosWorld _body;
 // (turned from its first moment: made without a turn, the server took it as turned to nothing ("Setting invalid
 // pitch" in its log, 2026-12-11), and a wheeled carrier fixed on it then was drawn on this machine kilometres off)
-_carrier setVectorDirAndUp [[sin getDir _unit, cos getDir _unit, 0], [0, 0, 1]];
+// B443c: it is born where the thing it will carry lies, and turned as that is. Born at his feet, it was drawn on the
+// other machines sliding from him to the wheeled carrier for a moment after the carrier was fixed on it (that reaches them
+// two network hops later), and the carrier with it ("still a little desync when dragging the NAR litter carrier",
+// 2026-12-13). Everything that is dragged since 2026-12-24: a SKED taken by its tow handle jumped 2 m to his feet and
+// back on the other players' screens, for a tenth of a second.
+private _born = vectorDir _body;
+if (vectorMagnitude _born < 0.5 || {abs (_born select 2) > 0.99}) then {_born = [sin getDir _unit, cos getDir _unit, 0]};
+_carrier setVectorDirAndUp [_born, vectorUp _body];
 _carrier setVariable ["acme_drag_made", diag_tickTime];
 _carrier setVariable ["acme_drag_carrier", true, true];
 // (whose it is: a carrier that rests on the ground, B434, belongs to a drag still going on, XEH_postInit.sqf)
@@ -249,6 +257,7 @@ if (_body isKindOf "ACME_WheeledLitterCarrier") then {
             getNumber (_cfg >> "acmeHoldPushAlign")]];
     };
 };
+if (_lift > 0) then {[_unit, true] call acme_sked_fnc_onFeet;};
 // A SKED dragged on its strap rolls over an edge it is pulled over, and may lie into the edge by what it can bend:
 // a quarter of its height, at most 8 cm (fn_dragLie.sqf). Everything else lies stiff, as before (-1): what is taken
 // by its handles (the Talon II), the wheeled carrier, a casualty, a chest or a crate.
@@ -270,7 +279,9 @@ private _pfh = [{
         // a casualty who has come round walks by himself; one who has died is let go (and can be dragged again)
         || {_body isEqualTo _target && {_body isKindOf "CAManBase"} && {!alive _body || {!([_body] call acme_sked_fnc_dragCasualtyDown)}}}
         || {_strapped && {!(_state select 3)} && {_unit distance (_body modelToWorld ([_body] call acme_sked_fnc_towRest)) > 1.50}}
-        || {(getPosASL _unit) distance2D _towAt > 6}) exitWith {
+        || {(getPosASL _unit) distance2D _towAt > 6}
+        // (its end hangs at his hand: not while he lies prone)
+        || {_lift > 0 && {!([_unit] call acme_sked_fnc_onFeet)}}) exitWith {
         [_unit, true] call acme_sked_fnc_dragStop;
     };
     // B434: he climbs (Enhanced Movement, the game's step over, a ladder: fn_dragClimbing.sqf) or went up faster than
@@ -283,8 +294,14 @@ private _pfh = [{
     if (_rose || {[_unit] call acme_sked_fnc_dragClimbing}) exitWith {
         [_unit, true, _state select 3] call acme_sked_fnc_dragStop;
     };
+    // B451: into water too deep to wade he lets go at the edge (fn_tooDeep.sqf)
+    if ([_unit] call acme_sked_fnc_tooDeep) exitWith {
+        [_unit, true] call acme_sked_fnc_dragStop;
+    };
     if ((_state select 3) && {diag_tickTime >= (_state select 28)}) then {
         _state set [28, diag_tickTime + 0.1];
+        // (ACE's clone of a dead body can drown on the way: its oxygen is refilled, as in ACE's own drag)
+        if (_body isNotEqualTo _target && {getOxygenRemaining _body < 0.8}) then {_body setOxygenRemaining 1;};
         _history pushBack [diag_tickTime, _feetZ, getPosWorldVisual _body, vectorDirVisual _body, vectorUpVisual _body,
             _body modelToWorldVisualWorld _tow, _body modelToWorldVisualWorld _rear];
         if (count _history > 10) then {_history deleteAt 0;};
@@ -302,17 +319,19 @@ private _pfh = [{
     // Leave the tube on its support while the hand descends. Normal cancellation
     // above remains live even before the sled attaches to the drag carrier.
     private _pickupTime = if (_strapped) then {[_unit,_body,_carrier,_pickup] call acme_sked_fnc_towPickup} else {2};
-    if (_pickupTime < .42) exitWith {};
-    if (_strapped && {!(_state select 3)} && {
+    // The reach bottoms out around .45 s. Take an early contact when
+    // possible, then let the flexible web blend into a slightly missed
+    // grip. The live sleeve range above still cancels walking away.
+    if (_pickupTime < .37) exitWith {};
+    if (_strapped && {!(_state select 3)} && {_pickupTime < .47} && {
         private _hand = ([_unit] call acme_sked_fnc_dragHand) select 0;
         private _sleeve = _body modelToWorldVisualWorld ([_body] call acme_sked_fnc_towRest);
         private _tube = _body getVariable ["acme_sked_towHandle",objNull];
         private _axis = if (isNull _tube) then {[0,0,0]} else {vectorDirVisual _tube};
         private _along = (((_hand vectorDiff _sleeve) vectorDotProduct _axis) max -.055) min .055;
-        _hand distance (_sleeve vectorAdd (_axis vectorMultiply _along)) > .08
-    }) exitWith {
-        if (_pickupTime > .65) then {[_unit,true] call acme_sked_fnc_dragStop;};
-    };
+        private _gap = _hand distance (_sleeve vectorAdd (_axis vectorMultiply _along));
+        _gap > .07
+    }) exitWith {};
     // A second rescuer at the foot end? Then it is carried: it lies between the two, and each is held to the
     // other's pace (fn_carryBand.sqf). It never rides then: where it lies depends on both of them.
     private _mate = if (_lift > 0) then {_body getVariable ["acme_carry_rear", objNull]} else {objNull};
@@ -320,7 +339,8 @@ private _pfh = [{
     if (isNull _mate) then {
         [_unit] call acme_sked_fnc_carryBandEnd;
     } else {
-        [_unit, _mate, _body, true] call acme_sked_fnc_carryBand;
+        // (B443c: a foot end locked to him walks in his steps, fn_carryRearLocal.sqf: no band between them)
+        if (!isNull _carrier && {(attachedTo _mate) isEqualTo _carrier}) then {[_unit] call acme_sked_fnc_carryBandEnd;} else {[_unit, _mate, _body, true] call acme_sked_fnc_carryBand;};
         _state set [0, false];
         _state set [1, -1];
     };

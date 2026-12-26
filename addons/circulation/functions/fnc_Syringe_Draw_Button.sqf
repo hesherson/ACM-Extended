@@ -54,6 +54,7 @@ if (_type > 0) then {
             _drawSize
         ] call ACM_circulation_fnc_Syringe_PrepareFinish;
         if (!_prepared) exitWith {
+            ["Nothing was drawn. Check the vial, the amount and the empty syringe.", 2.5, _medic, 13] call ace_common_fnc_displayTextStructured;
             if (!isNull _push) then {_push ctrlSetText _orig;};
             {private _c=_display displayCtrl _x; if (!isNull _c) then {_c ctrlEnable true};} forEach [84003,84004];
         };
@@ -111,7 +112,11 @@ if (_type > 0) then {
             call ACME_fnc_skAfterSaveOpenBody;
         };
 
-        [format [localize "STR_ACM_Circulation_Syringe_Drawn", _medicationName], 1.5, _medic] call ace_common_fnc_displayTextStructured;
+        if (_prepared) then {
+            [format [localize "STR_ACM_Circulation_Syringe_Drawn", _medicationName], 1.5, _medic] call ace_common_fnc_displayTextStructured;
+        } else {
+            ["Nothing was drawn. Check the vial, the amount and the empty syringe.", 2.5, _medic, 13] call ace_common_fnc_displayTextStructured;
+        };
         if (!isNull _draw) then { _draw ctrlSetText _orig; };
         { private _c = _display displayCtrl _x; if (!isNull _c) then {_c ctrlEnable true}; } forEach [84003, 84004];
     }, [_display, _draw, _orig, _medicationName, _customName, _medic, _drawContext], _drawSec] call CBA_fnc_waitAndExecute;

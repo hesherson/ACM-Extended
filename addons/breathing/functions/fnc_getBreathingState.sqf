@@ -51,4 +51,17 @@ if (_ov > _thr) then {
     _state = _state * (1 - _pen);
 };
 
+// ACME (B452): a chest that was needled more than twice takes in air by itself (ACME_fnc_ncdAirLeakTick). Until now that
+// tick worked a breathing penalty out and nobody read it, so the leak did nothing but sound wrong. It is taken here
+// from the leak itself, which a chest tube sets back to nothing.
+// The ceiling is the one the leak was written for: short of breath and hypoxic, never dying of it. A full leak
+// costs 12 % (about 87 % oxygen with nothing else wrong). The 45 % once written beside it would have put the oxygen
+// target under the line at which a casualty dies.
+if (missionNamespace getVariable ["ACME_sys_ncdLeak", true]) then {
+    private _leak = _patient getVariable ["ACME_ncd_leak", 0];
+    if (_leak > 0) then {
+        _state = _state * (1 - ((_leak min 1) * (((missionNamespace getVariable ["ACME_ncd_leakMaxPenalty", 0.12]) max 0) min 1)));
+    };
+};
+
 _state

@@ -35,4 +35,3 @@ private _packed = if ((_set param [8,""]) == "poleRecovered") then {(_set param 
     _contents pushBack [_fluid,_volume,_picture];
 } forEach [[1,2],[3,4]];
 _contents
-

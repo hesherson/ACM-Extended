@@ -14,7 +14,7 @@ if (count _sequences > 64) then {_sequences deleteAt 0;};
 _patient setVariable ["ACME_suctionSequence", _sequences, true];
 private _sessions = (_patient getVariable ["ACME_suctionSessions", []]) select {(_x select 0) != _token};
 private _valid = alive _medic && {!(_medic getVariable ["ACE_isUnconscious", false])};
-_valid = _valid && {_medic distance _patient <= 5 || {!isNull objectParent _medic && {objectParent _medic == objectParent _patient}}};
+_valid = _valid && {([_medic, _patient] call ACME_fnc_patientInteractionDistance) <= 5};
 if (_mode in ["hand","salad"]) then {
     _valid = _valid && {_device == 1} && {[_medic,_patient] call ACME_fnc_equipmentAvailable};
 };
@@ -27,7 +27,7 @@ private _positionOK = _position isEqualType [] && {count _position == 2}
 if (_valid && {_mode in ["hand","salad","manual"]} && {_positionOK}) then {
     _sessions pushBack [_token, _medic, CBA_missionTime + 1.5, _mode, _epoch, _sequence, _position, _device];
 };
-_patient setVariable ["ACME_suctionSessions", _sessions, true];
+if (_sessions isNotEqualTo (_patient getVariable ["ACME_suctionSessions", []])) then {_patient setVariable ["ACME_suctionSessions", _sessions, true];};
 if (_mode == "closed") then {
     private _totals = (_patient getVariable ["ACME_suctionTotals", []]) select {(_x select 0) == _token};
     if !(_totals isEqualTo []) then {

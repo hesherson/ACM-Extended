@@ -34,7 +34,7 @@ def test_semifowler_chest_ready_waits_for_actual_face_up_body():
 
 def test_auscultation_trusts_exact_completed_chest_prep():
     s = read("addons/breathing/functions/fnc_useStethoscope.sqf")
-    assert 'ACME_chestAccess_readyLease' in s
+    assert 'ACME_chestAccess_leases' in s
     assert 'ACME_chestAccess_readyServer' in s
     assert '_entryReady = true;' in s
     assert 'setVariable ["ACME_CS_facing", "front", true]' in s

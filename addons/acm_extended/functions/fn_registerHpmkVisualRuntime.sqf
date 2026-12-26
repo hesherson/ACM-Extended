@@ -20,10 +20,23 @@ if (isServer) then {
             ACME_hpmk_serverPatients pushBackUnique _patient;
         };
     }] call CBA_fnc_addEventHandler;
+    ["ACME_hpmkPickUp", {
+        params [["_blanket", objNull, [objNull]], ["_player", objNull, [objNull]]];
+        if (isNull _blanket || {isNull _player} || {!alive _player} || {!(_blanket getVariable ["ACME_hpmk_dropped", false])}) exitWith {};
+        _blanket setVariable ["ACME_hpmk_dropped", false, true];
+        ["ACME_hpmkPickedUp", [_player], _player] call CBA_fnc_targetEvent;
+        deleteVehicle _blanket;
+    }] call CBA_fnc_addEventHandler;
 };
+["ACME_hpmkPickedUp", {
+    params [["_player", objNull, [objNull]]];
+    if (isNull _player || {!local _player}) exitWith {};
+    private _where = [_player, "ACME_HPMK", true] call ACME_fnc_providerStoreItem;
+    [["HPMK picked up.", "No room for the HPMK. It lies at your feet."] select (_where != "carried"), 2, _player] call ace_common_fnc_displayTextStructured;
+}] call CBA_fnc_addEventHandler;
 [{call ACME_fnc_hpmkBlanketTick}, 2, []] call CBA_fnc_addPerFrameHandler;
 
-// the "Pick Up HPMK" ACE object interaction on a dropped blanket, shed when a wrapped patient got up. it
+// the "Take HPMK" ACE object interaction on a dropped blanket, shed when a wrapped patient got up. it
 // registers per client, through addactiontoclass with a hasinterface guard inside createaction, and gates on
 // ACME_hpmk_dropped. it therefore shows on our dropped blankets only, not on map clutter of the same class.
 // execnextframe runs it after ACE's interact_menu is initialized. if ACME_hpmk_blanketClass is retuned, move
@@ -33,7 +46,7 @@ if (hasInterface) then {
         if (isNil "ace_interact_menu_fnc_createAction") exitWith {};
         private _act = [
             "ACME_PickUpHPMK",
-            "Pick Up HPMK",
+            "Take HPMK",
             "\acm_extended\ui\actions\take_blanket_ca.paa",
             { [_target, _player] call ACME_fnc_hpmkPickUp; },
             { _target getVariable ["ACME_hpmk_dropped", false] }

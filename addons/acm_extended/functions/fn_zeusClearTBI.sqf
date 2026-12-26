@@ -2,7 +2,7 @@
 // onto.
 // per Module_F, _this is [_logic, ...], and the synced or attached object is the target.
 params ["_logic"];
-if (isNull _logic) exitWith {};
+if (isNull _logic || {!local _logic}) exitWith {};
 
 private _unit = effectiveCommander (attachedTo _logic);
 if (isNull _unit) then { _unit = attachedTo _logic; };

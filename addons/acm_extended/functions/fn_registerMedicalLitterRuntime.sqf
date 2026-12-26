@@ -4,8 +4,9 @@ missionNamespace setVariable ["ACME_litterRegistered",true];
 ["ACME_medicalLitter",{if (isServer) then {isNil {_this call ACME_fnc_medicalLitterServer;};};}] call CBA_fnc_addEventHandler;
 ["ACME_medicalLitterReply",{_this call ACME_fnc_medicalLitterReply;}] call CBA_fnc_addEventHandler;
 if (!hasInterface) exitWith {};
-private _action = ["ACME_CollectMedicalLitter","Collect medical litter","\a3\ui_f\data\IGUI\Cfg\Actions\take_ca.paa",
+private _action = ["ACME_CollectMedicalLitter","Collect Medical Litter","\a3\ui_f\data\IGUI\Cfg\Actions\take_ca.paa",
     {[_player] call ACME_fnc_medicalLitterRequest;},
-    {[_player] call ACME_fnc_medicalLitterCanCollect;}
+    {[_player] call ACME_fnc_medicalLitterCanCollect && {[_player, _target, ["isNotInside", "notOnMap", "isNotSitting"]] call ace_common_fnc_canInteractWith}}
 ] call ace_interact_menu_fnc_createAction;
-["CAManBase",1,["ACE_SelfActions","ACE_Equipment"],_action,true] call ace_interact_menu_fnc_addActionToClass;
+// v1.4.1.2: under the ACME self category; the canInteractWith check keeps ACE_Equipment's old exceptions.
+["CAManBase",1,["ACE_SelfActions","ACM_Equipment","ACME_Cat_General"],_action,true] call ace_interact_menu_fnc_addActionToClass;

@@ -48,7 +48,7 @@ if ((_medicPos distance2D _pos) > CPR_MAX_MOVE) exitWith {[]};
 
 // ("starting CPR is unreliable ... sometimes depending on the terrain", 2026-11-27): the height of the place comes from the casualty, not from where the
 // provider happened to stand. The animations put the hands at a fixed height over the provider's knees, authored for a
-// casualty lying on the same ground as the provider (the raised ACME_CPR_T* set: on a bed 0.148 m up), so that fixed
+// casualty lying on the same ground as the provider (the raised ACME_CPR_T* set: on a bed 0.124 m up), so that fixed
 // height is the sternum's own height over the ground the casualty lies on: world height = sternum height minus that =
 // the height of that ground, carried across to the place. It is measured here, per casualty, because the sternum's
 // height over his ground differs between the lying poses by centimetres (ACE's unconscious pose against ACM's flat
@@ -101,7 +101,7 @@ if ((_hits findIf {!isNull (_x select 2)}) >= 0) exitWith {[]};
 private _leftDir = [-(_face select 1), _face select 0, 0];
 private _headLeft = (_axis vectorDotProduct _leftDir) > 0;
 
-// On a litter whose bed is well off the ground (the Talon II: 0.148 m) the hands of the ground animations would be
+// On a litter whose bed is well off the ground (the Talon II: 0.124 m) the hands of the ground animations would be
 // inside the chest: the raised set (ACME_CPR_T*, the hands that much higher over the same place) is used.
 // ("there needs to be a small adjusted version for doing CPR on the TALON II litter", 2026-11-21)
 private _set = switch (true) do {

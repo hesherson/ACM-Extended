@@ -482,5 +482,5 @@ def test_rejected_destination_keeps_original_connected_assembly(cause):
         call _place;
         [_before==str (_patient getVariable "ACM_circulation_IV_Bags"),"rejected place changed physical bag custody"] call _check;
         [[_patient,"leftarm",true,0] call ACME_fnc_lineWarmer && {(_events findIf {(_x select 0)=="ACME_lineWarmerReturn"})<0},"rejected move moved/returned source warmer"] call _check;
-        [count (_patient getVariable "ACME_bagMoves")==1,"old/rejected callback consumed successor move intent"] call _check;
+        [count (_patient getVariable "ACME_bagMoves")==''' + ("1" if cause == "oldtoken" else "0") + r''',"claim kept after a refusal, or a successor's claim taken"] call _check;
     ''')
