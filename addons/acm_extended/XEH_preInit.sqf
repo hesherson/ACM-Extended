@@ -268,9 +268,15 @@ private _settings = [
     ],
     [
         "ACME_tbi_volumeAdequateFloor", "SLIDER",
-        ["Volume-adequate floor (L)", "Blood volume at/above which a pressor does real work. Below this, blood comes first."],
+        ["Volume-adequate floor (L)", "Volume in the vessels (blood, plasma and saline) at or above which a pressor does all of its work. Below it the effect fades."],
         ["ACME: Neuro", "TBI"],
         [3, 6, 5.1, 1], 1, {}
+    ],
+    [
+        "ACME_tbi_volumeEmptyFloor", "SLIDER",
+        ["Volume-empty floor (L)", "Volume in the vessels at or below which a pressor does nothing. Between this and the volume-adequate floor its effect fades."],
+        ["ACME: Neuro", "TBI"],
+        [2, 5, 3.6, 1], 1, {}
     ],
     [
         "ACME_tbi_cushingICP", "SLIDER",

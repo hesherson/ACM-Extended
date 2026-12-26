@@ -1,15 +1,16 @@
-// pressor-driven MAP support for the CPP, gated on volume.
-// if the patient is under-resuscitated, a pressor does little or nothing, and can be penalized, so the lesson is
-// blood first. this returns the effective MAP contribution the caller should apply, plus whether it was gated.
-// _requestedDelta is the MAP rise the pressor would give if the volume were adequate.
+// pressor-driven MAP support for the CPP, held back by missing volume.
+// in a casualty who lacks volume a pressor does less, and at the bottom nothing, so the lesson stays: volume first.
+// _requestedDelta is the MAP rise the pressor would give with enough volume.
+// returns [the MAP rise to apply, true when nothing of it is left, the share the volume lets through (0..1)].
+// B452: the share fades with the volume (ACME_fnc_tbiVolumeFraction). Before, it was all or nothing at 5.1 L of red cells.
 params ["_patient", ["_requestedDelta", 0]];
-if (isNull _patient) exitWith {[0, true]};
+if (isNull _patient) exitWith {[0, true, 0]};
 
-private _adequate = [_patient] call ACME_fnc_tbiIsVolumeAdequate;
-if (!_adequate) exitWith {
-    // hypovolemic: the pressor is squeezing an empty tank. there is no real CPP benefit, and an optional penalty models
-    // the worsened perfusion and lactate. it is off by default, so set it above 0.
-    private _penalty = missionNamespace getVariable ["ACME_tbi_pressorOnEmptyPenalty", 0];  // todo[ref]
+private _fraction = [_patient] call ACME_fnc_tbiVolumeFraction;
+if (_fraction < 1) then {
+    // the pressor squeezes a tank that is partly empty. an optional penalty models the worsened perfusion and lactate,
+    // in proportion to what is missing. it is off by default, so set it above 0.
+    private _penalty = (missionNamespace getVariable ["ACME_tbi_pressorOnEmptyPenalty", 0]) * (1 - _fraction);  // todo[ref]
     if (_penalty > 0) then {
         private _state = [_patient] call ACME_fnc_tbiStateRead;
         if (count _state > 0) then {
@@ -17,10 +18,8 @@ if (!_adequate) exitWith {
             [_patient, _state] call ACME_fnc_tbiStateCommit;
         };
     };
-    [0, true]
 };
 
-// the volume is adequate, so the pressor does real work, capped so it cannot substitute for the rest of the
-// resuscitation.
+// capped, so that a pressor cannot stand in for the rest of the resuscitation.
 private _cap = missionNamespace getVariable ["ACME_tbi_pressorMAPcap", 25];  // todo[ref]
-[(_requestedDelta min _cap), false]
+[(_requestedDelta min _cap) * _fraction, _fraction <= 0, _fraction]

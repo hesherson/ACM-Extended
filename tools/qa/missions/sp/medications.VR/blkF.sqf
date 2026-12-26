@@ -157,8 +157,9 @@ player setPosATL [3996, 3996, 0];
     if ((_x select 1) == "Norepinephrine") then {
         private _u = _x select 2; private _c = _ctrl get (_x select 3); private _n = CBA_missionTime; private _t = _x select 5;
         private _a = ([_u, 2, _t + 60, _n] call MED_mean) - ([_u, 2, _t - 12, _t] call MED_mean); private _b = ([_c, 2, _t + 60, _n] call MED_mean) - ([_c, 2, _t - 12, _t] call MED_mean);
-        // (below 5.1 L of blood the mod gives a pressor no effect)
-        ["F norepinephrine drip raises the pressure", if ((_u getVariable ["ace_medical_bloodVolume", 6]) < 5.1 && {_a <= _b + 2}) then {"SKIP"} else {_a > _b + 2}, format ["systolic %1, untreated %2", _a toFixed 1, _b toFixed 1]] call MED_check;
+        // (below 3.6 L in the vessels the mod gives a pressor no effect, up to 5.1 L a part of it)
+        private _share = [_u] call ACME_fnc_tbiVolumeFraction;
+        ["F norepinephrine drip raises the pressure", if (_share < 0.2 && {_a <= _b + 2}) then {"SKIP"} else {_a > _b + 2}, format ["systolic %1, untreated %2, share of the pressor that gets through %3", _a toFixed 1, _b toFixed 1, _share toFixed 2]] call MED_check;
     };
 } forEach _set;
 MED_finished = true;

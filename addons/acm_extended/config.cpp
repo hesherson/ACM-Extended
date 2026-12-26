@@ -3762,6 +3762,8 @@ class CfgFunctions {
             class tbiInit {};
             class tbiGetMAP {};
             class tbiIsVolumeAdequate {};
+            class tbiVolumeFraction {};
+            class pressorVolumeTell {};
             class tbiHandle {};
             class evacuationRequirementCommit {};
             class tbiApplyOsmotherapy {};

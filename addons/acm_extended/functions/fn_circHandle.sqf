@@ -696,9 +696,11 @@ private _completed = [];
     };
 
     private _requestedPressor = (_pressorDrive * 1000) * _coeff * _caPressorGate;  // mcg/min into mmhg, blunted by hypocalcemia.
-    // volume gate. a pressor squeezing an empty tank does little, so give blood first.
+    // volume. a pressor squeezing a tank that is partly empty does less, and at the bottom nothing: volume first.
     private _pres = [_patient, _requestedPressor] call ACME_fnc_tbiApplyPressorMAP;
-    _pres params ["_pressorEff", "_pressorGated"];
+    _pres params ["_pressorEff", "_pressorGated", ["_pressorVolume", 1]];
+    // (B452: the people at him are told once when the volume holds the pressor back)
+    [_patient, _requestedPressor, _pressorVolume] call ACME_fnc_pressorVolumeTell;
 
     // a pure-vasoconstrictor pressor works through real peripheral resistance.
     // bpoffset is dead, because getbloodpressure is final, so the bp effect of a vasopressor has to go through

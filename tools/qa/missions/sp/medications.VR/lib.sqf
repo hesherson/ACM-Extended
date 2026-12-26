@@ -532,8 +532,10 @@ MED_special = {
             private _a = [_u] call _top; private _b = [_ctrl] call _top;
             private _txt = format ["highest systolic in 120 s %1 above the start, untreated %2", _a toFixed 1, _b toFixed 1];
             if (_drug == "Norepinephrine") then {
-                // by design it does nothing in a casualty who has lost much blood: blood first (fn_tbiApplyPressorMAP.sqf)
-                [_name + " does nothing without volume", abs (_a - _b) < 5, _txt] call MED_check;
+                // by design it does less in a casualty who has lost blood, and nothing at 3.6 L: volume first
+                // (fn_tbiVolumeFraction.sqf). These casualties have 4.4 L: about half of it gets through.
+                private _share = [_u] call ACME_fnc_tbiVolumeFraction;
+                [_name + " is held back without volume", _share > 0.3 && {_share < 0.8} && {_a < _b + 25}, format ["%1; share of the pressor that gets through %2", _txt, _share toFixed 2]] call MED_check;
             } else {[_name + " raises the pressure", _a > _b + 2, _txt] call MED_check};
         };
         case (_drug in ["Propofol", "Midazolam", "Ketamine"]): {
