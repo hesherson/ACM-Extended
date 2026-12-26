@@ -82,7 +82,7 @@ def policy(name,cat,chain):
     name=name.lower();chain=[x.lower() for x in chain]
     if 'usesyringe_10' in chain:return cat,'',True
     if name=='acme_syringekit_drawpatient':return 'medication','narc_box',False
-    if name in {'slapawake','acme_inspectchest','usestethoscope'}:cat='examine'
+    if name in {'slapawake','shakeawake','acme_inspectchest','usestethoscope'}:cat='examine'
     if cat=='examine':return cat,next((key for key,_,names,_ in EXAMINE_GROUPS if name in names),''),False
     ivroots={'insertiv_16_upper','removeiv_16_upper','insertio_fast1','removeio_fast1','opentransfusionmenu','bloodiv','acme_place18g_upper','acme_ivminigamestart','acme_establishej','acme_removeej'}
     if cat=='advanced' and (set(chain)&ivroots or name.startswith(('insertiv_','removeiv_','insertio_','removeio_'))):return 'medication','iv_access',False

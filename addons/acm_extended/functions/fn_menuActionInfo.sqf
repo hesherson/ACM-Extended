@@ -24,7 +24,8 @@ if (_name in ["usebvm", "usebvm_oxygen", "usebvm_vehicleoxygen", "usebvm_portabl
 if (_name == "checkbreathing") exitWith {[_category, "", true]};
 if (_name == "acme_measurerespirations") exitWith {["airway", "ventilation", false]};
 if (_name in ["acme_inspectchest", "usestethoscope"]) exitWith {["airway", "ventilation", false]};
-if (_name == "slapawake") then {_category = "examine";};
+// B452: both ways to wake a casualty by hand are examinations; Shake Awake stood among the drugs.
+if (_name in ["slapawake", "shakeawake"]) then {_category = "examine";};
 // Dog tags are a standalone final Examine action, never a dropdown child.
 if (_name == "checkdogtags") exitWith {["examine", "", false]};
 if (_category == "examine") exitWith {

@@ -57,6 +57,7 @@ def menu_setup():
     ('UseStethoscope','examine','CheckBreathing',['airway','ventilation',False]),
     ('ACME_InspectChest','examine','CheckBreathing',['airway','ventilation',False]),
     ('SlapAwake','advanced','CheckResponse',['examine','',False]),
+    ('ShakeAwake','medication','CheckResponse',['examine','',False]),
     ('CheckDogTags','examine','',['examine','',False]),
     ('CheckResponse','examine','',['examine','',False]),
     ('CheckPulse','examine','',['examine','',False]),
