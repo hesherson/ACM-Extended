@@ -3758,6 +3758,7 @@ class CfgFunctions {
             class chestSealApplyNCD {};
             class chestSealClose {};
             class moveInfusionBag {};
+            class naloxoneBlock {};
             class removeInfusionBag {};
             class relinkInfusionBag {};
             class tbiInit {};

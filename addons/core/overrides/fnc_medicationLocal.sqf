@@ -198,6 +198,23 @@ switch (_weightEffect) do {
 
 _concentrationRatio = _concentrationRatio * _absorptionModifier;
 
+// B452: naloxone given in the last minutes also holds back an opioid given after it. Before, it only took away the
+// opioid given before it, and the next dose worked in full a moment later. The one who pushes it is told: once for a
+// push (a slow push arrives as one part a second, each with the push's own name), and not for each pulse of a drip.
+// The name of the push that was told is kept on the medic, here on the casualty's machine: a medic has one push at
+// a time, so two medics who push into one casualty together are each told once.
+private _naloxoneBlock = [_patient, _classname] call ACME_fnc_naloxoneBlock;
+if (_naloxoneBlock > 0) then {
+    _concentrationRatio = _concentrationRatio * (1 - _naloxoneBlock);
+    private _push = _delivery param [5, []];
+    _push = if (_push isEqualType [] && {(_push param [0, ""]) isEqualTo "hcPush"}) then {_push param [2, ""]} else {""};
+    if (_naloxoneBlock >= 0.25 && {!isNull _medic} && {(_delivery param [3, "bolus"]) isNotEqualTo "infusion"}
+        && {_push isEqualTo "" || {_push isNotEqualTo (_medic getVariable ["ACME_naloxoneToldPush", ""])}}) then {
+        if (_push isNotEqualTo "") then {_medic setVariable ["ACME_naloxoneToldPush", _push];};
+        [_medic, "Naloxone is still working in this casualty: the opioid does less than it would."] call ACME_fnc_clinicalNotice;
+    };
+};
+
 private _heartRateChange = 0;
 
 _hrIncrease params ["_hrIncreaseLow", "_hrIncreaseHigh"];

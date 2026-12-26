@@ -11,7 +11,8 @@ private _rate = if (_meta isEqualType [] && {(_meta param [0,""]) == "hcPush"}) 
 if (_rate <= 0) exitWith {};
 private _ref = (_reference max 0.001);
 private _equivSec = _ref * 60 / _rate;
-private _norm = (_amount/_ref) max 0 min 4;
+// (B452: an opioid that naloxone holds back also lands that much softer: the share is 0 for every other drug)
+private _norm = ((_amount/_ref) * (1 - ([_patient,_class] call ACME_fnc_naloxoneBlock))) max 0 min 4;
 private _base = (_class splitString "_") select 0;
 private _add = {
     params ["_key","_fast","_scale"];
