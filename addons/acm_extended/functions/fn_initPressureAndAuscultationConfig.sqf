@@ -22,6 +22,7 @@ ACME_DP_leashDist = 2.7;
 ACME_DP_torsoLeashDist = 3.2;
 ACME_DP_treatTimeMult = 1.6;  // while a medic holds limb, head or self direct pressure, every timed action takes this much longer, because one hand is occupied.
 ACME_DP_limbBleedMult = 0.72;  // normal: modest immediate reduction of ordinary external limb bleeding while pressure is physically maintained.
+ACME_DP_clotHoldSec = 15;  // pressure has to be held this long before the wound starts to clot (hardcore: 25, fn_applyHardcore.sqf)
 ACME_DP_limbBleedMultHardcore = 0.80;  // hardcore: still improved, but less forgiving than normal. Head/torso are never multiplied.
 
 // Recalculate ACE/ACM wound bleeding on the casualty owner whenever limb pressure begins, yields, resumes or ends.

@@ -29,6 +29,7 @@ if (isNil "ACME_hcBase_captured") then {
     ACME_hcBase_CS_exitFactor = ACME_CS_exitFactor;
     ACME_hcBase_DP_treatTimeMult = ACME_DP_treatTimeMult;
     ACME_hcBase_DP_limbBleedMult = ACME_DP_limbBleedMult;
+    ACME_hcBase_DP_clotHoldSec = missionNamespace getVariable ["ACME_DP_clotHoldSec", 15];
     // the newer systems.
     ACME_hcBase_vesicant_severeFloorStage = missionNamespace getVariable ["ACME_vesicant_severeFloorStage", 2];
     ACME_hcBase_vesicant_recoverPerMin    = missionNamespace getVariable ["ACME_vesicant_recoverPerMin", 0.5];
@@ -103,6 +104,27 @@ ACME_nrb_flowLPM      = if (ACME_hcEff_nrb) then { 25 } else { ACME_hcBase_nrb_f
 ACME_CS_exitFactor    = if (ACME_hcEff_cs) then { ACME_hcBase_CS_exitFactor * 1.15 } else { ACME_hcBase_CS_exitFactor };
 ACME_DP_treatTimeMult = if (ACME_hcEff_dp) then { 2.0 } else { ACME_hcBase_DP_treatTimeMult };
 ACME_DP_limbBleedMult = if (ACME_hcEff_dp) then { missionNamespace getVariable ["ACME_DP_limbBleedMultHardcore", 0.80] } else { ACME_hcBase_DP_limbBleedMult };
+
+// B452: five options did nothing, or less than their first texts said. They do it again. Each adjustment below is
+// neutral (0, 1 or the base value) while its option is off, and it is used where the base value is read, so the CBA
+// sliders of the base values keep working. The sizes are numbers of the mission (ACME_hcNum_*): they are read here
+// only, on each machine for itself, so a mission sets them on every machine before post-init (or calls
+// ACME_fnc_applyHardcore on every machine after it has changed one).
+// direct pressure: "longer hold to clot"
+ACME_DP_clotHoldSec = if (ACME_hcEff_dp) then { missionNamespace getVariable ["ACME_hcNum_dpClotHoldSec", 25] } else { ACME_hcBase_DP_clotHoldSec };
+// chest seal: "more holes, smaller find radius" (more exits and the faster clogging were there already)
+ACME_hcAdj_csSecondHole = if (ACME_hcEff_cs) then { missionNamespace getVariable ["ACME_hcNum_csSecondHole", 0.35] } else { 0 };
+ACME_hcAdj_csFindRadius = if (ACME_hcEff_cs) then { missionNamespace getVariable ["ACME_hcNum_csFindRadius", 0.8] } else { 1 };
+// rewarming: "slower rewarming" (how hard the cold hits is [HARDCORE] Hypothermia below)
+ACME_hcAdj_hpmkWarm = if (ACME_hcEff_hpmk) then { missionNamespace getVariable ["ACME_hcNum_hpmkWarm", 0.6] } else { 1 };
+// TBI: "faster herniation, tighter osmo ceiling" (the shorter compensation is above)
+ACME_hcAdj_herniation = if (ACME_hcEff_tbi) then { missionNamespace getVariable ["ACME_hcNum_herniation", 0.75] } else { 1 };
+ACME_hcAdj_sodiumCeiling = if (ACME_hcEff_tbi) then { missionNamespace getVariable ["ACME_hcNum_sodiumCeiling", -5] } else { 0 };
+// shock: "lower shock floor, shorter push-dose". The pressor debt of ACME_fnc_hcCircTick shows as acid in
+// fn_circHandle.sqf. "More distal surges" is not brought back: a line far out on a limb no longer makes a surge by
+// itself (B14), so there is nothing left to make more of.
+ACME_hcAdj_shockFloor = if (ACME_hcEff_circ) then { missionNamespace getVariable ["ACME_hcNum_shockFloor", -6] } else { 0 };
+ACME_hcAdj_pushDose = if (ACME_hcEff_circ) then { missionNamespace getVariable ["ACME_hcNum_pushDose", 0.6] } else { 1 };
 
 // the newer systems, following ACM's hardcore philosophy that the field cannot fully fix it.
 // extravasation: severe leaks leave a worse permanent floor and recover more slowly, so the matched antidote and

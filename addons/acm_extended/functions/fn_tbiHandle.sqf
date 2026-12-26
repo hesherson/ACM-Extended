@@ -571,7 +571,8 @@ if (_tbiDue isEqualTo []) exitWith {};
     // herniation threshold for a minimum gate before the cascade can even arm. if ICP is controlled below the
     // threshold, the gate bleeds down and any active stage recovers instead of continuing to worsen.
     private _aboveHerniation = _icp >= _herniationTrigger;
-    private _hernGate = missionNamespace getVariable ["ACME_tbi_herniationMinSeconds", 600];
+    // B452 ([HARDCORE] TBI): the gate and each stage are shorter under the option ("faster herniation").
+    private _hernGate = (missionNamespace getVariable ["ACME_tbi_herniationMinSeconds", 600]) * (missionNamespace getVariable ["ACME_hcAdj_herniation", 1]);
     private _hernHighTime = _state getOrDefault ["herniationHighTime", 0];
     if (_aboveHerniation && {!_elevated}) then {
         _hernHighTime = _hernHighTime + _dt;
@@ -586,7 +587,7 @@ if (_tbiDue isEqualTo []) exitWith {};
     if (_aboveHerniation && {_hernGateOpen} && {!_elevated}) then {
         _state set ["herniating", true];
         if (_pupils < 1) then {_pupils = 1};  // anisocoria and a sluggish pupil: the warning shot, before a pupil blows.
-        if (_clock < 0) then {_clock = missionNamespace getVariable ["ACME_tbi_herniationStageSeconds", 240]};  // todo[ref].
+        if (_clock < 0) then {_clock = (missionNamespace getVariable ["ACME_tbi_herniationStageSeconds", 240]) * (missionNamespace getVariable ["ACME_hcAdj_herniation", 1])};  // todo[ref].
         // frozen while evacuated, as the handoff to higher care. the clock holds and no new stage is reached in
         // transit.
         if (!_evacuated) then {
@@ -595,7 +596,7 @@ if (_tbiDue isEqualTo []) exitWith {};
                 // (between stages while he recovers: 0.4 or 1.7. The next stage is a whole one again, or none of the
                 // cases below ever matched and pupils and motor score stood still for good)
                 _stage = (floor _stage) + 1;
-                _clock = missionNamespace getVariable ["ACME_tbi_herniationStageSeconds", 240];
+                _clock = (missionNamespace getVariable ["ACME_tbi_herniationStageSeconds", 240]) * (missionNamespace getVariable ["ACME_hcAdj_herniation", 1]);
                 switch (_stage) do {
                     // stage 1 is impending herniation: unilateral cn iii compression, so one fixed, dilated pupil, and still
                     // localising, at m5. this is the correctable window. decompress here, through osmotherapy, CPP, ventilation or
@@ -639,7 +640,7 @@ if (_tbiDue isEqualTo []) exitWith {};
     // elapsed. 0 means they only just reached stage 1, and 1 means the full stage-1 clock ran and they were about
     // to tip to actual herniation.
     if ((floor _stage) == 1 && {_clock >= 0} && {!_evacuated}) then {
-        private _stageSecs = missionNamespace getVariable ["ACME_tbi_herniationStageSeconds", 240];
+        private _stageSecs = (missionNamespace getVariable ["ACME_tbi_herniationStageSeconds", 240]) * (missionNamespace getVariable ["ACME_hcAdj_herniation", 1]);
         private _elapsedFrac = ((_stageSecs - _clock) / (_stageSecs max 1)) max 0 min 1;
         _state set ["stage1Depth", ((_state getOrDefault ["stage1Depth", 0]) max _elapsedFrac)];
     };

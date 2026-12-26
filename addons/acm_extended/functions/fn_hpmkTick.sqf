@@ -10,7 +10,8 @@ if !(missionNamespace getVariable ["ACME_sys_hpmk", true]) exitWith {
     { if (!isNull _x && {local _x}) then { _x setVariable ["ACME_hpmk_lastTickLocal", CBA_missionTime, false]; }; } forEach ACME_hpmk_activePatients;
 };
 
-private _rate = missionNamespace getVariable ["ACME_hpmk_warmRatePerMin", 0.6];
+// B452 ([HARDCORE] Rewarming): slower under the option, as its first text said. It only hid the log line below.
+private _rate = (missionNamespace getVariable ["ACME_hpmk_warmRatePerMin", 0.6]) * (((missionNamespace getVariable ["ACME_hcAdj_hpmkWarm", 1]) max 0.1) min 1);
 private _minMAP = missionNamespace getVariable ["ACME_hpmk_minMAP", 60];
 {
     private _u = _x;

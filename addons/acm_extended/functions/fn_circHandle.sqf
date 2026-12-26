@@ -238,7 +238,7 @@ private _completed = [];
         // cardiac-arrest trigger, so an unsupported patient actually crashes. the target is absolute, which makes it
         // fluid-refractory: raising the native MAP with fluids or blood only grows the drop to the same target. only
         // pressor and push-dose support, added back below, lifts it.
-        private _floorMAP = missionNamespace getVariable ["ACME_circ_shockFloorMAP", 38];
+        private _floorMAP = (missionNamespace getVariable ["ACME_circ_shockFloorMAP", 38]) + (missionNamespace getVariable ["ACME_hcAdj_shockFloor", 0]);  // B452: lower under [HARDCORE] Shock
         private _targetMAP = linearConversion [0, 1, _shockSeverity, _nativeMAPforAcid, _floorMAP, true];
         _shockDrop = (_nativeMAPforAcid - _targetMAP) max 0;
     };
@@ -719,7 +719,7 @@ private _completed = [];
     private _pushDose = _state getOrDefault ["pushDoseSupport", 0];
     if (_pushDose > 0.01) then {
         // a roughly exponential decay. push-dose epi lasts a few minutes per bolus.
-        private _halfLife = ((["Epinephrine"] call ACME_fnc_medicationHalfLife) select 0) * _hoistTimingScale;
+        private _halfLife = ((["Epinephrine"] call ACME_fnc_medicationHalfLife) select 0) * _hoistTimingScale * (missionNamespace getVariable ["ACME_hcAdj_pushDose", 1]);  // B452: shorter under [HARDCORE] Shock
         _pushDose = _pushDose * (0.5 ^ (_pkDt / (_halfLife max 1)));
         if (_pushDose < 0.05) then {_pushDose = 0};
     };
@@ -986,6 +986,12 @@ private _completed = [];
     _state set ["salineAcidosis", _salineAcidosis];
     if (_acidDt > 0) then {
         _metabolicAcidosis = _metabolicAcidosis max _salineAcidosis;
+    };
+    // B452 ([HARDCORE] Shock): a pressor on a casualty who is low on blood starves the tissue behind the squeeze, and
+    // ACME_fnc_hcCircTick keeps that debt. It shows as acid here, as the tick always said it would: nothing read it.
+    // It goes down again as the debt does, once the pressor is off or the blood is back.
+    if (_acidDt > 0 && {missionNamespace getVariable ["ACME_hcEff_circ", false]}) then {
+        _metabolicAcidosis = _metabolicAcidosis max (((((_patient getVariable ["ACME_hc_pressorDebt", 0]) / 100) max 0) min 1) * (missionNamespace getVariable ["ACME_hcCirc_acidMax", 0.5]));
     };
 
     // a low CPP from TBI or ICP is a secondary metabolic acid source only when cerebral perfusion is genuinely

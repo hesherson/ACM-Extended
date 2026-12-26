@@ -34,7 +34,7 @@ if (_active) then {
     private _nativeBP = [_patient] call _origBP;
     _nativeBP params [["_nd", 80], ["_ns", 120]];
     private _nativeMAP = _nd + ((_ns - _nd) / 3);
-    private _floorMAP = missionNamespace getVariable ["ACME_circ_shockFloorMAP", 38];
+    private _floorMAP = (missionNamespace getVariable ["ACME_circ_shockFloorMAP", 38]) + (missionNamespace getVariable ["ACME_hcAdj_shockFloor", 0]);
     _patient setVariable ["ACME_circ_bpOffset", (-((_nativeMAP - _floorMAP) max 0)), true];
 
     ["Peri-arrest shock induced: immediate fluid-refractory crash.", 2.5, _medic] call ACME_fnc_netNotice;

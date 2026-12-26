@@ -341,7 +341,9 @@ _patient setVariable ["ACME_coag_lastPublished", nil, false];
     "ACME_ca_mapDropEased",
     "ACME_circ_salineTrackLastAt", "ACME_circ_salineTrackLastMl", "ACME_circ_salineTrackLastSource",
     "ACME_circ_respAcidosisBaselineRR", "ACME_ioPainFlowing", "ACME_ioPainStates", "ACME_ioPainWatchSerial",
-    "ACME_ioFlowWatchSerial", "ACME_ioSyncopeSerial", "ACME_ioSyncopeToken", "ACME_hrRestBaseline", "ACME_pressorResistAdd"
+    "ACME_ioFlowWatchSerial", "ACME_ioSyncopeSerial", "ACME_ioSyncopeToken", "ACME_hrRestBaseline", "ACME_pressorResistAdd",
+    // (B452: the pressor debt of [HARDCORE] Shock shows as acid now, so a full heal takes it away too)
+    "ACME_hc_pressorDebt"
 ];
 
 // the active infusions and bag medications.

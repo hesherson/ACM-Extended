@@ -187,7 +187,7 @@ if (_yieldedClinical) then {
 };
 
 private _held = CBA_missionTime - (_medic getVariable ["ACME_DP_Start", CBA_missionTime]);
-if (_held < 15) exitWith {};
+if (_held < (missionNamespace getVariable ["ACME_DP_clotHoldSec", 15])) exitWith {};  // B452: longer under [HARDCORE] Direct Pressure
 if (CBA_missionTime < (_medic getVariable ["ACME_DP_NextClot", 0])) exitWith {};
 _medic setVariable ["ACME_DP_NextClot", CBA_missionTime + 2];
 
