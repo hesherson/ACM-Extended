@@ -15,6 +15,12 @@ params [
 ];
 if !(_fallback in ["front", "back"]) then {_fallback = "front";};
 if (isNull _patient) exitWith {_fallback};
+// B453: wrapped in the HPMK (also with its chest opened) he lies face up by construction: he is held in the one
+// pose the shell is made for (fn_hpmkPose.sqf, the trunk of ACM_LyingState), with body animations on or off, and
+// nothing may roll him out of it (fn_patientAnimRequest.sqf). The body geometry of that pose was read as "back" in
+// game (four players, 2026-12-25): the chest seal screen asked for a roll "to the front" every 2.6 s, each one
+// refused, and gave up after 30 s. Before the animations-off line below, as a stored "back" would do the same.
+if ((_patient getVariable ["ACME_hpmk_state", ""]) in ["wrapped", "exposed"]) exitWith {"front"};
 // Without body animation, the timed procedural roll updates only its logical side. Engine geometry remains
 // unchanged and cannot be used to undo that accepted endpoint or force entry normalization into a retry loop.
 if !(missionNamespace getVariable ["ACME_interventionAnimations", true]) exitWith {
