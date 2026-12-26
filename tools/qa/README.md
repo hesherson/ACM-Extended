@@ -29,6 +29,7 @@ close those of their own games.
 
 **Single-player missions:** `settings` (moves every addon option: `-DonePattern 'SET\|DONE'`), `equipment`, `monitors` (presses every key of the Tempus Pro and the Tempus LS and reads their screens: `-DonePattern 'MON\|DONE' -FpsCap 240`), `blast` (on Stratis, a grenade on a hill: `-DonePattern 'BLA\|DONE'`), `tubing`, `config_audit`, `runtime_check` (both end with `ACMEPASS\|DONE`),
 `small_proofs` (infection pain and the light menu, 20 s: `-DonePattern 'SMA\|DONE'`),
+`b452` (what B452 changed and only a game can show: gas zone height, a vehicle airing out, casualties out of the seats, a prepared syringe without its record, the admin line, the Tempus card, a bag hung on an IV pole at rest: `-DonePattern 'B52\|DONE'`),
 `sked_surface.mehland` (needs the Mehland terrain), `testzone` (blocks laid over the Testing Zone).
 
 **Everything, in blocks of about six minutes.** Each prints PASS, FAIL or SKIP lines and ends with its DONE line. The letter

@@ -1,0 +1,5 @@
+briefing = 0;
+debriefing = 0;
+enableDebugConsoleSP = 1;
+class Header { gameType = "Coop"; minPlayers = 1; maxPlayers = 1; };
+cba_settings_hasSettingsFile = 1;
