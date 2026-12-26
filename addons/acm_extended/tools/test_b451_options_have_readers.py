@@ -273,9 +273,11 @@ def registered():
     return found
 
 
-def test_the_step_hints_have_an_option_which_starts_off_and_is_personal(registered):
+def test_the_step_hints_have_an_option_which_starts_on_and_is_personal(registered):
+    # (B452: on for a new player; it started off in B451)
     kind, title, text, category, value, scope = registered["ACME_ui_helpText"]
-    assert (kind, value, scope) == ("CHECKBOX", "false", "2")
+    assert (kind, value, scope) == ("CHECKBOX", "true", "2")
+    assert "Turn it off" in text
     assert title == "Show step hints in procedure windows"
     assert "ACME: Interface" in category and text
 

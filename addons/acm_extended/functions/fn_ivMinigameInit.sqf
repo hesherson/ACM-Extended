@@ -188,10 +188,10 @@ _band ctrlCommit 0;
 _band ctrlShow false;
 
 (_display displayCtrl 86503) ctrlSetText "";
-// no helper text. the minigames give the medic the instruments and the casualty and nothing else, in the same
-// way ACM and ACE do. every prompt still runs harmlessly behind this, so the player's option "Show step hints in
-// procedure windows" (ACME_ui_helpText) puts them all back.
-if (!(missionNamespace getVariable ["ACME_ui_helpText", false])) then { (_display displayCtrl 86503) ctrlShow false; };
+// the helper text is the player's choice: "Show step hints in procedure windows" (ACME_ui_helpText), on for a new
+// player since B452. turned off, the minigame gives the medic the instruments and the casualty and nothing else, in
+// the same way ACM and ACE do; every prompt still runs harmlessly behind the hidden line.
+if (!(missionNamespace getVariable ["ACME_ui_helpText", true])) then { (_display displayCtrl 86503) ctrlShow false; };
 
 // a compact slot column on the right: BAND, PAD, the 14, 16 and 18 g needles, then the saline line, each with a
 // label under it.

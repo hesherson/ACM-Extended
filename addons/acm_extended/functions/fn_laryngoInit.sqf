@@ -568,10 +568,10 @@ if (count _suctionResume == 6 && {
 [true] call ACME_fnc_suctionSelectDevice;
 [] call ACME_fnc_laryngoRefreshSlots;
 (_display displayCtrl 87810) ctrlSetText "Grab the laryngoscope from the tray.";
-// no helper text. the minigames give the medic the instruments and the casualty and nothing else, in the same
-// way ACM and ACE do. every prompt behind this still runs harmlessly, so the player's option "Show step hints in
-// procedure windows" (ACME_ui_helpText) puts them all back.
-if (!(missionNamespace getVariable ["ACME_ui_helpText", false])) then { (_display displayCtrl 87810) ctrlShow false; };
+// the helper text is the player's choice: "Show step hints in procedure windows" (ACME_ui_helpText), on for a new
+// player since B452. turned off, the minigame gives the medic the instruments and the casualty and nothing else, in
+// the same way ACM and ACE do; every prompt behind the hidden line still runs harmlessly.
+if (!(missionNamespace getVariable ["ACME_ui_helpText", true])) then { (_display displayCtrl 87810) ctrlShow false; };
 
 // reopened on a tube that is already seated and secured. everything is locked, and suction still works, which is
 // the main reason to come back in.

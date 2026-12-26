@@ -28,7 +28,7 @@ For the latest published changes, see the [main Workshop changelog](https://stea
 * The game has a manual: main menu or Esc, **Field Manual**, **ACM Extended**. It has the keys and the steps of the main procedures.
 * What you carry is in your ACE self-interaction menu under **ACME Functions**. What you do to a casualty is in the ACE medical menu.
 * The keys can be changed in **Options → Controls → Configure Addons**, under *ACM Extended*, *ACME Transport* and *ACME: Eye Injuries*.
-* A line that says what to do next in a procedure window is off by default: **Addon Options → ACME: Interface → Show step hints in procedure windows**.
+* A line in a procedure window says what to do next. To hide it: **Addon Options → ACME: Interface → Show step hints in procedure windows**.
 
 ## For server admins
 

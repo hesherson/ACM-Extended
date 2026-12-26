@@ -103,8 +103,8 @@
                 <English>These are the default keys. Change those of ACM Extended in Options, Controls, Configure Addons, under ACM Extended, ACME Transport and the eye injuries.%1%2%3Page Up%4 / %3Page Down%4: raise or lower your end of a Talon or a light load.&lt;br/&gt;%2%3Right click%4: lower a raised IV bag, set down a litter, or let go of its handle.&lt;br/&gt;%2%3Mouse wheel%4, %3middle click%4, %3F%4: move, select and flip the device on the ventilator screen.&lt;br/&gt;%2%3Shift + Ctrl + F%4: blink, to work dust out of your eyes.&lt;br/&gt;%2%3Esc%4: close a procedure window.&lt;br/&gt;%2In a procedure window, the self-interaction key (Ctrl + left Windows) shows your lights, and the night vision key works too.</English>
             </Key>
             <Key ID="STR_ACME_Manual_Keys_Tip">
-                <Original>A line that says what to do next can be switched on: Addon Options, ACME: Interface, Show step hints in procedure windows.</Original>
-                <English>A line that says what to do next can be switched on: Addon Options, ACME: Interface, Show step hints in procedure windows.</English>
+                <Original>A line in a procedure window says what to do next. To hide it: Addon Options, ACME: Interface, Show step hints in procedure windows.</Original>
+                <English>A line in a procedure window says what to do next. To hide it: Addon Options, ACME: Interface, Show step hints in procedure windows.</English>
             </Key>
             <Key ID="STR_ACME_Manual_Keys_Title">
                 <Original>Keys</Original>

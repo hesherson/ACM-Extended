@@ -683,14 +683,14 @@
     1,
     {}
 ] call CBA_fnc_addSetting;
-// The hint lines were always written and always hidden; until this option nothing could turn them on. Off by
-// default: the windows show the instruments and the casualty and nothing else.
+// The hint lines were always written and always hidden; until this option nothing could turn them on.
+// B452: on for a new player. Whoever wants only the instruments and the casualty in the windows turns it off.
 [
     "ACME_ui_helpText",
     "CHECKBOX",
-    ["Show step hints in procedure windows", "A line at the top of the window says what to do next and which key does it: in the intubation and suction window for every step, in the IV window once the needle is in. While you hold up an IV bag, a line shows how to lower it. Only on your screen. Takes effect the next time a window opens or a bag goes up. The ventilator always shows its keys."],
+    ["Show step hints in procedure windows", "A line at the top of the window says what to do next and which key does it: in the intubation and suction window for every step, in the IV window once the needle is in. While you hold up an IV bag, a line shows how to lower it. Turn it off to see only the instruments and the casualty. Only on your screen. Takes effect the next time a window opens or a bag goes up. The ventilator always shows its keys."],
     ["ACME: Interface", "Medical menu"],
-    false,
+    true,
     2,
     {}
 ] call CBA_fnc_addSetting;
