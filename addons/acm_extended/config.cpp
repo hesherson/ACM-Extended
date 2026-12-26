@@ -3770,6 +3770,7 @@ class CfgFunctions {
             class pressorVolumeTell {};
             class tbiHandle {};
             class evacuationRequirementCommit {};
+            class gasZoneSize {};
             class tbiApplyOsmotherapy {};
             class tbiApplyPressorMAP {};
             class tbiApplyVitals {};

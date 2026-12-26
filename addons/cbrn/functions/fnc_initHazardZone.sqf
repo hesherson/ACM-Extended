@@ -32,6 +32,12 @@ private _originObject = createVehicle ["ACM_HazardObject", [((position _target) 
 if (_radiusDimensions isEqualTo []) then {
     _radiusDimensions = [5,5,0,false,2.5];
 };
+// B452: a zone without a height is as high as it is wide; it reached to any height (ACME_fnc_gasZoneSize).
+// Here, before the trigger, the cloud and the size for joining players are made from it.
+// The middle of a zone that is not fixed to its thing lies on the ground (the zone object above is made at height 0):
+// made on a roof, an upper floor or a deck, the zone is that much higher, or it would end below the place it was made at.
+private _lift = [(((getPosASL _target) select 2) - ((getPosASL _originObject) select 2)) max 0, 0] select _attached;
+_radiusDimensions = [_radiusDimensions, _lift] call ACME_fnc_gasZoneSize;
 
 private _initEffects = !(_hazardType in ["chemical_placebo"]) && GVAR(enable);
 
