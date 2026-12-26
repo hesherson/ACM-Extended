@@ -33,6 +33,8 @@ Axes as in the model file: x across (his left +), y up, z along (the head at +z)
 
   python tools/build_sked_strap_hpmk.py            (bake the profiles, write the five models, report)
   python tools/build_sked_strap_hpmk.py --report   (only report; write nothing)
+  python tools/build_sked_strap_hpmk.py --bag      (the bag changed beside the straps, not under them: bake only
+                                                    its surface again and keep the straps; see bake_bag)
 """
 import hashlib
 import json
@@ -1415,5 +1417,35 @@ def main(write=True):
         print("wrote", PROFILES)
 
 
+def bake_bag():
+    """(B452) Only the bag's surface under the straps is baked again. The straps' models and their lines in the
+    profiles are kept as they are. For a bag that changed beside the straps and not under them (B452: the hood's
+    cord set on the cloth, between the two straps from the shoulders): addons/acm_extended/tools/
+    test_b410_sked_straps_on_hpmk.py then says whether the straps as they are still lie on the bag as it is. Where
+    it says they do not, lay them again (no argument), with what is fitted to them after that."""
+    baked = json.loads(PROFILES.read_text())
+    for which, path in BAGS.items():
+        V, T = read_obj(path)
+        grid = Grid.of_mesh(V, T, -0.35, 0.35, -1.10, 1.00)
+        for name, entry in baked["straps"].items():
+            i0 = int(round((entry["x0"] - grid.x0) / CELL))
+            j0 = int(round((entry["z0"] - grid.z0) / CELL))
+            sub = grid.top[i0:i0 + len(entry[which]), j0:j0 + len(entry[which][0])]
+            new = [[None if np.isnan(h) else int(round(h * 10000)) for h in row] for row in sub]
+            moved = [abs(a - b) / 10.0 for old, now in zip(entry[which], new) for a, b in zip(old, now)
+                     if a is not None and b is not None and a != b]
+            other = sum((a is None) != (b is None) for old, now in zip(entry[which], new) for a, b in zip(old, now))
+            if moved or other:
+                print("%s, %s bag: %d nodes of its surface moved, by up to %.1f mm; %d are there or gone" % (
+                    name, which, len(moved), max(moved, default=0.0), other))
+            entry[which] = new
+    baked["source"] = {k: dict(file=p.name, sha1=digest(p)) for k, p in BAGS.items()}
+    PROFILES.write_text(json.dumps(baked, separators=(",", ":")))
+    print("wrote", PROFILES)
+
+
 if __name__ == "__main__":
-    main(write="--report" not in sys.argv[1:])
+    if "--bag" in sys.argv[1:]:
+        bake_bag()
+    else:
+        main(write="--report" not in sys.argv[1:])
