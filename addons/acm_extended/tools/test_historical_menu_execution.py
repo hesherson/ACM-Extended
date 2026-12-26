@@ -150,7 +150,7 @@ def test_section_eligibility_and_callbacks_survive_flat_closed_and_open_views(gr
         [(_names select ((count _names)-1))=="Dog tags","dog tags not last standalone"] call _check;
         ["Response" in _names,"basic assessment hidden in a dropdown"] call _check;
         [_seen==1,"grouped condition not evaluated once"] call _check;
-    '''+f'[count _rows=={(3 if not grouped else (2+(1+int(opened) if available else 0)))},"incorrect grouping cardinality"] call _check;'+
+    '''+f'[count _rows=={(3 if not grouped else (2+int(available)))},"incorrect grouping cardinality"] call _check;'+
         ('''private _child=_visible select ((count _visible)-2); ["original"] call (_child select 3); [_callbacks isEqualTo [["original"]],"opened child lost treatment callback"] call _check;''' if grouped and opened and available else ''))
 
 

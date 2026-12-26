@@ -119,11 +119,11 @@ MNU_medical = {
         };
     } forEach ["examine", "bandage", "medication", "airway", "advanced", "drag"];
     [_label + ": no two rows with the same name under one heading", _twins isEqualTo [], str _twins] call MNU_check;
+    [_label + ": no heading with a single row under it", _single isEqualTo [], str _single] call MNU_check;
     [_label + ": row names are translated and not empty", _raw isEqualTo [], str _raw] call MNU_check;
     [_label + ": redraw is fast enough", _t < 25, format ["slowest redraw %1 ms, limit 25 ms", _t toFixed 1]] call MNU_check;
     [_label + ": no script error", count MNU_errs == _e, [_e] call MNU_errText] call MNU_check;
     ["control: " + _label + " shows rows", _n > 20, format ["%1 rows on all pages, at most %2 on one page, %3 not in a group", _n, _most, _flat]] call MNU_check;
-    [_label + ": could be merged: groups with one row", _single] call MNU_list;
     call MNU_closeAll;
     sleep 0.3;
 };
