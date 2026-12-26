@@ -4408,6 +4408,7 @@ class CfgFunctions {
             class blastLungArdsCommit {};
             class blastLungEpisodeCommit {};
             class blastSolve {};
+            class blastCharge {};
             class ncdAirLeakTick {};
             class blastApply {};
             class blastDetonated {};

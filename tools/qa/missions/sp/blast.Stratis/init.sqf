@@ -58,5 +58,9 @@ BLA_case = {
     ["close to it a player goes down", _close isEqualTo ["PRONE", 1], str _close] call BLA_case;
     sleep 2; player playActionNow "PlayerStand"; sleep 2;
     ["and can get up again", stance player == "STAND", stance player] call BLA_case;
+    // B452: the weight of what went off is the real one where ACE knows it
+    private _weights = ["GrenadeHand", "G_40mm_HE", "Sh_155mm_AMOS", "Bo_Mk82"] apply {[_x] call ACME_fnc_blastCharge};
+    ["a hand grenade is 185 g, a 155 mm shell about 10 kg", abs ((_weights select 0) - 0.185) < 0.001 && {(_weights select 2) > 9} && {(_weights select 2) < 11}, str _weights] call BLA_case;
+    ["no weapon is lighter than the game's own number gave", (_weights select 1) >= 0.005 * getNumber (configFile >> "CfgAmmo" >> "G_40mm_HE" >> "indirectHit"), str _weights] call BLA_case;
     (format ["DONE|%1|%2", BLA_pass, BLA_fail]) call BLA_log;
 };

@@ -26,11 +26,8 @@ if (_ammo != "") then {
     if (isClass _cfg) then {
         // (the engine tells a man of a blast up to four times this far away)
         _told = 4 * getNumber (_cfg >> "indirectHitRange");
-        private _ovr = missionNamespace getVariable ["ACME_blast_tntOverride", createHashMap];
-        _wKg = _ovr getOrDefault [_ammo, 0];
-        if (_wKg <= 0) then {
-            _wKg = (getNumber (_cfg >> "indirectHit")) * (missionNamespace getVariable ["ACME_blast_tntPerIndirectHit", 0.005]);
-        };
+        // (B452: the real weight of its filler where ACE knows it, fn_blastCharge.sqf)
+        _wKg = [_ammo] call ACME_fnc_blastCharge;
     };
 };
 if (_wKg <= 0) then { _wKg = 0.18 };

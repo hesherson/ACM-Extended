@@ -214,7 +214,8 @@ def test_a_man_too_far_away_for_the_pressure_gets_none_from_the_rough_answer_eit
     source = re.sub(r'\(_pos\) nearEntities \["CAManBase", (.*?)\]\);', rf'(if ({away} <= (\1)) then {{[_man]}} else {{[]}}));', source)
     assert 'nearEntities' not in source
     execute('ACME_sys_blastOverpressure=true;private _man=missionNamespace;private _doses=0;CBA_missionTime=100;_man setVariable ["ACME_blast_solvedAt",-1];'
-            'ACME_fnc_blastSolve={createHashMap};ACME_fnc_blastApply={_doses=_doses+1;};'
+            # (B452: the weight comes from fn_blastCharge.sqf; here the 40 g that these distances were chosen for)
+            'ACME_fnc_blastSolve={createHashMap};ACME_fnc_blastApply={_doses=_doses+1;};ACME_fnc_blastCharge={0.04};'
             + f'[[0,0,0],"GrenadeHand"] call {{{source}}};'
             + f'[_doses == {doses or 0},str _doses] call _check;'
             + f'[(_man getVariable "ACME_blast_solvedAt") == {-1 if doses is None else 100},"the rough answer still comes"] call _check;')
