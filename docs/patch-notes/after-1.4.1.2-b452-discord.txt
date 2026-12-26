@@ -1,0 +1,42 @@
+# ACM Extended - after v1.4.1.2
+-# Internal build: **B452** (not released; built on top of B451)
+
+## NEW
+- The Tempus Pro's TC3 card has a new Update from patient button. It adds the name, the tourniquets, what was done and the drugs and fluids that were given, with their times
+- A medic beside the casualty with their own LifePak now takes the sensors over when the medic who placed them leaves
+- An evacuation point now has one entry, Evacuate Casualties, for everybody lying there, also on a litter
+- Give Drawn Syringe is now one entry on the casualty that opens the body map with your syringes
+- A warning now shows when a drug is drawn into a syringe with one it must not be mixed with. It is a warning only
+- A logged-in admin and the host now get one chat line when a player has no ACM Extended, another version or another build
+- The ventilator's O2 SUPPLY warning now sounds the ventilator's own alarm beep
+## CHANGES
+- A SKED or litter held by its two ends is now lifted with left click. Your weapon is put away when you take a handle
+- A group with a single row in the medical menu now shows that row itself
+- Shake Awake is now under Examine, beside Slap Awake
+- Transfer Patient is now called Load into Vehicle or Move to Litter
+- Unload Litter, All now also takes out the casualties in the seats
+- The ventilator now goes on with the casualty's own oxygen tank when its first tank is gone or empty
+- With Reusable Syringes on, a syringe pushed from the Narc Box now comes back empty
+- Step hints in procedure windows are now on for a new player. They can be turned off in the addon options
+- Pressors now count blood, plasma and saline, and fade between 5.1 L and 3.6 L instead of switching off. The players at the casualty are told when a pressor is held back
+- Very fast breathing of their own now costs a casualty a little oxygen (up to 6 % at 44 breaths a minute)
+- A chest that was needled more than twice now breathes worse until a chest tube is in
+- Too much midazolam or propofol now stops the breathing
+- Adenosine into a muscle no longer ends a fast rhythm, and the one who gave it is told
+- Naloxone now also weakens an opioid given soon after it
+- EtCO2 during CPR now follows how good the compressions are: who compresses and for how long
+- The five [HARDCORE] options for direct pressure, chest seals, rewarming, TBI and shock now do what their texts say
+- A synchronized shock on the Tempus LS is now given only while the shock key is held
+- The Tempus LS pacer in Fix mode now only takes over a heart that is slower than its rate
+- A gas zone is now as high as it is wide, so an aircraft high above it stays clean
+- A sealed vehicle that took gas in now becomes clean again after 5 minutes in clean air
+- Blast Overpressure (beta, off by default) now uses the real weight of the explosive where ACE knows it
+## FIXES
+- Fixed the Narc Box title not naming the picked drug and its syringe
+- Fixed prepared syringes that stopped working after a mission restart staying in the kit: they are taken out, and the medic is told
+- Fixed a bag hung on an IV pole that was set down hanging upside down until the pole was moved
+- Fixed the Tempus close-up window drawing its screen over a leg in front of the monitor
+- Fixed the leads of a Tempus on the casualty's litter falling over the litter's edge
+- Fixed the laryngoscope's slot in its tray looking empty while the blade was in the mouth
+- Fixed the HPMK hood's draw cord showing in loose pieces, and a dark sharp-edged patch on the forehead beside the hood
+- Removed an old syringe window that nothing opened and 204 start-up values that nothing read
