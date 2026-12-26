@@ -10,6 +10,7 @@ if (_op in ["leave", "join"] && {!(_row isEqualTo [])}) then {
 };
 if (_op == "leave") exitWith {
     _peers deleteAt _key;
+    ["clear", _owner] call ACME_fnc_networkCompatAdminLine;
     // Suppress delayed old hellos after deletion without retaining identity or large manifests.
     private _retired = missionNamespace getVariable ["ACME_networkCompatRetiredOwners", []];
     _retired pushBackUnique _owner;
@@ -36,6 +37,9 @@ if (_attempt >= 3) exitWith {
     _row set [4, _issues];
     _peers set [_key, _row];
     ["peer:" + _challenge, "unavailable", _issues, format ["machine %1 %2", _owner, _row select 2]] call ACME_fnc_networkCompatNotice;
+    // B452: the logged-in admins get it as one line in the game as well, once that machine is in the game and still
+    // silent (a player who is only loading does not give two lines, one of them taking the other back)
+    ["late", _owner, _challenge, [], false, 0] call ACME_fnc_networkCompatAdminLine;
 };
 ["ACME_networkCompatProbe", [_challenge], _owner] call CBA_fnc_ownerEvent;
 [{_this call ACME_fnc_networkCompatPeer;}, ["probe", _owner, _challenge, _attempt + 1], [7, 15, 20] select _attempt] call CBA_fnc_waitAndExecute;

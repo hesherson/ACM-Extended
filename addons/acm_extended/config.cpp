@@ -4236,6 +4236,7 @@ class CfgFunctions {
             class networkCompatRetry {};
             class networkCompatPeer {};
             class networkCompatNotice {};
+            class networkCompatAdminLine {};
             class versionWarning {};
             class altitudeTick {};
             class altitudeDatum {};

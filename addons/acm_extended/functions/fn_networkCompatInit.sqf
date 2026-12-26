@@ -19,6 +19,8 @@ ACME_networkCompatNonce = format ["client:%1:%2", clientOwner, diag_tickTime];
 ["ACME_networkCompatHello", {["hello", _this] call ACME_fnc_networkCompatReceive;}] call CBA_fnc_addEventHandler;
 ["ACME_networkCompatProbe", {["probe", _this] call ACME_fnc_networkCompatReceive;}] call CBA_fnc_addEventHandler;
 ["ACME_networkCompatReply", {["reply", _this] call ACME_fnc_networkCompatReceive;}] call CBA_fnc_addEventHandler;
+// B452: the server's line for a logged-in admin about a player's wrong version (fn_networkCompatAdminLine.sqf)
+["ACME_networkCompatAdminLine", {if (hasInterface) then {systemChat (_this param [0, "", [""]]);};}] call CBA_fnc_addEventHandler;
 if (isServer) then {
     ACME_networkCompatServerManifest = ACME_networkCompatLocalManifest;
     ACME_networkCompatServerBuild = ACME_buildBatch;
@@ -34,6 +36,11 @@ if (isServer) then {
     addMissionEventHandler ["PlayerDisconnected", {
         params ["", "", "", "", "_owner"];
         ["leave", _owner] call ACME_fnc_networkCompatPeer;
+    }];
+    // B452: an admin who logs in later gets the lines that still stand
+    addMissionEventHandler ["OnUserAdminStateChanged", {
+        params ["_networkId", "_loggedIn"];
+        if (_loggedIn) then {["admin", (getUserInfo _networkId) param [1, -1, [0]]] call ACME_fnc_networkCompatAdminLine;};
     }];
     // PostInit may miss initial connection events. One finite seed includes HCs and never repeats as a world scan.
     [{

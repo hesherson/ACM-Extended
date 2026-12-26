@@ -49,6 +49,7 @@ switch (_op) do {
         private _issues = [_serverManifest, _manifest, _notes] call ACME_fnc_networkCompatCompare;
         if !((_manifest param [4, "unknown", [""]]) in ["client", "HC"]) then {_issues pushBack "Peer role must be client or HC";};
         private _status = ["incompatible", "ok"] select (_issues isEqualTo []);
+        private _was = _row select 3;
         _row set [1, _nonce];
         _row set [2, _manifest param [4, "unknown", [""]]];
         _row set [3, _status];
@@ -57,6 +58,9 @@ switch (_op) do {
         _peers set [_key, _row];
         ACME_networkCompatPeers = _peers;
         ["peer:" + _challenge, _status, _issues, format ["machine %1 %2", _owner, _row select 2], false, _notes] call ACME_fnc_networkCompatNotice;
+        // B452: the logged-in admins get a wrong version as one line in the game as well
+        // (the first end of this machine's check: its chat exists from now on, see there)
+        ["set", _owner, _status, _issues, _was in ["pending", "unavailable"]] call ACME_fnc_networkCompatAdminLine;
         ["ACME_networkCompatReply", [_nonce, _challenge, _serverManifest], _owner] call CBA_fnc_ownerEvent;
     };
     case "reply": {
