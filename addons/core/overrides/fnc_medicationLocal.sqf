@@ -274,6 +274,10 @@ _maxEffectTime = (_maxEffectTime max 0) min ((_timeInSystem - _timeTillMaxEffect
 if (_classname in ["Rocuronium", "Rocuronium_IV", "Sugammadex_IV"]) then {[_patient] call ACME_fnc_medicationRecordIDs;};
 [_patient, _classname, _maxDose, _maxDoseDeviation, _concentrationRatio, _maxEffectDose, _patientWeight, _incompatibleMedication] call ACEFUNC(medical_treatment,onMedicationUsage);
 [_patient,_classname,_dose,_iv,_maxEffectDose,_delivery] call ACME_fnc_medicationExposure;
+// B452: the one who gave adenosine into a muscle is told that it does nothing there, so it is not taken for a fault
+if (_classname == "Adenosine_IV" && {!_iv} && {!isNull _medic}) then {
+    [_medic, "Adenosine into a muscle does nothing for the heart rhythm. Push it fast into a vein or a bone."] call ACME_fnc_clinicalNotice;
+};
 [_patient] call ACME_fnc_ownerRegister;
 
 // Preserve the native four fields and append actual IV/IO delivery for Extended's route gate.

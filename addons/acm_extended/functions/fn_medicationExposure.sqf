@@ -29,7 +29,9 @@ if !(_seconds isEqualType 0 && {finite _seconds}) then {_seconds=5;};
 _seconds = _seconds max 0.25;
 private _rateMeta = _context param [5,[]];
 private _hcPushRate = if (_rateMeta isEqualType [] && {(_rateMeta param [0,""]) == "hcPush"}) then {_rateMeta param [3,0,[0]]} else {0};
-if (_class == "Adenosine_IV") then {
+// B452: adenosine reaches the heart only as a fast push into a vein or a bone. Into a muscle it is broken down on the
+// way, so it does nothing for the rhythm (the Narc Box and the old autoinjector give it there under this same class).
+if (_class == "Adenosine_IV" && {_iv}) then {
     private _episodes = _patient getVariable ["ACME_adenosineEpisodes",[]];
     private _speed = 1;
     if (_source == "infusion") then {_speed=0.1;} else {

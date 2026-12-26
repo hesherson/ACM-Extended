@@ -503,7 +503,12 @@ MED_special = {
     switch (true) do {
         case (_drug == "Adenosine"): {
             private _a = [_u] call ACME_fnc_rhythmGet; private _b = [_ctrl] call ACME_fnc_rhythmGet;
-            [_name + " ends the fast rhythm (SVT)", _b isEqualTo 104 && {!(_a isEqualTo 104)}, format ["rhythm %1, untreated %2", _a, _b]] call MED_check;
+            // B452: only into a vein. Block D gives it into a muscle, block B names the route at the end.
+            if ((_name select [0, 2]) == "D " || {(_name select [(count _name) - 3]) == " IM"}) then {
+                [_name + " into a muscle leaves the fast rhythm (SVT)", _b isEqualTo 104 && {_a isEqualTo 104}, format ["rhythm %1, untreated %2", _a, _b]] call MED_check;
+            } else {
+                [_name + " ends the fast rhythm (SVT)", _b isEqualTo 104 && {!(_a isEqualTo 104)}, format ["rhythm %1, untreated %2", _a, _b]] call MED_check;
+            };
         };
         case (_drug in ["Amiodarone", "Esmolol"]): {
             private _a = [_u] call ACME_fnc_rhythmGet; private _b = [_ctrl] call ACME_fnc_rhythmGet;

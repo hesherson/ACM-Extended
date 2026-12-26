@@ -52,4 +52,5 @@ private _itemName = getText (configFile >> _cfg >> _usedItem >> "displayName");
 [_patient, _itemName] call ACEFUNC(medical_treatment,addToTriageCard);
 [_patient, "activity", ACELSTRING(medical_treatment,Activity_usedItem), [[_medic, false, true] call ACEFUNC(common,getName), _itemName]] call ACEFUNC(medical_treatment,addToLog);
 
-[QACEGVAR(medical_treatment,medicationLocal), [_patient, _bodyPart, _classname, _dose, _iv], _patient] call CBA_fnc_targetEvent;
+// (B452: the giver goes along, so he can be told what his dose did not do: adenosine into a muscle, an opioid on naloxone)
+[QACEGVAR(medical_treatment,medicationLocal), [_patient, _bodyPart, _classname, _dose, _iv, false, [], [], _medic], _patient] call CBA_fnc_targetEvent;
