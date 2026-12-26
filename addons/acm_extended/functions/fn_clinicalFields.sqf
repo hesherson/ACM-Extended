@@ -2670,11 +2670,6 @@
     true
   ],
   [
-    "ACME_ncd_breathPenalty",
-    "",
-    true
-  ],
-  [
     "ACME_ncd_evacAt",
     "",
     true

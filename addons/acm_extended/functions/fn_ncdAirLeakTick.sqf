@@ -83,5 +83,5 @@ if (_leak > (missionNamespace getVariable ["ACME_ncd_evacAt", 0.25])
 // is wrong with the chest and it cannot be mistaken for a fresh traumatic pneumo by anything downstream.
 // it never tensions. the ceiling is a casualty who is short of breath and hypoxic on exertion, not one who is
 // about to arrest.
-private _pen = _leak * (missionNamespace getVariable ["ACME_ncd_leakMaxPenalty", 0.45]);
-[_patient, "ACME_ncd_breathPenalty", _pen, 0.005, 5] call ACME_fnc_setVarNetApprox;
+// B452: the penalty is taken from ACME_ncd_leak where the breathing is worked out (fnc_getBreathingState.sqf of the
+// breathing addon, ACME_ncd_leakMaxPenalty). Before, it was written here into a value that nobody read.
