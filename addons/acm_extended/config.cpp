@@ -3512,6 +3512,7 @@ class CfgFunctions {
             class skSiteClick {};
             class skSiteGeometry {};
             class skUiTick {};
+            class skTitle {};
 
             class skPickSize {};
             class skApplySize {};
