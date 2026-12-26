@@ -10,6 +10,7 @@ B453 is B452 with three fixes for faults the four-player test found. Each line b
 
 * The chest seal screen now opens on a casualty in an HPMK with the chest exposed. It used to give up after 30 seconds
 * Progress bars and screens no longer close at once after a chest seal screen was closed while the medical menu was open
+* A downed player is no longer pushed by people running over them while Enhanced Movement is loaded
 
 ## After v1.4.1.2 (B452, not released)
 
