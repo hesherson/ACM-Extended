@@ -25,7 +25,8 @@ def pacing_setup():
 
 @pytest.mark.parametrize('intrinsic,change,expected,capture',[
     (40,'',70,True),(80,'',80,False),(70,'',70,False),
-    (80,'_settings set [4,false];',70,True),
+    # B452: Fix mode takes over a slower heart only, like Demand (it took over a faster one and slowed it down)
+    (80,'_settings set [4,false];',80,False),(70,'_settings set [4,false];',70,False),(40,'_settings set [4,false];',70,True),
     (40,'_settings set [3,20];',40,False),
     (40,'_settings set [1,false];',40,False),
     (40,'_device setVariable ["acme_tempusls_pw",[false]];',40,False),
