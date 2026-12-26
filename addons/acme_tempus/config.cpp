@@ -83,6 +83,7 @@ class CfgFunctions {
             class tempusView {
 
             };
+            class tempusViewClear {};
             class tempusWaveforms {};
             class tempusProjectLead {};
             class tempusBeatPlan {};

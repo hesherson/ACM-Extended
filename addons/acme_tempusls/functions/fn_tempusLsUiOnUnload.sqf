@@ -17,3 +17,5 @@ if (!isNull _cam) then {
 ACME_tempusls_cam = objNull;
 deleteVehicle (missionNamespace getVariable ["ACME_tempusls_light", objNull]);
 ACME_tempusls_light = objNull;
+// B452: whoever stood between the eye and the monitor is drawn again
+["restore"] call ACME_fnc_tempusViewClear;

@@ -52,4 +52,9 @@ if (_step < 6 || {diag_tickTime - (_d getVariable ["acme_tempusls_at", 0]) > 0.2
 		_x params ["_k", "_box"];
 		[_k, _box call _rect] call _place;
 	} forEach (_d getVariable ["acme_tempusls_keys", []]);
+	// B452: a body between the eye and the monitor is not drawn while this window is open (fn_tempusViewClear.sqf)
+	if (_step >= 5 && {diag_tickTime >= (_d getVariable ["acme_tempusls_clearAt", 0])}) then {
+		_d setVariable ["acme_tempusls_clearAt", diag_tickTime + 1];
+		["clear", _cam, [[-103, -2], [103, -2], [-103, 174], [103, 174], [0, 86]] apply {(([_o] + _x) call ACME_fnc_tempusLsFront) select 0}, _o] call ACME_fnc_tempusViewClear;
+	};
 };
