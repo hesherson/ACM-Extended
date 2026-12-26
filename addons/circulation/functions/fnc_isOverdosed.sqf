@@ -24,7 +24,7 @@ private _medicationOverdose = false;
         _medicationOverdose = true;
         break;
     };
-} forEach ["Overdose_Amiodarone","Overdose_Ketamine","Overdose_Lidocaine","Overdose_Opioid","Overdose_Penthrox"];
+} forEach ["Overdose_Amiodarone","Overdose_Ketamine","Overdose_Lidocaine","Overdose_Opioid","Overdose_Penthrox","Overdose_Midazolam","Overdose_Propofol"];
 
 if (_medicationOverdose) exitWith {true};
 

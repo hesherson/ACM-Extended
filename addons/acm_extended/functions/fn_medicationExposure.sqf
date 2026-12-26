@@ -11,6 +11,7 @@ private _families = _patient getVariable ["ACME_medicationGenerations",createHas
 private _family = switch (true) do {
     case (_class in ["Fentanyl","Fentanyl_IV","Fentanyl_BUC","Morphine","Morphine_IV"]): {"opioid"};
     case (_class in ["Ketamine","Ketamine_IV","Esketamine"]): {"ketamine"};
+    case (_class in ["Midazolam","Midazolam_IV"]): {"midazolam"}; // B452: both ways in fill one limit
     default {_class};
 };
 _families set [_family,(_families getOrDefault [_family,0]) + 1];

@@ -28,6 +28,15 @@ private _handleOverdoseEffect = {
         case "Morphine_IV": {
             [_patient, "Overdose_Opioid", 60, 360, (random [-10, -15, -20]), 0, 0, ACM_ROUTE_IM, 240, (random [-40, -45, -50]), (random [-0.9, -0.95, -1]), (random [-0.01, -0.05, -0.1]), 1, "Overdose_Opioid", -1] call ACEFUNC(medical_status,addMedicationAdjustment);
         };
+        // B452: too much midazolam or propofol stops the breathing. Before, neither could be overdosed: their own limits
+        // (maxDose in ACM_Medication) were never looked at. The kit has no antidote for either, so the casualty has to
+        // be bagged until it wears off: propofol is short, midazolam long.
+        case "Midazolam_IV": {
+            [_patient, "Overdose_Midazolam", 90, 900, (random [-5, -8, -10]), 0, 0, ACM_ROUTE_IV, 420, (random [-40, -45, -50]), (random [-0.9, -0.95, -1]), (random [-0.01, -0.05, -0.1]), 1, "Overdose_Midazolam", -1] call ACEFUNC(medical_status,addMedicationAdjustment);
+        };
+        case "Propofol_IV": {
+            [_patient, "Overdose_Propofol", 30, 300, (random [-5, -8, -10]), 0, 0, ACM_ROUTE_IV, 150, (random [-40, -45, -50]), (random [-0.9, -0.95, -1]), (random [-0.01, -0.05, -0.1]), 1, "Overdose_Propofol", -1] call ACEFUNC(medical_status,addMedicationAdjustment);
+        };
         case "Penthrox": {
             [_patient, "Overdose_Penthrox", 30, 300, (random [-10, -15, -20]), 0, 0, ACM_ROUTE_IM, 120, (random [-40, -45, -50]), (random [-0.9, -0.95, -1]), (random [-0.01, -0.05, -0.1]), 1, "Overdose_Penthrox", -1] call ACEFUNC(medical_status,addMedicationAdjustment);
         };
@@ -40,7 +49,10 @@ private _groups = [
     ["opioid","Fentanyl_IV","Overdose_Opioid",["Fentanyl","Fentanyl_IV","Fentanyl_BUC","Morphine","Morphine_IV"]],
     ["ketamine","Ketamine_IV","Overdose_Ketamine",["Ketamine","Ketamine_IV","Esketamine"]],
     ["Amiodarone_IV","Amiodarone_IV","Overdose_Amiodarone",["Amiodarone_IV"]],
-    ["Penthrox","Penthrox","Overdose_Penthrox",["Penthrox"]]
+    ["Penthrox","Penthrox","Overdose_Penthrox",["Penthrox"]],
+    // B452 (the family names are those ACME_fnc_medicationExposure counts new doses under)
+    ["midazolam","Midazolam_IV","Overdose_Midazolam",["Midazolam","Midazolam_IV"]],
+    ["Propofol_IV","Propofol_IV","Overdose_Propofol",["Propofol_IV"]]
 ];
 private _generations = _patient getVariable ["ACME_medicationGenerations",createHashMap];
 private _fired = _patient getVariable ["ACME_medicationToxicityFired",createHashMap];
