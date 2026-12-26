@@ -13,6 +13,7 @@ A worker that dies, runs into the time limit or finds nothing to run counts as a
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import subprocess
 import sys
@@ -53,9 +54,12 @@ def run_group(number: int, files: list[str], out: Path, limit: int, root: Path =
     command = [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "--tb=short", f"--rootdir={root}",
                f"--confcutdir={root}",
                "--continue-on-collection-errors", "--durations=5", *files]
+    # No bytecode folders, whatever the shell that started this has set: one check of the suite
+    # (test_fork_phase97_source_hygiene_gate.py) fails on a __pycache__ folder under addons/.
+    quiet = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
     try:
         done = subprocess.run(command, cwd=root, capture_output=True, text=True, encoding="utf-8", errors="replace",
-                              timeout=limit)
+                              timeout=limit, env=quiet)
         text, code = done.stdout + done.stderr, done.returncode
     except subprocess.TimeoutExpired as late:
         text, code = f"{late.stdout or ''}\nERROR group {number}: stopped after {limit} s\n", 124

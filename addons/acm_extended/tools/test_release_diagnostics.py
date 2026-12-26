@@ -44,7 +44,7 @@ def test_hemtt_check_has_no_code_diagnostics():
         text=True,
         encoding="utf-8",
         errors="replace",
-        timeout=180,
+        timeout=600,
     )
     diagnostics = re.sub(r"\x1b\[[0-9;]*m", "", result.stdout + result.stderr).replace("\r\n", "\n")
     remaining, dropped = EXTERNAL_ACE_FILES.subn("", diagnostics)

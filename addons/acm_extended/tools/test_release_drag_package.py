@@ -16,9 +16,9 @@ ROOT = Path(__file__).resolve().parents[3]
 ACTION_CLASSES = ("ACME_AttachDragHandle", "ACME_ReleaseDragHandle", "ACME_ReleaseDragHandleSelf")
 
 
-def run(hemtt, *args):
+def run(hemtt, *args, timeout=180):
     result = subprocess.run([hemtt, *map(str, args)], cwd=ROOT, capture_output=True,
-                            text=True, encoding="utf-8", errors="replace", timeout=180)
+                            text=True, encoding="utf-8", errors="replace", timeout=timeout)
     assert result.returncode == 0, result.stdout + result.stderr
 
 
@@ -34,7 +34,9 @@ def package(mode, destination):
     if not extended.exists() or not gui.exists():
         if not os.environ.get("CI"):
             pytest.fail(f"no {mode} package to inspect: run python tools/qa/build.py first")
-        run(hemtt, mode)
+        # Only GitHub's machine comes here: it has no package, so it builds one. These tests read the PBOs alone,
+        # so no archive (HEMTT would zip the whole mod), and a slow machine gets the time it needs.
+        run(hemtt, mode, *(["--no-archive"] if mode == "release" else []), timeout=900)
     assert extended.exists() and gui.exists(), f"{mode} package did not contain required PBOs"
     destination.mkdir()
     binary = destination / "config.bin"
