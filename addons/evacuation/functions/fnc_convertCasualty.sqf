@@ -31,6 +31,8 @@ _patient setVariable [QGVAR(CasualtySide), _casualtySide, true];
 [QGVAR(createReinforcementAndSwitch), [_patient], _patient] call CBA_fnc_targetEvent;
 
 _patient setVariable [QGVAR(casualtyTicketClaimed), true, true];
+// (B452: the evacuation point leaves him alone for some seconds, until his player has moved on, see fnc_pointCasualties.sqf)
+_patient setVariable [QGVAR(convertedAt), CBA_missionTime, true];
 _patient setVariable [QACEGVAR(medical_statemachine,AIUnconsciousness), true, true];
 
 [{

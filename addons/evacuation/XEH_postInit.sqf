@@ -1,5 +1,9 @@
 #include "script_component.hpp"
 
+if (isServer) then {
+    [QGVAR(evacuateCasualties), {_this call FUNC(evacuatePoint)}] call CBA_fnc_addEventHandler;
+};
+
 if !(isMultiplayer) exitWith {};
 
 ["CBA_settingsInitialized", {
