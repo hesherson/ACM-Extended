@@ -2,12 +2,13 @@
 
 The init scripts set about 220 values at start which no script, config or page of the mod read. 173 of them are removed
 here: plain numbers, texts and lists whose only trace was the line that set them. Players see nothing of it.
+A further 31 had a note that they were kept so that an old mission does not fail. They are removed in a commit of
+their own: no mission or other mod on the build machine names one, and a mission that only sets one loses nothing.
 
 Not removed:
 * values the scan calls unread although they are in use: the marks that keep an event handler from being added twice,
   and names that scripts build from parts (ACME_hang_handOffset_250, ACME_tbi_osmICPdrop_HTS3);
-* ACME_infusion_bagTally (also set elsewhere) and ACME_sed_adequateThresh (kept on purpose, to be looked at);
-* 31 values whose note says they are kept so that an old mission does not fail: their own commit.
+* ACME_infusion_bagTally (also set elsewhere) and ACME_sed_adequateThresh (kept on purpose, to be looked at).
 """
 import re
 
@@ -60,8 +61,8 @@ ACME_vent_alertPEEPDefault ACME_vent_brightSteps ACME_vent_nightNvgMult ACME_ven
 ACME_vent_saiKetamineDose ACME_vesicant_windowSec ACME_vitalSmooth_bpMaxPerSec ACME_YFlushVolume
 """.split()
 
-# kept so that an old mission that names them does not fail (removed in their own commit)
-KEPT_FOR_OLD_MISSIONS = """
+# once kept so that an old mission that names them does not fail; removed in a commit of their own
+ONCE_KEPT_FOR_OLD_MISSIONS = """
 ACME_edema_spo2Floor ACME_hang_inAnim ACME_hang_inTime ACME_hang_outTime ACME_headElev_autoReleaseOnAnim
 ACME_headElev_faceDownTiltDeg ACME_headElev_releaseAnimTime ACME_headElev_releaseTime ACME_headElev_standTime
 ACME_headElev_transTime ACME_junctionalPackControl ACME_junctionalPackedOoze ACME_junctionalPackFalloff
@@ -95,13 +96,14 @@ def start_values(files):
 
 def test_the_lists_do_not_overlap():
     assert len(REMOVED) == len(set(REMOVED)) == 173
-    assert not set(REMOVED) & set(KEPT_FOR_OLD_MISSIONS) and not set(REMOVED) & set(IN_USE)
-    assert not set(KEPT_FOR_OLD_MISSIONS) & set(IN_USE)
+    assert len(ONCE_KEPT_FOR_OLD_MISSIONS) == len(set(ONCE_KEPT_FOR_OLD_MISSIONS)) == 31
+    assert not set(REMOVED) & set(ONCE_KEPT_FOR_OLD_MISSIONS) and not set(REMOVED) & set(IN_USE)
+    assert not set(ONCE_KEPT_FOR_OLD_MISSIONS) & set(IN_USE)
 
 
 def test_nothing_names_a_removed_value():
     files = sources()
-    gone = {name.lower() for name in REMOVED}
+    gone = {name.lower() for name in REMOVED + ONCE_KEPT_FOR_OLD_MISSIONS}
     hits = set()
     for name, text in files.items():
         if name.endswith("fn_clinicalFields.sqf"):  # a list of names saved with a casualty; it sets and reads no value
@@ -112,9 +114,9 @@ def test_nothing_names_a_removed_value():
     assert not hits, sorted(hits)[:20]
 
 
-def test_what_is_in_use_or_kept_is_still_set():
+def test_what_is_in_use_is_still_set():
     start, _ = start_values(sources())
-    missing = [name for name in IN_USE + KEPT_FOR_OLD_MISSIONS if name not in start]
+    missing = [name for name in IN_USE if name not in start]
     assert not missing, missing
 
 
@@ -122,5 +124,5 @@ def test_no_other_start_value_is_read_by_nothing():
     """A new value that an init script sets and nothing reads does nothing. Read it, or do not set it.
     (A mark that keeps a handler from being added twice is in use: add it to IN_USE.)"""
     _, unread = start_values(sources())
-    new = sorted(unread - set(IN_USE) - set(KEPT_FOR_OLD_MISSIONS))
+    new = sorted(unread - set(IN_USE))
     assert not new, new

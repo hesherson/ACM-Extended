@@ -12,8 +12,6 @@ ACME_rhythmPressorSurgeRefractorySec = 90;  // no repeated auto-induction spam a
 ACME_rhythmPressorSurgeMinHR = 115;  // must be physiologically tachy already
 ACME_rhythmPressorSurgeMaxHR = 220;  // below ACM's native fatal hr line; ACM owns >220 vt/PVT
 ACME_rhythmPressorSurgeScoreCap = 60;  // B21: arrhythmia burden is not capped by the 25 mmHg pressor-MAP ceiling; allows a severe epi drip to progress from A-tach to SVT.
-ACME_rhythm_epiDripChance = 1;  // legacy compat. the current surge gate is deterministic once sustained.
-ACME_rhythm_epiSVTSplit   = 0.5;  // legacy compat only
 // AFib-RVR comes from severe hypothermia, rolled in fn_hypothermiatick.
 ACME_rhythm_afibHypoTempC  = 32;  // core temp (c) at/below which AFib-RVR can be thrown
 ACME_rhythm_afibHypoChance = 0.15;  // per cooling-tick chance once at/below that temp

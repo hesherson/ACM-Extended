@@ -29,7 +29,6 @@ ACME_edema_overloadCap = 1.5;  // hard cap and plateau on accumulated Overload_V
 ACME_edema_taperPerSec = 0.01;  // the instant fluid is not pushed past the dead-band, overload always tapers at this
                                        // rate, which clears 1.5 to 0 in about 2.5 min, even while the patient is still over capacity. raise it to
 ACME_edema_breathPenaltyMax = 0.35;  // max gas-exchange, or breathing-effectiveness, loss at the overload cap. it applies multiplicatively in getBreathingState, exactly like a hemothorax.
-ACME_edema_spo2Floor = 85;  // legacy. the old direct SpO2 cap floor. edema works through breathing effectiveness now, so nothing uses it. it is kept so any external reference still resolves.
 ACME_edema_tachypneaMax = 32;  // rr target at full edema (drives fast crackles)
 ACME_edema_debugInduceVolume = 1.8;  // the Overload_Volume the debug toggle pins. it was bumped to 1.8 to still hit full severity.
 // push-dose epi chronotropy. a bolus raises hr, and bp follows through the cardiac output. it ties to the live

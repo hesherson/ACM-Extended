@@ -95,10 +95,10 @@ def test_full_heal_clears_new_gesture_state():
         assert f'"{name}"' in s
 
 
-def test_old_visual_tuning_is_explicitly_inert():
+def test_old_visual_tuning_is_gone():
     cfg = read(ADDON / "functions" / "fn_initDrugPhysiologyConfig.sqf")
     motion = read(ADDON / "functions" / "fn_seizureMotion.sqf")
-    assert "Legacy visual tuning names are retained as inert compatibility values" in cfg
+    # B452: the names, which nothing read, are no longer set either
     assert "ACME_sarin_seizureThreshold = 10;" in cfg
     for name in [
         "ACME_seizure_jerkHz",
@@ -112,4 +112,4 @@ def test_old_visual_tuning_is_explicitly_inert():
         "ACME_seizure_ragdollDur",
         "ACME_seizure_camShake",
     ]:
-        assert name not in motion
+        assert name not in motion and name not in cfg

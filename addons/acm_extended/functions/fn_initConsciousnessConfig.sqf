@@ -15,8 +15,6 @@ ACME_obtunded_fixedAnim = "ACME_ObtundedBack";  // obtunded-on-back pose. it act
 if (!isClass (configFile >> "CfgMovesMaleSdr" >> "States" >> "ACME_ObtundedBack")) then {
     ACME_obtunded_fixedAnim = "ACM_LyingState";
 };
-ACME_obtunded_useRagdoll = false;  // legacy knob; B49 never ragdolls on obtundation entry.
-ACME_obtunded_blur = 1.0;  // legacy alias; active B49 blur stays on ACE severe-pain scale 0..1.
 ACME_obtunded_blurFadeIn = 0.18;
 ACME_obtunded_blurFadeOut = 0.45;
 ACME_obtunded_swayPower = 0.07;  // groggy head-sway amplitude (0 = off)

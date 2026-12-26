@@ -75,19 +75,6 @@ ACME_seizure_controlCap = 4.0;
 ACME_seizure_motionEnabled = 1;  // legacy mission-level master toggle retained for compatibility
 ACME_seizure_settleDur     = 1.5;  // let the one-time onset collapse settle before the first gesture
 
-// Legacy visual tuning names are retained as inert compatibility values so old missions/settings do not error.
-// fn_seizureMotion no longer reads any of them.
-ACME_seizure_jerkHz         = 11;
-ACME_seizure_yawAmp         = 1.2;
-ACME_seizure_yawChaos       = 0.75;
-ACME_seizure_burstMin       = 1;
-ACME_seizure_burstMax       = 2;
-ACME_seizure_pauseMin       = 1;
-ACME_seizure_pauseMax       = 2.5;
-ACME_seizure_ragdollChance  = 0.7;
-ACME_seizure_ragdollDur     = 1.2;
-ACME_seizure_camShake       = 1;
-
 // ACM Sarin/nerve-agent seizure activity now enters the same seizure state machine instead of using intermittent
 // local camera shake. 10 is ACM's original onset for the Midazolam-suppressible seizure/shake effect; the separate
 // airway-spasm/critical band still begins at buildup 60.

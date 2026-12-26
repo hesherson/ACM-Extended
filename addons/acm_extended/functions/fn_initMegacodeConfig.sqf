@@ -15,7 +15,6 @@ ACME_megacode_laptopHoseOffset = [0.10, 0.152, -0.143];  // the cable port on th
 ACME_megacode_plugLength       = 0.036;  // how far out of the port, along the plug, the rope is anchored. the plug model ends at 0.042, so the rope starts inside it.
 ACME_megacode_ropeSlack        = 0.2;  // extra cable length beyond the plug-to-chest distance; it lies in a sideways bow. this is the cable tuner.
 ACME_megacode_ropeSegments     = 0;  // unused since B441 (the cable is drawn like the IV line, 15 cm links); kept for old scripts.
-ACME_megacode_cableBends       = [[0.34, 0.22], [0.68, -0.18]];  // unused since B441 (the cable is laid in one sideways bow and lies down under gravity); kept for old scripts.
 ACME_megacode_laptopPosOffset  = [0, 0, 0];  // laptop-position offset in its heading frame (cable tuner).
 ACME_megacode_laptopPitch      = 0;  // deprecated. the laptop orient was replaced by laptopposoffset and this is kept for back-compat.
 ACME_megacode_laptopYaw        = 0;

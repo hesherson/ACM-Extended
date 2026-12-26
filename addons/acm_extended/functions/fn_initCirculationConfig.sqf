@@ -95,7 +95,6 @@ ACME_rhythm_afibControlledHR = 80;  // AFib (controlled ventricular response) ta
 ACME_rhythm_atHR = 185;  // atrial tachycardia target rate
 ACME_rhythm_torsadesHR = 210;  // torsades target rate (kept < ACM's 220 hr arrest line)
 ACME_rhythm_svtHR = 190;  // SVT target rate (narrow-complex, regular, cardiovertible)
-ACME_rhythm_torsadesTwistDeg = 26;  // (legacy, unused by the spindle rewrite)
 ACME_rhythm_torsadesTwistBeats = 7;  // torsades. complexes per half-twist, node to node. lower gives a faster twist.
 ACME_rhythm_torsadesFloor = 0.12;  // torsades. minimum complex amplitude at a twist node. 0 collapses to baseline.
 ACME_rhythm_torsadesEntryMinSec = 6;  // entry/degeneration window. the actual transition duration is this OR the sweep count below, whichever is longer.

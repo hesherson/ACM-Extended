@@ -12,14 +12,8 @@ ACME_choreographyAnimSpeed = 1.50;
 // head-of-bed elevation treatment, at about 30 degrees.
 ACME_headElev_icpDropPerSec = 0.15;  // mmhg/s of ICP eased off while elevated, from venous drainage. it is above icprise, so ICP trends down.
 ACME_headElev_mapDrop       = 6;  // mmhg of MAP haircut while elevated, which eases CPP down through gravity. set 0 to let CPP rise as ICP falls.
-ACME_headElev_autoReleaseOnAnim = true;  // legacy compatibility knob; B70 uses the authored patient RTMs directly.
-ACME_headElev_standTime   = 0.8;  // retained for visual-prop timing only.
-ACME_headElev_transTime   = 1.8;  // legacy compatibility.
-ACME_headElev_releaseTime = 2.6;  // legacy compatibility.
-ACME_headElev_releaseAnimTime = 0.65;  // legacy cleanup compatibility.
 // B70 does not geometrically attach/tilt the casualty. These remain defined only so old missions/tuners do not error.
 ACME_headElev_tiltDeg     = 0;
-ACME_headElev_faceDownTiltDeg = 30;
 ACME_headElev_seqReleaseTime = 2.1 / ACME_choreographyAnimSpeed;
 ACME_headElev_pivotOffset = [0, 0, 0];
 ACME_headElev_liftZ       = 0;
