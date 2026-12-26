@@ -11,6 +11,13 @@ _bag attachTo [_stand,_hook];
 ACME_ivStand_bagVectors params ["_dir","_up"];
 _bag setVectorDirAndUp [_dir vectorMultiply ([-1,1] select _slot),_up];
 _bag setVariable ["ACME_ivPoleSlot",_slot];
+// B452: a pole that was set down has its simulation off, and the engine places what hangs on a thing only while that
+// thing is simulated: the bag kept the pole's own up, upside down, until somebody moved the pole. Setting its scale
+// (to 1, so nothing changes) makes the engine place it from its attach values at once, and what is fixed to it after
+// that or hangs on it already. The pole is not touched: with its physics on for one frame, a pole whose foot stands in
+// a table or a wall is thrown 0.9 m, and a bag does not come back with a pole that is set back (both measured,
+// tools/qa/missions/sp/b452.VR/pole.sqf). This machine's own picture: nothing is sent.
+_bag setObjectScale 1;
 
 if !(_bag getVariable ["ACME_litterLine",false]) exitWith {};
 _bag setVariable ["ACME_ivPoleHead",_stand];
