@@ -116,7 +116,7 @@ def test_the_old_leash_leaves_another_medics_lifepak_alone():
     action = adapt(action, "circulation")
     execute(f"""
         private _off = []; private _otherSeat = false; private _far = false;
-        ACM_circulation_fnc_setAED = {{_off pushBack _this;}};
+        ACM_circulation_fnc_setAED = {{_off pushBack _this;}}; ACM_circulation_fnc_handOverAED = {{false}};
         private _args = [_patient, _medic, false, 3]; private _ends = {{_args call {{ {condition} }}}}; private _do = {{_args call {{ {action} }}}};
         _patient setVariable ["ACM_circulation_AED_PFH", 3];
         [!(call _ends), "near"] call _check;

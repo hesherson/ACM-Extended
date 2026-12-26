@@ -60,6 +60,7 @@ PREP(getMedicationEffect);
 PREP(getNauseaMedicationEffects);
 PREP(getReturnVolume);
 PREP(handleAED);
+PREP(handOverAED);
 PREP(handleAnestheticEffects);
 PREP(handleCardiacArrest);
 PREP(handleCPR);

@@ -286,6 +286,8 @@ _patient setVariable [QGVAR(AED_PFH), _PFH];
     params ["_patient", "_medic", "", "_PFH"];
 
     if (isNull _patient || {(_patient getVariable [QGVAR(AED_PFH), -1]) != _PFH}) exitWith {};
+    // B452: a medic beside him with a LifePak of his own takes the sensors over
+    if ([_patient, _medic] call FUNC(handOverAED)) exitWith {};
 
     [_medic, _patient, "body", 0, false, true] call FUNC(setAED);
     [_medic, _patient, "body", 1, false, true] call FUNC(setAED);
