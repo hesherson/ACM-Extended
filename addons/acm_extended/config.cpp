@@ -3743,6 +3743,7 @@ class CfgFunctions {
             class thoraPassiveDrain {};
             class thoraSutureTube {};
             class surgicalCasualtyCommit {};
+            class cprQuality {};
             class thoraBloodStain {};
             class breathSoundsStart {};
             class fastBreathingEffect {};

@@ -35,10 +35,14 @@ private _value = call {
 
     if ((GET_HEART_RATE(_patient) < 20) || IN_CRDC_ARRST(_patient) || !(alive _patient)) then {
         if (alive (_patient getVariable [QACEGVAR(medical,CPR_provider), objNull])) then {
-            _minFrom = 100;
-            _maxFrom = 120;
-            _value = GET_HEART_RATE(_patient);
-            _minTo = 10;
+            // B452: the number follows how good the compressions are (ACME_fnc_cprQuality), the same on every machine:
+            // under 10 they are poor or have just begun, 10 to 20 they are good. Before, it followed the heart rate,
+            // which is a random number between 100 and 120 while somebody compresses, so the capnograph said nothing
+            // about the compressions, and two screens could show two numbers.
+            _minFrom = 0;
+            _maxFrom = 1;
+            _value = [_patient] call ACME_fnc_cprQuality;
+            _minTo = 4;
             _maxTo = 20;
         } else {
             _exit = true;
