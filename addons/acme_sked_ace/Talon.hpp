@@ -85,8 +85,7 @@
             // B419 fix: docked on the NAR wheeled carrier the Talon is attached to it, so the end actions above are
             // gone (acme_sked_fnc_dragCan wants it unattached) and the carrier's own points lie under the bed. The
             // head end, over the carrier's pickup handles (acme_sked_fnc_carrierMount), offers the carrier instead.
-            // Both carrier actions sit in one node: two roots on the same spot stack and only one can be picked.
-            // ACE drops this parent (no statement) when neither child can run.
+            // ACE hides this node while the operator holds the handles. Let Go parks the carrier.
             class acme_talon_carrier: acme_talon_head {
                 displayName = "Wheeled Carrier";
                 icon = "\acm_extended\ui\actions\handle_ca.paa";
@@ -94,9 +93,7 @@
                 // (B423: between the carrier's two grips.) B425: at the Talon's own head handles, between them at hand
                 // height ("the ace interaction option also needs to be near the litter [...] handles, not on the litter
                 // carrier itself when there is a litter on top", 2026-12-08): docked, those are what he holds
-                // (WheelCarrier.hpp, acmeHoldStandOff). Shown while the Talon is in a carrier's clamps; its children decide:
-                // wheel and lift when it is parked, park for the one wheeling it (the carrier's own options are hidden
-                // while a litter is on it).
+                // (WheelCarrier.hpp, acmeHoldStandOff). The clamp release stays at the litter's middle.
                 position = "[_target,[_target, 'headGrip'] call acme_sked_fnc_menuPos,'head'] call acme_sked_fnc_menuClear";
                 exceptions[] = {"isNotDragging","isNotCarrying","acme_sked_notBearing"};
                 condition = "private _cart = [_target] call acme_sked_fnc_holder; typeOf _cart == 'ACME_WheeledLitterCarrier' && {(_cart getVariable ['acme_cartLitter',objNull]) isEqualTo _target}";
@@ -111,14 +108,6 @@
                     condition = "[_player,'cartPull',([_target] call acme_sked_fnc_holder)] call acme_sked_fnc_carrierCan";
                     statement = "[_player,'cartPull',([_target] call acme_sked_fnc_holder)] call acme_sked_fnc_request";
                 };
-                // (B443: lifting it off is at its middle, ACE_MainActions: the handles offer the wheeling only, and park and
-                // brake to the one wheeling it, mavis 2026-12-13)
-                class acme_talon_cartPark: acme_talon_cartPull {
-                    displayName = "Park and Brake";
-                    icon = "\acm_extended\ui\actions\set_down_ca.paa";
-                    condition = "[_player,'cartPark',([_target] call acme_sked_fnc_holder)] call acme_sked_fnc_carrierCan";
-                    statement = "if (isNil {_player getVariable 'acme_drag_state'}) then {[_player,'cartPark',([_target] call acme_sked_fnc_holder)] call acme_sked_fnc_request} else {[_player,true] call acme_sked_fnc_dragStop}";
-                };
             };
             class ACE_MainActions: ACE_MainActions {
                 displayName = "Talon II";
@@ -126,11 +115,6 @@
                 selection = "";
                 // B443: docked on the wheeled carrier, the Talon is lifted off from its middle ("the release litter option
                 // can be in the middle of the litter not on the handles list", mavis 2026-12-13)
-                class acme_cartHelp {
-                    displayName = "Park to Access Litter";
-                    condition = "typeOf ([_target] call acme_sked_fnc_holder) == 'ACME_WheeledLitterCarrier' && {!([_target] call acme_sked_fnc_carrierParked)}";
-                    statement = "['Use Park and Brake at the head handles first.',3] call ace_common_fnc_displayTextStructured";
-                };
                 class acme_talon_cartLift {
                     displayName = "Release Clamps and Lift Talon";
                     icon = "\acm_extended\ui\actions\lift_ca.paa";
@@ -197,8 +181,7 @@
             // B419 fix: docked on the NAR wheeled carrier the Talon is attached to it, so the end actions above are
             // gone (acme_sked_fnc_dragCan wants it unattached) and the carrier's own points lie under the bed. The
             // head end, over the carrier's pickup handles (acme_sked_fnc_carrierMount), offers the carrier instead.
-            // Both carrier actions sit in one node: two roots on the same spot stack and only one can be picked.
-            // ACE drops this parent (no statement) when neither child can run.
+            // ACE hides this node while the operator holds the handles. Let Go parks the carrier.
             class acme_talon_carrier: acme_talon_head {
                 displayName = "Wheeled Carrier";
                 icon = "\acm_extended\ui\actions\handle_ca.paa";
@@ -206,9 +189,7 @@
                 // (B423: between the carrier's two grips.) B425: at the Talon's own head handles, between them at hand
                 // height ("the ace interaction option also needs to be near the litter [...] handles, not on the litter
                 // carrier itself when there is a litter on top", 2026-12-08): docked, those are what he holds
-                // (WheelCarrier.hpp, acmeHoldStandOff). Shown while the Talon is in a carrier's clamps; its children decide:
-                // wheel and lift when it is parked, park for the one wheeling it (the carrier's own options are hidden
-                // while a litter is on it).
+                // (WheelCarrier.hpp, acmeHoldStandOff). The clamp release stays at the litter's middle.
                 position = "[_target,[_target, 'headGrip'] call acme_sked_fnc_menuPos,'head'] call acme_sked_fnc_menuClear";
                 exceptions[] = {"isNotDragging","isNotCarrying","acme_sked_notBearing"};
                 condition = "private _cart = [_target] call acme_sked_fnc_holder; typeOf _cart == 'ACME_WheeledLitterCarrier' && {(_cart getVariable ['acme_cartLitter',objNull]) isEqualTo _target}";
@@ -223,14 +204,6 @@
                     condition = "[_player,'cartPull',([_target] call acme_sked_fnc_holder)] call acme_sked_fnc_carrierCan";
                     statement = "[_player,'cartPull',([_target] call acme_sked_fnc_holder)] call acme_sked_fnc_request";
                 };
-                // (B443: lifting it off is at its middle, ACE_MainActions: the handles offer the wheeling only, and park and
-                // brake to the one wheeling it, mavis 2026-12-13)
-                class acme_talon_cartPark: acme_talon_cartPull {
-                    displayName = "Park and Brake";
-                    icon = "\acm_extended\ui\actions\set_down_ca.paa";
-                    condition = "[_player,'cartPark',([_target] call acme_sked_fnc_holder)] call acme_sked_fnc_carrierCan";
-                    statement = "if (isNil {_player getVariable 'acme_drag_state'}) then {[_player,'cartPark',([_target] call acme_sked_fnc_holder)] call acme_sked_fnc_request} else {[_player,true] call acme_sked_fnc_dragStop}";
-                };
             };
             class ACE_MainActions: ACE_MainActions {
                 displayName = "Talon II";
@@ -238,11 +211,6 @@
                 selection = "";
                 // B443: docked on the wheeled carrier, the Talon is lifted off from its middle ("the release litter option
                 // can be in the middle of the litter not on the handles list", mavis 2026-12-13)
-                class acme_cartHelp {
-                    displayName = "Park to Access Litter";
-                    condition = "typeOf ([_target] call acme_sked_fnc_holder) == 'ACME_WheeledLitterCarrier' && {!([_target] call acme_sked_fnc_carrierParked)}";
-                    statement = "['Use Park and Brake at the head handles first.',3] call ace_common_fnc_displayTextStructured";
-                };
                 class acme_talon_cartLift {
                     displayName = "Release Clamps and Lift Talon";
                     icon = "\acm_extended\ui\actions\lift_ca.paa";

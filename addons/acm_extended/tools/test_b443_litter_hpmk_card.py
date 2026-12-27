@@ -131,7 +131,7 @@ def test_lift_off_is_in_the_middle_and_the_handles_keep_the_wheeling():
         body = talon[start:talon.index("\n    class ", start + 10)]
         handles = body[body.index("class acme_talon_carrier: acme_talon_head {"):body.index("class ACE_MainActions: ACE_MainActions {")]
         middle = body[body.index("class ACE_MainActions: ACE_MainActions {"):]
-        assert "class acme_talon_cartPull {" in handles and "class acme_talon_cartPark: acme_talon_cartPull {" in handles
+        assert "class acme_talon_cartPull {" in handles and "cartPark" not in handles
         assert "cartLift" not in code(handles)
         assert "class acme_talon_cartLift {" in middle
         assert "[_player,'cartLift',([_target] call acme_sked_fnc_holder)] call acme_sked_fnc_carrierCan" in middle

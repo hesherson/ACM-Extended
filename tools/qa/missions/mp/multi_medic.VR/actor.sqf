@@ -271,7 +271,7 @@ private _ca = _c4 modelToWorldVisualWorld [0, -1.07, 0]; private _cb = getDir _c
 [player, "cartPull", _c4] call acme_sked_fnc_request;
 sleep 3;
 ["G6wheel", [["turn", 180, 90], ["walk", 15], ["turn", 90, 40], ["walk", 15], ["hold", 1]], [_c4, [_pat4, objNull] call MPS_litterOf, _pat4, MPX_pat4 getVariable ["ACME_eq_pro", objNull]]] call MPS_walk;
-[player, "cartPark", _c4] call acme_sked_fnc_request;
+[player, true] call acme_sked_fnc_dragStop;
 sleep 4;
 _g6 pushBack (["carrier"] call MPS_g6);
 [_c4, "G6: on the carrier after 30 m", [_pat4]] call MPS_lookG;

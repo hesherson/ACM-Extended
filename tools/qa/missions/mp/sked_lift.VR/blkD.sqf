@@ -54,6 +54,22 @@ LFT_D_go = {
     [{(LFT_Dcart distance2D LFT_Dc) > 3}, 12] call LFT_wait; sleep 0.5;
     ["carrier far from its case", LFT_Dc, ["caseClose"], ["foldFrame", "wheelRIn", "frameIn", "frameOut"]] call LFT_must;
 }, 50] call LFT_step;
+LFT_D_grips = {
+    params [["_u", player]];
+    private _w = LFT_Dcart modelToWorldWorld [0, -1.7, 0];
+    [_w, _w getDir LFT_Dcart, _u] call LFT_put;
+};
+["release the empty carrier", {
+    [] call LFT_D_grips; sleep 0.5;
+    ["wheel the empty carrier", [LFT_Dcart, "cartPull"] call LFT_act && {
+        [{(player getVariable ["acme_cartInHand", objNull]) isEqualTo LFT_Dcart && {(LFT_Dcart animationSourcePhase "released") > 0.99}}, 6] call LFT_wait
+    }, ""] call LFT_ok;
+    sleep 1;
+    ["empty carrier in hand", player, ["acme_drag_letGo"], ["acme_cart_park"], true] call LFT_must;
+    ["right click parks and brakes the empty carrier", call LFT_rmb && {
+        [{[] call LFT_free && {isNull (LFT_Dcart getVariable ["acme_cartOperator", objNull])} && {(LFT_Dcart animationSourcePhase "released") < 0.01} && {LFT_Dcart getVariable ["ace_cargo_canLoad", false]}}, 6] call LFT_wait
+    }, ""] call LFT_ok;
+}, 20] call LFT_step;
 ["mount", {
     private _o = ["ACME_Talon_Open", LFT_D0] call LFT_beside; private _o1 = ["ACME_Talon_Open", LFT_D1] call LFT_beside; sleep 1.5;
     LFT_Do = [LFT_D0, _o] call LFT_quick; LFT_Do1 = [LFT_D1, _o1] call LFT_quick;
@@ -75,16 +91,11 @@ LFT_D_go = {
     [LFT_D1, 1.1] call LFT_by; sleep 0.3;
     ["a second Talon is not offered a taken carrier", !([player, "cartMount", LFT_Do1] call acme_sked_fnc_carrierCan) && {!([player, "cartDock", LFT_Dcart] call acme_sked_fnc_carrierCan)}, ""] call LFT_ok;
 }, 65] call LFT_step;
-LFT_D_grips = {
-    params [["_u", player]];
-    private _w = LFT_Dcart modelToWorldWorld [0, -1.7, 0];
-    [_w, _w getDir LFT_Dcart, _u] call LFT_put;
-};
 ["wheel and park", {
     [] call LFT_D_grips; sleep 0.5;
     ["wheel the carrier", [LFT_Do, "acme_talon_cartPull"] call LFT_act && {[{!isNil {player getVariable "acme_drag_state"} && {(player getVariable ["acme_cartInHand", objNull]) isEqualTo LFT_Dcart}}, 8] call LFT_wait}, ""] call LFT_ok; sleep 1.5;
-    ["carrier in hand, own menu", player, ["acme_cart_park"], ["acme_sked_carry", "acme_carry_take"], true] call LFT_must;
-    ["carrier in hand, Talon", LFT_Do, ["acme_cartHelp"], ["acme_sked_unstrapObj", "acme_sked_transfer", "acme_talon_cartLift", "acme_talon_head", "acme_talon_mount"]] call LFT_must;
+    ["carrier in hand, own menu", player, ["acme_drag_letGo"], ["acme_cart_park", "acme_sked_carry", "acme_carry_take"], true] call LFT_must;
+    ["carrier in hand, Talon", LFT_Do, [], ["acme_cartHelp", "acme_talon_cartPark", "acme_sked_unstrapObj", "acme_sked_transfer", "acme_talon_cartLift", "acme_talon_head", "acme_talon_mount"]] call LFT_must;
     private _m = [7] call LFT_walk; [60] call LFT_turn; [2] call LFT_walk; sleep 1;
     ["it rolls along", (player distance LFT_Dcart) < 2.6 && {([LFT_Do] call acme_sked_fnc_holder) isEqualTo LFT_Dcart} && {_m > 5}, format ["walked %1 m, carrier %2 m away", _m toFixed 1, (player distance LFT_Dcart) toFixed 2]] call LFT_ok;
     ["wheeled", LFT_Do, LFT_D0, 0.3] call LFT_look;
@@ -99,7 +110,9 @@ LFT_D_grips = {
         }, [LFT_Do, LFT_Dcart], 10] call LFT_on;
         ["a second rescuer cannot take a carrier in motion", _r isEqualTo true && {(LFT_Dcart getVariable ["acme_drag_by", objNull]) isEqualTo player} && {[LFT_D0, LFT_Do] call LFT_strapped}, format ["his hands free %1", _r]] call LFT_ok;
     } else {["a second rescuer cannot take a carrier in motion", "no helper"] call LFT_no};
-    ["park and brake", [player, "acme_cart_park", true] call LFT_act && {[{[] call LFT_free && {isNull (LFT_Dcart getVariable ["acme_cartOperator", objNull])}}, 6] call LFT_wait}, ""] call LFT_ok; sleep 2.5;
+    ["letting go parks and brakes the carrier", [player, "acme_drag_letGo", true] call LFT_act && {
+        [{[] call LFT_free && {[LFT_Do] call acme_sked_fnc_carrierParked} && {(LFT_Dcart animationSourcePhase "released") < 0.01}}, 6] call LFT_wait
+    }, ""] call LFT_ok; sleep 2.5;
     ["parked", LFT_Do, LFT_D0] call LFT_snap; ["parked", [LFT_Dcart, LFT_Do, LFT_D0]] call LFT_calm;
     // the one who wheels it is knocked out
     if (!LFT_hasHelper) exitWith {["the one who wheels it is knocked out", "no helper"] call LFT_no};
