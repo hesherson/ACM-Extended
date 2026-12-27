@@ -483,13 +483,13 @@ def rig_battery(m,detail):
     # The raised clip bears on the rail at the origin.
     battery_case(m,*CLIP_CASE,detail,raised=True)
 
-def hanging_pack(m, detail, lit=True):
+def hanging_pack(m, detail, lit=True, cap=True):
     # Put the back shell beyond the thickest filled bag. The curved mounting
     # bracket spans the clearance from the lower carabiner rail to the shell
     # and passes through the window of the folded clip.
     battery_hook(m,0,0,0)
     pipe(m,bez([0,16,5.8],[0,17,19],[0,17,40],[0,24,45]),3.5,BLACK,12)
-    battery_case(m,0,78,49,detail,lit=lit)
+    battery_case(m,0,78,49,detail,lit=lit,cap=cap)
     # Bake gravity into this slot-mounted mesh. Its local +up is world up.
     m.pts = [p * [-1,1,-1] for p in m.pts]
 

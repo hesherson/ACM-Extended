@@ -2,6 +2,7 @@
 from functools import lru_cache
 from pathlib import Path
 import subprocess
+import sys
 from tempfile import TemporaryDirectory
 
 import numpy as np
@@ -11,16 +12,32 @@ from build_ventway_o2 import read
 ROOT = Path(__file__).resolve().parents[1]
 DEST = ROOT / "addons/acm_extended/ui/actions"
 SIZE = 256
-# Orthographic camera position in the native model's coordinate system.
+
+
+def bare_quantum_pack():
+    """The hanging battery as its generator builds it, without the dust cap on its lanyard.
+    Hanging under the case, the cap halves the case in the picture and reads as a drip."""
+    from build_qtts_set import PModel, RES_PROPS, hanging_pack
+    mesh = PModel()
+    hanging_pack(mesh, 24, cap=False)
+    level = mesh.level(1, RES_PROPS)
+    return {"pts": level["points"], "faces": [[len(corners), corners, 0, tex, mat] for corners, tex, mat in level["faces"]]}
+
+
+# A model file under addons, or a function that returns one level of a model, and the
+# orthographic camera position in the native model's coordinate system.
 MODELS = {
     "fold": ("acme_talon/talon_folded", (.56,.55,1.1)),
     "unfold": ("acme_talon/talon_fold_2", (.85,1.35,.78)),
     "box": ("acme_bloodcooler/bloodcooler4u_closed", (.52,.42,1)),
     "blanket": ("acme_hpmk/hpmk_rolled", (.6,.52,1)),
     "hook": ("acm_extended/models/iv_carabiner", (.95,.18,.34)),
-    "quantum": ("acm_extended/models/qtts_hanging_pack", (.33,.05,1)),
+    "quantum": (bare_quantum_pack, (.33,.05,1)),
     "bag": ("acm_extended/models/IVBag_500ml", (.3,.02,1)),
 }
+# Flat marks on the side the camera sees, drawn over the shaded model in one tone each: a word of
+# the face's texture or material, and the tone. The Quantum battery shows its status panel and lamps.
+MARKS = {"quantum": (("qtts_panel",99), ("qtts_indicator",255))}
 
 
 def unit(vector):
@@ -28,14 +45,19 @@ def unit(vector):
 
 
 def projection(name):
-    path, eye = MODELS[name]
-    lod = read(ROOT / "addons" / (path+".p3d"))[0]
+    source, eye = MODELS[name]
+    lod = source() if callable(source) else read(ROOT / "addons" / (source+".p3d"))[0]
     xyz = np.array(lod["pts"])[:, :3]
     eye = unit(np.array(eye))
     right = unit(np.cross([0,1,0], eye))
     up = np.cross(eye, right)
     xy = xyz @ np.array([right, -up]).T
     faces = [[c[0] for c in corners[:count]] for count,corners,*_ in lod["faces"]]
+    text = lambda value: value if isinstance(value,str) else value.decode("latin1")
+    skins = [text(tex)+"|"+text(mat) for _,_,_,tex,mat in lod["faces"]]
+    marks = MARKS.get(name,())
+    # 0 for a shaded face, else the place of its mark: marks go on last, in their listed order.
+    layer = [next((k+1 for k,(word,_) in enumerate(marks) if word in skin),0) for skin in skins]
     visible = xy[np.unique(np.concatenate(faces))]
     scale = (SIZE*.88) / np.ptp(visible,axis=0).max()
     points = ((xy-(visible.max(0)+visible.min(0))/2)*scale+SIZE/2).astype(int).tolist()
@@ -43,11 +65,14 @@ def projection(name):
     pen = ImageDraw.Draw(mask)
     depth = xyz @ eye
     light = unit(eye + .65*up - .5*right)
-    for indices in sorted(faces,key=lambda f:depth[f].mean()):
+    for i in sorted(range(len(faces)),key=lambda i:(layer[i],depth[faces[i]].mean())):
+        indices = faces[i]
         a,b,c = xyz[indices[:3]]
         normal = np.cross(b-a,c-a)
         luminance = abs(normal @ light) / max(np.linalg.norm(normal),1e-12)
         ink = 153 if luminance < .35 else (209 if luminance < .70 else 255)
+        if layer[i]:
+            ink = marks[layer[i]-1][1]
         pen.polygon([tuple(points[j]) for j in indices], fill=ink)
     if name == "bag":  # Native container is authored with its outlets uppermost.
         mask = mask.rotate(180)
@@ -200,8 +225,11 @@ NAMES = sorted(set(VARIANTS) | {"box","drag","drop","fold","handle","heart","hoo
     "plug","power","quantum","report","rotate","scope","screen","sled","syringe","transfer","unfold"})
 
 if __name__ == "__main__":
+    # All textures, or only those named: python build_interaction_icons.py quantum
+    wanted = sys.argv[1:] or NAMES
+    assert set(wanted) <= set(NAMES), sorted(set(wanted)-set(NAMES))
     with TemporaryDirectory() as tmp:
-        for name in NAMES:
+        for name in wanted:
             png = Path(tmp)/(name+"_ca.png")
             glyph(name).save(png)
             paa = png.with_suffix(".paa")
