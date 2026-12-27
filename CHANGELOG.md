@@ -2,7 +2,7 @@
 
 See the [current development and Workshop versions](README.md#current-version). The entries below document this branch’s patch history.
 
-## v1.5.0.1 (B456) · Unreleased hotfix
+## v1.5.0.1 (B456)
 
 ### CPR
 
