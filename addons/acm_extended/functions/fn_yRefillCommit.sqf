@@ -129,7 +129,7 @@ switch (_operation) do {
                 }) >= 0
             } else {
                 (_arr findIf {
-                    ((_x param [0,""]) == "Saline")
+                    ((_x param [0,""]) in ["Saline","ACME_SalineY"])
                         && {(_x param [1,0]) > 0.5}
                         && {(_x param [3,-1]) == _site}
                         && {(_x param [4,true]) isEqualTo _iv}
@@ -188,7 +188,7 @@ switch (_operation) do {
                 };
             } else {
                 _bagIdx = _arr findIf {
-                    ((_x param [0,""]) == "Saline")
+                    ((_x param [0,""]) in ["Saline","ACME_SalineY"])
                         && {(_x param [1,0]) > 0.5}
                         && {(_x param [3,-1]) == _site}
                         && {(_x param [4,true]) isEqualTo _iv}

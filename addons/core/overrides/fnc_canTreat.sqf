@@ -78,7 +78,7 @@ if (_general isEqualTo 0) then {
             } && {
                 _items isEqualTo [] || {
                     if ((_memo select 9) isEqualTo 0) then {
-                        // The same places as in hasItem, all of them in one list.
+                        // Cache loose inventory, carrier and vehicle cargo once per frame.
                         private _supplies = [];
                         {
                             _supplies append ([_x, 1] call ace_common_fnc_uniqueItems);
@@ -88,7 +88,10 @@ if (_general isEqualTo 0) then {
                         } forEach ([[_medic, _patient], [_medic]] select (ace_medical_treatment_allowSharedEquipment == 2));
                         _memo set [9, _supplies arrayIntersect _supplies];
                     };
-                    _items findAny (_memo select 9) != -1
+                    _items findAny (_memo select 9) != -1 || {
+                        // EFAK's ACE override also checks usable kits, including nearby ground kits.
+                        !isNil "efak_medical_fnc_countItem" && {[_medic, _patient, _items] call ace_medical_treatment_fnc_hasItem}
+                    }
                 }
             } && {
                 private _fnc_vehicle = {_medic call ace_medical_treatment_fnc_isInMedicalVehicle || {_patient call ace_medical_treatment_fnc_isInMedicalVehicle}};

@@ -109,7 +109,7 @@ if (_type > 0) then {
             _store pushBack _entry;
             [_medic,_store] call ACME_fnc_narcStoreCommit;
             call ACME_fnc_skRefreshDrawn;
-            call ACME_fnc_skAfterSaveOpenBody;
+            [] call ACME_fnc_skAfterSaveOpenBody;
         };
 
         if (_prepared) then {

@@ -17,7 +17,7 @@ ACM Extended is an Arma 3 medical mod built on Blue’s Advanced Combat Medicine
 
 ## Current version
 
-**Development build** · v1.5.0 (B455)
+**Development build** · v1.5.0.1 (B456)
 
 **Steam Workshop release** · v1.5.0 (B455) on both main and dev.
 
@@ -38,6 +38,7 @@ For the latest published changes, see the [main Workshop changelog](https://stea
 * Blood ages in real time by default: a cooler stays cold for a day or two and warm blood spoils after hours. For short missions turn off *Real-time blood storage* (*ACME: Systems → Persistence*), and blood spoils after 30 minutes out of the cold.
 * The `[HARDCORE]` options are off by default. Each one can be turned on by itself in *ACME: Systems → Hardcore*.
 * How blood loss leads to cardiac arrest, and how to change it: [docs/blood-loss-arrest.md](docs/blood-loss-arrest.md).
+* [Configure CPR fatigue, provider rotation and medical qualification](docs/cpr-fatigue.md).
 * Players normally get a blood type from their Steam ID. To set them yourself, turn on *Use Custom List* (*ACME: IV & Blood → Blood types*) and put this in the mission's `description.ext`:
 
   ```cpp

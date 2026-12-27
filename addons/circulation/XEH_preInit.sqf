@@ -116,6 +116,87 @@ PREP_RECOMPILE_END;
     true
 ] call CBA_fnc_addSetting;
 
+[
+    QGVAR(cprFatigueEnabled),
+    "CHECKBOX",
+    [LLSTRING(SETTING_CPRFatigue), LLSTRING(SETTING_CPRFatigue_Desc)],
+    ["ACME: Circulation", "Cardiac arrest & CPR"],
+    true,
+    true
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(cprDrainStamina),
+    "CHECKBOX",
+    [LLSTRING(SETTING_CPRDrainStamina), LLSTRING(SETTING_CPRDrainStamina_Desc)],
+    ["ACME: Circulation", "Cardiac arrest & CPR"],
+    true,
+    true
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(cprStaminaRate),
+    "SLIDER",
+    [LLSTRING(SETTING_CPRStaminaRate), LLSTRING(SETTING_CPRStaminaRate_Desc)],
+    ["ACME: Circulation", "Cardiac arrest & CPR"],
+    [0, 0.45, 0.25, 2, true],
+    true
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(cprEnduranceSeconds),
+    "SLIDER",
+    [LLSTRING(SETTING_CPREndurance), LLSTRING(SETTING_CPREndurance_Desc)],
+    ["ACME: Circulation", "Cardiac arrest & CPR"],
+    [30, 600, 180, 0],
+    true
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(cprRecoverySeconds),
+    "SLIDER",
+    [LLSTRING(SETTING_CPRRecovery), LLSTRING(SETTING_CPRRecovery_Desc)],
+    ["ACME: Circulation", "Cardiac arrest & CPR"],
+    [10, 600, 90, 0],
+    true
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(cprFatigueFloor),
+    "SLIDER",
+    [LLSTRING(SETTING_CPRFloor), LLSTRING(SETTING_CPRFloor_Desc)],
+    ["ACME: Circulation", "Cardiac arrest & CPR"],
+    [0, 1, 0.2, 2, true],
+    true
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(cprRoleLimits),
+    "CHECKBOX",
+    [LLSTRING(SETTING_CPRRoleLimits), LLSTRING(SETTING_CPRRoleLimits_Desc)],
+    ["ACME: Circulation", "Cardiac arrest & CPR"],
+    true,
+    true
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(cprQualityMultiplier),
+    "SLIDER",
+    [LLSTRING(SETTING_CPRQuality), LLSTRING(SETTING_CPRQuality_Desc)],
+    ["ACME: Circulation", "Cardiac arrest & CPR"],
+    [0, 2, 1, 2, true],
+    true
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(cprQualityFloor),
+    "SLIDER",
+    [LLSTRING(SETTING_CPRQualityFloor), LLSTRING(SETTING_CPRQualityFloor_Desc)],
+    ["ACME: Circulation", "Cardiac arrest & CPR"],
+    [0, 1, 0.5, 2, true],
+    true
+] call CBA_fnc_addSetting;
+
 // IV/IO
 
 [

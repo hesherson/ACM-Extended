@@ -34,8 +34,9 @@ def quality(skill, since, before=""):
     (1, 0, 0.4), (1, 60, 0.8), (0, 0, 0.275), (0, 60, 0.55),  # a medic, somebody else
     (1, None, 0.8),  # compressions without a session count as going on for long
 ])
-def test_who_compresses_and_for_how_long(skill, since, expected):
-    execute(quality(skill, since) + f'[abs (_q - {expected}) < 0.0005, str _q] call _check;')
+def test_who_compresses_and_for_how_long_without_floor(skill, since, expected):
+    execute(quality(skill, since, 'ACM_circulation_cprQualityFloor = 0;') +
+            f'[abs (_q - {expected}) < 0.0005, str _q] call _check;')
 
 
 @pytest.mark.parametrize("before", ["_present = false;", "_alive = false;", '_medic setVariable ["ACE_isUnconscious", true];'])

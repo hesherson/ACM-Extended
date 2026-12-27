@@ -143,13 +143,13 @@ private _itemClassNameString = getText (configFile >> "CfgWeapons" >> _itemClass
     private _bodyPart = GVAR(TransfusionMenu_Selected_BodyPart);
     private _iv = GVAR(TransfusionMenu_SelectIV);
     private _site = GVAR(TransfusionMenu_Selected_AccessSite);
-    private _yRequest = "";
-    if (_yRefill isEqualType [] && {count _yRefill >= 11} && {(_yRefill select 0) isEqualTo _patient}
-        && {(_yRefill select 9) == _itemClassname} && {(_yRefill select 10) == _actionClassname}) then {
-        _yRefill params ["", "_yRequest", "_yMode", "_yPart", "_yIV", "_ySite", "_yEpoch", "_yCooler", "_yWarmer"];
-        _bodyPart = _yPart;
-        _iv = _yIV;
-        _site = _ySite;
+    // Keep the match in callback scope. params inside a then block only binds locals there.
+    private _isYRefill = _yRefill isEqualType [] && {count _yRefill >= 11} && {(_yRefill select 0) isEqualTo _patient}
+        && {(_yRefill select 1) != ""} && {(_yRefill select 9) == _itemClassname} && {(_yRefill select 10) == _actionClassname};
+    if (_isYRefill) then {
+        _bodyPart = _yRefill select 3;
+        _iv = _yRefill select 4;
+        _site = _yRefill select 5;
     };
     // The line can be pulled out while the bag is being hung. On no line the bag would be lost, so it goes back.
     if !([_patient, _bodyPart, _iv, _site] call ACME_fnc_transfusionAccessValid) exitWith {
@@ -158,7 +158,8 @@ private _itemClassNameString = getText (configFile >> "CfgWeapons" >> _itemClass
     };
 
     [_medic, _patient, _bodyPart, _actionClassname, objNull, _itemClassname, _iv, _site,_useClock] call ACEFUNC(medical_treatment,ivBag);
-    if (_yRequest != "") then {
+    if (_isYRefill) then {
+        _yRefill params ["", "_yRequest", "_yMode", "", "", "", "_yEpoch", "_yCooler", "_yWarmer"];
         [_patient,"yRefill",[_patient,_medic,"finalize",_yRequest,_yMode,_bodyPart,_iv,_site,_yEpoch,_yCooler,_yWarmer]] call ACME_fnc_ownerDispatch;
         private _active = uiNamespace getVariable ["ACME_yRefillActive",[]];
         if (_active isEqualType [] && {(_active param [1,""]) == _yRequest}) then {uiNamespace setVariable ["ACME_yRefillActive",[]];};

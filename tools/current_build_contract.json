@@ -1,7 +1,7 @@
 {
-  "version": "1.5.0",
-  "batch": "B455",
-  "network_revision": "NA8-B455-1.5.0-stable",
+  "version": "1.5.0.1",
+  "batch": "B456",
+  "network_revision": "NA8-B456-1.5.0.1-stable",
   "network_protocol": 13,
   "debug_revision": "",
   "status": "stable",
