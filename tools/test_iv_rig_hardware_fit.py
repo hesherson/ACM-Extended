@@ -120,11 +120,12 @@ def test_winding_covers_whole_flexible_link(suffix):
         assert max(repeats) - min(repeats) == pytest.approx(5)
 
 
-@pytest.mark.parametrize("name", ["qtts_clip_warmed", "qtts_clip_pair_warmed",
+@pytest.mark.parametrize("name", ["qtts_clip_warmed", "qtts_clip_pair_warmed", "qtts_clip_warmed_idle",
                                   "qtts_warmed_bottle", "qtts_pair_warmed_500"])
 def test_quantum_inlet_and_card_orientation(name):
-    # In the reference edge view the card enters from behind the printed
-    # face. The gold pads face up toward the bags, and the cable exits on top.
+    # The edge card stands off the cartridge across the line and enters the
+    # pocket under the controller, behind its printed face. Ten gold fingers
+    # on each face of the card, one face toward the bags and one away.
     from build_qtts_set import RIB
     for lod in read(MODELS / (name + ".p3d"))[:2]:
         points = np.array(lod["pts"])[:,:3]
@@ -132,11 +133,12 @@ def test_quantum_inlet_and_card_orientation(name):
             return points[[v[0] for v in face[1][:face[0]]]]
         label = np.concatenate([corners(f) for f in lod["faces"] if f[3].endswith(b"qtts_controller_co.paa")])
         pads = [corners(f) for f in lod["faces"] if f[3] == RIB.encode() and f[0] == 4]
-        assert len(pads) == 8
+        assert len(pads) == 20
+        assert len({round(float(pad[0,1]), 6) for pad in pads}) == 2
         for pad in pads:
             assert np.ptp(pad[:,1]) < 1e-7
             assert np.ptp(pad[:,2]) > 7 * np.ptp(pad[:,0])
-            assert max(pad[:,2]) < min(label[:,2])
+            assert min(label[:,2]) < max(pad[:,2]) < max(label[:,2])
             assert min(label[:,0]) < min(pad[:,0]) < max(label[:,0])
 
 
@@ -166,15 +168,39 @@ def test_y_spike_and_roller_at_model_scale():
 
 
 def test_battery_case_has_taper_and_recess_inside_catalog_envelope():
-    from build_qtts_set import TAN
-    lod = read(MODELS / "qtts_clip_battery.p3d")[0]
+    from build_qtts_set import TAN, CLIP_CASE, SOCKET
+    levels = read(MODELS / "qtts_clip_battery.p3d")
+    lod = levels[0]
     ids = {vertex[0] for face in lod["faces"] if face[3] == TAN.encode()
            for vertex in face[1][:face[0]]}
-    mm = np.asarray(lod["pts"])[list(ids), :3] * 1000 - [0, 74, 14]
+    mm = np.asarray(lod["pts"])[list(ids), :3] * 1000 - CLIP_CASE
     assert np.ptp(mm[:, 0]) == pytest.approx(82.55)
     assert np.ptp(mm[:, 1]) == pytest.approx(114.3)
+    assert np.ptp(mm[:, 2]) == pytest.approx(31.75)
     assert np.max(np.abs(mm[mm[:, 1] < -54, 0])) < 31
-    assert mm[np.abs(mm[:, 0]) < 6, 1].max() <= 51.001
+    # The socket end is recessed 3 mm between its corners, and the lead's
+    # plug meets the mouth of the socket that stands in that recess.
+    assert mm[np.abs(mm[:, 0]) < 6, 1].max() <= 54.151
+    names = [name for name, _ in levels[-1]["tags"]]
+    mouth = np.asarray(levels[-1]["pts"])[names.index(b"power_out"), :3] * 1000 - CLIP_CASE
+    assert mouth == pytest.approx(SOCKET, abs=.001)
+    assert 54.15 < mouth[1] < 114.3 / 2 + 3.001
+
+
+@pytest.mark.parametrize("lit,idle", [("qtts_hanging_pack", "qtts_hanging_pack_idle"),
+                                      ("qtts_clip_warmed", "qtts_clip_warmed_idle"),
+                                      ("qtts_clip_pair_warmed", "qtts_clip_pair_warmed_idle")])
+def test_green_lamps_glow_only_on_a_running_warmer(lit, idle):
+    # The lamps are self-lit, so they show at night. A staged set keeps the
+    # same shape and sockets with its lamps dark.
+    running, staged = read(MODELS / (lit + ".p3d")), read(MODELS / (idle + ".p3d"))
+    for on, off in zip(running[:2], staged[:2]):
+        assert any(face[4].endswith(b"qtts_indicator.rvmat") for face in on["faces"])
+        assert not any(face[4].endswith(b"qtts_indicator.rvmat") for face in off["faces"])
+    assert running[-1] == staged[-1]
+    for script, model in (("fn_ivSetHardware.sqf", '"_idle",""] select _running'),
+                          ("fn_ivRigWarmer.sqf", '"_idle",""] select _lit')):
+        assert model in (ADDON / "functions" / script).read_text()
 
 @pytest.mark.parametrize("name,x_mm,chamber_mm", [
     ("qtts_clip_pair_warmed", 50, 335), ("qtts_pair_warmed_500", 50, 335),
@@ -266,8 +292,8 @@ def test_controller_indicators_wrap_from_crown_to_face(model_name):
         assert left[:, 0].max() < right[:, 0].min()
         assert left[:, 1:] == pytest.approx(right[:, 1:])
         for window in (left, right):
-            assert np.ptp(window[:, 2]) > 15  # depth over the shoulder
-            assert np.ptp(window[:, 1]) > 9   # visible from the front
+            assert np.ptp(window[:, 2]) > 10  # round the cable end, underside to printed face
+            assert np.ptp(window[:, 1]) > 5   # visible from the front and from below
 
 
 @pytest.mark.parametrize("volume", [250,500,1000])
@@ -292,11 +318,17 @@ def test_visible_port_and_staged_coil_clearance(volume):
                     assert pt[2] >= max(hits)-.0001
 
 
-def test_cable_is_one_connected_surface_through_both_plugs():
+def test_cable_is_one_connected_surface_between_plug_and_controller():
+    from build_qtts_set import CABLE
     for lod in read(MODELS / "qtts_power_cable.p3d")[:2]:
         edges = {}
-        for count, corners, *_ in lod["faces"]:
+        fitted = set()
+        for count, corners, _, texture, _ in lod["faces"]:
             ids = [c[0] for c in corners[:count]]
+            if texture != CABLE.encode():
+                # the plug, its dust cap and lanyard: rigid with the battery end
+                fitted.update(ids)
+                continue
             for a,b in zip(ids,ids[1:]+ids[:1]):
                 edges.setdefault(a,set()).add(b)
                 edges.setdefault(b,set()).add(a)
@@ -306,8 +338,12 @@ def test_cable_is_one_connected_surface_through_both_plugs():
             new = edges[queue.pop()] - seen
             queue.extend(new)
             seen.update(new)
-        assert len(seen) == len(lod["pts"])
-        assert {b"socket",b"battery"} <= dict(lod["tags"]).keys()
+        assert seen == set(edges) and fitted and not (seen & fitted)
+        assert len(seen) + len(fitted) == len(lod["pts"])
+        tags = dict(lod["tags"])
+        assert {b"socket",b"battery"} <= tags.keys()
+        weights = np.frombuffer(tags[b"battery"], dtype=np.uint8, count=len(lod["pts"]))
+        assert (weights[sorted(fitted)] == 1).all()
 
 def test_luer_tip_is_hollow_and_extends_past_the_locking_collar():
     model = MODELS / "iv_luer_lock.p3d"

@@ -1,5 +1,6 @@
 // Hang the battery from the primary clip and dress its lead to the moving controller.
-params ["_slot","_tail","_bag","_size","_port",["_poleSlot",-1]];
+// _lit: the warmer is running on a patient's line, so the battery's green lamps glow (by night too).
+params ["_slot","_tail","_bag","_size","_port",["_poleSlot",-1],["_lit",true]];
 private _battery = objNull;
 private _bearing = ACME_ivRigClipOffset vectorAdd [0,0,-0.029948];
 if (_poleSlot >= 0) then {
@@ -8,7 +9,7 @@ if (_poleSlot >= 0) then {
     if (count _seats > _poleSlot) then {_bearing = _seats#_poleSlot};
 };
 if (!isNull _slot) then {
-    _battery = createSimpleObject ["acm_extended\models\qtts_hanging_pack.p3d",getPosWorld _slot,true];
+    _battery = createSimpleObject ["acm_extended\models\qtts_hanging_pack"+(["_idle",""] select _lit)+".p3d",getPosWorld _slot,true];
 } else {
     _battery = createSimpleObject ["acm_extended\models\qtts_held_battery_"+_size+".p3d",getPosWorld _bag,true];
     _battery attachTo [_bag,_port];
