@@ -141,4 +141,8 @@ def test_the_straps_fit_every_colored_shell_as_an_hpmk():
 def test_patch_note():
     line = "The tape on the HPMK's TCCC card now shows the triage color set in the medical menu"
     assert "* " + line in (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
-    assert "- " + line in (ROOT / "docs/patch-notes/next-update-discord.txt").read_text(encoding="utf-8")
+    # Check the published notes even after next-update-discord.txt rolls over.
+    notes = ROOT / "docs/patch-notes"
+    assert "• " + line in (notes / "1.5.0-b455-full.txt").read_text(encoding="utf-8").splitlines()
+    summary = "* Added a TCCC card to the HPMK with tape matching the casualty’s triage colour"
+    assert summary in (notes / "1.5.0-discord-1.txt").read_text(encoding="utf-8").splitlines()
