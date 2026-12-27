@@ -2,6 +2,16 @@
 
 See the [current development and Workshop versions](README.md#current-version). The entries below document this branch’s patch history.
 
+## After v1.4.1.2 (B454, not released)
+
+B454 is B453 with the rebuilt LifeWarmer Quantum. Each line below is one change that can be taken out alone.
+
+### Changes
+
+* The LifeWarmer Quantum has a new model, drawn after the real one: the battery with its status panel and dust cap, the controller, the power lead and all labels
+* The LifeWarmer Quantum's green lamps now glow only while it warms a line that runs into a casualty, and they show at night. On a set that is only staged, the lamps are dark
+* The LifeWarmer Quantum has a new inventory picture and a new action icon
+
 ## After v1.4.1.2 (B453, not released)
 
 B453 is B452 with three fixes for faults the four-player test found. Each line below is one change that can be taken out alone.
