@@ -1,0 +1,45 @@
+# ACM Extended v1.5.0 Update (2/2)
+## NEW
+* Enabled all Tempus Pro keys. Added high contrast mode, snapshots, events and patient records
+* Added graphs and tables to the Tempus Pro with one reading per minute for up to an hour
+* Added Update from Patient to fill the TC3 card with tourniquets, treatments, medications, fluids and times
+* Added BATDOK export for the card, vitals and 12 lead result
+* Added Tempus Pro alarms for VF, VT, asystole, absent breaths and disconnected leads or sensors
+* Nearby medics with a LifePak can now take over sensors when the original medic disconnects
+* Added a body map to Give Drawn Syringe and warnings for incompatible drug mixes
+* Added Dismantle Set to recover all parts of an unused IV set
+* Added server settings for arrest chance and blood volume threshold during blood loss
+
+## CHANGES
+* Tempus Pro now takes blood pressure with the screen closed. The cuff deflates in steps and packing the monitor preserves readings and records
+* Both Tempus monitors now show pacing and mission time. The Pro shows LS shocks, pulse source and rhythm. Leads follow the Tubing physics setting
+* Limited the Tempus LS to one operator at a time and added shock energy to the treatment log
+* Hold the shock key for a synchronized shock. Starting CPR cancels pending synchronized shocks and AED analysis
+* Added capture and standby indicators to the LS pacer. Tactical mode lowers the volume and turns off the lights
+* Rebuilt the LifeWarmer Quantum battery, controller, power lead and icons. The LEDs glow brighter under NODs and stay dark on staged sets
+* LifePak now shows the time left in the CPR cycle. The ventilator now sounds an O2 SUPPLY alarm
+* The ventilator can switch to the casualty’s own tank if its supply runs out
+* Filled FBTKs now give you labelled whole blood bags to hand over. Other players see you draw from coolers
+* Selecting flush saline now completes the Y set. Hang Set uses the newest bag. Raised bags lower for treatment and allow reloading
+* Capped FAST1 insertion at 3 seconds and extended 550 cord reach to 11.7 m
+* Snapped lines now pull out plain IVs, disconnect field sets first and leave IO access in place
+* Merged Check Breathing into Measure Respirations and added breathing quality to the log
+* EtCO2 now reflects CPR quality. Using a BVM blocks other airway procedures
+* Unsecured cric tubes can loosen during transport. Repeated needling worsens breathing. Chest incisions can become infected
+* One suture now closes one wound
+* Minor concussions heal. Updated breathing, pupils and SpO2 as serious brain injuries progress
+* Pressors weaken as blood volume falls. Naloxone also affects later opioid doses. Excess midazolam or propofol can stop breathing
+* IM adenosine no longer ends a fast rhythm. Renamed Paracetamol to Acetaminophen
+* Reusable syringes now return empty after Narc Box pushes
+
+## FIXES
+* Restored Flush 10 mL and marked pending doses. Fixed wrong syringe selection, slow pushes, missing drug effects and duplicate logs
+* Fixed stuck Y lines, mixing, hanging bags, IV pole physics, cooler access, fridge timers and lost supplies
+* Fixed the HPMK chest seal screen, the extra 12 second CPR delay and progress bars closing immediately
+* Fixed lost airway devices, untreatable cric wounds, eye shields, chest tube updates, splints, clotting and infection pain
+* Fixed stuck poses, pressure continuing during other actions and lost plate carriers
+* Fixed LifePak analysis, SYNC and cuff lockups, Tempus shocks and pacing, EMMA sharing and ventilator battery swaps
+* Fixed bleeding, arrest rhythms, drugs, oxygen and monitor readings changing when another machine takes over a casualty
+* Fixed disabled settings still affecting casualties. Corrected Hardcore settings for pressure, seals, rewarming, TBI and shock
+
+**[See documentation here](https://hesherson.github.io/ACM-Extended-Wiki/index.html)**

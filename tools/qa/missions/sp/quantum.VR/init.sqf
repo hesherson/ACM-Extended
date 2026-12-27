@@ -269,6 +269,14 @@ addMissionEventHandler ["ScriptError", {QTW_errs = QTW_errs + 1; (format ["scrip
         _x params ["_tag", "_bag"];
         if (!isNull _bag) then {[_tag + "_night", _bag] call QTW_views;};
     } forEach [["pole", _bag1], ["staged", _bag2], ["cord", _bag3], ["hand", _bag5]];
+    // Compare the same active and staged sets through the night-vision camera.
+    camUseNVG true;
+    sleep 2;
+    {
+        _x params ["_tag", "_bag"];
+        if (!isNull _bag) then {[_tag + "_nods", _bag] call QTW_views;};
+    } forEach [["pole", _bag1], ["staged", _bag2]];
+    camUseNVG false;
     // the same by the light of a dim lamp two metres off, so that the case round the lamps can be seen
     private _lamp = "#lightpoint" createVehicleLocal (getPosATL _stand1);
     _lamp setPosATL ((getPosATL _stand1) vectorAdd [1.6, 1.2, 1.7]);

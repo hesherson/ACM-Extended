@@ -31,6 +31,9 @@ TUBE = col(.71,.77,.76,.52)
 # Green lamps of the controller and the battery: self-lit while the warmer
 # runs on a patient's line, dark on a set that is only staged.
 LENS = r"acm_extended\data\qtts_indicator.rvmat"
+GLOW = r"acm_extended\data\qtts_glow.rvmat"
+GLOW_MAP = r"acm_extended\data\qtts_glow_ca.paa"
+GLOW_RADIUS = 3.4  # mm, less than half the spacing between charge LEDs
 GREEN = col(.035,.45,.115)
 UNLIT = col(.03,.085,.04)
 
@@ -258,22 +261,38 @@ def controller(m, detail, cx, lit=True):
     green = GREEN if lit else UNLIT
     near = np.array(mm(0,8,mid))/1000
     for side in (-1,1):
-        columns = []
-        for offset,crown in ((-.72,0),(0,.08),(.72,0)):
+        def bar_column(offset, height, extension=0):
             u = 7.1+offset
             hip = .4-2.4*(12-u)/(12-4.1)      # the sloping face of the nose under the bar
-            path = np.array([(5.0,0),(2.2,0),(.9,.5),(.3,1.25),(hip,1.72),(hip,CTL_T-1.72),
-                             (.3,CTL_T-1.25),(.9,CTL_T-.5),(2.2,CTL_T),(5.0,CTL_T)])
+            path = np.array([(5.0+extension,0),(2.2,0),(.9,.5),(.3,1.25),(hip,1.72),(hip,CTL_T-1.72),
+                             (.3,CTL_T-1.25),(.9,CTL_T-.5),(2.2,CTL_T),(5.0+extension,CTL_T)])
             along = np.gradient(path,axis=0)
             out = np.column_stack((-along[:,1],along[:,0]))
             out /= np.linalg.norm(out,axis=1)[:,None]
-            columns.append([np.array(mm(side*u,v,w))/1000 for v,w in path+(.14+crown)*out])
+            return np.array([mm(side*u,v,w) for v,w in path+height*out])/1000
+        columns = [bar_column(offset,.14+crown) for offset,crown in ((-.72,0),(0,.08),(.72,0))]
         bar = [[m.addf(p) for p in column] for column in columns]
         for c in range(2):
             for i in range(len(columns[0])-1):
                 corners = [(c,i),(c+1,i),(c+1,i+1),(c,i+1)]
                 m.quad([bar[a][b] for a,b in corners],green,
                        np.mean([columns[a][b] for a,b in corners],axis=0)-near,True,mat=lens)
+        if lit:
+            # Follow the lens round both bends. Stretch the centre of the
+            # optical falloff along the bar, leaving a round fade at each end.
+            r = GLOW_RADIUS
+            glow = []
+            for offset in (-r, r):
+                curve = bar_column(offset, .32)
+                ends = bar_column(offset, .32, r)
+                glow.append(np.vstack([ends[0], curve, ends[-1]]))
+            v = [0, *np.linspace(.48,.52,len(curve)), 1]
+            ids = [[m.addf(p) for p in edge] for edge in glow]
+            for i in range(len(v)-1):
+                corners = [(0,i),(1,i),(1,i+1),(0,i+1)]
+                m.quad([ids[a][b] for a,b in corners], GLOW_MAP,
+                       np.mean([glow[a][b] for a,b in corners],axis=0)-near,
+                       True, [(a,v[b]) for a,b in corners], mat=GLOW)
 
     # Wedge-shaped boss under the body. Its pocket takes the flange of the
     # cartridge and passes the edge card through the slot in its floor.
@@ -401,8 +420,11 @@ def battery_case(m,x,y,z,detail,raised=False,lit=True,cap=True):
     if lit:
         # Charge lamps: Low, Med, High. Lit while the warmer runs, by day and by night.
         for across in (.468,.618,.766):
-            spun(m,[(.95,0),(.7,.09),(0,.09)],GREEN,8,
-                 (x+(across-.5)*PANEL_W,y+PANEL_Y-.24*PANEL_H,top+.02),(0,0,1),mat=LENS)
+            cx,cy = x+(across-.5)*PANEL_W,y+PANEL_Y-.24*PANEL_H
+            spun(m,[(.95,0),(.7,.09),(0,.09)],GREEN,8,(cx,cy,top+.02),(0,0,1),mat=LENS)
+            uv = [(0,0),(1,0),(1,1),(0,1)]
+            plane = [[cx+(2*u-1)*GLOW_RADIUS,cy+(2*v-1)*GLOW_RADIUS,top+.22] for u,v in uv]
+            m.quad([m.addf(p) for p in np.array(plane)/1000],GLOW_MAP,[0,0,1],False,uv,mat=GLOW)
     # Round button in the label's left wall, vent in the socket end.
     turned(m,[(3.3,-.2),(3.3,.5),(2.3,.7)],TAN,sides,(x-38.8,y-22.3,z+.6),np.array([-1.,0.,0.]))
     turned(m,[(2.3,.7),(2.0,.9),(0,.9)],METAL,sides,(x-38.8,y-22.3,z+.6),np.array([-1.,0.,0.]))
@@ -599,6 +621,14 @@ def label():
         rgba[(wire<3) & (first<second)]=[231,206,173,248]
         rgba[(wire<3) & (second<=first)]=[213,186,153,244]
         convert(Image.fromarray(rgba),"qtts_winding_ca")
+        # Small, soft shoulder around the bright lens. Zero at the texture
+        # border to keep the edge invisible even with texture filtering.
+        y,x = np.mgrid[0:128,0:128]
+        radius2 = ((x-63.5)**2+(y-63.5)**2)/64**2
+        glow = np.empty((128,128,4),dtype=np.uint8)
+        glow[:,:,:3] = [64,255,108]
+        glow[:,:,3] = np.rint(220*np.exp(-6*radius2)*np.clip(4*(1-radius2),0,1))
+        convert(Image.fromarray(glow),"qtts_glow_ca")
 
 
 

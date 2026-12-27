@@ -192,8 +192,8 @@ def battery_underside():
                 fill=CREAM)
     write(pen, fine.px(27.6, 26.5), "NORTH AMERICAN RESCUE", CREAM, width=41.6*s, anchor="ls")
     pen.rectangle(fine.box(27.6, 27.5, 69.4, 28.3), fill=CREAM)
-    write(pen, fine.px(27.6, 31.1), "www.NARescue.com  \u2022  888.689.6277", CREAM, width=41.6*s,
-          weight="regular", anchor="ls")
+    write(pen, fine.px(48.5, 30.9), "www.NARescue.com", CREAM, cap=1.65*s,
+          weight="regular", anchor="ms")
     pen.rectangle(fine.box(40.4, 32.7, 47.4, 36.3), outline=CREAM, width=line)
     write(pen, fine.px(43.9, 34.5), "REF", CREAM, cap=2.0*s, weight="regular")
     write(pen, fine.px(49.4, 35.7), "35-0001", CREAM, cap=2.4*s, weight="regular", anchor="ls")
@@ -264,8 +264,7 @@ def battery_underside():
     # Maker.
     pen.polygon([fine.px(*p) for p in ((51.2, 72.8), (51.2, 70.0), (52.2, 70.0), (52.2, 71.2), (53.4, 70.4),
                                        (53.4, 71.2), (54.6, 70.4), (54.6, 72.8))], fill=INK)
-    for row, words in enumerate(("Life Warmer, Inc.", "4813 Keller Springs Road", "Addison, TX 75001")):
-        write(pen, fine.px(56.0, 70.3+2.05*row), words, INK, cap=1.05*s, weight="regular", anchor="lm")
+    write(pen, fine.px(56.0, 71.6), "Life Warmer, Inc.", INK, cap=1.25*s, weight="regular", anchor="lm")
     for x0, x1, word in ((50.8, 53.6, "EC"), (53.6, 57.6, "REP")):
         pen.rectangle(fine.box(x0, 76.3, x1, 78.5), outline=INK, width=line)
         write(pen, fine.px((x0+x1)/2, 77.4), word, INK, cap=1.0*s)

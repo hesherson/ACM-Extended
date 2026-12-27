@@ -2,6 +2,15 @@
 
 See the [current development and Workshop versions](README.md#current-version). The entries below document this branch’s patch history.
 
+## v1.5.0 (B455)
+
+Published on both Main and DEV. See the [full release notes](docs/patch-notes/1.5.0-b455-full.txt) for all changes since B442.
+
+### Changes
+
+* The LifeWarmer Quantum battery and controller lamps glow brighter under night vision while warming a running line. The lamps stay dark on staged sets.
+* Updated the label on the underside of the LifeWarmer Quantum battery.
+
 ## After v1.4.1.2 (B454, not released)
 
 B454 is B453 with the rebuilt LifeWarmer Quantum. Each line below is one change that can be taken out alone.
@@ -71,7 +80,7 @@ B452 is built on top of B451 and kept apart from it. Each line below is one chan
 * Fixed the HPMK hood's draw cord showing in loose pieces, and a dark sharp-edged patch on the forehead beside the hood
 * Removed an old syringe window that nothing opened and 204 start-up values that nothing read
 
-## Next update (v1.4.1.2)
+## v1.4.1.2 development notes through B451
 
 ### New
 

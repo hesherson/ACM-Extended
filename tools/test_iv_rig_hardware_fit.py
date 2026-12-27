@@ -195,12 +195,52 @@ def test_green_lamps_glow_only_on_a_running_warmer(lit, idle):
     # same shape and sockets with its lamps dark.
     running, staged = read(MODELS / (lit + ".p3d")), read(MODELS / (idle + ".p3d"))
     for on, off in zip(running[:2], staged[:2]):
-        assert any(face[4].endswith(b"qtts_indicator.rvmat") for face in on["faces"])
-        assert not any(face[4].endswith(b"qtts_indicator.rvmat") for face in off["faces"])
+        for material in (b"qtts_indicator.rvmat", b"qtts_glow.rvmat"):
+            assert any(face[4].endswith(material) for face in on["faces"])
+            assert not any(face[4].endswith(material) for face in off["faces"])
     assert running[-1] == staged[-1]
     for script, model in (("fn_ivSetHardware.sqf", '"_idle",""] select _running'),
                           ("fn_ivRigWarmer.sqf", '"_idle",""] select _lit')):
         assert model in (ADDON / "functions" / script).read_text()
+
+
+def lamp_components(lod, suffix):
+    components = []
+    for count, corners, _, texture, material in lod["faces"]:
+        if not material.endswith(suffix):
+            continue
+        if suffix == b"qtts_glow.rvmat":
+            assert texture.endswith(b"qtts_glow_ca.paa")
+        vertices = {corner[0] for corner in corners[:count]}
+        for component in components.copy():
+            if vertices & component:
+                vertices.update(component)
+                components.remove(component)
+        components.append(vertices)
+    return components
+
+
+@pytest.mark.parametrize("name", ["qtts_clip_battery", "qtts_hanging_pack",
+                                  "qtts_clip_warmed", "qtts_clip_pair_warmed"] + [
+    "qtts_" + part + size for part in ("held_battery_", "warmed_", "pair_warmed_")
+    for size in ("250", "500", "1000", "bottle")])
+def test_quantum_glow_follows_each_active_light(name):
+    # Both detail levels must have the same continuous light patches.
+    for lod in read(MODELS / (name + ".p3d"))[:2]:
+        lenses = lamp_components(lod, b"qtts_indicator.rvmat")
+        patches = lamp_components(lod, b"qtts_glow.rvmat")
+        assert len(lenses) == len(patches) > 0
+        points = np.asarray(lod["pts"])[:, :3] * 1000
+        # The two controller bars have transparent extensions past their
+        # ends. Compare the curved strip itself, excluding those UV edges.
+        strip = {idx for count, corners, _, _, mat in lod["faces"]
+                 if mat.endswith(b"qtts_glow.rvmat")
+                 for idx, _, _, v in corners[:count] if 0 < v < 1}
+        centres = [points[sorted((p & strip) or p)].mean(axis=0) for p in patches]
+        for lens in lenses:
+            centre = points[sorted(lens)].mean(axis=0)
+            assert np.min(np.linalg.norm(centres - centre, axis=1)) < .25
+
 
 @pytest.mark.parametrize("name,x_mm,chamber_mm", [
     ("qtts_clip_pair_warmed", 50, 335), ("qtts_pair_warmed_500", 50, 335),
@@ -277,16 +317,7 @@ def test_bag_chamber_pin_follows_port_through_all_piercing_rings(volume):
 def test_controller_indicators_wrap_from_crown_to_face(model_name):
     for lod in read(MODELS / (model_name + ".p3d"))[:2]:
         points = np.asarray(lod["pts"])[:, :3] * 1000
-        components = []
-        for count, corners, _, _, material in lod["faces"]:
-            if not material.endswith(b"qtts_indicator.rvmat"):
-                continue
-            vertices = {corner[0] for corner in corners[:count]}
-            for component in components.copy():
-                if vertices & component:
-                    vertices.update(component)
-                    components.remove(component)
-            components.append(vertices)
+        components = lamp_components(lod, b"qtts_indicator.rvmat")
         assert len(components) == 2
         left, right = sorted((points[sorted(c)] for c in components), key=lambda c: c[:, 0].mean())
         assert left[:, 0].max() < right[:, 0].min()
