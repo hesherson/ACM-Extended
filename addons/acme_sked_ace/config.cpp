@@ -892,17 +892,12 @@ class CfgVehicles {
                         condition = "[_player] call acme_sked_fnc_canLayOutItem";
                         statement = "[_player] call acme_sked_fnc_layOutItem";
                     };
-                    class acme_cart_park {
-                        displayName = "Park and Brake";
-                        icon = "\acm_extended\ui\actions\set_down_ca.paa";
-                        condition = "!isNull (_player getVariable ['acme_cartInHand',objNull])";
-                        statement = "if (isNil {_player getVariable 'acme_drag_state'}) then {[_player,'cartPark',_player getVariable ['acme_cartInHand',objNull]] call acme_sked_fnc_request} else {[_player,true] call acme_sked_fnc_dragStop}";
-                    };
+                    // Right click and Let Go both end the drag. The server parks and brakes wheeled carriers.
                     class acme_drag_letGo {
                         displayName = "Let Go";
                         modifierFunction = "private _lit = _player getVariable ['acme_drag_target',objNull]; if (!isNull _lit && {getNumber (configOf _lit >> 'acmeDragStrap') > 0}) then {(_this#3) set [1,'Release Tow Handle']}";
                         icon = "\acm_extended\ui\actions\release_ca.paa";
-                        condition = "!isNil {_player getVariable 'acme_drag_state'} && {isNull (_player getVariable ['acme_cartInHand',objNull])}";
+                        condition = "!isNil {_player getVariable 'acme_drag_state'}";
                         statement = "[_player, true] call acme_sked_fnc_dragStop";
                         exceptions[] = {"isNotDragging", "isNotCarrying", "acme_sked_notBearing"};
                     };

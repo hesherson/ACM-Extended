@@ -206,7 +206,7 @@ switch (_action) do {
         [_actor,"dragLocal",[_actor,_target]] call acme_sked_fnc_sendLocal;
     };
     case "cartPark": {
-        // (the operator's machine normally lets go itself: the action calls fn_dragStop.sqf there)
+        // Compatibility for scripts that still request cartPark. Normal release uses dragEnd.
         if ((_target getVariable ["acme_drag_by",objNull]) isEqualTo _actor) then {[_actor] call acme_sked_fnc_dragSrvEnd};
     };
 };

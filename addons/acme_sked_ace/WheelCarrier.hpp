@@ -125,13 +125,6 @@
                     condition = "[_player,'cartMount',_target] call acme_sked_fnc_carrierCan";
                     statement = "[_player,'cartMount',_target] call acme_sked_fnc_request";
                 };
-                class cartPark {
-                    displayName = "Park and Brake";
-                    icon = "\acm_extended\ui\actions\set_down_ca.paa";
-                    exceptions[] = {"isNotDragging","isNotCarrying","acme_sked_notBearing"};
-                    condition = "isNull (_target getVariable ['acme_cartLitter',objNull]) && {[_player,'cartPark',_target] call acme_sked_fnc_carrierCan}";
-                    statement = "if (isNil {_player getVariable 'acme_drag_state'}) then {[_player,'cartPark',_target] call acme_sked_fnc_request} else {[_player,true] call acme_sked_fnc_dragStop}";
-                };
             };
         };
     };

@@ -104,7 +104,7 @@ MPS_menuCheck = {
 private _pull = [{!isNil {player getVariable "acme_drag_state"}}, 6] call MPS_wait;
 sleep 2;
 (["C1 wheeling"] call MPS_menuCheck) params ["_gripW"];
-["C1 handles wheeling", _gripW isEqualTo ["acme_talon_cartPark"], format ["handle node offers %1 while wheeling", _gripW]] call MPS_case;
+["C1 handles wheeling", _pull && {_gripW isEqualTo []} && {(_c1 animationSourcePhase "released") > 0.99}, format ["handle node offers %1 while wheeling", _gripW]] call MPS_case;
 [_c1, [-5, -6, 3]] call MPS_camNear;
 acme_cart_debug = true; publicVariable "acme_cart_debug";
 private _from = getPosATL _c1;
@@ -115,7 +115,8 @@ private _from = getPosATL _c1;
 ["C3park", [_c1, _o1, _pat]] call MPS_set;
 [player, true] call acme_sked_fnc_dragStop;
 sleep 4;
-private _parked = isNil {player getVariable "acme_drag_state"} && {isNull (_c1 getVariable ["acme_cartOperator", objNull])};
+private _parked = isNil {player getVariable "acme_drag_state"} && {isNull (player getVariable ["acme_cartInHand", objNull])}
+    && {[_o1] call acme_sked_fnc_carrierParked} && {(_c1 animationSourcePhase "released") < 0.01};
 [_c1] call MPS_behind; sleep 1;
 ["C3takeup", [_c1, _o1, _pat]] call MPS_set;
 [player, "cartPull", _c1] call acme_sked_fnc_request;

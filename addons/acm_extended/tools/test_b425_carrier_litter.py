@@ -94,11 +94,8 @@ def test_docked_talon_menu_is_at_its_head_handles():
     talon = read(SKED / "Talon.hpp")
     for block in re.findall(r"class acme_talon_carrier: acme_talon_head \{.*?\n            \};\n", talon, flags=re.S):
         assert "[_target, 'headGrip'] call acme_sked_fnc_menuPos,'head'] call acme_sked_fnc_menuClear" in block
-        # wheel and park are its children; B443: lifting it off is in its middle's menu ("the only option on the
-        # litter + litter carrier ace option to just be the dragging option. the release litter option can be in the
-        # middle of the litter not on the handles list", mavis 2026-12-13)
-        for child in ("acme_talon_cartPull", "acme_talon_cartPark"):
-            assert "class %s" % child in block, child
+        assert "class acme_talon_cartPull" in block
+        assert "acme_talon_cartPark" not in block
         assert "acme_talon_cartLift" not in block
         assert "_cart modelToWorldVisual [0,-0.717,0.634]" not in block
     assert talon.count("class acme_talon_carrier: acme_talon_head {") == 2
@@ -127,7 +124,7 @@ def test_mount_is_offered_on_both_and_docks_the_way_carrydock_does():
     assert "condition = \"[_player,'cartMount',_target] call acme_sked_fnc_carrierCan\";" in head
     # docked, it is not offered again
     assert talon.count('class acme_talon_mount: acme_talon_mount {condition = "false";};') == 2
-    # on the carrier: in the one node at its grips, with "Wheel Carrier" and "Park and Brake" (never a node of its own)
+    # on the carrier: in the one node at its grips, with "Wheel Carrier" (never a node of its own)
     node = hpp[hpp.index("class cartHandles {"):hpp.index("class ACME_WheelCase")]
     assert "class cartMount {" in node and 'displayName = "Mount Talon on Carrier";' in node
     # the server docks it with the carrier's own mount and puts the casualty back on it, as carryDock does
@@ -338,30 +335,44 @@ def test_the_carrier_has_one_node_at_its_grips_with_its_options_inside(vehicles)
     assert props["position"] == "[0,-0.717,0.634]" and props["displayName"] == "Wheeled Carrier" and props["statement"] == ""
     assert props["condition"] == "isNull (_target getVariable ['acme_cartLitter',objNull])"
     assert props["distance"] == "ACME_LITTER_REACH"  # (B435: 3 m, config.cpp)
-    assert list(node["_classes"]) == ["cartPull", "cartMount", "cartPark"]
+    assert list(node["_classes"]) == ["cartPull", "cartMount"]
     names = {k: v["_props"]["displayName"] for k, v in node["_classes"].items()}
-    assert names == {"cartPull": "Wheel Carrier", "cartMount": "Mount Talon on Carrier", "cartPark": "Park and Brake"}
+    assert names == {"cartPull": "Wheel Carrier", "cartMount": "Mount Talon on Carrier"}
     for child in node["_classes"].values():
-        # each keeps its own rule and statement, and is offered while he holds the carrier (park)
+        # Each keeps its own condition and statement.
         assert "acme_sked_fnc_carrierCan" in child["_props"]["condition"]
         assert "acme_sked_fnc_request" in child["_props"]["statement"]
         assert child["_props"]["exceptions"] == '{"isNotDragging","isNotCarrying","acme_sked_notBearing"}'
         assert "position" not in child["_props"]
     # nothing of the carrier's is left in ACE's own menu, and that menu steps aside while he holds a litter
     assert acts["ACE_MainActions"]["_classes"] == {}
-    # the Talon's handle nodes list "Mount Talon on Carrier" under "Drag / Carry"; the docked node lists wheel,
-    # lift off and park
+    # The docked handle node only offers wheeling.
     for cls in ("ACME_Talon_Open", "ACME_Talon_Occupied"):
         talon = _actions(vehicles, cls)
         assert "acme_talon_mount" in talon["acme_talon_head"]["_classes"]
         assert "acme_talon_mount" in talon["acme_talon_foot"]["_classes"]
         assert "acme_talon_mount" not in talon
-        assert [k for k in talon["acme_talon_carrier"]["_classes"] if k != "acme_talon_mount"] == ["acme_talon_cartPull", "acme_talon_cartPark"]
+        assert [k for k in talon["acme_talon_carrier"]["_classes"] if k != "acme_talon_mount"] == ["acme_talon_cartPull"]
         # (B443: lift off from the middle, by the same rule and request)
         lift = talon["ACE_MainActions"]["_classes"]["acme_talon_cartLift"]["_props"]
         assert lift["displayName"] == "Release Clamps and Lift Talon"
         assert lift["condition"] == "[_player,'cartLift',([_target] call acme_sked_fnc_holder)] call acme_sked_fnc_carrierCan"
         assert lift["statement"] == "[_player,'cartLift',([_target] call acme_sked_fnc_holder)] call acme_sked_fnc_request"
+
+
+def test_letting_go_parks_the_carrier(vehicles):
+    menu = vehicles["CAManBase"]["_classes"]["ACE_SelfActions"]
+    actions = menu["_classes"]["ACM_Equipment"]["_classes"]["ACME_Cat_Transport"]["_classes"]
+    assert "acme_cart_park" not in actions
+    release = actions["acme_drag_letGo"]["_props"]
+    assert release["condition"] == "!isNil {_player getVariable 'acme_drag_state'}"
+    assert release["statement"] == "[_player, true] call acme_sked_fnc_dragStop"
+    assert "isNotDragging" in release["exceptions"]
+    assert "if (_lead) exitWith {[_unit,true] call acme_sked_fnc_dragStop" in code(read(SKED / "XEH_postInit.sqf"))
+    end = code(read(F / "fn_dragSrvEnd.sqf"))
+    assert '_target animateSource ["released",0]' in end
+    assert '_target setVariable ["acme_cartOperator",nil,true]' in end
+    assert '_unit setVariable ["acme_cartInHand",nil,true]' in end
 
 
 def test_the_b424_stack_is_what_this_catches():

@@ -325,7 +325,7 @@ def test_b423_carrier_options_only_on_an_empty_carrier_and_at_the_grips():
     actions = carrier[carrier.index("class ACE_Actions"):]
     # every action of the carrier, and each one hidden while a litter is on it
     names = re.findall(r"class (\w+)(?:: \w+)? \{", actions)[1:]
-    assert names == ["cartDock", "ACE_MainActions", "cartHandles", "cartPull", "cartMount", "cartPark"], names
+    assert names == ["cartDock", "ACE_MainActions", "cartHandles", "cartPull", "cartMount"], names
     assert 'position = "[0,0,0.75]";' in actions                     # ACE's menu off the ground, under the rails
     for name in [n for n in names if n != "ACE_MainActions"]:
         block = actions[actions.index("class " + name):]
@@ -344,9 +344,9 @@ def test_b423_carrier_options_only_on_an_empty_carrier_and_at_the_grips():
     assert "{isNull (_cart getVariable [\"acme_cartLitter\",objNull])};" in can
     for step in ("wheelLOut", "wheelROut", "spreadFrame", "foldFrame", "wheelRIn", "wheelLIn", "frameIn"):
         assert re.search(r'case "%s": \{_open && \{_stage == \d\} && \{_near\}\};' % step, can), step
-    # the docked Talon's node (B425: at its own head handles, test_b425) offers park as well
+    # Both Talon variants use the normal drag release.
     talon = (SKED / "Talon.hpp").read_text(encoding="utf-8")
-    assert talon.count("class acme_talon_cartPark: acme_talon_cartPull {") == 2
+    assert "acme_talon_cartPark" not in talon and "acme_cartHelp" not in talon
     assert talon.count("typeOf _cart == 'ACME_WheeledLitterCarrier' && {(_cart getVariable ['acme_cartLitter',objNull]) isEqualTo _target}") == 2
     # the docked Talon's own menu floats 0.30 m over the casualty's torso, found by a ray down through his chest
     # (v1.4.1.2: over the litter's middle at that height, where "Release Clamps and Lift Talon" belongs, not over the chest)

@@ -93,12 +93,13 @@ private _back = getDir _c1 + 180;
 private _pull = [{!isNil {player getVariable "acme_drag_state"}}, 6] call MPS_wait;
 sleep 2;
 (["RC wheeling"] call MPS_menuCheck) params ["_gripW"];
-["RC handles wheeling", _pull && {_gripW isEqualTo ["acme_talon_cartPark"]}, format ["pulling %1, handle node offers %2 while wheeling", _pull, _gripW]] call MPS_case;
+["RC handles wheeling", _pull && {_gripW isEqualTo []} && {(_c1 animationSourcePhase "released") > 0.99}, format ["pulling %1, handle node offers %2 while wheeling", _pull, _gripW]] call MPS_case;
 ["RCwalk", [["walk", 6], ["turn", 45, 40], ["walk", 4], ["hold", 1]], [_c1, _o1, _pat]] call MPS_walk;
 ["RCpark", [_c1, _o1, _pat]] call MPS_set;
 [player, true] call acme_sked_fnc_dragStop;
 sleep 5;
-private _parked = isNil {player getVariable "acme_drag_state"} && {isNull (_c1 getVariable ["acme_cartOperator", objNull])};
+private _parked = isNil {player getVariable "acme_drag_state"} && {isNull (player getVariable ["acme_cartInHand", objNull])}
+    && {[_o1] call acme_sked_fnc_carrierParked} && {(_c1 animationSourcePhase "released") < 0.01};
 ["RC park", _parked && {([_o1] call acme_sked_fnc_holder) isEqualTo _c1}, format ["parked %1, Talon on %2", _parked, typeOf attachedTo _o1]] call MPS_case;
 [_c1, [-4, -4, 2.4]] call MPS_camNear; sleep 3;
 [_o1, "after wheeling"] call MPS_measBoth;
