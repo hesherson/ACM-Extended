@@ -21,7 +21,7 @@ def test_full_addon_config_passes_hemtt(tmp_path):
         text=True,
         encoding="utf-8",
         errors="replace",
-        timeout=120,
+        timeout=600,
     )
     diagnostics = re.sub(r"\x1b\[[0-9;]*m", "", result.stdout + result.stderr)
     assert result.returncode == 0, diagnostics

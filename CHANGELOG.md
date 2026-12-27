@@ -2,6 +2,35 @@
 
 See the [current development and Workshop versions](README.md#current-version). The entries below document this branch’s patch history.
 
+## v1.5.0 (B455)
+
+Published on both Main and DEV. See the [full release notes](docs/patch-notes/1.5.0-b455-full.txt) for all changes since B442.
+
+### Changes
+
+* The LifeWarmer Quantum battery and controller lamps glow brighter under night vision while warming a running line. The lamps stay dark on staged sets.
+* Updated the label on the underside of the LifeWarmer Quantum battery.
+
+## After v1.4.1.2 (B454, not released)
+
+B454 is B453 with the rebuilt LifeWarmer Quantum. Each line below is one change that can be taken out alone.
+
+### Changes
+
+* The LifeWarmer Quantum has a new model, drawn after the real one: the battery with its status panel and dust cap, the controller, the power lead and all labels
+* The LifeWarmer Quantum's green lamps now glow only while it warms a line that runs into a casualty, and they show at night. On a set that is only staged, the lamps are dark
+* The LifeWarmer Quantum has a new inventory picture and a new action icon
+
+## After v1.4.1.2 (B453, not released)
+
+B453 is B452 with three fixes for faults the four-player test found. Each line below is one change that can be taken out alone.
+
+### Fixes
+
+* The chest seal screen now opens on a casualty in an HPMK with the chest exposed. It used to give up after 30 seconds
+* Progress bars and screens no longer close at once after a chest seal screen was closed while the medical menu was open
+* A downed player is no longer pushed by people running over them while Enhanced Movement is loaded
+
 ## After v1.4.1.2 (B452, not released)
 
 B452 is built on top of B451 and kept apart from it. Each line below is one change that can be taken out alone.
@@ -51,7 +80,7 @@ B452 is built on top of B451 and kept apart from it. Each line below is one chan
 * Fixed the HPMK hood's draw cord showing in loose pieces, and a dark sharp-edged patch on the forehead beside the hood
 * Removed an old syringe window that nothing opened and 204 start-up values that nothing read
 
-## Next update (v1.4.1.2)
+## v1.4.1.2 development notes through B451
 
 ### New
 

@@ -709,7 +709,7 @@ def run_part(scene, cases):
         path = Path(directory) / "case.sqf"
         path.write_text(code, encoding="utf-8")
         result = subprocess.run([vm, "--automated", "--suppress-welcome", "--no-execute-print", "--no-work-print", "--input-sqf", str(path)],
-                                capture_output=True, text=True, timeout=300)
+                                capture_output=True, text=True, timeout=900)   # 94 s here; four at once on four cores
     output = result.stdout + result.stderr
     assert result.returncode == 0 and "[ERR]" not in output, output[-3000:]
     rows = re.findall(r"B433\|\[([^\]]*)\]", output)

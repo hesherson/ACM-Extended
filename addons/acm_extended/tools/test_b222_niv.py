@@ -496,5 +496,8 @@ def test_build_helper_packages_only_and_never_installs_or_publishes(tmp_path,mon
     assert "raise SystemExit(f'the build folder must be outside {ROOT}')" in helper
     for forbidden in ['hemtt publish','git push','PublisherCmd','gmpublish',"'tools/qa/install.py'"]:
         assert forbidden not in helper
-    assert 'check --error-on-all' in (ROOT/'.github/workflows/checks.yml').read_text(encoding='utf-8')
+    # GitHub runs the strict HEMTT check inside the suite, where the reports about ACE's own files are allowed
+    # (test_release_diagnostics.py; tools/test_run_tests.py holds the workflow to it).
+    assert '"check", "--error-on-all"' in (ROOT/'addons/acm_extended/tools/test_release_diagnostics.py').read_text(encoding='utf-8')
+    assert 'python tools/run_tests.py' in (ROOT/'.github/workflows/checks.yml').read_text(encoding='utf-8')
     assert_release_identity()

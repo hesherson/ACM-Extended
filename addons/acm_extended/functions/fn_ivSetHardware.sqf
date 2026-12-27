@@ -18,10 +18,13 @@ private _tick = {
     };
     private _branch = _stagedBranch;
     private _warm = _bag getVariable ["ACME_ivStagedWarm",false];
+    // The warmer runs, with its green lamps lit, on a patient's line. A staged set's lamps are dark.
+    private _running = false;
     if (!isNull _patient && {count _line >= 2}) then {
         _line params ["_site","_iv",["_uid",""]];
         private _key = toLowerANSI format ["%1#%2#%3",_part,_iv,_site];
         _warm = (_patient getVariable ["ACME_lineWarmers",createHashMap]) getOrDefault [_key,false];
+        _running = _warm;
         _branch = [_patient,_part,_line] call ACME_fnc_ivCompanionBag;
     };
     private _clip = _bag getVariable ["ACME_ivPoleHead",attachedTo _bag];
@@ -31,7 +34,7 @@ private _tick = {
     private _paired = _branch isNotEqualTo [];
     _bag setVariable ["ACME_ivThermalTube",_warm || _paired];
     private _key = [_branch,_mate];
-    private _file = if (_warm) then {["qtts_clip_warmed","qtts_clip_pair_warmed"] select _paired} else {["iv_clear_tail","qtts_cold_tail"] select _paired};
+    private _file = if (_warm) then {(["qtts_clip_warmed","qtts_clip_pair_warmed"] select _paired)+(["_idle",""] select _running)} else {["iv_clear_tail","qtts_cold_tail"] select _paired};
     if (_file != _tailModel) then {
         private _new = ["\acm_extended\models\"+_file+".p3d",_port] call _mount;
         // Attach the chamber and fluid core to the same rigid assembly before retiring its predecessor.
@@ -54,7 +57,7 @@ private _tick = {
         {deleteVehicle _x} forEach _warmerProps;
         _warmerProps resize 0;
         if (_warm) then {
-            _warmerProps append ([[objNull,_clip] select (_onCord || {_poleSlot >= 0}),_new,_bag,_size,_port,_poleSlot] call ACME_fnc_ivRigWarmer);
+            _warmerProps append ([[objNull,_clip] select (_onCord || {_poleSlot >= 0}),_new,_bag,_size,_port,_poleSlot,_running] call ACME_fnc_ivRigWarmer);
         };
         private _outlet = if (_warm || _paired) then {_new selectionPosition ["fluid_out","Memory"]} else {[0,0,.136]};
         _new setVariable ["ACME_ivTailOutlet",_outlet];

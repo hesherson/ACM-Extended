@@ -1,0 +1,47 @@
+@everyone
+
+# ACM Extended v1.5.0 Update (1/2)
+## [Main Branch](https://steamcommunity.com/sharedfiles/filedetails/?id=3749759934) & [DEV Branch](https://steamcommunity.com/sharedfiles/filedetails/?id=3800798331)
+Current internal stable build **B455** • Since v1.4.1.1 (B442)
+
+<a:exclamation:1512972492833161239>Remember to repair your mod<a:exclamation:1512972492833161239>
+
+## NEW
+* Added ability to let medics use the BVM during actions like wheeling the litter or team lifts. Configurable in addon options (thanks exo!)
+* Added an adjustable IV pole to the Talon II. Remove it before folding the litter
+* Added the ability to sling a packed SKED over your shoulder and use ACE Carry on a loaded SKED
+* Added HPMK actions to the SKED and Talon menus, including exposing and covering the chest
+* Added a TCCC card to the HPMK with tape matching the casualty’s triage colour
+* Added unloading by name and triage. Unload All includes seated casualties
+* Added Evacuate Casualties for everyone lying at an evacuation point, including on litters
+* Admins can now choose which vehicles accept cabin floor litters. Defaults to the H60
+* Added 10 Field Manual pages, assessment icons and optional procedure hints
+* Added alerts for hosts and admins when ACME is missing or versions differ. Join checks include equipment addons
+
+## CHANGES
+* Moved all self actions to ACME Functions, with direct access to the Narc Box and blood cooler
+* Removed submenus with only one action and moved Shake Awake to Examine
+* Replaced Transfer with Load into Vehicle or Move to Litter. Aim to preview the destination and scroll between seats and the cabin floor
+* Changed Load Casualty to show the nearest casualty’s name and load them in one click
+* Taking a handle now stows your weapon. Left click to lift together and right click to set down or let go
+* Both bearers now walk in step. Updated the tow and side lift controls
+* Use Park and Brake before releasing the clamps from the centre of the Talon
+* Increased SKED hoist reach to 3 m. The crew gets a message when a casualty takes a seat or stays at the door until landing
+* Medics now stand to treat casualties on wheeled Talons. Straps fit around gear. Monitors and suction units sit above the HPMK
+* Rebuilt the Talon II to NAR dimensions and updated the casualty pose, SKED straps, bags, buckles, wheeled carrier and case
+* Added seven stages of blood buildup and three stages of shredding to nitrile gloves
+* The Testing Zone now starts at 08:20 with 8 slots and two full blood coolers
+* Removed obsolete settings and 204 unused startup values. Clarified training requirements and addon options
+* Limited gas zone height to its width. Sealed vehicles clear after 5 minutes in clean air
+* Blast Overpressure now uses ACE charge weights where available, including on headless clients. Off by default
+
+## FIXES
+* Fixed players pushing downed casualties with Enhanced Movement and getting stuck in poses with TSP Animate
+* Fixed litters jumping, bearers getting stuck and casualties lying incorrectly for players joining mid mission
+* Fixed hoists flinging helicopters, unsafe unloading on decks, Talons clipping into H60 floors and ACE Carry pulling stowed litters free
+* Fixed treatment, vehicle power, shelter, CBRN and rotor wash protection on cabin floor litters
+* Fixed EFAK access to warmers, ventilators, Tempus monitors, SKEDs, Talons, blankets, drag straps and eyewash (thanks MissHeda!)
+* Fixed lost gear with ACE Save Gear, duplicate items after reconnecting and wounds or devices carrying over after respawn
+* Fixed stuck straps, floating equipment and awake players unable to get off litters
+* Fixed Zeus modules on dedicated servers, Megacode on headless clients, gas exposure, filters, detectors and blast damage
+* Reduced network traffic, AI casualty load and stutter from infusions, menus, SKEDs, slings and 550 cords

@@ -1,4 +1,5 @@
 """The test runner leaves nothing out and cannot turn a broken run green."""
+import re
 from pathlib import Path
 
 import pytest
@@ -44,7 +45,28 @@ def test_a_group_that_hangs_is_stopped_and_reported(tmp_path):
     assert code == 124 and failed
 
 
+def test_a_run_leaves_no_bytecode_folders(tmp_path, monkeypatch):
+    # The shell that starts the suite may or may not tell Python to keep its bytecode to itself. A check of the suite
+    # fails on a __pycache__ folder under addons/, so the runner tells every pytest it starts.
+    monkeypatch.delenv("PYTHONDONTWRITEBYTECODE", raising=False)
+    (tmp_path / "helper_sample.py").write_text("VALUE = 1\n", encoding="utf-8")
+    test = tmp_path / "test_sample.py"
+    test.write_text("import helper_sample\ndef test_ok(): assert helper_sample.VALUE == 1\n", encoding="utf-8")
+    _, code, _, failed = run_tests.run_group(0, [test.name], tmp_path, 60, tmp_path)
+    assert code == 0 and not failed
+    assert not list(tmp_path.rglob("__pycache__")) and not list(tmp_path.rglob("*.pyc"))
+
+
 def test_github_runs_the_same_suite():
     source = (ROOT / ".github/workflows/checks.yml").read_text(encoding="utf-8")
     assert "python tools/run_tests.py -j 4 --part ${{ matrix.part }}/4" in source and "part: [1, 2, 3, 4]" in source
-    assert "check --error-on-all" in source and "audit_acme_native_owner_writes.py --strict" in source
+    assert "audit_acme_native_owner_writes.py --strict" in source
+    # HEMTT with warnings as errors runs inside the suite: that test allows the reports about ACE's own files, which
+    # a plain checkout cannot have. The workflow's own HEMTT step therefore stops on errors only.
+    strict = (ROOT / "addons/acm_extended/tools/test_release_diagnostics.py").read_text(encoding="utf-8")
+    assert '[hemtt, "check", "--error-on-all", "--no-color"]' in strict
+    assert 'hemtt.exe" check\n' in source and "--error-on-all" not in source
+    # What GitHub's machine needs and the author's PC has anyway: the history in both jobs (tests read older
+    # versions of files with git show), every package a test imports, and no program that is not there.
+    assert source.count("fetch-depth: 0") == 2 and "soundfile==" in source
+    assert not re.search(r"^\s*(unzip|cygpath)\b", source, re.M)
