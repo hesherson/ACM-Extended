@@ -66,6 +66,12 @@ def source(name):
         'alive _medic': '_alive',
         'alive _patient': '_patientAlive',
         'local _medic': '_local',
+        'getFatigue _medic': '([0,_engineFatigue] select (_medic isEqualTo ACE_player))',
+        '_medic setFatigue ': '_engineFatigue = ',
+        'isStaminaEnabled _medic': '_engineStaminaEnabled',
+        '_medic getUnitTrait "staminaDrainCoef"': '_drainCoef',
+        'loadAbs _medic': '_gearMass',
+        'getNumber (configFile >> "CfgInventoryGlobalVariable" >> "maxSoldierLoad")': '_loadLimit',
         # The main display only carries the swallow-next-mouse-up flag.
         '(findDisplay 46)': 'missionNamespace',
         'toLowerANSI': 'toLower',
@@ -125,6 +131,11 @@ def execute(scenario, runtime=False):
     code = r'''
         private _ok = true;
         private _medic = uiNamespace;
+        private _engineFatigue = 0;
+        private _engineStaminaEnabled = true;
+        private _drainCoef = 1;
+        private _gearMass = 0;
+        private _loadLimit = 1000;
         private _patient = profileNamespace;
         private _alive = true;
         private _awake = true;
@@ -249,7 +260,7 @@ def execute(scenario, runtime=False):
     code += contact_source()
     # Load the actual inventory adapter added after this fixture was authored.
     code += 'ACME_fnc_itemList = {' + adapt(read('itemList')).replace('objNull, [objNull]', 'objNull, [profileNamespace]') + '};\n'
-    for name in ('cprSessionValid', 'cprRelease', 'cprCleanupLocal', 'registerCPRRuntime', 'beginCPR'):
+    for name in ('cprSessionValid', 'cprRelease', 'cprCleanupLocal', 'registerCPRRuntime', 'cprStamina', 'cprEffort', 'beginCPR'):
         code += f'ACM_circulation_fnc_{name} = {{' + source(name) + '};\n'
     if runtime:
         code += '_isServer = true; call ACM_circulation_fnc_registerCPRRuntime;\n'

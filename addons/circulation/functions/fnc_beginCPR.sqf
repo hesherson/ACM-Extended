@@ -719,6 +719,29 @@ private _controller = [{
     // validity threshold. A BVM/ventilation-state change is not a CPR pause/resume event: only a real change in
     // cprActive may announce "Continued CPR"/"CPR paused" or restart/stop the compression animation.
     private _cprNow = [_patient] call EFUNC(core,cprActive);
+    // Sample confirmed compressions, never the animation or the network grace
+    // period below. The controller retires before this point on locality loss.
+    private _lastSample = _args param [19, -1];
+    if (_cprNow && {(_patient getVariable [QACEGVAR(medical,CPR_provider), objNull]) isEqualTo _medic}
+        && {(_medic getVariable [QGVAR(CPR_StartedEpoch), -1]) == _epoch}) then {
+        // Seed both stamina systems on entry or resume. Arma regenerates while
+        // kneeling, so update its local bar more often than the public effort.
+        // ACE handles subsequent deductions on its own recovery tick.
+        if (_lastSample < 0 || {!(missionNamespace getVariable [QACEGVAR(advanced_fatigue,enabled), false])
+            && {CBA_missionTime - (_args param [20, -1]) >= 0.1}}) then {
+            [_medic, _lastSample < 0] call FUNC(cprStamina);
+            _args set [20, CBA_missionTime];
+        };
+        if (_lastSample < 0 || {CBA_missionTime - _lastSample >= 1}) then {
+            [_medic, _lastSample] call FUNC(cprEffort);
+            _args set [19, CBA_missionTime];
+        };
+    } else {
+        if (_lastSample >= 0) then {
+            _args set [19, -1];
+            _medic setVariable [QGVAR(cprStaminaSample), [], false];
+        };
+    };
     // The casualty's owner takes the start and tells everyone who compresses: until that has come back (the way there
     // and back over the network) nobody seems to, and he was shown "CPR paused", put in the resting pose and then
     // "Continued CPR" (measured 2026-12-24). For up to 2 s from the start it counts as going on.

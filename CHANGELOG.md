@@ -2,6 +2,21 @@
 
 See the [current development and Workshop versions](README.md#current-version). The entries below document this branch’s patch history.
 
+## v1.5.0.1 (B456)
+
+### CPR
+
+* Added stamina drain during CPR with support for ACE Advanced Fatigue and vanilla stamina. The base cost is 25% per minute and scales with your stamina settings.
+* Added a warning to switch medics when CPR effectiveness drops to 65%. Fatigue lowers EtCO₂ readings and the chance of restoring circulation.
+* Added a configurable floor for CPR quality on EtCO₂ monitors. It defaults to 50% and respects the medic’s maximum quality.
+* Added options to disable medical role limits for CPR and adjust quality, stamina drain, endurance, recovery and effectiveness at exhaustion under ACME: Circulation → Cardiac arrest & CPR.
+
+### Fixes
+
+* Fixed a script error when saving a newly drawn syringe that could leave the wrong syringe selected
+* Fixed Y tubing staying busy after a successful bag change and blocking the next medic from adding a bag
+* Fixed treatment options such as inserting an i-gel being unavailable when the item was inside an EFAK kit
+
 ## v1.5.0 (B455)
 
 Published on both Main and DEV. See the [full release notes](docs/patch-notes/1.5.0-b455-full.txt) for all changes since B442.

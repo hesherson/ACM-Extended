@@ -21,6 +21,13 @@
 
 params ["_unit", "_fatigue", "_overexhausted", "_fwdAngle", "_sideAngle"];
 
+// ACE has just updated its reserves. Charge stationary compressions before
+// it displays the bar, so the bar, sprint restriction and sway agree.
+if ((_unit getVariable [QEGVAR(circulation,isPerformingCPR), false]) && {ACEGVAR(advanced_fatigue,enabled)}) then {
+    private _spent = [_unit, false] call EFUNC(circulation,cprStamina);
+    _fatigue = _fatigue max _spent;
+};
+
 // - Audible effects ----------------------------------------------------------
 ACEGVAR(advanced_fatigue,lastBreath) = ACEGVAR(advanced_fatigue,lastBreath) + 1;
 

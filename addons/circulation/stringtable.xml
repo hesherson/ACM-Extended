@@ -256,6 +256,12 @@
             <Korean>혈액형 %1이 차지하는 비율(100 기준)을 설정합니다. 총합은 반드시 100이 되어야 합니다.</Korean>
             <Ukrainian>Частка зі 100, що припадає на групу крові %1; сума має дорівнювати рівно 100</Ukrainian>
         </Key>
+        <Key ID="STR_ACM_Circulation_SETTING_CPRDrainStamina">
+            <English>Drain stamina during CPR</English>
+        </Key>
+        <Key ID="STR_ACM_Circulation_SETTING_CPRDrainStamina_Desc">
+            <English>Active compressions spend the provider's movement stamina. Uses ACE Advanced Fatigue when enabled, otherwise Arma stamina. Independent of the CPR fatigue setting.</English>
+        </Key>
         <Key ID="STR_ACM_Circulation_SETTING_CPREffectiveness">
             <English>CPR Effectiveness Multiplier</English>
             <French>Multiplicateur d'efficacité de la RCP</French>
@@ -268,7 +274,7 @@
             <Ukrainian>Множник ефективності СЛР</Ukrainian>
         </Key>
         <Key ID="STR_ACM_Circulation_SETTING_CPREffectiveness_Desc">
-            <English>Sets overall CPR effectiveness</English>
+            <English>Scales the chance of restoring circulation with CPR. Use CPR quality multiplier to adjust the EtCO2 response.</English>
             <French>Définit l'efficacité globale de la RCP</French>
             <Spanish>Configura la efectividad general del RCP</Spanish>
             <Polish>Szansa na spontaniczny powrót krążenia podczas wykonywania resuscytacji krążeniowo-oddechowej</Polish>
@@ -277,6 +283,54 @@
             <German>Stellt die allumfassende HLW Effektivität ein</German>
             <Korean>CPR의 전반적 효과를 설정합니다.</Korean>
             <Ukrainian>Визначає загальну ефективність СЛР</Ukrainian>
+        </Key>
+        <Key ID="STR_ACM_Circulation_SETTING_CPREndurance">
+            <English>CPR endurance (seconds)</English>
+        </Key>
+        <Key ID="STR_ACM_Circulation_SETTING_CPREndurance_Desc">
+            <English>Time for a fully rested provider to reach maximum CPR fatigue. A tired provider reaches it sooner.</English>
+        </Key>
+        <Key ID="STR_ACM_Circulation_SETTING_CPRFatigue">
+            <English>CPR fatigue</English>
+        </Key>
+        <Key ID="STR_ACM_Circulation_SETTING_CPRFatigue_Desc">
+            <English>Low stamina and sustained compressions reduce EtCO2 and the chance of restoring circulation. Uses ACE Advanced Fatigue when enabled. Rotate providers to recover.</English>
+        </Key>
+        <Key ID="STR_ACM_Circulation_SETTING_CPRFloor">
+            <English>CPR effectiveness at exhaustion</English>
+        </Key>
+        <Key ID="STR_ACM_Circulation_SETTING_CPRFloor_Desc">
+            <English>Share of normal compression effectiveness retained at maximum fatigue. At 0% a fully exhausted provider cannot restore circulation through compressions.</English>
+        </Key>
+        <Key ID="STR_ACM_Circulation_SETTING_CPRQuality">
+            <English>CPR quality multiplier</English>
+        </Key>
+        <Key ID="STR_ACM_Circulation_SETTING_CPRQualityFloor">
+            <English>Minimum CPR quality</English>
+        </Key>
+        <Key ID="STR_ACM_Circulation_SETTING_CPRQualityFloor_Desc">
+            <English>Minimum quality used for EtCO2 during active compressions, including buildup and fatigue. Limited by the provider's qualification and quality multiplier. Set to 0% to disable. Does not change the chance of restoring circulation.</English>
+        </Key>
+        <Key ID="STR_ACM_Circulation_SETTING_CPRQuality_Desc">
+            <English>Scales compression quality for EtCO2 before fatigue applies. Quality caps at 100%. Use CPR Effectiveness Multiplier to adjust the chance of restoring circulation.</English>
+        </Key>
+        <Key ID="STR_ACM_Circulation_SETTING_CPRRecovery">
+            <English>CPR recovery (seconds)</English>
+        </Key>
+        <Key ID="STR_ACM_Circulation_SETTING_CPRRecovery_Desc">
+            <English>Time off compressions to recover from maximum CPR fatigue. Low stamina can still limit performance when returning.</English>
+        </Key>
+        <Key ID="STR_ACM_Circulation_SETTING_CPRRoleLimits">
+            <English>Limit CPR by medical qualification</English>
+        </Key>
+        <Key ID="STR_ACM_Circulation_SETTING_CPRRoleLimits_Desc">
+            <English>Apply ACE medical training levels to compression quality and the chance of restoring circulation. Disable to give everyone doctor-level CPR. Treatment permissions stay the same.</English>
+        </Key>
+        <Key ID="STR_ACM_Circulation_SETTING_CPRStaminaRate">
+            <English>CPR stamina drain per minute</English>
+        </Key>
+        <Key ID="STR_ACM_Circulation_SETTING_CPRStaminaRate_Desc">
+            <English>Base cost as a percentage of a full stamina bar per minute. ACE performance, recovery and carried load affect the cost. CPR alone spends at most 45% per minute. Set to zero for no drain.</English>
         </Key>
         <Key ID="STR_ACM_Circulation_SETTING_CardiacArrestBleedRate">
             <English>Cardiac Arrest Bleed Rate</English>
@@ -1352,6 +1406,9 @@
                 <German>HLW pausiert</German>
                 <Korean>CPR 일시 중지됨</Korean>
                 <Ukrainian>СЛР призупинено</Ukrainian>
+            </Key>
+            <Key ID="STR_ACM_Circulation_CPR_Rotate">
+                <English>Compressions are weakening. Ask someone to take over CPR.</English>
             </Key>
             <Key ID="STR_ACM_Circulation_CPR_Started">
                 <English>Started CPR</English>

@@ -77,6 +77,7 @@ private _PFH = [{
     if (_bloodVolume < BLOOD_VOLUME_CLASS_4_HEMORRHAGE) exitWith {};
 
     private _medicSkill = switch (true) do {
+        case (!(missionNamespace getVariable [QGVAR(cprRoleLimits), true])): {0.55};
         case ([_medic, 2] call ACEFUNC(medical_treatment,isMedic)): {0.55}; // Doctor
         case ([_medic, 1] call ACEFUNC(medical_treatment,isMedic)): {0.4}; // Medic
         default {0.2}; // Other
@@ -120,7 +121,12 @@ private _PFH = [{
         };
     };
 
-    private _chance = (_medicSkill * GVAR(CPREffectiveness) * _bloodlossEffect * _consistencyEffect * _rhythmEffect * _medicationEffect) max 0;
+    // Use the same provider capacity as EtCO2. Do not apply its training
+    // factor or first-minute ramp twice: this worker has its own equivalents.
+    private _capacity = if (missionNamespace getVariable [QGVAR(cprFatigueEnabled), true]) then {
+        _medic getVariable [QGVAR(cprCapacity), 1]
+    } else {1};
+    private _chance = (_medicSkill * _capacity * GVAR(CPREffectiveness) * _bloodlossEffect * _consistencyEffect * _rhythmEffect * _medicationEffect) max 0;
 
     if (_chance > 0.1 && {random 1 < _chance}) then {
         if (_rhythmState == 1) then {

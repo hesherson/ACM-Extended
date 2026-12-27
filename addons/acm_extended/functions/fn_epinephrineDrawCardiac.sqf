@@ -30,6 +30,6 @@ _store pushBack _entry;
 [_medic, _store] call ACME_fnc_narcStoreCommit;
 [] call ACME_fnc_skWasteEnd;
 call ACME_fnc_skRefreshDrawn;
-call ACME_fnc_skAfterSaveOpenBody;
+[] call ACME_fnc_skAfterSaveOpenBody;
 [_d, true] call ACME_fnc_skFinalName;
 [format ["Drew %1", _label], 3, _medic] call ace_common_fnc_displayTextStructured;

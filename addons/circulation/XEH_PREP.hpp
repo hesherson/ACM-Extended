@@ -132,6 +132,8 @@ PREP(updateCirculationState);PREP(setRuntimeState);
 PREP(setLocalUiState);
 
 PREP(cprSessionValid);
+PREP(cprEffort);
+PREP(cprStamina);
 PREP(cprRelease);
 PREP(cprCleanupLocal);
 PREP(cprRetireAnimLocal);
