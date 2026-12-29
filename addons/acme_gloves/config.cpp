@@ -3,7 +3,7 @@
 // Worn in the facewear slot, because that is the slot whose model the game binds to the whole man skeleton without
 // taking up a vest, uniform or NVG. ACME_fnc_examGlovesOn puts a pair on (keeping the medic's own facewear and, for an
 // ACE AX uniform, its gloves) and ACME_fnc_examGlovesOff gives them back. Not in the arsenal or random facewear.
-// Model and pictures: tools/build_exam_gloves.py. The classes below must follow its COLORS and STAGES.
+// Models follow COLORS and STAGES in tools/build_exam_gloves.py. Each color shares one inventory picture in data/ui.
 
 class CfgPatches {
     class acme_gloves {
@@ -120,7 +120,7 @@ class CfgGlasses {
         model = "\acme_gloves\exam_gloves.p3d";
         picture = "\acme_gloves\data\ui\exam_gloves_blue_ca.paa";
         identityTypes[] = {};
-        mass = 1;
+        mass = 0.2;
         // camo is the glove; camo1..6 are small hidden triangles inside the forearm that keep the color's other
         // blood stages loaded, so a change of stage shows at once (tools/build_exam_gloves.py, PRELOAD)
         hiddenSelections[] = {"camo", "camo1", "camo2", "camo3", "camo4", "camo5", "camo6"};

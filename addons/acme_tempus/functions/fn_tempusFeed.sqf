@@ -52,7 +52,9 @@ if (((_o getVariable ["acme_tempus_trend", []]) param [0, objNull]) isNotEqualTo
         private _cut = _o getVariable ["acme_tempus_nibpPlan", []];
         if (_cut isNotEqualTo []) then {_cut set [2, true];};
     };
-    private _v = [_u] call ACME_fnc_tempusVitals;
+    // With only Tempus connected, this owner feed also drives VF/PVT/PEA sampling.
+    private _ecg = (_o getVariable ["acme_tempus_sensors", [true]]) param [0, false];
+    private _v = [_u, _ecg] call ACME_fnc_tempusVitals;
     if (_v isNotEqualTo (_o getVariable ["acme_tempus_v", []])) then { _o setVariable ["acme_tempus_v", _v, true] };
     if (count _v == 9) then {
         [_o, _u, _v] call ACME_fnc_tempusTrend;

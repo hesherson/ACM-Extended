@@ -1,8 +1,13 @@
-params ["_u"];
+params ["_u", ["_sampleECG", false]];
 if (isNull _u) exitWith {[]};
 if (!alive _u) exitWith {[0, "asystole", false, false, false]};
 private _hr = _u getVariable ["ace_medical_heartRate", 80];
-private _ehr = if (isNil "ACM_circulation_fnc_getEKGHeartRate") then { _hr } else { [_u] call ACM_circulation_fnc_getEKGHeartRate };
+// Only the local powered feed samples. A viewer can only read the last sample.
+private _ehr = switch (true) do {
+	case (_sampleECG && {local _u} && {!isNil "ACM_circulation_fnc_updateEKGHeartRate"}): {[_u] call ACM_circulation_fnc_updateEKGHeartRate};
+	case (!isNil "ACM_circulation_fnc_getEKGHeartRate"): {[_u] call ACM_circulation_fnc_getEKGHeartRate};
+	default {_hr};
+};
 private _rh = if (isNil "ACME_fnc_rhythmGet") then {
 	_u getVariable ["ACM_circulation_Cardiac_RhythmState", [0, 1] select (_u getVariable ["ace_medical_inCardiacArrest", false])]
 } else {

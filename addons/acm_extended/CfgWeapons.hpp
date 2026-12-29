@@ -59,7 +59,7 @@ class CfgWeapons {
         ACE_isMedicalItem = 1;
         ACME_premixedBag = 1;
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 2.5;
+            mass = 6.3;
         };
     };
 
@@ -149,7 +149,7 @@ class CfgWeapons {
         picture = "\acm_extended\ui\items\htsiv_ca.paa";  // todo[art]: a thermometer icon.
         ACE_isMedicalItem = 1;
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 1;
+            mass = 7.9;
         };
     };
 
@@ -176,7 +176,7 @@ class CfgWeapons {
         nameSound = "";
         ACE_isMedicalItem = 1;
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 15;
+            mass = 49;
         };
     };
     // the EMMA mainstream capnograph. it attaches inline on a BVM, and the HUD reads out while ventilating.

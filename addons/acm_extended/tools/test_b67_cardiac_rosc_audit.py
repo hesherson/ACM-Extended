@@ -94,7 +94,9 @@ def test_monitor_rhythm_change_is_forced_into_active_sweep():
     from test_historical_cardiac_execution import test_rhythm_write_invalidates_both_monitor_caches
     test_rhythm_write_invalidates_both_monitor_caches()
     monitor=(ROOT.parent/'circulation/functions/fnc_displayAEDMonitor.sqf').read_text()
-    assert 'private _rhythmChangeEKG = _EKGRhythm != _oldEKGRhythm || {_peaFormChanged};' in monitor
+    assert 'private _rhythmChangeEKG = _EKGRhythm != _oldEKGRhythm || {_peaFormChanged}' in monitor
+    assert '|| {_effectiveRhythm != (_patient getVariable ["ACME_AED_Monitor_EffectiveRhythm", -999])}' in monitor
+    assert '_patient setVariable ["ACME_AED_Monitor_EffectiveRhythm", _effectiveRhythm]' in monitor
     assert 'private _oldEKGRhythm = _patient getVariable [QGVAR(AED_EKGRhythm), -2];' in monitor
     # No demand for the old generator's 0.18-second delay or repeated sweep restarts.
 

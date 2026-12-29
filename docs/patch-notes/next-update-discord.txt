@@ -1,19 +1,16 @@
 @everyone
 
-# ACM Extended v1.5.0.1 Hotfix
+# ACM Extended v1.5.0.2 Hotfix
 ## [Main Branch](https://steamcommunity.com/sharedfiles/filedetails/?id=3749759934) & [DEV Branch](https://steamcommunity.com/sharedfiles/filedetails/?id=3800798331)
-Current internal stable build **B456** • Since v1.5.0 (B455)
+Current internal stable build **B457**
 
 <a:exclamation:1512972492833161239>Remember to repair your mod<a:exclamation:1512972492833161239>
 
-## NEW
-
-* Added stamina drain during CPR with support for ACE Advanced Fatigue and vanilla stamina. The base cost is 25% per minute and scales with your stamina settings.
-* Added a warning to switch medics when CPR effectiveness drops to 65%. Fatigue lowers EtCO₂ readings and the chance of restoring circulation.
-* Added a configurable floor for CPR quality on EtCO₂ monitors. It defaults to 50% and respects the medic’s maximum quality.
-* Added options to disable medical role limits for CPR and adjust quality, stamina drain, endurance, recovery and effectiveness at exhaustion under ACME: Circulation → Cardiac arrest & CPR.
+## CHANGES
+* Rebalanced medical equipment and supply weights to better reflect their real world counterparts. **Check your saved loadouts!**
+* Updated the inventory icons for the laryngoscope, drag straps and all five nitrile glove colors
 
 ## FIXES
-* Fixed a script error when saving a newly drawn syringe that could leave the wrong syringe selected
-* Fixed Y tubing staying busy after a successful bag change and blocking the next medic from adding a bag
-* Fixed treatment options such as inserting an i-gel being unavailable when the item was inside an EFAK kit
+* Fixed incorrect electrical heart rates and multiplayer waveform synchronization across all cardiac rhythms on the LIFEPAK 15, Tempus Pro and Tempus LS while preserving pulse deficit mechanics
+* Fixed the debug menu displaying outdated heart rates in multiplayer
+* Fixed weight inconsistencies with blood bags, coolers and prepared IV sets

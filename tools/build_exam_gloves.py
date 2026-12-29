@@ -5,7 +5,8 @@ hides the gloves (if applicable) on your hands and temporarily replaces it with 
   addons/acme_gloves/exam_gloves.p3d                       both gloves, worn in the facewear slot (CfgGlasses)
   addons/acme_gloves/data/exam_glove_<color>_<stage>_co.paa the picture: 5 colors x 7 stages of blood
   addons/acme_gloves/data/exam_glove_<stage>[_t<tear>].rvmat   thin nitrile, one occlusion map per tear
-  addons/acme_gloves/data/ui/exam_gloves_<color>_ca.paa    inventory icons
+
+The inventory pictures in data/ui are separate artwork shared by all wear stages of each color.
 
 The glove is the game's own hand: the hands of the Arma 3 Samples character (Test_Character_01,
 A3_character_example.p3d; the samples may be changed for free Arma 3 content), every level of detail, cut a little
@@ -36,7 +37,7 @@ import tempfile
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import p3d_skinned  # noqa: E402
@@ -2458,21 +2459,6 @@ def normal_picture():
     return Image.fromarray(np.uint8(np.clip(np.round((n * 0.5 + 0.5) * 255), 0, 255)))
 
 
-def icon(rgb):
-    img = Image.new("RGBA", (128, 128), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    c = tuple(rgb) + (255,)
-    edge = tuple(int(x * 0.6) for x in rgb) + (255,)
-    # a flat glove: palm, four fingers, thumb, cuff
-    d.rounded_rectangle((38, 52, 92, 104), 10, fill=c, outline=edge, width=2)
-    for x, top in ((40, 18), (53, 10), (66, 13), (79, 24)):
-        d.rounded_rectangle((x, top, x + 12, 66), 6, fill=c, outline=edge, width=2)
-    d.polygon(((38, 74), (16, 52), (22, 44), (44, 64)), fill=c, outline=edge)
-    d.rectangle((42, 100, 88, 122), fill=c, outline=edge, width=2)
-    d.line((42, 104, 88, 104), fill=edge, width=2)
-    return img
-
-
 FORCED_DIFFUSE = 0.0           # avoid a second shadow-sensitive diffuse term
 
 
@@ -2530,10 +2516,9 @@ def hemtt():
 
 def write_pictures():
     data = OUT / "data"
-    (data / "ui").mkdir(parents=True, exist_ok=True)
+    data.mkdir(parents=True, exist_ok=True)
     exe = hemtt()
-    for old in (list(data.glob("exam_glove_*.paa")) + list(data.glob("exam_glove*.rvmat"))
-                + list((data / "ui").glob("exam_gloves_*_ca.paa"))):
+    for old in list(data.glob("exam_glove_*.paa")) + list(data.glob("exam_glove*.rvmat")):
         old.unlink()
     with tempfile.TemporaryDirectory() as temp:
         temp = Path(temp)
@@ -2543,9 +2528,6 @@ def write_pictures():
                 png = temp / ("exam_glove_%s_%d_co.png" % (name, stage))
                 picture(rgb, stage).save(png)
                 jobs.append((png, data / png.with_suffix(".paa").name))
-            png = temp / ("exam_gloves_%s_ca.png" % name)
-            icon(rgb).save(png)
-            jobs.append((png, data / "ui" / png.with_suffix(".paa").name))
         for png, paa in jobs:
             made = png.with_suffix(".paa")      # hemtt will not write over a file: convert here, then copy
             subprocess.run([exe, "utils", "paa", "convert", str(png), str(made)], check=True,

@@ -40,25 +40,6 @@ private _now = CBA_missionTime;
         _patient getVariable ["ace_medical_heartRate", 0]
     };
 
-    // a custom rhythm, meaning torsades at 102, SVT, AFib-RVR and the rest, uses its pinned rate rather than the
-    // proxy-derived ekg rate of ACM.
-    // torsades proxies as PVT, whose getekgheartrate returns a random 200 to 240, which made the monitor hr jump around
-    // and drove the beep off the true rhythm rate. the own target rate of the rhythm is the honest number for both the
-    // beep clock and the readout.
-    private _customCode = _patient getVariable ["ACME_rhythm_active", 0];
-    if (_customCode >= 100) then {
-        private _rhythmRate = _patient getVariable ["ACME_rhythm_targetHR", _hr];
-        if (_rhythmRate > 0) then {
-            _hr = _rhythmRate;
-            // correct the shown hr number of ACM too. its handleaed sets aed_pads_display from getekgheartrate every few
-            // seconds, and for a custom rhythm that is the random rate of the proxy, so torsades into PVT gives 200 to 240.
-            // pin the readout to the true rhythm rate, so the big number matches the rhythm, the beep and the trace.
-            if ((round (_patient getVariable ["ACM_circulation_AED_Pads_Display", 0])) != (round _rhythmRate)) then {
-                [_patient, [["aedPadsDisplay", (round _rhythmRate)]], true] call ACM_circulation_fnc_setRuntimeState;
-            };
-        };
-    };
-
     if (_hr <= 0) then {
         _patient setVariable ["ACME_AED_BeatClockActive", false, false];
         continue;

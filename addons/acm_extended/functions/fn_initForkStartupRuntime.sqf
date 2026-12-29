@@ -1,9 +1,9 @@
 ACME_infusion_version = getText (configFile >> "CfgPatches" >> "ACM_Extended" >> "version");
-if (ACME_infusion_version == "") then { ACME_infusion_version = "1.5.0.1"; };
-ACME_buildBatch = "B456";
+if (ACME_infusion_version == "") then { ACME_infusion_version = "1.5.0.2"; };
+ACME_buildBatch = "B457";
 ACME_networkProtocol = getNumber (configFile >> "CfgPatches" >> "ACM_Extended" >> "acmeNetworkProtocol");
 ACME_debugRevision = "";
-ACME_networkAuditRevision = "NA8-B456-1.5.0.1-stable";
+ACME_networkAuditRevision = "NA8-B457-1.5.0.2-stable";
 // (B451: always, not only with the debug option: one line for each start, so a sent-in log says which build it is from)
 diag_log format ["[ACME BUILD] version=%1 batch=%2 revision=%3",ACME_infusion_version,ACME_buildBatch,ACME_networkAuditRevision];
 

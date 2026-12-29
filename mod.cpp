@@ -1,5 +1,5 @@
 name = "ACME";
-version = "1.5.0.1";
+version = "1.5.0.2";
 tooltip = "ACME";
 picture = "logo.paa";
 logo = "logo_small.paa";

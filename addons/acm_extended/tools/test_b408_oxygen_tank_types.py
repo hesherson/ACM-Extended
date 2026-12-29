@@ -46,10 +46,11 @@ def test_m9_tank_items_hold_their_real_amount():
     assert value(mags, "ACME_OxygenTank_425", "count") == "283"
     assert value(mags, "ACME_OxygenTank_255", "count") == "170"
     assert abs(255 / 170 - 425 / 283) < 0.01
-    assert value(mags, "ACME_OxygenTank_255", "mass") == "15"
-    assert value(mags, "ACME_OxygenTank_425", "mass") == "20"
-    assert value(weapons, "ACME_OxygenTank_255_Empty", "mass") == "15"
-    assert value(weapons, "ACME_OxygenTank_425_Empty", "mass") == "20"
+    for litres, cylinder_kg in ((255, 1.7), (425, 2.6)):
+        empty = float(value(weapons, f"ACME_OxygenTank_{litres}_Empty", "mass"))
+        filled = float(value(mags, f"ACME_OxygenTank_{litres}", "mass"))
+        assert abs(empty - (cylinder_kg + 0.4) * 22.046) < 0.06  # regulator stays on the cylinder
+        assert abs(filled - empty - litres * 0.001429 * 22.046) < 0.06
     # each tank has its own inventory picture, drawn from its model (tools/build_o2_tanks.py): the M9 is the shorter
     for source, name in ((mags, "ACME_OxygenTank_255"), (weapons, "ACME_OxygenTank_255_Empty")):
         assert value(source, name, "picture") == "QPATHTOF(ui\\oxygentank_m9_ca.paa)"

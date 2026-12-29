@@ -11,7 +11,7 @@ class CfgWeapons {
         descriptionShort = CSTRING(AED_Desc);
         ACE_isMedicalItem = 1;
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 40;
+            mass = 185;
         };
     };
 
@@ -51,7 +51,7 @@ class CfgWeapons {
         displayName = CSTRING(IO_FAST1);
         descriptionShort = CSTRING(IO_FAST1_Desc);
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 0.3;
+            mass = 2.8;
         };
     };
 
@@ -60,7 +60,7 @@ class CfgWeapons {
         displayName = CSTRING(IO_EZ);
         descriptionShort = CSTRING(IO_EZ_Desc);
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 0.2;
+            mass = 9.4;
         };
     };
 
@@ -270,7 +270,7 @@ class CfgWeapons {
         descriptionShort = CSTRING(FieldBloodTransfusionKit_Desc);
         ACE_isMedicalItem = 1;
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 1;
+            mass = 2.3;
         };
     };
 
@@ -278,7 +278,7 @@ class CfgWeapons {
         displayName = __EVAL(call compile QUOTE(format [ARR_2('%1 (250ml)',C_LLSTRING(FieldBloodTransfusionKit))]));
         shortName = __EVAL(call compile QUOTE(format [ARR_2('%1 (250ml)',C_LLSTRING(FieldBloodTransfusionKit_Short))]));
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 0.5;
+            mass = 1.4;
         };
     };
 

@@ -48,6 +48,8 @@ PREP(bloodLossArrest);
 PREP(arrestMAP);
 PREP(getBloodVolumeChange);
 PREP(getEKGHeartRate);
+PREP(ekgSampleState);
+PREP(getEKGSample);
 PREP(updateEKGHeartRate);
 PREP(getFluidBagConfigName);
 PREP(getFluidBagString);

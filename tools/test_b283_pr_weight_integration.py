@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 EXT = (ROOT / "addons/acm_extended/config.cpp").read_text()
 WEAPONS = EXT[EXT.index("class CfgWeapons {"):]
 MAGAZINES = EXT[EXT.index("class CfgMagazines {"):EXT.index("class CfgWeapons {")]
+VEHICLES = EXT[EXT.index("class CfgVehicles {"):]
 CIRCULATION = (ROOT / "addons/circulation/CfgWeapons.hpp").read_text()
 NATIVE_MAGS = (ROOT / "addons/circulation/CfgMagazines.hpp").read_text()
 BLOOD = (ROOT / "addons/circulation/CfgWeapons_Blood.hpp").read_text()
@@ -50,11 +51,11 @@ def test_autoinjector_weight_does_not_replace_medical_classification():
 def test_filled_oxygen_tank_cannot_weigh_less_than_empty_tank():
     full = (ROOT / "addons/breathing/CfgMagazines.hpp").read_text()
     empty = (ROOT / "addons/breathing/CfgWeapons.hpp").read_text()
-    assert mass(full, "ACME_OxygenTank_425") >= mass(empty, "ACME_OxygenTank_425_Empty")  # 1.4.0: equal, as in ACM
+    assert mass(full, "ACME_OxygenTank_425") > mass(empty, "ACME_OxygenTank_425_Empty")
     assert number(full, "ACME_OxygenTank_425", "count") == 283
     assert number(full, "ACME_OxygenTank_425", "ACE_isMedicalItem") == 1
     # B408: the M9 (C) cylinder, 255 L, is lighter than the D both empty and full.
-    assert mass(full, "ACME_OxygenTank_255") >= mass(empty, "ACME_OxygenTank_255_Empty")
+    assert mass(full, "ACME_OxygenTank_255") > mass(empty, "ACME_OxygenTank_255_Empty")
     assert mass(full, "ACME_OxygenTank_255") < mass(full, "ACME_OxygenTank_425")
     assert mass(empty, "ACME_OxygenTank_255_Empty") < mass(empty, "ACME_OxygenTank_425_Empty")
     assert number(full, "ACME_OxygenTank_255", "count") == 170
@@ -87,9 +88,10 @@ def carrier_masses():
     return {mass(MAGAZINES, name) for name in names}
 
 
-# ACE-owned saline/plasma bags retain the attached upstream 250/500/1000 mL
-# masses. ACME-owned weights below are read from their actual active configs.
+# ACE owns saline/plasma. Also exercise optional double, fluid-only and
+# packaged fluid weights without requiring another mod or patching ACE.
 ACE_FLUID_MASSES = [Decimal("2.5"), Decimal("5"), Decimal("10")]
+OTHER_FLUID_MASSES = [Decimal(v) for v in ("5.5", "11", "22", "20", "6.3", "12", "23.4")]
 SINGLE_BAGS = [
     "ACME_SalineBag_50", "ACME_SalineBag_100", "ACME_MagnesiumBag",
     "ACME_MannitolBag", "ACME_HTSBag", "ACME_EsmololBag",
@@ -109,9 +111,78 @@ def test_blood_preparation_and_y_pairing_preserve_native_mass(name):
     bag = mass(BLOOD, name)
     available = carrier_masses()
     assert bag + mass(WEAPONS, "ACME_IVLine") in available
-    saline = ACE_FLUID_MASSES + [mass(WEAPONS, "ACME_SalineBag_50"), mass(WEAPONS, "ACME_SalineBag_100")]
+    saline = ACE_FLUID_MASSES + OTHER_FLUID_MASSES + [
+        mass(WEAPONS, "ACME_SalineBag_50"), mass(WEAPONS, "ACME_SalineBag_100")]
+    # A recovered Y set may have no reserve left.
+    assert bag + mass(WEAPONS, "ACME_YTubing") in available
     for reserve in saline:
         assert bag + reserve + mass(WEAPONS, "ACME_YTubing") in available
+
+
+def test_alternate_fluid_weights_have_exact_gear_classes():
+    # fn_inventoryLedgerClass looks these up by tenths, not just by mass.
+    for fluid in ACE_FLUID_MASSES + OTHER_FLUID_MASSES:
+        assert mass(MAGAZINES, f"ACME_UnspikedBag_M{int(fluid * 10)}") == fluid
+        for tube in ("ACME_YTubing", "ACME_IVLine"):
+            total = fluid + mass(WEAPONS, tube)
+            assert mass(MAGAZINES, f"ACME_PreparedIVSet_M{int(total * 10)}") == total
+
+
+@pytest.mark.parametrize("size", [250, 500, 1000])
+def test_spoilage_preserves_weight(size):
+    bag = mass(BLOOD, f"ACME_BloodBag_O_{size}")
+    assert bag > Decimal(size) * Decimal("0.022046")
+    if size == 500:
+        assert "class ACME_SpoiledBlood_500: ACME_SpoiledBlood" in WEAPONS
+        assert mass(WEAPONS, "ACME_SpoiledBlood") == bag
+    else:
+        assert mass(WEAPONS, f"ACME_SpoiledBlood_{size}") == bag
+
+
+def addon_config(name):
+    return (ROOT / "addons" / name / "config.cpp").read_text()
+
+
+@pytest.mark.parametrize("units,tare", [(1, 20), (2, 42), (4, 75)])
+def test_full_cooler_keeps_its_load_when_issued_and_fits_all_bag_sizes(units, tare):
+    suffix = f"CSWB{units}U"
+    public = f"ACME_BloodCooler_{suffix}"
+    loaded = tare + units * mass(BLOOD, "ACME_BloodBag_O_500")
+    assert mass(WEAPONS, public) == loaded
+    assert mass(MAGAZINES, f"ACME_CoolerCarrier_{suffix}") == loaded
+    assert mass(addon_config("acme_bloodcooler"), f"ACME_BloodCooler{units}U_Item") == loaded
+    assert number(WEAPONS, public, "ACME_coolerCapacityMl") == units * 500
+    capacity = number(VEHICLES, f"ACME_BloodCoolerBox_{suffix}", "maximumLoad")
+    for size in (250, 500, 1000):
+        count = units * 500 // size
+        bag = mass(BLOOD, f"ACME_BloodBag_O_{size}")
+        assert count * bag <= capacity < (count + 1) * bag
+
+
+def test_device_and_transport_weights_in_ace_kg():
+    breathing = (ROOT / "addons/breathing/CfgWeapons.hpp").read_text()
+    airway = (ROOT / "addons/airway/CfgWeapons.hpp").read_text()
+    transport = addon_config("acme_sked_ace")
+    for cfg, item, kg in (
+        (CIRCULATION, "ACME_AED", 8.4),
+        (addon_config("acme_tempus"), "ACME_TempusPro_Item", 2.9),
+        (addon_config("acme_tempusls"), "ACME_TempusLS_Item", 1.95),
+        (airway, "ACME_ACCUVAC", 5.1),
+        (WEAPONS, "ACME_Ventilator", 1.3),
+        (WEAPONS, "ACME_HPMK", 2.21),
+        (WEAPONS, "ACME_BloodWarmer", 0.624),
+        (breathing, "ACME_PocketBVM", 0.45),
+        (transport, "ACME_TestZone_Talon", 7.43),
+        (transport, "ACME_TalonCarryBag", 8.09),
+        (transport, "ACME_SKEDCarryBag", 6.35),
+    ):
+        assert float(mass(cfg, item)) / 22.046 == pytest.approx(kg, abs=0.025), item
+    assert mass(airway, "ACME_ACCUVAC") == mass(addon_config("acme_accuvac"), "ACME_AccuvacRescue_Item")
+    assert mass(WEAPONS, "ACME_Ventilator") == mass(addon_config("acme_ventway"), "ACME_VentwaySparrow_Item")
+    assert mass(breathing, "ACME_PocketBVM") == mass(breathing, "ACME_PocketBVM_Stored")
+    assert mass(transport, "ACME_SKEDCarryBag") == mass(addon_config("acme_sked"), "ACME_SKED_Item")
+    for kit in ("ACME_HPMK_Item", "ACME_HPMK_Worn"):
+        assert mass(WEAPONS, "ACME_HPMK") == mass(addon_config("acme_hpmk"), kit)
 
 
 @pytest.mark.parametrize("size", [250, 500])

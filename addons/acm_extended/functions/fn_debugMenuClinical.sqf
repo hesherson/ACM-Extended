@@ -376,7 +376,7 @@ if (isNull _patient) exitWith {
 };
 
 // Core vitals.
-private _hr = if (alive _patient) then {round (_patient getVariable ["ace_medical_heartRate", 0])} else {0};
+private _hr = round ([_patient, -999, true] call ACM_circulation_fnc_getEKGHeartRate);
 private _rr = round (_patient getVariable ["ACM_breathing_RespirationRate", 0]);
 private _spo2 = round (_patient getVariable ["ace_medical_spo2", 0]);
 private _bp = if (!isNil "ace_medical_status_fnc_getBloodPressure") then {[_patient] call ace_medical_status_fnc_getBloodPressure} else {[0,0]};
@@ -400,7 +400,7 @@ private _spC = if (_spo2 <= 0 || {_spo2 < 90}) then {_cBad} else {if (_spo2 < 94
 private _tempC = if (_temp < 32 || {_temp >= 40}) then {_cBad} else {if (_temp < 35 || {_temp >= 38.5}) then {_cWarn} else {_cGood}};
 
 _left pushBack (["VITALS"] call _sect);
-_left pushBack (["HR", _hr, _hrC, "BP", format ["%1/%2", _sys, _dia], _bpC] call _pair);
+_left pushBack (["HR", if (_hr < 0) then {"--"} else {_hr}, if (_hr < 0) then {_cMute} else {_hrC}, "BP", format ["%1/%2", _sys, _dia], _bpC] call _pair);
 _left pushBack (["MAP", _map, _mapC, "RR", _rr, _rrC] call _pair);
 _left pushBack (["CO", format ["%1 L/min", _coLMin toFixed 1], if (_coLMin <= 0.01) then {_cBad} else {if (_coLMin < 3) then {_cWarn} else {_cGood}}, "EtCO2", if (_etco2 < 0) then {"n/a"} else {round _etco2}, if (_etco2 < 0) then {_cMute} else {if (_etco2 < 20 || {_etco2 > 55}) then {_cWarn} else {_cGood}}] call _pair);
 _left pushBack (["Temp", format ["%1 C", _temp toFixed 1], _tempC, "SpO2", format ["%1%2", _spo2, "%"], _spC] call _pair);

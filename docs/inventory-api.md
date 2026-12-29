@@ -4,6 +4,8 @@ ACM Extended keeps ACE Shared Equipment as the authoritative source policy. Pati
 priority is resolved by `ACME_fnc_treatmentSupplyOrder`, counted by `ACME_fnc_treatmentSupplyCount`, and reserved by
 `ACME_fnc_treatmentSupplyTake`.
 
+See [inventory weights](inventory-weights.md) for equipment masses, packed loads and compatibility with ACE and EFAK.
+
 For person inventories, compatibility-aware code uses three small primitives:
 
 | Function | Arguments | Returns | No inventory mod |
