@@ -157,7 +157,9 @@ if (_mode == "layout") exitWith {
         _web ctrlEnable true;
         _web ctrlShow true;
         uiNamespace setVariable ["ACME_EFAST_webCtl", _web];
-        _web ctrlAddEventHandler ["JSDialog", {
+        // Use the CT_WEBBROWSER event name as in Tempus. HEMTT's event table predates JSDialog.
+        private _jsDialogEvent = "JSDialog";
+        _web ctrlAddEventHandler [_jsDialogEvent, {
             // only the text goes on (a control kept in CBA's mission-namespace buffer is not serializable);
             // the handler finds the dialog through uiNamespace. The page has started: from now on it never takes the mouse.
             params ["_c", "", "_msg"];

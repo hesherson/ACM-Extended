@@ -139,9 +139,21 @@ def test_chest_holes_are_authoritatively_capped_at_six_front_and_six_back():
     assert "private _cappedHoles = [];" in gen
     assert "if (_frontKept < _maxPerSide)" in gen
     assert "if (_backKept < _maxPerSide)" in gen
-    assert "if (_frontCount < _maxPerSide) then {" in gen
-    front_branch = gen.split("if (_frontCount < _maxPerSide) then {", 1)[0][-300:]
-    assert '|| {!_historical}' not in front_branch
+    # DEV supports a rear entry and front exit as well as the default front entry.
+    assert 'private _entryFace = "front";' in gen
+    assert '_entryFace = ["front", "back"] select (_pface == "back");' in gen
+    assert 'private _exitFace = ["back", "front"] select (_entryFace == "back");' in gen
+    for kind, condition in (("entry", ""), ("exit", " && {random 1 < _exitChance}")):
+        face = f"_{kind}Face"
+        guard = f'if (([_frontCount, _backCount] select ({face} == "back")) < _maxPerSide{condition}) then {{'
+        assert gen.count(guard) == 1
+        before, after = gen.split(guard)
+        assert '|| {!_historical}' not in before[-300:]
+        lines = after.strip().splitlines()
+        assert f'[{face}, _coveredRecord, _{kind}At] call _fnc_mkHole' in lines[0]
+        assert lines[1].strip() == (
+            f'if ({face} == "back") then {{_backCount = _backCount + 1;}} else {{_frontCount = _frontCount + 1;}};'
+        )
 
     # Migration/generation invariant model.
     sides = ["front"] * 11 + ["back"] * 9

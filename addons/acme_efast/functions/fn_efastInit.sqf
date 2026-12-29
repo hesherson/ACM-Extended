@@ -38,15 +38,12 @@ call compile preprocessFileLineNumbers "\acme_efast\data\nodes.sqf";
 // cage.sqf: the scanned rib cage and costal margin for ACME_fnc_efastUnder (pass 6; same table as the live picture)
 call compile preprocessFileLineNumbers "\acme_efast\data\cage.sqf";
 
-// CBA has already put the player's sensitivity in ACME_EFAST_sens above. The library only gives a missing setting
-// its default (proof 2's copy set 0.4 outright); the value is carried across the call all the same.
-private _sens = ACME_EFAST_sens;
+// The library only supplies a fallback when CBA has no sensitivity value.
 if (isNil "ACME_fnc_efastLib") then {
     diag_log text "ACME_EFAST| init: ACME_fnc_efastLib is missing, the scan cannot work";
 } else {
     call ACME_fnc_efastLib;
 };
-ACME_EFAST_sens = _sens;
 
 // ---- session state, idle (missionNamespace; only the scanning medic's machine ever changes it) ---------------------
 ACME_EFAST_on = false;                              // a scan is running here

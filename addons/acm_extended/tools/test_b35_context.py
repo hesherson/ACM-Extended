@@ -98,7 +98,8 @@ class ContextSourceContracts(unittest.TestCase):
         self.assertIn('_recordIndex < _nativeCount', s)
         self.assertIn('_nativeCount >= 0 && {_historical}', s)
         self.assertIn('["front", _coveredRecord] call _fnc_mkHole', s)
-        self.assertIn('["back", _coveredRecord] call _fnc_mkHole', s)
+        self.assertIn('[_entryFace, _coveredRecord, _entryAt] call _fnc_mkHole', s)
+        self.assertIn('[_exitFace, _coveredRecord, _exitAt] call _fnc_mkHole', s)
         self.assertNotIn('ACME_fnc_ptxInjury', s)
 
     def test_new_penetration_is_not_lost_to_old_visual_cap(self):
@@ -109,7 +110,7 @@ class ContextSourceContracts(unittest.TestCase):
         # merely because an older build already filled the visual field.
         self.assertIn('_tracked pushBack [_id, -1, -1]', s)
         self.assertIn('private _wanted = ((ceil _amount) max 1) min _maxPerSide', s)
-        self.assertIn('if (_frontCount < _maxPerSide) then', s)
+        self.assertIn('if (([_frontCount, _backCount] select (_entryFace == "back")) < _maxPerSide) then', s)
         self.assertIn('_processed = count _tracked;', s)
 
     def test_side_state_overrides_stale_native_aggregate(self):
@@ -117,8 +118,11 @@ class ContextSourceContracts(unittest.TestCase):
         self.assertIn('if (!_hasSideState) then', s)
         self.assertIn('_nativeThora in [1, 2]', s)
         self.assertIn('_tract == "finger" && {!_sealed}', s)
-        self.assertIn('_ventCapacity max 5.0', s)
-        self.assertIn('_ventCapacity max (1.4 * _ncdPatency)', s)
+        self.assertIn('_surgicalShare = _surgicalShare min 1;', s)
+        self.assertIn('if (_surgicalShare < 0.15) then {_hasOpenSurgicalDrain = false;};', s)
+        self.assertRegex(s, r'} else \{\s*_surgicalShare = 1;\s*_coveredShare = 1;\s*};\s*if \(!_hasSideState\)')
+        self.assertIn('_ventCapacity max (5.0 * _surgicalShare)', s)
+        self.assertIn('_ventCapacity max (1.4 * _ncdPatency * (_ncdShare min 1))', s)
 
     def test_seal_clog_source_is_current_external_bleeding(self):
         s = source('ptxContext')
