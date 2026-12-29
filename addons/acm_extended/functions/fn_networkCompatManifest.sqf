@@ -11,7 +11,7 @@ private _components = [];
     "DD1380_main", "DD1380_card",
     // B451: the equipment addons, which a server may leave out (fn_networkCompatCompare.sqf)
     "acme_accuvac", "acme_atak", "acme_bloodcooler", "acme_equipment", "acme_gloves", "acme_hpmk",
-    "acme_sked", "acme_sked_ace", "acme_talon", "acme_tempus", "acme_tempusls", "acme_ventway"
+    "acme_sked", "acme_sked_ace", "acme_talon", "acme_tempus", "acme_tempusls", "acme_torso", "acme_ventway"
 ];
 [1, missionNamespace getVariable ["ACME_infusion_version", "?"],
     missionNamespace getVariable ["ACME_buildBatch", "?"],

@@ -4,7 +4,7 @@
 //     the probe to it.
 //   the display's MouseMoving: [display, dx, dy], movement. In relative mode (ACME_EFAST_mouseMode 1) each event
 //     pushes the probe over the skin in that direction, as proof 2's EFP_fnc_mouseMoving did (the one
-//     implementation is the library's ACME_EFAST_fnc_mouseMoving; sensitivity ACME_EFAST_sens).
+//     implementation is the library's ACME_EFAST_mouseMoving; sensitivity ACME_EFAST_sens).
 // The two do not report in the same basis (fn_laryngoInit.sqf found that out): they are told apart by who sent
 // the event and never mixed. A scripted [displayNull, dx, dy] counts as the display's.
 disableSerialization;
@@ -16,4 +16,4 @@ if (_src isEqualType controlNull) exitWith {
     ACME_EFAST_cursor = [_a, _b];
 };
 if ((missionNamespace getVariable ["ACME_EFAST_mouseMode", 0]) != 1) exitWith {};
-[_src, _a, _b] call ACME_EFAST_fnc_mouseMoving;
+[_src, _a, _b] call ACME_EFAST_mouseMoving;

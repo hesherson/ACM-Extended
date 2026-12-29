@@ -336,7 +336,7 @@ ACME_EFAST_mouseDir = {
 };
 // the real handler of relative mouse movement: MouseMoving on the dialog gives [display, dx, dy]. It does not ask
 // for the mouse mode (ACME_fnc_efastMouseMove does): the scripted drivers below go through it in either mode.
-ACME_EFAST_fnc_mouseMoving = {
+ACME_EFAST_mouseMoving = {
     params ["", ["_dx", 0], ["_dy", 0]];
     if (!ACME_EFAST_on) exitWith {};
     private _mm = sqrt (_dx * _dx + _dy * _dy);
@@ -351,7 +351,7 @@ ACME_EFAST_fnc_mouseMoving = {
 };
 // the real handler: MouseZChanged gives [display, scroll]. Wheel up turns the marker counterclockwise as the provider
 // looks down on the probe (from "toward the head" to "toward the casualty's right").
-ACME_EFAST_fnc_mouseZ = {
+ACME_EFAST_mouseZ = {
     params ["", ["_z", 0]];
     if (_z == 0) exitWith {};
     ACME_EFAST_psi = ACME_EFAST_psi + ACME_EFAST_wheelStep * (if (_z > 0) then {1} else {-1});
@@ -374,7 +374,7 @@ ACME_EFAST_gotoStep = {
     private _sl = sqrt (_sx * _sx + _sy * _sy);
     if (_sl < 0.000001) exitWith {ACME_EFAST_th = _tt; ACME_EFAST_v = _tv; call ACME_EFAST_clampState; ACME_EFAST_direct = ACME_EFAST_direct + 1; call ACME_EFAST_chaseHold; 0};
     private _mag = (_d min ACME_EFAST_stepMax) / ACME_EFAST_sens;
-    [displayNull, _sx / _sl * _mag, _sy / _sl * _mag] call ACME_EFAST_fnc_mouseMoving;
+    [displayNull, _sx / _sl * _mag, _sy / _sl * _mag] call ACME_EFAST_mouseMoving;
     // in cursor mode the probe would be drawn straight back to the cursor: it stays where the driver put it until
     // the cursor moves again
     call ACME_EFAST_chaseHold;

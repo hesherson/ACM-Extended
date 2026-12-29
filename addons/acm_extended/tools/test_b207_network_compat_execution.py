@@ -97,7 +97,7 @@ def test_manifest_reads_all_fourteen_components_and_headless_role():
     execute(setup(interface=False, initialize=False) + r'''
         _staleComponents = ["ACM_core"]; _missingComponents = ["ACM_itemtext"];
         private _m = [] call ACME_fnc_networkCompatManifest;
-        [(_m select 4) == "HC" && {count (_m select 5) == 31}, "HC or component manifest omitted"] call _check;
+        [(_m select 4) == "HC" && {count (_m select 5) == 32}, "HC or component manifest omitted"] call _check;
         private _issues = [_m, _m] call ACME_fnc_networkCompatCompare;
         [count _issues == 2, "partial installation was not identified"] call _check;
         [(_issues findIf {(_x find "ACM_core") >= 0}) >= 0, "stale PBO not identified"] call _check;

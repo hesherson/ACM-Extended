@@ -11,7 +11,7 @@ private _expected = [
 // B451: of these only another build is a mismatch. Without one of them the rest works, and it may be left out on purpose.
 private _optional = [
     "acme_accuvac", "acme_atak", "acme_bloodcooler", "acme_equipment", "acme_gloves", "acme_hpmk",
-    "acme_sked", "acme_sked_ace", "acme_talon", "acme_tempus", "acme_tempusls", "acme_ventway"
+    "acme_sked", "acme_sked_ace", "acme_talon", "acme_tempus", "acme_tempusls", "acme_torso", "acme_ventway"
 ];
 private _rowsOf = {
     params ["_m", "_component"];

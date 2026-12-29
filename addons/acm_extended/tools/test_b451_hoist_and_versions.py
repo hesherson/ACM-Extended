@@ -17,7 +17,7 @@ from test_menu_death_lifecycle import ROOT, execute, read
 
 SKED = ROOT / 'addons/acme_sked_ace'
 OPTIONAL = ('acme_accuvac', 'acme_atak', 'acme_bloodcooler', 'acme_equipment', 'acme_gloves', 'acme_hpmk', 'acme_sked',
-            'acme_sked_ace', 'acme_talon', 'acme_tempus', 'acme_tempusls', 'acme_ventway')
+            'acme_sked_ace', 'acme_talon', 'acme_tempus', 'acme_tempusls', 'acme_torso', 'acme_ventway')
 
 
 def between_marks(source, start, end):
@@ -67,7 +67,7 @@ def test_every_stamped_addon_is_on_both_lists():
             stamped.append(config.parent.name)
     manifest = names_in(read('networkCompatManifest'), 'forEach [')
     compare = read('networkCompatCompare')
-    assert len(manifest) == len(stamped) == 31
+    assert len(manifest) == len(stamped) == 32
     assert manifest == names_in(compare, '_expected = [') + names_in(compare, '_optional = [')
     assert tuple(names_in(compare, '_optional = [')) == OPTIONAL
     assert [n for n in manifest if n.startswith('acme_')] == sorted(n for n in stamped if n.startswith('acme_'))

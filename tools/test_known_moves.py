@@ -44,5 +44,9 @@ def test_every_named_action_exists_in_the_game():
     known = {'acme_carrierreach', 'acme_draggriprelease', 'acme_draghandopen', 'acme_dragheadrest', 'acme_transferhold', 'gestureempty', 'gestureno', 'playercrouch', 'playerprone', 'playerstand', 'putdown'}
     used = {m[1].lower(): f.name for f, text in sources()
             for m in re.finditer(r'(?:playAction(?:Now)?|playGesture|switchGesture|switchAction)\s*(?:\[\s*)?"(\w+)"', text)}
+    # eFAST releases the probe arm using ACME's registered empty gesture.
+    config = (ROOT / 'addons/acm_extended/config.cpp').read_text(encoding='utf-8')
+    assert 'ACME_HangBagArmNone[] = {"GestureEmpty", "Gesture"};' in config
+    known.add('acme_hangbagarmnone')
     assert 'playerprone' in used
     assert not {n: f for n, f in used.items() if n not in known}, 'look it up in the game first (CfgMovesMaleSdr >> Actions, CfgGesturesMale >> States)'

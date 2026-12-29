@@ -10,7 +10,7 @@ CLINICAL_PATCHES = {"ACM_burns", "ACM_infection", "ACM_ophthalmology"}
 CARD_PATCHES = {"DD1380_main", "DD1380_card"}
 ADDITIONAL_PATCHES = CLINICAL_PATCHES | CARD_PATCHES
 # Equipment addons that extend Extended's own classes and so load after it.
-EQUIPMENT_AFTER_EXTENDED = {"acme_atak", "acme_equipment", "acme_gloves", "acme_tempus", "acme_tempusls"}
+EQUIPMENT_AFTER_EXTENDED = {"acme_atak", "acme_efast", "acme_equipment", "acme_gloves", "acme_tempus", "acme_tempusls", "acme_torso"}
 
 
 def component_for(addon_dir: Path) -> str:
@@ -75,7 +75,7 @@ def required_addons(config: Path) -> list[str]:
 
 def main() -> None:
     dirs = sorted(p.parent for p in ADDONS.glob("*/config.cpp"))
-    assert len(dirs) == 31, f"expected 31 addon configs, found {len(dirs)}"
+    assert len(dirs) == 33, f"expected 33 addon configs, found {len(dirs)}"
 
     patches: dict[str, tuple[Path, list[str]]] = {}
     for d in dirs:
