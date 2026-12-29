@@ -40,8 +40,11 @@ def test_monitor_and_pea_electrical_rate_contracts():
     assert '_lastSync + 5.25 < CBA_missionTime' in handle and '_roundedEKG != _shownEKG' not in handle
     assert 'private _ekgHR = [_patient] call FUNC(getEKGHeartRate)' in monitor
     assert 'round _ekgHR) > 10' in monitor and 'QGVAR(AED_Monitor_HR), _ekgHR' in monitor
-    assert 'ACME_rhythm_targetHR' in gethr and 'if (_effective >= 100)' in gethr and 'setVariable' not in gethr
+    assert 'setVariable' not in gethr and 'GET_HEART_RATE(_patient)' in gethr
     update=txt("addons/circulation/functions/fnc_updateEKGHeartRate.sqf")
+    clock=txt("addons/acm_extended/functions/fn_aedBeatClockTick.sqf")
+    assert 'call FUNC(getEKGHeartRate)' in update and 'ACME_rhythm_targetHR' not in update
+    assert 'call ACM_circulation_fnc_getEKGHeartRate' in clock and 'ACME_rhythm_targetHR' not in clock
     assert 'case ACM_Rhythm_VF' in update and 'round (100 + random 120)' in update
     assert 'case ACM_Rhythm_PEA' in update and 'max 60) min 100' in update
     assert 'private _beatOrdinal' in ekg and 'private _amp = 0.84 +' in ekg and 'ACME_AED_PreviousRR' in ekg and 'ACME_AED_NextRR' in ekg

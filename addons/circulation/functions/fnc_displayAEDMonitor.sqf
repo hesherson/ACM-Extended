@@ -206,7 +206,7 @@ private _PFH = [{
     private _COStepSpacing = _EKGStepSpacing;
 
     switch (true) do {
-        case (alive (_patient getVariable [QACEGVAR(medical,CPR_provider), objNull]) && _hr > 0): { // CPR
+        case (alive (_patient getVariable [QACEGVAR(medical,CPR_provider), objNull]) && _ekgHR > 0): { // CPR
             if (_padsState) then {
                 _EKGRhythm = ACM_Rhythm_CPR;
             };
@@ -217,7 +217,7 @@ private _PFH = [{
                 _CORhythm = ACM_Rhythm_CPR;
             };
             _EKGStepSpacing = if (_ekgHR > 0) then {(60 / _ekgHR) * AED_SPACING_MULTIPLIER} else {0};
-            _POStepSpacing = (60 / _hr) * AED_SPACING_MULTIPLIER;
+            _POStepSpacing = if (_hr > 0) then {(60 / _hr) * AED_SPACING_MULTIPLIER} else {0};
             _COStepSpacing = _POStepSpacing;
         };
         case ([_patient, true] call FUNC(recentAEDShock)): { // After shock
@@ -323,6 +323,11 @@ private _PFH = [{
     // physiologic changes stable; the electrical beat clock below separately refreshes only when the selected R-R
     // interval actually changes enough to move the next R wave.
     private _vitalsEKG = abs (round (_patient getVariable [QGVAR(AED_Monitor_HR), 0]) - round _ekgHR) > 10;
+    // Viewers do not receive the owner's local beat-serial ticks. Even small
+    // changes must update the future strip when a new ECG sample arrives.
+    if (!local _patient) then {
+        _vitalsEKG = round (_patient getVariable [QGVAR(AED_Monitor_HR), 0]) != round _ekgHR;
+    };
     private _vitalsPO = abs ((_patient getVariable [QGVAR(AED_Monitor_OxygenSaturation), 0]) - _oxygenSaturation) > 6;
     private _vitalsCO = abs ((_patient getVariable [QGVAR(AED_Monitor_EtCO2), 0]) - _etco2) > 10;
 
@@ -339,7 +344,9 @@ private _PFH = [{
     private _peaWide = _EKGRhythm == ACM_Rhythm_PEA && {[_patient] call ACME_fnc_peaIsWide};
     private _peaFormChanged = isNil {_patient getVariable "ACME_AED_Monitor_PEAForm"}
         || {_peaWide != (_patient getVariable ["ACME_AED_Monitor_PEAForm",false])};
-    private _rhythmChangeEKG = _EKGRhythm != _oldEKGRhythm || {_peaFormChanged};
+    private _effectiveRhythm = [_patient] call ACME_fnc_rhythmGet;
+    private _rhythmChangeEKG = _EKGRhythm != _oldEKGRhythm || {_peaFormChanged}
+        || {_effectiveRhythm != (_patient getVariable ["ACME_AED_Monitor_EffectiveRhythm", -999])};
     private _rhythmChangePO = _PORhythm != _oldPORhythm;
     private _rhythmChangeCO = _CORhythm != _oldCORhythm;
     private _rhythmChangeCondition = _rhythmChangeEKG || _rhythmChangePO || _rhythmChangeCO;
@@ -351,7 +358,6 @@ private _PFH = [{
     private _beatChanged = _beatSerial != _lastMonitorBeatSerial;
     private _nextRR = _patient getVariable ["ACME_AED_NextRR", if (_ekgHR > 0) then {60 / _ekgHR} else {0}];
     private _monitorRR = _patient getVariable ["ACME_AED_Monitor_NextRR", -1];
-    private _effectiveRhythm = [_patient] call ACME_fnc_rhythmGet;
     private _rrChanged = _monitorRR < 0 || {_beatChanged && {
         abs (_nextRR - _monitorRR) > 0.025 || {_effectiveRhythm in [100,103]}
     }};
@@ -367,7 +373,22 @@ private _PFH = [{
         _patient setVariable [QGVAR(AED_PORhythm), _PORhythm];
         _patient setVariable [QGVAR(AED_CORhythm), _CORhythm];
 
-        private _generatedEKG = [_EKGRhythm, _EKGStepSpacing, _monitorArray_Offset] call FUNC(displayAEDMonitor_generateEKG);
+        private _context = [];
+        if (!local _patient && {_padsState} && {_ekgHR > 0} && {!isNil "ACME_fnc_tempusBeatPlan"}) then {
+            private _sample = [_patient, _effectiveRhythm, _EKGRhythm == ACM_Rhythm_CPR,
+                _patient getVariable ["acme_tempusls_capture", false]] call FUNC(getEKGSample);
+            private _clock = _sample param [1, []];
+            if (_clock isNotEqualTo []) then {
+                // The sweep starts at column zero on wrap. During a splice only
+                // future samples are committed, leaving the visible history intact.
+                private _at = _patient getVariable ["ACME_AED_MonitorCursorTime", CBA_missionTime];
+                private _column = if (_stepCondition) then {0} else {_monitorUpdateStep max 0};
+                private _mode = if (_EKGRhythm == ACM_Rhythm_CPR) then {_EKGRhythm} else {_effectiveRhythm};
+                private _plan = [_at, _at + 0.03 * (AED_MONITOR_WIDTH - _column), 60 / _ekgHR, _mode, _clock] call ACME_fnc_tempusBeatPlan;
+                _context = [_patient, _at - 0.03 * _column, _ekgHR, AED_MONITOR_WIDTH, _plan select 1];
+            };
+        };
+        private _generatedEKG = [_EKGRhythm, _EKGStepSpacing, _monitorArray_Offset, _context] call FUNC(displayAEDMonitor_generateEKG);
         private _generatedPO = [_PORhythm, _POStepSpacing, _monitorArray_Offset, _oxygenSaturation] call FUNC(displayAEDMonitor_generatePO);
         private _generatedCO = [_CORhythm, _COStepSpacing, _monitorArray_Offset, _etco2, _rr] call FUNC(displayAEDMonitor_generateCO);
 
@@ -488,6 +509,7 @@ private _PFH = [{
         _patient setVariable [QGVAR(AED_Monitor_OxygenSaturation), _oxygenSaturation];
         _patient setVariable [QGVAR(AED_Monitor_EtCO2), _etco2];
         _patient setVariable [QGVAR(AED_Monitor_HR), _ekgHR];
+        _patient setVariable ["ACME_AED_Monitor_EffectiveRhythm", _effectiveRhythm];
     };
 
     // Consume the serial even if the selected RR did not materially change, otherwise a stable rhythm would appear

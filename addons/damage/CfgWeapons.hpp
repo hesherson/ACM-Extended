@@ -12,7 +12,7 @@ class CfgWeapons {
         descriptionShort = CSTRING(PressureBandage_Desc);
         ACE_isMedicalItem = 1;
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 0.6;
+            mass = 1.56;
         };
     };
     class ACME_EmergencyTraumaDressing: ACME_PressureBandage {

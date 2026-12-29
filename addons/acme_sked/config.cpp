@@ -42,7 +42,7 @@ class CfgWeapons {
         model = "\acme_sked\sked_pack.p3d";
         picture = "\acme_sked\data\ui\sked_packed_ca.paa";
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 65;
+            mass = 140;
         };
     };
 };

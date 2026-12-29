@@ -16,6 +16,7 @@ if (_newSession || _force) then {
     _control setVariable ["ACME_wave_missionOrigin",CBA_missionTime];
     _control setVariable ["ACME_wave_beat",[]];
     _control setVariable ["ACME_wave_hasRate",false];
+    _control setVariable ["ACME_wave_pending",-1];
     _control setVariable ["ACME_wave_resp",[]];
     _control ctrlWebBrowserAction ["ExecJS",_api+".resetWaveforms()"];
 };
@@ -30,21 +31,37 @@ if (_column * _step > _elapsed + 0.65) exitWith {};
 _column = _column max (floor (_elapsed / _step) - 3);
 private _offset = _column * _step;
 private _at = (_control getVariable ["ACME_wave_missionOrigin",CBA_missionTime]) + _offset;
-_control setVariable ["ACME_wave_cursor",_column+_count];
 private _sensors = _device getVariable ["acme_tempus_sensors",[true,false,false,false,false]];
 private _ecgOn = if (_ls) then {(_device getVariable ["acme_tempusls_pads",true]) || {_device getVariable ["acme_tempusls_ecg",false]}} else {_sensors select 0};
 private _cpr = alive (_patient getVariable ["ace_medical_CPR_provider",objNull]);
-private _rhythm = if (alive _patient) then {[_patient] call ACME_fnc_rhythmGet} else {1};
+private _effective = if (alive _patient) then {[_patient] call ACME_fnc_rhythmGet} else {1};
+private _rhythm = _effective;
 if (_cpr) then {_rhythm = -1;};
-private _hr = [_patient] call ACM_circulation_fnc_getEKGHeartRate;
-if (_cpr) then {_hr = 110;};
-if (!_cpr && {alive _patient} && {[_patient] call ACM_circulation_fnc_recentAEDShock}) then {_rhythm = 1;_hr = 0;};
+private _shock = !_cpr && {alive _patient} && {[_patient] call ACM_circulation_fnc_recentAEDShock};
+private _remote = _ecgOn && {alive _patient} && {!_shock} && {!local _patient};
+private _sample = if (_remote) then {
+    [_patient,_effective,_cpr,_patient getVariable ["acme_tempusls_capture",false]] call ACM_circulation_fnc_getEKGSample
+} else {[]};
+// Rhythm changes may arrive first. Don't queue 40 columns of a guessed
+// rate while waiting for the corresponding sample. Allow a legacy owner
+// to fall back after one Pro feed interval plus a small network margin.
+private _pending = _control getVariable ["ACME_wave_pending",-1];
+if (_remote && {_sample isEqualTo []} && {_pending < 0 || {_now-_pending < 1.7}}) exitWith {
+    if (_pending < 0) then {_control setVariable ["ACME_wave_pending",_now];};
+};
+if (_pending >= 0 && {!_remote || {_sample isNotEqualTo []}}) then {_control setVariable ["ACME_wave_pending",-1];};
+_control setVariable ["ACME_wave_cursor",_column+_count];
+private _hr = if (_sample isEqualTo []) then {[_patient] call ACM_circulation_fnc_getEKGHeartRate} else {_sample select 0};
+if (_shock) then {_rhythm = 1;_hr = 0;};
 private _rr = 60 / (_hr max 1);
 private _clock = _control getVariable ["ACME_wave_beat",[]];
-if ((_hr > 0) isNotEqualTo (_control getVariable ["ACME_wave_hasRate",false])) then {
+if ((_hr > 0) isNotEqualTo (_control getVariable ["ACME_wave_hasRate",false])
+    || {_rhythm != (_control getVariable ["ACME_wave_rhythm",-999])}) then {
     _clock = [];
     _control setVariable ["ACME_wave_hasRate",_hr > 0];
+    _control setVariable ["ACME_wave_rhythm",_rhythm];
 };
+if ((_sample param [1,[]]) isNotEqualTo []) then {_clock = _sample select 1;};
 private _plan = [_at,_at+_step*_count,_rr,_rhythm,_clock] call ACME_fnc_tempusBeatPlan;
 _plan params ["_carry","_beats"];
 _control setVariable ["ACME_wave_beat",_carry];

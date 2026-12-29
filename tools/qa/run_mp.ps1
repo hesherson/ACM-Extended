@@ -103,7 +103,7 @@ try {
   if (-not $NoWatch) {
   # the observer films (SQF screenshots, 1280x720); the server's process and UDP counters are sampled once a second
   $wcl=$client
-  $mv=Start-Process python -ArgumentList @((Join-Path $root 'analyse\shotmover.py'),('"'+(Join-Path $out 'watch\Users\watch\Screenshots')+'"'),('"'+(Join-Path $out 'frames')+'"')) -WindowStyle Hidden -PassThru
+  $mv=Start-Process python -ArgumentList @(('"'+(Join-Path $root 'analyse\shotmover.py')+'"'),('"'+(Join-Path $out 'watch\Users\watch\Screenshots')+'"'),('"'+(Join-Path $out 'frames')+'"')) -WindowStyle Hidden -PassThru
   $script:mvpid=$mv.Id; Log "shot mover pid $($mv.Id)"
   StartClient 'watch' $wcl
   }

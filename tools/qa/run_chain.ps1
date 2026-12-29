@@ -166,7 +166,7 @@ class Missions {class T {template="$($parts[0].name)";difficulty="Regular";};};
   Start-Sleep 20
   foreach ($r in $roles) { StartClient $r }
   if (-not $NoWatch) {
-    $mv=Start-Process python -ArgumentList @((Join-Path $root 'analyse\shotmover.py'),('"'+(Join-Path $out 'watch\Users\watch\Screenshots')+'"'),('"'+(Join-Path $out 'frames')+'"')) -WindowStyle Hidden -PassThru
+    $mv=Start-Process python -ArgumentList @(('"'+(Join-Path $root 'analyse\shotmover.py')+'"'),('"'+(Join-Path $out 'watch\Users\watch\Screenshots')+'"'),('"'+(Join-Path $out 'frames')+'"')) -WindowStyle Hidden -PassThru
   }
   $sv='arma3server_x64'
   $tp=Start-Process typeperf -ArgumentList @(('"\Process('+$sv+')\% Processor Time"'),('"\Process('+$sv+')\IO Other Bytes/sec"'),('"\Process('+$sv+')\IO Write Bytes/sec"'),('"\Process('+$sv+')\IO Read Bytes/sec"'),('"\Process('+$sv+')\Private Bytes"'),'"\UDPv4\Datagrams Sent/sec"','"\UDPv4\Datagrams Received/sec"','-si','1','-f','CSV','-o',('"'+(Join-Path $out 'perf.csv')+'"'),'-y') -WindowStyle Hidden -PassThru

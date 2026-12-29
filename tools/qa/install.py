@@ -23,7 +23,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from file_locks import check_replaceable, destination      # noqa: E402
 
-INSTALL = Path(os.environ.get('ACME_INSTALL', 'F:/ACM-Extended'))
+INSTALL = Path(os.environ.get('ACME_INSTALL', 'F:/ArmA 3 Mod Workshop/ACM-Extended'))
 TARGETS = (INSTALL / '.hemttout/release', INSTALL / '.hemttout/build')
 KEY = 'ACME_mavis'
 

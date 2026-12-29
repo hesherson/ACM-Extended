@@ -2,7 +2,7 @@
 (format ["J stamp: version %1 batch %2 protocol %3 revision %4", getText (configFile >> "CfgPatches" >> "ACM_Extended" >> "version"),
     missionNamespace getVariable ["ACME_buildBatch", "?"], getNumber (configFile >> "CfgPatches" >> "ACM_Extended" >> "acmeNetworkProtocol"),
     missionNamespace getVariable ["ACME_networkAuditRevision", "?"]]) call TQ_log;
-["J_stamp", (getText (configFile >> "CfgPatches" >> "ACM_Extended" >> "version")) == "1.5.0.1" && {(missionNamespace getVariable ["ACME_buildBatch", ""]) == "B456"}, ""] call TQ_check;
+["J_stamp", (getText (configFile >> "CfgPatches" >> "ACM_Extended" >> "version")) == "1.5.0.2" && {(missionNamespace getVariable ["ACME_buildBatch", ""]) == "B457"}, ""] call TQ_check;
 ["J_fn", !isNil "ACME_fnc_skToggleFlush", "ACME_fnc_skToggleFlush compiled"] call TQ_check;
 player addItem "ACME_SalineFlush_10"; player addItem "ACME_SalineFlush_10";
 ACME_infusion_pendingContext = nil; [10] call ACME_fnc_skOpenDraw;

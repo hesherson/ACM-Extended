@@ -6,7 +6,7 @@ import subprocess
 import tempfile
 
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image
 import build_litter_poses as L
 from build_pocket_bvm import PModel, RES_PROPS, col, memory, write
 
@@ -242,6 +242,7 @@ def tow_handle():
 
 
 def packed():
+    """Build the packed model. The inventory photo is maintained separately."""
     mesh = PModel()
     for row in range(4):
         ring = []
@@ -254,18 +255,6 @@ def packed():
             angle = math.tau*(i+.5)/48
             mesh.quad([a,b,d,c], (OLIVE,EDGE)[row%2], (math.cos(angle),math.sin(angle),0),False)
     write(OUT / "drag_straps_packed.p3d",[mesh.level(1, RES_PROPS)])
-    icon = Image.new("RGBA",(512,512))
-    d = ImageDraw.Draw(icon)
-    for y in range(185,255,9):
-        d.rounded_rectangle((77,y,433,y+120),radius=48,fill=(107,112,73),outline=(47,52,33),width=6)
-    d.rounded_rectangle((205,191,266,364),radius=9,fill=(64,69,46),outline=(40,43,30),width=5)
-    d.rounded_rectangle((195,235,276,285),radius=8,outline=(162,163,148),width=10)
-    with tempfile.TemporaryDirectory() as temp:
-        png = Path(temp)/"drag_straps_ca.png"
-        icon.resize((256,256),Image.Resampling.LANCZOS).save(png)
-        paa = Path(temp)/"drag_straps_ca.paa"
-        subprocess.run(["hemtt","utils","paa","convert",str(png),str(paa)],check=True)
-        (OUT/paa.name).write_bytes(paa.read_bytes())
 
 
 def rifle():

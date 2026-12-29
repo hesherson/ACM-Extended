@@ -18,55 +18,60 @@
 params ["_patient"];
 
 if (isNull _patient) exitWith {0};
+if (isMultiplayer && {!local _patient}) exitWith {[_patient] call FUNC(getEKGHeartRate)};
 
 private _now = CBA_missionTime;
-private _rhythm = _patient getVariable [QGVAR(Cardiac_RhythmState), ACM_Rhythm_Sinus];
-private _effective = [_patient] call ACME_fnc_rhythmGet;
-private _rateRhythm = if (_effective >= 100) then {_effective} else {_rhythm};
+private _rhythm = [_patient] call ACME_fnc_rhythmGet;
+private _compressing = alive (_patient getVariable [QACEGVAR(medical,CPR_provider), objNull]);
+private _capture = _patient getVariable ["acme_tempusls_capture", false];
+private _shock = !_compressing && {[_patient] call FUNC(recentAEDShock)};
+// One atomic sample for LifePak, both Tempus devices and remote debug.
+// LifePak may call every frame. Coalesce sub-BPM changes, bound normal
+// updates to 5 Hz and refresh steady rates before the 5 s viewer timeout.
+private _publish = {
+    private _rate = _this;
+    if (!isMultiplayer || {!alive _patient}) exitWith {_rate};
+    private _state = [_patient, _rhythm, _compressing, _capture, _shock] call FUNC(ekgSampleState);
+    private _lastSample = _patient getVariable ["ACME_ECG_sample", []];
+    private _time = serverTime;
+    private _same = count _lastSample == 5 && {(_lastSample select 3) == clientOwner}
+        && {(_lastSample select 2) isEqualTo _state}
+        && {_time >= (_lastSample select 1)} && {_time - (_lastSample select 1) <= 5};
+    if (_same && {_time - (_lastSample select 1) < 2.5}
+        && {_time - (_lastSample select 1) < 0.2 || {round (_lastSample select 0) == round _rate}}) exitWith {_rate};
+    // Give both strips the same beat anchor, even if only Tempus is attached.
+    // Preserve an already scheduled R wave between successive rate updates.
+    private _clock = [];
+    if (_rate > 0 && {!isNil "ACME_fnc_tempusBeatPlan"}) then {
+        private _mode = if (_compressing) then {-1} else {_rhythm};
+        private _prior = if (_same) then {_lastSample select 4} else {[]};
+        _clock = ([_time, _time, 60 / _rate, _mode, _prior] call ACME_fnc_tempusBeatPlan) select 0;
+        private _beat = _patient getVariable [QGVAR(AED_Pads_LastBeep), -1];
+        if (!_compressing && {_beat >= 0} && {_now - _beat < 60 / _rate}
+            && {_rhythm == (_patient getVariable ["ACME_AED_ClockRhythm", -999])}) then {
+            _clock = [_time - (_now - _beat), _patient getVariable ["ACME_AED_PreviousRR", 60 / _rate],
+                _patient getVariable ["ACME_AED_NextRR", 60 / _rate], _patient getVariable ["ACME_AED_BeatSerial", 0]];
+        };
+    };
+    [_patient, "ACME_ECG_sample", [_rate, _time, _state, clientOwner, _clock]] call ACME_fnc_setVarNet;
+    _rate
+};
 private _previousRateRhythm = _patient getVariable ["ACME_AED_ElectricalRateRhythm", -999];
-private _rateRhythmChanged = _previousRateRhythm != _rateRhythm;
-if (_rateRhythmChanged) then {
-    _patient setVariable ["ACME_AED_ElectricalRateRhythm", _rateRhythm, false];
+if (_previousRateRhythm != _rhythm) then {
+    _patient setVariable ["ACME_AED_ElectricalRateRhythm", _rhythm, false];
     _patient setVariable ["ACME_AED_ElectricalRateLastUpdate", -1, false];
+    _patient setVariable [QGVAR(CardiacArrest_EKG_HR), -1, false];
     if (_rhythm == ACM_Rhythm_PEA) then {
         _patient setVariable ["ACME_PEA_ElectricalGoalUntil", -1, false];
     };
 };
 
-if (alive (_patient getVariable [QACEGVAR(medical,CPR_provider), objNull])) exitWith {
-    private _hr = GET_HEART_RATE(_patient) max 0;
-    _patient setVariable [QGVAR(CardiacArrest_EKG_HR), _hr, false];
-    _hr
-};
-
-if ([_patient] call FUNC(recentAEDShock) || {!(alive _patient)}) exitWith {
-    _patient setVariable [QGVAR(CardiacArrest_EKG_HR), 0, false];
-    0
-};
-
-// Custom perfusing rhythms already have one explicit target rate.  Do not add a
-// second slew controller on top of it.
-if (_effective >= 100) exitWith {
-    private _target = _patient getVariable ["ACME_rhythm_targetHR", GET_HEART_RATE(_patient)];
-    if (!(_target isEqualType 0) || {!finite _target}) then {_target = GET_HEART_RATE(_patient);};
-    _target = _target max 0;
-    _patient setVariable [QGVAR(CardiacArrest_EKG_HR), _target, false];
-    _target
-};
-
-if (_rhythm == ACM_Rhythm_Asystole) exitWith {
-    _patient setVariable [QGVAR(CardiacArrest_EKG_HR), 0, false];
-    0
-};
-
-// Sinus and VT-with-pulse use ACM/ACE's mechanical HR directly.  That rate is
-// already integrated exactly once by handleUnitVitals/updateHeartRate.
-if (_rhythm in [ACM_Rhythm_Sinus, ACM_Rhythm_VT]) exitWith {
-    private _hr = GET_HEART_RATE(_patient);
-    if (!(_hr isEqualType 0) || {!finite _hr}) then {_hr = 0;};
-    _hr = _hr max 0;
-    _patient setVariable [QGVAR(CardiacArrest_EKG_HR), _hr, false];
-    _hr
+// Only these three rhythms need a sampled electrical rate. Keep temporary
+// compression, pacing and shock readings out of that independent cache.
+if (!(_rhythm in [ACM_Rhythm_VF, ACM_Rhythm_PVT, ACM_Rhythm_PEA])
+    || {!alive _patient}
+    || {_compressing || _capture || _shock}) exitWith {
+    ([_patient, _rhythm] call FUNC(getEKGHeartRate)) call _publish
 };
 
 private _last = _patient getVariable ["ACME_AED_ElectricalRateLastUpdate", -1];
@@ -75,7 +80,7 @@ if (!(_cached isEqualType 0) || {!finite _cached}) then {_cached = 0;};
 
 // Match ACE/ACM's one-second vital update cadence.  The AED PFH may execute every
 // frame, but it must not mutate a vital every frame.
-if (_last >= 0 && {(_now - _last) < 1}) exitWith {_cached max 0};
+if (_last >= 0 && {(_now - _last) < 1}) exitWith {(_cached max 0) call _publish};
 private _dt = if (_last < 0) then {1} else {((_now - _last) max 1) min 5};
 _patient setVariable ["ACME_AED_ElectricalRateLastUpdate", _now, false];
 
@@ -154,10 +159,7 @@ switch (_rhythm) do {
         private _micro = random [-1.6, 0, 1.6];
         _cached = ((_cached + _delta + _micro) max 60) min 100;
     };
-    default {
-        _cached = GET_HEART_RATE(_patient) max 0;
-    };
 };
 
 _patient setVariable [QGVAR(CardiacArrest_EKG_HR), _cached, false];
-_cached
+_cached call _publish

@@ -827,7 +827,7 @@ class CfgPatches {
         // Public release identity is stored in CfgPatches.version because every debug-overlay page reads this
         // exact value. It lets testers prove which PBO Arma actually loaded instead of guessing from a workshop
         // timestamp or repository state.
-        version = "1.5.0.1";
+        version = "1.5.0.2";
         // Only HEMTT dev/launch output enables experimental development actions.
         acme_developmentBuild = 0;
     };
@@ -902,7 +902,7 @@ class CfgMagazines {
     class ACME_PreparedIVSet_M127: ACME_PreparedIVSet { mass = 12.7; };
     class ACME_PreparedIVSet_M152: ACME_PreparedIVSet { mass = 15.2; };
     class ACME_PreparedIVSet_M202: ACME_PreparedIVSet { mass = 20.2; };
-    // Current PR bag weights; historical variants above remain valid for saved gear.
+    // Keep older masses available for saved gear and other mods' fluid weights.
     class ACME_PreparedIVSet_M16: ACME_PreparedIVSet { mass = 1.6; };
     class ACME_PreparedIVSet_M29: ACME_PreparedIVSet { mass = 2.9; };
     class ACME_PreparedIVSet_M63: ACME_PreparedIVSet { mass = 6.3; };
@@ -927,14 +927,50 @@ class CfgMagazines {
     class ACME_PreparedIVSet_M280: ACME_PreparedIVSet { mass = 28; };
     class ACME_PreparedIVSet_M302: ACME_PreparedIVSet { mass = 30.2; };
     class ACME_PreparedIVSet_M352: ACME_PreparedIVSet { mass = 35.2; };
-    // ACM/ACE-scale blood (2.5/5/10) with a 50 or 100 mL flush bag and Y tubing.
+    // Legacy 2.5/5/10 blood with a 50 or 100 mL flush bag and Y tubing.
     class ACME_PreparedIVSet_M42: ACME_PreparedIVSet { mass = 4.2; };
     class ACME_PreparedIVSet_M55: ACME_PreparedIVSet { mass = 5.5; };
     class ACME_PreparedIVSet_M67: ACME_PreparedIVSet { mass = 6.7; };
     class ACME_PreparedIVSet_M80: ACME_PreparedIVSet { mass = 8; };
     class ACME_PreparedIVSet_M117: ACME_PreparedIVSet { mass = 11.7; };
     class ACME_PreparedIVSet_M1_75: ACME_PreparedIVSet { mass = 1.75; }; // 50 mL propofol bottle + line.
-    class ACME_PreparedIVSet_M7: ACME_PreparedIVSet { mass = 0.7; }; // 50 mL propofol bottle (0.6) + line.
+    class ACME_PreparedIVSet_M7: ACME_PreparedIVSet { mass = 0.7; }; // Legacy propofol + line.
+    // Y tubing recovered from a pole after the other bag was removed.
+    class ACME_PreparedIVSet_M17: ACME_PreparedIVSet { mass = 1.7; };
+    class ACME_PreparedIVSet_M27: ACME_PreparedIVSet { mass = 2.7; };
+    class ACME_PreparedIVSet_M30: ACME_PreparedIVSet { mass = 3; };
+    class ACME_PreparedIVSet_M65: ACME_PreparedIVSet { mass = 6.5; };
+    class ACME_PreparedIVSet_M69: ACME_PreparedIVSet { mass = 6.9; };
+    class ACME_PreparedIVSet_M131: ACME_PreparedIVSet { mass = 13.1; };
+    class ACME_PreparedIVSet_M236: ACME_PreparedIVSet { mass = 23.6; };
+    class ACME_PreparedIVSet_M252: ACME_PreparedIVSet { mass = 25.2; };
+    // Alternate saline weights from other configs. Leave the ACE source items untouched.
+    class ACME_PreparedIVSet_M56: ACME_PreparedIVSet { mass = 5.6; };
+    class ACME_PreparedIVSet_M57: ACME_PreparedIVSet { mass = 5.7; };
+    class ACME_PreparedIVSet_M111: ACME_PreparedIVSet { mass = 11.1; };
+    class ACME_PreparedIVSet_M124: ACME_PreparedIVSet { mass = 12.4; };
+    class ACME_PreparedIVSet_M132: ACME_PreparedIVSet { mass = 13.2; };
+    class ACME_PreparedIVSet_M179: ACME_PreparedIVSet { mass = 17.9; };
+    class ACME_PreparedIVSet_M186: ACME_PreparedIVSet { mass = 18.6; };
+    class ACME_PreparedIVSet_M189: ACME_PreparedIVSet { mass = 18.9; };
+    class ACME_PreparedIVSet_M194: ACME_PreparedIVSet { mass = 19.4; };
+    class ACME_PreparedIVSet_M201: ACME_PreparedIVSet { mass = 20.1; };
+    class ACME_PreparedIVSet_M221: ACME_PreparedIVSet { mass = 22.1; };
+    class ACME_PreparedIVSet_M222: ACME_PreparedIVSet { mass = 22.2; };
+    class ACME_PreparedIVSet_M241: ACME_PreparedIVSet { mass = 24.1; };
+    class ACME_PreparedIVSet_M269: ACME_PreparedIVSet { mass = 26.9; };
+    class ACME_PreparedIVSet_M289: ACME_PreparedIVSet { mass = 28.9; };
+    class ACME_PreparedIVSet_M303: ACME_PreparedIVSet { mass = 30.3; };
+    class ACME_PreparedIVSet_M307: ACME_PreparedIVSet { mass = 30.7; };
+    class ACME_PreparedIVSet_M315: ACME_PreparedIVSet { mass = 31.5; };
+    class ACME_PreparedIVSet_M331: ACME_PreparedIVSet { mass = 33.1; };
+    class ACME_PreparedIVSet_M351: ACME_PreparedIVSet { mass = 35.1; };
+    class ACME_PreparedIVSet_M362: ACME_PreparedIVSet { mass = 36.2; };
+    class ACME_PreparedIVSet_M365: ACME_PreparedIVSet { mass = 36.5; };
+    class ACME_PreparedIVSet_M372: ACME_PreparedIVSet { mass = 37.2; };
+    class ACME_PreparedIVSet_M452: ACME_PreparedIVSet { mass = 45.2; };
+    class ACME_PreparedIVSet_M472: ACME_PreparedIVSet { mass = 47.2; };
+    class ACME_PreparedIVSet_M486: ACME_PreparedIVSet { mass = 48.6; };
     // Bag-only custody never grants administration tubing; hanging requires an installed line.
     class ACME_UnspikedBag: ACME_PreparedIVSet {
         displayName = "Fluid Bag (IV Line Required)";
@@ -984,6 +1020,11 @@ class CfgMagazines {
     class ACME_UnspikedBag_M279: ACME_UnspikedBag { mass = 27.9; };
     class ACME_UnspikedBag_M301: ACME_UnspikedBag { mass = 30.1; };
     class ACME_UnspikedBag_M351: ACME_UnspikedBag { mass = 35.1; };
+    // Corresponding bags when no tubing is attached.
+    class ACME_UnspikedBag_M55: ACME_UnspikedBag { mass = 5.5; };
+    class ACME_UnspikedBag_M110: ACME_UnspikedBag { mass = 11; };
+    class ACME_UnspikedBag_M200: ACME_UnspikedBag { mass = 20; };
+    class ACME_UnspikedBag_M220: ACME_UnspikedBag { mass = 22; };
     #include "CfgPreparedGearSlots.hpp"
     class ACME_PreparedSyringe: ACME_PreparedIVSet {
         displayName = "Prepared Syringe";
@@ -1002,17 +1043,17 @@ class CfgMagazines {
         picture = "\acm_extended\ui\items\goldenhour_cswb1u_ca.paa";
         descriptionShort = "Blood cooler. Contents and coolant follow this carrier through Gear.";
         ACME_inventoryKind = "cooler";
-        mass = 20;
+        mass = 32.9;
     };
     class ACME_CoolerCarrier_CSWB2U: ACME_CoolerCarrier_CSWB1U {
         displayName = "Golden Minute CSWB-2U";
         picture = "\acm_extended\ui\items\goldenminute_cswb2u_ca.paa";
-        mass = 30;
+        mass = 67.8;
     };
     class ACME_CoolerCarrier_CSWB4U: ACME_CoolerCarrier_CSWB1U {
         displayName = "Golden Hour CSWB-4U";
         picture = "\acm_extended\ui\items\goldenhour_cswb4u_ca.paa";
-        mass = 50;
+        mass = 126.6;
     };
     class ACME_Paracetamol: CA_Magazine {
         dlc = "ACM_Extended";
@@ -1515,7 +1556,7 @@ class CfgWeapons {
         dlc = "ACM_Extended";
         scope = 2;
         displayName = "Laryngoscope";
-        picture = "\acm_extended\ui\vent\laryngoscope_ca.paa";
+        picture = "\acm_extended\ui\items\laryngoscope_ca.paa";
         descriptionShort = "Rigid laryngoscope for direct-vision endotracheal intubation. Needed with an ET tube to intubate.";
         ACE_isMedicalItem = 1;
         class ItemInfo: CBA_MiscItem_ItemInfo { mass = 7.7; };
@@ -1551,7 +1592,7 @@ class CfgWeapons {
         picture = "\acm_extended\ui\items\mannitolbag_iv_ca.paa";
         descriptionShort = "Premixed 20% mannitol in 500 mL. Osmotic diuretic for raised ICP.";
         ACE_isMedicalItem = 1;
-        class ItemInfo: CBA_MiscItem_ItemInfo { mass = 5; };
+        class ItemInfo: CBA_MiscItem_ItemInfo { mass = 12.9; };
     };
     // plasma-lyte a, 1000 ml. it is a balanced, buffered crystalloid. it gives resuscitation volume like saline,
     // and its acetate and gluconate buffer helps reverse metabolic acidosis as it runs. it is shelf-stable,
@@ -1789,7 +1830,7 @@ class CfgWeapons {
         ACE_isMedicalItem = 1;
         ACM_isVial = 1;
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 0.6;
+            mass = 1.65;
         };
     };
 
@@ -1932,7 +1973,7 @@ class ACME_Vial_Fentanyl: ACME_Vial_Epinephrine {
         picture = "\acm_extended\ui\items\quantum_bloodwarmer_ca.paa";
         ACE_isMedicalItem = 1;
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 5;
+            mass = 13.75;
         };
     };
 
@@ -1949,7 +1990,7 @@ class ACME_Vial_Fentanyl: ACME_Vial_Epinephrine {
         picture = "\acm_extended\ui\items\pressure_infuser_ca.paa";
         ACE_isMedicalItem = 1;
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 0.4;
+            mass = 7.1;
         };
     };
 
@@ -1966,7 +2007,7 @@ class ACME_Vial_Fentanyl: ACME_Vial_Epinephrine {
         picture = "\acm_extended\ui\nar_boa_ca.paa";
         ACE_isMedicalItem = 1;
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 0.7;
+            mass = 0.94;
         };
     };
 
@@ -1993,7 +2034,7 @@ class ACME_Vial_Fentanyl: ACME_Vial_Epinephrine {
         ACE_isMedicalItem = 1;
         ACME_premixedBag = 1;
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 2.5;
+            mass = 6.3;
         };
     };
 
@@ -2107,7 +2148,7 @@ class ACME_Vial_Fentanyl: ACME_Vial_Epinephrine {
         picture = "\acm_extended\ui\items\suretemp690_thermometer_ca.paa";
         ACE_isMedicalItem = 1;
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 1;
+            mass = 7.9;
         };
     };
 
@@ -2134,7 +2175,7 @@ class ACME_Vial_Fentanyl: ACME_Vial_Epinephrine {
         nameSound = "";
         ACE_isMedicalItem = 1;
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 15;
+            mass = 49;
         };
     };
     // EMMA mainstream capnograph. it attaches inline on a BVM, and the HUD reads out while a medic ventilates.
@@ -2184,22 +2225,17 @@ class ACME_Vial_Fentanyl: ACME_Vial_Epinephrine {
     // tourniquets the legs that have an inguinal wound. it blocks a manual tourniquet on those legs.
     // axilla, on LeftArm or RightArm: it controls the junctional wound of that one arm. there is no tourniquet
     // effect, and a manual tourniquet on that arm is still allowed.
-    // on mass: arma inventory has a single mass stat. it is both the weight and the bulk, and there is no separate
-    // volume. the real device is about 7.5 by 6.5 by 2 in and about 17 oz, so it is bulky and light.
-    // the value is biased to the bulk, because the bulk is what limits how many a medic carries.
-    // the scale comes from ACE: ACE_bloodIV is mass 10 for a 1000 mL bag, so one mass unit is about 100 g or
-    // about 100 mL. the device is about 1.6 L, which gives 16. true to weight alone would give 5.
     class ACME_AAJT_S: ACE_ItemCore {
         dlc = "ACM_Extended";
         scope = 2;
         author = "mavis";
         model = "\z\ace\addons\medical_treatment\data\bandage.p3d";
         displayName = "NAR AAJT-S";
-        descriptionShort = "Abdominal Aortic &amp; Junctional Tourniquet (Stabilized). Inguinal placement occludes one selected leg; axillary placement occludes one selected arm; Zone 3 REBOA placement occludes both lower extremities. Bulky (~7.5 x 6.5 x 2 in, ~17 oz).";
+        descriptionShort = "Abdominal Aortic &amp; Junctional Tourniquet (Stabilized). Inguinal placement occludes one selected leg; axillary placement occludes one selected arm; Zone 3 REBOA placement occludes both lower extremities. Bulky (~7.5 x 6.5 x 2 in, 25 oz).";
         picture = "\acm_extended\ui\items\aajt-s_ca.paa";
         ACE_isMedicalItem = 1;
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 8;  // the volume of the device on the ACE scale. see the note above.
+            mass = 15.6;
         };
     };
 
@@ -2208,8 +2244,6 @@ class ACME_Vial_Fentanyl: ACME_Vial_Epinephrine {
     // and the wound never resolves on its own. the bolus holds it permanently until surgery or a full heal.
     // applying it marks the casualty for surgical removal, permanently impairs the leg so they cannot sprint, and
     // starts a 2-hour dwell timer, after which it rebleeds. it cannot be removed, replaced, reapplied or stacked.
-    // it is tiny and light, about 71 g, so it barely takes room. it uses the dedicated xstat_ca.paa treatment and
-    // menu icon.
     class ACME_XStat: ACE_ItemCore {
         dlc = "ACM_Extended";
         scope = 2;
@@ -2220,7 +2254,7 @@ class ACME_Vial_Fentanyl: ACME_Vial_Epinephrine {
         picture = "\acm_extended\ui\items\xstat_ca.paa";
         ACE_isMedicalItem = 1;
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 1.56;  // about 71 g. it has barely any footprint.
+            mass = 2.4;
         };
     };
 
@@ -2235,13 +2269,19 @@ class ACME_Vial_Fentanyl: ACME_Vial_Epinephrine {
         descriptionShort = "This blood lost its cold chain and is no longer safe to transfuse. Discard it.";
         picture = "\acm_extended\ui\items\spoiled_bloodiv_ca.paa";
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 4;
+            mass = 12.9;
         };
     };
 
-    class ACME_SpoiledBlood_250: ACME_SpoiledBlood { displayName="Spoiled Blood (250 mL)"; };
+    class ACME_SpoiledBlood_250: ACME_SpoiledBlood {
+        displayName="Spoiled Blood (250 mL)";
+        class ItemInfo: CBA_MiscItem_ItemInfo { mass = 6.7; };
+    };
     class ACME_SpoiledBlood_500: ACME_SpoiledBlood { displayName="Spoiled Blood (500 mL)"; };
-    class ACME_SpoiledBlood_1000: ACME_SpoiledBlood { displayName="Spoiled Blood (1000 mL)"; };
+    class ACME_SpoiledBlood_1000: ACME_SpoiledBlood {
+        displayName="Spoiled Blood (1000 mL)";
+        class ItemInfo: CBA_MiscItem_ItemInfo { mass = 25; };
+    };
 
     // blood coolers, for cold-chain storage.
     // these carry blood cold so it does not spoil. the cold-chain mechanic, fn_bloodcoldchaintick, reads the two
@@ -2250,8 +2290,8 @@ class ACME_Vial_Fentanyl: ACME_Vial_Epinephrine {
     // capacity, and any blood once the coolant lapses, is left out in the warm and spoils. see postinit for the
     // loose-blood timer. the real cold-chain figures of 48, 24 and 72 h are compressed hard for operations of
     // about 4 h. tune them in postinit or here.
-    // Mass values follow the contributed carrier weights; native inventory capacity
-    // decides which uniform, vest, pack or vehicle can contain a given carrier.
+    // Each new cooler issues full. Reserve its packed load in both the public item
+    // and native carrier (tare + 12.9 per 500 mL unit). Deployed boxes hold real bags.
 
     // Small 1U carrier: one 500 mL unit. The campaign preset has independently tunable cooling hours.
     class ACME_BloodCooler_CSWB1U: ACE_ItemCore {
@@ -2265,7 +2305,7 @@ class ACME_Vial_Fentanyl: ACME_Vial_Epinephrine {
         ACME_coolerCapacityMl = 500;
         ACME_coolerColdChainTime = 7200;  // 2 h.
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 20;
+            mass = 32.9;
         };
     };
 
@@ -2282,7 +2322,7 @@ class ACME_Vial_Fentanyl: ACME_Vial_Epinephrine {
         ACME_coolerCapacityMl = 1000;
         ACME_coolerColdChainTime = 5400;  // 1.5 h.
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 30;
+            mass = 67.8;
         };
     };
 
@@ -2299,7 +2339,7 @@ class ACME_Vial_Fentanyl: ACME_Vial_Epinephrine {
         ACME_coolerCapacityMl = 2000;
         ACME_coolerColdChainTime = 10800;  // 3 h.
         class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 50;
+            mass = 126.6;
         };
     };
 
@@ -8287,7 +8327,7 @@ class CfgVehicles {
         scopeCurator = 2;
         author = "mavis";
         displayName = "Blood Cooler 1U (Box)";
-        maximumLoad = 6;  // about 1 bag of 500 ml.
+        maximumLoad = 14;  // Allow two 250 mL bags at 6.7 each.
         transportMaxWeapons = 0;
         transportMaxMagazines = 0;
         transportMaxBackpacks = 0;
@@ -8322,7 +8362,7 @@ class CfgVehicles {
         scopeCurator = 2;
         author = "mavis";
         displayName = "Blood Cooler 2U (Box)";
-        maximumLoad = 11;  // about 2 bags of 500 ml.
+        maximumLoad = 27;  // Four 250 mL bags.
         transportMaxWeapons = 0;
         transportMaxMagazines = 0;
         transportMaxBackpacks = 0;
@@ -8357,7 +8397,7 @@ class CfgVehicles {
         scopeCurator = 2;
         author = "mavis";
         displayName = "Blood Cooler 4U (Box)";
-        maximumLoad = 21;  // about 4 bags of 500 ml.
+        maximumLoad = 54;  // Eight 250 mL bags.
         transportMaxWeapons = 0;
         transportMaxMagazines = 0;
         transportMaxBackpacks = 0;
@@ -10067,7 +10107,7 @@ class ace_medical_treatment_actions {
         ACM_rollToBack = 0;
         // The renderer resolves clinical wording by action class, in both flat
         // and indented lists, without depending on this label's case or glyphs.
-        displayName = "Elevate Head to 30°";
+        displayName = "Elevate Head to 30Ã‚Â°";
         displayNameProgress = "Elevating head...";
         category = "examine";
         treatmentLocations[] = {"All"};

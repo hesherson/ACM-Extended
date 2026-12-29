@@ -311,7 +311,7 @@ class CfgWeapons {
     };
     // The Talon II in its carry bag, worn in the launcher slot and where a launcher sits, beside a backpack
     // (tools/build_talon_carry_bag.py). It cannot be fired
-    // or held: fn_talonBag.sqf keeps it out of the hands. Mass: the folded Talon II (85) and about 1 lb of bag.
+    // or held: fn_talonBag.sqf keeps it out of the hands. 16 lb 6 oz litter plus 1 lb 7.3 oz carrier.
     // The slot's model is blank (2026-12-13): every machine draws the bag itself on the wearer's upper spine, and
     // lying in a weapon holder on the ground (fn_talonWorn.sqf), because the engine puts the slot where the
     // animation's launcher bone is, which some animation packs (the 10th SFG ones) carry 7 to 10 cm low.
@@ -330,7 +330,7 @@ class CfgWeapons {
         modes[] = {};
         canLock = 0;
         class WeaponSlotsInfo: WeaponSlotsInfo {
-            mass = 95;
+            mass = 178;
         };
     };
     // The same bag worn with a backpack (v5): right beside the pack's left side instead of on the left half of the
@@ -345,7 +345,7 @@ class CfgWeapons {
         descriptionShort = "Carry a packed SKED over the left shoulder. Self-interact > ACME Functions > Litters and Transport: Lay Out SKED, Set Down SKED Bag or Stow SKED in Inventory.";
         picture = "\acme_sked\data\ui\sked_bag_x_ca.paa";
         baseWeapon = "ACME_SKEDCarryBag";
-        class WeaponSlotsInfo: WeaponSlotsInfo {mass = 65;};
+        class WeaponSlotsInfo: WeaponSlotsInfo {mass = 140;};
     };
     class ACME_TestZone_Talon: ACE_ItemCore {
         scope = 2;
@@ -356,7 +356,7 @@ class CfgWeapons {
         descriptionShort = "Folded litter for one casualty. Self-interact > ACME Functions > Litters and Transport: Place Folded Talon II.";
         model = "\acme_talon\talon_folded.p3d";
         picture = "\acme_sked\data\ui\icon_sked_ca.paa";
-        class ItemInfo: CBA_MiscItem_ItemInfo {mass = 85;};
+        class ItemInfo: CBA_MiscItem_ItemInfo {mass = 164;};
     };
     class ACME_DragStraps: ACE_ItemCore {
         scope = 2;

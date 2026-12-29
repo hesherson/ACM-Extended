@@ -2,7 +2,30 @@
 
 See the [current development and Workshop versions](README.md#current-version). The entries below document this branch’s patch history.
 
+## v1.5.0.2 (B457)
+
+### Changes
+
+* Updated equipment and supply weights to better reflect what you’re carrying. **Check your saved loadouts** as some kits may no longer fit in the same backpack
+* The LIFEPAK 15 now weighs 8.39 kg, the ACCUVAC 5.10 kg, the Tempus Pro 2.90 kg and the Tempus LS 1.95 kg
+* The packed SKED now weighs 6.35 kg. The Talon II weighs 7.44 kg folded or 8.07 kg in its carry bag
+* Updated the weights of the HPMK, LifeWarmer Quantum, Pocket BVM, blood coolers, IV supplies, dressings and smaller medical equipment
+* Full D and M9 oxygen cylinders now weigh 3.61 kg and 2.46 kg respectively. Empty cylinders weigh less
+* Updated the inventory icons for the laryngoscope, drag straps and all five nitrile glove colors
+
+### Fixes
+
+* Fixed the LIFEPAK 15, Tempus Pro and Tempus LS showing an incorrect electrical heart rate across all 11 rhythms. Pulse deficits still apply, so a pulse check can read lower than the ECG
+* Fixed ECG waveforms falling out of sync between players during rhythm changes, CPR, pacing and defibrillation
+* Fixed the debug menu showing an outdated heart rate in multiplayer. It now shows `--` while waiting for a current ECG reading
+* Fixed blood bags changing weight when they spoil and adjusted cooler capacity so each cooler still fits its rated volume
+* Fixed prepared IV sets and Y tubing using the wrong weight with certain bag combinations and supported modded saline weights
+
 ## v1.5.0.1 (B456)
+
+### Transport
+
+* Releasing the wheeled Talon with **Let Go** now parks the carrier and applies the brakes automatically. The separate parking and brake actions have been removed.
 
 ### CPR
 
