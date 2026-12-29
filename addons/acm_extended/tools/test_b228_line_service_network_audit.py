@@ -345,7 +345,7 @@ def test_used_bag_results_require_owned_pending_record_and_settle_only_once(pend
 
 
 def test_debug_renderer_is_byte_identical_to_b227():
-    from test_debug_single_overlay import unchanged_since  # EOL-neutral, allows only the B363 theme backing
+    from test_debug_single_overlay import unchanged_since
     assert unchanged_since('addons/acm_extended/functions/fn_debugMenuClinical.sqf','6135b2758ff1c8a772da2cef40939642ab1b174e')
 
 

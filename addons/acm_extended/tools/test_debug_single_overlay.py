@@ -7,21 +7,30 @@ from test_menu_death_lifecycle import ROOT, execute, read
 from test_historical_core_boundaries import block_at
 
 
-# B363 restyled the overlay backing with the shared transfusion theme; nothing else in the renderer changed.
+# B363 restyled the overlay backing with the shared transfusion theme.
 B363_DEBUG_THEME = (
     ('#include "\\x\\acm\\addons\\main\\ui_theme.hpp"\n', ''),
     ('_ctrlB ctrlSetBackgroundColor (ACM_UI_PANEL_RGB + [0.74]);',
      '_ctrlB ctrlSetBackgroundColor [0.043, 0.082, 0.188, 0.74];'),
 )
 
+# B457 reads the owner's electrical rate and shows a muted placeholder until it is available.
+# Require both edits exactly once before comparing the rest of the overlay with older builds.
+B457_DEBUG_HR = (
+    ('private _hr = round ([_patient, -999, true] call ACM_circulation_fnc_getEKGHeartRate);',
+     'private _hr = if (alive _patient) then {round (_patient getVariable ["ace_medical_heartRate", 0])} else {0};'),
+    ('["HR", if (_hr < 0) then {"--"} else {_hr}, if (_hr < 0) then {_cMute} else {_hrC}, "BP",',
+     '["HR", _hr, _hrC, "BP",'),
+)
+
 
 def unchanged_since(path, commit):
     """True when `path` equals its blob at `commit`, ignoring checkout line endings (core.autocrlf)
-    and, for the debug renderer, only the B363 theme change."""
+    and, for the debug renderer, the exact B363 theme and B457 heart rate edits."""
     import subprocess
     current = (ROOT / path).read_bytes().replace(b"\r\n", b"\n").decode("utf-8")
     if path.endswith("fn_debugMenuClinical.sqf"):
-        for new, old in B363_DEBUG_THEME:
+        for new, old in B363_DEBUG_THEME + B457_DEBUG_HR:
             assert current.count(new) == 1, new
             current = current.replace(new, old)
     before = subprocess.check_output(["git", "show", f"{commit}:{path}"], cwd=ROOT)
