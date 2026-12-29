@@ -4,7 +4,7 @@ import numpy as np
 
 def lzo1x_decompress(src, out_len):
     dst = bytearray(); ip = 0
-    def get(): 
+    def get():
         nonlocal ip; b = src[ip]; ip += 1; return b
     t = src[ip]
     state = 0
