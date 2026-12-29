@@ -312,7 +312,7 @@ def test_flush_placement_mouse_semantics_and_disabled_styles():
 
 
 def test_debug_layout_unchanged_from_b226():
-    from test_debug_single_overlay import unchanged_since  # EOL-neutral, allows only the B363 theme backing
+    from test_debug_single_overlay import unchanged_since
     assert unchanged_since('addons/acm_extended/functions/fn_debugMenuClinical.sqf','78479131fbce624659e83e8132034dd778ef17cc')
 
 

@@ -304,7 +304,7 @@ def test_refill_fields_are_replicated_save_aware_and_reset_by_clinical_registry(
 
 
 def test_debug_renderer_unchanged_from_b230():
-    from test_debug_single_overlay import unchanged_since  # EOL-neutral, allows only the B363 theme backing
+    from test_debug_single_overlay import unchanged_since
     assert unchanged_since('addons/acm_extended/functions/fn_debugMenuClinical.sqf', BASE)
 
 
