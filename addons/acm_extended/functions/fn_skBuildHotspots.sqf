@@ -68,6 +68,18 @@ private _imColor = +(missionNamespace getVariable ["ACME_SK_IMColor", [0.28, 0.6
 private _vascularColor = [0.20, 0.65, 0.20, 0.42];
 // A replacement catheter at the same site cannot deliver the previous catheter's dose.
 private _pending = _patient getVariable ["ACME_pendingFlush",[]];
+private _ij = if (_display getVariable ["ACME_SK_BodyVisible",false]) then {[_patient] call ACME_fnc_pijLine} else {[]};
+private _ijSide = _ij param [1,""];
+private _pairedEJ = ["left","right"] find _ijSide;
+private _paired = _pairedEJ >= 0 && {[_patient,"head",0,_pairedEJ] call ACM_circulation_fnc_hasIV};
+private _ijInput = _display displayCtrl 84199;
+if (_ij isEqualTo []) then {
+    // No IJ row will be visited below. Retire the previous side immediately.
+    _ijInput ctrlShow false;
+    _ijInput ctrlEnable false;
+    _ijInput setVariable ["ACME_SK_Hover",false];
+};
+_ijInput setVariable ["ACME_SK_IJUid",_ij param [0,""]];
 {
     _x params ["", "_part", "_site", "_imageID", "_inputID", "_uv"];
     private _input = _display displayCtrl _inputID;
@@ -91,14 +103,35 @@ private _pending = _patient getVariable ["ACME_pendingFlush",[]];
     };
     _uv params ["_u", "_v", "_w", "_h"];
     // Two physical pixels of tolerance around the nontransparent artwork.
-    _input ctrlSetPosition [_bx + _u * _bw - 2 * pixelW, _by + _v * _bh - 2 * pixelH, _w * _bw + 4 * pixelW, _h * _bh + 4 * pixelH];
+    private _left = _bx + _u * _bw - 2 * pixelW;
+    private _top = _by + _v * _bh - 2 * pixelH;
+    private _right = _left + _w * _bw + 4 * pixelW;
+    private _bottom = _top + _h * _bh + 4 * pixelH;
+    if (_part == "head") then {
+        // Keep the padding from stealing the opposite side on small body maps.
+        private _midline = _bx + 0.5 * _bw;
+        if (_u >= 0.5) then {_left = _left max _midline;} else {_right = _right min _midline;};
+        // Paired neck markers are 28 reference pixels apart. Divide the
+        // overlapping texture bounds halfway between their centers.
+        if (_paired && {_site in [_pairedEJ,2]}) then {
+            private _center = _by + (_v + _h/2) * _bh;
+            if (_site == 2) then {_bottom = _center + 14/1024 * _bh;} else {_top = _center - 14/1024 * _bh;};
+        };
+    };
+    _input ctrlSetPosition [_left,_top,_right - _left,_bottom - _top];
     _input ctrlCommit 0;
     // B405 L5: a tooltip is only re-sent when its text changes (this pass runs about 10 times per second).
-    private _tip = [_part, _site max 0, _site < 0] call ACME_fnc_skSiteName;
+    private _tip = [_part, _site max 0, _site < 0, _ijSide] call ACME_fnc_skSiteName;
     if (_needsFlush) then {_tip = _tip + " - Medication awaiting flush";};
     if (_flush != "") then {_tip = "Flush 10 mL - " + _tip;};
     if ((_input getVariable ["ACME_SK_Tip", -1]) isNotEqualTo _tip) then {_input setVariable ["ACME_SK_Tip", _tip]; _input ctrlSetTooltip _tip;};
-} forEach (call ACME_fnc_skSiteGeometry);
+} forEach ([_ijSide] call ACME_fnc_neckSiteGeometry);
+// Keep the neck buttons in the same free corners when the carousel expands.
+private _target = uiNamespace getVariable ["ACME_SK_PendingInjection",[]];
+private _showNeck = _body && {!_tagEditMode} && {_route == "vascular"} && {_display getVariable ["ACME_SK_BodyVisible",false]};
+private _enableNeck = !_carouselBusy && {_layoutReady} && {_deliveryReady} && {!(uiNamespace getVariable ["ACME_SK_InjectionBusy",false])};
+private _selectedNeck = if ((_target param [0,""]) == "head" && {(_target param [2,""]) == "vascular"}) then {_target param [1,-1]} else {-1};
+[_display,_patient,_display getVariable ["ACME_SK_BodyRectCompact",_rect],true,_showNeck,_selectedNeck,_enableNeck] call ACME_fnc_pijMenu;
 {
     _x params ["_part", "_imageID", "_inputID", "_uv"];
     private _image = _group controlsGroupCtrl _imageID;

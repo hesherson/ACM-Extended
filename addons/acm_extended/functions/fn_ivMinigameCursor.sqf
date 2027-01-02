@@ -24,4 +24,6 @@ if (((_xMaxG - _xMinG) > 0.02) && {(_yMaxG - _yMinG) > 0.02}) exitWith {
     [(_xMinU - (_sx * _xMinG)) + (_sx * _gx), (_yMinU - (_sy * _yMinG)) + (_sy * _gy)]
 };
 
-[safeZoneXAbs + (_gx * safeZoneWAbs), safeZoneY + (_gy * safeZoneH)]
+// getMousePosition already returns UI coordinates, like ctrlPosition.
+// Scaling a second time misses off-centre controls before calibration.
+_gmp

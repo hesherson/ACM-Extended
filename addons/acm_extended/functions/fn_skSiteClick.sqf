@@ -19,6 +19,12 @@ private _route = uiNamespace getVariable ["ACME_SK_Route", "vascular"];
 if ((_vascular && {_route != "vascular"}) || {!_vascular && {_route != "im"}}) exitWith {};
 if (_vascular) then {
     private _have = if (_site < 0) then {[_p, _part, 0] call ACM_circulation_fnc_hasIO} else {[_p, _part, 0, _site] call ACM_circulation_fnc_hasIV};
+    // The IJ silhouette moves with the verified catheter. Reject a stale click
+    // before either a saline flush or a syringe can target its replacement.
+    if (_part == "head" && {_site == 2}) then {
+        private _uid = ([_p] call ACME_fnc_pijLine) param [0,""];
+        _have = _have && {_uid != ""} && {(_ctrl getVariable ["ACME_SK_IJUid",_uid]) == _uid};
+    };
     if (!_have) then {_ctrl setVariable ["ACME_SK_Stale", true];};
 } else {_ctrl setVariable ["ACME_SK_Stale", false];};
 if (_ctrl getVariable ["ACME_SK_Stale", false]) exitWith {

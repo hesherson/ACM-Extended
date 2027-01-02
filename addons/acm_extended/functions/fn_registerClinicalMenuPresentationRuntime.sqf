@@ -1,8 +1,3 @@
-// ej injury list label. this shows "<gauge>g IV (EJ)" instead of "(Upper/Middle/Lower)".
-// every head IV in this mod is an external jugular, so the mod relabels the access parenthetical to "(EJ)".
-// ACM fires updateinjurylistpart with the entries array by reference just before it fills the listbox, so the
-// mod edits it in place. it touches the head only, _selectionN 0, and keeps the gauge prefix and any " [bag]"
-// suffix.
 // core temperature is a whole body vital, so it goes on the general section beside bleeding, iv and pain status
 // through updateinjurylistgeneral, not a per-part hook. fn_tempinjuryentry shows the last manual reading.
 ["ace_medical_gui_updateInjuryListGeneral", {_this call ACME_fnc_tempInjuryEntry}] call CBA_fnc_addEventHandler;
@@ -15,13 +10,13 @@
     private _types = (_target getVariable ["ACM_circulation_IV_Placement", []]) param [_selectionN, []];
     [_entries, _types] call ACME_fnc_ivGaugeRelabel;
 }] call CBA_fnc_addEventHandler;
+// Only head sites 0 and 1 are EJs. Site 2 already has its verified IJ label.
 ["ace_medical_gui_updateInjuryListPart", {
     params ["_ctrl", "_target", "_selectionN", "_entries", "_bodyPartName"];
     if (_selectionN != 0) exitWith {};  // 0 = head
     private _labels = [
         localize "STR_ACM_Circulation_IV_Upper",
-        localize "STR_ACM_Circulation_IV_Middle",
-        localize "STR_ACM_Circulation_IV_Lower"
+        localize "STR_ACM_Circulation_IV_Middle"
     ];
     {
         _x params ["_text", "_color"];

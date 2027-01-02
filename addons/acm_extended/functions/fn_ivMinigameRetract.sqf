@@ -7,6 +7,10 @@ if !([] call ACME_fnc_ivUiValid) exitWith {false};
 private _dlg0 = uiNamespace getVariable ["ACME_IV_DLG", displayNull];
 if (isNull _dlg0) exitWith {false};
 private _stage0 = uiNamespace getVariable ["ACME_IV_InsStage", ""];
+if ((uiNamespace getVariable ["ACME_IV_InsSite",""]) in ["usneck","uslimb"]) exitWith {
+    [_dlg0] call ACME_fnc_ivUSCancel;
+    true
+};
 if (_stage0 != "thread") exitWith {
     // silence here is indistinguishable from a dead button, which is exactly how this read for three builds.
     if (!isNull _dlg0 && {_stage0 == "advance"}) then {

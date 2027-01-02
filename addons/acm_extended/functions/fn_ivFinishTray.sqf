@@ -28,3 +28,5 @@ private _ctrls=[];
     _ctrls pushBack [_tool,_pic,_text,_click];
 } forEach _tools;
 _d setVariable ["ACME_IV_FinishTray",_ctrls];
+// The sixth row opposite the 20 g catheter belongs to the optional scanner.
+_d setVariable ["ACME_IV_USTray",[_left,_y + _step * count _tools,_w,_h,_labelH,ACM_UI_SURFACE_RGB + [0.92]]];

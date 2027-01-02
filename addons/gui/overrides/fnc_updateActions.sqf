@@ -325,6 +325,18 @@ private _actionIndex = 0;
         // index read above, so the limb is known rather than guessed from the button text.
         private _actionClass = toLower (_x param [8, '']);
         private _paintName = _displayName;
+        // Keep the native action and its grouping. Only advertise the deep
+        // option to a Doctor carrying their own enabled scanner.
+        if (_actionClass == 'acme_establishej' && {missionNamespace getVariable ['ACME_allowUltrasound',true]}
+            && {isClass (configFile >> 'CfgPatches' >> 'acme_efast')}) then {
+            private _operator = call ACME_fnc_controlledProvider;
+            if ((_operator getVariable ['ace_medical_medicClass',0]) isEqualTo 2
+                && {[_operator,2] call ace_medical_treatment_fnc_isMedic}
+                && {([_operator,'ACME_HandheldUltrasound',false] call ACME_fnc_itemCount) > 0}) then {
+                private _start = _displayName find 'Establish EJ IV';
+                if (_start >= 0) then {_paintName = (_displayName select [0,_start]) + 'Establish EJ / IJ IV';};
+            };
+        };
         // Clinical-descriptor wording: auscultation is the actual examination being performed.
         // Keep the ordinary ACM wording when descriptors are off.
         if (_actionClass == 'usestethoscope') then {

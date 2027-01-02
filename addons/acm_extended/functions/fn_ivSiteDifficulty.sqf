@@ -30,22 +30,32 @@ private _sysScore = linearConversion [55, 105, _sys, 0, 1, true];
 private _mapScore = linearConversion [40, 80, _map, 0, 1, true];
 private _pressure = ((_sysScore * 0.45) + (_mapScore * 0.55)) max 0 min 1;
 private _patency = _pressure ^ 1.60;
+// Compensated hemorrhage can leave pressure deceptively normal. Apply the
+// circulating-volume ceiling once, before any local venous distension.
+private _class = 0;
+if (!isNull _patient && {!isNil "ACME_fnc_ivUSPerfusion"}) then {
+    // Palpation needs filling and class only. Read ECG timing on the scan pass.
+    private _baseline = [_patient, _patency, "", "", false] call ACME_fnc_ivUSPerfusion;
+    _patency = _patency min (1 - (_baseline select 0));
+    _class = _baseline param [4, 0];
+};
 
 // Read the physical BOA state, not merely whether its texture is visible on this face. A circumferential band
 // continues to distend distal veins after the provider flips from front to rear. The local UI state wins while a
 // just-placed band is waiting for the owner snapshot.
-private _bandOn = uiNamespace getVariable ["ACME_IV_BandOn", false];
-private _bandSite = toLower (uiNamespace getVariable ["ACME_IV_Site", ""]);
-if (!_bandOn && {!isNull _patient} && {_bp in ["leftarm","rightarm","leftleg","rightleg"]}) then {
-    private _index = ["head","body","leftarm","rightarm","leftleg","rightleg"] find _bp;
-    if (_index >= 2) then {
-        private _state = _patient getVariable [format ["ACME_IV_BandState_%1", _index], []];
-        if (_state isEqualType [] && {count _state == 4} && {_state select 1}) then {
-            private _band = _state select 3;
-            if (_band isEqualType [] && {count _band >= 2}) then {
-                _bandOn = true;
-                _bandSite = toLower (_band select 1);
-            };
+private _index = ["head","body","leftarm","rightarm","leftleg","rightleg"] find _bp;
+private _bandOn = _index >= 2 && {uiNamespace getVariable ["ACME_IV_BandOn", false]}
+    && {(uiNamespace getVariable ["ACME_IV_Patient", _patient]) isEqualTo _patient}
+    && {(toLower (uiNamespace getVariable ["ACME_IV_BodyPart", _bp])) == _bp};
+private _bandSite = "";
+if (_bandOn) then {_bandSite = toLower (uiNamespace getVariable ["ACME_IV_Site", ""]);};
+if (!_bandOn && {_index >= 2} && {!isNull _patient}) then {
+    private _state = _patient getVariable [format ["ACME_IV_BandState_%1", _index], []];
+    if (_state isEqualType [] && {count _state == 4} && {(_state select 1) isEqualTo true}) then {
+        private _band = _state select 3;
+        if (_band isEqualType [] && {count _band >= 2} && {(_band select 1) isEqualType ""}) then {
+            _bandOn = true;
+            _bandSite = toLower (_band select 1);
         };
     };
 };
@@ -63,10 +73,15 @@ if (_bandOn && {_siteName in ["upper","middle","lower"]} && {_bandSite in ["uppe
         case 2: {0.08};
         default {0};
     };
-    if (_bonus > 0) then {
-        // A BOA amplifies venous filling; it cannot create it when perfusion has collapsed. Scaling the benefit by
-        // the same pressure term keeps MAP/SBP dominant even at the exact tier under the band.
-        _patency = _patency + ((1 - _patency) * _bonus * _pressure);
+    if (_bonus > 0 && {_patency > 0}) then {
+        // A congested peripheral segment retains some filling even at low
+        // pressure. Taper the boost to zero as residual inflow disappears.
+        // Keep the original pressure-only curve without hemorrhage data.
+        private _filling = _pressure;
+        if (_class in [1,2,3,4]) then {
+            _filling = (_pressure max 0.78) * linearConversion [0, 0.12, _patency, 0, 1, true];
+        };
+        _patency = _patency + ((1 - _patency) * _bonus * _filling);
     };
 };
 _patency = _patency max 0 min 1;

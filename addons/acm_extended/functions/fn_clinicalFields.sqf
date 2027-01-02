@@ -169,6 +169,8 @@
   ["ACME_sedation_hrAdjust", "", true, true],
   ["ACME_sedation_resistAdjust", "", true, true],
   ["ACME_medicationLineGenerations", "", true, true],
+  ["ACME_pijLine", "", true, true],
+  ["ACME_pijRetired", "", true, false],
   // B237: eligibility/consumption belongs to the physical IO line, not to a machine-local timer.
   // Save it with that line and clear it on full heal before line-generation numbers are reused.
   ["ACME_ioFluidSyncopeEpisode_body", "", true, true],

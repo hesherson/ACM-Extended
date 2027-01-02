@@ -25,6 +25,8 @@ if (!isNull _patient) then {[_patient, _display getVariable ["ACME_IV_ECGKey", "
 // different view, because the basilic and popliteal are rear, and we render one view at a time. we pick the
 // starting view from the launched site, and only allow snapping between sites that share that view.
 private _isEJ = (toLower _bodyPart == "ej");
+// Set the strip length before the first vein set, even after a neck view.
+uiNamespace setVariable ["ACME_IV_StripHalf", [0.045, 0.085] select _isEJ];
 private _siteOrder = if (_isEJ) then { ["left", "right"] } else { ["lower", "middle", "upper"] };
 private _allSites = createHashMap;
 private _startView = "";
@@ -118,8 +120,7 @@ if (_isEJ) then {
     // the ej is a fat, superficial target, so it is a touch more forgiving than a peripheral stick. all of it is
     // tunable.
     // feelradius is kept modest, so the palpable zone stays on the neck, from the chin down to above the collarbone,
-    // rather than spilling up toward the mouth. the ej also gets its own shorter strip length, set after the global
-    // striphalf below, so the vein reads as a neck-length vertical rather than a long limb vein.
+    // rather than spilling up toward the mouth.
     uiNamespace setVariable ["ACME_IV_Patency", 1];
     uiNamespace setVariable ["ACME_IV_FeelRadius", 0.018];
     uiNamespace setVariable ["ACME_IV_HitRadius", 0.013];
@@ -439,7 +440,6 @@ _display displayAddEventHandler ["KeyDown", {
 
 // the hold, palpate and wipe state.
 uiNamespace setVariable ["ACME_IV_Dragging", false];
-uiNamespace setVariable ["ACME_IV_StripHalf", ([0.045, 0.085] select _isEJ)];  // EJ spans below the chin through the lateral neck/traps, stopping above the clavicles.
 uiNamespace setVariable ["ACME_IV_Palpated", false];
 uiNamespace setVariable ["ACME_IV_PalpTimer", 0];
 uiNamespace setVariable ["ACME_IV_Cleaned", false];

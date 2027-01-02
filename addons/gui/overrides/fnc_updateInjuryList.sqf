@@ -364,13 +364,23 @@ if (_bodyPartIO > 0) then {
 private _bodyPartIV = GET_IV(_target) select _selectionN;
 
 if (_bodyPartIV isNotEqualTo [0,0,0]) then {
+    // Head slot 2 is a peripheral IJ. Its native slot and patient record can
+    // arrive separately. Only draw the row once they identify the same line.
+    private _ij = if (_selectionN == 0 && {(_bodyPartIV param [2,0]) > 0}) then {
+        [_target] call ACME_fnc_pijLine
+    } else {[]};
     {
-        if (_x > 0) then {
-            private _IVText = switch (_x) do {
-                case ACM_IV_16G_M: {LELSTRING(circulation,IV_16g)};
-                case ACM_IV_14G_M: {LELSTRING(circulation,IV_14g)};
+        private _isIJ = _selectionN == 0 && {_forEachIndex == 2};
+        if (_x > 0 && {!_isIJ || {_ij isNotEqualTo []}}) then {
+            private _IVText = if (_isIJ) then {
+                format ["%1g IV (IJ)", _ij select 2]
+            } else {
+                private _gauge = switch (_x) do {
+                    case ACM_IV_16G_M: {LELSTRING(circulation,IV_16g)};
+                    case ACM_IV_14G_M: {LELSTRING(circulation,IV_14g)};
+                };
+                format ["%1 (%2)", _gauge, ([LELSTRING(circulation,IV_Upper), LELSTRING(circulation,IV_Middle), LELSTRING(circulation,IV_Lower)] select _forEachIndex)]
             };
-            _IVText = format ["%1 (%2)", _IVText, ([LELSTRING(circulation,IV_Upper), LELSTRING(circulation,IV_Middle), LELSTRING(circulation,IV_Lower)] select _forEachIndex)];
 
             private _connectedBag = [_target, _selectionBodyPart, true, _forEachIndex, _x] call FUNC(getBodyPartIVBags);
 

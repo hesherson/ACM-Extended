@@ -332,7 +332,19 @@ private _knownType = [ACE_player,_patient] call ACME_fnc_knownBloodType;
 private _partIdx = ["head","body","leftarm","rightarm","leftleg","rightleg"] find toLowerANSI _part;
 private _accessText = "";
 private _iconClass = "";
+private _pij = _part == "head" && {_site == 2} && {_iv};
+if (!_valid && {_part == "head"}) then {
+    [(_display displayCtrl 86002),"text","No IV / IO access selected"] call ACME_fnc_transfusionUiSet;
+};
 if (_valid && {_partIdx >= 0}) then {
+    if (_pij) exitWith {
+        private _line = [_patient] call ACME_fnc_pijLine;
+        if (_line isEqualTo []) exitWith {};
+        private _location = ["head",2,false,_line select 1] call ACME_fnc_skSiteName;
+        [(_display displayCtrl 86002),"text",_location] call ACME_fnc_transfusionUiSet;
+        _accessText = format ["%1G IV",_line select 2];
+        _iconClass = format ["ACME_IV_%1g",_line select 2];
+    };
     private _location = if (_part == "head") then {["Left EJ","Right EJ"] param [_site,"EJ"]} else {
         [_part] call ACM_core_fnc_getBodyPartString
     };

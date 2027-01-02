@@ -1,7 +1,7 @@
 /*
  * Exact transfusion access-site interaction layer.
  * Uses the same measured alpha bounds as the Narc Box, but maps them onto ACM's KeepAspect body image so the
- * click target is the catheter/IO artwork, including EJ. It also annotates each occupied line by fluid type.
+ * click target is the catheter/IO artwork, including EJ and IJ. It also annotates each occupied line by fluid type.
  */
 disableSerialization;
 private _display = findDisplay 86000;
@@ -32,8 +32,11 @@ private _imageByNativeIDC = createHashMapFromArray [
     [70143,86029],[70144,86030],[70145,86031],
     [70136,86011],[70137,86012],[70146,86013],[70147,86014],[70113,86010]
 ];
-private _ejImageByNativeIDC = createHashMapFromArray [[7290020,7290120],[7290021,7290121]];
-private _geometry = call ACME_fnc_skSiteGeometry;
+private _showNeck = !(_display getVariable ["ACME_cordPrep",false]);
+private _ijSide = if (_showNeck) then {([_patient] call ACME_fnc_pijLine) param [1,""]} else {""};
+// Keep both IJ controls in the refresh loop so switching sides or removing
+// the catheter also clears the old image, outline, hit area and fluid tag.
+private _geometry = [_ijSide,true] call ACME_fnc_neckSiteGeometry;
 private _selectedPart = toLowerANSI (missionNamespace getVariable ["ACM_circulation_TransfusionMenu_Selected_BodyPart", ""]);
 private _selectedIV = missionNamespace getVariable ["ACM_circulation_TransfusionMenu_SelectIV", true];
 private _selectedSite = missionNamespace getVariable ["ACM_circulation_TransfusionMenu_Selected_AccessSite", -1];
@@ -46,29 +49,39 @@ private _partLabel = {
     _part
 };
 
-private _placedLabels = [];
+private _pijSelected = _selectedPart == "head" && {_selectedIV} && {_selectedSite == 2};
+private _selectedNeck = if (_selectedPart == "head" && {_selectedIV}) then {_selectedSite} else {-1};
+private _placedLabels = [_display,_patient,[_drawX,_drawY,_drawW,_drawH],false,
+    _showNeck,_selectedNeck] call ACME_fnc_pijMenu;
 {
     private _siteIndex = _forEachIndex;
-    _x params ["_key", "_part", "_site", "_nativeImageIDC", "_unusedInputIDC", "_uv"];
+    _x params ["_key", "_part", "_site", "_nativeImageIDC", "_unusedInputIDC", "_uv", ["_offset",[0,0]]];
     private _isIO = _site < 0;
-    private _isEJ = _nativeImageIDC in [7290020,7290021];
+    private _isNeck = _part == "head";
+    private _side = _nativeImageIDC mod 2;
+    private _sameSide = _isNeck && {_ijSide == (["left","right"] select _side)};
     private _has = if (_isIO) then {
         [_patient, _part, 0] call ACM_circulation_fnc_hasIO
     } else {
+        if (_isNeck) exitWith {
+            _showNeck && {if (_site == 2) then {_sameSide} else {[_patient,_part,0,_site] call ACM_circulation_fnc_hasIV}}
+        };
         [_patient, _part, 0, _site] call ACM_circulation_fnc_hasIV
     };
 
-    private _imageIDC = if (_isEJ) then {_ejImageByNativeIDC getOrDefault [_nativeImageIDC, -1]} else {_imageByNativeIDC getOrDefault [_nativeImageIDC, -1]};
+    // The neck controls mirror medical menu IDCs 7290020..23 in 7290120..23.
+    private _imageIDC = if (_isNeck) then {_nativeImageIDC + 100} else {_imageByNativeIDC getOrDefault [_nativeImageIDC, -1]};
+    private _imageRect = [_outerX,_outerY,_outerW,_outerH];
     private _image = if (_imageIDC >= 0) then {_display displayCtrl _imageIDC} else {controlNull};
-    if (_isEJ && {isNull _image}) then {
-        _image = _display ctrlCreate ["RscPictureKeepAspect", _imageIDC];
-    };
-    if (_isEJ && {!isNull _image}) then {
-        // Build the PBO path from the literal backslash character. This guarantees one separator per component
-        // even if a source/preprocessor path has been escaped by an external build step.
-        [_image,"text",[_site] call ACME_fnc_ejTexturePath] call ACME_fnc_transfusionUiSet;
-        [_image,"position",[_outerX,_outerY,_outerW,_outerH]] call ACME_fnc_transfusionUiSet;
-
+    if (_isNeck) then {
+        if (isNull _image) then {
+            _image = _display ctrlCreate ["RscPictureKeepAspect", _imageIDC];
+            _image ctrlEnable false;
+            [_image,"text",[_side] call ACME_fnc_ejTexturePath] call ACME_fnc_transfusionUiSet;
+        };
+        _offset params ["_dx","_dy"];
+        _imageRect = [_outerX + _dx * _drawW / 1024,_outerY + _dy * _drawH / 1024,_outerW,_outerH];
+        [_image,"position",_imageRect] call ACME_fnc_transfusionUiSet;
         [_image,"show",_has] call ACME_fnc_transfusionUiSet;
     };
 
@@ -89,7 +102,7 @@ private _placedLabels = [];
         _outline ctrlEnable false;
         [_outline,"text",format ["\acm_extended\ui\transfusion\access\%1_ca.paa",toLowerANSI _key]] call ACME_fnc_transfusionUiSet;
     };
-    [_outline,"position",[_outerX,_outerY,_outerW,_outerH]] call ACME_fnc_transfusionUiSet;
+    [_outline,"position",_imageRect] call ACME_fnc_transfusionUiSet;
     private _hotIDC = 86900 + _siteIndex;
     private _hot = _display displayCtrl _hotIDC;
     if (isNull _hot) then {
@@ -111,11 +124,25 @@ private _placedLabels = [];
     };
     _hot setVariable ["ACME_TX_Access", [_part, !_isIO, _site]];
     private _hotRect = [_hx,_hy,_hw,_hh];
+    if (_isNeck) then {
+        // Trim only the input rectangle. The original ink bounds still
+        // anchor fluid flags. Split paired hubs halfway between their centers.
+        private _midX = _drawX + _drawW / 2;
+        private _x0 = if (_side == 0) then {_hx max _midX} else {_hx};
+        private _x1 = if (_side == 1) then {(_hx + _hw) min _midX} else {_hx + _hw};
+        private _y0 = _hy;
+        private _y1 = _hy + _hh;
+        if (_sameSide && {[_patient,"head",0,_side] call ACM_circulation_fnc_hasIV}) then {
+            private _halfGap = 14 * _drawH / 1024;
+            if (_site == 2) then {_y1 = _hy + _hh / 2 + _halfGap;} else {_y0 = _hy + _hh / 2 - _halfGap;};
+        };
+        _hotRect = [_x0,_y0,_x1 - _x0,_y1 - _y0];
+    };
     if ((_hot getVariable ["ACME_TX_Rect",[]]) isNotEqualTo _hotRect) then {
         _hot setVariable ["ACME_TX_Rect",_hotRect];
         [_hot,"position",_hotRect] call ACME_fnc_transfusionUiSet;
     };
-    private _siteText = if (_isEJ) then {(["Left EJ","Right EJ"] select (_site max 0 min 1))} else {
+    private _siteText = if (_isNeck) then {[_part,_site,false,_ijSide] call ACME_fnc_skSiteName} else {
         private _n = [_part, _site max 0, _isIO] call ACME_fnc_skSiteName;
         format ["%1 - %2", [_part] call _partLabel, _n]
     };
@@ -126,7 +153,7 @@ private _placedLabels = [];
         _hot setVariable ["ACME_TX_Visible",_has]; [_hot,"enable",_has] call ACME_fnc_transfusionUiSet; [_hot,"show",_has] call ACME_fnc_transfusionUiSet;
     };
 
-    private _selected = _has && {(_selectedPart == _part)} && {(_selectedIV == (!_isIO))} && {if (_isIO) then {true} else {_selectedSite == _site}};
+    private _selected = _has && {(_selectedPart == _part)} && {_selectedIV isEqualTo (!_isIO)} && {if (_isIO) then {true} else {_selectedSite == _site}};
     _hot setVariable ["ACME_TX_Selected",_selected];
     private _hover = _hot getVariable ["ACME_TX_Hover", false];
     _hot ctrlSetBackgroundColor [0,0,0,0];
@@ -196,7 +223,7 @@ private _placedLabels = [];
         private _labelW = ((ctrlTextWidth _label) + 8 * pixelW) max (22 * pixelW);
         _labelW = _labelW min (_drawW * 0.18);
         private _left = (_hx + _hw / 2) < (_drawX + _drawW / 2);
-        private _above = _isEJ || {_v < 0.35} || {!_left && {_v < 0.55}};
+        private _above = _isNeck || {_v < 0.35} || {!_left && {_v < 0.55}};
         private _anchor = [_hx + _padX,_hy + _padY,_hw - 2 * _padX,_hh - 2 * _padY];
         private _flagOverhang = (_drawW * 0.035) max (10 * pixelW);
         private _rect = [_anchor,[_labelW + _flagOverhang,_labelH],[_outerX,_outerY,_outerW,_outerH],_placedLabels,3 * pixelH,_left,_above] call ACME_fnc_transfusionTagRect;
@@ -229,8 +256,14 @@ private _placedLabels = [];
 // Keep ACM's header descriptive now that there is no route toggle and the artwork itself is the selector.
 private _ctrlSelectionText = _display displayCtrl 86002;
 if (!isNull _ctrlSelectionText && {_selectedIV}) then {
-    if (_selectedPart == "head") then {
-        _ctrlSelectionText ctrlSetText format ["Head - IV (%1)", ["Left EJ","Right EJ"] select ((_selectedSite max 0) min 1)];
+    if (_pijSelected) exitWith {
+        private _line = [_patient] call ACME_fnc_pijLine;
+        _ctrlSelectionText ctrlSetText (if (_line isEqualTo []) then {"No IV / IO access selected"} else {
+            ["head",2,false,_line select 1] call ACME_fnc_skSiteName
+        });
+    };
+    if (_selectedPart == "head" && {_selectedSite in [0,1]}) then {
+        _ctrlSelectionText ctrlSetText format ["Head - IV (%1)", ["Left EJ","Right EJ"] select _selectedSite];
     } else {
         if (_selectedPart in ["leftarm","rightarm","leftleg","rightleg"] && {missionNamespace getVariable ["ACME_hc_descriptors", false]}) then {
             private _name = [_selectedPart, ((_selectedSite max 0) min 2), false] call ACME_fnc_skSiteName;

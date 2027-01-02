@@ -28,6 +28,7 @@ if (_bags isEqualTo []) then {
     if (_key != "") then {_bags = _bagMap getOrDefault [_key,[]];};
 };
 if !(_bags isEqualType []) exitWith {false};
+private _unplugged = _patient getVariable ["ACME_IV_DisconnectedBagUIDs",[]];
 
 (_bags findIf {
     private _bag = _x;
@@ -38,6 +39,7 @@ if !(_bags isEqualType []) exitWith {false};
     private _bagIV = _bag param [4,true,[true]];
     (_type in ["Blood","FreshBlood","FBTK"])
         && {_remaining > 0.01}
+        && {!((_bag param [8,""]) in _unplugged)}
         && {_bagIV isEqualTo _iv}
         && {!_iv || {_bagSite == _site}}
 }) >= 0

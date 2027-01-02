@@ -26,6 +26,14 @@ if (_bodyPart == "") exitWith {
 private _partIndex = GET_BODYPART_INDEX(_bodyPart);
 
 private _fluidBagsBodyPart = (_patient getVariable [QGVAR(IV_Bags), createHashMap]) getOrDefault [_bodyPart, []];
+// A disconnected IJ bag retains its exact contents in the map but must
+// no longer share the flow budget of a new bag on the same site.
+if (_partIndex == 0) then {
+    private _unplugged = _patient getVariable ["ACME_IV_DisconnectedBagUIDs",[]];
+    _fluidBagsBodyPart = _fluidBagsBodyPart select {
+        !((_x param [4,false]) && {(_x param [8,""]) in _unplugged})
+    };
+};
 
 private _activeFluidBagsIV = _patient getVariable [QGVAR(ActiveFluidBags_IV), ACM_IV_PLACEMENT_DEFAULT_1];
 private _activeFluidBagsIO = _patient getVariable [QGVAR(ActiveFluidBags_IO), ACM_IO_PLACEMENT_DEFAULT_1];

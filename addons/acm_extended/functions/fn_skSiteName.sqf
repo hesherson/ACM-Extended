@@ -6,7 +6,7 @@
 // the body map and the buttons can never disagree about what a site is called.
 // a fast io gets its own name because it is not an iv site at all: the humeral head on an arm, the tibial tuberosity
 // on a leg and the sternum on the torso.
-params ["_bodyPart", ["_site", 0], ["_isIO", false]];
+params ["_bodyPart", ["_site", 0], ["_isIO", false], ["_side",""]];
 private _bp = toLower _bodyPart;
 
 // The IV minigame stores sites as "upper", "middle" or "lower", while the body map and ACM use
@@ -36,6 +36,14 @@ if (_isIO) exitWith {
     };
 };
 
+if (_bp == "head" && {_site in [0,1,2]}) exitWith {
+    if (_site < 2) exitWith {["Left EJ","Right EJ"] select _site};
+    switch (_side) do {
+        case "left": {"Left peripheral IJ"};
+        case "right": {"Right peripheral IJ"};
+        default {"Peripheral IJ"};
+    }
+};
 if (!_hc) exitWith { ["Upper", "Middle", "Lower"] select _siteIdx };
 
 // the vein, from the one catalog, so this name can never disagree with the difficulty model, the action buttons,

@@ -19,6 +19,7 @@ if (isNull _patient || {_epoch != ([_patient] call ACME_fnc_clinicalEpoch)}) exi
 };
 if (!local _patient) exitWith {[_patient, "ivSite", _this] call ACME_fnc_ownerDispatch;};
 if !(_bodyPart in ["head","body","leftarm","rightarm","leftleg","rightleg"]
+    && {!(_bodyPart == "head" && {_site == 2})}
     && {_site in [0,1,2]} && {_type in [0,1,2,5,6]}) exitWith {
     if (_receipt isNotEqualTo []) then {["ACME_supplySettle", [_receipt, true], parseNumber ((_receipt param [3, "0"]) splitString ":" select 0)] call CBA_fnc_ownerEvent;};
 };

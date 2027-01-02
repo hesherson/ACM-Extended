@@ -10,7 +10,10 @@ params [
     ["_patient", objNull, [objNull]],
     ["_op", "", [""]],
     ["_data", [], [[]]],
-    ["_epoch", -1, [0]]
+    ["_epoch", -1, [0]],
+    // Owner-only binding supplied by pijInstall/pijRemove. Generic ivMarks
+    // dispatch only forwards the first four arguments.
+    ["_pijUid", "", [""]]
 ];
 if (isNull _patient) exitWith {false};
 if (!local _patient) exitWith {
@@ -60,10 +63,12 @@ switch (toLower _op) do {
     };
     case "add": {
         private _mark = +(_data param [0, []]);
+        private _pij = (_mark param [10,""]) == "pij" && {(_mark param [4,""]) == "hub"};
+        if (_pij isNotEqualTo (_pijUid != "")) exitWith {};
         if (count _mark >= 11) then {
             private _kind = toLower (_mark param [4, ""]);
             if (_kind == "hub") then {
-                _mark set [14,call _newHubUid];
+                _mark set [14,if (_pij) then {_pijUid} else {call _newHubUid}];
                 _mark set [15,[false,false,false,false]];
                 _mark set [16,[]];
                 private _bp = toLower (_mark param [0, ""]);
@@ -96,7 +101,8 @@ switch (toLower _op) do {
     };
     case "remove": {
         _data params [["_sig", [], [[]]], ["_hole", "", [""]]];
-        private _i = _marks findIf {[_x, _sig] call _matchesSignature && {toLower (_x param [4, ""]) == "hub"}};
+        private _i = _marks findIf {[_x, _sig] call _matchesSignature && {toLower (_x param [4, ""]) == "hub"}
+            && {(_x param [10,""]) != "pij" || {_pijUid != "" && {(_x param [14,""]) == _pijUid}}}};
         if (_i >= 0) then {
             private _row = +(_marks select _i);
             _row set [15,[false,false,false,false]]; _row set [16,[]]; _row set [4, "removed"];
@@ -114,6 +120,7 @@ switch (toLower _op) do {
             toLower (_x param [0, ""]) == toLower _bp
                 && {toLower (_x param [4, ""]) == "hub"}
                 && {toLower (_x param [10, ""]) == toLower _site}
+                && {(_x param [10,""]) != "pij"}
                 && {_gauge <= 0 || {(_x param [7, 0]) == _gauge}}
         };
         if (_i >= 0) then {
@@ -128,7 +135,8 @@ switch (toLower _op) do {
         if (!_stillHas && {_nativePart != ""}) then {
             for "_j" from 0 to ((count _marks) - 1) do {
                 private _row = +(_marks select _j);
-                if (toLower (_row param [0, ""]) == toLower _bp && {toLower (_row param [4, ""]) == "hub"}) then {
+                if (toLower (_row param [0, ""]) == toLower _bp && {toLower (_row param [4, ""]) == "hub"}
+                    && {(_row param [10,""]) != "pij"}) then {
                     _row set [15,[false,false,false,false]]; _row set [16,[]]; _row set [4, "removed"]; _row set [5, _hole]; _marks set [_j, _row]; _changed = true;
                 };
             };

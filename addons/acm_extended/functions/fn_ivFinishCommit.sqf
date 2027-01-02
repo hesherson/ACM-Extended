@@ -44,6 +44,7 @@ private _bp=toLower (_row param [0,""]);
 if (_bp=="ej") then {_bp="head";};
 private _site=[_row param [10,""]] call ACME_fnc_ivSiteIndex;
 private _valid=_epoch==([_patient] call ACME_fnc_clinicalEpoch) && {_mi>=0}
+    && {_bp!="head" || {_site!=2} || {(([_patient] call ACME_fnc_pijLine) param [0,""])==_uid}}
     && {_deadline>=_now} && {_deadline<=_now+(if (_field) then {100} else {40})} && {alive _medic}
     && {!(_patient getVariable ["ACME_persistenceFrozen",false])}
     && {!(_medic getVariable ["ACME_persistenceFrozen",false])}

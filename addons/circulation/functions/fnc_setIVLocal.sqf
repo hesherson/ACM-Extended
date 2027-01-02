@@ -3,7 +3,7 @@
    The native source's return-volume typo is corrected. A medicated/special bag
    cannot be converted into an unmedicated inventory item without losing its dose
    or donor identity; keep that exact disconnected bag and its ledger instead. */
-params ["_medic", "_patient", "_bodyPart", "_type", "_iv", "_accessSite", ["_epoch", -1], ["_refund", [], [[]]], ["_log", [], [[]]]];
+params ["_medic", "_patient", "_bodyPart", "_type", "_iv", "_accessSite", ["_epoch", -1], ["_refund", [], [[]]], ["_log", [], [[]]], ["_lineUID", "", [""]]];
 private _acmeBinding = "NA4:setIVLocal";
 if (isNull _patient) exitWith {};
 if (!local _patient) exitWith {[QGVAR(setIVLocal), _this, _patient] call CBA_fnc_targetEvent;};
@@ -11,6 +11,10 @@ if (_epoch >= 0 && {_epoch != ([_patient] call ACME_fnc_clinicalEpoch)}) exitWit
 _bodyPart = toLowerANSI _bodyPart;
 private _part = ALL_BODY_PARTS find _bodyPart;
 if (_part < 0 || {_iv && {!(_accessSite in [0,1,2])}}) exitWith {};
+// The third head cell is an ordinary gauge but belongs to the specific
+// IJ insertion. Do not let an EJ action create or remove it by default.
+private _pij = _iv && {_part == 0} && {_accessSite == 2};
+if (_pij && {_lineUID == "" || {(_patient getVariable ["ACME_pijWrite",[]]) isNotEqualTo [_lineUID,_type]}}) exitWith {};
 // A second medic finished on the same site a moment after the first. The first line stays as it is; the second
 // medic gets his item back and is told (ACME_fnc_ivPlacementLocal, on his own machine).
 if (_type > 0 && {(if (_iv) then {(GET_IV(_patient) select _part) select _accessSite} else {GET_IO(_patient) select _part}) > 0}) exitWith {
@@ -47,7 +51,9 @@ if (_iv) then {
 };
 // (two medics take the same needle out: only the first one took it)
 if (_log isNotEqualTo [] && {_type > 0 || {_was > 0}}) then {_log call ACEFUNC(medical_treatment,addToLog);};
-if (_type != 0) exitWith {};
+// The peripheral IJ pull handler already unplugged the tubing.
+// Never also refund a rounded inventory item for a disconnected bag.
+if (_type != 0 || {_pij}) exitWith {};
 private _map = _patient getVariable [QGVAR(IV_Bags), createHashMap];
 private _bags = _map getOrDefault [_bodyPart, []];
 private _keep = [];

@@ -1,15 +1,5 @@
-// the ej, external jugular, iv marker on the medical-menu body diagram.
-// ACM's body-image iv loop draws icons for the arms and legs only. it does _ivarray select (_forEachIndex + 2),
-// which skips the head, index 0, and the torso, index 1. in this mod a head iv is always an external jugular, so
-// an established ej otherwise shows no icon on the body diagram, unlike every limb iv and the AED pads. this adds
-// one.
-// the iv_ej_left_ca.paa and iv_ej_right_ca.paa icons are full-canvas overlays: the neck catheter is pre-painted at
-// the correct spot in the same canvas ACM's body image uses. so, exactly like the junctional, HPMK and AAJT
-// overlays, we clone the full body-image rect, idc 70113, and let the texture place the catheter, with no manual
-// neck positioning needed.
-// there is one control per jugular, where head access-site 0 is left and 1 is right, each shown only when that side
-// is cannulated, so both can display at once. the close-up 3d hub is the establish-iv mini-game marker and this
-// flat art is the body-diagram counterpart, which is the same split as every other intervention overlay.
+// Neck catheters on the medical menu. Sites 0/1 are the left/right EJ.
+// Site 2 has one IJ catheter whose side is stored on the verified line.
 
 params ["_ctrlGroup", "_target"];
 if (isNull _ctrlGroup) exitWith {};
@@ -18,11 +8,9 @@ private _ref = _ctrlGroup controlsGroupCtrl 70113;  // idc_body_torso_io, the fu
 if (isNull _ref) exitWith {};
 private _refPos = ctrlPosition _ref;
 
-// which jugulars are cannulated? ACM stores the placement per body part as [site0, site1, site2], and index 0 is
-// the head, where the two jugulars live on access-sites 0, left, and 1, right. read it directly, because the ACM
-// get_iv macro is not in the macro scope of this addon.
 private _leftEJ = false;
 private _rightEJ = false;
+private _ijSide = "";
 if (!isNull _target) then {
     private _ivArr = _target getVariable ["ACM_circulation_IV_Placement", []];
     if ((_ivArr isEqualType []) && {count _ivArr > 0}) then {
@@ -32,29 +20,39 @@ if (!isNull _target) then {
             private _r = _head param [1, 0];
             _leftEJ  = (_l isEqualType 0) && {_l > 0};
             _rightEJ = (_r isEqualType 0) && {_r > 0};
+            if ((_head param [2,0]) in [1,2,5,6]) then {
+                _ijSide = ([_target] call ACME_fnc_pijLine) param [1,""];
+            };
         };
     };
 };
 
-// one full-canvas overlay control per side, created on demand by cloning the full rect, and then only the
-// visibility is toggled.
+// Full-body textures, in 1024 reference pixels. The painted left and right
+// hubs are slightly asymmetric. Keep the IJ clear of the midline and move
+// only a same-side EJ down and out while the two markers share the neck.
+private _leftIJ = _ijSide == "left";
+private _rightIJ = _ijSide == "right";
+_refPos params ["_left", "_top", "_w", "_h"];
 {
-    _x params ["_idc", "_tex", "_show"];
+    _x params ["_idc", "_side", "_show", "_offset"];
     private _c = _ctrlGroup controlsGroupCtrl _idc;
-    if (isNull _c) then {
+    if (isNull _c && {_show}) then {
         _c = (ctrlParent _ctrlGroup) ctrlCreate ["RscPicture", _idc, _ctrlGroup];
-        _c ctrlSetText _tex;
-        // tint it green to match every other iv placement icon. ACM's torso_io base uses color_circulation, which is
-        // {0.2,0.65,0.2,1}.
+        _c ctrlSetText ([_side] call ACME_fnc_ejTexturePath);
         _c ctrlSetTextColor (["success2", 1] call ACME_fnc_a11yColor);
-        // the position is the full body-image rect, a full-canvas clone. the .paa is already scaled to the body background,
-        // so do not apply any width or height scaling here, because cloning _refPos keeps it pixel-aligned to the
-        // diagram.
-        _c ctrlSetPosition _refPos;
-        _c ctrlCommit 0;
     };
-    _c ctrlShow _show;
+    if (_show) then {
+        _offset params ["_dx", "_dy"];
+        private _pos = [_left + _dx * _w / 1024, _top + _dy * _h / 1024, _w, _h];
+        if ((ctrlPosition _c) isNotEqualTo _pos) then {
+            _c ctrlSetPosition _pos;
+            _c ctrlCommit 0;
+        };
+    };
+    if (!isNull _c) then {_c ctrlShow _show;};
 } forEach [
-    [7290020, [0] call ACME_fnc_ejTexturePath, _leftEJ],
-    [7290021, [1] call ACME_fnc_ejTexturePath, _rightEJ]
+    [7290020, 0, _leftEJ, [[0,0],[7,16]] select _leftIJ],
+    [7290021, 1, _rightEJ, [[0,0],[-9,16]] select _rightIJ],
+    [7290022, 0, _leftIJ, [3,-12]],
+    [7290023, 1, _rightIJ, [-5,-12]]
 ];

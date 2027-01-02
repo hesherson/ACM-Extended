@@ -64,6 +64,10 @@ private _toxicityFiredRestore = createHashMap;
     if (_name in ["ACME_lineWarmers", "ACME_lineWarmerCustody"]) then {continue;};
     private _value = [_encoded, false, "", 0, _legacyObjectSession] call ACME_fnc_clinicalCodec;
     if (isNil "_value") then {continue;};
+    if (_name == "ACME_pijLine") then {
+        if !(_value isEqualType [] && {count _value == 5}) then {continue;};
+        _value set [3,_epoch];
+    };
     // A real rebased timeline can land exactly on the legacy -1 "unset" sentinel.
     // Tagged timestamps are known to be real clocks; retain their age with a
     // sub-millisecond displacement instead of silently restarting disease.
