@@ -20,10 +20,11 @@ if (_site != _found || {abs (_u - _pu - (_v-_pv)*tan _heading) > 0.5 * _span}) e
 if ((_d getVariable ["ACME_IV_USVariant",1]) == 2) exitWith {
     ["B",_pu,_pv,_span,_veins,_scan select 7,_scan select 8,_heading,(_scan select 3)+(_scan select 9)]
 };
-// The legacy assist has no movable tip and still requires a vein at entry.
+// Simple POCUS requires a vein that runs through both the scan and the
+// puncture. Match the patient's vessel IDs across the two planes.
 private _entry = [_u,_v] call ACME_fnc_ivUSScan;
 if (_entry isEqualTo [] || {(_entry select 0) != _site}) exitWith {[]};
 private _entryIds = (_entry select 2) apply {_x select 5};
-private _visible = _veins select {(_x select 5) in _entryIds};
-if (_visible isEqualTo []) exitWith {[]};
-["A",_pu,_pv,_span,_visible,_scan select 7,_scan select 8,_heading]
+// Keep the entire locked slice visible. Only the branch under the centerline
+// must extend to the puncture, even when another vein ends between planes.
+["A",_pu,_pv,_span,_veins,_scan select 7,_scan select 8,_heading,(_scan select 3)+(_scan select 9),_entryIds]

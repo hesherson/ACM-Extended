@@ -1,6 +1,6 @@
 # ACME POCUS IV System
 
-B4.8 adds optional ultrasound guidance to the existing peripheral IV minigame.
+The peripheral IV minigame offers optional ultrasound guidance.
 It uses the experimental handheld ultrasound and a procedural cross-section
 of the IV site. The chest eFAST examination remains separate.
 
@@ -11,16 +11,30 @@ of the IV site. The chest eFAST examination remains separate.
    screen on a limb or the neck. A Medic or a provider without the scanner
    should see only the ordinary IV tools.
 2. Prepare the site as usual. On a limb, placing the NAR band above the
-   site can change vein size. With an empty hand, click **Ultrasound**,
-   sweep the probe and click again to lock the image. The centerline is
-   optional. Right-click the probe grip to remove it.
-3. Begin a puncture in the scan. Advance or withdraw the needle and move
-   the handle sideways to steer its bright tip around the entry point.
-   The first forward scroll commits the current position. Passing through
-   a vein earlier in the attempt gives no credit.
+   site can change vein size. With an empty hand, click **POCUS** beside
+   the 20g catheter. Sweep the probe, then click to lock its position.
+   Right-click the grip to reposition it.
+3. In **Simple** mode, center the desired vein before locking the probe.
+   Start the puncture close to the lens and in line with its center.
+   Push or pull to move the bright tip vertically. Scroll up to thread at
+   the current depth. If you pass the vein, you can pull back before
+   threading. Threading outside the vein can still miss.
 4. Finish threading and withdraw the needle. Check patency and try a
    deliberate miss. An off-target stick can leave a compromised catheter
    that needs removal.
+
+### Choosing a mode
+
+Simple is the default for the arms, legs and neck. The phone's **Centerline**
+control changes the visibility of the guide. The needle stays on the same
+axis either way. On a branching scan the vein under the center at puncture
+must also be present at the skin entry. Other branches remain visible.
+
+To add lateral steering, enable **[HARDCORE] POCUS IV** under
+**Addon Options → ACME: Systems → Hardcore**. Reopen the IV screen to apply
+the change. In Hardcore mode the skin entry acts as a pivot and you can
+steer between branches before threading. The server can enforce this setting.
+Both modes leave the ordinary procedure available without a probe.
 
 ## What the scan represents
 
@@ -48,6 +62,19 @@ patient episode, catheter generation and access type. A bare value in slot
 
 ## Test coverage
 
+### B5.2 placement
+
+In the single-player ACME Testing Zone, a Doctor used Simple mode to place
+two 18G catheters on the same patient, one in the left arm and one in the
+left leg. Diagonal mouse input changed depth while the tip stayed on the
+centerline. Each placement consumed one catheter, displayed a hub and
+passed the patency check. Both lines remained registered together.
+
+The automated mode tests cover all three sites on each arm and leg, the
+neck, overshoot and withdrawal, missed sticks and Hardcore steering.
+
+### B4.8 neck delivery
+
 Single-player B4.8 passed eight delivery checks with both EJs and one IJ
 present. Each row used a fresh practice patient for each treatment.
 
@@ -63,11 +90,14 @@ flow and compared bag loss with patient volume gain. Each medication check
 used the in-game adenosine syringe. The dose remained pending after the
 adjacent flush and appeared once in ACE after the target line was flushed.
 
-The [threading tests](../../addons/acm_extended/tools/test_iv_guided_threading.py),
+### Further checks
+
+The [mode tests](../../addons/acm_extended/tools/test_iv_pocus_modes.py),
+[threading tests](../../addons/acm_extended/tools/test_iv_guided_threading.py),
 [medical menu tests](../../addons/acm_extended/tools/test_iv_pij_medical_menu.py)
 and [neck routing tests](../../addons/acm_extended/tools/test_iv_neck_menus.py)
 cover these interactions at the script level.
 
 Before merging, check multiplayer handoff, simultaneous providers and
-catheter replacement during a pending treatment. B4.8 uses manual tip
-steering. It has no difficulty toggle for POCUS IV.
+catheter replacement during a pending treatment. Confirm both clients use
+the server's selected mode when opening a fresh IV screen.

@@ -15,6 +15,5 @@ _d setVariable ["ACME_IV_USShape",[]];
 _d setVariable ["ACME_IV_USPerf",[]];
 _d setVariable ["ACME_IV_USMoving",false];
 _d setVariable ["ACME_IV_USFrameAt",0];
-_d setVariable ["ACME_IV_USButtonText",""];
 _d setVariable ["ACME_IV_USYaw",0];
 {if (!isNull _x) then {_x ctrlShow false;};} forEach (_d getVariable ["ACME_IV_USPanel",[]]);

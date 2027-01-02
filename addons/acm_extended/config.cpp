@@ -3400,6 +3400,8 @@ class CfgFunctions {
             class ivUSPerfusion {};
             class ivUSWall {};
             class ivUSGuidance {};
+            class ivUSCenterVein {};
+            class ivUSSlotFree {};
             class ivUSNeedle {};
             class ivMinigamePan {};
             class ivMinigameTick {};

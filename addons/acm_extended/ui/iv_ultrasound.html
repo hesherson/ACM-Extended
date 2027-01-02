@@ -4,17 +4,17 @@
 <meta charset="utf-8">
 <title>IV ultrasound</title>
 <style>
-html,body,canvas{margin:0;display:block;width:100%;height:100%;background:#060709;overflow:hidden;pointer-events:none;user-select:none}
+html,body,canvas{margin:0;display:block;width:100%;height:100%;background:transparent;overflow:hidden;pointer-events:none;user-select:none}
 </style>
 </head>
-<body><canvas id="display" width="640" height="832" aria-label="ACME vascular ultrasound"></canvas>
+<body><canvas id="display" width="700" height="1344" aria-label="Vascular ultrasound"></canvas>
 <script>
 // Synthetic B-mode view. SQF owns the anatomy, puncture geometry, inventory and treatment.
 // The slice is a square. Its x and y fractions, and both vessel radii, share the same scale.
 (function () {
   'use strict';
   const view = document.getElementById('display');
-  const ctx = view.getContext('2d', {alpha:false});
+  const ctx = view.getContext('2d');
   const tile = document.createElement('canvas');
   const N = 288, W = 512, MASK = W - 1;
   tile.width = tile.height = N;
@@ -133,8 +133,6 @@ html,body,canvas{margin:0;display:block;width:100%;height:100%;background:#06070
     const strength=clamp(t[2],0,1)*clamp((y-4)/13,0,1)*(1-.62*release);
     return {x,y,lateral,axial:2.8+axial+(2.1+depletion)*wall,strength};
   }
-  const names=['Basilic','Antecubital','Cephalic','Great saphenous','Popliteal','Dorsal venous arch',
-               'EJ / IJ'];
   // These are illustrative local tissue presets, never access targets. SQF sends
   // the exact vessel and landmark coordinates. The fascia is shallower over the
   // dorsal arch and the neck than over the more generous subcutaneous thigh layer.
@@ -417,7 +415,7 @@ html,body,canvas{margin:0;display:block;width:100%;height:100%;background:#06070
   function depthCm(data) { return clamp(valid(data[17],3),1,12); }
   function siteId(data) {
     const id=valid(data[14],-1)|0;
-    return id>=0 && id<names.length ? id : -1;
+    return id>=0 && id<fasciaCm.length ? id : -1;
   }
   function landmarkValid(a) {
     return Array.isArray(a)&&a.length>=5&&Number.isFinite(a[0])&&Number.isFinite(a[1])
@@ -471,10 +469,13 @@ html,body,canvas{margin:0;display:block;width:100%;height:100%;background:#06070
     receive();
     ultrasound.putImageData(image,0,0);
   }
-  const ink='#f3f1ed', secondary='#cbd0da', dim='#909aa7', blue='#83b9eb';
+  // The 350 x 672 phone uses a double-resolution backing store. These
+  // logical coordinates also define the native centerline hit area.
+  const left=19, top=153;
+  const ink='#f2f6fb', secondary='#b7c6d2', dim='#889aaa', blue='#8dd9f3';
   function label(str,x,y,px,color,align,bold) {
     ctx.fillStyle=color;
-    ctx.font=(bold?'bold ':'')+px+'px "Segoe UI",Arial,sans-serif';
+    ctx.font=(bold?'600 ':'')+px+'px "Roboto","Segoe UI",Arial,sans-serif';
     ctx.textAlign=align||'left';
     ctx.fillText(str,x,y);
   }
@@ -488,30 +489,113 @@ html,body,canvas{margin:0;display:block;width:100%;height:100%;background:#06070
     ctx.arc(x,y,r,0,tau);
     ctx.fill();
   }
+  function box(x,y,w,h,r,color) {
+    ctx.fillStyle=color;
+    ctx.beginPath();
+    ctx.moveTo(x+r,y);
+    ctx.arcTo(x+w,y,x+w,y+h,r);
+    ctx.arcTo(x+w,y+h,x,y+h,r);
+    ctx.arcTo(x,y+h,x,y,r);
+    ctx.arcTo(x,y,x+w,y,r);
+    ctx.fill();
+  }
+  function gradient(x,y,w,h,colors) {
+    const g=ctx.createLinearGradient(x,y,x+w,y+h);
+    colors.forEach((c,i)=>g.addColorStop(i/(colors.length-1),c));
+    return g;
+  }
+  function hardware(clock) {
+    ctx.clearRect(0,0,350,672);
+    // Side keys, chamfered graphite casing, black glass and camera aperture.
+    const key=gradient(341,0,8,0,['#12171c','#7c858c','#171b1f']);
+    box(341,133,8,81,3,key);
+    box(341,249,8,41,3,key);
+    box(4,1,342,670,43,'#07090b');
+    box(5,2,340,668,42,gradient(0,0,70,658,
+      ['#bcc5ce','#414953','#15191e','#474e54','#14191e','#24292d','#7b868e']));
+    box(7,4,336,664,40,'#0d1014');
+    box(8,5,334,662,39,'#030406');
+    box(14,11,322,650,33,'#10161c');
+    box(142,5,66,2,1,'#343a40');
+    dot(175,31,8,'#1c2328');
+    dot(175,31,7,'#020406');
+    dot(175,31,3.5,'#111a27');
+    dot(174,30,1.4,'#324660');
+    label(clock,39,36,14,ink,'left',true);
+    for(let i=0;i<4;i++) rect(269+i*4,36-(4+3*i),2.5,4+3*i,ink);
+    box(291,25,21,11,2.5,ink);
+    box(292.5,26.5,18,8,1,'#10161c');
+    rect(294,28,13,5,ink);
+    rect(313,28,1.8,5,ink);
+    box(123,646,104,4,2,'#d1d8de');
+  }
+  function controls(clock,status,depth,line) {
+    hardware(clock);
+    // Linear array glyph and acquisition state.
+    box(29,67,25,6,2,blue);
+    for(let i=0;i<5;i++) rect(31+i*5,76,1.6,11,blue);
+    label('Vascular',66,85,23,ink,'left',true);
+    const active=status!=='No contact';
+    label(status,320,83,16,active?'#9fe4d4':secondary,'right');
+    dot(308-ctx.measureText(status).width,78,4,active?'#7cdfc9':dim);
+    rect(28,102,294,1,'#29343e');
+    label('L12-4',29,132,15,secondary);
+    label(depth>4?'7.5 MHz':'10.0 MHz',169,132,15,secondary,'center');
+    label('B-mode',320,132,15,secondary,'right');
+
+    // Centimetre scale. The ruler and focus marker stay outside the slice.
+    for(let i=0;i<=floor(depth*4);i++) {
+      const y=top+i*N/(4*depth);
+      if(depth>6&&i%2===1) continue;
+      rect(309,y,i%4===0?7:i%2===0?5:3,1,i%4===0?ink:dim);
+      if(i%4===0) label(String(i/4),333,y+4,12,secondary,'right');
+    }
+    if(depth%1!==0) rect(309,top+N,7,1,ink);
+    ctx.fillStyle=blue;
+    ctx.beginPath(); ctx.moveTo(309,top+120);ctx.lineTo(316,top+116);ctx.lineTo(316,top+124);ctx.fill();
+    rect(29,459,292,4,gradient(29,459,292,0,['#000','#fafafa']));
+    label('DEPTH',76,492,12,secondary,'center',true);
+    label('GAIN',175,492,12,secondary,'center',true);
+    label('RANGE',274,492,12,secondary,'center',true);
+    label(depth.toFixed(1)+' cm',76,519,19,ink,'center');
+    label('52%',175,519,19,ink,'center');
+    label('60 dB',274,519,19,ink,'center');
+    for(const x of [125,224]) rect(x,483,1,37,'#2b363e');
+    // Clicks are handled by Arma at [0.08,0.825,0.84,0.09].
+    box(28,554,294,61,18,line?'#203f50':'#222c35');
+    const tint=line?blue:secondary;
+    for(const x of [49,70]) {
+      rect(x,575,2,20,tint);
+      rect(x===49?x:x-4,575,6,2,tint);
+      rect(x===49?x:x-4,593,6,2,tint);
+    }
+    for(let i=0;i<4;i++) rect(59.5,574+i*6,2,4,tint);
+    label('CENTERLINE',87,591,16,ink,'left',true);
+    label(line?'ON':'OFF',243,590,14,tint,'right',true);
+    box(254,572,47,25,12.5,line?blue:dim);
+    dot(line?288:267,584.5,9,line?'#123243':'#1c2731');
+  }
+  let lastPanel='';
   function paint(data) {
-    const contact=!!data[0], locked=!!data[9], region=clamp(data[10]|0,0,2);
-    const depth=depthCm(data),site=siteId(data);
-    ctx.setTransform(2,0,0,2,0,0);
-    rect(0,0,320,416,'#060709');
-    rect(0,0,320,38,'#18191c');
-    rect(0,37,320,1,'#31363b');
-    label('ULTRASOUND',12,25,15,ink,'left',true);
-    label(data[1]===1?'IV  A':'IV  B4.8',307,25,14,secondary,'right',true);
-    label('Vascular',10,58,13,ink,'left',true);
-    label('L12-4',87,58,12,secondary);
-    label(depth>4?'7.5 MHz':'10.0 MHz',134,58,12,secondary);
-    label('B-mode',293,58,12,secondary,'right');
-    const left=7, top=69;
-    if (contact) {
+    const contact=!!data[0], line=!!data[2], depth=depthCm(data);
+    const status=contact?(data[9]?'Locked':'Live'):'No contact';
+    const clock=new Date().toTimeString().slice(0,5);
+    const panel=[clock,status,depth,line].join('|');
+    if(panel!==lastPanel) {
+      ctx.setTransform(2,0,0,2,0,0);
+      controls(clock,status,depth,line);
+      lastPanel=panel;
+    }
+    if(contact) {
       raster(data);
       ctx.drawImage(tile,left,top,N,N);
-      if(data[2]) {
-        // A centered bevel must stay visible even when a dash crosses the tip.
+      if(line) {
+        // Break the optional dashed guide around the actual steel echo.
         const bevel=data[8];
         const clearY=Array.isArray(bevel)&&bevel[2]>0&&abs(bevel[0]-.5)*N<7 ? bevel[1]*N : -40;
         for(let y=0;y<N;y+=10) {
-          if(y+5>clearY-5 && y<clearY+5) continue;
-          rect(left+N/2-1,y+top,2,5,'rgba(0,0,0,.4)');
+          if(y+5>clearY-5 && y<clearY+8) continue;
+          rect(left+N/2-1.5,y+top,3,5,'rgba(0,0,0,.45)');
           rect(left+N/2-.5,y+top,1,5,'rgba(136,220,239,.92)');
         }
       }
@@ -519,33 +603,9 @@ html,body,canvas{margin:0;display:block;width:100%;height:100%;background:#06070
       lastTime=-1;
       previous=null;
       rect(left,top,N,N,'#020304');
-      label('No contact',left+N/2,top+N/2+5,14,secondary,'center');
     }
     dot(left+9,top+9,4,'#0c1825');
     dot(left+9,top+9,3,blue);
-    // Linear probe depth scale, cm marks and a focus indicator.
-    for(let i=0;i<=floor(depth*4);i++) {
-      const y=top+i*N/(4*depth);
-      if(depth>6&&i%2===1) continue;
-      rect(296,y,i%4===0?7:i%2===0?5:3,1,i%4===0?ink:dim);
-      if(i%4===0) label(String(i/4),318,y+4,11,secondary,'right');
-    }
-    if(depth%1!==0) rect(296,top+N,7,1,ink);
-    ctx.fillStyle=blue;
-    ctx.beginPath(); ctx.moveTo(297,top+120);ctx.lineTo(304,top+116);ctx.lineTo(304,top+124);ctx.fill();
-    for(let i=0;i<48;i++) {
-      const gray=255-Math.round(i*255/47);
-      rect(246+i,367,1,5,'rgb('+gray+','+gray+','+gray+')');
-    }
-    label('D '+depth.toFixed(1)+' cm',9,374,11,secondary);
-    label('Gn 52',76,374,11,secondary);
-    label('DR 60',125,374,11,secondary);
-    rect(0,383,320,33,'#111214');
-    rect(0,383,320,1,'#292d31');
-    dot(14,400,3,contact?blue:dim);
-    label(contact?(locked?'Locked':'Scanning'):'Standby',25,405,14,ink);
-    const location=site>=0 ? (data[15]===1 ? 'L  ' : 'R  ')+names[site] : ['Arm','Leg','Neck'][region];
-    if(contact) label(location,307,405,14,secondary,'right');
   }
   // Both the native browser and Arma's wrapper iframe deliver only numeric frame data.
   // Draw at the game's scan cadence. No timers or animation loops survive a hidden panel.
@@ -556,7 +616,7 @@ html,body,canvas{margin:0;display:block;width:100%;height:100%;background:#06070
   window.addEventListener('message',function(event) {
     if(event.source===window.parent && event.data) set(event.data.ivus);
   });
-  paint([0,2,0,0,0,0,0,[],[],0,0]);
+  paint([0,1,0,0,0,0,0,[],[],0,0]);
   try {
     if(window.parent!==window) window.parent.postMessage({alert:'ivus:ready'},'*');
     else window.alert('ivus:ready');

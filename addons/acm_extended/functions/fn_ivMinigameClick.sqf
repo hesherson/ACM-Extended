@@ -335,10 +335,15 @@ uiNamespace setVariable ["ACME_IV_VeinSet",
         // A probe can assist only this puncture. A steerable insertion passes
         // through the used-site checks even when it starts beside the vein.
         private _guide = [];
+        private _feedback = "";
         if ((_display getVariable ["ACME_IV_USLock", []]) isNotEqualTo []) then {
             private _entry = ["entry", _display, _diffSite, _fx, _fy, _patStick, _hit, _distV] call ACME_fnc_ivUSNeedle;
             _hit = _entry select 0;
             _guide = _entry select 1;
+            _feedback = _entry param [2,""];
+        };
+        if (_feedback != "") exitWith {
+            [_feedback,2,uiNamespace getVariable ["ACME_IV_Medic",objNull]] call ace_common_fnc_displayTextStructured;
         };
         if (_distV > _hit && {_guide isEqualTo []}) then {
             // A real skin puncture that misses the vessel still advances and can infiltrate. This is one of the

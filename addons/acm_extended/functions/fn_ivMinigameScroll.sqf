@@ -23,6 +23,11 @@ if (_site in ["usneck","uslimb"] && {_dir > 0} && {(uiNamespace getVariable ["AC
             uiNamespace setVariable ["ACME_IV_InsFrame",6];
             uiNamespace setVariable ["ACME_IV_InsStage","thread"];
             _d setVariable ["ACME_IV_USSeated",true];
+        } else {
+            // Give feedback only when threading is blocked. Keep the scan
+            // free of site names and live aiming prompts.
+            private _reason = _d getVariable ["ACME_IV_USAimText",""];
+            if (_reason != "") then {(_d displayCtrl 86503) ctrlSetText _reason;};
         };
     };
 };

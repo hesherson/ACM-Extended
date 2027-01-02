@@ -101,6 +101,11 @@ private _settings = [
     ["ACME_hc_circ",     "CHECKBOX", ["[HARDCORE] Shock", "A casualty in shock sinks 6 mmHg lower than the shock floor set in ACME: Circulation, a push dose of epinephrine wears off in 60% of the time, and a pressor given to a casualty who is low on blood builds up acid until the blood is replaced or the pressor is stopped. Takes effect immediately."], ["ACME: Systems", "Hardcore"], false, 1, { call ACME_fnc_applyHardcore; }],
     ["ACME_hc_medications", "CHECKBOX", ["[HARDCORE] Medications", "Enable rate-sensitive IV/IO syringe pushes, resumable one-handed pushes, and rapid-administration consequences. Closing or reopening medical menus does not interrupt an active push."], ["ACME: Systems", "Hardcore"], false, 1, { call ACME_fnc_applyHardcore; }],
 
+    // The IV display reads this once on open, so changing it cannot switch controls mid-stick.
+    ["ACME_hc_pocusIV", "CHECKBOX",
+        ["[HARDCORE] POCUS IV", "In Simple mode, center the probe over a vein, then push or pull to adjust tip depth. Hardcore adds lateral steering. Both modes check the tip when you thread. Reopen the IV screen to apply a change."],
+        ["ACME: Systems", "Hardcore"], false, 1, {}],
+
     // These existing modes had no individual setting before the master switch was removed.
     ["ACME_hc_rhythm", "CHECKBOX",
         ["[HARDCORE] Cardiac Rhythms", "During cardiac arrest, require Extended's reversible-cause conditions for ROSC. Native circulation checks still apply. Takes effect immediately."],

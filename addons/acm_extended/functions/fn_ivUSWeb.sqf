@@ -6,6 +6,7 @@ private _screen = _d getVariable ["ACME_IV_USScreen",controlNull];
 private _web = _d ctrlCreate ["ACME_EFAST_Web",-1];
 if (isNull _web) exitWith {_screen ctrlSetText "Scan unavailable";};
 _web ctrlSetPosition (ctrlPosition _screen);
+_web ctrlSetBackgroundColor [0,0,0,0];
 _web ctrlCommit 0;
 _web ctrlEnable true;
 _web ctrlShow true;
@@ -20,6 +21,7 @@ _web ctrlAddEventHandler [_dialogEvent,{
     if (_msg isEqualTo "ivus:ready") then {
         _ctrl ctrlEnable false;
         private _d = ctrlParent _ctrl;
+        (_d getVariable ["ACME_IV_USScreen",controlNull]) ctrlSetText "";
         _d setVariable ["ACME_IV_USReady",true];
         _d setVariable ["ACME_IV_USFrameAt",0];
     };

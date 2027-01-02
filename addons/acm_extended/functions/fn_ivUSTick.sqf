@@ -21,13 +21,6 @@ private _free = (uiNamespace getVariable ["ACME_IV_Held","none"]) == "none" &&
     {(uiNamespace getVariable ["ACME_IV_InsStage",""]) == ""} &&
     {!(_d getVariable ["ACME_IV_FinishBusy",false])} &&
     {(uiNamespace getVariable ["ACME_IV_PullIdx",-1]) < 0};
-private _text = if (_locked) then {"Probe locked"} else {
-    if (_moving) then {"Return probe"} else {["Free a hand","Pick up probe"] select _free}
-};
-if (_text != (_d getVariable ["ACME_IV_USButtonText",""])) then {
-    (_d getVariable ["ACME_IV_USStatus",controlNull]) ctrlSetText _text;
-    _d setVariable ["ACME_IV_USButtonText",_text];
-};
 if (!_moving && {!_locked}) exitWith {};
 if ((_moving && {!_free}) || {(_d getVariable ["ACME_IV_USFace",""]) != (uiNamespace getVariable ["ACME_IV_View",""])}) exitWith {
     [_d] call ACME_fnc_ivUSReset;
@@ -38,7 +31,13 @@ _body params ["_bx","_by","_bw","_bh"];
 private _probe = _d getVariable ["ACME_IV_USProbe",controlNull];
 private _width = (0.154 * _bh) min (0.175 * safeZoneH);
 private _pw = _width * pixelW / (pixelH max 1e-9);
-private _onPanel = !_locked && {(_bx+_u*_bw) <= safeZoneX + safeZoneW*0.25};
+private _phone = _d getVariable ["ACME_IV_USScreen",controlNull];
+private _onPanel = !_locked && {
+    (ctrlPosition _phone) params ["_x0","_y0","_w","_h"];
+    private _xPos = _bx + _u*_bw;
+    private _yPos = _by + _v*_bh;
+    _xPos >= _x0 && {_xPos <= _x0+_w} && {_yPos >= _y0} && {_yPos <= _y0+_h}
+};
 _probe ctrlShow !_onPanel;
 // Both renders pivot on the blue index at the lens. The EJ grip runs down
 // toward the torso, leaving the approach from above the index unobstructed.
@@ -50,13 +49,11 @@ _probe ctrlSetAngle [_d getVariable ["ACME_IV_USYaw",0],_ax,_ay,false];
 _probe ctrlCommit 0;
 if (_now < (_d getVariable ["ACME_IV_USFrameAt",0])) exitWith {};
 _d setVariable ["ACME_IV_USFrameAt",_now+1/15];
-private _hint = _d getVariable ["ACME_IV_USHint",controlNull];
 private _web = _d getVariable ["ACME_IV_USWeb",controlNull];
 if !(_d getVariable ["ACME_IV_USReady",false]) exitWith {
     if (isNull _web || {_now - (_d getVariable ["ACME_IV_USLoadedAt",0]) > 6}) then {
         if (!isNull _web) then {_web ctrlShow false; _web ctrlEnable false;};
-        (_d getVariable ["ACME_IV_USScreen",controlNull]) ctrlSetText "Scan unavailable";
-        _hint ctrlSetText "Standard IV controls available";
+        _phone ctrlSetText "Scan unavailable";
     };
 };
 if (!ctrlShown _web) then {_web ctrlShow true;};
@@ -76,42 +73,23 @@ private _stage = uiNamespace getVariable ["ACME_IV_InsStage",""];
 private _mode = _d getVariable ["ACME_IV_USVariant",1];
 private _deficit = _scan param [7,0];
 private _arrest = _scan param [8,false];
-private _caption = "Move probe over skin";
 if (_contact) then {
-    _caption = "Click to lock";
-    if (_locked) then {
-        _caption = "Right-click probe to remove";
-        if (_neck && {_mode == 2}) then {
-            _caption = ["EJ only. Sweep the neck","EJ or IJ   /   Steer the tip"] select ((_veins findIf {(_x param [6,6]) == 7 && {(_x select 0) >= 0} && {(_x select 0) <= 1}}) >= 0);
-        };
-        if (_stage in ["advance","thread"]) then {
-            private _guide = _d getVariable ["ACME_IV_USNeedle",[]];
-            if (count _guide >= 5 && {(_guide select 0) isEqualTo _lock}) then {
-                // Refresh the patient's circulation even with a stationary
-                // needle. Freeze the last geometry once threading has begun.
-                _d setVariable ["ACME_IV_USPerf",[_deficit,_arrest,_span]];
-                if (_stage == "advance") then {
-                    ["advance",_d,uiNamespace getVariable ["ACME_IV_InsProg",0],0] call ACME_fnc_ivUSNeedle;
-                };
-                _tip = _d getVariable ["ACME_IV_USTip",[]];
-                _veins = _d getVariable ["ACME_IV_USShape",[]];
-                _caption = if (_stage == "advance") then {
-                    _d getVariable ["ACME_IV_USAimText","Steer the tip"]
-                } else {
-                    ["Scroll to thread","Right-click to withdraw"] select ((uiNamespace getVariable ["ACME_IV_InsFrame",0]) >= 11)
-                };
+    if (_locked && {_stage in ["advance","thread"]}) then {
+        private _guide = _d getVariable ["ACME_IV_USNeedle",[]];
+        if (count _guide >= 5 && {(_guide select 0) isEqualTo _lock}) then {
+            // Refresh even at rest. Threading freezes the last scored shape.
+            _d setVariable ["ACME_IV_USPerf",[_deficit,_arrest,_span]];
+            if (_stage == "advance") then {
+                ["advance",_d,uiNamespace getVariable ["ACME_IV_InsProg",0],0] call ACME_fnc_ivUSNeedle;
             };
-    // Anatomical context can still be visible outside an ACME access strip.
-    if (_mode == 2 && {_veins isEqualTo []} && {_stage == ""}) then {
-        _caption = ["No PIV target   /   Sweep","No PIV target   /   Reposition"] select _locked;
-    };
+            _tip = _d getVariable ["ACME_IV_USTip",[]];
+            _veins = _d getVariable ["ACME_IV_USShape",[]];
         };
     };
     if (_tip isEqualTo []) then {
         _veins = [_d,_veins,[],_deficit,_arrest,_scan select 0,_u,_span,_locked] call ACME_fnc_ivUSWall;
     };
 };
-_hint ctrlSetText _caption;
 private _line = [0,1] select (_d getVariable ["ACME_IV_USCenter",false]);
 private _frame = [[0,1] select _contact,_mode,_line,431+_region*211,_scan param [5,0],
     _u/_span,_v/_span,_veins+(_scan param [3,[]]),_tip,[0,1] select _locked,_region,_deficit,[0,1] select _arrest];

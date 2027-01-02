@@ -5,7 +5,7 @@
 // The registration runs a short time later.
 // The registration read ACME_IV_Site before. By then that value is the band site or a default.
 // _stickU and _stickV are the body fractions of the puncture. _hit is true if the bevel found the vein.
-// Only a locked B-mode probe lets the player change the trajectory during the push.
+// Simple guidance fixes the lateral position. Hardcore also lets the operator steer.
 params ["_stickU", "_stickV", ["_hit", false], ["_stickSite", ""], ["_guide", []]];
 private _dlg = uiNamespace getVariable ["ACME_IV_DLG", displayNull];
 if (isNull _dlg) exitWith {};
@@ -76,7 +76,8 @@ uiNamespace setVariable ["ACME_IV_InsPin", getMousePosition];
 uiNamespace setVariable ["ACME_IV_Stage", "cath"];
 private _prompt = "Push the catheter in.";
 if (_usesStock && {_guide isNotEqualTo []}) then {
-    _dlg setVariable ["ACME_IV_USNeedle", _guide + [_angle]];
+    private _aligned = _guide param [4,-1];
+    _dlg setVariable ["ACME_IV_USNeedle", (_guide select [0,4]) + [_angle,_aligned]];
     // The lock stores the actual site of this puncture. Keep it provisional
     // until the operator threads with the tip inside a vein.
     private _neck = uiNamespace getVariable ["ACME_IV_EJMode",false];
@@ -85,6 +86,10 @@ if (_usesStock && {_guide isNotEqualTo []}) then {
         uiNamespace setVariable ["ACME_IV_InsEJSide",(_guide select 0) select 4];
     };
     ["advance", _dlg, 0, 0] call ACME_fnc_ivUSNeedle;
-    _prompt = "Drag to steer or back out. Scroll up to thread at the current tip, even on a miss. Right-click to cancel.";
+    _prompt = if (_aligned >= 0) then {
+        "Push or pull to move the bright tip along the centerline. Scroll up to thread at this depth. Right-click to cancel."
+    } else {
+        "Drag to steer or back out. Scroll up to thread at the current tip, even on a miss. Right-click to cancel."
+    };
 };
 (_dlg displayCtrl 86503) ctrlSetText _prompt;

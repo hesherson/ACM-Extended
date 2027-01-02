@@ -59,7 +59,7 @@ def test_probe_and_entry_keep_the_same_native_branches():
 @pytest.mark.parametrize("recover", [True, False])
 def test_wheel_commits_the_current_tip_after_an_overshoot(part, site, depth, recover):
     functions = ("ivMinigameInsertStart", "ivMinigameInsertAdvance", "ivMinigameScroll",
-                 "ivUSNeedle", "ivUSClearance", "ivUSWall", "ivUSAim", "ivUSCancel")
+                 "ivUSNeedle", "ivUSClearance", "ivUSWall", "ivUSAim", "ivUSSlotFree", "ivUSCancel")
     source = "".join(f"ACME_fnc_{name} = {{{ui_source(name)}}};\n" for name in functions)
     execute(source + f'private _part="{part}"; private _tier="{site}"; private _depth={depth}; private _recover={str(recover).lower()};' + r'''
         private _d=missionNamespace;

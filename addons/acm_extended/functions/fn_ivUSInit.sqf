@@ -1,19 +1,18 @@
-/* Optional left-hand instrument. No controls are created for ineligible providers.
-   Packaging changes the local constant only in the isolated build mirror. */
+/* Snapshot the synchronized difficulty for this IV display. Changing the
+   setting during a puncture must never change its insertion controls. */
 disableSerialization;
 params ["_d"];
-private _ACME_IV_US_VARIANT = 2;
-_d setVariable ["ACME_IV_USVariant",_ACME_IV_US_VARIANT];
+private _hardcore = missionNamespace getVariable ["ACME_hc_pocusIV",false];
+_d setVariable ["ACME_IV_USVariant",[1,2] select _hardcore];
+private _neck = uiNamespace getVariable ["ACME_IV_EJMode",false];
+_d setVariable ["ACME_IV_USCenter",!_hardcore];
 private _unit = safeZoneH;
 private _aspect = pixelW / (pixelH max 1e-9);
-private _w = (0.315 * _unit * _aspect) min (safeZoneW * 0.22);
-private _h = _w / _aspect;
+// The phone stays clear of the lower-left view controls at every UI scale.
+private _w = (0.35 * _unit * _aspect) min (safeZoneW * 0.22);
+private _h = 1.92 * _w / _aspect;
 private _x0 = safeZoneX + 0.025 * safeZoneW;
-private _y0 = safeZoneY + 0.157 * _unit;
-private _camY = _y0 + 0.248 * _h;
-private _footY = _camY + 1.30 * _h;
-private _ink = [0.94,0.96,0.97,1];
-private _accent = [0.47,0.82,0.94,1];
+private _y0 = safeZoneY + 0.46 * _unit - 0.5 * _h;
 private _make = {
     params ["_class","_pos"];
     private _ctrl = _d ctrlCreate [_class,-1];
@@ -21,16 +20,6 @@ private _make = {
     _ctrl ctrlCommit 0;
     _ctrl ctrlEnable false;
     _ctrl
-};
-private _box = {
-    params ["_pos","_color",["_caption",""],["_font",0.060],["_fg",[0.94,0.96,0.97,1]]];
-    private _c = ["ACME_IV_ToolLabel",_pos] call _make;
-    _c ctrlSetBackgroundColor _color;
-    _c ctrlSetTextColor _fg;
-    _c ctrlSetFont "RobotoCondensed";
-    _c ctrlSetFontHeight (_font * _h);
-    _c ctrlSetText _caption;
-    _c
 };
 private _button = {
     params ["_pos","_tip"];
@@ -41,34 +30,30 @@ private _button = {
     _b ctrlAddEventHandler ["MouseButtonUp",{_this call ACME_fnc_ivMinigameRelease}];
     _b
 };
-private _slotRect = [_x0,_y0,_w,0.218 * _h];
-private _back = [_slotRect,[0.067,0.075,0.09,0.97]] call _box;
-private _edge = [[_x0,_y0,0.009 * _w,0.218 * _h],_accent] call _box;
-private _icon = ["RscPictureKeepAspect",[_x0+0.018*_w,_y0+0.01*_h,0.198*_w,0.198*_h]] call _make;
-_icon ctrlSetText (getText (configFile >> "CfgWeapons" >> "ACME_HandheldUltrasound" >> "picture"));
-private _name = [[_x0+0.212*_w,_y0+0.024*_h,0.77*_w,0.083*_h],[0,0,0,0],"ULTRASOUND   /   IV " + (["A","B4.8"] select (_ACME_IV_US_VARIANT == 2)),0.065,_ink] call _box;
-private _state = [[_x0+0.212*_w,_y0+0.104*_h,0.77*_w,0.08*_h],[0,0,0,0],"Pick up probe",0.055,_accent] call _box;
-private _slot = [_slotRect,"Pick up the ultrasound probe with an empty hand"] call _button;
-_d setVariable ["ACME_IV_USTile",[_back,_edge,_icon,_name,_state,_slot]];
+// Reuse the exact bounds, background, label and hover behavior of the IV tray.
+(_d getVariable "ACME_IV_USTray") params ["_left","_top","_sw","_sh","_labelH","_surface"];
+private _slotRect = [_left,_top,_sw,_sh];
+private _back = ["RscText",_slotRect] call _make;
+_back ctrlSetBackgroundColor _surface;
+private _icon = ["RscPictureKeepAspect",[_left+0.08*_sw,_top+0.08*_sh,0.84*_sw,0.84*_sh]] call _make;
+_icon ctrlSetText "\acm_extended\ui\iv\iv_us_probe_ca.paa";
+private _label = ["ACME_IV_ToolLabel",[_left,_top+_sh,_sw,_labelH]] call _make;
+_label ctrlSetText "POCUS";
+private _slot = [_slotRect,"Pick up the ultrasound probe. Click to place it, right-click the grip to remove it."] call _button;
+_d setVariable ["ACME_IV_USTile",[_back,_icon,_label,_slot]];
 _d setVariable ["ACME_IV_USSlot",_slot];
-_d setVariable ["ACME_IV_USStatus",_state];
 
-private _screenRect = [_x0,_camY,_w,1.30*_h];
-private _screen = [_screenRect,[0.047,0.051,0.058,1],"Starting ultrasound...",0.054,_ink] call _box;
-private _lineRect = [_x0,_footY+0.012*_h,_w,0.115*_h];
-private _line = [_lineRect,[0.09,0.115,0.14,0.98],"CENTERLINE    OFF",0.053,_accent] call _box;
-private _toggle = [_lineRect,"Toggle the vertical reference line"] call _button;
-private _hint = [[_x0,_footY+0.139*_h,_w,0.105*_h],[0.067,0.075,0.09,0.96],"Click skin to lock",0.052] call _box;
+private _screen = ["ACME_IV_ToolLabel",[_x0,_y0,_w,_h]] call _make;
+_screen ctrlSetText "Starting ultrasound...";
+// Match the touch area drawn in iv_ultrasound.html. The disabled browser
+// displays its state while native controls handle the mouse.
+private _toggle = [[_x0+0.08*_w,_y0+0.825*_h,0.84*_w,0.09*_h],"Toggle centerline"] call _button;
 private _probe = ["RscPictureKeepAspect",[0,0,0.1,0.1]] call _make;
-private _neck = uiNamespace getVariable ["ACME_IV_EJMode", false];
 _probe ctrlSetText (["\acm_extended\ui\iv\iv_us_probe_ca.paa","\acm_extended\ui\iv\iv_us_probe_ej_ca.paa"] select _neck);
 [_probe] call ACME_fnc_ivMinigameHookCtrl;
 _d setVariable ["ACME_IV_USScreen",_screen];
-_d setVariable ["ACME_IV_USLine",_line];
 _d setVariable ["ACME_IV_USToggle",_toggle];
-_d setVariable ["ACME_IV_USHint",_hint];
 _d setVariable ["ACME_IV_USProbe",_probe];
-_d setVariable ["ACME_IV_USPanel",[_screen,_line,_toggle,_hint,_probe]];
-_d setVariable ["ACME_IV_USCenter",false];
+_d setVariable ["ACME_IV_USPanel",[_screen,_toggle,_probe]];
 _d setVariable ["ACME_IV_USReady",false];
 [_d] call ACME_fnc_ivUSReset;

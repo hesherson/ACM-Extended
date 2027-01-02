@@ -70,13 +70,11 @@ if (!_moving && {!_locked}) exitWith {false};
 if ([_d getVariable ["ACME_IV_USToggle",controlNull]] call _over) exitWith {
     private _on = !(_d getVariable ["ACME_IV_USCenter",false]);
     _d setVariable ["ACME_IV_USCenter",_on];
-    (_d getVariable ["ACME_IV_USLine",controlNull]) ctrlSetText (["CENTERLINE    OFF","CENTERLINE    ON"] select _on);
     _d setVariable ["ACME_IV_USFrameAt",0];
     playSound "ACE_Sound_Click";
     call _used
 };
-if ([_d getVariable ["ACME_IV_USScreen",controlNull]] call _over ||
-    {[_d getVariable ["ACME_IV_USHint",controlNull]] call _over}) exitWith {call _used};
+if ([_d getVariable ["ACME_IV_USScreen",controlNull]] call _over) exitWith {call _used};
 if (!_moving) exitWith {false};
 if !(call _canUse) exitWith {[_d] call ACME_fnc_ivUSReset; call _used};
 private _body = uiNamespace getVariable ["ACME_IV_BodyRect",[]];
