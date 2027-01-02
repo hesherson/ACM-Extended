@@ -35,9 +35,13 @@ if (_partIdx < 0) exitWith {0};
 if ((((_patient getVariable ["ACM_circulation_IV_Placement",[]]) param [_partIdx,[]]) param [_site,0]) == 0) exitWith {0};
 // The line must still run into this site. A second line on the same IV that snaps after the first did nothing more.
 if (([_patient,_part,_line] call ACME_fnc_ivRunningBag) isEqualTo []) exitWith {0};
+private _pij = _part == "head" && {_site == 2};
+private _pijUid = if (_pij) then {([_patient] call ACME_fnc_pijLine) param [0,""]} else {""};
+if (_pij && {_pijUid == "" || {(_line param [2,""]) == ""}}) exitWith {0};
 private _marks = +(_patient getVariable ["ACME_IV_Marks",[]]);
 private _mi = _marks findIf {
     (_x param [4,""]) == "hub"
+        && {!_pij || {(_x param [14,""]) == _pijUid}}
         && {(if (toLowerANSI (_x param [0,""]) == "ej") then {"head"} else {toLowerANSI (_x param [0,""])}) == _part}
         && {([_x param [10,""]] call ACME_fnc_ivSiteIndex) == _site}
 };
@@ -47,6 +51,11 @@ private _kind = [2,1] select ((_state param [5,0]) > 0);
 if (_mode != "snap") exitWith {_kind};
 if (!local _patient || {_epoch >= 0 && {_epoch != ([_patient] call ACME_fnc_clinicalEpoch)}}) exitWith {0};
 private _who = [_receiver,_patient] select (isNull _receiver);
+// The same field-IV breakaway as an EJ leaves the primary hub and lock
+// intact. Only a full primary pull retires the peripheral IJ itself.
+if (_pij && {_kind == 2}) exitWith {
+    [0,2] select ([_patient,_who,_epoch,_pijUid,_line select 2] call ACME_fnc_pijRemove)
+};
 private _raw = _row param [0,_part];
 isNil {
     [_patient,_part,_site] call ACME_fnc_ivAccessoryUnplug;

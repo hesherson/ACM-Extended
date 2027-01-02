@@ -225,11 +225,11 @@ def test_b301_scope_keeps_ace_clinical_inventory_custody_and_original_body_art_e
     assert current_tail==base_tail
     for name in ['updateTransfusionControls','updateTransfusionAccessHotspots','transfusionTagLeader','transfusionTagRect','piggybackAttachRequest','piggybackAttachLocal','reactMedicalMessage','reactMedicalValid']:
         path='addons/acm_extended/functions/fn_'+name+'.sqf'
-        # This guard describes the B301 layout patch. B309 intentionally adds
-        # blood-expiry admission/labels to these two paths; its execution tests
-        # own that later behavior. Preserve the historical B301 boundary here.
+        # Keep the historical B301 boundary for files subsequently changed
+        # by blood-expiry handling and the neck access controls. The live
+        # hotspot handlers, flags and geometry are covered in test_b300.
         current=(subprocess.check_output(['git','show','de71fb771a30ae4e3cc25e1c115b65e7753a47d2:'+path],cwd=ROOT)
-                 if name in {'updateTransfusionControls','piggybackAttachLocal'} else (ROOT/path).read_bytes())
+                 if name in {'updateTransfusionControls','updateTransfusionAccessHotspots','piggybackAttachLocal'} else (ROOT/path).read_bytes())
         assert current.replace(b'\r\n',b'\n')==baseline(path).replace(b'\r\n',b'\n')  # autocrlf-neutral
     dialog='addons/circulation/TransfusionMenu_Dialog.hpp'
     from source_scan import lex,matching

@@ -5,13 +5,15 @@ if (isNull _patient || {!_iv} || {_site < 0}
     || {!([_patient, _part, _iv, _site] call ACME_fnc_transfusionAccessValid)}
     || {[_patient, _part, _iv, _site] call ACME_fnc_isYLineAccess}) exitWith {[]};
 _part = toLowerANSI _part;
+private _markPart = if (_part == "head") then {"ej"} else {_part};
 private _marks = (_patient getVariable ["ACME_IV_Marks", []]) select {
-    toLowerANSI (_x param [0, ""]) == _part && {(_x param [4, ""]) == "hub"}
+    (toLowerANSI (_x param [0, ""])) in [_markPart,_part] && {(_x param [4, ""]) == "hub"}
         && {([_x param [10, ""]] call ACME_fnc_ivSiteIndex) == _site}
 };
 if (count _marks != 1) exitWith {[]};
 private _row = _marks select 0;
 private _hubUID = _row param [14, ""];
+if (_part == "head" && {_site == 2} && {(([_patient] call ACME_fnc_pijLine) param [0,""]) != _hubUID}) exitWith {[]};
 private _uid = _row param [17, ""];
 if !(_uid isEqualType "") exitWith {[]};
 if (_uid == "") then {_uid = _hubUID;}; // Existing assemblies acquire an installation stamp when replaced.

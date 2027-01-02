@@ -61,17 +61,25 @@ if (_isFBTK && {!GVAR(TransfusionMenu_SelectIV)}) exitWith {
 
 if (_isFBTK) exitWith {call _yAbort; [] call ACME_fnc_fbtkHang;};
 
-private _validAccess = [
-    _patient,
+// Retain the exact selection through the progress callback and the menu return.
+// A replacement IJ can occupy the same site before a bag finishes hanging.
+private _selection = [
     GVAR(TransfusionMenu_Selected_BodyPart),
     GVAR(TransfusionMenu_SelectIV),
     GVAR(TransfusionMenu_Selected_AccessSite)
-] call ACME_fnc_transfusionAccessValid;
+];
+private _isYRefill = _yRefill isEqualType [] && {count _yRefill >= 11} && {(_yRefill select 0) isEqualTo _patient}
+    && {(_yRefill select 1) != ""} && {(_yRefill select 9) == _itemClassname} && {(_yRefill select 10) == _actionClassname};
+if (_isYRefill) then {_selection = _yRefill select [3,3];};
+private _validAccess = ([_patient] + _selection) call ACME_fnc_transfusionAccessValid;
 if (!_validAccess) exitWith {
     call _yAbort;
     ["Establish and select an IV or IO before hanging fluid.",2.5,_medic,13] call ACEFUNC(common,displayTextStructured);
 };
 
+private _pij = _selection isEqualTo ["head",true,2];
+private _line = if (_pij) then {[_patient] call ACME_fnc_pijLine} else {[]};
+if (_pij && {_line isEqualTo []}) exitWith {call _yAbort;};
 private _vehicle = objectParent _medic;
 
 private _target = [_medic, _patient, _vehicle] select GVAR(TransfusionMenu_Selected_Inventory);
@@ -115,14 +123,14 @@ if (!_taken) exitWith {
 
 // The bag goes back where it came from, also when the menu shows another inventory by then.
 private _fnc_giveBack = {
-    params ["_medic", "_patient", "_target", "_itemClassname", "", "_vehicle", "_yRefill", "", "_mode"];
+    params ["_medic", "_patient", "_target", "_itemClassname", "", "_vehicle", "_yRefill", "", "_mode","","_selection"];
 
     if (_mode == 2) then {
         _vehicle addItemCargoGlobal [_itemClassname, 1];
     } else {
         [_target, _itemClassname] call ACEFUNC(common,addToInventory);
     };
-    private _bodyPart = GVAR(TransfusionMenu_Selected_BodyPart);
+    _selection params ["_bodyPart","_iv","_site"];
     if (_yRefill isEqualType [] && {count _yRefill >= 9} && {(_yRefill select 0) isEqualTo _patient}) then {
         _yRefill params ["", "_yRequest", "_yMode", "_yPart", "_yIV", "_ySite", "_yEpoch", "_yCooler", "_yWarmer"];
         _bodyPart = _yPart;
@@ -132,27 +140,17 @@ private _fnc_giveBack = {
     };
     closeDialog 0;
 
-    [_medic, _patient, _bodyPart] call FUNC(openTransfusionMenu);
+    [_medic, _patient, _bodyPart, [_iv,_site]] call FUNC(openTransfusionMenu);
 };
 
 private _itemClassNameString = getText (configFile >> "CfgWeapons" >> _itemClassname >> "displayName");
 
-[[_medic, _patient, _target, _itemClassname, _actionClassname, _vehicle, _yRefill,_useClock,_mode,_fnc_giveBack], {
-    params ["_medic", "_patient", "_target", "_itemClassname", "_actionClassname", "_vehicle", "_yRefill",["_useClock",[]],"_mode","_fnc_giveBack"];
-
-    private _bodyPart = GVAR(TransfusionMenu_Selected_BodyPart);
-    private _iv = GVAR(TransfusionMenu_SelectIV);
-    private _site = GVAR(TransfusionMenu_Selected_AccessSite);
-    // Keep the match in callback scope. params inside a then block only binds locals there.
-    private _isYRefill = _yRefill isEqualType [] && {count _yRefill >= 11} && {(_yRefill select 0) isEqualTo _patient}
-        && {(_yRefill select 1) != ""} && {(_yRefill select 9) == _itemClassname} && {(_yRefill select 10) == _actionClassname};
-    if (_isYRefill) then {
-        _bodyPart = _yRefill select 3;
-        _iv = _yRefill select 4;
-        _site = _yRefill select 5;
-    };
+[[_medic, _patient, _target, _itemClassname, _actionClassname, _vehicle, _yRefill,_useClock,_mode,_fnc_giveBack,_selection,_line,_isYRefill], {
+    params ["_medic", "_patient", "_target", "_itemClassname", "_actionClassname", "_vehicle", "_yRefill",["_useClock",[]],"_mode","_fnc_giveBack","_selection","_line","_isYRefill"];
+    _selection params ["_bodyPart","_iv","_site"];
     // The line can be pulled out while the bag is being hung. On no line the bag would be lost, so it goes back.
-    if !([_patient, _bodyPart, _iv, _site] call ACME_fnc_transfusionAccessValid) exitWith {
+    if (!([_patient, _bodyPart, _iv, _site] call ACME_fnc_transfusionAccessValid)
+        || {_line isNotEqualTo [] && {_line isNotEqualTo ([_patient] call ACME_fnc_pijLine)}}) exitWith {
         _this call _fnc_giveBack;
         ["That IV/IO access is no longer available.", 2.5, _medic, 13] call ACEFUNC(common,displayTextStructured);
     };
@@ -167,7 +165,7 @@ private _itemClassNameString = getText (configFile >> "CfgWeapons" >> _itemClass
     closeDialog 0;
 
     [{
-        params ["_medic", "_patient", "_bodyPart"];
-        [_medic, _patient, _bodyPart] call FUNC(openTransfusionMenu);
-    }, [_medic, _patient, _bodyPart], 0.05] call CBA_fnc_waitAndExecute;
+        params ["_medic", "_patient", "_bodyPart", "_returnAccess"];
+        [_medic, _patient, _bodyPart, _returnAccess] call FUNC(openTransfusionMenu);
+    }, [_medic, _patient, _bodyPart, [_iv,_site]], 0.05] call CBA_fnc_waitAndExecute;
 }, _fnc_giveBack, (format [LLSTRING(TransfusionMenu_AddBag_Progress), _itemClassNameString]), 5] call EFUNC(core,progressBarAction);

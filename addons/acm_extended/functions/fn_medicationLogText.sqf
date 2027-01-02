@@ -1,7 +1,9 @@
 // Build chart text from the actual component doses. Syringe preparation labels can contain a whole recipe.
 params ["_doses","_part","_site","_iv"];
 private _siteText = [_part,"display"] call ACME_fnc_bodyPartName;
-if (_iv && {missionNamespace getVariable ["ACME_hc_descriptors",false]}) then {
+private _pij = _iv && {_part == "head"} && {_site == 2};
+if (_pij) then {_siteText = "Peripheral IJ IV";};
+if (_iv && {!_pij} && {missionNamespace getVariable ["ACME_hc_descriptors",false]}) then {
     if (_site >= 0) then {
         _siteText = [if (_part == "head") then {"ej"} else {_part},_site] call ACME_fnc_ivLogSite;
     } else {

@@ -67,12 +67,19 @@ missionNamespace setVariable ["ACME_infusion_SelectedActiveInfusionSelectionInde
 missionNamespace setVariable ["ACME_infusion_SelectedActiveInfusionTrueIndex", -1];
 missionNamespace setVariable ["ACME_pull_selTrueIndex", -1];
 
+// A native head slot 2 can outlive the IJ record. Never restore or auto-select
+// that slot unless the same line is also selectable on the body map.
+private _hasMenuIV = {
+    params ["_part","_site"];
+    _site in [0,1,2] && {[_patient,_part,0,_site] call FUNC(hasIV)}
+        && {_part != "head" || {_site != 2} || {[_patient,_part,true,_site] call ACME_fnc_transfusionAccessValid}}
+};
+
 // Restore the precise return route before creating controls or running a single picker refresh.
-// This preserves a piggyback intent on lower/middle IVs, IO and either EJ through the existing prep workspace.
 if (count _returnAccess == 2) then {
     _returnAccess params [["_returnIV",true,[true]],["_returnSite",-1,[0]]];
     private _validReturn = if (_returnIV) then {
-        _returnSite >= 0 && {[_patient,_bodyPart,0,_returnSite] call FUNC(hasIV)}
+        [_bodyPart,_returnSite] call _hasMenuIV
     } else {[_patient,_bodyPart,0] call FUNC(hasIO)};
     if (_validReturn) then {
         GVAR(TransfusionMenu_SelectIV) = _returnIV;
@@ -91,7 +98,7 @@ if (GVAR(TransfusionMenu_Selected_AccessSite) == -1) then {
     private _selected = false;
     // Prefer a real access on the body part used to open the menu.
     for "_site" from 0 to 2 do {
-        if (!_selected && {[_patient,_bodyPart,0,_site] call FUNC(hasIV)}) then {
+        if (!_selected && {[_bodyPart,_site] call _hasMenuIV}) then {
             GVAR(TransfusionMenu_SelectIV) = true;
             GVAR(TransfusionMenu_Selected_AccessSite) = _site;
             _selected = true;
@@ -107,7 +114,7 @@ if (GVAR(TransfusionMenu_Selected_AccessSite) == -1) then {
         {
             private _part = _x;
             for "_site" from 0 to 2 do {
-                if (!_selected && {[_patient,_part,0,_site] call FUNC(hasIV)}) then {
+                if (!_selected && {[_part,_site] call _hasMenuIV}) then {
                     GVAR(TransfusionMenu_SelectIV) = true;
                     GVAR(TransfusionMenu_Selected_BodyPart) = _part;
                     GVAR(TransfusionMenu_Selected_AccessSite) = _site;

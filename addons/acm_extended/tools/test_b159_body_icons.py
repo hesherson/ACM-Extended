@@ -16,6 +16,8 @@ def source(path):
 def overlay_code(text):
     text = re.sub(r'_ctrlGroup controlsGroupCtrl (_\w+|\d+)', r'([\1] call _lookup)', text)
     text = re.sub(r'\(ctrlParent _ctrlGroup\) ctrlCreate \["RscPicture", (_\w+), _ctrlGroup\]', r'([\1] call _create)', text)
+    # Retained icons can move when a second catheter shares the neck.
+    text = re.sub(r'ctrlPosition _c\b', '(_controlValues getOrDefault [(_c toFixed 0)+":ctrlSetPosition",[]])', text)
     text = re.sub(r'ctrlPosition _\w+', '[0,0,1,1]', text)
     text = text.replace('ctrlText _source', '"tourniquet"').replace('ctrlShown _source', 'false')
     text = text.replace('_x ctrlSetFade 0;', '[_x,"ctrlSetFade",0] call _controlWrite;')

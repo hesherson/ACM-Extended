@@ -1,0 +1,565 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>IV ultrasound</title>
+<style>
+html,body,canvas{margin:0;display:block;width:100%;height:100%;background:#060709;overflow:hidden;pointer-events:none;user-select:none}
+</style>
+</head>
+<body><canvas id="display" width="640" height="832" aria-label="ACME vascular ultrasound"></canvas>
+<script>
+// Synthetic B-mode view. SQF owns the anatomy, puncture geometry, inventory and treatment.
+// The slice is a square. Its x and y fractions, and both vessel radii, share the same scale.
+(function () {
+  'use strict';
+  const view = document.getElementById('display');
+  const ctx = view.getContext('2d', {alpha:false});
+  const tile = document.createElement('canvas');
+  const N = 288, W = 512, MASK = W - 1;
+  tile.width = tile.height = N;
+  const ultrasound = tile.getContext('2d', {alpha:false});
+  const image = ultrasound.createImageData(N,N);
+  const colors = new Uint32Array(image.data.buffer);
+  const signal = new Float32Array(N*N);
+  const scatter = new Float32Array(W*W);
+  const envelope = new Float32Array(W*W);
+  const coarse = new Float32Array(W*W);
+  const heat = new Uint32Array(256);
+  const tau = 2*Math.PI;
+  const sin = Math.sin, abs = Math.abs, floor = Math.floor;
+  const min = Math.min, max = Math.max;
+  function clamp(x,lo,hi) { return max(lo,min(x,hi)); }
+  function valid(x,fallback) { return typeof x==='number' && isFinite(x) ? x : fallback; }
+  const weights = new Float32Array(1024);
+  for (let i=0;i<weights.length;i++) weights[i] = Math.exp(-0.5*i/64);
+  function gaussian(x) { return abs(x) >= 4 ? 0 : weights[(x*x*64)|0]; }
+  for(let i=0;i<256;i++) {
+    // Same very slight cool grey bias as the eFAST picture.
+    heat[i] = 0xff000000 | i<<16 | (i*250>>8)<<8 | i*244>>8;
+  }
+  let state = 210177;
+  function random() {
+    state = (Math.imul(1664525,state) + 1013904223)>>>0;
+    return state/4294967296;
+  }
+  // Periodic noise fields. Texture is anchored to the scanned limb, never rolled anew per frame.
+  function sample(field,x,y) {
+    const ix=floor(x), iy=floor(y), a=x-ix, b=y-iy;
+    const left=ix&MASK, right=(ix+1)&MASK;
+    const p=(iy&MASK)*W, q=((iy+1)&MASK)*W;
+    return ((1-a)*field[p+left]+a*field[p+right])*(1-b)
+         + ((1-a)*field[q+left]+a*field[q+right])*b;
+  }
+  function blur(source,dest,step,radius) {
+    // All dimensions wrap. Each pass approximates part of the acoustic point spread function.
+    for(let i=0;i<source.length;i++) {
+      let sum=source[i];
+      for(let j=1;j<=radius;j++) {
+        const d=j*step;
+        sum += source[(i-d)&(source.length-1)]+source[(i+d)&(source.length-1)];
+      }
+      dest[i]=sum/(2*radius+1);
+    }
+  }
+  function texture() {
+    const tmp = new Float32Array(W*W), channel = new Float32Array(W*W);
+    for(let i=0;i<coarse.length;i++) coarse[i]=random()*2-1;
+    // Correlated in-phase / quadrature components give the scan its speckle. Echoes are
+    // longer across the beam than down it. A coarser field supplies the bundle contrast.
+    for (let part=0;part<2;part++) {
+      for(let i=0;i<channel.length;i++) channel[i] = random()*2-1;
+      blur(channel,tmp,1,1);
+      blur(tmp,channel,1,1);
+      blur(channel,tmp,W,1);
+      for(let i=0;i<channel.length;i++) {
+        const v=(tmp[i]*0.66+channel[i]*0.34)*5.3;
+        scatter[i]+=v*v;
+      }
+    }
+    for(let i=0;i<scatter.length;i++) scatter[i]=Math.sqrt(scatter[i]);
+    // Fat lobules, connective septa and fascial bands. The distance between the closest
+    // two lobule centres produces an irregular branching network of specular echoes.
+    for(let y=0;y<W;y++) for(let x=0;x<W;x++) {
+      const u=x/64 + sample(coarse,x/32,y/16)*0.21 + sample(coarse,x/8,y/8)*0.039;
+      const v=y/32 + sample(coarse,x/64+64,y/32)*0.35 + sample(coarse,x/16,y/16)*0.11;
+      let m1=10,m2=10, brightness=0;
+      for(let j=floor(v)-1;j<=floor(v)+1;j++) {
+        for(let i=floor(u)-1;i<=floor(u)+1;i++) {
+          const id=(j&15)*W+(i&7),dx=u-i-.5-.45*coarse[id],dy=v-j-.5-.44*coarse[id+32];
+          const d=dx*dx+dy*dy;
+          if (d<m1) {m2=m1;m1=d;brightness=coarse[id+64];}
+          else if (d<m2) m2=d;
+        }
+      }
+      const structure=sample(coarse,x/16+64,y/8)*.6+sample(coarse,x/32,y/32+64)*.4;
+      envelope[y*W+x] = max(.025, .12+brightness*.067+structure*.13
+        + gaussian((m2-m1)*16)*(.4+.33*structure)
+        + gaussian((m2-m1)*5)*.073);
+    }
+  }
+  texture();
+  // A log receiver LUT keeps weak interfaces visible without clipping the brighter fascia.
+  const logGain = new Float32Array(2048);
+  for(let i=0;i<logGain.length;i++) logGain[i]=102*Math.log(1+i*.0065);
+  // Elastic drag on the scatterers. Follow the recent bevel motion with a short
+  // relaxation time. The near wall beds in as the tip arrives, then releases
+  // as it passes into the lumen. SQF supplies the displaced vein itself.
+  let previous=null;
+  function loadAt(t,vessels,depletion,dt) {
+    if(!Array.isArray(t)||t.length<3||!(t[2]>0&&t[0]>=0&&t[0]<=1&&t[1]>=0&&t[1]<=1)) {
+      previous=null;
+      return null;
+    }
+    const x=t[0]*N, y=t[1]*N;
+    const decay=Math.exp(-dt/116);
+    let lateral=0, axial=0, wall=0, release=0;
+    if(previous&&dt<=250&&abs(x-previous.x)+abs(y-previous.y)<60) {
+      lateral=clamp(previous.lateral*decay+(x-previous.x)*.64,-5.4,5.4);
+      axial=clamp(previous.axial*decay+(y-previous.y)*.37,-2.6,3.1);
+    }
+    previous={x,y,lateral,axial};
+    for(let i=0;i<min(8,vessels.length);i++) {
+      const v=vessels[i];
+      if(!Array.isArray(v)||v[4]!==0||!(v[2]>0&&v[3]>0)) continue;
+      const dx=(t[0]-v[0])/v[2];
+      if(abs(dx)>1.45) continue;
+      const reach=Math.sqrt(max(0,1-dx*dx))*v[3]*N;
+      const penetration=y-(v[1]*N-reach);
+      const weight=gaussian(dx/.82);
+      wall=max(wall,weight*gaussian(penetration/8));
+      if(reach>0) release=max(release,weight*clamp(penetration/7,0,1));
+    }
+    const strength=clamp(t[2],0,1)*clamp((y-4)/13,0,1)*(1-.62*release);
+    return {x,y,lateral,axial:2.8+axial+(2.1+depletion)*wall,strength};
+  }
+  const names=['Basilic','Antecubital','Cephalic','Great saphenous','Popliteal','Dorsal venous arch',
+               'EJ / IJ'];
+  // These are illustrative local tissue presets, never access targets. SQF sends
+  // the exact vessel and landmark coordinates. The fascia is shallower over the
+  // dorsal arch and the neck than over the more generous subcutaneous thigh layer.
+  const fasciaCm=[.98,.85,.64,1.34,1.12,.46,.49];
+  const materialX=new Float32Array(N*N), materialY=new Float32Array(N*N);
+  function tissue(seed,sx,sy,region,load,site,depth,landmarks,side) {
+    const offset=(seed&511)+sx*N;
+    const z=sy*9+((seed>>>9)&127);
+    const scale=site<0 ? [1,1.22,.82][region] : fasciaCm[site]*N/(94*depth);
+    const phase=z*.25;
+    const g=sample(coarse,z*.05,33);
+    // The strain kernels vanish four standard deviations from the bevel.
+    const left=load ? max(0,floor(load.x-48)) : 0;
+    const right=load ? min(N,Math.ceil(load.x+48)) : N;
+    const top=load ? max(0,floor(load.y-84)) : 0;
+    const bottom=load ? min(N,Math.ceil(load.y+48)) : N;
+    for(let x=left;x<right;x++) {
+      const ux=x+offset;
+      const p=sample(coarse,ux/32,phase)*2.5 + sample(coarse,ux/8,phase)*.86;
+      const skin=3.8 + .44*sin(ux*.04+phase*.2)+p*.18;
+      const fascia=(94+g*13+14*sin(ux*.018+phase*.23)+6*sin(ux*.043-phase*.39)+p)*scale;
+      const warp=8*sin(ux*.024+phase*.32)+p;
+      const depthSlope=sin(phase*.11)*.11;
+      const pull=load ? gaussian((x-load.x)/12)*load.strength : 0;
+      for(let y=top;y<bottom;y++) {
+        const pos=y*N+x;
+        // Inverse material coordinates, sampled before echo generation. Nearby
+        // septa, muscle fibres and their speckle all respond to the same stress.
+        // The surface in contact with the probe remains pinned.
+        let u=ux, v=y;
+        if(pull>0&&y>5) {
+          const dy=y-load.y;
+          const strain=pull*gaussian(dy/(dy>0 ? 12 : 21))*min(1,(y-5)/15);
+          u+=strain*((x-load.x)*.18-load.lateral);
+          v+=strain*(dy*.076-load.axial);
+        }
+        materialX[pos]=u-offset;
+        materialY[pos]=v;
+        const d=v-skin;
+        const layer=v-fascia;
+        // A new transverse section exposes new scatterers while translation across it
+        // preserves the existing grain. Muscle bundles form oblique, broken striations.
+        const a=u+z*.51, b=v+z*3.8;
+        const fine=sample(scatter,a,b);
+        const grain=.14+.85*fine;
+        const folded = v+warp+u*(.13+depthSlope)+z;
+        const local=sample(coarse,u/32+79,folded/8+45);
+        const body=sample(envelope,u+11,v+z);
+        const bundle=sample(coarse,u/32+73,folded/4+48);
+        let echo=body;
+        if (layer>-10) {
+          const w=clamp((layer+10)/24,0,1);
+          const fold=sample(coarse,u/64+72,folded/16+73);
+          const strand=sample(coarse,u/16+83,folded/2+22);
+          const muscle=max(.014,.067+fold*.085+bundle*.049+strand*.028+body*.24)
+            + .26*max(0,bundle-.14)*max(0,strand+.44);
+          echo += w*(muscle-body);
+        }
+        echo += gaussian((layer+p*.55)/2.1)*(.42+local*.34)
+              + gaussian((layer-6-p*.5)/1.28)*(.27+local*.18)
+              + gaussian((layer-64+warp*1.9)/1.7)*(.19+.14*local)
+              + gaussian((layer-109-warp*1.4)/1.65)*(.24+.16*local);
+        echo += gaussian(d/.95)*1.17 + gaussian((d-4-p*.25)/1.65)*.31
+              + gaussian((d-8-p*.46)/1.1)*.14;
+        const gain=(1.06-.36*y/N)*(.92+local*.18);
+        const intensity=max(0,echo*grain*gain);
+        signal[pos]=d < -3.5 ? 1.5*fine : logGain[min(2047,(intensity*830)|0)];
+      }
+    }
+    // Clip the anatomy to the same material patch regenerated for needle drag.
+    for(const a of landmarks) {
+      if(a[4]===3||a[4]===4||a[4]===7||a[4]===8)
+        soft(a,offset,z,site,side,depth,left,right,top,bottom);
+    }
+  }
+  // Soft structures are stippled and striated in the limb's coordinates. The
+  // bounding ellipses are landmarks, not outlines to paint on the monitor.
+  function soft(a,offset,z,site,side,depth,left,right,top,bottom) {
+    const cx=a[0]*N,cy=a[1]*N,rx=a[2]*N,ry=a[3]*N, kind=a[4];
+    const muscle=kind===4, gland=kind===7, nerve=kind===3;
+    const scale=clamp(3/depth,.62,1.45);
+    const dxPad=12+rx*.09,dyPad=15+ry*.30;
+    const l=max(left,floor(cx-rx-dxPad)),r=min(right,cx+rx+dxPad);
+    const t=max(top,floor(cy-ry-dyPad)),b=min(bottom,cy+ry+dyPad);
+    const lean=(side ? -1 : 1)*(muscle ? (site>=6?.21:.14) : .04);
+    const phi=sin(z*.15+cy*.23);
+    for(let x=l;x<r;x++) {
+      const u=x+offset;
+      const wriggle=sample(coarse,u/25,cy*.17+z*.14)+.34*sample(coarse,u/8,z*.2);
+      const shift=ry*(lean*(x-cx)/rx+.076*wriggle);
+      for(let y=t;y<b;y++) {
+        const k=y*N+x, px=materialX[k], py=materialY[k];
+        const qx=px+offset,qy=py+z*2;
+        const irregular=sample(coarse,qx/32+17,qy/24+.2);
+        const dx=(px-cx)/rx+irregular*(muscle?.124:.053);
+        const dy=(py-cy-shift)/ry+.047*irregular;
+        const radius=Math.sqrt(dx*dx+dy*dy);
+        if(radius>1.6) continue;
+        const edge=(radius-1)*min(rx,ry);
+        const mask=clamp(.5-edge/(muscle?10:3.6),0,1);
+        if(edge>7) continue;
+        const grain=sample(scatter,qx+z*.51,py+z*3.8);
+        const n=sample(coarse,qx*.052,qy*.17);
+        const directional=clamp(abs(dy)*1.35,.09,1);
+        let echo=0, capsule=0;
+        if(muscle) {
+          // Dark muscle with narrow echogenic septa separating the fascicles.
+          const transverse=qy+qx*(.13+.15*phi)+3.8*n+4*sin(qx*.032+z*.14);
+          const bundles=sample(coarse,qx*.036,transverse/(4*scale));
+          const fibres=sample(coarse,qx*.093,transverse/(1.7*scale));
+          const stripe=max(0,.52*bundles+.72*fibres-.28);
+          echo=(27+22*n+19*bundles+stripe*103)*(.42+.66*grain);
+          capsule=gaussian(edge/(1.44*scale))*(49+34*n)*directional;
+        } else if(gland) {
+          // Thyroid tissue has a more uniform fine echo texture than the overlying straps.
+          echo=(71+12*n)*(.68+.42*grain)+9*sample(coarse,qx*.45,qy*.66);
+          capsule=gaussian(edge/1.2)*65*directional;
+        } else if(nerve) {
+          // A bundle of small dark fascicles surrounded by reflective connective tissue.
+          const size=clamp(ry*.51,4.6,8.4)*Math.sqrt(scale);
+          const row=(py-cy+lean*(px-cx))/size+.34*n+.07*dx;
+          const col=(px-cx)/size+.49*(Math.round(row)&1)+.26*wriggle+.21*dy;
+          const f=col-Math.round(col),g=row-Math.round(row);
+          const fascicle=gaussian(Math.sqrt(f*f+g*g)/(.24+.069*n));
+          echo=(116-86*fascicle+26*n)*(.49+.55*grain);
+          capsule=gaussian(edge/1.35)*64*(.44+.56*directional);
+        } else {
+          // Dense tendon, multiple close fibrils with a directional return.
+          const ribbon=sample(coarse,qx*.23,(qy+qx*.16)/scale*.56);
+          echo=(98+27*n+40*ribbon)*(.42+.64*grain);
+          capsule=gaussian(edge/1.38)*83*directional;
+        }
+        signal[k]+=mask*(max(3,echo)-signal[k])+capsule*(.36+.69*grain);
+      }
+    }
+  }
+  // The saphenous fascial compartment forms an eye around the GSV in cross-section.
+  // Anchor its two layers to the tissue rather than following every wall oscillation.
+  function saphenous(v,offset,z,load) {
+    const cx=N*v[0],cy=N*v[1],half=max(67,v[2]*N*3.35),h=max(21,N*v[3]*1.73);
+    for(let x=max(0,floor(cx-half));x<min(N,cx+half);x++) {
+      const u=x+offset, dx=(x-cx)/half, aperture=1-dx*dx;
+      const bias=3*sample(coarse,u/30,z*.1)+.056*(x-cx);
+      for(let side=-1;side<=1;side+=2) {
+        const surface=cy+bias+side*(h*aperture+1.2*sample(coarse,u/16,z*.2+side));
+        for(let y=max(0,floor(surface)-13);y<min(N,surface+15);y++) {
+          const i=y*N+x;
+          const m=load&&abs(x-load.x)<48&&y>load.y-84&&y<load.y+48 ? materialY[i] : y;
+          const dist=m-surface;
+          const sheen=.35+.6*sample(scatter,u,m+z);
+          signal[i]+=gaussian(dist/1.45)*sheen*92*min(1,aperture*4);
+        }
+      }
+    }
+  }
+  // Air and cortex truncate deeper returns, including any vessel or tip behind
+  // them. The source ellipse defines the proximal surface, y - ry at its apex.
+  function reflector(a,offset,z,depth) {
+    const cx=a[0]*N,cy=a[1]*N,rx=a[2]*N,ry=a[3]*N,kind=a[4];
+    const bone=kind===2,trachea=kind===5;
+    const scale=clamp(3/depth,.6,1.5);
+    for(let x=max(0,floor(cx-rx));x<min(N,cx+rx);x++) {
+      const dx=(x-cx)/rx, u=x+offset, curvature=Math.sqrt(max(0,1-dx*dx));
+      const margin=clamp((rx-abs(x-cx))/(bone ? 13 : 7),0,1);
+      const mottling=sample(coarse,u/16,z*.12+cy*.04);
+      const surface=cy-ry*curvature+1.28*mottling;
+      const depthStart=max(0,floor(surface-(trachea?17:7)));
+      const incident=clamp(curvature*rx/max(1,ry),.07,1);
+      for(let y=depthStart;y<N;y++) {
+        const k=y*N+x, d=y-surface;
+        const speckle=sample(scatter,u+14,y+z*1.9);
+        let back=0;
+        if(bone) {
+          // Convex cortical reflection and a clean dark distal shadow.
+          back=2.4+4.6*speckle+signal[k]*(.047+.17*dx*dx);
+        } else {
+          // Air interfaces return a dirty shadow with diminishing repetitions.
+          const period=max(10,surface);
+          const n=max(1,Math.round(d/period));
+          const lines=gaussian((d-period*n)/2.4)*92/n;
+          const tail=trachea ? 14 : 31;
+          const bands=sample(coarse,u/31,(y+z)*.19);
+          back=(tail+13*bands+lines)*(.38+.67*speckle)*max(.18,1-d/N);
+        }
+        let echo=signal[k];
+        if(trachea) echo*=1-.64*gaussian((d+5*scale)/(3.2*scale));
+        echo+=(back-echo)*clamp((d+1)/4,0,1);
+        const rim=gaussian(d/(1.4*scale))*(bone?196:175)
+                  +gaussian((d-3.7*scale)/(1.52*scale))*(bone?22:54);
+        echo+=rim*incident*(.54+.46*speckle+.16*mottling);
+        signal[k]+=margin*(max(0,echo)-signal[k]);
+      }
+    }
+  }
+  function vessel(v,pulse,seed,sx,sy) {
+    if(!Array.isArray(v)||v.length<5) return;
+    const artery=v[4]===1;
+    // Deep reference vessels are anatomical context. Keep their echoes
+    // subdued so they cannot masquerade as the active peripheral strips.
+    const context=v[4]===9;
+    const extent=artery ? 1+.065*pulse : 1;
+    const cx=valid(v[0],-2)*N, cy=valid(v[1],-2)*N;
+    const rx=clamp(valid(v[2],0),0,.48)*N*extent, ry=clamp(valid(v[3],0),0,.48)*N*extent;
+    if(rx<.7||ry<.7||cx+rx<0||cx-rx>N||cy+ry<0||cy-ry>N) return;
+    const first=max(0,floor(cy-ry-9)), last=min(N,Math.ceil(cy+ry+10));
+    const width=artery?1.55:1.1;
+    const transmission=clamp(ry/17,.22,1)*(context ? .35 : 1);
+    for(let x=max(0,floor(cx-rx-8));x<min(N,cx+rx+8);x++) {
+      const dx=(x-cx)/rx, side=abs(dx);
+      const rough=sample(coarse,(x+sx*N)/6+seed,cy/7+sy*4);
+      // Posterior transmission through the lumen and paired faint edge shadows.
+      const trans=transmission*(gaussian(dx*1.62)*.56-.31*gaussian((side-1.04)*8));
+      const posterior=cy+ry*Math.sqrt(max(0,1-dx*dx));
+      for(let y=max(0,floor(posterior));y<N;y++) {
+        const depth=y-posterior;
+        signal[y*N+x]*=1+trans*min(1,depth*.13)*max(0,1-depth/210);
+      }
+      for(let y=first;y<last;y++) {
+        const k=y*N+x, dy=(y-cy)/ry;
+        // Signed distance at the ellipse, measured along the local wall normal.
+        // This keeps a flattened vein's side walls thin. Only their echo texture
+        // varies, never the scored contour or the position of the centre.
+        const nx=dx/rx, ny=dy/ry, norm2=max(1e-9,nx*nx+ny*ny);
+        const distance=(dx*dx+dy*dy-1)/Math.sqrt(4*norm2);
+        const direction=ny*ny/norm2;
+        const grain=sample(scatter,x+sx*N+22,y+sy*12);
+        const blood=2+grain*3;
+        const opacity=clamp(.5-distance/(3.2+1.4*(1-direction)),0,1)*(context ? .52 : 1);
+        const wall=gaussian((distance-.45-.42*rough)/width)*(.06+.94*direction);
+        const contrast=(artery?144:context?54:105)*(dy>0?1.18:.87);
+        const specular=wall*contrast*(.42+.61*grain+.24*rough);
+        signal[k]+=(blood-signal[k])*opacity+specular;
+      }
+    }
+  }
+  function tip(t) {
+    if(!Array.isArray(t)||t.length<3) return;
+    const u=valid(t[0],-1),v=valid(t[1],-1),power=clamp(valid(t[2],0),0,1);
+    if(!power||u<0||u>1||v<0||v>1) return;
+    const x0=u*N,y0=v*N;
+    // Short-axis steel return with a soft main lobe and weaker, spaced reverberations.
+    for(let y=max(0,floor(y0)-12);y<min(N,y0+33);y++) {
+      const dy=y-y0;
+      for(let x=max(0,floor(x0)-17);x<min(N,x0+18);x++) {
+        const dx=x-x0, k=y*N+x;
+        const scatterer=.91+.13*sample(scatter,x,y);
+        const beam=gaussian(dx/2.9);
+        const volts=420*gaussian(dx/2.7)*gaussian(dy/1.31)
+          + 59*gaussian(dx/5.1)*gaussian(dy/3.4)
+          + beam*(83*gaussian((dy-5)/1.18)+39*gaussian((dy-11)/1.34)
+          + 20*gaussian((dy-17)/1.41)+11*gaussian((dy-23)/1.8));
+        if(dy>1) signal[k]*=1-.47*beam*power*(1-dy/33);
+        signal[k]+=power*(1-.17*v)*volts*scatterer;
+      }
+    }
+  }
+  // Weak receiver noise is independent of tissue and cardiac motion. Neighbouring
+  // beams share some of the noise, and the receiver retains part of one scan.
+  const noise=new Float32Array(N*N);
+  function receive() {
+    let k=0;
+    for(let y=0;y<N;y++) {
+      const gain=11+7*y/N;
+      let prev=0;
+      for(let x=0;x<N;x++,k++) {
+        state=(Math.imul(1664525,state)+1013904223)>>>0;
+        const r=((state&65535)-(state>>>16)) / 65536;
+        const q=.56*r+.44*prev;
+        prev=r;
+        const grain=noise[k]=.41*noise[k]+q;
+        const value=signal[k];
+        const floorGain=.22+.78*min(1,value/39);
+        colors[k]=heat[clamp((value+gain*floorGain*grain+.5)|0,0,255)];
+      }
+    }
+  }
+  let phase=0, lastTime=-1;
+  const resting=new Float32Array(N*N);
+  let plane=null;
+  function depthCm(data) { return clamp(valid(data[17],3),1,12); }
+  function siteId(data) {
+    const id=valid(data[14],-1)|0;
+    return id>=0 && id<names.length ? id : -1;
+  }
+  function landmarkValid(a) {
+    return Array.isArray(a)&&a.length>=5&&Number.isFinite(a[0])&&Number.isFinite(a[1])
+      &&a[2]>0&&a[2]<=4&&a[3]>0&&a[3]<=4&&a[4]>=2&&a[4]<=8;
+  }
+  function raster(data) {
+    const seed=valid(data[3],0)|0;
+    const depleted=clamp(valid(data[11],0),0,1);
+    const loss=clamp(valid(data[18],0),0,5);
+    const rate=data[12]||loss===5 ? 0 : clamp(valid(data[4],0),0,280);
+    const sx=clamp(valid(data[5],0),-128,128), sy=clamp(valid(data[6],0),-128,128);
+    const vessels=Array.isArray(data[7]) ? data[7] : [];
+    const now=performance.now(), dt=lastTime<0 ? 0 : max(0,now-lastTime);
+    const sync=valid(data[16],-1);
+    // SQF supplies the same beat as the patient. A local clock only fills gaps
+    // in older frames with no phase field. An absent pulse always takes priority.
+    phase=rate<=0 ? 0 : sync>=0&&sync<=1 ? sync%1 : (phase+min(dt,200)*rate/60000)%1;
+    lastTime=now;
+    const pulse=rate>0 ? (1-.6*max(depleted,loss*.21))*(gaussian((phase-.15)/.073)+.25*gaussian((phase-.36)/.11)-.23) : 0;
+    const region=clamp(data[10]|0,0,2);
+    const landmarks=Array.isArray(data[13]) ? data[13].slice(0,24).filter(landmarkValid) : [];
+    const site=siteId(data),side=data[15]===1,depth=depthCm(data);
+    const key=JSON.stringify(landmarks);
+    // Broad compartments first. Reflectors are applied far to near after all
+    // soft targets, so a clavicle can shadow deeper anatomy at the panel edge.
+    landmarks.sort((a,b)=>b[2]*b[3]-a[2]*a[3]);
+    // Retain one undisturbed cross-section. While locked, only regenerate
+    // material adjacent to the tip. The vessel, bevel and noise passes stay live.
+    if(!plane||plane.sx!==sx||plane.sy!==sy||plane.seed!==seed||plane.region!==region||
+       plane.depth!==depth||plane.site!==site||plane.side!==side||plane.key!==key) {
+      plane={sx,sy,seed,region,site,side,key,depth};
+      previous=null;
+      tissue(seed,sx,sy,region,null,site,depth,landmarks,side);
+      resting.set(signal);
+    } else signal.set(resting);
+    const load=loadAt(data[8],vessels,depleted,dt);
+    if(load) tissue(seed,sx,sy,region,load,site,depth,landmarks,side);
+    const offset=(seed&511)+sx*N,z=sy*9+((seed>>>9)&127);
+    if(site===3) {
+      const gsv=vessels.find(v=>Array.isArray(v)&&v[4]===0);
+      if(gsv) {
+        if(!plane.gsv) plane.gsv=gsv.slice();
+        saphenous(plane.gsv,offset,z,load);
+      } else plane.gsv=null;
+    }
+    for(let i=0;i<min(8,vessels.length);i++) vessel(vessels[i],pulse,seed,sx,sy);
+    tip(data[8]);
+    const opaque=landmarks.filter(a=>a[4]===2||a[4]===5||a[4]===6);
+    opaque.sort((a,b)=>(b[1]-b[3])-(a[1]-a[3]));
+    for(const a of opaque) reflector(a,offset,z,depth);
+    receive();
+    ultrasound.putImageData(image,0,0);
+  }
+  const ink='#f3f1ed', secondary='#cbd0da', dim='#909aa7', blue='#83b9eb';
+  function label(str,x,y,px,color,align,bold) {
+    ctx.fillStyle=color;
+    ctx.font=(bold?'bold ':'')+px+'px "Segoe UI",Arial,sans-serif';
+    ctx.textAlign=align||'left';
+    ctx.fillText(str,x,y);
+  }
+  function rect(x,y,w,h,color) {
+    ctx.fillStyle=color;
+    ctx.fillRect(x,y,w,h);
+  }
+  function dot(x,y,r,color) {
+    ctx.fillStyle=color;
+    ctx.beginPath();
+    ctx.arc(x,y,r,0,tau);
+    ctx.fill();
+  }
+  function paint(data) {
+    const contact=!!data[0], locked=!!data[9], region=clamp(data[10]|0,0,2);
+    const depth=depthCm(data),site=siteId(data);
+    ctx.setTransform(2,0,0,2,0,0);
+    rect(0,0,320,416,'#060709');
+    rect(0,0,320,38,'#18191c');
+    rect(0,37,320,1,'#31363b');
+    label('ULTRASOUND',12,25,15,ink,'left',true);
+    label(data[1]===1?'IV  A':'IV  B4.8',307,25,14,secondary,'right',true);
+    label('Vascular',10,58,13,ink,'left',true);
+    label('L12-4',87,58,12,secondary);
+    label(depth>4?'7.5 MHz':'10.0 MHz',134,58,12,secondary);
+    label('B-mode',293,58,12,secondary,'right');
+    const left=7, top=69;
+    if (contact) {
+      raster(data);
+      ctx.drawImage(tile,left,top,N,N);
+      if(data[2]) {
+        // A centered bevel must stay visible even when a dash crosses the tip.
+        const bevel=data[8];
+        const clearY=Array.isArray(bevel)&&bevel[2]>0&&abs(bevel[0]-.5)*N<7 ? bevel[1]*N : -40;
+        for(let y=0;y<N;y+=10) {
+          if(y+5>clearY-5 && y<clearY+5) continue;
+          rect(left+N/2-1,y+top,2,5,'rgba(0,0,0,.4)');
+          rect(left+N/2-.5,y+top,1,5,'rgba(136,220,239,.92)');
+        }
+      }
+    } else {
+      lastTime=-1;
+      previous=null;
+      rect(left,top,N,N,'#020304');
+      label('No contact',left+N/2,top+N/2+5,14,secondary,'center');
+    }
+    dot(left+9,top+9,4,'#0c1825');
+    dot(left+9,top+9,3,blue);
+    // Linear probe depth scale, cm marks and a focus indicator.
+    for(let i=0;i<=floor(depth*4);i++) {
+      const y=top+i*N/(4*depth);
+      if(depth>6&&i%2===1) continue;
+      rect(296,y,i%4===0?7:i%2===0?5:3,1,i%4===0?ink:dim);
+      if(i%4===0) label(String(i/4),318,y+4,11,secondary,'right');
+    }
+    if(depth%1!==0) rect(296,top+N,7,1,ink);
+    ctx.fillStyle=blue;
+    ctx.beginPath(); ctx.moveTo(297,top+120);ctx.lineTo(304,top+116);ctx.lineTo(304,top+124);ctx.fill();
+    for(let i=0;i<48;i++) {
+      const gray=255-Math.round(i*255/47);
+      rect(246+i,367,1,5,'rgb('+gray+','+gray+','+gray+')');
+    }
+    label('D '+depth.toFixed(1)+' cm',9,374,11,secondary);
+    label('Gn 52',76,374,11,secondary);
+    label('DR 60',125,374,11,secondary);
+    rect(0,383,320,33,'#111214');
+    rect(0,383,320,1,'#292d31');
+    dot(14,400,3,contact?blue:dim);
+    label(contact?(locked?'Locked':'Scanning'):'Standby',25,405,14,ink);
+    const location=site>=0 ? (data[15]===1 ? 'L  ' : 'R  ')+names[site] : ['Arm','Leg','Neck'][region];
+    if(contact) label(location,307,405,14,secondary,'right');
+  }
+  // Both the native browser and Arma's wrapper iframe deliver only numeric frame data.
+  // Draw at the game's scan cadence. No timers or animation loops survive a hidden panel.
+  function set(frame) {
+    if(Array.isArray(frame)&&frame.length>=11) paint(frame);
+  }
+  window.ivus={set:set};
+  window.addEventListener('message',function(event) {
+    if(event.source===window.parent && event.data) set(event.data.ivus);
+  });
+  paint([0,2,0,0,0,0,0,[],[],0,0]);
+  try {
+    if(window.parent!==window) window.parent.postMessage({alert:'ivus:ready'},'*');
+    else window.alert('ivus:ready');
+  } catch(error) { /* No JSDialog bridge in an offline preview. */ }
+})();
+</script></body></html>

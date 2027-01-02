@@ -12,6 +12,7 @@ if (isNull _patient) exitWith {};
 _bodyPart = toLowerANSI _bodyPart;
 
 private _valid = if (_iv) then {
+    if (_bodyPart == "head" && {_site == 2}) exitWith {[_patient,_bodyPart,true,_site] call ACME_fnc_transfusionAccessValid};
     _site >= 0 && {[_patient, _bodyPart, 0, _site] call ACM_circulation_fnc_hasIV}
 } else {
     [_patient, _bodyPart, 0] call ACM_circulation_fnc_hasIO

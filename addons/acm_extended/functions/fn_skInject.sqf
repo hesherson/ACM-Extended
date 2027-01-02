@@ -171,6 +171,8 @@ private _inputs = [];
     _x params ["", "_part", "_site", "_image", "_id"];
     _inputs pushBack [_id, _part, _site, _image, true];
 } forEach (call ACME_fnc_skSiteGeometry);
+// Head site 2 is a single peripheral IJ. Its image and hit area follow the verified side.
+_inputs pushBack [84199, "head", 2, -1, true];
 {
     _x params ["_part", "_image", "_id"];
     _inputs pushBack [_id, _part, -1, _image, false];

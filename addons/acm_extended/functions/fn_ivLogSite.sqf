@@ -9,6 +9,7 @@
 // addon: a value written by hand in a second place and then left behind when the first one changes.
 params [["_bodyPart", ""], ["_site", 1]];
 private _bp = toLower _bodyPart;
+if (_bp in ["ej","head"] && {_site in ["pij",2]}) exitWith {"Peripheral IJ"};
 
 if (!((missionNamespace getVariable ["ACME_hc_descriptors", false]) isEqualTo true)) exitWith {
     if (_bp isEqualTo "ej") exitWith {

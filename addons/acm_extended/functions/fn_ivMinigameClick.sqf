@@ -10,6 +10,7 @@ params ["_display", "_button", ["_evtX", -1], ["_evtY", -1]];
 if (_display isEqualType controlNull) then {_display = ctrlParent _display;};
 if !([] call ACME_fnc_ivUiValid) exitWith {false};
 if (isNull _display || {_display != (uiNamespace getVariable ["ACME_IV_DLG", displayNull])}) exitWith {false};
+if (!isNil "ACME_fnc_ivUSClick" && {[_display, _button] call ACME_fnc_ivUSClick}) exitWith {true};
 
 if (_display getVariable ["ACME_IV_FinishBusy",false]) exitWith {
     if (_display getVariable ["ACME_IV_FieldInserting",false]) exitWith {
@@ -331,7 +332,15 @@ uiNamespace setVariable ["ACME_IV_VeinSet",
             };
         };
 
-        if (_distV > _hit) then {
+        // A probe can assist only this puncture. A steerable insertion passes
+        // through the used-site checks even when it starts beside the vein.
+        private _guide = [];
+        if ((_display getVariable ["ACME_IV_USLock", []]) isNotEqualTo []) then {
+            private _entry = ["entry", _display, _diffSite, _fx, _fy, _patStick, _hit, _distV] call ACME_fnc_ivUSNeedle;
+            _hit = _entry select 0;
+            _guide = _entry select 1;
+        };
+        if (_distV > _hit && {_guide isEqualTo []}) then {
             // A real skin puncture that misses the vessel still advances and can infiltrate. This is one of the
             // explicit situations allowed to create bruising.
             uiNamespace setVariable ["ACME_IV_StickAcc", 1];
@@ -369,7 +378,7 @@ uiNamespace setVariable ["ACME_IV_VeinSet",
             } else {
                 // The exact U/V are retained by InsertStart -> StickSuccess -> AddMark. The coarse ACM access-site
                 // index is only the physiological slot; the minigame hub always returns to this exact puncture.
-                [_stickU, _stickV, true, _stickSite] call ACME_fnc_ivMinigameInsertStart;
+                [_stickU, _stickV, _distV <= _hit, _stickSite, _guide] call ACME_fnc_ivMinigameInsertStart;
             };
         };
     };

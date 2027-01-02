@@ -27,6 +27,9 @@ if (isNull _patient) exitWith {uiNamespace setVariable ["ACME_SK_PendingInjectio
 private _iv = _route != "im";
 private _present = true;
 if (_iv) then {_present = if (_siteIdx >= 0) then {[_patient,_bodyPart,0,_siteIdx] call ACM_circulation_fnc_hasIV} else {[_patient,_bodyPart,0] call ACM_circulation_fnc_hasIO};};
+private _pij = _iv && {_bodyPart == "head"} && {_siteIdx == 2};
+private _line = _d getVariable ["ACME_SK_StagedLine",[]];
+if (_pij && {_line isEqualTo [] || {_line isNotEqualTo ([_patient] call ACME_fnc_pijLine)}}) then {_present = false;};
 if (!_present) exitWith {
     ["That line is gone. Nothing was given.",3,ACE_player] call ace_common_fnc_displayTextStructured;
     uiNamespace setVariable ["ACME_SK_PendingInjection",[]];
@@ -124,11 +127,13 @@ if (_closeEpoch < 0 || {(uiNamespace getVariable ["ACME_SK_CloseEpoch",-2]) != _
 private _epoch = (_d getVariable ["ACME_SK_InjectionEpoch",0]) + 1;
 _d setVariable ["ACME_SK_InjectionEpoch",_epoch];
 private _job = [_d,ACE_player,_patient,_stableId,_epoch,_closeEpoch,_doseSignature];
+if (_pij) then {_job pushBack _line;};
 uiNamespace setVariable ["ACME_SK_NormalPush",_job];
 private _validContext = {
     params ["_job"];
     _job params ["_display","_medic","_patient"];
     if (isNull _display || {!(_display isEqualTo findDisplay 84000)} || {!(ACE_player isEqualTo _medic)}) exitWith {false};
+    if (count _job > 7 && {(_job select 7) isNotEqualTo ([_patient] call ACME_fnc_pijLine)}) exitWith {false};
     private _closeEpoch = _job select 5;
     if ((uiNamespace getVariable ["ACME_SK_CloseEpoch",-2]) != _closeEpoch
         || {(_display getVariable ["ACME_SK_CloseEpoch",-1]) != _closeEpoch}) exitWith {false};

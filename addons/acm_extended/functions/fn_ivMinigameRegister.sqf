@@ -87,20 +87,19 @@ private _log = [];
 if (!isNil "ace_medical_treatment_fnc_addToLog") then {
     private _who = "";
     if (!isNull _medic) then { _who = [_medic, false, true] call ace_common_fnc_getName; };
-    if (_who isEqualTo "") then {
-        // No medic object. The sentence drops the name rather than inventing one.
-        if (_siteText isEqualTo "") then {
-            _log = [_patient, "activity", "Established IV", []];
-        } else {
-            _log = [_patient, "activity", "Established IV, %1", [_siteText]];
-        };
+    private _hit = uiNamespace getVariable ["ACME_IV_InsHit",true];
+    private _args = [];
+    private _text = if (_who == "") then {
+        ["Attempted IV placement","Established IV"] select _hit
     } else {
-        if (_siteText isEqualTo "") then {
-            _log = [_patient, "activity", "%1 established IV", [_who]];
-        } else {
-            _log = [_patient, "activity", "%1 established IV, %2", [_who, _siteText]];
-        };
+        _args pushBack _who;
+        ["%1 attempted IV placement","%1 established IV"] select _hit
     };
+    if (_siteText != "") then {
+        _args pushBack _siteText;
+        _text = _text + ([", %1",", %2"] select (count _args == 2));
+    };
+    _log = [_patient,"activity",_text,_args];
 };
 
 // Owner/episode-checked single-site commit. No delayed whole-row repair.

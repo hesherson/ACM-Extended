@@ -165,4 +165,100 @@ def test_scope_preserves_ace_handlers_original_art_and_existing_site_flags():
     for name in ['updateTransfusionAccessHotspots','transfusionTagLeader','transfusionTagRect','reactMedicalMessage','reactMedicalValid']:
         path='addons/acm_extended/functions/fn_'+name+'.sqf'
         # Line-ending neutral: core.autocrlf checks LF blobs out as CRLF files.
-        assert (ROOT/path).read_bytes().replace(b'\r\n',b'\n')==subprocess.check_output(['git','show',BASE+':'+path],cwd=ROOT).replace(b'\r\n',b'\n')
+        actual=(ROOT/path).read_bytes().replace(b'\r\n',b'\n')
+        baseline=subprocess.check_output(['git','show',BASE+':'+path],cwd=ROOT).replace(b'\r\n',b'\n')
+        if name != 'updateTransfusionAccessHotspots':
+            assert actual == baseline
+            continue
+        # Neck geometry now follows the verified IJ side. Preserve the stock
+        # mapping, input handlers and the complete occupied-fluid flag renderer.
+        for start,end in [(b'private _imageByNativeIDC',b'\n];'),
+                          (b'private _hotIDC',b'private _hotRect'),
+                          (b'private _text = if (_has)',b'} forEach _geometry;')]:
+            def block(data):
+                begin=data.index(start)
+                return data[begin:data.index(end,begin)]
+            assert block(actual)==block(baseline).replace(b'_isEJ',b'_isNeck')
+        assert b'private _placedLabels = [_display,_patient,' in actual
+        assert b'_showNeck,_selectedNeck] call ACME_fnc_pijMenu' in actual
+
+
+@pytest.mark.parametrize('side', ['left','right',''])
+def test_neck_art_and_hit_areas_use_verified_side_and_do_not_overlap(side):
+    # Execute the menu's site/visibility decisions and actual hit boxes.
+    # Engine drawing and event registration are excluded at their boundaries.
+    source=read('updateTransfusionAccessHotspots')
+    def block(start,end):
+        begin=source.index(start)
+        return source[begin:source.index(end,begin)]
+    setup=block('private _showNeck','private _selectedPart')
+    loop=block('private _siteIndex','private _image =')+block('_uv params','private _outline =')+block('private _hotRect','if ((_hot getVariable')
+    loop=loop.replace('pixelW','0.001').replace('pixelH','0.001')
+    execute('ACME_fnc_skSiteGeometry={'+read('skSiteGeometry')+'};'+
+            'ACME_fnc_neckSiteGeometry={'+read('neckSiteGeometry')+'};'+
+            'private _verifiedSide="'+side+'";'+r'''
+        private _display=missionNamespace;
+        ACME_fnc_pijLine={if (_verifiedSide=="") then {[]} else {["uid",_verifiedSide]}};
+        // A raw slot 2 without a valid owner record must stay invisible.
+        ACM_circulation_fnc_hasIV={true};
+        private _drawW=.4;private _drawH=.4;private _drawX=.1;private _drawY=.1;
+        private _outerX=.1;private _outerY=.1;private _outerW=.4;private _outerH=.4;
+        private _seen=[];private _zones=[];
+    '''+setup+'{if ((_x select 1)=="head") then {'+loop+r'''
+        if (_has) then {
+            _seen pushBack [_imageIDC,_siteIndex,_site];
+            _hotRect params ["_x0","_y0","_w","_h"];
+            [_w>0 && {_h>0},"empty access hit area"] call _check;
+            {
+                _x params ["_ax","_ay","_aw","_ah"];
+                [_x0+_w<=_ax+.000001 || {_ax+_aw<=_x0+.000001} ||
+                    {_y0+_h<=_ay+.000001} || {_ay+_ah<=_y0+.000001},"overlapping neck controls"] call _check;
+            } forEach _zones;
+            _zones pushBack _hotRect;
+        };
+        };} forEach _geometry;
+        private _expected=[[7290120,17,0],[7290121,18,1]];
+        if (_verifiedSide=="left") then {_expected pushBack [7290122,19,2];};
+        if (_verifiedSide=="right") then {_expected pushBack [7290123,20,2];};
+        [_seen isEqualTo _expected,"wrong neck image, hotspot or native site"] call _check;
+    ''')
+
+
+def test_transfusion_opener_skips_invalid_ij_and_keeps_live_ej_and_limb_routes():
+    from test_b275_transfusion_return_access import setup
+    execute(setup()+r'''
+        private _ivPresent=[["head",2],["leftarm",0]];
+        private _ioPresent=[];
+        private _live=false;
+        ACME_fnc_transfusionAccessValid={_live};
+        [_medic,_patient,"head",[true,2]] call _openBeforeUi;
+        [ACM_circulation_TransfusionMenu_Selected_BodyPart=="leftarm","stale IJ won fallback"] call _check;
+        _ivPresent pushBack ["head",1];
+        [_medic,_patient,"head",[true,2]] call _openBeforeUi;
+        [ACM_circulation_TransfusionMenu_Selected_AccessSite==1,"right EJ fallback lost"] call _check;
+        _live=true;
+        [_medic,_patient,"head",[true,2]] call _openBeforeUi;
+        [ACM_circulation_TransfusionMenu_Selected_AccessSite==2,"live IJ return ignored"] call _check;
+    ''')
+
+
+def test_transfusion_head_selection_keeps_ej_and_peripheral_ij_separate():
+    source = read('updateTransfusionAccessHotspots')
+    selected = next(line for line in source.splitlines() if line.startswith('private _pijSelected ='))
+    header = source[source.index('if (!isNull _ctrlSelectionText && {_selectedIV}) then {'):]
+    header = header.replace('!isNull _ctrlSelectionText','true').replace('_ctrlSelectionText ctrlSetText','_label =')
+    execute('ACME_fnc_skSiteName={' + read('skSiteName') + '};' + r'''
+        private _selectedPart = "head";
+        private _selectedIV = true;
+        ACME_fnc_pijLine = {if (_side == "") then {[]} else {["uid",_side]}};
+        {
+            _x params ["_selectedSite","_side","_expected"];
+            private _label = "";
+    ''' + selected + '\n' + header + r'''
+            [_label == _expected,"incorrect transfusion port label"] call _check;
+        } forEach [
+            [0,"right","Head - IV (Left EJ)"],[1,"left","Head - IV (Right EJ)"],
+            [2,"left","Left peripheral IJ"],[2,"right","Right peripheral IJ"],
+            [2,"","No IV / IO access selected"]
+        ];
+    ''')

@@ -224,6 +224,7 @@ _ui params ["_ux", "_uy"];
 if !(([_ux] call _finite) && {[_uy] call _finite}) exitWith {};
 private _fx = (_ux - _bx) / _bw;
 private _fy = (_uy - _by) / _bh;
+if (!isNil "ACME_fnc_ivUSTick") then {[_display, _fx, _fy] call ACME_fnc_ivUSTick;};
 private _probeBP = uiNamespace getVariable ["ACME_IV_BodyPart", "leftarm"];
 private _probeView = uiNamespace getVariable ["ACME_IV_View", ""];
 private _artBounds = [_probeBP, _probeView, _fy] call ACME_fnc_ivLimbBounds;
@@ -317,7 +318,9 @@ if ((uiNamespace getVariable ["ACME_IV_PullIdx", -1]) >= 0) exitWith {
 private _insStage = uiNamespace getVariable ["ACME_IV_InsStage", ""];
 if (_insStage in ["advance", "thread", "retract"]) exitWith {
     if (!isNull _heldC) then { _heldC ctrlShow false; };
-    if (_insStage == "advance") then { [_drag] call ACME_fnc_ivMinigameInsertAdvance; };
+    if (_insStage == "advance") then {
+        [_drag] call ACME_fnc_ivMinigameInsertAdvance;
+    };
 };
 
 // holding the tubing: the floating line sits on the cursor by its connector, which is the end that plugs into

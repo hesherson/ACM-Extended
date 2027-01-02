@@ -24,5 +24,6 @@ switch (toLower _site) do {
     // the ej carries a side rather than a height, and it is filed against the first two indices.
     case "left":   { 0 };
     case "right":  { 1 };
+    case "pij":    { 2 };
     default { 2 };
 };

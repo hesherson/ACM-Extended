@@ -70,6 +70,11 @@ private _context = [_dlg, +(uiNamespace getVariable ["ACME_IV_Session", []]),
     if ((uiNamespace getVariable ["ACME_IV_Stage", ""]) != "cath") exitWith {};
     private _cath = uiNamespace getVariable ["ACME_IV_CathCtrl", controlNull];
     if (!isNull _cath) then { _cath ctrlShow false; };  // the persistent marker takes over.
+    // The IJ owner installs its own hub on this view in the same transaction
+    // as head site 2. Neither of the side-based EJ slots may be overwritten.
+    if ((uiNamespace getVariable ["ACME_IV_InsSite",""]) in ["pij","pijmiss","usneck"]) exitWith {
+        [_dlg] call ACME_fnc_pijSeat;
+    };
     [] call ACME_fnc_ivMinigameRegister;
     // The registration refuses a puncture with an unknown site.
     // No IV means no hub and no bruise. A hub and a bruise show an access that does not exist.
@@ -114,7 +119,7 @@ private _context = [_dlg, +(uiNamespace getVariable ["ACME_IV_Session", []]),
     uiNamespace setVariable ["ACME_IV_Held", "none"];
     // refresh again, because the first refresh ran while the needle was still in hand and hid its slot button.
     [] call ACME_fnc_ivMinigameRefreshBandSlot;
-    if (!isNull _dlg) then { (_dlg displayCtrl 86503) ctrlSetText "Catheter seated. Connect the extension, check with saline, then secure it."; };
+    if (!isNull _dlg) then { (_dlg displayCtrl 86503) ctrlSetText "Catheter threaded. Connect the extension and check patency with saline."; };
     // the catheter is in and the insertion is over, so clear the saved half-done state for this limb.
     [] call ACME_fnc_ivMinigameSaveState;
     // One accepted seating cue. The former early cue repeated this same sound only 0.15 seconds beforehand.

@@ -3,15 +3,23 @@
 // it reads the raw mouse rather than the dialog cursor, then puts the mouse back where it started, every frame.
 // that pins the pointer to the needle tip, so the push can run as long as the catheter is deep, and the pointer
 // never reaches the edge of the screen and stops.
-// the needle only goes in along its own axis. pushing sideways does nothing, which is the point.
+// Axial motion controls depth. Only B-mode guidance uses the perpendicular component.
 params [["_drag", false]];
-if ((uiNamespace getVariable ["ACME_IV_InsStage", ""]) != "advance") exitWith {};
+private _stage = uiNamespace getVariable ["ACME_IV_InsStage", ""];
+if (_stage != "advance") exitWith {};
+private _display = uiNamespace getVariable ["ACME_IV_DLG", displayNull];
+private _guided = (uiNamespace getVariable ["ACME_IV_InsSite",""]) in ["usneck","uslimb"];
+if (_guided && {(_display getVariable ["ACME_IV_USNeedle",[]]) isEqualTo []}) exitWith {
+    [_display] call ACME_fnc_ivUSCancel;
+};
 private _rect = uiNamespace getVariable ["ACME_IV_BodyRect", []];
 if (_rect isEqualTo []) exitWith {};
 _rect params ["_bx", "_by", "_bw", "_bh"];
 
-// let go and the needle stays where it is, because it is in the arm.
-if (!_drag) exitWith {};
+// A released handle must not accumulate sideways travel before the next grip.
+if (!_drag) exitWith {
+    if (_guided) then {uiNamespace setVariable ["ACME_IV_InsPin", []];};
+};
 
 private _pin = uiNamespace getVariable ["ACME_IV_InsPin", []];
 if !(_pin isEqualType [] && {count _pin >= 2}) exitWith {
@@ -44,18 +52,26 @@ private _proj = ((_dux * _sx) + (_duy * _sy));
 // tune it with ACME_iv_cathTravel, in body heights. larger is a longer push.
 private _cs = uiNamespace getVariable ["ACME_IV_CathScale", 0.62];
 private _full = (missionNamespace getVariable ["ACME_iv_cathTravel", 0.085]) * _bh * _cs;
+if (_guided) then {_full = _full * 1.65;};
 if (_full <= 0) exitWith {};
 private _prog = ((uiNamespace getVariable ["ACME_IV_InsProg", 0]) + (_proj / _full)) max 0 min 1;
+if (_guided) then {_prog = _prog min 0.9;};
 uiNamespace setVariable ["ACME_IV_InsProg", _prog];
+if (_guided) then {
+    private _sideDelta = (_duy * _sx - _dux * _sy) / _full;
+    ["advance", _display, _prog, _sideDelta] call ACME_fnc_ivUSNeedle;
+};
+if (_guided && {(uiNamespace getVariable ["ACME_IV_InsStage",""]) != "advance"}) exitWith {};
 
 // put the pointer back on the tip. this is what makes the push unbounded.
 setMousePosition [_px, _py];
 
-// the catheter goes all the way in whether or not it found the vein. the needle is in the skin either way, and
-// stopping the push short was the game telling the medic they had missed before they could see it.
-// the flashback frames still play, because there is only one set of art. what the medic does not get is a line
-// that works: a stick that missed seats the hub and then infiltrates, handled at the commit.
+// Ordinary insertions still progress through frame 6 even on a miss.
+// During POCUS, flashback follows the live tip and never stops the drag.
 private _f = 1 + round (_prog * 5);
+if (_guided) then {
+    _f = [1+round (_prog*2),5] select (uiNamespace getVariable ["ACME_IV_InsHit",false]);
+};
 if (_f != (uiNamespace getVariable ["ACME_IV_InsFrame", 1])) then {
     uiNamespace setVariable ["ACME_IV_InsFrame", _f];
     private _cath = uiNamespace getVariable ["ACME_IV_CathCtrl", controlNull];
@@ -65,7 +81,7 @@ if (_f != (uiNamespace getVariable ["ACME_IV_InsFrame", 1])) then {
 };
 
 // fully in, and in the vein. the catheter can now be threaded off the needle.
-if (_f >= 6) then {
+if (!_guided && {_f >= 6}) then {
     uiNamespace setVariable ["ACME_IV_InsStage", "thread"];
     private _dlg = uiNamespace getVariable ["ACME_IV_DLG", displayNull];
     if (!isNull _dlg) then { (_dlg displayCtrl 86503) ctrlSetText "Scroll to thread the catheter off the needle."; };

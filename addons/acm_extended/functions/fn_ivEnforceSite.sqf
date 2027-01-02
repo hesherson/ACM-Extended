@@ -4,7 +4,7 @@
 params [["_patient",objNull], ["_bodyPart",""], ["_accessSite",-1], ["_type",0], ["_before",[]], ["_epoch",-1]];
 if (isNull _patient || {!local _patient} || {_accessSite < 0} || {_accessSite > 2}) exitWith {false};
 private _part = ["head","body","leftarm","rightarm","leftleg","rightleg"] find toLower _bodyPart;
-if (_part < 0) exitWith {false};
+if (_part < 0 || {_part == 0 && {_accessSite == 2}}) exitWith {false};
 private _state = _patient getVariable ["ACM_circulation_IV_Placement", []];
 if (count _state <= _part) exitWith {false};
 private _row = +(_state select _part);

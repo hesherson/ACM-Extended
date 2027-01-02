@@ -3380,6 +3380,27 @@ class CfgFunctions {
             class ivMinigameOpen {};
             class ivMinigamePrepare {};
             class ivMinigameInit {};
+            class ivUSAllowed {};
+            class ivUSInit {};
+            class ivUSReset {};
+            class ivUSClick {};
+            class ivUSWeb {};
+            class ivUSTick {};
+            class ivUSScan {};
+            class ivUSAnatomy {};
+            class pijMenu {};
+            class pijInstall {};
+            class pijLine {};
+            class pijRemove {};
+            class pijPull {};
+            class pijSeat {};
+            class ivUSAim {};
+            class ivUSCancel {};
+            class ivUSClearance {};
+            class ivUSPerfusion {};
+            class ivUSWall {};
+            class ivUSGuidance {};
+            class ivUSNeedle {};
             class ivMinigamePan {};
             class ivMinigameTick {};
             class ivMinigameClose {};
@@ -3541,6 +3562,7 @@ class CfgFunctions {
             class skListSelect {};
             class skSiteClick {};
             class skSiteGeometry {};
+            class neckSiteGeometry {};
             class skUiTick {};
             class skTitle {};
 
@@ -4899,6 +4921,16 @@ class ACME_SK_StyledButton: RscButton {
     font = ACM_UI_FONT;
     sizeEx = "safeZoneH / 44";
     borderSize = 0;
+};
+// Keep placed neck lines readable while the operator chooses a syringe.
+class ACME_NeckAccessButton: ACME_SK_StyledButton {
+    colorBackgroundDisabled[] = {0.09,0.15,0.18,0.92};
+    colorDisabled[] = {0.82,0.86,0.88,1};
+    colorText[] = {1,1,1,1};
+    font = "RobotoCondensed";
+    shadow = 0;
+    offsetX = 0;
+    offsetY = 0;
 };
 // Navigation labels sit over steady, separately tinted backgrounds.
 class ACME_SK_PulseButton: ACME_SK_StyledButton {
@@ -10471,6 +10503,15 @@ class ace_medical_treatment_actions {
         ACM_menuIcon = "ACME_Ventilator";
         callbackFailure = "";
         callbackProgress = "";
+    };
+    class ACME_RemovePeripheralIJ: ACME_IVMinigameStart {
+        displayName = "Remove Peripheral IJ";
+        displayNameProgress = "Removing peripheral IJ";
+        treatmentTime = 3;
+        allowedSelections[] = {"Head"};
+        condition = "([_patient] call ACME_fnc_pijLine) isNotEqualTo []";
+        callbackStart = "[_medic,_patient,true] call ACME_fnc_pijPull";
+        callbackSuccess = "[_medic,_patient] call ACME_fnc_pijPull";
     };
     // the option disappears. it opens the ej mini-game on the body-background view. both jugulars, left and right
     // of the throat, are palpable, and the active side tracks the cursor.

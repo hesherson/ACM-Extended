@@ -1,15 +1,18 @@
 // begin an insertion. the needle is now in the skin and the medic must work it in by hand.
-// call it as [_stickU, _stickV, _hit, _stickSite] call ACME_fnc_ivMinigameInsertStart.
+// call it as [_stickU, _stickV, _hit, _stickSite, optional probe geometry] call ACME_fnc_ivMinigameInsertStart.
 // _stickSite is the site of the puncture. fn_ivSiteAtPoint finds that site at the click.
 // This function stores the site at the moment of the stick. The site is correct only at that moment.
 // The registration runs a short time later.
 // The registration read ACME_IV_Site before. By then that value is the band site or a default.
 // _stickU and _stickV are the body fractions of the puncture. _hit is true if the bevel found the vein.
-// the outcome is decided here, at the moment of the stick, but the medic cannot see it yet. the flashback
-// frames only play on a hit, so a miss simply never flashes.
-params ["_stickU", "_stickV", ["_hit", false], ["_stickSite", ""]];
+// Only a locked B-mode probe lets the player change the trajectory during the push.
+params ["_stickU", "_stickV", ["_hit", false], ["_stickSite", ""], ["_guide", []]];
 private _dlg = uiNamespace getVariable ["ACME_IV_DLG", displayNull];
 if (isNull _dlg) exitWith {};
+_dlg setVariable ["ACME_IV_USNeedle", []];
+_dlg setVariable ["ACME_IV_USTip", []];
+_dlg setVariable ["ACME_IV_USChoice",""];
+_dlg setVariable ["ACME_IV_USSeated",false];
 private _rect = uiNamespace getVariable ["ACME_IV_BodyRect", []];
 if (_rect isEqualTo []) exitWith {};
 _rect params ["_bx", "_by", "_bw", "_bh"];
@@ -71,4 +74,17 @@ uiNamespace setVariable ["ACME_IV_InsEJSide", if (uiNamespace getVariable ["ACME
 // medic can push as far as the catheter goes without running the cursor off the screen.
 uiNamespace setVariable ["ACME_IV_InsPin", getMousePosition];
 uiNamespace setVariable ["ACME_IV_Stage", "cath"];
-(_dlg displayCtrl 86503) ctrlSetText "Push the catheter in.";
+private _prompt = "Push the catheter in.";
+if (_usesStock && {_guide isNotEqualTo []}) then {
+    _dlg setVariable ["ACME_IV_USNeedle", _guide + [_angle]];
+    // The lock stores the actual site of this puncture. Keep it provisional
+    // until the operator threads with the tip inside a vein.
+    private _neck = uiNamespace getVariable ["ACME_IV_EJMode",false];
+    uiNamespace setVariable ["ACME_IV_InsSite",["uslimb","usneck"] select _neck];
+    if (_neck) then {
+        uiNamespace setVariable ["ACME_IV_InsEJSide",(_guide select 0) select 4];
+    };
+    ["advance", _dlg, 0, 0] call ACME_fnc_ivUSNeedle;
+    _prompt = "Drag to steer or back out. Scroll up to thread at the current tip, even on a miss. Right-click to cancel.";
+};
+(_dlg displayCtrl 86503) ctrlSetText _prompt;

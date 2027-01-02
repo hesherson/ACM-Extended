@@ -3,9 +3,7 @@
 // AAJT-s. hide the generic leg tourniquet icon on a leg the AAJT-s has tourniqueted. this runs after ACM has
 // shown it.
 // NA3: real tourniquets remain visible independently of the AAJT.
-// ej. ACM's body-image iv loop skips the head, so an established external jugular shows no icon. this draws a
-// small iv marker over the neck whenever the patient has a head iv. the position knobs below are tunable live,
-// so nudge them in game.
+// ACM's body-image IV loop skips the head. Draw both EJ sites and the peripheral IJ.
 ["ace_medical_gui_updateBodyImage", {_this call ACME_fnc_updateEJImage}] call CBA_fnc_addEventHandler;
 // an unsecured tube works its way out when a medic handles the casualty.
 // every one of these is a real handling event, and every one is a chance for the tube to move. nothing here

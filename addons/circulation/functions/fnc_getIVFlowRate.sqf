@@ -29,6 +29,7 @@ private _ivP = _patient getVariable ["ACM_circulation_IV_Placement", [[0,0,0],[0
 private _type = if (_iv) then {(_ivP select _partIndex) select _accessSite} else {_ioP select _partIndex};
 
 if (_type <= 0) exitWith {0};
+if (_iv && {_partIndex == 0} && {_accessSite == 2} && {([_patient] call ACME_fnc_pijLine) isEqualTo []}) exitWith {0};
 
 // the constricting band. a band tight enough to raise a vein is tight enough to stop the line running into it,
 // so nothing flows until it comes off. it applies to a real iv only, because an io goes into bone below the

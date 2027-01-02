@@ -223,6 +223,17 @@ if (_pending isEqualType [] && {count _pending >= 3}) then {
             };
         };
         _where = if (_siteName == "") then {_where} else {format ["%1 %2",_where,_siteName]};
+        if (_part == "head") then {
+            _where = switch (_site) do {
+                case 0: {"L EJ"};
+                case 1: {"R EJ"};
+                case 2: {
+                    private _side = (_d getVariable ["ACME_SK_StagedLine",[]]) param [1,""];
+                    switch (_side) do {case "left": {"L IJ"}; case "right": {"R IJ"}; default {"IJ"};}
+                };
+                default {_where};
+            };
+        };
     };
     _btn ctrlSetText format ["%1 %2 mL in %3",_verb,_mlText,_where];
     _btn ctrlSetTooltip "Confirm administration of the currently selected syringe at the selected site";

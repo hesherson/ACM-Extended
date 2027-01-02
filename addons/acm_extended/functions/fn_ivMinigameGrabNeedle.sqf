@@ -7,6 +7,8 @@ params [["_gauge", 16]];
 // Keep the active catheter in control until it is completed or this face is suspended.
 if ((uiNamespace getVariable ["ACME_IV_InsStage", ""]) in ["advance", "thread", "retract"]) exitWith {};
 private _dlg = uiNamespace getVariable ["ACME_IV_DLG", displayNull];
+_dlg setVariable ["ACME_IV_USNeedle", []];
+_dlg setVariable ["ACME_IV_USTip", []];
 if (uiNamespace getVariable ["ACME_IV_Held", "none"] == "needle"
     && {(uiNamespace getVariable ["ACME_IV_Gauge",16]) == _gauge}) exitWith {
     uiNamespace setVariable ["ACME_IV_Held", "none"];

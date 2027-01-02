@@ -14,6 +14,11 @@ private _row=+(_marks select _i);
 if (((_row param [15,[]]) param [5,0])>0) exitWith {false};
 private _raw=_row select 0;private _part=if (toLowerANSI _raw=="ej") then {"head"} else {toLowerANSI _raw};
 private _site=[_row select 10] call ACME_fnc_ivSiteIndex;
+// Dragging out the IJ must retire its identity, clear its own cell and
+// replace only this hub. The generic native setter rejects protected PIJs.
+if (_part == "head" && {_site == 2}) exitWith {
+    [_patient,_medic,_epoch,_uid] call ACME_fnc_pijRemove
+};
 isNil {
     [_patient,_part,_site] call ACME_fnc_ivAccessoryUnplug;
     [_medic,_patient,_part,0,true,_site,_epoch] call ACM_circulation_fnc_setIVLocal;
